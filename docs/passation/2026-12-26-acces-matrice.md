@@ -13,6 +13,7 @@ client dans chaque situation. `node scripts/audit-acces-matrice.cjs` le revérif
 |---|---|---|---|---|---|---|---|
 | Republier, messages aux favoris, offres acceptées seules (Vinted) | Compté | comme l'offre essayée | Oui | Non | Oui | Non | Oui |
 | Autres automatisations Vinted (baisse de prix…) | Non | comme l'offre | Oui | Non | Oui | Non | Oui |
+| Négociation Vinted par paliers (contre-offre automatique ; à la main : toutes les offres) | Non | comme l’offre essayée | Non | Non | Oui | Non | Oui |
 | Gestes faits à la main (Vinted) | Oui | comme l'offre | Oui | Non | Oui | Non | Oui |
 | Bordereaux | Oui | Oui | Oui | Oui | Oui | Oui | Oui |
 | Piloter l'extension à distance (Vinted) | Non | comme l'offre | Oui | Non | Oui | Non | Oui |

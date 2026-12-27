@@ -3,7 +3,8 @@
    classes que l'ordinateur (src/natif/refonte-messages.css, partie eBay). Rien n'est retiré. Chargée avec l'écran. */
 @layer vrm-ordi {
 @media (max-width: 767px) {
-  .vrm-main .vrm-tache[data-tache-site="ebay"] :is(.vrm-market-space, .vrm-ebay-panneau, .vrm-ebay-annonces, .vrm-pf-resume, .vrm-tache-filtres) { padding-inline: 0 !important; margin-inline: 0 !important; max-width: none !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"] :is(.vrm-market-space, .vrm-ebay-panneau, .vrm-ebay-annonces, .vrm-pf-resume, .vrm-tache-filtres, .vrm-liae-gouttiere, .vrm-ebay-sales) { padding-inline: 0 !important; margin-inline: 0 !important; max-width: none !important; }
+  .vrm-main .vrm-tache[data-tache-site="ebay"][data-natif] .vrm-ebay-sales { padding: 0 16px !important; box-sizing: border-box !important; }
   .vrm-main .vrm-tache[data-tache-site="ebay"]:not([data-natif]) { padding: 0 16px !important; box-sizing: border-box !important; }
   .vrm-main .vrm-tache[data-tache-site="ebay"] :is(.vrm-vue-site, .v2-tete-tache, [data-ann-titre-ligne]) { padding-inline: 0 !important; margin-inline: 0 !important; }
   .vrm-main .vrm-tache[data-tache-site="ebay"] .v2-tete-suite:empty { display: none !important; }
@@ -38,6 +39,8 @@
   .vrm-main .vrm-ebay-liste .vrm-eb-ouvrir > span:first-child:not(.vrm-eb-texte) img { border-radius: 6px !important; }
   .vrm-main .vrm-ebay-liste .vrm-eb-titre { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-ebay-liste :is(.vrm-eb-meta, .vrm-eb-etat) { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-ebay-liste :is(.sb-plaque, .vrm-num) { height: 20px !important; min-height: 0 !important; padding: 0 6px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; background: var(--ro-2) !important; box-shadow: none !important; color: var(--ro-t) !important; font: 600 12px/18px var(--n-police) !important; }
+  .vrm-main .vrm-ebay-liste :is(.sb-plaque, .vrm-num) > * { font: inherit !important; color: inherit !important; }
   .vrm-main .vrm-ebay-liste .vrm-eb-prix { font: 700 16px/20px var(--n-police) !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums !important; }
   .vrm-main .vrm-ebay-liste .vrm-eb-gestes button { border-radius: 8px !important; }
   .vrm-main :is(.n-liae, .vrm-ebay-annonces > .vrm-ui-afaire) { margin: 8px 0 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
@@ -46,5 +49,16 @@
   .vrm-main .ss-etat { margin: 8px 0 0 !important; padding: 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main .ss-etat :is(.ss-tuile, .ss-etape-n) { border-radius: 6px !important; }
   .vrm-main .ss-etat .ss-etat-gestes .n-bouton { border-radius: 8px !important; height: 48px !important; }
+  .vrm-main .vrm-ebay-liste .vrm-eb-meta { white-space: normal !important; overflow: visible !important; }
+  .vrm-main .vrm-ebay-outils .vrm-ui-filtre { background-image: none !important; }
+  .vrm-main .n-liae .n-liae-ligne { padding: 0 12px !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-liae .n-liae-texte { font: 500 15px/20px var(--n-police) !important; }
+  /* Commandes terminées : les chiffres et les replis, au même cadre. */
+  .vrm-main .vrm-ebay-sales [data-ebay-guides] { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-sales .vrm-fu-ventes-site { padding: 0 !important; margin: 8px 0 0 !important; background: none !important; }
+  .vrm-main .vrm-ebay-sales .vrm-fu-carte { width: 100% !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-main .vrm-ebay-sales .vrm-fu-case { height: auto !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .vrm-ebay-sales > details { width: 100% !important; box-sizing: border-box !important; margin: 8px 0 0 !important; padding: 0 12px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-main .vrm-ebay-sales > details > summary { padding: 0 !important; font: 500 14px/20px var(--n-police) !important; }
 }
 }

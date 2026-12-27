@@ -267,10 +267,10 @@ const MESURE_QUALITE = (racineSel) => {
         await r.locator('[data-copier-adresse]').click();
         await pg.waitForTimeout(200);
         const copie = await r.locator('[data-copier-adresse]').getAttribute('data-copie');
-        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/6' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 6 »`, JSON.stringify({ adr, prog, copie }));
+        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/9' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 9 »`, JSON.stringify({ adr, prog, copie }));
         await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(CAPT, `relier-1-${nom}.png`) });
         const vus = [];
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 8; k++) {
           const suiv = r.locator('[data-suivant]');
           const vers = await suiv.getAttribute('data-suivant');
           await suiv.click();
@@ -285,7 +285,7 @@ const MESURE_QUALITE = (racineSel) => {
           if (ec.id === 'essai') break;
         }
         const g = vus.filter((x) => /^gmail\./.test(x.id));
-        dit(g.length === 4 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 4 écrans, chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
+        dit(g.length === 7 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 7 écrans (le filtre par défaut), chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
         // L'essai : le code de l'objet, puis la route le range ⇒ « Reçu ✓ ».
         const code = await r.locator('[data-essai-code]').getAttribute('data-essai-code');
         await r.locator('[data-copier-objet]').click();

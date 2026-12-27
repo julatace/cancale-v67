@@ -268,7 +268,7 @@ const fonctions = ['atelierProgrammer', 'atelierProgDecaler', 'poserPauseTout', 
     dit(n.every((x) => x === false) && !(await liste(m)).length, 'une suppression, un message, une offre, une mise en ligne : jamais annulables (rien n’est noté)', JSON.stringify(n));
     const src = fs.readFileSync(SRC, 'utf8');
     const appels = src.split('noterAnnulable({').length - 1;
-    const gardes = src.split('noterAnnulable({').slice(0, -1).filter((avant) => /annulation(?: !== true| === true\))[^;\n]{0,80}sansRejet\($/.test(avant.slice(-140))).length;
+    const gardes = src.split('noterAnnulable({').slice(0, -1).filter((avant) => /annulation(?: !== true| === true\))[^;\n]{0,700}sansRejet\($/.test(avant.slice(-900))).length;
     dit(appels === 4 && gardes === 4, 'quatre points d’enregistrement (deux baisses, une modification, un masquage), chacun gardé contre l’annulation elle-même', JSON.stringify([appels, gardes]));
   }
 

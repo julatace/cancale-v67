@@ -519,7 +519,8 @@ export function urgenceTri(e) {
 // L'entrée publiée : [limite, arrivée, transporteur, identité, arrivée sûre
 // (1 · 0 = une borne · absent = publication d'avant), n° de suivi (achat Vinted),
 // heure de la limite (ISO, `limiteAt`), (13 nov., lot 7) NOM de la paire (le titre de l'achat relié par
-// identité, ou l'article de l'e-mail de CE colis ; '' = pas de nom : « Colis {transporteur} »)].
+// identité, ou l'article de l'e-mail de CE colis ; '' = pas de nom : « Colis {transporteur} »), (26 déc.) l'instant
+// où un « prêt, d'après Vinted » sans n° passe « à vérifier » (src/colis/pretsVinted.js)].
 // (13 nov., lot 7) + `liste` : les colis COMPTÉS, un par un ({ nom, transporteur, jours, limite }), pour que le
 // widget de l'iPhone dise quelle paire attend. `nom` vide ⇒ le lecteur écrit « Colis {transporteur} ».
 export function retirerPublie(pub, maintenant = Date.now(), aujourdhui = null, sorti = null, leve = null) {
@@ -550,6 +551,8 @@ export function retirerPublie(pub, maintenant = Date.now(), aujourdhui = null, s
     }
     let e = etatRetrait({ limite: c[0] || null, arriveeMs: Number(c[1]) || null, transporteur: c[2] || '', limiteAt: typeof c[6] === 'string' && c[6] ? c[6] : null }, maintenant, aujourdhui);
     if (typeof leve === 'function' && cle) { const l = leve(cle, c, e); if (l && l.etat) e = l; }
+    // (26 déc.) « Prêt, d'après Vinted » sans n° : passé son dernier jour (publié par l'app), il est à vérifier.
+    if (Number(c[8]) > 0 && maintenant > Number(c[8])) { aVerifier++; devenusAVerifier++; continue; }
     if (estAVerifier(e)) { aVerifier++; continue; }
     n++;
     if (Number.isFinite(e.jours) && e.jours <= 1) urgents++;

@@ -134,3 +134,21 @@
 @media (min-width: 900px) {
   .argan-chiffre-n { font-size: 34px; line-height: 40px; }
 }
+
+/* (26 déc., Julien : « noir, carré, encadré », « de vraies couleurs ») Les analyses dans le style des graphiques : cartes noires encadrées,
+   choix carrés à filet de couleur, les séries à la palette commune. Aucune carte, aucun chiffre ne change. */
+.argan { --argan-sauge: #3B98C2; --argan-glacier: #0B7A82; --argan-sable: #997C2E; }
+:root[data-theme="dark"] .argan { --argan-sauge: #50A2CB; --argan-glacier: #5EC8CF; --argan-sable: #B8994B; }
+.argan .argan-carte { background: transparent; border-radius: 10px; box-shadow: none; }
+.argan :is(.argan-periode, .argan-axe) { border-radius: 8px; border-color: var(--n-v3-bord, var(--n-bord)); }
+.argan :is(.argan-periode, .argan-axe)[aria-checked="true"] { background: var(--vrm-vif-fond); border-color: var(--vrm-vif); color: var(--n-encre); }
+.argan .argan-duo-case { border-radius: 8px; }
+/* Une carte sans chiffre encore : une ligne, sa question et « — » ; toucher l'ouvre. */
+.argan-corps { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.argan-corps[hidden] { display: none !important; }
+:root:root body .argan .argan-q-bouton { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; cursor: pointer; font: inherit; color: inherit; }
+.argan-q-bouton > b { flex: none; font-weight: 600; color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-q-bouton:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; border-radius: 6px; }
+html:root:root body .argan .argan-carte[data-argan-vide-carte] { padding-block: 4px !important; }
+html:root:root body .argan .argan-carte[data-argan-vide-carte="repliee"] .argan-q { font-weight: 500; }
+html:root:root body .argan .argan-carte[data-argan-vide-carte="ouverte"] { padding-bottom: 14px !important; }

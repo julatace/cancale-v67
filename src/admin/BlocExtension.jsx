@@ -97,7 +97,7 @@ export function BlocExtension({ entetes, fetcher = (typeof fetch === 'function' 
   return (
     <section data-ep="lu" data-ep-coupees={Object.keys(e.coupures).length} aria-busy={envoi || undefined}>
       {tete}
-      <p style={S.muet}>{tr('ep.sous')}</p>
+      <details><summary style={{ ...S.muet, minHeight: 32, cursor: 'pointer' }}>{tr('natif.pourquoi')}</summary><p style={S.muet}>{tr('ep.sous')}</p></details>
       {erreur ? <p role="alert" style={{ ...S.muet, color: 'var(--vrm-ink)', fontWeight: 600, marginTop: 6 }} data-ep-erreur="">{tr('ep.erreur')}</p> : null}
 
       <h4 style={S.sousTitre}>{tr('ep.fonctions')}</h4>

@@ -120,8 +120,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }
   const projApercu = React.useMemo(() => (apercu && photo ? projectionLienAide(photo) : null), [apercu, photo]);
   return (
     <div className="vrm-cf vrm-lar" data-lien-aide="" data-lien-aide-etat={principal ? 'actif' : 'aucun'}>
-      <p className="vrm-lar-phrase" data-acc-avant="lien.partage">{tr('confort.aide.r.phrase')}</p>
-      <Pourquoi attrs={{ 'data-lien-aide-pourquoi': '' }}>{tr('confort.aide.r.pourquoi')}</Pourquoi>
+      <Pourquoi attrs={{ 'data-lien-aide-pourquoi': '', 'data-acc-avant': 'lien.partage' }}>{tr('confort.aide.r.phrase')} {tr('confort.aide.r.pourquoi')}</Pourquoi>
       {!photo ? <p className="vrm-lar-doux" data-lien-aide-sans-photo="">{tr('confort.aide.sansPhoto')}</p> : null}
       {!jeton && liens !== undefined ? <Bouton variante="plein" icone={<Ic n="qr"/>} indisponible={!photo} onClick={creer} attrs={{ 'data-lien-aide-creer': '' }}>{tr('confort.aide.r.creer')}</Bouton> : null}
       {principal ? <section className="vrm-lar-carte" data-lien-aide-neuf={url} data-lien-aide-ligne="actif" data-acc-apres="lien.partage" aria-label={tr('confort.aide.r.lienCourt')}>

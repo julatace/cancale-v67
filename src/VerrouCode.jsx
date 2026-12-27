@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { lireCode, ecrireCode, essayerCode, fabriquerCode, doitVerrouiller, codeValide, codeTropSimple, CODE_APRES_MIN, CODE_APRES_DEFAUT } from './codeLocal.js';
+import { Pourquoi } from './natif/Actions.jsx';   // (26 déc.) une explication se lit derrière « Pourquoi ? »
 import './styles-confort.css';
 
 const subtle = () => (typeof crypto !== 'undefined' && crypto.subtle ? crypto.subtle : null);
@@ -93,8 +94,7 @@ export function ReglageCodeLocal({ toast = () => {} }) {
   );
   return (
     <div className="vrm-cf vrm-cf-pile" data-reglage-code={r ? 'pose' : 'aucun'}>
-      <p className="vrm-cf-doux">{tr('confort.code.explique')}</p>
-      <p className="vrm-cf-doux" data-code-pas-serveur="">{tr('confort.code.pasServeur')}</p>
+      <Pourquoi><p className="vrm-cf-doux">{tr('confort.code.explique')}</p><p className="vrm-cf-doux" data-code-pas-serveur="">{tr('confort.code.pasServeur')}</p></Pourquoi>
       {r ? <>
         <label className="vrm-cf-champ">{tr('confort.code.apres')}
           <select value={r.apresMin} onChange={(e) => { const n = { ...r, apresMin: Number(e.target.value) }; ecrireCode(localStorage, n); setR(n); }} data-code-apres="">

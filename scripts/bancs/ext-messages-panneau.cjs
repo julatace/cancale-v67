@@ -26,7 +26,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); } };
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
-const { ouvrir, LISTES } = new Function('BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(BADGE, UI, LOGO);
+const { ouvrir, LISTES } = new Function('BADGE', 'UI', 'LOGO', 'require', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES };')(BADGE, UI, LOGO, require);
 const T0 = Date.now(), MIN = 60000;
 const FIL = [
   { deMoi: false, texte: 'Bonjour ! Elles taillent grand ?', at: T0 - 70 * MIN },
@@ -88,7 +88,7 @@ async function un(nav, scheme, largeur, hauteur, mobile) {
       return { moi: e.classList.contains('moi'), gauche: Math.round(x.left - zr.left), droite: Math.round(zr.right - x.right), contraste: a != null && b != null ? Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 10) / 10 : null }; });
     const art = z.querySelector('[data-fil-article]'), of = z.querySelector('[data-fil-offre]');
     return { bulles, debord: z.scrollWidth - z.clientWidth, article: art ? art.getAttribute('data-fil-article') + '|' + art.textContent.trim() : '', offre: of ? { de: of.getAttribute('data-fil-offre'), txt: of.textContent.replace(/\s+/g, ' ').trim() } : null,
-      gestes: [...z.querySelectorAll('[data-offre] [data-offre-quoi]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-offre-quoi')),
+      gestes: [...z.querySelectorAll('[data-offre] :is([data-offre-quoi], [data-offre-contre-ouvrir])')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-offre-quoi') || 'contre'),
       envoyer: !!z.querySelector('[data-rep-envoyer]'), petits: [...z.querySelectorAll('button, a[href], textarea, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && (x.height < 43.5); }).map((e) => (e.textContent || e.getAttribute('placeholder') || '').trim().slice(0, 20)) };
   });
   dit(F && F.bulles.length >= 5, `${tag} : M3 le fil capté est montré en bulles`, F && F.bulles.length);

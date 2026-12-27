@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'relier-fige': {
+    en: ['Link: one tap, then the next', 'Purchase, listing, sale and profit. Kept forever.'],
+    es: ['Vincular: un toque y el siguiente', 'Compra, anuncio, venta y beneficio. Para siempre.'],
+    it: ['Collega: un tocco, poi il prossimo', 'Acquisto, annuncio, vendita e guadagno. Per sempre.'],
+    de: ['Verknüpfen: ein Tipp, dann weiter', 'Kauf, Anzeige, Verkauf und Gewinn. Für immer.'],
+  },
   'stock-tableau': {
     en: ['Stock: items, slots and sizes in charts', 'Tap a number: it filters.'],
     es: ['Stock: artículos, huecos y tallas en gráficos', 'Toca un número: filtra.'],
@@ -377,6 +383,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['El robot habla menos, y acierta', 'Una novedad real o un gesto. El resto: «Lo que veo».'],
     it: ['Il robot parla meno, e dice il vero', 'Una vera novità o un gesto. Il resto: «Quello che vedo».'],
     de: ['Der Roboter sagt weniger, und Richtiges', 'Eine echte Neuigkeit oder ein Handgriff. Rest: „Was ich sehe“.'],
+  },
+  'parametres-refaits': {
+    en: ['Settings redone: status first', 'Overview, settings side by side, explanations behind “?”.'],
+    es: ['Ajustes renovados: primero el estado', 'Resumen, ajustes en paralelo, explicaciones tras «?».'],
+    it: ['Impostazioni rifatte: prima lo stato', 'Panoramica, impostazioni affiancate, spiegazioni dietro «?».'],
+    de: ['Einstellungen neu: Status zuerst', 'Übersicht, Einstellungen nebeneinander, Erklärungen hinter „?“.'],
   },
   'modifier-tiroir': {
     en: ['Edit: everything in a side panel', 'Photos, title, price, size, colour. On a computer.'],

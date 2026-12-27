@@ -20,6 +20,7 @@ import { rrReglage } from './reponsesRapides.js';
 import { lrReglageLot, lrReglageRelance } from './lotRelance.js';
 import { agReglage } from './agentVrm.js';
 import { raReglage } from './reponseAcheteurReglage.js';   // (22 déc., `reponsesia`) répondre aux acheteurs — le réglage seul (train ext 14 : pas toute la règle au démarrage)
+import { roNormalise, roReglageIA } from './regleOffresReglage.js';
 import { naReglage } from './noteAcheteur.js';
 import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
@@ -34,7 +35,9 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // rien n'est écrit ; `siNonEngagee` (oui par défaut) ⇒ seulement si le vendeur n'a pas encore écrit dans la conversation. Absent ⇒
 // le texte prérempli de ses mots (« Bonjour, je viens d'accepter votre offre », background.js `accepteMsgReglage`). Pas un interrupteur :
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
+// (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
+// (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -118,7 +121,7 @@ function paliersPlus(o) {
 // la règle sante-note de src/santeNote.js). Il PROTÈGE : l'allumer ne demande rien, l'ÉTEINDRE demande SA confirmation.
 // `brouillonsAuto` (choix 11 : les brouillons Vinted préparés SEULS depuis ses fiches prêtes, publiés sur SON toucher ;
 // éteint par défaut, allumer = SA confirmation). `lotFavoris.actif` = « Proposer seul » (choix 6, éteint par défaut).
-const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs'];
+const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA'];
 // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser ») — SES MESSAGES AUX FAVORIS,
 //    PAR COMPTE (`vinted_bleam.comptes[uid].favMessages`) : versions « 1 article » (`un`), versions « lot » (plusieurs
 //    articles aimés), messages conditionnels (`regles` : plage d'heures de Paris, jours, prix de l'article, marques ;
@@ -211,7 +214,14 @@ function bleamEtapes(l) {
 function bleamSection(nom, v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const actif = o.actif === true;
-  if (nom === 'bordereau') return { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+  if (nom === 'bordereau') {
+    // (26 déc.) `garde` : SES choix pour les mots qui arrêtent la génération seule (src/bordereaux/gardeConversation.js) — les
+    // familles coupées, les mots ajoutés, les mots retirés. Rien de choisi ⇒ pas de champ (toutes les familles, la liste de VRM).
+    const g = o.garde && typeof o.garde === 'object' && !Array.isArray(o.garde) ? o.garde : null, out = { actif, colissimo: o.colissimo === 'boite' ? 'boite' : 'relais' };
+    const mots = (l) => [...new Set((Array.isArray(l) ? l : []).map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 60)).filter((x) => x.length >= 3))].slice(0, 80);
+    if (g) { const coupees = mots(g.coupees), plus = mots(g.plus), moins = mots(g.moins); if (coupees.length || plus.length || moins.length) out.garde = { coupees, plus, moins }; }
+    return out;
+  }
   if (nom === 'msgVente' || nom === 'msgFinalise') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'msgRelais' || nom === 'msgEvaluation') return { actif, textes: bleamTextes(o.textes), heures: bleamEnt(o.heures, 1, 168, 24) };
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
@@ -238,6 +248,8 @@ function bleamSection(nom, v) {
   if (nom === 'agent') return typeof agReglage === 'function' ? agReglage(o) : { actif: actif };
   // (22 déc., `reponsesia`) répondre aux acheteurs : éteint, en ESSAI par défaut ; profil, style de négociation, tours, plancher.
   if (nom === 'repondreAcheteurs') return typeof raReglage === 'function' ? raReglage(o) : { actif: false, essai: true };
+  // (26 déc.) l'IA écrit la réponse aux offres (19,99 € et +) : éteint, en ESSAI d'abord (rien n'est envoyé).
+  if (nom === 'offresIA') return typeof roReglageIA === 'function' ? roReglageIA(o) : { actif: false, essai: true };
   if (nom === 'noteAcheteurs') return typeof naReglage === 'function' ? naReglage(o) : { actif: false, seuil: 1.5, neufAccepter: true };
   if (nom === 'relanceOffres') return typeof lrReglageRelance === 'function' ? lrReglageRelance(o) : { actif: actif };
   // 5.425 (`relances`, Julien 21 nov.) : relancer l'acheteur qui ne confirme pas / ne retire pas. `actif` = le mode
@@ -322,6 +334,17 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     if (v > 40 && v > avant && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme le seuil plus large.' };
     return { ok: true, valeur: { seuil: v } };
   }
+  if (cle === 'vrm_regle_prix') {
+    // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
+    return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_tampons') {
+    // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle
+    // (`aEcrire`) avant d'arriver ici ; ce bloc n'en juge que la forme. Rien à allumer : un texte sur une étiquette n'agit pas.
+    const o = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
+    if (!o || o.v !== 1 || !o.a4 || !o.th || !o.etiquetage || JSON.stringify(o).length > 60000) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    return { ok: true, valeur: o };
+  }
   if (cle === 'vrm_reponses_rapides') {
     // SES modèles par catégorie : normalisés par la règle (une version refusée n'est pas gardée) ; rien à allumer.
     if (!demande || typeof demande !== 'object' || Array.isArray(demande) || typeof rrReglage !== 'function') return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
@@ -376,6 +399,11 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
       // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
+    }
+    if (d.section === 'offresIA') {
+      // (26 déc.) Passer de l'ESSAI au réel = SA confirmation, comme allumer ; l'heure est posée ici.
+      if (v.actif && !v.essai && !(avant.actif && !avant.essai) && confirme !== true) return refus;
+      v.allumeAt = v.actif && !(avant.actif && avant.essai === v.essai) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
     }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
