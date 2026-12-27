@@ -60,6 +60,21 @@
 .se-refaire[data-tourne] { opacity: 1; color: var(--ms-vif); } .se-refaire[data-tourne] .n-glyphe { animation: ms-tour 900ms linear infinite; } @keyframes ms-tour { to { transform: rotate(360deg); } }
 .se-refaire-l { margin: 0 var(--n-marge) -8px; display: flex; align-items: center; justify-content: space-between; font: 600 14px/20px var(--n-police); color: var(--n-encre); } .se-refaire-l .se-refaire { border-color: transparent; }
 
+/* Les choix (destination, état, sites) : le segment carré des pages Messages et Achats, à la largeur de sa colonne. */
+:root:root:root .n-feuille[data-se] .n-segmente { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; border: 1px solid var(--n-bord-controle) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; overflow: hidden; }
+:root:root:root .n-feuille[data-se] .n-segmente-curseur { display: none !important; }
+:root:root:root .n-feuille[data-se] .n-segmente-choix { flex: 1 1 0 !important; min-width: 0 !important; min-height: 44px !important; padding: 0 6px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+:root:root:root .n-feuille[data-se] .n-segmente-choix + .n-segmente-choix { border-inline-start: 1px solid var(--ms-f) !important; }
+:root:root:root .n-feuille[data-se] .n-segmente-choix[aria-checked="true"] { background: var(--ms-2) !important; color: var(--ms-vif) !important; font-weight: 600 !important; }
+:root:root:root .n-feuille[data-se] .ceia { background: var(--ms-1) !important; border: 1px solid var(--ms-f) !important; border-radius: 12px !important; box-shadow: none !important; }
+:root:root:root .n-feuille[data-se] .ms-pourtous { padding: 12px 14px 14px; border: 1px solid var(--ms-f); border-radius: 12px; background: var(--ms-1); } :root:root:root .n-feuille[data-se] .ms-pourtous-tete { align-items: center; } :root:root:root .n-feuille[data-se] .ms-pourtous-tete small { display: none; }
+:root:root:root .n-feuille[data-se] .ms-garde { align-items: center; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi { margin: 0; padding: 0 !important; border: 0 !important; background: none !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi > summary { padding: 0 !important; min-height: 44px; border: 0 !important; background: none !important; }
+:root:root:root .n-feuille[data-se] .se-compte-choix { border: 1px solid var(--n-bord-controle); border-radius: 8px; background: transparent; } :root:root:root .n-feuille[data-se] .se-compte-choix.is-choisi { border-color: var(--ms-vif); color: var(--ms-vif); box-shadow: none; }
+:root:root:root .n-feuille[data-se] .se-art-prix input { min-height: 44px !important; }
+/* Le titre et la description se relisent dans leur proposition, une seule fois. */
+:root:root:root .n-feuille[data-se] [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none !important; }
+:root:root:root .n-feuille[data-se] .n-pied-secondaire, :root:root:root .n-feuille[data-se] .se-pied-duo .n-bouton { border-radius: 8px !important; }
+
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
   :root:root:root .n-feuille-couche .n-feuille[data-se] { width: min(1240px, calc(100vw - 64px)) !important; max-width: none !important; height: calc(100vh - 48px) !important; max-height: none !important; }
   :root:root:root .n-feuille[data-se] .ms-frise { display: flex !important; gap: 26px; } :root:root:root .n-feuille[data-se] .ms-etape { flex: none; }
@@ -72,6 +87,9 @@
 @media (max-width: 767px) {
   /* La liste d'abord : l'état et le fond côte à côte, sur une ligne. */
   .se-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--n-marge); } .se-cote > * { grid-column: 1 / -1; margin-inline: 0 !important; }
+  .se-cote > :is(.ceia:has(.ceia-bascule[aria-expanded="false"]), .ms-studio.is-plie) { grid-column: auto; min-width: 0; }
+  :root:root:root .n-feuille[data-se] .se-cote :is(.ms-studio-tete, .ceia-bascule) { padding: 8px 10px !important; gap: 8px !important; min-height: 60px; } :root:root:root .n-feuille[data-se] .se-cote :is(.ms-studio-pastille, .ceia-pastille) { display: none; }
+  :root:root:root .n-feuille[data-se] .ms-garde { grid-template-columns: auto minmax(0, 1fr) auto; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi { grid-column: 3; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi[open] { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .se-refaire .n-glyphe { animation: none !important; } }
 }

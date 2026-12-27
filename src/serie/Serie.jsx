@@ -45,6 +45,7 @@ import { apercuFond } from './traitement.js';
 import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
 import { etatIAPour, etatApresChoix } from '../publier/etatChoisi.js';
 import { CarteDefauts } from '../publier/AnnonceAutonome.jsx';
+import '../enAttente/remplissage.css';   // « Refaire » sur un champ
 import '../masse/masse-refonte.css';   // (27 déc.) le langage des pages Achats et Messages
 import { deciderDefaut, defautsEnAttente } from '../publier/defauts.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
