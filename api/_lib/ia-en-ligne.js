@@ -143,7 +143,7 @@ export function iaOuverteDe(verdicts, modele) {
 //    Le texte rendu est VÉRIFIÉ par le client (`validerMessageFavoriIa` : aucun nombre hors de la taille, aucun prix, aucun
 //    lien) avant de partir ; refusé ⇒ le modèle part.
 export const IA_CONSIGNES_HORS_BANC = Object.freeze({ favori: CONSIGNE_FAVORI + FIN_CONSIGNE,
-  favori_lot: CONSIGNE_FAVORI_LOT + FIN_CONSIGNE });   // (27 déc. soir) une vingtaine de messages en UNE demande, réutilisés à l'envoi
+  favori_lot: CONSIGNE_FAVORI_LOT + FIN_CONSIGNE });   // (27 déc. soir) trente messages en UNE demande (une 2e au plus pour compléter), réutilisés à l'envoi
 const consigneDe = (sorte) => (Object.prototype.hasOwnProperty.call(IA_CONSIGNES, sorte) ? IA_CONSIGNES[sorte]
   : (Object.prototype.hasOwnProperty.call(IA_CONSIGNES_HORS_BANC, sorte) ? IA_CONSIGNES_HORS_BANC[sorte] : null));
 const PAS_PRETE = { ok: false, raison: 'pas-prete', message: 'L’IA en ligne n’est pas encore ouverte. L’IA de Chrome reste là.' };
