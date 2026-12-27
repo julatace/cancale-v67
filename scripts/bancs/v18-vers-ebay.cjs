@@ -1,6 +1,6 @@
 // BANC — UNE ANNONCE VINTED DE 14 PHOTOS VERS eBAY, 390 TACTILE (27 déc. 2026, lot vers-ebay)
 //   BANC_DIST=<paquet> [SHOTS=<dossier>] node scripts/bancs/v18-vers-ebay.cjs     données INVENTÉES, eBay simulé, rien n'est publié
-//   BANC_URL=http://localhost:PORT : contre un serveur de développement (vite) au lieu d'un paquet
+//   BANC_RAPIDE=1 : un paquet esbuild (sans empreinte dans l'index) — l'empreinte est posée par le banc
 //   P  l'article N°801 : la fiche de sa page n'existe pas, l'annonce enregistrée a ses 14 photos ⇒ les 14, dans l'ordre ; jusqu'au
 //      récapitulatif (le dernier écran avant « Publier »), l'`item` vérifié chez eBay porte les 14 ; AUCUNE publication ;
 //   M  l'article N°802 : VRM n'a que la couverture ⇒ « 1 / 14 », « Publier » fermé ; l'extension les range pendant l'attente ⇒ elles arrivent seules ;
@@ -13,7 +13,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const { metaVersData, fichesDePage } = require('./_meta.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), PUBLIC = path.join(__dirname, '..', '..', 'public');
 const SHOTS = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'banc-vers-ebay-')); fs.mkdirSync(SHOTS, { recursive: true });
-const PORT = Number(process.env.BANC_PORT) || 4397, BASE = process.env.BANC_URL || `http://localhost:${PORT}`, UID = '7700001';
+const PORT = Number(process.env.BANC_PORT) || 4397, BASE = `http://localhost:${PORT}`, RAPIDE = process.env.BANC_RAPIDE === '1', UID = '7700001';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 let versionServie = null, chargements = 0;
 const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -32,10 +32,10 @@ const vig = (u) => { let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)
 let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 600) : '')); };
 const envois = []; let lectures = [];
 (async () => {
-  if (!process.env.BANC_URL) await new Promise((r) => srv.listen(PORT, r));
+  await new Promise((r) => srv.listen(PORT, r));
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const pg = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark', serviceWorkers: 'block' });
-  pg.setDefaultTimeout(process.env.BANC_URL ? 240000 : 90000); pg.on('framenavigated', (f) => { if (f === pg.mainFrame()) chargements++; });
+  pg.setDefaultTimeout(120000); pg.on('framenavigated', (f) => { if (f === pg.mainFrame()) chargements++; });
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(([nums]) => { try { const s = (k, v) => localStorage.setItem(k, v); s('vrm_acces_direct', '1'); s('vrm_banc_vends', '1'); s('vrm_ebay_guide_vu', 'true'); s('vinted_annonce_numeros', JSON.stringify(nums)); s('vinted_nums_physiques', '["801","802"]'); s('vinted_dark', 'true');
     for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) s(k, '{"at":"banc"}'); s('vrm_aide_installation_vue', '1'); } catch (_) {} }, [NUMS]);
@@ -54,11 +54,11 @@ const envois = []; let lectures = [];
     if (c.action === 'status') return J(route, { ok: true, connected: true }); if (c.action === 'pubverify') return J(route, { ok: true, fees: '0.00', frais: { total: 0, parNom: { ListingFee: 0 } }, avertissements: [] });
     if (c.action === 'pubinfo') return J(route, { ok: true, categorie: { categoryId: '53120', suggeree: { categoryId: '53120', categoryName: 'Chaussures' } }, categories: [{ categoryId: '53120', categoryName: 'Chaussures' }], conditions: CONDITIONS, attributs: ATT, attributsObligatoires: ATT.map((a) => a.nom) });
     return J(route, { ok: true }); });
-  // La version en ligne ; l'empreinte du paquet chargé (un serveur de développement n'en a pas : posée pour le jugement de `autoUpdate`).
+  // La version en ligne ; l'empreinte du paquet chargé (un paquet rapide n'en a pas : posée pour le jugement de `autoUpdate`).
   await pg.route('**/version-app.json**', (r) => (versionServie ? J(r, { index: versionServie }) : r.abort()));
-  if (process.env.BANC_URL) await pg.addInitScript(() => { const o = new MutationObserver(() => { if (!document.head) return; o.disconnect(); const x = document.createElement('script'); x.type = 'text/plain'; x.setAttribute('src', '/assets/index-Banc0.js'); document.head.appendChild(x); }); o.observe(document, { childList: true, subtree: true }); });
+  if (RAPIDE) await pg.addInitScript(() => { const o = new MutationObserver(() => { if (!document.head) return; o.disconnect(); const x = document.createElement('script'); x.type = 'text/plain'; x.setAttribute('src', '/assets/index-Banc0.js'); document.head.appendChild(x); }); o.observe(document, { childList: true, subtree: true }); });
   const F = '[data-publier-brouillon-id]';
-  const ouvrir = async () => { await pg.goto(`${BASE}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-poster="ebay"]', { timeout: 240000 }); await pg.waitForTimeout(2500); };
+  const ouvrir = async () => { await pg.goto('about:blank').catch(() => {}); await pg.waitForTimeout(500); await pg.goto(`${BASE}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-poster="ebay"]', { timeout: 240000 }); await pg.waitForTimeout(2500); };
   const formulaire = async () => { for (let i = 0; i < 6 && !(await pg.$('[data-choix-paire]')); i++) { await pg.click('[data-poster="ebay"]', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1500); } await pg.waitForSelector('[data-choix-paire]'); };
   const etat = () => pg.evaluate((F) => { const f = document.querySelector(F); if (!f) return null; const n = f.querySelector('[data-ebay-photos-n]'), p = f.querySelector('[data-ebay-photos="partielles"], [data-ebay-photos="echec"]');
     return { n: n ? Number(n.getAttribute('data-ebay-photos-n')) : null, partielles: p ? p.textContent.trim() : '', ok: !!f.querySelector('[data-ebay-photos-partielles-ok]'), saisie: f.getAttribute('data-saisie-en-cours') || '', bloque: (f.querySelector('[data-publier-bloque]') || {}).textContent || '' }; }, F);
@@ -73,6 +73,7 @@ const envois = []; let lectures = [];
     const vivant = await pg.evaluate(() => window.__vivant === 1).catch(() => false); e = await etat();
     dit(chargements === avant && vivant && e && e.n === 14, 'R nouvelle version pendant la saisie : aucun rechargement, rien de perdu', { chargements: chargements - avant, vivant, e });
     versionServie = null;
+    const oui = await pg.$('[data-epia-prix-oui]'); if (oui) { await oui.click().catch(() => {}); await pg.waitForTimeout(800); }   // SON accord sur le prix proposé
     const pleins = await pg.$$(`${F} [data-n-variante="plein"]`); if (pleins.length) await pleins[pleins.length - 1].click().catch(() => {});
     await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 30000 }).catch(() => {});
     const rec = await pg.evaluate(() => { const r = document.querySelector('[data-ebay-recap]'); return r ? { etat: r.getAttribute('data-ebay-recap'), bloque: [...r.querySelectorAll('[data-ebay-recap-bloque]')].map((x) => x.textContent.trim().slice(0, 140)) } : { pasOuvert: [...document.querySelectorAll('[data-publier-brouillon-id] [data-n-variante="plein"], [data-publier-brouillon-id] [data-ebay-erreur]')].map((x) => x.outerHTML.slice(0, 200)) }; });
@@ -94,5 +95,5 @@ const envois = []; let lectures = [];
     dit(lectures.length <= 40 && r.montes === 0, 'B Annonces ne relit ni ne se remonte en boucle', { lectures: lectures.length, r });
     dit(!errs.length, 'aucune erreur de page', errs);
   } catch (x) { dit(false, 'le banc va au bout', String(x && x.message).slice(0, 400)); await pg.screenshot({ path: path.join(SHOTS, 'arret.png') }).catch(() => {}); }
-  await b.close(); if (!process.env.BANC_URL) srv.close(); console.log(`\n${ko ? '❌' : '✅'} v18-vers-ebay : ${ko} rouge(s) · ${SHOTS}`); process.exit(ko ? 1 : 0);
+  await b.close(); srv.close(); console.log(`\n${ko ? '❌' : '✅'} v18-vers-ebay : ${ko} rouge(s) · ${SHOTS}`); process.exit(ko ? 1 : 0);
 })();
