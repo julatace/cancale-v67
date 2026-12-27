@@ -54,7 +54,9 @@ const dit = (c, m, d = '') => { if (c) { ok++; console.log('✅ ' + m); } else {
     dit(o.n.aVerifier === 4, 'O6b les « à vérifier » (colis non compté, règle des points, au point sans colis) ont LEUR nombre, hors de la puce', String(o.n.aVerifier));
     dit(M.ongletOuvert('', { retirer: 0, aVerifier: 2 }) === 'retirer', 'O6c rien à retirer mais des « à vérifier » ⇒ « À retirer » s’ouvre quand même (ils y sont)');
     dit(M.ongletOuvert('', o.n) === 'retirer' && M.ongletOuvert('', { retirer: 0 }) === 'route' && M.ongletOuvert('termines', o.n) === 'termines', 'O7 « À retirer » s’ouvre d’abord dès que quelque chose attend ; le choix de la visite gagne');
-    dit(!M.ongletsMontres({ retours: 0 }).includes('retours') && M.ongletsMontres({ retours: 2 }).includes('retours') && M.ongletsMontres({ retours: 0 }, 'retours').includes('retours'), 'O8 « Retours » seulement s’il en a (ou s’il est choisi)');
+    dit(['{}', '{"retours":2}'].every((x) => JSON.stringify(M.ongletsMontres(JSON.parse(x))) === JSON.stringify(['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines'])), 'O8 (27 déc.) les neuf onglets, toujours là et dans le même ordre (rien ne bouge)');
+    { const q = part({ ...P, retours: [...P.retours, T('litige', 'autre', 'renvoyer', { step: 1, litige: true })], finalises: [...P.finalises, { ...T('retire', 'autre', 'arrive', { step: 4, valide: true }), ligne: { statut: 'arrive', etape: { step: 4, valide: true }, retrait: { ms: 5 } } }] });
+      dit(q.total === totalP + 2 && q.n.litiges === 1 && q.n.retours === 1 && q.n.retires === 1 && !q.termines.some((t) => t.cle === 'retire') && q.litiges[0].cle === 'litige', 'O10 un litige ⇒ Litiges, un fini retiré ⇒ Retirés : chacun une fois, la somme reste le total', JSON.stringify(q.n)); }
   }
   // La preuve de « Terminé » : etapeAchat pose `valide` sur la commande finalisée, et seulement là.
   const app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');

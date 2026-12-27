@@ -364,7 +364,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const de = jours[0].d.getTime(); let plusVieille = Infinity;
     for (const x of ventes.liste) {
       const t = Number(x.date); if (!(t > 0)) continue; plusVieille = Math.min(plusVieille, t);
-      if (t < de || x.etat === 'annulee') continue;
+      if (t < de || x.etat === 'annulee' || x.vendue === false) continue;   // ni annulée, ni rendue, ni suspendue (PAS_UNE_VENTE)
       const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
     }
     // 5.813 : la liste lue s'arrête avant le début de la période ⇒ ces jours-là ne sont PAS à 0, ils ne sont pas lus (`n: null`).

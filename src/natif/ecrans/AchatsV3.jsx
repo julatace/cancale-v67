@@ -474,7 +474,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
   // (24 déc., litiges-sites) Un appel d'ailleurs (`vrm:achats-case`, la carte d'une notification) ouvre l'onglet Retours, et le montre.
   React.useEffect(() => {
-    const f = (e) => { if (e && e.detail === 'retours') { choisir('retours'); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
+    const f = (e) => { if (e && (e.detail === 'retours' || e.detail === 'litiges')) { choisir(e.detail); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
     window.addEventListener('vrm:achats-case', f); return () => window.removeEventListener('vrm:achats-case', f);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Retoucher l'onglet Achats (SON geste) ramène à l'onglet d'ouverture, comme les autres onglets reviennent en haut.
@@ -572,12 +572,14 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const optionsTri = ['recent', 'finalise', 'arrive', 'ancien', 'prix-haut', 'prix-bas'].map((cle) => ({ cle, libelle: libTri[cle] }));
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
   const nRetoursLitiges = retoursLitiges && Number.isFinite(retoursLitiges.n) ? retoursLitiges.n : 0;
-  const nRetoursCase = O.n.retours - (P.retours || []).filter(dejaLitige).length + nRetoursLitiges;
-  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase, tous: nCours == null ? null : O.total };
-  const nRouteP = casesN.route, nArrivesP = nCours == null ? null : casesN.confirmer + casesN.termines;
+  // (27 déc. soir) Litiges et retours : chacun SON onglet ; un achat que le côté litiges montre déjà (par SON n°) n'est compté que là.
+  const nLitigesSite = retoursLitiges && Number.isFinite(retoursLitiges.nLitiges) ? retoursLitiges.nLitiges : 0;
+  const nRetoursCase = O.retours.filter((t) => !dejaLitige(t)).length + nRetoursLitiges, nLitigesCase = O.litiges.filter((t) => !dejaLitige(t)).length + nLitigesSite;
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase, litiges: nLitigesCase, tous: nCours == null ? null : O.total };
+  const nRouteP = casesN.route, nArrivesP = nCours == null ? null : casesN.confirmer + casesN.termines + casesN.retires;
   React.useEffect(() => { publierPartageAchats({ route: nRouteP, arrives: nArrivesP }); return () => publierPartageAchats(null); }, [nRouteP, nArrivesP]);
-  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt'), tous: tr('fsc.toutesCourt') };
-  const ONGLETS = ongletsMontres({ ...O.n, retours: nRetoursCase }, vue, ordi ? undefined : ONGLETS_TELEPHONE);
+  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt'), litiges: tr('a3.o.litiges'), tous: tr('fsc.toutesCourt') };
+  const ONGLETS = ongletsMontres(O.n, vue, ordi ? undefined : ONGLETS_TELEPHONE);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
   // (21 déc.) « Nouveau » : le nombre de colis à retirer pas encore vus, publié pour le menu (Achats).
@@ -682,6 +684,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   </>);
   const bloc = argent && vue === 'annules' ? argent({ ordi, garder: garderBloc, sansNombre: true, caseA: 'annules' }) : null;
   const blocRetours = argent && vue === 'retours' ? argent({ ordi, garder: garderRetours, sansNombre: true, caseA: 'retours' }) : null;
+  const blocLitiges = argent && vue === 'litiges' ? argent({ ordi, garder: garderRetours, sansNombre: true, caseA: 'litiges' }) : null;
   const contenuAnnules = (<>
     {bloc}
     {horsBloc.length ? <>{lab(bloc ? tr('a3.autresAnnules', { n: nb(horsBloc.length) }) : tr('a3.annules') + ' · ' + nb(horsBloc.length), { 'data-av4-groupe': 'annules' })}{liste(horsBloc, 'annules')}{plus(horsBloc.length)}</> : null}
@@ -691,10 +694,15 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const contenuRetours = (<>
     {blocRetours}
     {groupeRet(retRenvoyer, 'renvoyer', 'a3.aRenvoyer')}
+    {groupeRet(retAutres, 'retours-autres', blocRetours || retRenvoyer.length ? 'a3.autresRetours' : 'a3.retoursN')}
+    {plus(Math.max(retRenvoyer.length, retAutres.length))}
+    {!nRetoursCase ? vide('a3.rienRetour') : null}
+  </>);
+  const contenuLitiges = (<>
+    {blocLitiges}
     {groupeRet(retLitiges, 'litiges', 'a3.litiges')}
-    {groupeRet(retAutres, 'retours-autres', blocRetours || retRenvoyer.length || retLitiges.length ? 'a3.autresRetours' : 'a3.retoursN')}
-    {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
-    {!P.n.retours && !nRetoursLitiges ? vide('a3.rienRetour') : null}
+    {plus(retLitiges.length)}
+    {!nLitigesCase ? vide('a3.o.rienLitige') : null}
   </>);
   // (27 déc.) « Tous » : chaque groupe avec son nombre, du plus pressé au plus ancien (les colis au point restent dans « À retirer »).
   // (27 déc., audit) …et les colis au point d'abord : l'onglet les compte, il les montre aussi ; « sûrement finalisés » avec les terminés.
@@ -703,11 +711,13 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {O.n.retirer ? lab(tr('a3.o.retirer') + ' · ' + nb(O.n.retirer), { 'data-av4-groupe': 'retirer', 'data-av-groupe-n': String(O.n.retirer) }) : null}{nAuPoint ? contenuRetirer : null}
     {groupeRet([...enRoute, ...payes], 'route', 'a3.tousRoute')}
     {groupeRet(aConfirmer, 'confirmer', 'a3.o.confirmerN')}
-    {groupeRet(trier((P.retours || []).filter(trouve)), 'retours', 'a3.retoursN')}
+    {groupeRet(trier(O.retours.filter(trouve)), 'retours', 'a3.retoursN')}
+    {groupeRet(trier(O.litiges.filter(trouve)), 'litiges', 'a3.litiges')}
+    {groupeRet(retires, 'retires', 'a3.o.retiresN')}
     {groupeRet(probables, 'probables', 'a3.o.probablesN')}
     {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises')}</> : null}
     {P.annules && P.annules.length ? <>{lab(tr('a3.annules') + ' · ' + nb(P.annules.length), { 'data-av4-groupe': 'annules' })}{liste(P.annules, 'annules')}</> : null}
-    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length, probables.length))}
+    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length, probables.length, retires.length))}
     {!O.total ? vide('a3.o.rienRoute') : null}
   </>);
   // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 sont apparus ») UNE LISTE PAS FINIE SE DIT : « en cours » (ou le compte
@@ -717,7 +727,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       <span className="av3-lecture-diode" aria-hidden="true"/>{lecture.enCours ? tr('av3.lecture.enCours', { n: nb(lecture.nLus || 0) }) : tr('av3.lecture.partielle', { n: Number(lecture.comptesKo) || 0, lus: nb(lecture.nLus || 0) })}
     </p>) : null;
   const nouveauxLigne = nNouveaux > 0 ? <p className="av3-nouveaux-n" data-av-nouveaux={String(nNouveaux)}><span className="av3-nouveau-diode" aria-hidden="true"/>{tr('av3.nouveauxN', { n: nNouveaux })}</p> : null;
-  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : vue === 'tous' ? contenuTous : contenuCours;
+  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : vue === 'litiges' ? contenuLitiges : vue === 'tous' ? contenuTous : contenuCours;
   // (22 déc.) Une source choisie sans aucun achat : une ligne le dit, avec le geste à faire (src/natif/ecrans/AchatsVitrine.jsx `sourceVide`).
   const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops', vtools: 'av3.sourceVide.vtools' };
   const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : sourceVide === 'vtools' ? 'V-Tools' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
@@ -864,7 +874,7 @@ function sousPoint(g, nomTransp) {
 // Ce qui était posé sur l'écran (Relier, Calculette, Ajouter, Liste ; le tri ; le filtre ; Points relais ; Scanner) est dans le
 // « ⋯ » du haut (la feuille d'Achats).
 // (27 déc., Julien : « je veux en livraison, à retirer, tout, annulé, à confirmer ») TOUTES les cases sur UNE ligne qui défile, toujours là même à 0.
-const CASES_DEVANT = ['retirer', 'route', 'confirmer', 'retours', 'annules', 'tous', 'retires', 'termines'];
+const CASES_DEVANT = ONGLETS_TELEPHONE;
 function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
   const [filtre, setFiltre] = React.useState(false);
   const [filtresT] = useFiltresAchats();   // (22 déc.) le nombre de filtres en tuiles CHOISIS sur « Filtres » (les défauts ne comptent pas)

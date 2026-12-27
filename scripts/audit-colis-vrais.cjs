@@ -124,7 +124,7 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(O.total === 6 && O.n.retirer === 2 && O.n.doubles === 1, '4 un colis et l’achat qu’il est peut-être ne comptent qu’une fois : 6 achats, total 6', [O.total, O.n]);
     dit(O.auPoint.some((x) => x.cle === '4') && O.route.length === 1, '4 « à vérifier » reste visible, hors d’« En livraison »'); dit(O.confirmer.some((x) => x.cle === '5'), '4 un retrait prouvé n’est jamais remis « en route »');
     const V = lire('src/natif/ecrans/AchatsV3.jsx'), i = V.indexOf('const contenuTous'), b = V.slice(i, V.indexOf('</>);', i));
-    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /P\.retours \|\| \[\]/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
+    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /O\.retours\.filter/.test(b) && /O\.litiges\.filter/.test(b) && /groupeRet\(retires/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
   });
 
   console.log('— 5, 6, 7 · le panneau');

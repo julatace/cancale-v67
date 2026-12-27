@@ -400,9 +400,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const etatsSC = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const manqueSC = [...new Set(etatsSC.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel').map((e) => e[0]))];
   // « Au moins 0 » ne se dit jamais (§5) : sans aucune vente connue, rien de provisoire (« en cours », comme avant).
-  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, autres: autresTousSC } : null;
+  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, litiges: Q.n.litiges, autres: autresTousSC } : null;
   const cleManqueSC = manqueSC.join(',');
-  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, litiges: enCours ? null : Q.n.litiges, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
   const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
@@ -562,7 +562,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
+              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : caseL === 'litiges' ? 'vq.vide.litiges' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}
