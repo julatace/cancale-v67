@@ -92,7 +92,7 @@ function Vente() {
   const [rangs, setRangs] = React.useState(null);
   React.useEffect(() => { try { localStorage.setItem('vrm_robot_ventes_vues', JSON.stringify({ amorce: Date.now() - 60000, vus: [] })); } catch (_) {}
     const t = setTimeout(() => setRangs([{ cle: 'ex1', site: 'vinted', prix: '45 €', num: '124', vendueLe: Date.now() }]), 500); return () => clearTimeout(t); }, []);
-  return <Fond enfant={rangs ? <React.Suspense fallback={null}><VenteLue rangs={rangs}/></React.Suspense> : null}/>;
+  return <Fond enfant={<VenteLue rangs={rangs}/>}/>;
 }
 function Passage() {
   React.useEffect(() => { import('../../abonnement/etatAbonnement.js').then((m) => m.publierAbonnement({ ok: true, plan: 'pro', actif: true, droits: { calculs: true }, passageCalculs: { id: 'p1766800000000', de: 'extension', vers: 'pro', le: new Date().toISOString() } })).catch(rien); }, []);

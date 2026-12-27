@@ -94,13 +94,17 @@ async function scenes(nav, W) {
       await pg.goto(`http://localhost:${PORT}/vide-banc.html`, { timeout: 90000 });
       await pg.evaluate(([src, w2, h2]) => { const f = document.createElement('iframe'); f.name = 'vrm-bac-a-sable-nouveau'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms'); f.src = src; f.style.cssText = `border:0;width:${w2}px;height:${h2}px`; document.body.append(f); }, [adresseAnimation(a, { appareil: app, theme: THEME }), w, h]);
       const lancee = await attendre(pg, () => cadreDe(pg).evaluate((etape) => { const d = document.documentElement; return d.hasAttribute('data-anim-erreur') || (etape ? !!document.querySelector(etape) : d.hasAttribute('data-anim-lancee')); }, a.sorte === 'etape' ? (a.id.startsWith('parcours-') ? '[data-demarrage]' : 'h1, form') : ''), 60000);
-      await pg.waitForTimeout(a.id === 'compte-pro-relie' ? 6500 : a.id === 'ext-lecture' ? 3500 : a.sorte === 'app' || a.sorte === 'etape' ? 2200 : 1300);
+      await pg.waitForTimeout(a.id === 'compte-pro-relie' ? 6500 : ['ext-lecture', 'bordereau', 'offre-superieure'].includes(a.id) ? 2600 : a.sorte === 'app' || a.sorte === 'etape' ? 2200 : 1300);
       const f = cadreDe(pg);
       const etat = await f.evaluate(() => { const vus = [...document.querySelectorAll('#root *, body > div *, body > section *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 6 && b.height > 6; }); return { erreur: document.documentElement.getAttribute('data-anim-erreur') || '', n: vus.length, deborde: document.documentElement.scrollWidth > innerWidth + 2 }; });
       await capture(pg, `${W}-${THEME === 'clair' ? 'clair-' : ''}s${String(ANIMATIONS.indexOf(a) + 1).padStart(2, '0')}-${a.id}`);
+      const vuMoment = await f.evaluate(() => !!document.querySelector('[data-arrivee-bordereau], [data-vl-etape]')).catch(() => false);
       // Toucher les boutons DE l'animation : aucune vraie action.
       await f.evaluate(() => { for (const b of [...document.querySelectorAll('[role="dialog"] button, .n-bouton, .an-sc-centre button')].filter((x) => x.getBoundingClientRect().height > 0).slice(-3)) if (!b.closest('a')) b.click(); }).catch(() => {});
       await pg.waitForTimeout(300);
+      // Ces deux-là montrent leur fond même si le moment ne part pas : on exige le moment lui-même.
+      const VOIR = { bordereau: '[data-arrivee-bordereau]', 'vente-lue': '[data-vl-etape]' }[a.id];
+      if (VOIR && !vuMoment) rates.push(a.id + ': le moment ne se voit pas');
       if (!lancee || etat.erreur || etat.n < 3 || erreurs.length) rates.push(`${a.id}: lancée=${lancee} ${JSON.stringify(etat)} ${erreurs.join(' | ')}`);
       for (const x of await pg.evaluate(() => window.__ecrits || [])) ecritures.push(a.id + ' ' + x);
     } catch (e) { await pg.close().catch(() => {}); if (!dernier) return false; rates.push(a.id + ': ' + String(e.message || e).slice(0, 160)); return true; }
