@@ -34,7 +34,7 @@ let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '
   const ph = await photosInventees(pg, 2, 4);
   await pg.evaluate(async (l) => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vc9]'); const dt = new DataTransfer(); for (const x of l) dt.items.add(new File([Uint8Array.from(atob(x.b), (c) => c.charCodeAt(0))], x.n, { type: 'image/jpeg', lastModified: x.t })); z.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); }, ph.map((p) => ({ b: p.buffer.toString('base64'), n: p.name, t: p.t })));
   for (let i = 0; i < 60 && !(await R("() => !!q('[data-vc9=\"tri\"]')")); i++) await att(250);
-  await R("() => qq('[data-vc9-g=\"ok\"]').forEach((x) => x.click())"); await att(150); await clic('[data-vc9-valider]'); await att(400);
+  await R("() => qq('[data-vc9-g=\"ok\"]').forEach((x) => x.click())"); await att(150); await clic('[data-vc9-valider]'); await att(400); await clic('[data-vc9-art]'); await att(300);
   ok(((await dernier('vracRanger')) || {}).etatIA.mode === 'toujours', 'E3 le choix du lot est gardé avec la série');
   const etat = () => R("() => (q('[data-fo9-case=\"etat\"][aria-pressed=\"true\"]') || { getAttribute: () => null }).getAttribute('data-v')");
   await clic('[data-vc9-ia]'); await att(500); await cap('03-article-toujours');
