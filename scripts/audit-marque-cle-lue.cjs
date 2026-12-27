@@ -54,6 +54,10 @@ const MUTATIONS = {
   'cle-pas-lue': ["  if (!Array.isArray(r)) return null;\n  const c = r[0] && typeof r[0].cle", "  if (!Array.isArray(r)) return '';\n  const c = r[0] && typeof r[0].cle"],
 };
 
+// (27 déc.) QUATRE PARTIES EN MÊME TEMPS (`--partie=n`, un processus chacune) : 7 à 11 minutes d'affilée faisaient dépasser le temps du
+// lot sur une machine lente. Mêmes scènes, mêmes contrôles : une partie qui meurt, qui ne juge rien ou qui rougit ⇒ ROUGE.
+const PARTIES = 4, partieLue = Number((process.argv.find((a) => a.startsWith('--partie=')) || '').slice(9)) || 0;
+const PARTIE = (n) => !partieLue || partieLue === n;
 async function banc(src, titre) {
   let ok = 0, ko = 0;
   const dit = (v, t, d = '') => { if (v) { ok++; console.log('  ✅ ' + t); } else { ko++; console.log('  ❌ ' + t + (d ? '  — ' + String(d).slice(0, 300) : '')); } };
@@ -131,7 +135,7 @@ async function banc(src, titre) {
   const f0 = nouveau();
   if (typeof f0.ctx.marquesUnTour !== 'function' || typeof f0.ctx.cleMarqueVendeurLue !== 'function') {
     dit(false, 'K0 · `marquesUnTour` et `cleMarqueVendeurLue` existent dans le fond');
-  } else {
+  } else if (PARTIE(1)) {
     // C2 · enfermée : `formeDe` du fond reste celle du fond (un argument « data » → une liste), pas celle de la règle.
     { let r; try { r = f0.ctx.formeDe(CLE); } catch (e) { r = 'erreur'; }
       dit(Array.isArray(r) && typeof f0.ctx.lireMarqueCle === 'undefined' && typeof f0.ctx.poserMarqueCle === 'undefined', 'C2 · la copie est enfermée : `formeDe` du fond intact, rien de la règle à la racine', JSON.stringify(r).slice(0, 80)); }
@@ -155,25 +159,25 @@ async function banc(src, titre) {
       dit(g.images.length === 1 && n >= 1 && !g.store.vrmActions, 'K7 · chaque image compte sur le budget de LECTURE (aucune action)', JSON.stringify({ img: g.images.length, lectures: g.store.vrmLectures })); }
   }
   // K6 · la clé pas lue ⇒ aucune image, rien noté ; relue ⇒ la photo est lue
-  { let panne = true;
+  if (PARTIE(2)) { let panne = true;
     const g = nouveau({ items: [item(1001, 'a1')], lectureKO: (u) => panne && /vrm_cle_marque/.test(u) });
     await tours(g, 3);
     const rien = g.images.length === 0 && !Object.keys(g.store.vrmMarquesMemo || {}).length && !Object.keys(marques(g, 'photo_marque_111')).length;
     panne = false; await tours(g, 2);
     dit(rien && marques(g, 'photo_marque_111')['1001'] === 'k4242', 'K6 · clé pas lue ⇒ aucune image lue ni notée ; clé relue ⇒ la photo est lue (k4242)', JSON.stringify({ rien, img: g.images.length, m: marques(g, 'photo_marque_111') })); }
   // K3 · sans clé posée : l'ancienne marque seule
-  { const g = nouveau({ sansCle: true, items: [item(1001, 'a1'), item(1005, 'v1')] }); await tours(g, 4);
+  if (PARTIE(2)) { const g = nouveau({ sansCle: true, items: [item(1001, 'a1'), item(1005, 'v1')] }); await tours(g, 4);
     const m = marques(g, 'photo_marque_111');
     dit(m['1005'] === '217' && !('1001' in m), 'K3 · aucune clé posée ⇒ l’ancienne marque seule (217), rien d’inventé pour la marque à clé', JSON.stringify(m)); }
   // K4 · 50 photos identiques, 50 identifiants
-  { const items = [], ids = [];
+  if (PARTIE(3)) { const items = [], ids = [];
     for (let i = 0; i < 50; i++) { const id = 100000 + i * 7919; ids.push(id); servir('z' + i, aCle(base1, id)); items.push(item(5000 + i, 'z' + i)); }
     const g = nouveau({ items }); await tours(g, 52);
     const m = marques(g, 'photo_marque_111');
     const justes = items.filter((it, i) => m[String(it.id)] === 'k' + ids[i]).length;
     dit(justes === 50 && Object.keys(m).length === 50, 'K4 · 50 photos IDENTIQUES marquées de 50 identifiants ⇒ chacune LE SIEN', `${justes}/50 · ${Object.keys(m).length} rangées`); }
   // K5 · Leboncoin et Vestiaire
-  { const g = nouveau({ items: [], lbcTab: true, vcTab: true,
+  if (PARTIE(2)) { const g = nouveau({ items: [], lbcTab: true, vcTab: true,
       lbc: { 77001: { id: 77001, account: 'lbc-account:987', subject: 'Paire', status: 'active', images: [uL('l1')] }, 77002: { id: 77002, account: 'lbc-account:987', subject: 'Autre', status: 'active', images: [uL('l2')] } },
       vc: { 41234567: { compte: 'vcmoi', titre: 'Paire V', statut: 'en vente', photo: uC('c1') } } });
     await tours(g, 6);
@@ -184,7 +188,7 @@ async function banc(src, titre) {
   //      PREMIÈRE photo filigranée de l'annonce, dans SON ordre, décide, dès que toutes les photos d'AVANT elle sont lues
   //      (une photo sans marque devant elle n'empêche rien, une photo pas encore lue devant elle ATTEND). Avant (5.484) deux
   //      identifiants différents ne rangeaient rien : c'était le « doute » retiré. Aucune marque sur toutes ⇒ rien rangé.
-  { servir('d1', aCle(photo(11), 7001)); servir('d2', aCle(photo(12), 7001));
+  if (PARTIE(4)) { servir('d1', aCle(photo(11), 7001)); servir('d2', aCle(photo(12), 7001));
     servir('e1', aCle(photo(13), 7002)); servir('e2', aCle(photo(14), 7003));
     servir('h1', aCle(photo(15), 7004)); servir('h2', photo(16));
     servir('f1', photo(17)); servir('f2', aCle(photo(18), 7005));
@@ -199,7 +203,7 @@ async function banc(src, titre) {
       && m['2001'] === 'k7001' && m['2002'] === 'k7002' && m['2003'] === 'k7004' && m['2004'] === 'k7005' && !('2005' in m) && g.images.length === 7,
       'K8 · la 1re photo filigranée décide (SON ordre) : k7001, k7002 (la 2e photo ne la contredit pas), k7004 ; une 1re sans marque ⇒ la 2e décide (k7005) une fois lue ; aucune marque ⇒ rien ; une annonce décidée ne relit plus ses autres photos (7 images, pas 10)', JSON.stringify({ apres5: m5, m, img: g.images.length })); }
   // K9 · eBay (5.584) : la photo de SON annonce, la plus grande, sans cookie, budget de LECTURE à part.
-  { servir('b1', aCle(photo(21), 53000)); servir('b2', photo(22));
+  if (PARTIE(2)) { servir('b1', aCle(photo(21), 53000)); servir('b2', photo(22));
     const g = nouveau({ items: [], ebay: [{ itemId: '123456789012', photo: uE('b1'), depuis: new Date(maintenant - 864e5).toISOString() }, { itemId: '123456789013', photo: uE('b2'), depuis: new Date(maintenant - 864e5).toISOString() }] });
     await tours(g, 1);
     const lect = ((g.store.vrmLectures || {})['ebay:images'] || []).slice();   // (`libre` vide le budget à chaque tour : lu après UN tour)
@@ -208,12 +212,12 @@ async function banc(src, titre) {
     dit(me['123456789012'] === 'k53000' && !('123456789013' in me) && g.images.length === 2 && g.images.every((i) => i.cred === 'omit' && /\/s-l1600\.jpg$/.test(i.u)) && lect.length === 1,
       'K9 · eBay : marque ⇒ `photo_marque_ebay` k53000 ; sans marque ⇒ rien ; la plus grande image (s-l1600), sans cookie, budget de LECTURE à part', JSON.stringify({ me, img: g.images.map((i) => i.u), lect: lect.length })); }
   // K10 · compatibilité : une photo marquée en version 1 (avant le 9 déc.) se lit toujours.
-  { servir('w1', aCleV1(photo(23), 61000));
+  if (PARTIE(2)) { servir('w1', aCleV1(photo(23), 61000));
     const g = nouveau({ items: [item(3001, 'w1')] }); await tours(g, 2);
     const m = marques(g, 'photo_marque_111');
     dit(m['3001'] === 'k61000', 'K10 · une photo marquée en VERSION 1 se lit toujours (k61000)', JSON.stringify(m)); }
   // P1 · les pages du dossier
-  { const ph = (n, k) => Array.from({ length: n }, (_, i) => ({ id: `${k}-${i}`, img: 'data:image/jpeg;base64,QUFB' }));
+  if (PARTIE(2)) { const ph = (n, k) => Array.from({ length: n }, (_, i) => ({ id: `${k}-${i}`, img: 'data:image/jpeg;base64,QUFB' }));
     const lignes = { studio_photos_12: { photos: ph(12, 'a') }, studio_photos_12_s2: { photos: ph(12, 'b') }, studio_photos_12_s3: { photos: ph(1, 'c') }, studio_photos_120: { photos: ph(3, 'x') }, studio_photos_120_s2: { photos: ph(2, 'y') } };
     let panne = false;
     const g = faireFond({ src, lignes, lectureKO: (u) => panne && /_s\*/.test(u) });
@@ -233,7 +237,7 @@ async function banc(src, titre) {
     }
   }
   // P2 · plus aucun lecteur de la seule première ligne
-  { const code = bgTexte;
+  if (PARTIE(2)) { const code = bgTexte;
     const seuls = (code.match(/sbGet\([^)]*studio_photos_'\s*\+\s*cleNum\(/g) || []).length;
     // (18 déc., 5.690) photosStudioFiche passe par photosStudioFicheDet (version détourée choisie) : le corps lu est celui des deux.
     const corps = ((code.match(/async function photosStudioFiche\([\s\S]*?\n}\n/) || [''])[0]) + ((code.match(/async function photosStudioFicheDet\([\s\S]*?\n}\n/) || [''])[0]);
@@ -256,6 +260,17 @@ async function banc(src, titre) {
     const n = Object.keys(MUTATIONS).length;
     console.log(rougies === n ? `\n✅ les ${n} mutations ROUGISSENT le banc (il sait échouer)` : `\n❌ ${n - rougies} mutation(s) passent`);
     process.exit(rougies === n ? 0 : 1);
+  }
+  if (!partieLue && !process.argv.includes('--une')) {
+    const { spawn } = require('child_process');
+    const R = await Promise.all(Array.from({ length: PARTIES }, (_, k) => new Promise((fini) => {
+      const c = spawn(process.execPath, [__filename, ...process.argv.slice(2), `--partie=${k + 1}`]); let t = '';
+      c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; });
+      c.on('close', (code) => { const m = /(\d+) vert\(s\), (\d+) rouge\(s\)/.exec(t); console.log(`── partie ${k + 1}\n${t.trim()}`); fini({ code, ok: m ? Number(m[1]) : 0, ko: m ? Number(m[2]) : 1 }); });
+    })));
+    const ok = R.reduce((s, r) => s + r.ok, 0), ko = R.reduce((s, r) => s + r.ko, 0), mortes = R.filter((r) => r.code !== 0 || r.ok < 2).length;
+    console.log(`\n${ko || mortes ? '❌' : '✅'} audit-marque-cle-lue : ${ok} vert(s), ${ko} rouge(s), ${mortes} partie(s) sans conclusion`);
+    process.exit(ko || mortes ? 1 : 0);
   }
   const i = process.argv.indexOf('--src');
   const r = await banc(i > 0 ? path.resolve(process.argv[i + 1]) : BG, '');

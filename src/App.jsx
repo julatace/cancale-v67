@@ -5539,8 +5539,11 @@ function _installerRetourFeuilles() {
   if (typeof window === 'undefined' || window.__vrmFeuillesPop) return;
   window.__vrmFeuillesPop = true;
   window.addEventListener('popstate', (e) => {
+    // (27 déc.) COMPTÉS, plus un seul drapeau : deux feuilles fermées ensemble font DEUX retours ; le second, pris pour le sien, refermait
+    // la question suivante (« N° à vérifier » avant d'imprimer, toujours sous Safari).
     const notreRetour = window.__vrmRetourFeuille === true;
-    window.__vrmRetourFeuille = false;
+    window.__vrmRetoursN = Math.max(0, (window.__vrmRetoursN || 0) - (notreRetour ? 1 : 0));
+    window.__vrmRetourFeuille = window.__vrmRetoursN > 0;
     if (notreRetour) window.__vrmPopFeuille = e;   // la coque reconnaît CE retour (13 nov., voir onPop)
     const id = e && e.state && e.state.vrmFeuille;
     const i = id ? _feuillesOuvertes.findIndex(f => f.id === id) : -1;
@@ -5602,7 +5605,9 @@ function FermeAuRetour({ fermer }) {
           if (aNous && h.tab != null && (st.vrmTab !== h.tab || st.vrmSub !== h.sub)) {
             const { vrmFeuille, ...reste } = st;
             window.history.replaceState({ ...reste, vrmTab: h.tab, vrmSub: h.sub }, '');
-          } else { window.__vrmRetourFeuille = true; setTimeout(() => { window.__vrmRetourFeuille = false; }, 1200); window.history.back(); }
+          } else { window.__vrmRetoursN = (window.__vrmRetoursN || 0) + 1; window.__vrmRetourFeuille = true;
+            clearTimeout(window.__vrmRetoursFin); window.__vrmRetoursFin = setTimeout(() => { window.__vrmRetoursN = 0; window.__vrmRetourFeuille = false; }, 1200);
+            window.history.back(); }
         } catch (_) {}
       }, 0);
     };
