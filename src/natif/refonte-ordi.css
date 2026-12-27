@@ -72,6 +72,8 @@
 
   /* ── 3 · LES CONTRÔLES : filet fin, rayon 8, fond nu. Un seul plein par écran. ── */
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+  /* (27 déc.) eBay, la partie ouverte : la règle ci-dessus effaçait son fond, rien ne disait où l'on est. */
+  .vrm-main .vrm-ebe .vrm-ebe-onglet.sb-touche[aria-pressed="true"] { background: color-mix(in srgb, var(--ro-t) 24%, var(--ro-page)) !important; border-color: var(--ro-t) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton):hover { background: var(--ro-2) !important; }
   .vrm-main .n-ad-puce > .n-ad-puce-pilule { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font: inherit !important; }
   .vrm-main :is(.n-tt-bouton[aria-expanded="true"], .n-tt-bouton[aria-pressed="true"], .n-v3-pilule[aria-pressed="true"]) { background: var(--ro-3) !important; border-color: var(--ro-filet-2) !important; }
