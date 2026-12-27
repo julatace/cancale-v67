@@ -65470,6 +65470,7 @@ ${lettre[1]}`;
     tout_arrete: "tout",
     pause_agent: "pause",
     session_vinted: "session",
+    vrm_attend: "session",
     session: "session",
     compte_vinted_absent: "session",
     compte_vinted_different: "compte",
