@@ -118,7 +118,7 @@ function mesure(src) {
   const cases = Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter(vis).map((e) => [e.getAttribute('data-vq-case'), { n: e.getAttribute('data-colis-onglet-n') === '' ? null : Number(e.getAttribute('data-colis-onglet-n')), ecrit: e.textContent.replace(/\s+/g, ' ').trim() }]));
   const toutesN = nAttr('[data-vq-toutes]', 'data-colis-onglet-n');
   const sous = [...document.querySelectorAll('[data-vq-sous]')].filter(vis).map((e) => e.getAttribute('data-vq-sous'));
-  const segN = (i) => (i === 0 ? nAttr('[data-vq-sous="envoyer"]', 'data-vq-sous-n') : i === 1 ? nAttr('[data-vq-sous="envoyes"]', 'data-colis-onglet-n') : null);
+  const segN = (i) => (i === 0 ? nAttr('[data-vq-sous="envoyer"]', 'data-vq-sous-n') : i === 1 ? nAttr('[data-vq-sous="envoyes"]', 'data-vq-sous-n') : null);
   return { faibles, petits, deb: document.documentElement.scrollWidth - innerWidth, table: table ? { larg: Math.round(R(table).width), gauche: Math.round(R(table).left) } : null, zone: Math.round(R(main).width),
     cases, toutesN, sous, vq: window.__vrmVq || null, lignes, rangsTel, entetes, pleins: pleins.length, plein: plein ? { txt: plein.textContent.trim(), n: Number(plein.getAttribute('data-vn-plein')), vis: vis(plein) } : null, desactives: desactives.length, recherches, seg, segN0: segN(0), segN1: segN(1),
     affiche: ecran ? ecran.getAttribute('data-vn-affiche') : null, nombre: (document.querySelector('[data-vn="ventes"] [data-tt-nombre]') || { getAttribute: () => null }).getAttribute('data-tt-nombre'),
@@ -147,9 +147,9 @@ async function casesSues(pg) {
   return pg.evaluate(mesure, CONTRASTE);
 }
 function verifierCases(m) {
-  const k = ['cours', 'terminees', 'annulees', 'retours'];
+  const k = ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'];   // (27 déc.) six onglets
   const ns = k.map((c) => (m.cases[c] ? m.cases[c].n : null));
-  dit(k.every((c) => m.cases[c]) && m.toutesN != null, 'les quatre cases et « Toutes » sont là', { cases: m.cases, toutes: m.toutesN });
+  dit(k.every((c) => m.cases[c]) && m.toutesN != null, 'les six onglets et « Toutes » sont là', { cases: m.cases, toutes: m.toutesN });
   dit(ns.every((n) => Number.isFinite(n)) && ns.reduce((a, n) => a + n, 0) === m.toutesN, `somme des cases = Toutes (${ns.join(' + ')} = ${m.toutesN})`, m.vq);
   dit(Number.isFinite(ns[0]) && ns[0] <= m.toutesN, `En cours ≤ Toutes (${ns[0]} ≤ ${m.toutesN})`);
   dit(k.every((c, i) => !m.cases[c] || (ns[i] === 0 ? !/[1-9]/.test(m.cases[c].ecrit) : m.cases[c].ecrit.replace(/\D/g, '') === String(ns[i]))), 'le nombre écrit sur chaque case = son attribut', m.cases);
@@ -244,7 +244,7 @@ function verifierCases(m) {
           let x = e, cache = ''; while (x && x !== document.body) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden') { cache = x.className || x.tagName; break; } x = x.parentElement; } const regles = []; const voir = (L) => { for (const R of L) { if (R.cssRules && !R.selectorText) { try { voir(R.cssRules); } catch (_) {} continue; } try { if (R.selectorText && e.matches(R.selectorText) && /display:\s*none/.test(R.cssText)) regles.push(R.cssText.slice(0, 200)); } catch (_) {} } };
           for (const ss of document.styleSheets) { try { voir(ss.cssRules); } catch (_) {} }
           return { h: Math.round(r.height), top: Math.round(r.top), cache, regles, parent: e.parentElement && e.parentElement.outerHTML.slice(0, 200) }; });
-        dit(Object.keys(m4.cases).length === 4, `Terminées : les quatre cases restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`, seg4);
+        dit(Object.keys(m4.cases).length === 6, `Terminées : les six onglets restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`, seg4);
       } else {
         // (11 déc.) La liste v4 du téléphone (maquette 06 du 9 déc., `RangeeV3Vente`) : les quatre cases en tête, puis le bouton
         // « Imprimer », puis À envoyer, puis En route sous la même liste. Les contrôles du 25 nov. (rond, logo par rangée, étiquette
@@ -266,7 +266,7 @@ function verifierCases(m) {
         await segment(pg, 2);
         const m4 = await pg.evaluate(mesure, CONTRASTE);
         await pg.screenshot({ path: path.join(SHOTS, `terminees-${W}-${th}.png`) });
-        dit(Object.keys(m4.cases).length === 4, `Terminées : les quatre cases restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`);
+        dit(Object.keys(m4.cases).length === 6, `Terminées : les six onglets restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`);
       }
       dit(!erreurs.length, 'aucune erreur de page', erreurs.slice(0, 3));
       await ctx.close();
