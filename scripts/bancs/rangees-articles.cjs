@@ -50,12 +50,12 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
         // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) « En livraison » et « À retirer » se rangent PAR POINT, en cartes ; le
         // tableau des articles (20 déc. : « laisse en liste tout le temps ») reste celui des achats TERMINÉS : c'est là que ses colonnes se jugent.
-        const parPoint = await (async () => { await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(900);
+        const parPoint = await (async () => { await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 20000 }).catch(() => {}); await o.pg.waitForSelector('.av3 [data-av3-liste="route"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(900);
           return o.pg.evaluate(() => ({ cartes: [...document.querySelectorAll('.av3 [data-av-arrivee]')].filter((e) => e.getClientRects().length).length, tableau: document.querySelectorAll('[data-av-tt-tete]').length })); })();
         dire(parPoint.cartes >= 1 && parPoint.tableau === 0, `${vue} · A1 « En livraison » : une carte par point d'arrivée, pas de tableau (${JSON.stringify(parPoint)})`);
         for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
-          await o.pg.locator('[data-av3-tuile="finalises"]:visible').first().click({ timeout: 8000 }).catch(() => {});
-          await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 5000 }).catch(() => {});
+          await o.pg.locator('[data-av3-tuile="termines"]:visible').first().click({ timeout: 20000 }).catch(() => {});
+          await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 10000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(1200);
         await photo(o, `rangees-achats-${vue}`);
