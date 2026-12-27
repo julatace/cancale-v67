@@ -123,7 +123,7 @@ function FeuilleQuestion({ cible, onFermer, onEnregistrer }) {
     </label>;
   };
   const tous = q.questions.filter((x) => !x.site);
-  const parSite = SITES_AGENT.map((s) => [s, q.questions.filter((x) => x.site === s)]).filter(([, l]) => l.length);
+  const parSite = OFFERTS.map((s) => [s, q.questions.filter((x) => x.site === s)]).filter(([, l]) => l.length);
   const refus = cible.plans.filter((p) => p.refus && p.refus.code === 'marque-hors-liste');
   return (
     <Feuille ouverte onFermer={onFermer} titre={fiche.numero ? tr('agent.question.titre', { n: fiche.numero }) : tr('agent.question.titreSans')} detentes={['moitie', 'pleine']} attrs={{ 'data-pa-question': fiche.cle }}
@@ -345,7 +345,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
           </>}
       </PagePoussee>
       <Feuille ouverte={menuSites} onFermer={() => setMenuSites(false)} titre={tr('agent.sites')} attrs={{ 'data-pa-menu-sites': '' }}>
-        <Groupe>{SITES_AGENT.map((s) => <Rangee key={s} titre={NOM[s]} fin={choix.has(s) ? 'coche' : null}
+        <Groupe>{OFFERTS.map((s) => <Rangee key={s} titre={NOM[s]} fin={choix.has(s) ? 'coche' : null}
           onClick={() => setChoix((c) => { const n = new Set(c); if (n.has(s)) n.delete(s); else n.add(s); return n; })} attrs={{ 'data-pa-site-choix': s, 'data-pa-coche': choix.has(s) ? '1' : '0' }}/>)}</Groupe>
       </Feuille>
       {lq ? <FeuilleQuestionOuFiche l={lq} onFermer={() => setQuestion('')} onEnregistrer={enregistrer} texteRelu={texteRelu} etatCase={etatCase}
