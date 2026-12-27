@@ -24,7 +24,18 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { sansMarque } from './prix-garanti.js';
-import { parametresMontee } from './apercu-changement.js';
+
+// LES PARAMÈTRES DE LA MONTÉE : une seule écriture, pour l'aperçu et pour le vrai changement.
+//   · mois ⇄ an : `billing_cycle_anchor: 'now'` — l'année payée commence aujourd'hui (en facturation « flexible », le défaut de
+//     notre version d'API, Stripe garderait sinon l'ancienne échéance).
+export function parametresMontee({ articleId, prixId, date, autreRythme = false }) {
+  return {
+    items: [{ id: articleId, price: prixId, quantity: 1 }],
+    proration_behavior: 'always_invoice',
+    proration_date: date,
+    ...(autreRythme ? { billing_cycle_anchor: 'now' } : {}),
+  };
+}
 
 // Le rang d'une offre : ce qu'elle ouvre. `solo` (ancien, 15 €) = une plateforme, tout VRM ⇒ rang de `pro`.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });

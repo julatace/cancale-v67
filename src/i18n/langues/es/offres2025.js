@@ -77,7 +77,7 @@ export default {
   "vitrine.lancement": "−10 % de por vida · quedan {n} plazas",
   "vitrine.formule": "Pago",
   "op.cgv.gratuit": "el plan Gratuito y sus cuotas",
-  "op.prix.extension": "Precio Extensión {p} € / mes",
+  "op.prix.extension": "Precio Starter {p} € / mes",
   "forfait.titre": "Elige tu {mot}",
   "forfait.mot": "plan",
   "forfait.sousTitre": "Cambia o cancela cuando quieras, sin compromiso.",

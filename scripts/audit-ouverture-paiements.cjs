@@ -174,9 +174,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const a = regle.etapesPaiement({ serveur, cgv, proAccueil: false });
     dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : 9,99 €, 19,99 €, 24,99 €, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
     const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])19,99/g, '$117,98'), proAccueil: false });
-    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM, une plateforme/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix à 19,99 € : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
+    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /le prix Pro \(19,99 €\)/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix à 19,99 € : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
     const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])9,99/g, '$111,98'), proAccueil: false });
-    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Essentiel/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix à 9,99 € (« 19,99 € » ne compte pas) : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
+    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /le prix Starter \(9,99 €\)/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix à 9,99 € (« 19,99 € » ne compte pas) : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
     const bI = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])24,99/g, '$127,98'), proAccueil: false });
     dit(bI.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Vinted et eBay/.test(bI.liste.find((x) => x.cle === 'cgv').geste) && bI.ouvertTest === false, '  (22 déc.) CGV sans le prix à 24,99 € : « à faire » et pas « prêt »', bI.liste.find((x) => x.cle === 'cgv').geste);
     const bG = regle.etapesPaiement({ serveur, cgv: cgv.replace(/offre Gratuit/g, 'offre libre'), proAccueil: false });

@@ -46,7 +46,7 @@
 .ra-regler .ra-tete-image { border: 1px solid var(--gp-bord); border-radius: 10px; overflow: hidden; }
 .vrm-communaute .ra-choisir.ra-choisir { cursor: pointer; position: relative; display: inline-flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box; }
 .ra-choisir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .ra-outils { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ra-tete { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ra-tete-image { grid-column: 1 / -1; }

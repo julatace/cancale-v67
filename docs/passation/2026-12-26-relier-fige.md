@@ -44,7 +44,7 @@ Pertes POSSIBLES trouvées à la lecture et reproduites par l'audit (aucune n'av
   annonces ou deux bonnes ventes ⇒ aucune choisie. Le lien va sur la vente qui remplace une vente annulée.
 - Un lien PERDU (la clé n'existe plus ; un « Délier » la laisse à `null`) revient après deux lectures de la base à une minute d'écart ;
   jamais par-dessus une saisie, jamais sur une fiche qui n'existe pas.
-- `supabase/migrations/081-liens-figes.sql` : BROUILLON (pas appliquée) — la base remet ce qu'une copie partielle retirerait.
+- `supabase/brouillons/082-liens-figes.sql` : BROUILLON (pas appliquée) — la base remet ce qu'une copie partielle retirerait.
 - Limite : la photo est figée par son adresse, pas par ses octets. Si Vinted la retire, la vignette manque (le reste tient).
 
 ## 3. Simple
@@ -66,7 +66,7 @@ Pertes POSSIBLES trouvées à la lecture et reproduites par l'audit (aucune n'av
 - `node scripts/audit-lien-fige.cjs` ; `--mutation` ; `--src <src d'avant>` : rouge (T3a, T3b, T10a, registre absent).
 - `node scripts/audit-lien-fige-sql.cjs` (PostgreSQL jetable) ; `--sans` : rouge.
 - `scripts/bancs/relier-dix.cjs` : 10 liens, touchers et temps, `AVANT=1` compte seulement.
-- Touchers pour relier 10 achats (même banc, base inventée, code d'avant puis d'après) : téléphone **44 → 12**, ordinateur **27 → 11 à 12**.
+- Touchers pour relier 10 achats (même banc, base inventée, code d'avant puis d'après) : téléphone **44 → 12**, ordinateur **27 → 11**.
 - Rejeu des vraies règles sur la copie réelle (local, hors dépôt) : 43 liens avant, 43 après ; 43 prix, 43 N° et 43 copies d'achat égaux ;
   0 écriture automatique ; anciens registres et `main` au même octet ; registre 37 Ko.
 

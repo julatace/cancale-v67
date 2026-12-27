@@ -450,8 +450,6 @@ var __VRM_VRAC_REGLES = (() => {
   // src/publier/catalogueVinted.js
   var normVinted = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   var CODES_FICHE = Object.freeze({ size: "taille", status: "etat", condition: "etat", color: "couleur", brand: "marque", material: "matiere" });
-
-  // src/publier/champsCategorie.js
   var CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
   var RE_MESURE = /^measurements?(_|$)/;
   var estMesure = (code) => RE_MESURE.test(String(code || ""));
@@ -492,6 +490,8 @@ var __VRM_VRAC_REGLES = (() => {
     }
     return { lu: true, mesures: mes, champs: out };
   }
+
+  // src/publier/champsCategorie.js
   var dedans = (options, t) => !options.length || options.some((o) => normVinted(o.t) === normVinted(t));
   var listeTextes = (v) => (Array.isArray(v) ? v : [v]).map((x) => String(x == null ? "" : x).trim()).filter(Boolean);
   var estPlein = (v) => Array.isArray(v) ? v.length > 0 : v && typeof v === "object" ? Object.values(v).some((x) => String(x == null ? "" : x).trim()) : String(v == null ? "" : v).trim() !== "";

@@ -26,12 +26,12 @@
 :root:root:root:root body .vrm-chat-panel .vrm-bulle[data-bulle="acheteur"] { background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, var(--n-encre)) !important; -webkit-text-fill-color: var(--n-v3-encre, var(--n-encre)) !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-bulle[data-bulle="moi"] { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-fond, var(--n-fond)) !important; -webkit-text-fill-color: var(--n-v3-fond, var(--n-fond)) !important; }
 /* La queue : le coin du côté de la personne se resserre sur la DERNIÈRE bulle d'une suite. */
-:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not(:has(+ .vrm-bulle-l:not(.vrm-bulle-moi))) > .vrm-bulle { border-bottom-left-radius: 6px !important; }
-:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not(:has(+ .vrm-bulle-l.vrm-bulle-moi)) > .vrm-bulle { border-bottom-right-radius: 6px !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not([data-vrm-d109]):not(._) > .vrm-bulle { border-bottom-left-radius: 6px !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not([data-vrm-d110]):not(._) > .vrm-bulle { border-bottom-right-radius: 6px !important; }
 /* L'heure GROUPÉE : seulement sur la dernière bulle d'une suite, petite, à droite dans la bulle. */
 :root:root:root:root body .vrm-chat-panel .vrm-bulle-h { display: none !important; }
-:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not(:has(+ .vrm-bulle-l:not(.vrm-bulle-moi))) .vrm-bulle-h,
-:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not(:has(+ .vrm-bulle-l.vrm-bulle-moi)) .vrm-bulle-h {
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not([data-vrm-d109]):not(._) .vrm-bulle-h,
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not([data-vrm-d110]):not(._) .vrm-bulle-h {
   display: inline-block !important; float: right !important; margin: 6px 0 -4px 10px !important; padding: 0 !important; background: none !important;
   font: 400 11px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; opacity: .62 !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; }
 /* Le jour : petit, gris, centré, sans fond. */

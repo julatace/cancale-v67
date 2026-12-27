@@ -4,7 +4,7 @@ export default {
   "pr.aide": "Spiega queste impostazioni",
   "pr.e.offre": "Piano",
   "pr.e.comptes": "Account",
-  "pr.e.automatismes": "Automatismi",
+  "pr.e.automatismes": "Automazioni",
   "pr.e.sauvegarde": "Backup",
   "pr.e.regler": "Da sistemare",
   "pr.e.jamais": "Mai",

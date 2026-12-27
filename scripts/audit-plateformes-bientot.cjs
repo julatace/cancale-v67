@@ -197,10 +197,13 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
     dit(/if \(plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ ok: false, raison: 'bientot'/.test(osv), 'O pas d’essai 24,99 tant qu’eBay est fermé');
     const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
-    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <Bouton className="vf-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/Bouton>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
-    const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
-    const nc = cf.match(/tr\('offres\.nomCourt\.[^\n]*/g) || [];
-    dit(nc.length === 1 && /\{bientot\(cle\) \? <span className="vf-tuile-nom" data-tuile-bientot="">\{tr\('offres\.nomCourt\.' \+ cle\)\}<small className="vf-tuile-bientot">\{tr\('pf\.bientot'\)\}<\/small>/.test(cf), 'O la tuile 24,99 : le nom court seulement avec « Bientôt » dessous');
+    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <button type="button" className="co-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/button>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
+    // (26 déc., les cartes neuves de Julien : src/abonnement/CartesOffres.jsx remplacent les tuiles) « Bientôt » sur la carte elle-même, et chaque écran
+    // qui vend passe SA règle `bientot` (sinon 24,99 paraîtrait ouvert tant qu’eBay est fermé).
+    const co = sansCommentaires(lire('src/abonnement/CartesOffres.jsx'));
+    dit(/const estBientot = \(c\) => \(typeof bientot === 'function' \? !!bientot\(c\) : false\);/.test(co) && /data-bientot=\{bt \? '' : undefined\}/.test(co) && /: bt \? <span className="co-mention" data-oc-bientot="">\{tr\('co\.bientot'\)\}<\/span>/.test(co), 'O la carte 24,99 dit « Bientôt »');
+    const vend = ['src/abonnement/ChoixForfait.jsx', 'src/ecrans/Reglages.jsx', 'src/abonnement/OffresV3.jsx'].map((f) => [f, sansCommentaires(lire(f))]).filter(([, t]) => /<CartesOffres\b/.test(t));
+    dit(vend.length >= 2 && vend.every(([, t]) => (t.match(/<CartesOffres\b/g) || []).length === (t.match(/<CartesOffres\b[^>]*?\bbientot=/gs) || []).length), 'O chaque écran qui vend dit à la carte si 24,99 est « Bientôt »', vend.map(([f]) => f));
     dit(/onEbay=\{estBientotIci\('ebay'\) \? null :/.test(sansCommentaires(lire('src/ecrans/Feuilles.jsx'))), 'O « Bien démarrer » : eBay pas proposé tant qu’il est « Bientôt »');
     const ps = sansCommentaires(lire('src/abonnement/PlansSoloPro.jsx'));
     dit(/const bientot = !PLATEFORMES_EXTENSION\.includes\(p\) && !coche;/.test(ps) && /disabled=\{desactive \|\| bientot \|\|/.test(ps), 'O le choix de plateforme : eBay « bientôt », ne se choisit pas');

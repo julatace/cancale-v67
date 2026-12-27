@@ -17,8 +17,6 @@
 // AUCUN identifiant n'est écrit à la main : une forme inconnue rend null (« pas su »), jamais une liste inventée.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-import { mesureLue, estMesure, formulaireCategorie } from './champsCategorie.js';   // (26 déc.) le formulaire suit la catégorie : une seule règle
-
 const texte = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 export const normVinted = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const idNum = (v) => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 && n < 1e12 ? n : 0; };
@@ -29,6 +27,45 @@ export const MARQUES_MAX = 60000;
 export const OPTIONS_MAX = 400;
 // Les codes que le formulaire de VRM connaît déjà sous un autre nom (la fiche : taille, état, couleur, marque).
 export const CODES_FICHE = Object.freeze({ size: 'taille', status: 'etat', condition: 'etat', color: 'couleur', brand: 'marque', material: 'matiere' });
+
+// ── LE FORMULAIRE QUI SUIT LA CATÉGORIE (26 déc. ; la règle entière et son pourquoi : champsCategorie.js, qui le réexporte) ──
+export const CHAMPS_BASE = Object.freeze(['marque', 'etat', 'couleur']);
+const RE_MESURE = /^measurements?(_|$)/;
+export const estMesure = (code) => RE_MESURE.test(String(code || ''));
+const MESURES = Object.freeze({ measurement_length: 'longueur', measurement_width: 'largeur' });
+// Une mesure saisie en centimètres : nombre de 0,1 à 999,9, sinon null.
+export function mesureLue(v) {
+  const t = String(v == null ? '' : v).trim().replace(',', '.').replace(/\s*cm$/i, '');
+  if (!/^\d{1,3}(\.\d)?$/.test(t)) return null;
+  const n = Number(t); return n > 0 ? n : null;
+}
+
+// Les champs à montrer pour CE schéma. Rend { lu, mesures: [clé], champs: [{ cle, code, nom, requis, multi, max, options }] }.
+// `cle` : taille · etat · couleur · marque · matiere · mesures · 'attr:<code>'.
+export function formulaireCategorie(champs) {
+  const vide = (cle) => ({ cle, code: '', nom: '', requis: false, multi: false, max: 1, options: [] });
+  if (!Array.isArray(champs)) return { lu: false, mesures: [], champs: CHAMPS_BASE.map(vide) };
+  const out = []; const mes = [];
+  for (const c of champs) {
+    if (!c || typeof c.code !== 'string' || !c.code) continue;
+    if (estMesure(c.code)) {
+      const k = MESURES[c.code];
+      if (k) { if (!mes.includes(k)) mes.push(k); } else for (const x of ['longueur', 'largeur']) if (!mes.includes(x)) mes.push(x);
+      const deja = out.find((x) => x.cle === 'mesures');
+      if (deja) deja.requis = deja.requis || c.requis === true;
+      else out.push({ ...vide('mesures'), code: 'measurements', nom: MESURES[c.code] ? '' : c.nom || '', requis: c.requis === true });
+      continue;
+    }
+    const cle = CODES_FICHE[c.code] || 'attr:' + c.code;
+    if (out.some((x) => x.cle === cle)) continue;
+    const options = Array.isArray(c.options) ? c.options : [];
+    if (cle.startsWith('attr:') && !options.length && !c.requis) continue;   // rien à choisir, rien d'exigé : rien à montrer
+    out.push({ cle, code: c.code, nom: c.nom || '', requis: c.requis === true, multi: c.multi === true, max: c.multi ? c.max || 10 : 1, options });
+  }
+  if (!out.some((x) => x.cle === 'marque')) out.unshift(vide('marque'));
+  if (!out.some((x) => x.cle === 'couleur')) { const i = out.findIndex((x) => x.cle === 'etat'); out.splice(i < 0 ? out.length : i + 1, 0, vide('couleur')); }
+  return { lu: true, mesures: mes, champs: out };
+}
 
 // ── LE SCHÉMA D'UNE CATÉGORIE ─────────────────────────────────────────────────────────────────────────────────────────
 // Un attribut = un objet qui porte un `code` (minuscules, soulignés) et une configuration, des valeurs ou un drapeau

@@ -142,7 +142,7 @@ export function useArcPublication() {
       const d = (e && e.detail) || {};
       const s = d.sourceRect;
       const sites = d.sites && typeof d.sites === 'object' ? Object.keys(d.sites).filter((k) => d.sites[k]) : [];
-      const cible = sites.map((x) => document.querySelector(`[data-esp-autre-site="${x}"], [data-n1-site="${x}"]`)).find((x) => x && x.getClientRects().length) || null;
+      const cible = sites.map((x) => document.querySelector(`[data-esp-autre-site="${x}"], [data-n1-site="${x}"], [data-lat-pli="${x}"]`)).find((x) => x && x.getClientRects().length) || null;
       if (courant) { try { courant.anim.cancel(); courant.el.remove(); } catch (_) {} courant = null; }
       if (!s || !cible) return;
       const t = cible.getBoundingClientRect();

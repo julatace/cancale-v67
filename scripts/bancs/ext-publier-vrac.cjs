@@ -2,6 +2,7 @@
 //  Les VRAIS fichiers de l'extension dans une fausse page vinted.fr ; un faux fond qui répond la forme du vrai (données INVENTÉES).
 //  node scripts/bancs/ext-publier-vrac.cjs [dossier de captures]     CLAIR=1 · W=1440
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');

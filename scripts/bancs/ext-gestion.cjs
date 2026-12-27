@@ -6,6 +6,7 @@
 //   · rien ne déborde, 44 px au doigt, jamais « encaissé ».
 //  node scripts/bancs/ext-gestion.cjs   VUES=1440,1280,390,neuf,starter   SHOTS=<dossier>   --prouve : chaque mutation ⇒ rouge
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const MUTATIONS = {

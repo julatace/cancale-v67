@@ -444,7 +444,11 @@
     .n-tt-pop :is(.n-tt-case, .n-tt-choix) { min-height: 34px !important; }
     .n-tt-pop .n-tt-case-boite { width: 16px !important; height: 16px !important; }
     .vrm-main .n-tt-barre-sel :is(.n-bouton, .n-tt-bouton, .n-tt-lien) { height: 34px !important; min-height: 34px !important; }
-    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton { height: 32px !important; min-height: 32px !important; padding-inline: 10px !important; }
+    /* La touche se vise sur 44 px (bancs/imprimer-ligne O2) ; son dessin reste une case de 32 : le cadre est peint par ::before. */
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton { position: relative !important; height: 44px !important; min-height: 44px !important; margin-block: -6px !important; padding-inline: 10px !important; isolation: isolate; border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton::before { content: "" !important; display: block !important; position: absolute !important; inset: 5px -1px !important; z-index: -1; width: auto !important; height: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton:hover::before { background: var(--ro-2) !important; }
+    .vrm-main .n-tt-table .n-vn-il-bloc .n-bouton:active::before { background: var(--vrm-vif-fond) !important; border-color: var(--vrm-vif-trait) !important; }
     :is(.n-poussee.n-fiche, .n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs, .n-vt-volet) .n-bouton { height: 36px !important; min-height: 36px !important; }
     .n-poussee.n-fiche .nf-choisir { height: 36px !important; min-height: 36px !important; }
     .n-feuille-couche .n-feuille-croix { width: 36px !important; height: 36px !important; }
