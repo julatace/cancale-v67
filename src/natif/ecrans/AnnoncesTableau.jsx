@@ -28,7 +28,7 @@ const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'num
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
-  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null, pasSu = '', actionPasSu = null }) {   // (24 déc.) pasSu/actionPasSu : « Pas encore lu » et SON geste (dressing jamais lu)
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null, aRelire = 0, pasSu = '', actionPasSu = null }) {   // (24 déc.) pasSu/actionPasSu : « Pas encore lu » et SON geste (dressing jamais lu)
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -36,6 +36,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   const classeLien = (a) => { const l = lienDe(a); if (!l) return ''; return l.etat === 'aRelier' ? 'arelier' : l.etat === 'propre' ? 'propre' : l.etat === 'relie' || l.etat === 'aVerifier' ? 'reliee' : ''; };
   // (20 nov., Julien : « divise par comptes ») Les lignes rangées PAR COMPTE (src/natif/ecrans/annoncesComptes.js) : une paire en
   // ligne sur deux comptes a une ligne sous chacun (`cle` = article | compte) ; une action reçoit chaque ARTICLE une fois.
+  // (27 déc., chiffres) Rien en ligne à lecture fraîche, mais des annonces « à confirmer » (Vinted pas relu depuis 24 h) : le tableau vide le dit, avec le geste.
+  const nARelire = Number(aRelire) || 0;
   const lignes = React.useMemo(() => {
     if (!Array.isArray(articles)) return articles;
     const statutDe = new Map(articles.map(({ a, statut }) => [a.cle, statut]));
@@ -155,7 +157,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       filtresUnis={filtrer ? { n: filtrer.n || 0, onPlus: filtrer.onOuvrir, attrs: { 'data-af-filtrer': String(filtrer.n || 0) } } : null}
       // (21 déc., niveau Revolut) « Filtrer » entre dans le menu « Filtres » de l'ordinateur (`filtresUnis`) ; le bouton à part ne reste que sans lui.
       outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
-      vide={tr('tableau.videAnnonces')} pasSu={pasSu || tr('egalite.pasSu')} actionPasSu={actionPasSu} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
+      vide={nARelire ? tr('egalite.vide.aRelire', { n: nARelire }) + ' · ' + tr('egalite.vide.aRelireGeste') : tr('tableau.videAnnonces')} pasSu={pasSu || tr('egalite.pasSu')} actionPasSu={actionPasSu} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
       // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
       recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}
       // (15 déc., annonces-vc-parfait) Les statuts cochés sont ceux de l'écran : la rangée des sites compte les MÊMES rangées.

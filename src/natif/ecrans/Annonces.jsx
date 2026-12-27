@@ -328,9 +328,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   }, [ordinateur]);
   // (27 déc., chiffres) Vinted pas relu depuis 24 h : TOUTES ses annonces sont « à confirmer ». L'écran disait « En ligne 0 · Aucune annonce
   // en ligne · Publier un article » à un vendeur qui en a quatre-vingts. Il dit combien attendent, le geste (ouvrir vinted.fr) et les montre.
-  const nARelire = React.useMemo(() => (filtre.etat !== 'enligne' || recherche || !Array.isArray(articles) || liste.length ? 0 : articles.filter((a) => {
-    const L = ((a && a.annonces) || []).filter((x) => x && (filtre.site === 'tous' || !filtre.site || x.site === filtre.site));
-    return L.some((x) => x.etat === 'aconfirmer') && !L.some((x) => ETATS_FILTRE.enligne.includes(x.etat)); }).length), [articles, liste, filtre.site, filtre.etat, recherche]);
+  const nARelire = filtre.etat !== 'enligne' || recherche || !Array.isArray(articles) || liste.length ? 0 : (comptes && comptes[filtre.site] && comptes[filtre.site].aconfirmer) || 0;
   const videARelire = nARelire ? <Vide icone={Icon ? <Icon name="sync" size={40}/> : null} phrase={tr('egalite.vide.aRelire', { n: nARelire })} detail={tr('egalite.vide.aRelireGeste')}
     action={<Bouton variante="teinte" onClick={() => onFiltre({ ...filtre, etat: 'toutes' })} attrs={{ 'data-eg-vide-a-relire': String(nARelire) }}>{tr('egalite.vide.aRelireVoir')}</Bouton>}/> : null;
   const groupesTous = React.useMemo(() => groupesParCompte(liste, filtre.site, ETATS_FILTRE[filtre.etat]), [liste, filtre.site, filtre.etat]);
@@ -640,7 +638,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
             2e ligne de la barre d'outils, il avait l'air cassé. Sans île (écran gardé caché, tablette), il reste dans la barre. */}
         {slotTete && onPublier ? createPortal(<button type="button" className="sb-touche n-af-publier-tete" data-eg-publier="" data-af-publier-tete="" onClick={onPublier}>
           {Icon ? <Icon name="plus" size={16}/> : null}<span>{tr('egalite.publier')}</span></button>, slotTete) : null}
-        <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
+        <AnnoncesTableau aRelire={comptes && comptes[filtre.site] && !comptes[filtre.site].enligne ? comptes[filtre.site].aconfirmer : 0} site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} grouperActions={grouperTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{/* (21 déc., niveau Revolut — Julien : « écrit de manière bizarre ») plus la ligne des comptes : l'heure de lecture est dans « Comptes » */}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={jamaisLu ? '' : [manque, piedJamais].filter(Boolean).join(' · ')} pasSu={jamaisLu ? jamaisLu.phrase : ''} actionPasSu={jamaisLu ? jamaisLu.action : null} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}

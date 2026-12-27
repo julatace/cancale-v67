@@ -29705,7 +29705,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const m0 = new Date(); m0.setDate(1);
           const duMois = { from: m0, to: new Date() };
           const annule = achatAnnule;   // (3 nov.) la règle de « Dépensé », partagée avec le registre des achats (src/registres.js)
-          const mois = lu ? buysBase.filter((o) => !annule(o) && dansPeriode(o, duMois)) : [];
+          const mois = lu ? buysBase.filter((o) => !annule(o) && compteAchatVu(o) && dansPeriode(o, duMois)) : [];   // (27 déc.) le compte choisi, comme « En livraison » et « Arrivés »
           // (11 nov., famille « pas su ≠ 0 ») prix illisible ou compte pas relu : « au moins », la couverture dite.
           // (12 déc., lot chiffres-alignes) le coût du REGISTRE (`coutAchatLu`), plus l'article seul
           const depS = lu ? sommeConnue(mois, coutAchatLu) : null;
@@ -29716,7 +29716,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // et des comptes pas relus SANS aucun achat lu ne valent pas « 0 en route / 0 arrivés » (rien lu ≠ rien).
           const depense = depS ? (depPartiel && !depS.total ? null : depS.total) : null;
           const rienLu = lu && comptesKO > 0 && !buysBase.length;
-          const n = { route: 0, recu: 0 }; if (lu) buysBase.forEach((o) => { const ph = phaseReception(o); if (ph === 'route' && (achatEnRetour(o, txRetourAchat) || etapeFraiche({ step: 2 }, fraicheurDe(o)).aVerifier)) return; if (n[ph] != null) n[ph]++; });   // (27 déc.) la règle de l'onglet « En livraison »
+          const n = { route: 0, recu: 0 }; if (lu) buysBase.forEach((o) => { if (!compteAchatVu(o)) return; const ph = phaseReception(o); if (ph === 'route' && (achatEnRetour(o, txRetourAchat) || etapeFraiche({ step: 2 }, fraicheurDe(o)).aVerifier)) return; if (n[ph] != null) n[ph]++; });   // (27 déc.) la règle de l'onglet « En livraison »
           // (14 nov., refonte Achats — AJOUT 3 de Julien : pas de carte sombre hors de Ma journée) LA même carte réglable,
           // dessinée en BANDE de chiffres compacte (styles-achats-photos.css §5) : mêmes chiffres, « Modifier », « ? ».
           // (23 nov., robot chaque-bouton) Sur Achats, la case « À retirer » mène à SA section, ici même : ouverte et mise en vue
