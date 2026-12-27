@@ -130,7 +130,7 @@ async function controles(dossier, bavard) {
     for (const [rel, de, vers, nom] of [['src/serie/programme.js', '', '', 'témoin (aucune mutation)'], ...MUTATIONS]) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-prog-'));
       fs.copyFileSync(path.join(R, 'package.json'), path.join(tmp, 'package.json'));   // ESM, comme le dépôt
-      for (const x of ['src/serie/programme.js', 'src/enAttente/fileAussi.js', 'src/publier/pretRobot.js', 'src/depot/regles.js', 'src/publier/catalogueVinted.js', 'src/publier/champsCategorie.js']) { fs.mkdirSync(path.dirname(path.join(tmp, x)), { recursive: true }); fs.copyFileSync(path.join(R, x), path.join(tmp, x)); }
+      for (const x of ['src/serie/programme.js', 'src/enAttente/fileAussi.js', 'src/publier/pretRobot.js', 'src/depot/regles.js', 'src/publier/catalogueVinted.js']) { fs.mkdirSync(path.dirname(path.join(tmp, x)), { recursive: true }); fs.copyFileSync(path.join(R, x), path.join(tmp, x)); }
       // le fond : la copie mutée du bloc partagé y est recopiée (comme `recopier`), le reste à l'identique
       fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true }); fs.mkdirSync(path.join(tmp, 'vinted-sync-extension'), { recursive: true });
       for (const f of fs.readdirSync(path.join(R, 'scripts')).filter((n) => /^_.*\.cjs$/.test(n))) fs.copyFileSync(path.join(R, 'scripts', f), path.join(tmp, 'scripts', f));
