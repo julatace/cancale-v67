@@ -2506,7 +2506,7 @@ const posteSansDepart = ({ o, cocheLe, captureAt, joursLimite, vuParTransporteur
 // l'id vendeur differe du vinted_user_id du compte).
 const fetchVintedConversationDetail = async (account, conversationId, {force=false}={}) => {
   // Chaque canal peut être indisponible sans condamner les autres.
-  const correspond = c => c && Array.isArray(c.messages) && (c.id==null || String(c.id)===String(conversationId));
+  const correspond = c => c && Array.isArray(c.messages) && (c.id==null || String(c.id)===String(conversationId) || String(c.uuid||'').toLowerCase()===String(conversationId).toLowerCase());   // (27 déc.) son n° OU son uuid : la même conversation
   let h;
   try { h = await fetchHarvestConversation(account.vinted_user_id, conversationId); } catch {}
   if(!correspond(h?.conversation))h=null;
@@ -17751,7 +17751,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (vente) { const v = Number(String(vente.price && vente.price.amount != null ? vente.price.amount : vente.price).replace(',', '.')); if (isFinite(v) && v > 0) { prixV = v; devise = (vente.price && vente.price.currency_code) || 'EUR'; } }
     if (prixV == null && ann && ann.price != null && ann.price !== '') { const v = Number(ann.price); if (isFinite(v) && v > 0) { prixV = v; devise = ann.currency || 'EUR'; } }
     const num = item != null && side !== 'buyer' ? String((numeros[String(item)] || {}).numero || '') : '';
-    const photo = pick(t && t.item_photo && t.item_photo.url, r && r.ph) || (ann && ann.photo) || (vente && vente.photo) || null;
+    const photoFil = conversation && Array.isArray(conversation.item_photos) && conversation.item_photos[0] && conversation.item_photos[0].url;   // (27 déc.) l'article d'un ACHAT n'est dans aucun dressing : la conversation porte sa photo
+    const photo = pick(t && t.item_photo && t.item_photo.url, photoFil || (r && r.ph)) || (ann && ann.photo) || (vente && vente.photo) || null;
     const titre = pick(t && t.item_title, r && r.titre) || (ann && ann.title) || '';
     return { tx, item, etat, prix: prixV, devise, prixDe: vente && prixV != null ? 'vente' : prixV != null ? 'annonce' : null, num, photo, titre, url: (t && t.item_url) || (ann && ann.url) || null, r };
   };

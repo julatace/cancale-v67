@@ -31674,7 +31674,7 @@ function sorteExec(methode, endpoint) {
   if (methode === 'PUT' && /\/offer_requests\/\d+\/accept$/.test(e)) return 'offre_acceptee';
   if (methode === 'PUT' && /\/offer_requests\/\d+\/reject$/.test(e)) return 'offre_refusee';
   if (methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e)) return 'contre_offre';
-  if (methode === 'POST' && /^\/api\/v2\/conversations\/\d+\/replies$/.test(e)) return 'reponse';
+  if (methode === 'POST' && /^\/api\/v2\/conversations\/(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/replies$/.test(e)) return 'reponse';
   return null;
 }
 // <securite-comptes-regle> — COPIE de src/securiteComptes.js (scripts/audit-securite-comptes.cjs --recopie). Ne pas modifier ici.
@@ -33473,8 +33473,9 @@ const EXEC_PERMIS = [
   {methode:'POST',chemin:/^\/vrm\/favoris\/ouvrir$/,lecture:true,favorisOuvrir:true},
   {methode:'POST',chemin:/^\/vrm\/favoris\/lire$/,lecture:true,favorisListe:true},
   { methode: 'POST', chemin: /^\/vrm\/favoris$/ , favori: true }, // internal operation; never forwarded as a URL
-  { methode: 'POST', chemin: /^\/api\/v2\/conversations\/\d+\/replies$/ },   // répondre à un message
-  { methode: 'GET',  chemin: /^\/api\/v2\/conversations\/\d+$/, lecture: true }, // lire le fil
+  // 5.817 : une conversation se nomme par son n° OU son uuid (<conv-id-regle>) — depuis le 14 déc., Vinted n'en donne plus que l'uuid.
+  { methode: 'POST', chemin: /^\/api\/v2\/conversations\/(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/replies$/ },   // répondre à un message
+  { methode: 'GET',  chemin: /^\/api\/v2\/conversations\/(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/, lecture: true }, // lire le fil
   // 5.183 : accepter VEND la paire — une commande venue du téléphone n'est
   // exécutée que si elle porte SA confirmation (`confirmer`, voir le relais).
   { methode: 'PUT',  chemin: /^\/api\/v2\/transactions\/\d+\/offer_requests\/\d+\/accept$/, confirmer: true }, // accepter une offre
@@ -33638,12 +33639,17 @@ async function executerPourAppCoeur(msg) {
     if(permis.favorisListe)return lirePageFavoris(msg.uid,acc,msg.body);
     if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,texte:typeof msg.__texte==='string'?msg.__texte:null});
     if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
+    // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
+    { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
+      if (mc) { const c = mc[1].toLowerCase(), l = await lireFilAuClic(String(msg.uid), c).catch(() => null);
+        if (!l || !l.ok) return { status: Number(l && l.status) || 0, ok: false, json: null };
+        return { status: 200, ok: true, json: { conversation: Object.assign({}, l.conversation, { id: /^\d+$/.test(c) && Number.isSafeInteger(Number(c)) ? Number(c) : c }) } }; } }
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
     // (5.369) SA réponse, sur SON clic « Envoyer » : il a déjà tapé le texte lui-même
     // dans l'app (le vrai temps d'écriture est déjà passé) ⇒ seulement 2 à 6 s, le
     // temps de relire, dans la file. Pause de Vinted ou autre compte pendant
     // l'attente ⇒ rien ne part, sa place est rendue.
-    if (methode === 'POST' && /^\/api\/v2\/conversations\/\d+\/replies$/.test(String(msg.endpoint || ''))) {
+    if (methode === 'POST' && /^\/api\/v2\/conversations\/(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/replies$/.test(String(msg.endpoint || ''))) {
       const txt = msg.body && msg.body.reply && typeof msg.body.reply.body === 'string' ? msg.body.reply.body : '';
       const cv = /^\/api\/v2\/conversations\/(\d+)\/replies$/.exec(String(msg.endpoint || ''));
       const ml = cv ? await marquerLuCommeBleam(acc, cv[1]) : null;   // 5.410.5 : comme Bleam (lue, puis la réponse ≥ 6,7 s après)
@@ -33704,7 +33710,7 @@ async function executerPourAppCoeur(msg) {
 // (`convDeTransaction`), jamais devinée. Rend la réponse que la PAGE a reçue, ou { rienParti, raison }.
 async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
   const rien = (raison) => ({ status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', raison });
-  let m = /^\/api\/v2\/conversations\/([1-9]\d{0,19})\/replies$/.exec(endpoint);
+  let m = /^\/api\/v2\/conversations\/([1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/replies$/.exec(endpoint);
   if (methode === 'POST' && m) {
     // Le texte à TAPER : `reply.body` (la forme de la page), ou `message` / `body` (formes anciennes de l'app) — jamais inventé.
     const b = msg && msg.body && typeof msg.body === 'object' ? msg.body : {};
