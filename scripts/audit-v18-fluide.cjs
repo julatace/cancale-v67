@@ -138,7 +138,7 @@ window.pret = true;
   dit(/changementParesseux\(k, avantTxt, r\.v\)\) ev\.detail\.leger = true;/.test(A), 'S8 une publication seulement redatée est annoncée « légère »');
   // Les barres : jamais d'écran calculé DANS le toucher, et chaque toucher dit « simple changement d'onglet ».
   const de = A.slice(A.indexOf('function demanderEcran('), A.indexOf('function ouvrirEntree('));
-  dit(/apresLImage\(/.test(de) && (de.match(/noterNavigationSimple\(tab\)/g) || []).length >= 2 && /React\.startTransition\(faire\)/.test(de) && /flushSync\(faire\)/.test(de) && /NAV_TACHE\.montre !== tab/.test(de), 'S9 `demanderEcran` : l’image d’abord, l’écran en tâche interruptible, un filet, un simple changement d’onglet');
+  dit(/apresLImage\(/.test(de) && (de.match(/noterNavigationSimple\(tab\)/g) || []).length >= 3 && /React\.startTransition\(faire\)/.test(de) && /flushSync\(faire\)/.test(de) && /NAV_TACHE\.montre !== tab/.test(de), 'S9 `demanderEcran` : l’image d’abord, l’écran en tâche interruptible, un filet, un simple changement d’onglet');
   const horsDemande = [...A.matchAll(/NAV_ESPACE\.aller\(site, onglet([^)]*)\)/g)].map((m) => m[1]);
   dit(horsDemande.length === 1 && /demanderEcran/.test(horsDemande[0]) && /if \(demander\) \{ demander\(c\.reglagesSite \? 'settings' : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\)\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\)\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
   dit(/\{ demanderEcran\(t\.id, \(\) => setTab\(t\.id\)\); return; \}/.test(A), 'S11 la colonne de l’ordinateur aussi');
@@ -185,6 +185,9 @@ window.pret = true;
       dit(r.a === 1 && r.v === 1 && r.seul === 1, 'G12 un autre vendeur : aucun écran gardé du précédent ne revient', JSON.stringify(r));
 
       console.log('P — une pose égale ne rend rien');
+      // Juste après un vrai changement : React, lui, rend encore une fois pour une valeur identique (sa file n'est pas encore vide).
+      r = await jouer(async () => { poser({ a: 5 }); await calme(60); const n0 = J.rendus; poser((p) => ({ ...p })); await calme(60); const n = J.rendus - n0; poser({ a: 1 }); await calme(60); poser({ a: 1 }); await calme(60); return n; });
+      dit(r === 0, 'P0 une pose égale juste après un changement : aucun rendu', `${r} rendu(s)`);
       r = await jouer(async () => { await calme(30); const n0 = J.rendus; poser({ a: 1 }); poser((p) => ({ ...p })); poser((p) => p); await calme(60); return J.rendus - n0; });
       dit(r === 0, 'P1 trois poses au même contenu : aucun rendu', `${r} rendu(s)`);
       r = await jouer(async () => { const n0 = J.rendus; poser((p) => ({ a: p.a + 1 })); poser((p) => ({ a: p.a + 1 })); poser((p) => ({ a: p.a * 10 })); await calme(60); return { v: valeur.a, n: J.rendus - n0 }; });
