@@ -290,6 +290,11 @@ async function panneau(pg, fn, arg) {
 async function repondreQuestionCompte(page, ms = 8000) {
   return attendreQue(() => panneau(page, (R) => { const b = R.querySelector('.question.on [data-choix="oui"]'); if (b) { b.click(); return true; } return false; }), ms, 400);
 }
+// « Partager ta session Vinted avec VRM ? » (18-19 déc., capacité `accordjetons` : aucun jeton ne part sans SON accord) : posée une fois, elle
+// passe avant le panneau. Il répond « Autoriser » ; la carte part et le lien ouvre bien la feuille demandée (jugé ensuite).
+async function repondreAccordSession(page, ms = 3000) {
+  return attendreQue(() => panneau(page, (R) => { const b = R.querySelector('.question.on [data-jetons="oui"]'); if (b && !b.disabled) { b.click(); return true; } return false; }), ms, 300);
+}
 const lirePanneau = (pp, id) => panneau(pp, (R, id) => {
   const sel = R.querySelector('[data-ann-action]');
   const ligne = R.querySelector(`[data-prix-ligne="${id}"]`);
@@ -305,6 +310,7 @@ const lirePanneau = (pp, id) => panneau(pp, (R, id) => {
 async function lancerDansPanneau(ctx, pp, id, prix) {
   await pp.bringToFront();
   await repondreQuestionCompte(pp, 3000);
+  await repondreAccordSession(pp, 3000);
   const avant = await attendreQue(async () => { const l = await lirePanneau(pp, id); return l && l.prix ? l : null; }, 30000, 400) || await lirePanneau(pp, id);
   if (!avant || !avant.prix) return { avant, lance: false };
   await panneau(pp, (R, a) => { const c = R.querySelector(`[data-prix-nouveau="${a.id}"]`); c.value = a.prix; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, { id: String(id), prix: String(prix).replace('.', ',') });
