@@ -40,12 +40,23 @@ function faLigne(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const src = o.jobs && typeof o.jobs === 'object' && !Array.isArray(o.jobs) ? o.jobs : {};
   const jobs = {};
-  for (const [k, j] of Object.entries(src).slice(0, FA_MAX)) {
-    if (!j || typeof j !== 'object' || !FA_SITES.includes(j.site) || !FA_ETATS.includes(j.etat)) continue;
-    jobs[k] = j;
+  // (27 déc., publications) Au-delà de FA_MAX, ce sont les PLUS ANCIENNES tâches finies qui sortent (annulées, arrêtées, puis faites) :
+  // avant, les dernières ajoutées étaient coupées — la file pleine de vieilles publications, une nouvelle n'était jamais vue.
+  let l = Object.entries(src).filter(([, j]) => j && typeof j === 'object' && FA_SITES.includes(j.site) && FA_ETATS.includes(j.etat));
+  if (l.length > FA_MAX) {
+    const poids = (j) => (j.etat === 'annule' ? 0 : j.etat === 'arrete' ? 1 : j.etat === 'fait' ? 2 : 3);
+    const sortent = new Set(l.slice().sort((a, b) => poids(a[1]) - poids(b[1]) || (Number(a[1].maj || a[1].at) || 0) - (Number(b[1].maj || b[1].at) || 0)).slice(0, l.length - FA_MAX).map(([k]) => k));
+    l = l.filter(([k]) => !sortent.has(k));
   }
+  for (const [k, j] of l) jobs[k] = j;
   return { v: 1, jobs };
 }
+// (27 déc., publications) DEUX COMPTES SONT-ILS LE MÊME ? Par leur IDENTIFIANT seulement (jamais un pseudo) ; vide ⇒ non.
+const faCompte = (v) => String(v == null ? '' : v).trim().replace(/^lbc-account:/i, '');
+const faMemeCompte = (a, b) => !!faCompte(a) && faCompte(a) === faCompte(b);
+// Une tâche peut-elle partir au nom de CE compte (celui de l'onglet) ? Vinted : il faut un compte visé, et que ce soit EXACTEMENT
+// celui-là — une tâche Vinted sans compte ne part jamais (il choisit). Leboncoin, Vestiaire : sans compte visé, le compte ouvert.
+const faPourCompte = (job, compte) => (faCompte(job && job.compte) ? faMemeCompte(job.compte, compte) : !!job && job.site !== 'vinted' && !!faCompte(compte));
 // SA demande (l'app) : { site, brouillon, numero, compte?, reponses?, pct? } ⇒ { ok, cle, job } | { ok: false, code }.
 // Une tâche ACTIVE (attente, en cours, faite, pas su) pour ce site et ce N° ⇒ refus (jamais deux) ; « à choisir » (rien n'est
 // parti : un champ manquait) se remplace par SES réponses.
@@ -96,12 +107,14 @@ function faProgDue(job, jobs, maintenant) {
   return t - dernier >= (Number(p.e) || 0);
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
-function faProchaine(ligne, site, maintenant) {
+// (27 déc., publications) `compte` : celui de l'onglet ⇒ seules SES tâches ; avant, la plus ancienne du site, même pour un autre
+// compte, bloquait toutes celles du compte ouvert. EN PAUSE (`pause`, son toucher) : jamais prise. `rang` : SON ordre.
+function faProchaine(ligne, site, maintenant, compte) {
   const L = faLigne(ligne);
   // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
   // (22 déc.) Une tâche programmée seulement à SON heure (`faProgDue`), rangée par cette heure.
-  const quand = (j) => (j.prog ? Number(j.prog.a) : Number(j.at));
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
+  const quand = (j) => (j.prog ? Number(j.prog.a) : Number.isFinite(j.rang) ? j.rang : Number(j.at));
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && j.pause !== true && (compte === undefined || faPourCompte(j, compte)) && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -212,4 +225,4 @@ function faAnnuler(ligne, cles, maintenant) {
   }
   return { ok: true, jobs: L.jobs };
 }
-export { faAnnuler, faProgDue, FA_ID, FA_MAX, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+export { faCompte, faMemeCompte, faPourCompte, faAnnuler, faProgDue, FA_ID, FA_MAX, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };

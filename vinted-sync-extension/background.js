@@ -7500,9 +7500,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       (msg.action === 'vracChampsIa' ? vracChampsDe(msg.cat).then((c) => ({ champs: Array.isArray(c) ? c : null })) : _vracIaEnVol ? raAppelEnLigne(msg.corps) : Promise.resolve(null)).then(sendResponse, () => sendResponse(null));
       return true;
     }
-    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne', 'pretGrille', 'pretIaRediger'].includes(msg.action)) {
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne', 'pretGrille', 'pretIaRediger', 'pubListe', 'pubGeste'].includes(msg.action)) {
       if (!(sender && sender.id === chrome.runtime.id)) { sendResponse({ ok: false, code: 'origine' }); return true; }
-      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretIaRediger' ? prIaRediger(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : msg.action === 'pretGrille' ? prGrille(msg, sender) : prPublierPanneau(msg, sender);
+      const p = msg.action === 'pubListe' ? pbListePanneau(msg, sender) : msg.action === 'pubGeste' ? pbGestePanneau(msg) : msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretIaRediger' ? prIaRediger(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : msg.action === 'pretGrille' ? prGrille(msg, sender) : prPublierPanneau(msg, sender);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
@@ -39172,12 +39172,23 @@ function faLigne(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const src = o.jobs && typeof o.jobs === 'object' && !Array.isArray(o.jobs) ? o.jobs : {};
   const jobs = {};
-  for (const [k, j] of Object.entries(src).slice(0, FA_MAX)) {
-    if (!j || typeof j !== 'object' || !FA_SITES.includes(j.site) || !FA_ETATS.includes(j.etat)) continue;
-    jobs[k] = j;
+  // (27 déc., publications) Au-delà de FA_MAX, ce sont les PLUS ANCIENNES tâches finies qui sortent (annulées, arrêtées, puis faites) :
+  // avant, les dernières ajoutées étaient coupées — la file pleine de vieilles publications, une nouvelle n'était jamais vue.
+  let l = Object.entries(src).filter(([, j]) => j && typeof j === 'object' && FA_SITES.includes(j.site) && FA_ETATS.includes(j.etat));
+  if (l.length > FA_MAX) {
+    const poids = (j) => (j.etat === 'annule' ? 0 : j.etat === 'arrete' ? 1 : j.etat === 'fait' ? 2 : 3);
+    const sortent = new Set(l.slice().sort((a, b) => poids(a[1]) - poids(b[1]) || (Number(a[1].maj || a[1].at) || 0) - (Number(b[1].maj || b[1].at) || 0)).slice(0, l.length - FA_MAX).map(([k]) => k));
+    l = l.filter(([k]) => !sortent.has(k));
   }
+  for (const [k, j] of l) jobs[k] = j;
   return { v: 1, jobs };
 }
+// (27 déc., publications) DEUX COMPTES SONT-ILS LE MÊME ? Par leur IDENTIFIANT seulement (jamais un pseudo) ; vide ⇒ non.
+const faCompte = (v) => String(v == null ? '' : v).trim().replace(/^lbc-account:/i, '');
+const faMemeCompte = (a, b) => !!faCompte(a) && faCompte(a) === faCompte(b);
+// Une tâche peut-elle partir au nom de CE compte (celui de l'onglet) ? Vinted : il faut un compte visé, et que ce soit EXACTEMENT
+// celui-là — une tâche Vinted sans compte ne part jamais (il choisit). Leboncoin, Vestiaire : sans compte visé, le compte ouvert.
+const faPourCompte = (job, compte) => (faCompte(job && job.compte) ? faMemeCompte(job.compte, compte) : !!job && job.site !== 'vinted' && !!faCompte(compte));
 // SA demande (l'app) : { site, brouillon, numero, compte?, reponses?, pct? } ⇒ { ok, cle, job } | { ok: false, code }.
 // Une tâche ACTIVE (attente, en cours, faite, pas su) pour ce site et ce N° ⇒ refus (jamais deux) ; « à choisir » (rien n'est
 // parti : un champ manquait) se remplace par SES réponses.
@@ -39228,12 +39239,14 @@ function faProgDue(job, jobs, maintenant) {
   return t - dernier >= (Number(p.e) || 0);
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
-function faProchaine(ligne, site, maintenant) {
+// (27 déc., publications) `compte` : celui de l'onglet ⇒ seules SES tâches ; avant, la plus ancienne du site, même pour un autre
+// compte, bloquait toutes celles du compte ouvert. EN PAUSE (`pause`, son toucher) : jamais prise. `rang` : SON ordre.
+function faProchaine(ligne, site, maintenant, compte) {
   const L = faLigne(ligne);
   // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
   // (22 déc.) Une tâche programmée seulement à SON heure (`faProgDue`), rangée par cette heure.
-  const quand = (j) => (j.prog ? Number(j.prog.a) : Number(j.at));
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
+  const quand = (j) => (j.prog ? Number(j.prog.a) : Number.isFinite(j.rang) ? j.rang : Number(j.at));
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && j.pause !== true && (compte === undefined || faPourCompte(j, compte)) && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -39464,15 +39477,19 @@ async function aussiFileTickUn() {
     if (ok === true) { annulees++; try { logActivity(`File « publier aussi » : N°${j.numero} vendue (${v}) — la publication sur ${GARDES_APP.NOM_SITE_AUSSI[j.site]} est annulée`); } catch (_) {} }
   }
   if (annulees) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} return { annulees }; }
+  // (27 déc., publications) SON réglage « à l'ouverture du compte : publier seule » : les tâches PRÊTES du compte ouvert reçoivent
+  // l'accord qu'il a donné une fois pour toutes, et partent en série (la même que le robot : une à la fois, 1 à 3 min au hasard).
+  if (main.vrm_publier_reglages && main.vrm_publier_reglages.ouverture === 'seule' && (await pbAccorderSeule(ligne, main))) { const j2 = await prFileLue(); if (j2 === null) return { lu: false }; ligne.jobs = j2; }
   // LA PROCHAINE TÂCHE d'un site dont un onglet est ouvert, connecté (sinon elle attend, sans limite).
   for (const site of FA_SITES) {
-    const p = faProchaine(ligne, site);
+    const p0 = faProchaine(ligne, site); if (!p0) continue;   // rien à faire sur ce site : aucun onglet n'est regardé
+    // (27 déc., publications) LE COMPTE DE L'ONGLET d'abord : la prochaine tâche est la sienne (celles d'un autre compte attendent le leur).
+    let c; if (site === 'vinted') { const v = await compteConnecte('www.vinted.fr').catch(() => null); c = { ok: /^\d{1,20}$/.test(String(v || '')), compte: String(v || '') }; } else c = await compteUniqueOnglets(site);
+    if (!c.ok) continue;
+    const p = faProchaine(ligne, site, undefined, c.compte);
     if (!p) continue;
     if (!(await prTourVenu(p.job))) continue;   // 5.656 : une série accordée au robot, 1 à 3 min au hasard entre deux
     if (site === 'vinted') { const rv = await faVintedTache(p, main); if (rv) return rv; continue; }
-    const c = await compteUniqueOnglets(site);
-    if (!c.ok) continue;
-    if (p.job.compte && String(p.job.compte) !== String(c.compte)) continue;
     const fiche = fichePourFile(main, p.job.brouillon);
     if (!fiche || fiche.retireeAt || cleNum(fiche.numero) !== cleNum(p.job.numero)) {
       await faEcrire(p.cle, (x) => Object.assign(x, { etat: 'arrete', code: 'brouillon', raison: 'l’article n’est plus « en attente » (ou son N° a changé) — rien n’est parti', maj: Date.now() }));
@@ -39544,7 +39561,7 @@ let _faVintedLu = 0;
 async function faVintedTache(p, main) {
   const ici = await compteConnecte('www.vinted.fr').catch(() => null);
   if (!/^\d{1,20}$/.test(String(ici || ''))) return null;
-  if (p.job.compte && String(p.job.compte) !== String(ici)) return null;
+  if (!faPourCompte(p.job, ici)) return null;   // (27 déc.) EXACTEMENT le compte visé ; sans compte visé, elle attend SON choix
   const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
   { const at = await atelierEtat(); if (at && at.etat === 'cours') return null; }
   const fiche = (main.vrm_fiches_neuves || {})[p.job.brouillon];
@@ -39698,11 +39715,13 @@ async function prRobotEtat(url, tabId) {
   // premier champ qui manque est nommé (SON geste : le panneau ouvre la fiche sur ce champ).
   const attendent = [];
   if (l.length) {
-    const m = await lireMain(['vrm_fiches_neuves']);
+    const m = await lireMain(['vrm_fiches_neuves', 'vrm_publier_reglages']);
     if (m === null) return { ok: false, code: 'lecture' };
     const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
     if (eff === null) return { ok: false, code: 'lecture' };
     prets = [];
+    // (27 déc., publications) « Publier seule » : rien à demander, la file les accorde et part.
+    if (!plusTard && m.vrm_publier_reglages && m.vrm_publier_reglages.ouverture === 'seule') { try { Promise.resolve(aussiFileTick('seule')).catch(() => {}); } catch (_) {} return { ok: true, site: ici.site, compte: ici.compte, seule: true, prets: [], attendent: [], nAttendent: 0, brouillons: [], plusTard, serie: null }; }
     for (const { cle, job } of l.slice(0, 30)) {
       const f = eff[job.brouillon];
       if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
@@ -39717,6 +39736,42 @@ async function prRobotEtat(url, tabId) {
     .slice(0, 20).map(([cle, j]) => ({ cle, numero: String(j.numero), lien: 'https://www.vinted.fr/items/' + String(j.id) + '/edit' })) : [];
   return { ok: true, site: ici.site, compte: ici.compte, nom: await nomCompteCapte(ici.site, ici.compte).catch(() => ''), prets, attendent: attendent.slice(0, 20), nAttendent: attendent.length, brouillons, plusTard,
     serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enBrouillon: suite.enBrouillon, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0, pause: serie.pause === true, arrete: serie.arrete === true, long: serie.long === true } : null };
+}
+// (27 déc., publications) « PUBLIER SEULE » à l'ouverture du compte (SON réglage, éteint par défaut) : les tâches qui attendaient son
+// accord pour le compte de l'onglet, et dont la fiche est PRÊTE, sont accordées et entrent dans la série de ce compte. Jamais
+// contre lui : « Plus tard » ou « Arrêter » ce jour-là, une série en pause, ou l'iPhone ⇒ rien. Rend le nombre accordé.
+async function pbAccorderSeule(ligne, main) {
+  if (prTelephone()) return 0;
+  let tard = {}; try { tard = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; } catch (_) { return 0; }
+  const serie = await prSerieLue();
+  let total = 0;
+  for (const site of PR_SITES) {
+    if (!Object.values(faLigne(ligne).jobs).some((j) => j.site === site && GARDES_APP.prAttend(j))) continue;
+    let compte = '';
+    if (site === 'vinted') { const v = await compteConnecte('www.vinted.fr').catch(() => null); compte = /^\d{1,20}$/.test(String(v || '')) ? String(v) : ''; }
+    else { const c = await compteUniqueOnglets(site).catch(() => null); compte = c && c.ok ? String(c.compte) : ''; }
+    if (!compte || tard[site + ':' + compte]) continue;
+    const mienne = serie && serie.site === site && String(serie.compte) === compte ? serie : null;
+    if (mienne && (mienne.pause === true || (mienne.arrete === true && Date.now() - Number(mienne.finDit || mienne.at || 0) < 12 * 3600000))) continue;
+    if (serie && !mienne && !GARDES_APP.prSerie(faLigne(ligne).jobs, serie.cles).fini && !serie.arrete) continue;   // une série à la fois
+    const cles = [];
+    for (const { cle, job } of GARDES_APP.prPretsPour(faLigne(ligne).jobs, site, compte)) {
+      const f = fichePourFile(main, job.brouillon);
+      if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
+      if (GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f), (await prGrillePour(f.categorie)).grille).prete) cles.push(cle);
+    }
+    if (!cles.length) continue;
+    let faites = [];
+    const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const x = GARDES_APP.prConfirmer(L.jobs, cles, Date.now(), site, compte); faites = []; if (!x.ok) return undefined; faites = Object.keys(x.jobs).filter((k) => x.jobs[k].confirme && !(L.jobs[k] && L.jobs[k].confirme)); return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() }); });
+    if (r !== true || !faites.length) continue;
+    const suite = mienne && !GARDES_APP.prSerie(faLigne(ligne).jobs, mienne.cles).fini && !mienne.arrete;
+    await prSeriePoser(suite ? Object.assign({}, mienne, { cles: Array.from(new Set([...mienne.cles, ...faites])) }) : { v: 1, id: 'rp' + Date.now().toString(36), at: Date.now(), site, compte, cles: faites, prochain: 0, seule: true });
+    total += faites.length;
+    try { logActivity(`Publications en attente : ${faites.length} article${faites.length > 1 ? 's' : ''} pour ce compte ${GARDES_APP.NOM_SITE_AUSSI[site] || site} — publié${faites.length > 1 ? 's' : ''} sans redemander (ton réglage)`); } catch (_) {}
+    break;
+  }
+  if (total) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  return total;
 }
 // SON « Publier » au robot : les tâches nommées, encore en attente de son accord, pour le compte de l'onglet.
 async function prRobotOui(url, tabId, cles, ecartes) {
@@ -39852,6 +39907,67 @@ async function prListe(msg, sender) {
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
   return { ok: true, site: ici.site, compte: ici.compte, articles: out.slice(0, 60) };
+}
+// ══ (27 déc., publications — Julien : « je veux voir en liste d'attente ce que j'ai, et après je peux modifier sur quel compte
+//    publier ») LA LISTE « PUBLICATIONS EN ATTENTE » DU PANNEAU ═══════════════════════════════════════════════════════════════
+// La même que VRM (src/enAttente/publications.js, copie empaquetée) : chaque tâche, SON compte, son état, et les gestes possibles.
+// Une lecture ratée ⇒ `ok: false` (le panneau dit « pas su »). Rien n'est écrit ici.
+async function pbComptes() {   // SES comptes Vinted, par identifiant ; null = pas su
+  let r; try { r = await sbGet('vinted_accounts?select=vinted_user_id,login'); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  const vus = new Set();
+  return r.filter((a) => a && /^\d{1,20}$/.test(String(a.vinted_user_id || '')) && !vus.has(String(a.vinted_user_id)) && vus.add(String(a.vinted_user_id))).map((a) => ({ uid: String(a.vinted_user_id), nom: String(a.login || '').slice(0, 60) }));
+}
+async function pbListePanneau(msg, sender) {
+  const o = ongletCarte(sender);
+  const ici = o ? await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null) : { site: '', compte: '' };
+  const [jobs, m, comptes] = [await prFileLue(), await lireMain(['vrm_fiches_neuves', 'vrm_partout_fiches', 'vrm_publier_reglages', 'vinted_account_labels']), await pbComptes()];
+  if (jobs === null || m === null) return { ok: false, code: 'lecture' };
+  const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+  if (eff === null) return { ok: false, code: 'lecture' };
+  m.vrm_fiches_neuves = eff;
+  const noms = m.vinted_account_labels && typeof m.vinted_account_labels === 'object' ? m.vinted_account_labels : {};
+  const nomDe = async (site, c) => (!c ? '' : site === 'vinted' ? String(noms[c] || ((comptes || []).find((x) => x.uid === String(c)) || {}).nom || '') || 'n°\u00a0' + c : (await nomCompteCapte(site, String(c)).catch(() => '')) || '');
+  const manques = {};
+  for (const [cle, j] of Object.entries(jobs)) {
+    if (!GARDES_APP.pbLibre(j)) continue;
+    const f = fichePourFile(m, j.brouillon);
+    manques[cle] = !f ? null : GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f), (await prGrillePour(f.categorie)).grille).premier;
+  }
+  const l = GARDES_APP.pbListe(jobs, { maintenant: Date.now(), ouvert: (j) => j.site === ici.site && GARDES_APP.pbPourCompte(j, ici.compte), manqueDe: (j) => { const v = manques[faCle(j.site, j.numero, cleNum)]; return v === undefined ? null : v; } });
+  const out = [];
+  for (const x of l.slice(0, 80)) {
+    const f = fichePourFile(m, x.job.brouillon) || {};
+    const nPh = out.length < 40;
+    out.push({ cle: x.cle, site: x.job.site, compte: String(x.job.compte || ''), nom: await nomDe(x.job.site, x.job.compte), ici: x.ouvert === true, etat: x.etat, fini: x.rangee === 'finie', numero: String(x.job.numero).slice(0, 12), fiche: String(x.job.brouillon || ''),
+      titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, a: x.job.prog ? Number(x.job.prog.a) || 0 : 0, lien: /^https:\/\//.test(String(x.job.lien || '')) ? String(x.job.lien).slice(0, 300) : '',
+      gestes: GARDES_APP.pbGestesDe(x.job), bouger: GARDES_APP.pbPeutBouger(jobs, x.cle), photo: nPh ? await prVignette(x.job.numero) : '' });
+  }
+  return { ok: true, site: ici.site, compte: ici.compte, nom: await nomDe(ici.site, ici.compte), telephone: prTelephone(), n: GARDES_APP.pbNombre(jobs), liste: out,
+    comptes: comptes === null ? null : comptes.map((c) => ({ uid: c.uid, nom: String(noms[c.uid] || c.nom || 'n°\u00a0' + c.uid) })), ouverture: m.vrm_publier_reglages && m.vrm_publier_reglages.ouverture === 'seule' ? 'seule' : 'proposer' };
+}
+// SON geste sur une ou plusieurs tâches (comparer-et-échanger ; une lecture ratée n'écrit rien). Le compte choisi est un de SES
+// comptes lus (par identifiant). « Maintenant » ne part que si le compte visé est ouvert : sinon la tâche l'attend, et la liste le dit.
+async function pbGestePanneau(msg) {
+  const geste = String((msg && msg.geste) || ''), cles = (Array.isArray(msg && msg.cles) ? msg.cles : []).map(String).filter((c) => /^[\w:.-]{1,80}$/.test(c)).slice(0, 80);
+  const p = {};
+  if (geste === 'maintenant' && prTelephone()) return { ok: false, code: 'telephone' };
+  if (geste === 'compte') { const cs = await pbComptes(); if (cs === null) return { ok: false, code: 'lecture' }; if (!cs.some((c) => c.uid === String(msg.compte))) return { ok: false, code: 'compte' }; p.compte = String(msg.compte); }
+  if (geste === 'maintenant' || geste === 'heure') p.ecarts = cles.map((_, i) => (i ? 60000 + Math.floor(Math.random() * 60000) : 0));
+  if (geste === 'heure') { let h = Number(msg.a); p.heures = p.ecarts.map((e) => { h += e; return h; }); }
+  let x = null;
+  const r = await modifierLigneCas(FA_ID, (d) => {
+    const L = faLigne(d);
+    // Un lot de comptes différents ne change que les tâches Vinted ; les autres sites gardent leur compte.
+    const c = geste === 'compte' ? cles.filter((k) => L.jobs[k] && L.jobs[k].site === 'vinted') : cles;
+    x = GARDES_APP.pbGeste(L.jobs, geste, c, p, Date.now());
+    return x.ok ? Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() }) : undefined;
+  });
+  if (x && !x.ok) return { ok: false, code: x.code };
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  if (geste === 'maintenant') { try { Promise.resolve(aussiFileTick('panneau')).catch(() => {}); } catch (_) {} }
+  return { ok: true, n: x.n, refuses: x.refuses };
 }
 // 5.656 (« toutes les catégories, jamais deviné ») : la GRILLE de tailles servie par Vinted pour la catégorie d'une fiche
 //   (le chemin EXACT d'une catégorie finale du catalogue capté ⇒ son identifiant) : la grille apprise sur cet ordinateur,
@@ -61548,8 +61664,8 @@ var __gardesApp = (() => {
         const c = chercheExact(choixDe("vestiaire", "categorie", ctx), x.vestiaire.categorie);
         if (c) v2.categorie = c;
         ctx.categorie = c || t && t.vc.categorie || "";
-        const s2 = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
-        if (s2) v2.sous = s2;
+        const s3 = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
+        if (s3) v2.sous = s3;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       if (x.ebay && typeof x.ebay === "object" && /^\d{1,9}$/.test(str2(x.ebay.id))) e.ebay = { id: str2(x.ebay.id), nom: str2(x.ebay.nom).slice(0, 80), chemin: str2(x.ebay.chemin).slice(0, 200) };
@@ -61676,7 +61792,7 @@ var __gardesApp = (() => {
         Loisirs: Object.freeze({ id: "24", sous: Object.freeze({ "Livres": "27", "Jeux & Jouets": "41", "Loisirs créatifs": "88", "Sport & Plein air": "29" }) })
       });
       lbcSousCategories = () => {
-        const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s2) => ({ rubrique: r, sous: s2, id: x.sous[s2] })));
+        const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s3) => ({ rubrique: r, sous: s3, id: x.sous[s3] })));
         return l.map((x) => ({ ...x, cle: l.filter((y) => y.sous === x.sous).length > 1 ? `${x.rubrique} › ${x.sous}` : x.sous, ambigu: l.filter((y) => y.sous === x.sous).length > 1 }));
       };
       LBC_VALEURS = Object.freeze({
@@ -61928,7 +62044,7 @@ var __gardesApp = (() => {
         vcMarques: "vc_catalogue · deposit_brands (28 oct. 2026), vérifiée pour les marques de ton stock"
       });
       LBC_MARQUES_CHAUSSURES = Object.freeze("A Bathing Ape (BAPE)|Abercrombie & Fitch|Accessoires|Accessorize|AC/DC|Acne Studios|Adidas|Aerosoles|Aigle|Aigner|Airstep|Akira|Aldi|Aldo|Alex|Alexander McQueen|Allsaints|Alma en Pena|Alohas|Alpe|Alpina|Alpinestars|Amazon|Amisu|Anaki|AND1|Andre|Animal|Anna Field|Apart|A.P.C.|Apple|Ara|Arena|Ariane|Arizona|Arket|Armani|Artengo|A.S.98|Ash|Asics|ASOS|Atlas|Atmosphere|Autre|Avenue|Azzaro|Ba&sh|Babolat|Balenciaga|Bally|Balmain|Balzac Paris|Banned|Barbie|Barbour|Barker|Bata|BCBGMAXAZRIA|Belle Women|Bellissima|Belstaff|Ben Sherman|Bench|Benetton|Bensimon|Berluti|Bershka|Bestelle|Betty Barclay|Bexley|Bianca|Bianco|Bikkembergs|Bimba y Lola|Birkenstock|Bisgaard|Björn Borg|Blauer|Blend|Blink|Bloch|Blue Motion|BMW|Bobbies|Bocage|Boden|Bodyflirt|Bogner|Bonita|Bonprix|Bons Baisers de Paname|Boohoo|Bottega Veneta|B.P.C|Brax|Bronx|Brooks|Bruno Banani|Bruno Premi|Buffalo|Bugatti|Bullboxer|Bunker|Burberry|Burton|Butterfly|By Far|C&A|Cafénoir|Calvin Klein|Camel Active|Camp David|Camper|Canda|Caprice|Carel Paris|Caroll|Carrera|Carvela|Casa|Casadei|Castaner|Caterpillar|Catwalk|Cayler & Sons|Céline|Celio|Cesare Paciotti|Champion|Chanel|Charles Jourdan|Chiara Ferragni|Chie Mihara|Chiemsee|Chloé|Christian Louboutin|Church's|Cinque|Clae|Clarks|Claudia Ghizzani|Claudie Pierlot|Clergerie|Clockhouse|Closed|CMP|Coach|Collection|Colloseum|Colmar|Columbia|Comma|Comme des garçons|Comptoir des Cotonniers|Converse|Coolway|Coq Sportif|COS|Cosmoparis|Cox|Crane|Creeks|Crivit|Crocs|Cross|Cube|Cypres|Dainese|Damart|Daniel Hechter|D.A.T.E.|Daytona|DC Shoes|Decathlon|Deerberg|Deichmann|Demonia|Depeche|Derby|Desigual|Diadora|Diamant|Dickies|Diesel|Digel|Dior|Disney|Diverse|DKNY|Dkode|Dockers|Dogo|Dolce Vita|Dolce & Gabbana|Dolomite|Donna|Donna Carolina|Donnay|Doodogs|Dorothee Schumacher|Dorothy Perkins|Dr. Scholl's|Dr. Martens|Dsquared2|Dune|Dunlop|DVS|Ecco|Ed Hardy|edc|Eddie Bauer|Eden|Ego|El Naturalista|Element|Elite|Ella|Ella Cruz|Elle|Ellesse|Eltern|EMP|Emporio Armani|EMU|Engbers|Engelbert Strauss|Eram|Ernstings Family|Escada|Esmara|Espadrilles|Esprit|Etnies|Even&Odd|Evita|Fabiani|Faguo|Faith|Fantasy|Fashion Nova|Fashy|Felmini|Fendi|FILA|Find|Finsbury|Firefly|Fischer|Fitflop|Five|Flamenco|Floris van Bommel|Fly|Fly London|Footjoy|Forever 21|Fornarina|Fratelli Rossetti|Fred|Fred de la Bretoniere|Fred Perry|Freeflex|Free Lance|French Connection|Fresh|Friis & Company|Frye|Furla|Gaastra|Gabor|Gadea|Gaimo|Galliano|Ganni|GANT|Garcia|Geox|Gerry Weber|Gianmarco Lorenzi|Gianni|Gianni Gregori|Gianvito Rossi|Giesswein|Gina|Gina Benotti|Gino Rossi|Gino Ventori|Giorgio|Gios Eppo|Giuseppe Zanotti|Givenchy|Glamorous|Globe|Goby|Gola|Golden Goose|Goodyear|Graceland|Grendha|Görtz|G-Star|Gucci|Gudrun Sjöden|Guess|Haglöfs|Hailys|Haix|Hallhuber|Hanna White|Hanwag|Harley Davidson|Havaianas|Head|Heelys|Heine|Helen Billkrantz|Helly Hansen|Hermès|Hess Natur|Högl|High Colorado|Hilfiger Denim|HIP|Hippie|Hirsch|Hispanitas|Hi-Tec|HKM|H&M|Hogan|Hoka One One|Hollister|Hotic|HUB|Hudson|Hugo|Hugo Boss|Hummel|Hunkemöller|Hunter|Hush|Hush Puppies|Icepeak|Ideal|Ikks|Ilse Jacobsen|Impressionen|Inblu|Indigo|Infinity|Inuikii|Inuovo|Ipanema|IRO|Iron Fist|Irregular Choice|Isabel Marant|Isotoner|Italia|Jack|Jack & Jones|Jack Wolfskin|Jacquemus|Jana|Jane|Jane Klain|Janet D.|Janet & Janet|JB Martin|Jeffrey Campbell|Jennifer|Jennika|Jessica|Jette Joop|Jil Sander|Jimmy Choo|J.M. Weston|Joe Sanchez|John Baner|Jonak|Joop!|Jordan|Josef Seibel|Juicy Couture|Juliet|Jumelles|Jumex|Justfab|K1X|K2|Kalenji|Kamik|Kangaroos|Kanna|Kappa|Karen Millen|Karhu|Karl Kani|Karl Lagerfeld|Karrimor|Kate Spade|Kayla|Kazar|Keds|Keen|Kempa|Kennel & Schmenger|Kenneth Cole|Kenzo|Kiabi|Kickers|Killah|Killstar|Kiomi|Kipsta|Klett|KMB|Konstantin Starke|K-Swiss|Kurt Geiger|L.A. Gear|La Martina|La Sportiva|La Strada|Lacoste|Lands' End|Lanvin|Lascana|Lasocki|L'atelier Tropezien|Laura|Laura Biagiotti|Laura Vita|Laurel|Lavorazione Artigiana|Le Coq Sportif|Lemaitre|Les Tropéziennes|Le Temps Des Cerises|Levi's|Lico|Lidl|Liebeskind|Linea|Liu Jo|Livergy|LK Bennett|Lloyd|Lodi|Loding|Lola|Lola Cruz|Lolita|Look|Lorenzo|Louis Vuitton|Lowa|Lurchi|Madeleine|Magnum|Maison Martin Margiela|Maje|Mammut|Manas|Manfield|Mango|Manguun|Manolo Blahnik|Marc Cain|Marc O´Polo|Marc Jacobs|Marco Tozzi|Maripe|Mark Adam|Marni|Massimo Dutti|Max|Max Mara|Mckinley|MCM|Meindl|Melissa|Mellow Yellow|Melrose|Melvin & Hamilton|Menbur|Mephisto|Merrell|Mexx|Michael Kors|Milano|Millet|Minelli|Minnetonka|Mint&Berry|Miss Sixty|Missoni|Miu Miu|Mizuno|Mjus|Méliné|Moda|Mode|Moncler|Monki|Monoprix|Moon|Moon Boot|More&More|Moschino|Musier|Mustang|NA-KD|Napapijri|Natura|Natural World|Naturalizer|Navy|Navyboot|Nebulus|Neosens|Nero Giardini|Never 2 Hot|New Look|New Rock|New Yorker|New Balance|Newfeel|Next|Nike|Nina|Nina Fiarucci|Nine West|Nitro|Northwave|Nubikk|Oasis|Office|O'Neill|Only|Original Vintage|Orsay|Otto|Otto Kern|Ovyé|Oxford|Oxitaly|Oxypas|Oysho|P448|Pablo|Palladium|Panama Jack|Paraboot|Parfois|Pataugas|Patrick|Paul Green|Paul Smith|Pedro Miralles|Pepe Jeans|Perlato|Peter Hahn|Peter Kaiser|Petrol|Philippe Model|Philipp Plein|Pieces|Pier One|Pierre Cardin|Pikolinos|Pimkie|Pleaser|Poelman|Pollini|Pons Quintana|Prada|Premium|Pretty Ballerinas|Primark|Pro Touch|Progetto|Project|Promod|Public Desire|Pull & Bear|Puma|Pura Lopez|Quechua|Queentina|Quicksilver|Raid|Ralph Lauren|RAS|RAW|Rebel|Red Wing|Redskins|Reebok|Reef|Refresh|Regatta|Remonte|Rene Lezard|Repetto|Replay|Reserved|Reusch|Richmond|Richter|Rick Owens|Ricosta|Rieker|River Island|Roberto Cavalli|Rocket Dog|Rockport|Roger Vivier|Rohde|Roland|Romika|Rossignol|Rouje|Route 66|Roxy|Ruby|Rundholz|Rylko|Sacha|Salamander|Salewa|Salomon|Salvatore Ferragamo|Sam|Sandro|San Marina|Santoni|Saucony|Scapa|Scholl|Scotch & Soda|Scott|Sebago|See by Chloé|Selected|Sendra|Sergio Todzi|Sergio Rossi|Sezane|Sheego|Shimano|Sixtyseven|Skechers|Sketchers|Slazenger|Snipes|Snoopy|Soccx|S.Oliver|Sorel|Sparco|Stella Mccartney|Stephane Kélian|Steve Madden|Stradivarius|Street|Street One|Strellson|Strenesse|Stuart Weitzman|Style|Super Mode|Superdry|Superfit|Superga|Superstar|Supra|Supreme|Swarovski|Tally Weijl|Tamaris|Taylor|Tbs|Tchibo|Tchibo TCM|Tecnica|Ted Baker|Teva|Tex|The Art Company|The North Face|The Kooples|Think!|Tiger|Timberland|Tod's|Tom Tailor|Tom Ford|Tommy Hilfiger|Toms|Toni Pons|Topshop|Tory Burch|Tosca Blu|Trippen|True Religion|Truffle|Trussardi|TUK|Tulipano|Ugg|Ulla Popken|Umbro|Uncle Sam|Under Armour|Undercover|Underground|Unikat|Unisa|United Nude|Unützer|Urban Classics|U.S. Polo Assn.|Uterque|Uvex|Vagabond|Valentino|Valentino Garavani|Valleverde|Vanessa Bruno|Vanessa Wu|Vans|Vanucci|Varese|Vaude|Veja|Venezia|Venice Beach|Venturini|Vera Gomma|Vera Pelle|Vero Cuoio|Vero Moda|Versace|Via|Via Milano|Via Uno|Vibram|Vic Matié|Victoria|Victoria Delef|Victory|Viking|Viktory|Vince|Vince Camuto|Vitaform|Viva|Vivobarefoot|Voltan|VTY|Walbusch|Waldläufer|Walkmaxx|Walter Steiger|Waschbär|Werner Kern|Weston|Wilson|Windsor|Wolky|Wonders|Woody|Woolrich|Wrangler|Y-3|Yeezy|Yellow Cab|Yessica|Yonex|Young Spirit|Yourturn|Yves Saint Laurent|Zadig & Voltaire|Zalando|Zanon & Zago|Zara|Zebra|Zign|Zinda|Zumba".split("|"));
-      L = (s2) => Object.freeze(s2.split("|"));
+      L = (s3) => Object.freeze(s3.split("|"));
       VC_DEPOT = Object.freeze({
         "Mode femme": Object.freeze({
           "Accessoires": L("Carrés|Ceintures|Chapeaux|Foulards|Gants|Lunettes|Montres|Petite maroquinerie|Portefeuilles"),
@@ -62265,7 +62381,7 @@ var __gardesApp = (() => {
   var init_catalogueVinted = __esm({
     "src/publier/catalogueVinted.js"() {
       texte = (v2) => String(v2 == null ? "" : v2).replace(/\s+/g, " ").trim();
-      normVinted = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+      normVinted = (s3) => String(s3 == null ? "" : s3).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
       idNum = (v2) => {
         const n = Number(v2);
         return Number.isSafeInteger(n) && n > 0 && n < 1e12 ? n : 0;
@@ -62414,7 +62530,7 @@ ${desc}`);
     "src/depot/regles.js"() {
       init_catalogueVinted();
       str8 = (v2) => String(v2 == null ? "" : v2).trim();
-      plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
+      plat = (s3) => str8(s3).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
       PHOTOS_DEPOT_MAX = 20;
       DESCRIPTION_DEPOT_MIN = 5;
       COLIS_DEPOT = Object.freeze({ petit: 1, moyen: 2, grand: 3 });
@@ -62458,7 +62574,7 @@ ${desc}`);
     "src/publier/defauts.js"() {
       TYPES_NETS = Object.freeze(["tache", "trou", "dechirure", "semelle-usee", "decoloration", "accroc"]);
       TYPES_CRITIQUES = Object.freeze([...TYPES_NETS, "usure", "rayure", "trace", "bouloches"]);
-      norm3 = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+      norm3 = (s3) => String(s3 == null ? "" : s3).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
       MOTS_DEFAUT = Object.freeze({
         fr: ["defaut", "defauts", "imperfection", "tache", "taches", "tachee", "trou", "trous", "troue", "dechir", "accroc", "usure", "use", "usee", "uses", "usees", "abim", "rayure", "raye", "decolor", "delave", "jauni", "bouloch", "craquel", "fissur", "decoll", "trace", "traces", "marque d'usage", "signes d'usage", "voir photo", "voir les photos", "voir photos", "petit souci", "leger souci"],
         en: ["flaw", "flaws", "defect", "defects", "imperfection", "stain", "stains", "stained", "hole", "holes", "tear", "torn", "rip", "ripped", "snag", "wear", "worn", "scuff", "scuffs", "scratch", "scratches", "fading", "faded", "discolor", "yellowing", "pilling", "crack", "peeling", "mark", "marks", "signs of use", "see photo", "see pictures", "see pics"],
@@ -63856,6 +63972,13 @@ ${desc}`);
     panneCle: () => panneCle,
     partiraPas: () => partiraPas,
     payloadDepot: () => payloadDepot,
+    pbGeste: () => pbGeste,
+    pbGestesDe: () => pbGestesDe,
+    pbLibre: () => pbLibre,
+    pbListe: () => pbListe,
+    pbNombre: () => pbNombre,
+    pbPeutBouger: () => pbPeutBouger,
+    pbPourCompte: () => faPourCompte,
     photoNeutre: () => photoNeutre,
     photosDepot: () => photosDepot,
     photosExigeesVc: () => photosExigeesVc,
@@ -63964,10 +64087,10 @@ ${desc}`);
 
   // src/numeroEcrit.js
   var cleNumero = (v2) => {
-    let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
-    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s2;
+    let s3 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s3)) s3 = String(parseInt(s3, 10));
+    else s3 = s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s3;
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
@@ -64243,7 +64366,7 @@ ${desc}`);
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
-  var normaliser = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
+  var normaliser = (s3) => String(s3 == null ? "" : s3).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
   var NEGATION = /(?:\bpas\b|\bjamais\b|\bsans\b|\bni\b|\baucun(?:e)?\b|\bn'(?:accepte|utilise|ai|est)\b|\bne\b[^.!?,;]{0,20}$)[^.!?,;]{0,22}$/;
   var nie = (t, i) => NEGATION.test(t.slice(Math.max(0, i - 30), i));
   function trouver(t, re, avecNegation = true) {
@@ -64609,7 +64732,7 @@ ${desc}`);
     const f = FORMES.find((x) => x.v === forme) || FORMES[0];
     return f.f(n);
   }
-  var esc = (s2) => String(s2).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  var esc = (s3) => String(s3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   var MOTIFS = {
     numero: (c) => `N\\s?°\\s?${c}`,
     diese: (c) => `#${c}`,
@@ -64969,11 +65092,11 @@ ${lettre[1]}`;
       ow = Wt;
       oh = Math.max(1, Math.min(Ht, Math.round(Wt / A)));
     }
-    const a = x.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a));
-    const S0 = Math.max((ow * c + oh * s2) / Wt, (ow * s2 + oh * c) / Ht);
+    const a = x.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s3 = Math.abs(Math.sin(a));
+    const S0 = Math.max((ow * c + oh * s3) / Wt, (ow * s3 + oh * c) / Ht);
     const S = S0 * x.zoom;
     const vw = ow / S, vh = oh / S;
-    const mx = Math.max(0, Wt / 2 - (vw * c + vh * s2) / 2), my = Math.max(0, Ht / 2 - (vw * s2 + vh * c) / 2);
+    const mx = Math.max(0, Wt / 2 - (vw * c + vh * s3) / 2), my = Math.max(0, Ht / 2 - (vw * s3 + vh * c) / 2);
     let cx = Wt / 2 + x.x * mx, cy = Ht / 2 + x.y * my;
     const exacte = x.rot === 0 && Math.abs(S - 1) < 1e-9;
     if (exacte) {
@@ -65202,10 +65325,10 @@ ${lettre[1]}`;
   }
   var PARTS = ["salut", "entree", "corps", "avant", "offre", "detail", "fin", "ponct"];
   function phraseDe(b, idx, langue) {
-    const [s2, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
+    const [s3, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const fr = langue === "fr", p = !fr && p0 === " !" ? "!" : p0;
-    const tete = p0 === "." ? `${maj(s2)}, ${e}` : `${maj(s2)}${fr ? " !" : "!"} ${maj(e)}`;
+    const tete = p0 === "." ? `${maj(s3)}, ${e}` : `${maj(s3)}${fr ? " !" : "!"} ${maj(e)}`;
     const o2 = langue === "de" || /^I /.test(o) ? o : o.replace(/^./, (x) => x.toLowerCase());
     return `${tete}. ${maj(c)}. ${maj(a)}${fr ? " :" : ":"} ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
   }
@@ -65256,11 +65379,11 @@ ${lettre[1]}`;
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const out = [], vus = /* @__PURE__ */ new Set();
     for (let essai = 0; out.length < n && essai < n * 20; essai++) {
-      const [s2, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+      const [s3, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
       let iP = tirer(pl.length);
       for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
       const fr = L2 === "fr", p = !fr && p0 === " !" ? "!" : p0;
-      const tete = p0 === "." ? `${maj(s2)}, ${e}` : `${maj(s2)}${fr ? " !" : "!"} ${maj(e)}`;
+      const tete = p0 === "." ? `${maj(s3)}, ${e}` : `${maj(s3)}${fr ? " !" : "!"} ${maj(e)}`;
       const plus = L2 === "de" || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
       const t = `${tete}. ${maj(c)}. ${maj(a)}${fr ? " :" : ":"} ${plus}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
       if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
@@ -65298,13 +65421,13 @@ ${lettre[1]}`;
     return "";
   }
   function styleFavoriPropre(x) {
-    const o = x && typeof x === "object" && !Array.isArray(x) ? x : {}, s2 = {};
-    for (const k of ["adresse", "ton", "longueur"]) if (STYLE_FAVORI[k].includes(o[k])) s2[k] = o[k];
-    if (o.emoji === true) s2.emoji = true;
-    if (typeof o.elan === "boolean") s2.elan = o.elan;
+    const o = x && typeof x === "object" && !Array.isArray(x) ? x : {}, s3 = {};
+    for (const k of ["adresse", "ton", "longueur"]) if (STYLE_FAVORI[k].includes(o[k])) s3[k] = o[k];
+    if (o.emoji === true) s3.emoji = true;
+    if (typeof o.elan === "boolean") s3.elan = o.elan;
     const plus = String(o.plus == null ? "" : o.plus).replace(/[\u0000-\u001f\u007f{}<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, STYLE_FAVORI.plusMax);
-    if (plus && !erreurPlusFavori(plus)) s2.plus = plus;
-    return Object.keys(s2).length ? s2 : null;
+    if (plus && !erreurPlusFavori(plus)) s3.plus = plus;
+    return Object.keys(s3).length ? s3 : null;
   }
   var FAVORI_LOT = Object.freeze({ n: 20, max: 30, min: 5, donneesMax: 1400, sortieJetons: 2048 });
 
@@ -65375,9 +65498,9 @@ ${lettre[1]}`;
   var AUTO_PREMIER_MS = [2e4, 6e4];
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
-    const s2 = String(v2 ?? "").trim();
-    if (!/^\d{1,5}$/.test(s2) || Number(s2) < min || Number(s2) > max) throw Error(msg);
-    return Number(s2);
+    const s3 = String(v2 ?? "").trim();
+    if (!/^\d{1,5}$/.test(s3) || Number(s3) < min || Number(s3) > max) throw Error(msg);
+    return Number(s3);
   };
   function validerAutoFavoris(a = {}) {
     if (!a || typeof a !== "object" || Array.isArray(a)) throw Error("Réglages du mode automatique invalides.");
@@ -65494,16 +65617,16 @@ ${lettre[1]}`;
     return r;
   }
   function favorisAvance(f, maintenant) {
-    const s2 = f || {}, t = Number(maintenant) || 0, jour = s2.jour && s2.jour.j === avJour(t) ? s2.jour : null, d = s2.dernier && avEnt(s2.dernier.at) ? s2.dernier : null;
+    const s3 = f || {}, t = Number(maintenant) || 0, jour = s3.jour && s3.jour.j === avJour(t) ? s3.jour : null, d = s3.dernier && avEnt(s3.dernier.at) ? s3.dernier : null;
     const sautes = Object.entries(jour && jour.sautes || {}).map(([r2, n]) => ({ r: r2, n: avEnt(n) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
-    const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s2.envoyes)), avenir = s2.avenir == null || !Number.isFinite(Number(s2.avenir)) ? null : avEnt(s2.avenir);
+    const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s3.envoyes)), avenir = s3.avenir == null || !Number.isFinite(Number(s3.avenir)) ? null : avEnt(s3.avenir);
     const ecartes = sautes.reduce((n, x) => n + x.n, 0), total = envoyes + (avenir || 0);
-    const r = { etat: "marche", code: "veille", geste: "", depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s2.ia === true };
+    const r = { etat: "marche", code: "veille", geste: "", depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s3.ia === true };
     const arret = (code2, x) => Object.assign(r, { etat: "arret", code: code2, geste: AV_GESTES[code2] || "" }, x || {});
-    if (s2.actif !== true) return Object.assign(r, { etat: s2.actif === false ? "eteint" : "passu", code: s2.actif === false ? "eteint" : "passu" });
-    if (s2.toutArrete && avEnt(s2.toutArrete.at)) return arret("tout", { depuis: avEnt(s2.toutArrete.at), ou: String(s2.toutArrete.ou || "") });
-    if (s2.arretCompte) return arret(s2.arretCompte === "deconnecte" ? "session" : "captcha");
-    if (s2.pause) return arret("pause", { depuis: typeof s2.pause === "number" ? avEnt(s2.pause) : 0 });
+    if (s3.actif !== true) return Object.assign(r, { etat: s3.actif === false ? "eteint" : "passu", code: s3.actif === false ? "eteint" : "passu" });
+    if (s3.toutArrete && avEnt(s3.toutArrete.at)) return arret("tout", { depuis: avEnt(s3.toutArrete.at), ou: String(s3.toutArrete.ou || "") });
+    if (s3.arretCompte) return arret(s3.arretCompte === "deconnecte" ? "session" : "captcha");
+    if (s3.pause) return arret("pause", { depuis: typeof s3.pause === "number" ? avEnt(s3.pause) : 0 });
     if (!d || t - avEnt(d.at) > AVANCE_FRAIS_MS) return Object.assign(r, { etat: "passu", code: "endormi", geste: "vinted", depuis: d ? avEnt(d.at) : 0 });
     const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
     let code = d.etat === "onglet" && AV_ARRETS[d.raison] || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || "";
@@ -65511,7 +65634,7 @@ ${lettre[1]}`;
     if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
     if (code) return arret(code, { jusqua });
     if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
-    const p = s2.suivant && (s2.suivant.nom || s2.suivant.titre || s2.suivant.itemId) ? s2.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
+    const p = s3.suivant && (s3.suivant.nom || s3.suivant.titre || s3.suivant.itemId) ? s3.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
     if (p || avenir && at) {
       r.code = "prochain";
       r.prochain = { nom: String(p && p.nom || ""), titre: String(p && p.titre || ""), itemId: String(p && p.itemId || ""), n: String(p && p.n || ""), at: at > t ? at : 0 };
@@ -65661,8 +65784,8 @@ ${lettre[1]}`;
     const cat = CAT_VC[c.famille];
     if (v2.univers && cat && VC_DEPOT[v2.univers][cat]) v2.categorie = cat;
     else d.push("categorie");
-    const s2 = SOUS_VC[c.type];
-    if (v2.categorie && s2 && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2);
+    const s3 = SOUS_VC[c.type];
+    if (v2.categorie && s3 && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s3)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s3);
     else d.push("sous");
     return { valeurs: v2, demandes: d };
   }
@@ -65706,10 +65829,10 @@ ${lettre[1]}`;
   var PHOTOS_MAX2 = 10;
   var NUM_OK2 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero2 = (v2) => {
-    let s2 = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
-    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s2;
+    let s3 = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s3)) s3 = String(parseInt(s3, 10));
+    else s3 = s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s3;
   };
   var CHAMPS_VINTED = Object.freeze(["size", "condition", "color", "brand"]);
   var idVinted = (v2) => /^\d{1,12}$/.test(str5(v2));
@@ -65750,8 +65873,8 @@ ${lettre[1]}`;
         if (u) v2.univers = u;
         const ca = chercheExact2(choixVc("categorie", { univers: u || vcDepuisVrm(k).valeurs?.univers }), vc.categorie);
         if (ca) v2.categorie = ca;
-        const s2 = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
-        if (s2) v2.sous = s2;
+        const s3 = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
+        if (s3) v2.sous = s3;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       const lb = obj(x.leboncoin);
@@ -65804,53 +65927,53 @@ ${lettre[1]}`;
     const lu = { categorie: [], partielle: [], marque: [], pointure: [], taille: [], etat: [], couleurs: [], matieres: [], titre: [], description: [], photos: [] };
     const inconnues = [];
     for (const x of ann) {
-      const s2 = x.site;
-      const d = s2 === "vinted" ? obj(L2.vinted[String(x.id)]) : s2 === "ebay" ? obj(L2.ebay[String(x.id)]) : s2 === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
-      if (s2 === "vinted") {
+      const s3 = x.site;
+      const d = s3 === "vinted" ? obj(L2.vinted[String(x.id)]) : s3 === "ebay" ? obj(L2.ebay[String(x.id)]) : s3 === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
+      if (s3 === "vinted") {
         const codes = d && obj(d.codes);
         const r = codes ? depuisVinted(codes.catalog_id) : null;
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
-        else if (r && r.inconnue) inconnues.push(s2 + ":" + r.inconnue);
-        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s2 });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s3 });
+        else if (r && r.inconnue) inconnues.push(s3 + ":" + r.inconnue);
+        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s3 });
         else if (codes && Array.isArray(codes.color_ids) && codes.color_ids.length && obj(lectures.couleursVinted)) {
           const noms = codes.color_ids.map((id) => str5(lectures.couleursVinted[String(id)]));
-          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s2 });
+          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s3 });
         }
-        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
-        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s2 });
+        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s3 });
+        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s3 });
       }
-      if (s2 === "ebay" && d) {
+      if (s3 === "ebay" && d) {
         const r = depuisEbay(d.categoryName);
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s3 });
         else if (r && r.horsTable) inconnues.push("ebay:" + r.horsTable.slice(0, 60));
         const sp = obj(d.specifics) || {};
         const premier = (k) => {
           const v2 = sp[k];
           return str5(Array.isArray(v2) ? v2[0] : v2);
         };
-        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s2 });
-        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s2 });
-        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s2 });
+        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s3 });
+        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s3 });
+        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s3 });
         const mat = premier("Matière") || premier("Matière extérieure") || premier("Matière de la tige");
-        if (mat) lu.matieres.push({ v: [mat], de: s2 });
-        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s2 });
-        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
-        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s2 });
+        if (mat) lu.matieres.push({ v: [mat], de: s3 });
+        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s3 });
+        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s3 });
+        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s3 });
       }
-      if (s2 === "leboncoin" && d) {
+      if (s3 === "leboncoin" && d) {
         const r = depuisLeboncoin(d.category);
-        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s2 });
-        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s2 });
+        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s3 });
+        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s3 });
         const im = arr(d.images).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)));
-        if (im.length) lu.photos.push({ v: im, de: s2 });
+        if (im.length) lu.photos.push({ v: im, de: s3 });
       }
-      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s2 });
+      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s3 });
       const pt = pointureEU(x.taille);
-      if (pt) lu.pointure.push({ v: pt, de: s2 });
-      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s2 });
-      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s2 });
-      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s2 });
-      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s2 + "-vignette" });
+      if (pt) lu.pointure.push({ v: pt, de: s3 });
+      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s3 });
+      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s3 });
+      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s3 });
+      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s3 + "-vignette" });
     }
     const champs = {};
     const conflits = {};
@@ -66109,11 +66232,11 @@ ${lettre[1]}`;
   }
   function titrePour(site, t) {
     const max = TITRE_MAX2[site] || 80;
-    const s2 = str5(t).replace(/\s+/g, " ");
-    if (s2.length <= max) return s2;
-    const c = s2.slice(0, max + 1);
+    const s3 = str5(t).replace(/\s+/g, " ");
+    if (s3.length <= max) return s3;
+    const c = s3.slice(0, max + 1);
     const i = c.lastIndexOf(" ");
-    return (i > 20 ? c.slice(0, i) : s2.slice(0, max)).trim();
+    return (i > 20 ? c.slice(0, i) : s3.slice(0, max)).trim();
   }
   var refVrm = (n) => `Réf. VRM-${n}`;
   function envoiPour(fiche, plan, ctx = {}) {
@@ -66251,17 +66374,17 @@ ${lettre[1]}`;
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
   var NUM_OK3 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero3 = (v2) => {
-    let s2 = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
-    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s2;
+    let s3 = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s3)) s3 = String(parseInt(s3, 10));
+    else s3 = s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s3;
   };
   var SITES_AUSSI = Object.freeze(["leboncoin", "vestiaire"]);
   var PCT_AUSSI = Object.freeze([0, 5, 10, 15, 20]);
   var NOM_SITE_AUSSI = Object.freeze({ leboncoin: "Leboncoin", vestiaire: "Vestiaire Collective", vinted: "Vinted" });
   function pointureExacte(t) {
-    const s2 = str6(t).replace(/\s+/g, " ");
-    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s2);
+    const s3 = str6(t).replace(/\s+/g, " ");
+    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s3);
     if (!m) return null;
     const p = pointureEU(m[1]);
     if (!p) return null;
@@ -66272,8 +66395,8 @@ ${lettre[1]}`;
   function plancherAussi(prixMini, regle = null, prix = null) {
     const m = Number(prixMini);
     if (Number.isFinite(m) && m > 0) return { valeur: Math.round(m * 100) / 100, de: "mini" };
-    const s2 = regle && typeof regle === "object" ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;
-    return s2 ? { valeur: s2.c / 100, de: "regle" } : null;
+    const s3 = regle && typeof regle === "object" ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;
+    return s3 ? { valeur: s3.c / 100, de: "regle" } : null;
   }
   function prixAussi(prix, pct, plancher) {
     const p = Number(prix);
@@ -66313,16 +66436,16 @@ ${lettre[1]}`;
       achat: Number(e.achat) > 0 ? Number(e.achat) : null
     } };
   }
-  function articleDe(s2) {
+  function articleDe(s3) {
     return {
       article: {
-        cle: (s2.brouillon ? "brouillon:" : "vinted:") + s2.id,
-        numero: s2.numero,
-        prix: s2.prix,
-        prixMini: s2.prixMini,
-        annonces: [{ site: "vinted", id: s2.id, etat: "enligne", titre: s2.titre, photo: "", marque: s2.marque, taille: s2.pointure || s2.taille, condition: s2.etat }]
+        cle: (s3.brouillon ? "brouillon:" : "vinted:") + s3.id,
+        numero: s3.numero,
+        prix: s3.prix,
+        prixMini: s3.prixMini,
+        annonces: [{ site: "vinted", id: s3.id, etat: "enligne", titre: s3.titre, photo: "", marque: s3.marque, taille: s3.pointure || s3.taille, condition: s3.etat }]
       },
-      lectures: { vinted: { [s2.id]: { codes: s2.catalogId ? { catalog_id: s2.catalogId } : {}, description: s2.description, photos: s2.photos.slice(), couleur: s2.couleur } } }
+      lectures: { vinted: { [s3.id]: { codes: s3.catalogId ? { catalog_id: s3.catalogId } : {}, description: s3.description, photos: s3.photos.slice(), couleur: s3.couleur } } }
     };
   }
   function reponsesAgent(rep) {
@@ -66336,26 +66459,26 @@ ${lettre[1]}`;
   function feuilleAussi(entree, ctx = {}) {
     const s0 = sourceAussi(entree);
     if (!s0.ok) return { ok: false, code: s0.code, sites: {}, pret: false };
-    const s2 = s0.source;
+    const s3 = s0.source;
     const sites = arr2(ctx.sites).filter((x) => SITES_AUSSI.includes(x));
-    if (!sites.length) return { ok: false, code: "site", source: s2, sites: {}, pret: false };
-    const { article, lectures } = articleDe(s2);
+    if (!sites.length) return { ok: false, code: "site", source: s3, sites: {}, pret: false };
+    const { article, lectures } = articleDe(s3);
     let memoire = ctx.memoire || null;
     const f0 = ficheArticle(article, lectures, memoire);
     const repL = reponsesAgent(ctx.reponses);
     if (repL.length) memoire = retenirReponses(memoire, f0, repL);
     const fiche = ficheArticle(article, lectures, memoire);
-    const out = { ok: true, source: s2, memoire, sites: {}, pret: true };
-    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s2.prixMini, ctx.regle || null, s2.prix);
+    const out = { ok: true, source: s3, memoire, sites: {}, pret: true };
+    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s3.prixMini, ctx.regle || null, s3.prix);
     for (const site of sites) {
-      const r = feuilleSite(site, s2, fiche, memoire, ctx, pl);
+      const r = feuilleSite(site, s3, fiche, memoire, ctx, pl);
       out.sites[site] = r;
       if (r.etat !== "pret") out.pret = false;
     }
     return out;
   }
-  function feuilleSite(site, s2, fiche, memoire, ctx, pl) {
-    const res = { site, etat: "pret", lignes: [], photos: s2.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s2.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
+  function feuilleSite(site, s3, fiche, memoire, ctx, pl) {
+    const res = { site, etat: "pret", lignes: [], photos: s3.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s3.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
     const deja = obj2(ctx.deja) ? ctx.deja[site] : null;
     if (deja && deja !== true && obj2(deja) && (str6(deja.id) || deja.vu)) {
       res.etat = "deja";
@@ -66374,18 +66497,18 @@ ${lettre[1]}`;
       return res;
     }
     const v2 = plan.valeurs;
-    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s2.marque || q.champ === "couleur" && !!s2.couleur) }));
-    if (site === "vestiaire" && s2.marque && !questions.some((q) => q.champ === "marque")) {
+    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s3.marque || q.champ === "couleur" && !!s3.couleur) }));
+    if (site === "vestiaire" && s3.marque && !questions.some((q) => q.champ === "marque")) {
       const mv = obj2(ctx.marqueVc);
       if (!mv || mv.etat === "pas-su") questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marques-vc-pas-lues" });
       else if (mv.etat === "listee" && str6(mv.valeur)) v2.marque = str6(mv.valeur);
       else {
         res.etat = "refus";
-        res.refus = { code: "marque-hors-liste", marque: s2.marque, bannie: mv.etat === "bannie" };
+        res.refus = { code: "marque-hors-liste", marque: s3.marque, bannie: mv.etat === "bannie" };
         return res;
       }
     }
-    if (site === "vestiaire" && !s2.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
+    if (site === "vestiaire" && !s3.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
     const C2 = fiche.champs.categorie ? CATEGORIES_VRM[fiche.champs.categorie.v] : null;
     const chaussure = !C2 || C2.famille === "chaussures";
     const pointureFiche = fiche.champs.pointure ? fiche.champs.pointure.v : null;
@@ -66406,30 +66529,30 @@ ${lettre[1]}`;
       });
     };
     const pct = obj2(ctx.pct) ? Number(ctx.pct[site] || 0) : 0;
-    const px = prixAussi(s2.prix, pct, pl);
-    const titre = titrePour(site, s2.titre);
-    ligne("titre", s2.titre, titre, titre !== s2.titre ? { coupe: true } : {});
+    const px = prixAussi(s3.prix, pct, pl);
+    const titre = titrePour(site, s3.titre);
+    ligne("titre", s3.titre, titre, titre !== s3.titre ? { coupe: true } : {});
     const env = envoiPour(fiche, { ...plan, etat: "pret" }, {});
     const description = env && env.msg && env.msg.fiche ? env.msg.fiche.description : "";
-    ligne("description", s2.description, description, { ref: refVrm(s2.numero) });
+    ligne("description", s3.description, description, { ref: refVrm(s3.numero) });
     const chemin = cheminVinted(fiche.champs.categorie && fiche.champs.categorie.v) || "";
     if (site === "leboncoin") {
       ligne("categorie", chemin, v2.rubrique && v2.sousNom ? `${v2.rubrique} › ${v2.sousNom}` : "");
       if (aChoisir("univers") || v2.univers) ligne("univers", "", v2.univers || "");
       if (aChoisir("type") || v2.type) ligne("type", "", v2.type || "");
-      if (s2.marque || aChoisir("marque")) ligne("marque", s2.marque, v2.marque || "");
-      ligne("taille", s2.taille, v2.taille || "");
-      ligne("etat", s2.etat, v2.etat || "");
-      if (s2.couleur || aChoisir("couleur")) ligne("couleur", s2.couleur, v2.couleur || "");
+      if (s3.marque || aChoisir("marque")) ligne("marque", s3.marque, v2.marque || "");
+      ligne("taille", s3.taille, v2.taille || "");
+      ligne("etat", s3.etat, v2.etat || "");
+      if (s3.couleur || aChoisir("couleur")) ligne("couleur", s3.couleur, v2.couleur || "");
     } else {
       ligne("categorie", chemin, v2.univers && v2.categorie && v2.sous ? `${v2.univers} › ${v2.categorie} › ${v2.sous}` : "");
-      ligne("marque", s2.marque, v2.marque || "");
-      ligne("taille", s2.taille, v2.taille || "");
-      ligne("etat", s2.etat, v2.etat || "");
+      ligne("marque", s3.marque, v2.marque || "");
+      ligne("taille", s3.taille, v2.taille || "");
+      ligne("etat", s3.etat, v2.etat || "");
     }
-    res.prix = { vinted: s2.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
-    res.lignes.push({ champ: "prix", vinted: s2.prix == null ? "" : String(s2.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
-    res.lignes.push({ champ: "photos", vinted: String(s2.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
+    res.prix = { vinted: s3.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
+    res.lignes.push({ champ: "prix", vinted: s3.prix == null ? "" : String(s3.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
+    res.lignes.push({ champ: "photos", vinted: String(s3.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
     res.questions = bloquantes.map((q) => ({ champ: q.champ, site: q.site || "", choix: arr2(q.choix).slice(0, 120), raison: q.raison || "" }));
     if (res.lignes.some((l) => l.etat !== "ok") || bloquantes.length || plan.etat !== "pret" && !(plan.etat === "refus" && site === "vestiaire")) {
       res.etat = "a-choisir";
@@ -66866,53 +66989,53 @@ ${[...new Set(reste)].join("\n")}`;
     const n = Number(x);
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   };
-  var rfActive = (s2) => !!s2 && ["annonce", "cours", "arret"].includes(s2.etat);
-  function rfLue(s2) {
-    if (!s2 || typeof s2 !== "object" || s2.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s2.etat)) return null;
-    const total = rfEnt(s2.total), faits = Math.min(rfEnt(s2.faits), Math.max(total, rfEnt(s2.faits)));
+  var rfActive = (s3) => !!s3 && ["annonce", "cours", "arret"].includes(s3.etat);
+  function rfLue(s3) {
+    if (!s3 || typeof s3 !== "object" || s3.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s3.etat)) return null;
+    const total = rfEnt(s3.total), faits = Math.min(rfEnt(s3.faits), Math.max(total, rfEnt(s3.faits)));
     return {
       v: 1,
-      id: String(s2.id || "").replace(/[^\w-]/g, "").slice(0, 24),
-      debut: rfEnt(s2.debut),
+      id: String(s3.id || "").replace(/[^\w-]/g, "").slice(0, 24),
+      debut: rfEnt(s3.debut),
       total: Math.max(total, faits),
       faits,
-      messages: rfEnt(s2.messages),
-      lots: rfEnt(s2.lots),
-      lotPour: String(s2.lotPour == null ? "" : s2.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
-      sautes: rfEnt(s2.sautes),
-      etat: s2.etat,
-      code: s2.etat === "arret" && RF_CODES_ARRET.includes(s2.code) ? s2.code : "",
-      jusqua: rfEnt(s2.jusqua),
-      premier: rfEnt(s2.premier),
-      n: rfEnt(s2.n),
-      at: rfEnt(s2.at)
+      messages: rfEnt(s3.messages),
+      lots: rfEnt(s3.lots),
+      lotPour: String(s3.lotPour == null ? "" : s3.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
+      sautes: rfEnt(s3.sautes),
+      etat: s3.etat,
+      code: s3.etat === "arret" && RF_CODES_ARRET.includes(s3.code) ? s3.code : "",
+      jusqua: rfEnt(s3.jusqua),
+      premier: rfEnt(s3.premier),
+      n: rfEnt(s3.n),
+      at: rfEnt(s3.at)
     };
   }
   function rfSuivante(avant, ev, maintenant) {
     const t = Number(maintenant) || 0;
-    let s2 = rfLue(avant);
-    if (s2 && (s2.etat === "fini" && t - s2.at > RF_FINI_GARDE_MS || t - s2.at > RF_VIE_MS)) s2 = null;
+    let s3 = rfLue(avant);
+    if (s3 && (s3.etat === "fini" && t - s3.at > RF_FINI_GARDE_MS || t - s3.at > RF_VIE_MS)) s3 = null;
     const pose = (x) => Object.assign({}, x, { n: (x.n || 0) + 1, at: t });
     const neuve = (total, premier) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, premier: rfEnt(premier), n: 0, at: t });
     const q = ev && ev.quoi;
     if (q === "tour") {
-      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s2 === null && avant ? null : avant;
+      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s3 === null && avant ? null : avant;
       const a = Number(ev.aVenir);
       const p0 = rfEnt(ev.premierA);
       if (a > 0) {
-        if (!rfActive(s2)) return pose(neuve(a, p0));
-        const total = Math.max(s2.total, s2.faits + s2.sautes + a);
-        const etat = s2.etat === "arret" ? s2.faits ? "cours" : "annonce" : s2.etat;
-        const premier = !s2.faits && !s2.premier && p0 ? p0 : s2.premier;
-        if (total === s2.total && etat === s2.etat && premier === s2.premier) return avant;
-        return pose(Object.assign({}, s2, { total, etat, premier, code: etat === "arret" ? s2.code : "", jusqua: etat === "arret" ? s2.jusqua : 0 }));
+        if (!rfActive(s3)) return pose(neuve(a, p0));
+        const total = Math.max(s3.total, s3.faits + s3.sautes + a);
+        const etat = s3.etat === "arret" ? s3.faits ? "cours" : "annonce" : s3.etat;
+        const premier = !s3.faits && !s3.premier && p0 ? p0 : s3.premier;
+        if (total === s3.total && etat === s3.etat && premier === s3.premier) return avant;
+        return pose(Object.assign({}, s3, { total, etat, premier, code: etat === "arret" ? s3.code : "", jusqua: etat === "arret" ? s3.jusqua : 0 }));
       }
-      if (!rfActive(s2)) return s2 === null && avant ? null : avant;
-      return pose(Object.assign({}, s2, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s2.sautes, s2.total - s2.faits) }));
+      if (!rfActive(s3)) return s3 === null && avant ? null : avant;
+      return pose(Object.assign({}, s3, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s3.sautes, s3.total - s3.faits) }));
     }
     if (q === "envoye") {
       const c = Math.max(1, rfEnt(ev.couverts));
-      const base = rfActive(s2) ? s2 : neuve(c);
+      const base = rfActive(s3) ? s3 : neuve(c);
       const total = Math.max(base.total, base.faits + c);
       const lot = ev.lot && typeof ev.lot === "object";
       return pose(Object.assign({}, base, {
@@ -66927,39 +67050,39 @@ ${[...new Set(reste)].join("\n")}`;
       }));
     }
     if (q === "saute") {
-      if (!rfActive(s2)) return avant;
-      return pose(Object.assign({}, s2, { sautes: Math.min(s2.sautes + 1, Math.max(0, s2.total - s2.faits)), etat: s2.faits ? "cours" : s2.etat === "arret" ? "annonce" : s2.etat, code: "", jusqua: 0 }));
+      if (!rfActive(s3)) return avant;
+      return pose(Object.assign({}, s3, { sautes: Math.min(s3.sautes + 1, Math.max(0, s3.total - s3.faits)), etat: s3.faits ? "cours" : s3.etat === "arret" ? "annonce" : s3.etat, code: "", jusqua: 0 }));
     }
     if (q === "arret") {
-      if (!rfActive(s2) || !RF_CODES_ARRET.includes(ev.code)) return avant;
+      if (!rfActive(s3) || !RF_CODES_ARRET.includes(ev.code)) return avant;
       const jusqua = rfEnt(ev.jusqua);
-      if (s2.etat === "arret" && s2.code === ev.code && s2.jusqua === jusqua) return avant;
-      return pose(Object.assign({}, s2, { etat: "arret", code: ev.code, jusqua }));
+      if (s3.etat === "arret" && s3.code === ev.code && s3.jusqua === jusqua) return avant;
+      return pose(Object.assign({}, s3, { etat: "arret", code: ev.code, jusqua }));
     }
-    if (q === "eteint") return rfActive(s2) ? pose(Object.assign({}, s2, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
+    if (q === "eteint") return rfActive(s3) ? pose(Object.assign({}, s3, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
   }
   function rfPhrases(serie, maintenant) {
-    const s2 = rfLue(serie);
-    if (!s2) return null;
-    if (s2.etat === "annonce") {
-      const d = s2.premier ? { d: s2.premier } : null;
-      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s2.premier - t <= RF_MAINTENANT_MS;
-      const v2 = Object.assign({ n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
-      if (s2.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
-      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
+    const s3 = rfLue(serie);
+    if (!s3) return null;
+    if (s3.etat === "annonce") {
+      const d = s3.premier ? { d: s3.premier } : null;
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s3.premier - t <= RF_MAINTENANT_MS;
+      const v2 = Object.assign({ n: s3.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+      if (s3.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
+      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s3.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
     }
-    if (s2.etat === "cours") return [{ cle: "cours", v: { f: s2.faits, n: s2.total } }];
-    if (s2.etat === "arret") {
-      const c = s2.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
-      return [{ cle: "arret_" + c + (date && !s2.jusqua ? "_0" : ""), v: date && s2.jusqua ? { h: s2.jusqua } : {} }, ...s2.faits ? [{ cle: "cours", v: { f: s2.faits, n: s2.total } }] : []];
+    if (s3.etat === "cours") return [{ cle: "cours", v: { f: s3.faits, n: s3.total } }];
+    if (s3.etat === "arret") {
+      const c = s3.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
+      return [{ cle: "arret_" + c + (date && !s3.jusqua ? "_0" : ""), v: date && s3.jusqua ? { h: s3.jusqua } : {} }, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
-    if (!s2.messages) l.push({ cle: "fini_rien", v: { s: s2.sautes || s2.total } });
-    else if (s2.lots === 1 && s2.lotPour) l.push({ cle: s2.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s2.messages, p: s2.lotPour } });
-    else if (s2.lots > 0) l.push({ cle: "fini_lots", v: { m: s2.messages, l: s2.lots } });
-    else l.push({ cle: s2.messages === 1 ? "fini_1" : "fini", v: { m: s2.messages } });
-    if (s2.messages && s2.sautes) l.push({ cle: "sautes", v: { s: s2.sautes } });
+    if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
+    else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
+    else if (s3.lots > 0) l.push({ cle: "fini_lots", v: { m: s3.messages, l: s3.lots } });
+    else l.push({ cle: s3.messages === 1 ? "fini_1" : "fini", v: { m: s3.messages } });
+    if (s3.messages && s3.sautes) l.push({ cle: "sautes", v: { s: s3.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -67718,21 +67841,21 @@ ${[...new Set(reste)].join("\n")}`;
   function rjMaintenant(f, maintenant) {
     const x = f && typeof f === "object" ? f : {};
     const t = Number(maintenant) || 0;
-    const s2 = x.sante;
+    const s3 = x.sante;
     const vinted = x.site === "vinted" || x.site === "";
     const fi = x.file && typeof x.file === "object" ? x.file : null;
     const h = (ms2) => rjMs(ms2) && rjMs(ms2) > t ? { h: rjMs(ms2) } : null;
     if (x.relie === false) return { cle: "m_pas_relie", v: {}, ton: "geste" };
     if (Number(x.ta) > 0) return { cle: "m_arrete", v: {}, ton: "geste" };
-    if (s2 && typeof s2 === "object") {
-      if (s2.raison === "bloque") return { cle: "m_banni", v: {}, ton: "geste" };
-      if (s2.raison === "restreint" || s2.raison === "suspendu") {
-        const fin = rjMs(s2.date), d = fin && fin + 864e5 > t ? fin : null;
-        return { cle: "m_" + s2.raison + (d ? "" : "_0"), v: d ? { d } : {}, ton: "attente" };
+    if (s3 && typeof s3 === "object") {
+      if (s3.raison === "bloque") return { cle: "m_banni", v: {}, ton: "geste" };
+      if (s3.raison === "restreint" || s3.raison === "suspendu") {
+        const fin = rjMs(s3.date), d = fin && fin + 864e5 > t ? fin : null;
+        return { cle: "m_" + s3.raison + (d ? "" : "_0"), v: d ? { d } : {}, ton: "attente" };
       }
-      if (s2.raison === "captcha") return { cle: "m_verification", v: {}, ton: "geste" };
-      if (s2.raison === "moderation") return { cle: "m_moderation", v: {}, ton: "geste" };
-      if (s2.raison === "deconnecte") return { cle: "m_deconnecte", v: {}, ton: "geste" };
+      if (s3.raison === "captcha") return { cle: "m_verification", v: {}, ton: "geste" };
+      if (s3.raison === "moderation") return { cle: "m_moderation", v: {}, ton: "geste" };
+      if (s3.raison === "deconnecte") return { cle: "m_deconnecte", v: {}, ton: "geste" };
     }
     if (vinted && x.pause && typeof x.pause === "object") {
       const d = h(x.pause.jusqua);
@@ -67741,12 +67864,12 @@ ${[...new Set(reste)].join("\n")}`;
         return { cle: "m_pause" + st, v: d, ton: "attente" };
       }
     }
-    if (s2 && typeof s2 === "object") {
-      if (s2.raison === "plafond_heure") {
-        const d = h(s2.reprise);
+    if (s3 && typeof s3 === "object") {
+      if (s3.raison === "plafond_heure") {
+        const d = h(s3.reprise);
         return { cle: d ? "m_plafond" : "m_plafond_0", v: d || {}, ton: "attente" };
       }
-      if (s2.raison === "plafond_jour") return { cle: "m_plafond_jour", v: {}, ton: "attente" };
+      if (s3.raison === "plafond_jour") return { cle: "m_plafond_jour", v: {}, ton: "attente" };
     }
     if (fi && fi.pause === "oui") return { cle: "m_file_pause", v: {}, ton: "geste" };
     if (fi && fi.cours && typeof fi.cours === "object") {
@@ -67758,23 +67881,23 @@ ${[...new Set(reste)].join("\n")}`;
       return { cle: "m_prochaine" + (n ? "_n" : "") + (d ? "" : "_0"), v: Object.assign({ s: so }, n ? { n } : {}, d || {}), ton: "travail" };
     }
     if (x.depassee === true) return { cle: "m_depassee", v: {}, ton: "geste" };
-    if (s2 && typeof s2 === "object" && s2.raison === "prudence") {
-      const d = h(s2.jusqua);
+    if (s3 && typeof s3 === "object" && s3.raison === "prudence") {
+      const d = h(s3.jusqua);
       return { cle: d ? "m_prudence" : "m_prudence_0", v: d || {}, ton: "repos" };
     }
-    if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s2 === null || s2 === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };
+    if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s3 === null || s3 === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };
     return { cle: "m_repos", v: {}, ton: "repos" };
   }
   function rjDetails(f) {
     const x = f && typeof f === "object" ? f : {};
     const l = [];
-    const s2 = x.sante;
+    const s3 = x.sante;
     if (x.site === "vinted") {
-      if (s2 && typeof s2 === "object" && rjEnt(s2.h) != null && rjEnt(s2.maxH) > 0) l.push({ cle: s2.complet === false ? "d_actions_min" : "d_actions", v: { a: rjEnt(s2.h), b: rjEnt(s2.maxH) } });
+      if (s3 && typeof s3 === "object" && rjEnt(s3.h) != null && rjEnt(s3.maxH) > 0) l.push({ cle: s3.complet === false ? "d_actions_min" : "d_actions", v: { a: rjEnt(s3.h), b: rjEnt(s3.maxH) } });
       else l.push({ cle: "d_actions_0", v: {} });
-      if (s2 && typeof s2 === "object" && rjEnt(s2.j) != null && rjEnt(s2.maxJ) > 0) l.push({ cle: s2.complet === false ? "d_jour_min" : "d_jour", v: { a: rjEnt(s2.j), b: rjEnt(s2.maxJ) } });
+      if (s3 && typeof s3 === "object" && rjEnt(s3.j) != null && rjEnt(s3.maxJ) > 0) l.push({ cle: s3.complet === false ? "d_jour_min" : "d_jour", v: { a: rjEnt(s3.j), b: rjEnt(s3.maxJ) } });
       if (x.pause && typeof x.pause === "object" && rjMs(x.pause.jusqua)) l.push({ cle: [403, 429].includes(Number(x.pause.statut)) ? "d_pause_" + Number(x.pause.statut) : "d_pause", v: { h: rjMs(x.pause.jusqua) } });
-      if (s2 && typeof s2 === "object" && s2.raison === "prudence" && rjMs(s2.jusqua)) l.push({ cle: "d_prudence", v: { h: rjMs(s2.jusqua) } });
+      if (s3 && typeof s3 === "object" && s3.raison === "prudence" && rjMs(s3.jusqua)) l.push({ cle: "d_prudence", v: { h: rjMs(s3.jusqua) } });
       l.push(x.dressingAt === null || x.dressingAt === void 0 ? { cle: "d_dressing_0", v: {} } : rjMs(x.dressingAt) ? { cle: "d_dressing", v: { h: rjMs(x.dressingAt) } } : { cle: "d_dressing_jamais", v: {} });
     }
     const fi = x.file && typeof x.file === "object" ? x.file : null;
@@ -68203,32 +68326,32 @@ ${[...new Set(reste)].join("\n")}`;
   // src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut = (v2) => {
-    let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
-    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s2;
+    let s3 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s3)) s3 = String(parseInt(s3, 10));
+    else s3 = s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s3;
   };
   var idMarqueOk = (n) => Number.isInteger(n) && n > 0 && n < 1 << 20;
   var idAnnonceOk = (x) => /^\d{4,15}$/.test(str9(x));
   var uidOk = (x) => /^\d{1,15}$/.test(str9(x));
-  var marqueDe = (s2) => {
-    const n = Number(s2 && s2.marqueId);
+  var marqueDe = (s3) => {
+    const n = Number(s3 && s3.marqueId);
     return idMarqueOk(n) ? n : null;
   };
-  var destDe = (s2) => s2 && uidOk(s2.dest) ? str9(s2.dest) : str9(s2 && s2.uid);
+  var destDe = (s3) => s3 && uidOk(s3.dest) ? str9(s3.dest) : str9(s3 && s3.uid);
   function dossierReconnu({ itemId, uid, code, suivis, fiches, numeros, cle = cleDefaut } = {}) {
     const m = /^k(\d{1,7})$/.exec(str9(code));
     const x = m ? Number(m[1]) : null;
     const id = str9(itemId), u = str9(uid);
     if (!idMarqueOk(x) || !idAnnonceOk(id)) return null;
     const S = suivis && typeof suivis === "object" ? suivis : {}, F = fiches && typeof fiches === "object" ? fiches : {};
-    const ouverts = Object.entries(S).filter(([anc, s2]) => s2 && anc !== id && marqueDe(s2) === x && (!str9(s2.nouvelId) || str9(s2.nouvelId) === id) && !s2.annulee && s2.marquees && str9(s2.num));
+    const ouverts = Object.entries(S).filter(([anc, s3]) => s3 && anc !== id && marqueDe(s3) === x && (!str9(s3.nouvelId) || str9(s3.nouvelId) === id) && !s3.annulee && s3.marquees && str9(s3.num));
     const fichesX = Object.values(F).filter((f2) => f2 && !f2.retireeAt && Number(f2.marqueId) === x && str9(f2.numero));
     if (ouverts.length + fichesX.length !== 1) return null;
     if (ouverts.length) {
-      const [anc, s2] = ouverts[0];
-      if (!uidOk(u) || destDe(s2) !== u || !idAnnonceOk(anc)) return null;
-      return { par: "repub", numero: str9(s2.num), anciens: [str9(anc)], uidAncien: str9(s2.uid) };
+      const [anc, s3] = ouverts[0];
+      if (!uidOk(u) || destDe(s3) !== u || !idAnnonceOk(anc)) return null;
+      return { par: "repub", numero: str9(s3.num), anciens: [str9(anc)], uidAncien: str9(s3.uid) };
     }
     const f = fichesX[0], k = cle(f.numero);
     const N = numeros && typeof numeros === "object" ? numeros : {};
@@ -68271,10 +68394,10 @@ ${[...new Set(reste)].join("\n")}`;
   // src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
-    let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
-    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s2;
+    let s3 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s3)) s3 = String(parseInt(s3, 10));
+    else s3 = s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s3;
   };
   var FRAIS_LECTURE_MS = 24 * 3600 * 1e3;
   function raisonNumero(fiche) {
@@ -68335,8 +68458,8 @@ ${[...new Set(reste)].join("\n")}`;
     const f = fmt();
     if (f) {
       try {
-        const s2 = f.format(d);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return s2;
+        const s3 = f.format(d);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s3)) return s3;
       } catch (_) {
       }
     }
@@ -68347,8 +68470,8 @@ ${[...new Set(reste)].join("\n")}`;
   var arr3 = (a) => Array.isArray(a) ? a : [];
   var str11 = (v2) => v2 == null ? "" : String(v2).trim();
   var cleDefaut3 = (n) => {
-    const s2 = str11(n).toUpperCase().replace(/[\s\-_.]/g, "");
-    return /^\d+$/.test(s2) ? String(parseInt(s2, 10)) : s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    const s3 = str11(n).toUpperCase().replace(/[\s\-_.]/g, "");
+    return /^\d+$/.test(s3) ? String(parseInt(s3, 10)) : s3.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
   };
   var cleGroupe = (ids) => [...new Set(arr3(ids).map(String))].sort().join(",");
   function numerosEnExemplaires(bleam, cle = cleDefaut3) {
@@ -68423,7 +68546,7 @@ ${[...new Set(reste)].join("\n")}`;
     const raw = String(url || "").split("?")[0].split("#")[0];
     if (!raw || /^(blob:|data:)/i.test(raw)) return raw || null;
     const chemin = raw.replace(/^https?:\/\/[^/]+/i, "");
-    const segs = chemin.split("/").filter(Boolean).filter((s2) => !/^(f\d{2,4}|\d{2,4}x\d{2,4}|thumbnails?)$/i.test(s2));
+    const segs = chemin.split("/").filter(Boolean).filter((s3) => !/^(f\d{2,4}|\d{2,4}x\d{2,4}|thumbnails?)$/i.test(s3));
     if (!segs.length) return null;
     return segs.slice(-2).join("/").replace(/\.(jpe?g|png|webp|gif|avif)$/i, "").toLowerCase() || null;
   }
@@ -68494,7 +68617,7 @@ ${[...new Set(reste)].join("\n")}`;
   var devise = (p) => p && typeof p === "object" && /^[A-Z]{3}$/.test(String(p.currency_code || "")) ? String(p.currency_code) : prixLu(p) != null ? "EUR" : "";
   var iso = (ms2) => Number.isFinite(ms2) ? jourParis(ms2) : "";
   var texte2 = (v2, n = 5e3) => (v2 == null ? "" : String(typeof v2 === "object" ? v2.title || v2.name || "" : v2)).slice(0, n);
-  var nomSur = (s2, n = 40) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, n);
+  var nomSur = (s3, n = 40) => String(s3 == null ? "" : s3).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, n);
   function dossierAnnonce(a) {
     return "photos/" + (nomSur(a.numero, 12) ? "N" + nomSur(a.numero, 12) + "_" : "") + nomSur(a.id, 16) + (nomSur(a.titre, 30) ? "_" + nomSur(a.titre, 30) : "");
   }
@@ -68540,15 +68663,15 @@ ${[...new Set(reste)].join("\n")}`;
     const L2 = arr4(lignes);
     return {
       annonces: L2.length,
-      photos: L2.reduce((s2, l) => s2 + (Number(l.photos) || 0) - (Number(l.photos_manquantes) || 0), 0),
-      photosManquantes: L2.reduce((s2, l) => s2 + (Number(l.photos_manquantes) || 0), 0),
+      photos: L2.reduce((s3, l) => s3 + (Number(l.photos) || 0) - (Number(l.photos_manquantes) || 0), 0),
+      photosManquantes: L2.reduce((s3, l) => s3 + (Number(l.photos_manquantes) || 0), 0),
       sansDescription: L2.filter((l) => l.description == null).length,
       sansPhoto: L2.filter((l) => !(Number(l.photos) > 0)).length
     };
   }
   var cellule = (v2) => {
-    const s2 = v2 == null ? "" : String(v2);
-    return /[";\n\r]/.test(s2) || /^\s|\s$/.test(s2) ? '"' + s2.replace(/"/g, '""') + '"' : s2;
+    const s3 = v2 == null ? "" : String(v2);
+    return /[";\n\r]/.test(s3) || /^\s|\s$/.test(s3) ? '"' + s3.replace(/"/g, '""') + '"' : s3;
   };
   function csvExport(lignes) {
     return "\uFEFF" + [COLONNES_EXPORT.join(";"), ...arr4(lignes).map((l) => COLONNES_EXPORT.map((c) => cellule(l[c] == null ? "" : typeof l[c] === "number" ? String(l[c]).replace(".", ",") : l[c])).join(";"))].join("\r\n") + "\r\n";
@@ -68556,8 +68679,8 @@ ${[...new Set(reste)].join("\n")}`;
   var LISEZMOI_EXPORT = (b, date, t) => {
     const dit2 = (cle, fr, vars) => {
       const v2 = typeof t === "function" ? t(cle, vars) : null;
-      const s2 = typeof v2 === "string" && v2 && v2 !== cle ? v2 : fr;
-      return vars ? s2.replace(/\{(\w+)\}/g, (x, k) => k in vars ? String(vars[k]) : x) : s2;
+      const s3 = typeof v2 === "string" && v2 && v2 !== cle ? v2 : fr;
+      return vars ? s3.replace(/\{(\w+)\}/g, (x, k) => k in vars ? String(vars[k]) : x) : s3;
     };
     return [
       dit2("ex_titre", "VRM — export de mes annonces ({date})", { date }),
@@ -68585,7 +68708,7 @@ ${[...new Set(reste)].join("\n")}`;
     for (let i = 0; i < o.length; i++) c = _crc[(c ^ o[i]) & 255] ^ c >>> 8;
     return (c ^ 4294967295) >>> 0;
   }
-  var utf8 = (s2) => new TextEncoder().encode(String(s2));
+  var utf8 = (s3) => new TextEncoder().encode(String(s3));
   function zipStocke(fichiers, date = /* @__PURE__ */ new Date()) {
     const d = date instanceof Date && !isNaN(date) ? date : /* @__PURE__ */ new Date();
     const heure = (d.getHours() & 31) << 11 | (d.getMinutes() & 63) << 5 | d.getSeconds() >> 1 & 31;
@@ -68629,7 +68752,7 @@ ${[...new Set(reste)].join("\n")}`;
       central.push(new Uint8Array(c.buffer), nom);
       pos += 30 + nom.length + data.length;
     }
-    const tailleC = central.reduce((s2, x) => s2 + x.length, 0);
+    const tailleC = central.reduce((s3, x) => s3 + x.length, 0);
     const n = arr4(fichiers).length;
     const e = new DataView(new ArrayBuffer(22));
     e.setUint32(0, 101010256, true);
@@ -68638,7 +68761,7 @@ ${[...new Set(reste)].join("\n")}`;
     e.setUint32(12, tailleC, true);
     e.setUint32(16, pos, true);
     const tout = [...parts, ...central, new Uint8Array(e.buffer)];
-    const out = new Uint8Array(tout.reduce((s2, x) => s2 + x.length, 0));
+    const out = new Uint8Array(tout.reduce((s3, x) => s3 + x.length, 0));
     let k = 0;
     for (const x of tout) {
       out.set(x, k);
@@ -68683,8 +68806,8 @@ ${[...new Set(reste)].join("\n")}`;
   }
   var centile = (arr6, p) => {
     if (!arr6.length) return 0;
-    const s2 = Float32Array.from(arr6).sort();
-    return s2[Math.min(s2.length - 1, Math.max(0, Math.round(p * (s2.length - 1))))];
+    const s3 = Float32Array.from(arr6).sort();
+    return s3[Math.min(s3.length - 1, Math.max(0, Math.round(p * (s3.length - 1))))];
   };
   function reduireGris(g, w, h, cote = COTE_QUALITE) {
     const k = Math.max(w, h) / cote;
@@ -68695,12 +68818,12 @@ ${[...new Set(reste)].join("\n")}`;
       const y0 = Math.floor(Y * h / H), y1 = Math.max(y0 + 1, Math.floor((Y + 1) * h / H));
       for (let X = 0; X < W; X++) {
         const x0 = Math.floor(X * w / W), x1 = Math.max(x0 + 1, Math.floor((X + 1) * w / W));
-        let s2 = 0, c = 0;
+        let s3 = 0, c = 0;
         for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-          s2 += g[y * w + x];
+          s3 += g[y * w + x];
           c++;
         }
-        out[Y * W + X] = c ? s2 / c : 0;
+        out[Y * W + X] = c ? s3 / c : 0;
       }
     }
     return { g: out, w: W, h: H };
@@ -68709,12 +68832,12 @@ ${[...new Set(reste)].join("\n")}`;
     if (!(w0 > 2 && h0 > 2) || !g0 || g0.length < w0 * h0) return null;
     const { g, w, h } = reduireGris(g0, w0, h0);
     const n = w * h;
-    let s2 = 0, s22 = 0;
+    let s3 = 0, s22 = 0;
     for (let i = 0; i < n; i++) {
-      s2 += g[i];
+      s3 += g[i];
       s22 += g[i] * g[i];
     }
-    const moy = s2 / n, contraste = Math.sqrt(Math.max(0, s22 / n - moy * moy));
+    const moy = s3 / n, contraste = Math.sqrt(Math.max(0, s22 / n - moy * moy));
     const pas = Math.max(1, Math.floor(n / 4e4));
     const ech = [];
     for (let i = 0; i < n; i += pas) ech.push(g[i]);
@@ -68782,10 +68905,10 @@ ${[...new Set(reste)].join("\n")}`;
 
   // src/quiDorment.js
   var SEUILS_QUI_DORMENT = [30, 60, 90];
-  var seuilValide = (s2) => SEUILS_QUI_DORMENT.includes(Number(s2)) ? Number(s2) : 30;
+  var seuilValide = (s3) => SEUILS_QUI_DORMENT.includes(Number(s3)) ? Number(s3) : 30;
   var articlesQuiDorment = (annonces, seuil = 30) => {
     if (!Array.isArray(annonces)) return null;
-    const s2 = seuilValide(seuil);
+    const s3 = seuilValide(seuil);
     let total = 0, datesConnues = 0, deCote = 0;
     const liste = [];
     for (const a of annonces) {
@@ -68798,10 +68921,10 @@ ${[...new Set(reste)].join("\n")}`;
       const age = a.age == null ? NaN : Number(a.age);
       if (!Number.isFinite(age)) continue;
       datesConnues += 1;
-      if (age >= s2) liste.push(a);
+      if (age >= s3) liste.push(a);
     }
     liste.sort((x, y) => Number(y.age) - Number(x.age) || (String(x.id) < String(y.id) ? -1 : String(x.id) > String(y.id) ? 1 : 0));
-    return { total, datesConnues, n: liste.length, seuil: s2, liste, deCote };
+    return { total, datesConnues, n: liste.length, seuil: s3, liste, deCote };
   };
 
   // src/vendrePlus.js
@@ -69724,32 +69847,195 @@ ${[...new Set(reste)].join("\n")}`;
     return null;
   }
 
+  // src/enAttente/fileAussi.js
+  var FA_ETATS = ["attente", "a-choisir", "en-cours", "brouillon", "fait", "pas-su", "arrete", "annule"];
+  var faCompte = (v2) => String(v2 == null ? "" : v2).trim().replace(/^lbc-account:/i, "");
+  var faMemeCompte = (a, b) => !!faCompte(a) && faCompte(a) === faCompte(b);
+  var faPourCompte = (job, compte) => faCompte(job && job.compte) ? faMemeCompte(job.compte, compte) : !!job && job.site !== "vinted" && !!faCompte(compte);
+
+  // src/enAttente/publications.js
+  var PB_GESTES = ["compte", "heure", "ouverture", "maintenant", "pause", "reprendre", "monter", "descendre", "retirer"];
+  var PB_AVANCE_MIN = 6e4;
+  var PB_AVANCE_MAX = 7 * 864e5;
+  var PB_FAIT_MONTRE = 48 * 36e5;
+  var s = (v2) => String(v2 == null ? "" : v2).trim();
+  var pbLibre = (j) => !!j && (j.etat === "attente" || j.etat === "a-choisir" || j.etat === "arrete" && j.code !== "brouillon-arret");
+  var pbQuand = (j) => j && j.prog ? Number(j.prog.a) || 0 : Number.isFinite(j && j.rang) ? j.rang : Number(j && j.at) || 0;
+  function pbEtat(job, x = {}) {
+    const j = job && typeof job === "object" ? job : null;
+    const manque = s(x.manque), t = Number(x.maintenant) || Date.now();
+    if (!j) return manque ? { code: "completer", champ: manque } : { code: "prete" };
+    if (j.etat === "en-cours") return { code: "cours" };
+    if (j.etat === "fait") return Array.isArray(j.ecarts) && j.ecarts.length ? { code: "ecart", champs: j.ecarts.slice(0, 12).map(s) } : { code: /^[\w-]{1,40}$/.test(s(j.id)) ? "ligne" : "pas-su" };
+    if (j.etat === "brouillon") return { code: Number(j.enLigne) > Number(j.enLignePris || 0) ? "cours" : "brouillon" };
+    if (j.etat === "pas-su") return { code: "pas-su" };
+    if (j.etat === "annule") return { code: j.code === "lui" ? "retiree" : "vendue" };
+    if (j.etat === "arrete") return { code: "arret", raison: s(j.raison), cause: s(j.code) };
+    if (j.etat === "a-choisir") {
+      const q = (Array.isArray(j.questions) ? j.questions : [])[0];
+      const c = s(q && q.champ);
+      if (x.prete === true && !manque && !(q && (Array.isArray(q.options) && q.options.length || Array.isArray(q.choix) && q.choix.length))) return { code: "complete" };
+      return { code: "completer", champ: manque || c || "categorie" };
+    }
+    if (!FA_ETATS.includes(j.etat)) return { code: "pas-su" };
+    if (j.site === "vinted" && !faCompte(j.compte)) return { code: "compte" };
+    if (manque) return { code: "completer", champ: manque };
+    if (j.pause === true) return { code: "pause" };
+    if (j.prog) {
+      if (Number(j.prog.j) > 0 && t > Number(j.prog.j)) return { code: "plage" };
+      if (t < Number(j.prog.a)) return { code: "heure", a: Number(j.prog.a) };
+    }
+    if (x.ouvert !== true) return { code: "attend" };
+    if (j.attendre === true && !j.prog && !(Number(j.confirme) > 0)) return { code: "accord" };
+    return { code: "part" };
+  }
+  function pbGestesDe(job) {
+    if (!job || !pbLibre(job)) return [];
+    const l = ["compte", "heure"];
+    if (job.prog) l.push("ouverture");
+    if (job.etat === "attente") l.push(job.pause === true ? "reprendre" : "pause");
+    l.push("maintenant", "retirer");
+    return l;
+  }
+  function pbListe(jobs, { maintenant = Date.now(), ouvert = () => null, manqueDe = () => "" } = {}) {
+    const t = Number(maintenant);
+    const out = [];
+    const jugee = (job) => {
+      if (!pbLibre(job)) return {};
+      const m = manqueDe(job);
+      return { manque: s(m), prete: m === "" };
+    };
+    for (const [cle, job] of Object.entries(jobs && typeof jobs === "object" ? jobs : {})) {
+      if (!job || job.etat === "annule" && job.code === "lui") continue;
+      const fini = job.etat === "fait" || job.etat === "annule";
+      if (fini && !(t - (Number(job.maj || job.at) || 0) < PB_FAIT_MONTRE)) continue;
+      const o = ouvert(job);
+      out.push({ cle, job, ouvert: o, etat: pbEtat(job, { ...jugee(job), ouvert: o, maintenant: t }), rangee: fini ? "finie" : "attend" });
+    }
+    const g = (x) => x.rangee === "finie" ? 9 : x.job.etat === "en-cours" ? 0 : x.ouvert === true ? 1 : 2;
+    return out.sort((a, b) => g(a) - g(b) || (a.rangee === "finie" ? (Number(b.job.maj) || 0) - (Number(a.job.maj) || 0) : s(a.job.site).localeCompare(s(b.job.site)) || faCompte(a.job.compte).localeCompare(faCompte(b.job.compte)) || pbQuand(a.job) - pbQuand(b.job) || a.cle.localeCompare(b.cle)));
+  }
+  var pbNombre = (jobs) => Object.values(jobs && typeof jobs === "object" ? jobs : {}).filter((j) => j && !["fait", "annule"].includes(j.etat)).length;
+  function pbVoisines(jobs, cle) {
+    const j = jobs[cle];
+    if (!j) return [];
+    return Object.entries(jobs).filter(([, x]) => x && x.etat === "attente" && x.site === j.site && faCompte(x.compte) === faCompte(j.compte) && !!x.prog === !!j.prog).sort((a, b) => pbQuand(a[1]) - pbQuand(b[1]) || a[0].localeCompare(b[0])).map(([k]) => k);
+  }
+  var pbPeutBouger = (jobs, cle) => {
+    const l = pbVoisines(jobs, cle), i = l.indexOf(cle);
+    return { monter: i > 0, descendre: i >= 0 && i < l.length - 1 };
+  };
+  function pbGeste(jobs, geste, cles, params, maintenant) {
+    const L2 = { ...jobs && typeof jobs === "object" ? jobs : {} };
+    const t = Number(maintenant) || 0, p = params && typeof params === "object" ? params : {};
+    if (!PB_GESTES.includes(geste) || !(t > 0)) return { ok: false, code: "geste" };
+    const vues = [...new Set((Array.isArray(cles) ? cles : []).map(s))].filter((k) => L2[k]);
+    if (!vues.length) return { ok: false, code: "rien" };
+    const l = vues.filter((k) => pbLibre(L2[k]));
+    if (!l.length) return { ok: false, code: "trop-tard" };
+    const sans = (j, ...ks) => {
+      const o = { ...j };
+      for (const k of ks) delete o[k];
+      return o;
+    };
+    const revive = (j) => j.etat === "arrete" || j.etat === "a-choisir" ? { ...sans(j, "code", "questions"), etat: "attente", raison: "" } : j;
+    if (geste === "monter" || geste === "descendre") {
+      const k = l[0], v2 = pbVoisines(L2, k), i = v2.indexOf(k), m = v2[i + (geste === "monter" ? -1 : 1)];
+      if (i < 0 || !m) return { ok: false, code: "bout" };
+      if (L2[k].prog) {
+        const a = L2[k].prog, b = L2[m].prog;
+        L2[k] = { ...L2[k], prog: b, maj: t };
+        L2[m] = { ...L2[m], prog: a, maj: t };
+      } else {
+        const o = v2.slice();
+        o[i] = m;
+        o[i + (geste === "monter" ? -1 : 1)] = k;
+        const rangs = v2.map((x) => pbQuand(L2[x])).sort((a, b) => a - b);
+        for (let n = 1; n < rangs.length; n++) if (rangs[n] <= rangs[n - 1]) rangs[n] = rangs[n - 1] + 1;
+        o.forEach((x, n) => {
+          L2[x] = { ...L2[x], rang: rangs[n], maj: x === k || x === m ? t : L2[x].maj };
+        });
+      }
+      return { ok: true, jobs: L2, n: 1, refuses: 0 };
+    }
+    if (geste === "compte") {
+      const c = faCompte(p.compte);
+      if (!/^[\w.@:-]{1,64}$/.test(c)) return { ok: false, code: "compte" };
+      for (const k of l) {
+        const j = L2[k].etat === "a-choisir" ? L2[k] : revive(L2[k]);
+        if (faMemeCompte(j.compte, c) && L2[k].etat !== "arrete") {
+          L2[k] = { ...j, maj: t };
+          continue;
+        }
+        L2[k] = { ...sans(j, "confirme", "confirmePar"), compte: c, attendre: true, raison: "", maj: t };
+      }
+      return { ok: true, jobs: L2, n: l.length, refuses: vues.length - l.length };
+    }
+    if (geste === "retirer") {
+      for (const k of l) L2[k] = { ...L2[k], etat: "annule", code: "lui", raison: "", maj: t };
+      return { ok: true, jobs: L2, n: l.length, refuses: vues.length - l.length };
+    }
+    if (geste === "pause") {
+      const q = l.filter((k) => L2[k].etat === "attente");
+      if (!q.length) return { ok: false, code: "rien" };
+      for (const k of q) {
+        const j = L2[k];
+        if (j.pause === true) continue;
+        L2[k] = { ...sans(j, "confirme", "confirmePar", "prog"), ...j.prog ? { progGarde: j.prog } : {}, pause: true, attendre: true, maj: t };
+      }
+      return { ok: true, jobs: L2, n: q.length, refuses: vues.length - q.length };
+    }
+    if (geste === "reprendre") {
+      const q = l.filter((k) => L2[k].pause === true);
+      if (!q.length) return { ok: false, code: "rien" };
+      for (const k of q) {
+        const j = L2[k], g = j.progGarde;
+        L2[k] = { ...sans(j, "pause", "progGarde"), attendre: true, ...g && Number(g.a) > t ? { prog: g } : {}, maj: t };
+      }
+      return { ok: true, jobs: L2, n: q.length, refuses: vues.length - q.length };
+    }
+    if (geste === "ouverture") {
+      for (const k of l) L2[k] = { ...sans(revive(L2[k]), "prog", "progGarde", "pause", "confirme", "confirmePar"), attendre: true, maj: t };
+      return { ok: true, jobs: L2, n: l.length, refuses: vues.length - l.length };
+    }
+    if (l.some((k) => !faCompte(L2[k].compte))) return { ok: false, code: "compte" };
+    const H = Array.isArray(p.heures) ? p.heures.map(Number) : [], E = Array.isArray(p.ecarts) ? p.ecarts.map(Number) : [];
+    const id = s(p.id).slice(0, 40) || "pb" + t.toString(36);
+    if (geste === "heure" && (H.length < l.length || H.slice(0, l.length).some((h) => !(h >= t + PB_AVANCE_MIN - 5e3 && h <= t + PB_AVANCE_MAX + 864e5)))) return { ok: false, code: "heure" };
+    l.forEach((k, i) => {
+      const e = i === 0 ? 0 : Math.max(6e4, Number.isFinite(E[i]) ? E[i] : 9e4);
+      const a = geste === "heure" ? H[i] : i === 0 ? t : Number(L2[l[i - 1]].prog.a) + e;
+      L2[k] = { ...sans(revive(L2[k]), "pause", "progGarde", "confirme", "confirmePar"), attendre: true, prog: { a: Math.round(a), e: Math.round(e), j: 0, id }, maj: t };
+    });
+    return { ok: true, jobs: L2, n: l.length, refuses: vues.length - l.length };
+  }
+
   // src/publier/pretRobot.js
   init_regles();
   var PR_ID = "vrm_fiches_modifs";
   var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
   var PR_COLIS = ["petit", "moyen", "grand"];
   var PR_MAX_FICHES = 300;
-  var s = (v2) => String(v2 == null ? "" : v2).trim();
+  var s2 = (v2) => String(v2 == null ? "" : v2).trim();
   function prValeur(k, v2) {
     if (!PR_CHAMPS.includes(k)) return null;
     const max = { titre: 200, description: 5e3, categorie: 300, marque: 60, modele: 80, taille: 30, etat: 40 }[k];
     if (max) {
       if (typeof v2 !== "string" && typeof v2 !== "number") return null;
-      const t = k === "description" ? String(v2).replace(/\r/g, "").slice(0, max) : s(v2).replace(/\s+/g, " ").slice(0, max);
+      const t = k === "description" ? String(v2).replace(/\r/g, "").slice(0, max) : s2(v2).replace(/\s+/g, " ").slice(0, max);
       return { v: t };
     }
     if (k === "couleurs" || k === "matieres") {
-      const l = (Array.isArray(v2) ? v2 : [v2]).map((x) => s(x).slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, k === "couleurs" ? 2 : 1);
+      const l = (Array.isArray(v2) ? v2 : [v2]).map((x) => s2(x).slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, k === "couleurs" ? 2 : 1);
       return { v: l };
     }
     if (k === "colis") {
-      const c = s(v2);
+      const c = s2(v2);
       return c === "" || PR_COLIS.includes(c) ? { v: c } : null;
     }
     if (k === "prix" || k === "min") {
-      if (v2 == null || s(v2) === "") return { v: k === "min" ? "" : null };
-      const n = Number(s(v2).replace(",", "."));
+      if (v2 == null || s2(v2) === "") return { v: k === "min" ? "" : null };
+      const n = Number(s2(v2).replace(",", "."));
       if (!Number.isFinite(n) || n <= 0 || n >= 1e5) return null;
       const r = Math.round(n * 100) / 100;
       return { v: k === "min" ? String(r) : r };
@@ -69772,20 +70058,20 @@ ${[...new Set(reste)].join("\n")}`;
     return { v: 1, fiches };
   }
   function prModifier(ligne, ficheId, champs, maintenant) {
-    if (!/^[\w-]{1,40}$/.test(s(ficheId))) return { ok: false, code: "fiche" };
+    if (!/^[\w-]{1,40}$/.test(s2(ficheId))) return { ok: false, code: "fiche" };
     const c = champs && typeof champs === "object" && !Array.isArray(champs) ? champs : {};
     const ks = Object.keys(c);
     if (!ks.length) return { ok: false, code: "vide" };
     const t = Number(maintenant) || 0;
     if (!(t > 0)) return { ok: false, code: "heure" };
     const L2 = prLigne(ligne);
-    const e = Object.assign({}, L2.fiches[s(ficheId)] || {});
+    const e = Object.assign({}, L2.fiches[s2(ficheId)] || {});
     for (const k of ks) {
       const x = prValeur(k, c[k]);
       if (!x) return { ok: false, code: "champ", champ: k };
       e[k] = { v: x.v, t };
     }
-    L2.fiches[s(ficheId)] = e;
+    L2.fiches[s2(ficheId)] = e;
     return { ok: true, ligne: L2 };
   }
   var heureChamp = (f, k) => {
@@ -69822,9 +70108,9 @@ ${[...new Set(reste)].join("\n")}`;
     for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L2.fiches[id]);
     return out;
   }
-  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && !j.prog && !(Number(j.confirme) > 0));
-  var compteDe = (v2) => s(v2).replace(/^lbc-account:/i, "");
-  var pourCompte = (j, compte) => !s(j.compte) || !!s(compte) && compteDe(j.compte) === compteDe(compte);
+  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && j.pause !== true && !j.prog && !(Number(j.confirme) > 0));
+  var compteDe = (v2) => s2(v2).replace(/^lbc-account:/i, "");
+  var pourCompte = (j, compte) => s2(j.compte) ? !!s2(compte) && compteDe(j.compte) === compteDe(compte) : j.site !== "vinted";
   function prPretsPour(jobs, site, compte) {
     const J = jobs && typeof jobs === "object" ? jobs : {};
     return Object.entries(J).filter(([, j]) => j && j.site === site && prAttend(j) && pourCompte(j, compte)).sort((a, b) => Number(a[1].at || 0) - Number(b[1].at || 0)).map(([cle, job]) => ({ cle, job }));
@@ -69832,31 +70118,31 @@ ${[...new Set(reste)].join("\n")}`;
   function prConfirmer(jobs, cles, maintenant, site, compte) {
     const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
     const t = Number(maintenant) || 0;
-    if (!(t > 0) || !s(compte)) return { ok: false, code: "compte", n: 0 };
-    const voulues = new Set((Array.isArray(cles) ? cles : []).map(s));
+    if (!(t > 0) || !s2(compte)) return { ok: false, code: "compte", n: 0 };
+    const voulues = new Set((Array.isArray(cles) ? cles : []).map(s2));
     let n = 0;
     for (const { cle, job } of prPretsPour(J, site, compte)) {
       if (!voulues.has(cle)) continue;
-      J[cle] = Object.assign({}, job, { confirme: t, confirmePar: "robot", compte: s(job.compte) || s(compte), maj: t });
+      J[cle] = Object.assign({}, job, { confirme: t, confirmePar: "robot", compte: s2(job.compte) || s2(compte), maj: t });
       n++;
     }
     return n ? { ok: true, jobs: J, n } : { ok: false, code: "rien", n: 0 };
   }
   function prSerie(jobs, cles) {
     const J = jobs && typeof jobs === "object" ? jobs : {};
-    const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s(c), j: J[s(c)] || null }));
+    const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s2(c), j: J[s2(c)] || null }));
     const r = { n: l.length, enLigne: [], enBrouillon: [], enCours: [], attente: [], arretes: [], fini: false };
     for (const { cle, j } of l) {
-      const num2 = s(j && j.numero) || s(cle.split(":")[1]);
+      const num2 = s2(j && j.numero) || s2(cle.split(":")[1]);
       if (!j) {
         r.arretes.push({ numero: num2, code: "absente", raison: "" });
         continue;
       }
-      if (j.etat === "fait" && /^[\w-]{1,40}$/.test(s(j.id))) r.enLigne.push({ numero: num2, lien: s(j.lien) });
-      else if (j.etat === "brouillon") r.enBrouillon.push({ numero: num2, lien: s(j.lien), id: s(j.id) });
+      if (j.etat === "fait" && /^[\w-]{1,40}$/.test(s2(j.id))) r.enLigne.push({ numero: num2, lien: s2(j.lien) });
+      else if (j.etat === "brouillon") r.enBrouillon.push({ numero: num2, lien: s2(j.lien), id: s2(j.id) });
       else if (j.etat === "en-cours") r.enCours.push({ numero: num2 });
-      else if (j.etat === "attente") r.attente.push({ numero: num2, raison: s(j.raison) });
-      else r.arretes.push({ numero: num2, code: s(j.code) || s(j.etat), etat: s(j.etat), raison: s(j.raison) });
+      else if (j.etat === "attente") r.attente.push({ numero: num2, raison: s2(j.raison) });
+      else r.arretes.push({ numero: num2, code: s2(j.code) || s2(j.etat), etat: s2(j.etat), raison: s2(j.raison) });
     }
     r.fini = r.n > 0 && !r.enCours.length && !r.attente.length;
     return r;
@@ -69908,9 +70194,9 @@ ${[...new Set(reste)].join("\n")}`;
       if (k === "numero") {
         n++;
         if (n > 1) return "";
-        return s(f.numero) || "{N°}";
+        return s2(f.numero) || "{N°}";
       }
-      return s(f[k]) || `{${k}}`;
+      return s2(f[k]) || `{${k}}`;
     }).replace(/[ \t]+\n/g, "\n").trim();
   }
   function prAvecDescriptionType(fiche) {
@@ -69924,7 +70210,7 @@ ${[...new Set(reste)].join("\n")}`;
     return Object.assign({}, f, { description: rendu, descType: { modele: d.modele, rendu } });
   }
   function prPoserDescriptionType(fiche, modele) {
-    if (!fiche || typeof fiche !== "object" || !s(modele) || s(fiche.description)) return fiche;
+    if (!fiche || typeof fiche !== "object" || !s2(modele) || s2(fiche.description)) return fiche;
     return prAvecDescriptionType(Object.assign({}, fiche, { description: "", descType: { modele: String(modele).slice(0, 5e3), rendu: "" } }));
   }
   function prProchainDelai(serie, alea = Math.random) {
@@ -69942,12 +70228,12 @@ ${[...new Set(reste)].join("\n")}`;
     const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
     let n = 0;
     for (const c of Array.isArray(cles) ? cles : []) {
-      const j = J[s(c)];
+      const j = J[s2(c)];
       if (!j || j.etat !== "attente" || !(Number(j.confirme) > 0)) continue;
       const x = Object.assign({}, j, { attendre: true, maj: Number(maintenant) || 0 });
       delete x.confirme;
       delete x.confirmePar;
-      J[s(c)] = x;
+      J[s2(c)] = x;
       n++;
     }
     return { jobs: J, n };
