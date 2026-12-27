@@ -193,7 +193,7 @@ const defiler = async (pg, sel) => { await pg.evaluate((s) => { const el = docum
     const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L_P }));
     await essaie(T, async () => {
       await montrer(t.pg, o.mobile);
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]');
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]');
       await t.pg.waitForTimeout(400);
       await clic(t.pg, '[data-fav6-reglages]');
       await t.pg.waitForTimeout(700);

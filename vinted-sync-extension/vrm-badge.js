@@ -9328,7 +9328,7 @@ function vrmVerifVisible(sel) {
         // 20 déc. : le message APRÈS une acceptation (prérempli de SES mots par le fond) et « seulement si tu n'as pas encore écrit ».
         const ta = b0.accepte != null ? b0.accepte : (o && typeof o.accepteTexte === 'string' ? o.accepteTexte : '');
         const ne = b0.nonEngagee != null ? b0.nonEngagee === 'oui' : !(o && o.accepteNonEngagee === false);
-        corpsR = section('au6_regle', ligne('au_minis', o ? TU(Number(o.minis) === 1 ? 'au_minis_n_1' : 'au_minis_n', { n: o.minis }) : null, 'au6_minis_note'))
+        corpsR = (pageMontree6('regleoffres', etat) ? `<div class="sec6"><button type="button" class="lg9" data-ar17-page="regleoffres"><span>${esc(TU('m17_regle_plus'))}</span><i aria-hidden="true">›</i></button></div>` : '') + section('au6_regle', ligne('au_minis', o ? TU(Number(o.minis) === 1 ? 'au_minis_n_1' : 'au_minis_n', { n: o.minis }) : null, 'au6_minis_note'))
           + section('au6_messages', `<label class="champ6"><b>${esc(TU('oa_acc_msg'))}</b><small>${esc(TU('oa_acc_note'))}</small><textarea data-ra-champ="accepte" maxlength="1000" rows="2">${esc(ta)}</textarea></label>`
             + `<div class="rg6" data-oa-non-engagee="${ne ? 'oui' : 'non'}"><span><b>${esc(TU('oa_non_engagee'))}</b><small>${esc(TU('oa_non_engagee_note'))}</small></span><div class="vu-seg vue5" role="group">${['oui', 'non'].map((k) => `<button type="button" data-oa-ne="${k}" aria-pressed="${(k === 'oui') === ne}">${esc(TU(k === 'oui' ? 'pp_oui' : 'pp_non'))}</button>`).join('')}</div></div>`
             + `<label class="champ6"><b>${esc(TU('ra_refus_msg'))}</b><small>${esc(TU('ra_refus_note'))}</small><textarea data-ra-champ="refus" maxlength="1000" rows="3">${esc(t)}</textarea></label>`)

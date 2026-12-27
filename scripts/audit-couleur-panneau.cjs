@@ -150,8 +150,8 @@ const mesurer = (pg) => pg.evaluate(() => {
           G.push(...m.gros.map((x) => p + ': ' + x)); TI.push(...m.titres.map((x) => p + ': ' + x)); PL.push(...m.plaques.map((x) => p + ': ' + x));
         }
         // Le parcours des favoris : trois favoris cochés, « Envoyer » ⇒ la feuille, l'étape 1.
-        await F.clic(t.pg, '.side6 [data-onglet-b="favoris"]');
-        if (o.mobile) { await F.toucher(t.pg, '[data-vx-plus]'); await F.toucher(t.pg, '[data-vx-plus-feuille] [data-onglet-b="favoris"]'); }
+        // 5.817 : Favoris est la seconde vue de Messages (« Messages · Favoris », en haut).
+        await F.clic(t.pg, '.side6 [data-onglet-b="messages"]'); await F.clic(t.pg, '.om17 [data-onglet-b="favoris"]');
         await t.pg.waitForTimeout(300);
         for (const id of ['n0', 'n1', 'n2']) await F.clic(t.pg, `[data-fav-coche="${id}"]`);
         await F.clic(t.pg, '[data-fav-envoyer]');

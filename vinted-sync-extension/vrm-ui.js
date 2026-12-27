@@ -2415,6 +2415,7 @@
     m17_ko_absente: { fr: "Vinted ne montre plus cette conversation.", en: "Vinted no longer shows this conversation.", es: "Vinted ya no muestra esta conversación.", it: "Vinted non mostra più questa conversazione.", de: "Vinted zeigt diese Unterhaltung nicht mehr." },
     m17_ko_connexion: { fr: "Reconnecte-toi à Vinted dans cet onglet.", en: "Log in to Vinted again in this tab.", es: "Vuelve a entrar en Vinted en esta pestaña.", it: "Accedi di nuovo a Vinted in questa scheda.", de: "Melde dich in diesem Tab neu bei Vinted an." },
     m17_ia_sous: { fr: "Seule, 3 à 20 min après", en: "On its own, 3–20 min later", es: "Sola, de 3 a 20 min después", it: "Da sola, 3–20 min dopo", de: "Allein, 3–20 Min. später" },
+    m17_regle_plus: { fr: "Prix plancher et réponses aux offres", en: "Floor price and offer replies", es: "Precio mínimo y respuestas a ofertas", it: "Prezzo minimo e risposte alle offerte", de: "Mindestpreis und Antworten auf Angebote" },
     m17_g_offres: { fr: "Offres reçues", en: "Offers received", es: "Ofertas recibidas", it: "Offerte ricevute", de: "Erhaltene Angebote" },
     ag6_tout: { fr: "Toutes", en: "All", es: "Todas", it: "Tutte", de: "Alle" },
     m17_p_t: { fr: "Entre deux messages", en: "Between two messages", es: "Entre dos mensajes", it: "Tra due messaggi", de: "Zwischen zwei Nachrichten" },

@@ -21989,16 +21989,10 @@ async function offresEnAttente(uid) {
 //  Vendu, réservé, fermé ou supprimé ⇒ `indispo` : plus rien à trancher, ni « accepter ». Pas su ⇒ `articlePasSu`, l'offre RESTE à trancher.
 const OFFRE_INDISPO = ['vendue', 'reservee', 'fermee', 'supprimee'];
 async function venduesParmi(uid, ids) {
-  const l = [...new Set((ids || []).map(String).filter((x) => /^\d{4,20}$/.test(x)))].slice(0, 100), u = String(uid || '');
+  const l = [...new Set((ids || []).map(String).filter((x) => /^\d{1,20}$/.test(x)))].slice(0, 100), u = String(uid || '');
   if (!l.length || !/^\d{1,20}$/.test(u)) return new Set();
-  const [tx, bo] = await Promise.all([sbGet(`app_data?id=like.harvest_${u}_txn_*&meta->>item_id=in.(${l.join(',')})&select=id,it:meta->>item_id,ti:meta->>status_title`).catch(() => null),
-    sbGet(`app_data?id=like.harvest_${u}_label_*&meta->>item=in.(${l.join(',')})&select=id,tx:meta->>tx,it:meta->>item`).catch(() => null)]);
-  if (!Array.isArray(tx) || !Array.isArray(bo)) return null;   // pas su
-  if (!tx.length && !bo.length) return new Set();
-  const v = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=id,v:data->payload->my_orders`).catch(() => null);
-  if (!Array.isArray(v)) return null;
-  const par = ventesParCompteDe(v, [u]);
-  return new Set([...preuvesParTransaction(tx, par).items, ...preuvesParBordereau(bo, par, tx).items]);
+  const p = await lireVentesProuvees({ uid: u, items: l }).catch(() => null);
+  return p && !p.echec ? p.vendus : null;   // pas su
 }
 async function offresEtatArticle(uid, liste) {
   const l = (liste || []).slice().sort((a, b) => (Number(b.recueLe) || 0) - (Number(a.recueLe) || 0)); if (!l.length) return l;
@@ -33641,9 +33635,9 @@ async function executerPourAppCoeur(msg) {
     if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
-      if (mc) { const c = mc[1].toLowerCase(), l = await lireFilAuClic(String(msg.uid), c).catch(() => null);
-        if (!l || !l.ok) return { status: Number(l && l.status) || 0, ok: false, json: null };
-        return { status: 200, ok: true, json: { conversation: Object.assign({}, l.conversation, { id: /^\d+$/.test(c) && Number.isSafeInteger(Number(c)) ? Number(c) : c }) } }; } }
+      if (mc) { const c = mc[1].toLowerCase(), l = await lireFilPage(acc, c, { timeoutMs: 15000, travail: false });   // déjà compté au budget de lecture, plus haut
+        if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
+        return l; } }
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
     // (5.369) SA réponse, sur SON clic « Envoyer » : il a déjà tapé le texte lui-même
     // dans l'app (le vrai temps d'écriture est déjà passé) ⇒ seulement 2 à 6 s, le
@@ -35922,6 +35916,7 @@ async function apiFavorisCarte(uid, action, donnees) {
   const session = await authToken().catch(() => null);
   if (!session || !session.access_token) return { ok: false, status: 401, json: { message: 'Connecte d’abord l’extension à VRM (« Me connecter »).' } };
   const url = `https://vrm.center/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}${action ? '' : '&carte=1'}`;
+  if (action === 'suivant') donnees = Object.assign(await plageAutoFavoris(uid), donnees || {});   // 5.817 : SA pause entre deux favoris automatiques
   try {
     const r = await fetch(url, action
       ? { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action }, donnees || {}, { carte: true })), signal: AbortSignal.timeout(15000) }
@@ -41080,7 +41075,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       return fin(String(t.json.etat || 'rien').slice(0, 30), { uid, ...(Number.isFinite(jq) && jq > maintenant ? { jusqua: jq } : {}) });
     }
     if (!(await rejouerTerminers())) { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('vrm', { uid }); }
-    const s2 = await apiFavorisCarte(uid, 'suivant', await plageAutoFavoris(uid));
+    const s2 = await apiFavorisCarte(uid, 'suivant');
     const tr = s2.ok && s2.json && s2.json.travail;
     // Pas réservé (réseau, liste d'exclusion pas lue, espacement) : le favori reste en file ; l'agent redemande dans une minute.
     if (!tr || typeof tr.jeton !== 'string') { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('pret', { uid, ...(s2.json && s2.json.vue && s2.json.vue.raison ? { raison: String(s2.json.vue.raison).slice(0, 200) } : {}) }); }
@@ -41366,7 +41361,7 @@ async function tickFavorisCarte() {
       { const tr = await tourAvantEcriture(st.uid, 'favori').catch(() => ({ refus: 'passu', resteMs: 60000 }));
         if (tr && tr.refus) { const ms = Math.max(5000, Math.min(Number(tr.resteMs) || 60000, 120000)); st.attente = null; st.prochain = Date.now() + ms; st.quoi = 'autre-compte'; await poserEtatFavorisCarte(st); if (ms < 25000) planifierFavorisCarte(ms + 300); return; } }
       if (!(await rejouerTerminers())) { planifierFavorisCarte(20000); return attendre('vrm'); }   // 5.455.4 : un compte rendu en souffrance d'abord
-      const s = await apiFavorisCarte(st.uid, 'suivant', await plageAutoFavoris(st.uid));
+      const s = await apiFavorisCarte(st.uid, 'suivant');
       if (!s.ok || !s.json) { planifierFavorisCarte(20000); return attendre('vrm'); }
       if (s.json.carte) st.file = s.json.carte;
       if (s.json.vue) { const jb = jobsDuLot(s.json.vue, st.sel); if (jb) st.jobs = jb; }
@@ -71032,12 +71027,14 @@ function ventesParCompteDe(lignes, uids) {
   return out;
 }
 // </preuve-vente-regle>
-async function lireVentesProuvees() {
-  const rows = await sbGetTout('app_data?id=like.harvest_*_txn_*&select=id,it:meta->>item_id,ti:meta->>status_title');
+// `cible` (5.817) : { uid, items } — la MÊME preuve, seulement pour ces annonces de ce compte (une offre, un favori) ; absente ⇒ toutes.
+async function lireVentesProuvees(cible) {
+  const cU = cible ? String(cible.uid) : '*', cI = cible ? `in.(${cible.items.join(',')})` : '';
+  const rows = await sbGetTout(cible ? `app_data?id=like.harvest_${cU}_txn_*&meta->>item_id=${cI}&select=id,it:meta->>item_id,ti:meta->>status_title` : 'app_data?id=like.harvest_*_txn_*&select=id,it:meta->>item_id,ti:meta->>status_title');
   if (rows === null) return { echec: true, vendus: new Set() };
   // 5.169 : + le bordereau. Paginé (une ligne par vente, tous comptes) et
   // strict : une lecture ratée vaut « pas su », jamais une demi-preuve.
-  const bords = await sbGetTout('app_data?id=like.harvest_*_label_*&select=id,tx:meta->>tx,it:meta->>item');
+  const bords = await sbGetTout(cible ? `app_data?id=like.harvest_${cU}_label_*&meta->>item=${cI}&select=id,tx:meta->>tx,it:meta->>item` : 'app_data?id=like.harvest_*_label_*&select=id,tx:meta->>tx,it:meta->>item');
   if (bords === null) return { echec: true, vendus: new Set() };
   // (revue du 11 octobre) + les ventes des comptes dont une transaction ne
   // prouve qu'un instantané (état non terminal) : la vente, relue à chaque

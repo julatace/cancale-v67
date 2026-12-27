@@ -28,7 +28,7 @@ const UID = '111', S = { tab: { id: 7, url: 'https://www.vinted.fr/' } }, iso = 
   { const i = B.indexOf('  function triFiltrer(vus) {'), t = B.slice(i, B.indexOf('\n  }\n', i) + 4), g = new Function('tcGroupe', 'tcEtat', 'offresConvs6', 'MSG_FILTRES6', t + '\nreturn triFiltrer;'), par = new Map([['v', { rangTri: 0, groupe: 'litige' }], ['r', { rangTri: 1, groupe: 'repondre' }]]), l = [{ conv: 'v', at: 1 }, { conv: 'r', at: 9 }];
     dit(g('tout', { par }, () => null, {})(l).map((x) => x.conv).join() === 'r,v', 'M2 « Toutes » : la plus récente d’abord, comme sur Vinted'); dit(g('repondre', { par }, () => null, { repondre: ['repondre', 'litige'] })(l).map((x) => x.conv).join() === 'v,r', 'M3 « À répondre » : les urgentes devant, comme avant'); }
   dit(/ch\.vrmFilsVinted\) majMessages14\(\)/.test(B) && /noter|majFils/.test(lire('background.js')), 'M4 une boîte lue ⇒ Messages, ouvert, se remet à jour seul');
-  dit(/aDroite14 \? '' : page14/.test(B) && /choisirConvPage14\(m\.liste\)/.test(B), 'M5 la conversation de la page s’ouvre à droite, plus de gros bloc au-dessus');
+  dit(/aDroite14(?: \|\| choisie)? \? '' : page14/.test(B) && /choisirConvPage14\(m\.liste\)/.test(B), 'M5 la conversation de la page s’ouvre à droite, plus de gros bloc au-dessus');
   dit(/body, html\[\$\{BOUCLIER14\}\] body \* *(,|\{)/.test(B) && /captcha-delivery"\][^}]*pointer-events: auto/.test(B) && /attributeFilter: \['class', 'data-grand'\]/.test(B), 'P1 panneau ouvert : la page (et ses publicités) ne prend aucun clic, sa vérification si');
   dit(/\.conf5\[data-bm-confirme\][^{]*\{ position: fixed !important/.test(B), 'P2 « Allumer ? » : une fenêtre, rien ne se décale');
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ 5.814 : tout est vert'); process.exit(ko ? 1 : 0);
