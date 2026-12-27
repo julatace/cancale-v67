@@ -90,7 +90,8 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
       const ko1 = await envoyer(P, ['jn0', 'jn1']);
       const vus = await m.tours(8, () => P.pg.waitForTimeout(250));
       await P.pg.waitForTimeout(900);
-      const apres = await P.lire();
+      // (27 déc.) Le panneau relit la file à SON rythme : sur une machine chargée, la 2ᵉ rangée disait encore « Envoi en cours ». On attend qu'il la relise (15 s au plus).
+      let apres = await P.lire(); for (let i = 0; i < 30 && !['jn0', 'jn1'].every((id) => apres.rangs[id] && /Envoyé · /.test(apres.rangs[id].texte)); i++) { await P.pg.waitForTimeout(500); apres = await P.lire(); }
       const dem = corps(m, /inquiries$/), off = corps(m, /\/offers$/), msg = corps(m, /replies$/);
       const fs0 = m.fileServeur(), jobs = (fs0 && fs0.groupes && Object.values(fs0.groupes)[0] && Object.values(fs0.groupes)[0].jobs) || [];
       const env = jobs.filter((j) => j.etat === 'envoye').sort((a, b) => a.envoyeLe - b.envoyeLe);

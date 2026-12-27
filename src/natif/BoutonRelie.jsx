@@ -14,7 +14,7 @@ export function Coche({ taille = 14 }) {
 export default function BoutonRelie({ titre = '', detail = '', onClick = null, attrs = null, className = '' }) {
   const nom = tr('relie.aria', { titre: String(titre || '').slice(0, 80) });
   const corps = <><Coche/><span className="vrm-relie-mot">{tr('relie.court')}</span>{detail ? <span className="vrm-relie-detail">{detail}</span> : null}</>;
-  const cls = 'vrm-relie' + (className ? ' ' + className : '');
+  const cls = 'vrm-relie' + (detail ? ' a-detail' : '') + (className ? ' ' + className : '');
   if (!onClick) return <span className={cls} data-relie="1" title={nom} {...(attrs || {})}>{corps}</span>;
   return <button type="button" className={cls} data-relie="1" aria-label={nom} title={nom} onClick={(e) => { e.stopPropagation(); onClick(e); }} {...(attrs || {})}>{corps}</button>;
 }

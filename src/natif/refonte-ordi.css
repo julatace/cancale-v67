@@ -192,9 +192,9 @@
   .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
   /* Stock, « Personnaliser » un meuble : le portant dessiné en entier (coupé à droite), les formes sur deux lignes sans se chevaucher, la forme
      choisie visible, un seul cadre au nom. */
-  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) { width: 100% !important; max-width: none !important; padding-inline: 0 !important; overflow-x: auto !important; }
-  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) .sm-meuble { width: max-content !important; max-width: none !important; margin: 0 auto !important; }
-  .n-feuille.sm-feuille .sm-perso-apercu:has(.sm-barre) .sm-bati { zoom: .88; }
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant { width: 100% !important; max-width: none !important; padding-inline: 0 !important; overflow-x: auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-meuble { width: max-content !important; max-width: none !important; margin: 0 auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-bati { zoom: .88; }
   .n-feuille.sm-feuille .stp-formes { row-gap: 14px !important; padding-block: 16px !important; }
   .n-feuille.sm-feuille .stp-formes .n-v3-pilule[aria-pressed="true"]:not(#_) { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
   /* Un champ (Nom, Pièce, Nombre…) dans une fenêtre : UN cadre, celui de sa ligne ; la saisie en dessinait un second à l'intérieur. */
@@ -204,7 +204,7 @@
   /* Stock, « À ranger » : la note et « Pourquoi ? » touchaient le bord de la carte. */
   .vrm-main.vrm-main.vrm-main .v4st-ar :is(.v4st-ar-apart, [data-ar-pourquoi]) { padding-inline: 16px !important; }
   /* Ventes, toutes les colonnes affichées (compte Pro : + « Facture ») : la dernière était coupée. « ✓ 14,43 € » suffit, « Relié » reste au survol. */
-  .vrm-main.vrm-main.vrm-main [data-ventes-tableau] .n-tt-td .vrm-relie:has(.vrm-relie-detail) .vrm-relie-mot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+  .vrm-main.vrm-main.vrm-main [data-ventes-tableau] .n-tt-td .vrm-relie.a-detail .vrm-relie-mot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
   .vrm-main.vrm-main.vrm-main [data-ventes-tableau] .n-tt-td .vrm-relie .vrm-relie-detail::before { content: none !important; }
   .vrm-main.vrm-main.vrm-main [data-ventes-tableau] :is(.n-tt-td[data-tt-col="statut"], .n-tt-th[data-tt-th="statut"]) { padding-left: 10px !important; }
   /* Les onglets de Ventes restent à leur place d'une vue à l'autre (16 px d'écart entre « En cours » et « Toutes »). */
