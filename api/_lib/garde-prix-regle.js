@@ -67,7 +67,7 @@ function gardePlancher(miniC, sans) {
 // La règle. `prixC` : le prix FINAL qui partirait ; `actuelC` : le prix actuel LU (annonce) ; `plancher` :
 // { c, de } ou null ; `mode` : 'main' (SON geste, confirmable) | 'auto' (tout le reste) ; `confirmeC` : le
 // prix qu'il a confirmé, en centimes. Rend { ok, raisons, aConfirmer, bloque, … }.
-function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null, accordPlancher = false } = {}) {
+function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null } = {}) {
   const s = gardeSeuil(seuil);
   const m = mode === 'main' ? 'main' : 'auto';
   const raisons = [];
@@ -78,8 +78,7 @@ function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = t
   else {
     if (pl && p < pl.c) raisons.push('plancher');
     if (a != null) {
-      // (27 déc., audit) `accordPlancher` : la réponse à une OFFRE d'acheteur, au plancher POSÉ PAR LUI ou au-dessus — ce plancher est déjà son accord.
-      if (p * 100 < a * (100 - s) && !(accordPlancher === true && pl && p >= pl.c)) raisons.push('chute');
+      if (p * 100 < a * (100 - s)) raisons.push('chute');
       const r = a / p;
       if ((r >= 9.5 && r <= 10.5) || (r >= 1 / 10.5 && r <= 1 / 9.5)) raisons.push('frappe');
     } else if (m === 'auto') raisons.push('actuel-inconnu');

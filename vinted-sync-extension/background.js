@@ -21846,7 +21846,7 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   // 5.432 (`gardeprix`) : la contre-offre AUTOMATIQUE (paliers, Agent VRM) passe par la garde — sous le plancher, plus de
   //    SON seuil sous le prix de l'annonce, ×10 / ÷10, ou prix de l'annonce pas lu ⇒ rien ne part (journal, notification).
   const actC = Number.isInteger(prixAnnonceC) ? prixAnnonceC : (o && o.item ? await prixAnnonceVintedC(uid, o.item) : null);
-  const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: o && o.item ? String(o.item) : '', prixC: Math.round(Number(prix) * 100), actuelC: actC, mode: 'auto', accordPlancher: true });
+  const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: o && o.item ? String(o.item) : '', prixC: Math.round(Number(prix) * 100), actuelC: actC, mode: 'auto' });
   if (!gpO.ok) return { ok: false, code: gpO.code, garde: gpO.garde, raison: gpO.raison, rienParti: true };
   // 5.414 (`toutinterface`) : la contre-offre par l'INTERFACE — « Faire une offre » dans CETTE conversation, le prix tapé,
   //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part
@@ -22183,7 +22183,7 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
   //    par la garde (sous le plancher, plus de SON seuil sous le prix de l'annonce, ×10, prix pas lu ⇒ rien ne part).
   //    5.529 : vue AVANT la porte — un refus de la garde ne prend aucune place.
   if (quoi === 'accept') {
-    const gpA = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(item || ''), prixC: Math.round(Number(prix) * 100), actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'auto', accordPlancher: true });
+    const gpA = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(item || ''), prixC: Math.round(Number(prix) * 100), actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'auto' });
     if (!gpA.ok) return { ok: false, code: gpA.code, garde: gpA.garde, error: gpA.raison, rienParti: true };
   }
   const recu = {};
@@ -22530,7 +22530,7 @@ async function empechementOffre(uid, x, reg, q, prixC, J, ia) {
   if (nd.decision !== 'pas-su' && !naPermetAuto(nd.decision)) return nd.decision === 'basse' ? 'note' : 'sans_avis';   // note pas encore lue : le moteur la lira, rien n'est dit
   const gd = offreGardeDit(reg.garde, x.item, Date.now()); if (gd) return gd === 'vendue-ailleurs' ? 'ailleurs' : 'garde';
   if (await annonceIndisponibleLue(uid, x.item)) return 'annonce';
-  const pC = q === 'accept' ? Math.round(Number(x.prix) * 100) : prixC, g = gardePrixRegle({ prixC: pC, actuelC: J.prixC, plancher: J.S.plancherC ? { c: J.S.plancherC, de: J.S.de } : null, plancherLu: true, seuil: await seuilGardePrix(), mode: 'auto', accordPlancher: true });
+  const pC = q === 'accept' ? Math.round(Number(x.prix) * 100) : prixC, g = gardePrixRegle({ prixC: pC, actuelC: J.prixC, plancher: J.S.plancherC ? { c: J.S.plancherC, de: J.S.de } : null, plancherLu: true, seuil: await seuilGardePrix(), mode: 'auto' });
   if (!g.ok) return g.raisons.includes('actuel-inconnu') ? 'prix_passu' : 'garde_prix';
   if (q === 'contre' && await acheteurAEviter(uid, x.acheteur, x.noteBrute ? naNote({ rep: x.noteBrute.rep, n: x.noteBrute.rc }) : null).catch(() => null)) return 'eviter';
   return '';
@@ -24426,7 +24426,7 @@ function gardePlancher(miniC, sans) {
 // La règle. `prixC` : le prix FINAL qui partirait ; `actuelC` : le prix actuel LU (annonce) ; `plancher` :
 // { c, de } ou null ; `mode` : 'main' (SON geste, confirmable) | 'auto' (tout le reste) ; `confirmeC` : le
 // prix qu'il a confirmé, en centimes. Rend { ok, raisons, aConfirmer, bloque, … }.
-function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null, accordPlancher = false } = {}) {
+function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null } = {}) {
   const s = gardeSeuil(seuil);
   const m = mode === 'main' ? 'main' : 'auto';
   const raisons = [];
@@ -24437,8 +24437,7 @@ function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = t
   else {
     if (pl && p < pl.c) raisons.push('plancher');
     if (a != null) {
-      // (27 déc., audit) `accordPlancher` : la réponse à une OFFRE d'acheteur, au plancher POSÉ PAR LUI ou au-dessus — ce plancher est déjà son accord.
-      if (p * 100 < a * (100 - s) && !(accordPlancher === true && pl && p >= pl.c)) raisons.push('chute');
+      if (p * 100 < a * (100 - s)) raisons.push('chute');
       const r = a / p;
       if ((r >= 9.5 && r <= 10.5) || (r >= 1 / 10.5 && r <= 1 / 9.5)) raisons.push('frappe');
     } else if (m === 'auto') raisons.push('actuel-inconnu');
@@ -24746,11 +24745,11 @@ async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
 }
 // LA GARDE. `sorte` : 'prix' | 'offre' | 'lot' ; `mode` : 'main' (SON geste) | 'auto' ; `plancher` absent ⇒ lu ici.
 // Rend { ok: true, ticket, garde } ou { ok: false, code: 'garde-confirmer' | 'garde-prix', garde, raison }.
-async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null, accordPlancher = false } = {}) {
+async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null } = {}) {
   const seuil = await seuilGardePrix();
   let pl = plancher;
   if (pl === undefined) pl = await plancherPourGarde(site, id, num, Number.isInteger(actuelC) ? actuelC : null);
-  const g = gardePrixRegle({ prixC: Number.isInteger(prixC) ? prixC : NaN, actuelC: Number.isInteger(actuelC) ? actuelC : null, plancher: pl || null, plancherLu: pl !== undefined, seuil, mode, confirmeC: Number.isInteger(Number(confirmeC)) ? Number(confirmeC) : null, accordPlancher });
+  const g = gardePrixRegle({ prixC: Number.isInteger(prixC) ? prixC : NaN, actuelC: Number.isInteger(actuelC) ? actuelC : null, plancher: pl || null, plancherLu: pl !== undefined, seuil, mode, confirmeC: Number.isInteger(Number(confirmeC)) ? Number(confirmeC) : null });
   if (g.ok) {
     const ticket = Object.freeze({ site: String(site), id: String(id == null ? '' : id), prixC: g.prixC, at: Date.now(), sorte: String(sorte) });
     _ticketsGarde.add(ticket);

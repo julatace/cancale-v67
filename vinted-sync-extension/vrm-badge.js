@@ -11740,10 +11740,6 @@ function vrmVerifVisible(sel) {
   }
   // La dernière décision de l'IA pour CETTE conversation (par identité : son n° ou son uuid).
   function decisionIa9(conv) { const c = String(conv || '').toLowerCase(); return c && iaR9 && iaR9.decisions ? iaR9.decisions.find((x) => String(x.conv || '').toLowerCase() === c || (x.alias && x.alias === c)) || null : null; }
-  // Une réponse retenue ou rendue : la VRAIE raison (27 déc., audit), jamais « L'IA répond » quand rien ne part.
-  const ATTEND_IA9 = { jour: 'plafond', type: 'plafond', rodage: 'plafond', arret: 'arrete', ia_injoignable: 'ia_injoignable', annonce_pas_lue: 'annonce_pas_lue' };
-  const RENDUE_IA9 = { fil_pas_relu: 'filpaslu', ia_injoignable: 'ia_ko', ia_absente: 'ia_ko', ia_forme: 'ia_ko', ia_quota: 'quota', vinted_refuse: 'refus', proposition_pas_confirmee: 'proposition', plafond: 'plafond' };
-  const attendIa9 = (x) => (x.etat === 'attente' ? x.raison : x.etat === 'prevu' ? x.attend : '') || '';
   function motIa9(x, lu) {
     if (!x || x.essai) return null; const vieux = Number(lu) > 0 && Number(lu) > Math.max(Number(x.finAt) || 0, Number(x.at) || 0) + 60000;
     if (x.etat === 'attente' || (x.etat === 'prevu' && x.attend)) return { k: 'attente', t: Number(x.du) > Date.now() ? TU('ir9_c_attente_h', { h: h17(Number(x.du)) }) : TU('ir9_c_attente') };
@@ -11756,6 +11752,10 @@ function vrmVerifVisible(sel) {
   }
   const pucesIa9 = (x) => { const m = motIa9(decisionIa9(x.conv), typeof x.at === 'number' ? x.at : Date.parse(x.at || '')); return m ? `<em class="ir9-t" data-ir9-conv="${m.k}">${esc(m.t)}</em>` : ''; };
   function convIaHtml9(x) {
+    // Une réponse retenue ou rendue : la VRAIE raison (27 déc., audit), jamais « L'IA répond » quand rien ne part.
+    const ATTEND_IA9 = { jour: 'plafond', type: 'plafond', rodage: 'plafond', arret: 'arrete', ia_injoignable: 'ia_injoignable', annonce_pas_lue: 'annonce_pas_lue' };
+    const RENDUE_IA9 = { fil_pas_relu: 'filpaslu', ia_injoignable: 'ia_ko', ia_absente: 'ia_ko', ia_forme: 'ia_ko', ia_quota: 'quota', vinted_refuse: 'refus', proposition_pas_confirmee: 'proposition', plafond: 'plafond' };
+    const attendIa9 = (x) => (x.etat === 'attente' ? x.raison : x.etat === 'prevu' ? x.attend : '') || '';
     const d = decisionIa9(x.conv), m = motIa9(d, typeof x.at === 'number' ? x.at : Date.parse(x.at || '')); if (!m) return '';
     // 5.817 (photo de Julien : une réponse écrite sous « À toi de répondre », rien ne disait qu'elle n'était PAS partie) : c'est dit, avec la raison, et SON toucher la met dans la case (rien ne part sans « Envoyer »).
     const pasParti = m.k === 'atoi' && d.etat !== 'incertain' && d.etat !== 'envol' && !!d.texte;
