@@ -33707,7 +33707,7 @@ async function executerPourApp(msg, sender) {
   if (!ORIGINE_APP.test(src)) return { ok: false, code: 'origine', error: 'origine non autorisee' };
   // 5.419 : les drapeaux d'un envoi lancé par SON toucher dans le panneau (`__manuel`, `__premier`, `__texte`) ne viennent
   //    jamais de l'app : seul `tickFavorisCarte` (ce fond) les pose.
-  return executerPourAppCoeur(Object.assign({}, msg, { __manuel: false, __premier: false, __texte: null }));
+  return executerPourAppCoeur(Object.assign({}, msg, { __manuel: false, __premier: false, __texte: null, __sansOffre: false }));
 }
 // (5.376) La porte commune : une commande de l'app (origine vérifiée ci-dessus) ou un
 // message aux favoris lancé par SON clic dans la carte du logo (`__carte`) — mêmes
@@ -33776,7 +33776,7 @@ async function executerPourAppCoeur(msg) {
     if (arret) return null;
     if(permis.favorisOuvrir)return ouvrirFavoriNatif(msg.uid,acc,msg.body);
     if(permis.favorisListe)return lirePageFavoris(msg.uid,acc,msg.body);
-    if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,texte:typeof msg.__texte==='string'?msg.__texte:null});
+    if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,texte:typeof msg.__texte==='string'?msg.__texte:null,sansOffre:msg.__sansOffre===true});
     if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
@@ -34849,6 +34849,15 @@ async function choixMessageFavori(x) {
   }
   return Object.assign(r, { op });
 }
+// 27 déc. (audit) — « Envoyer SANS offre » (SON toucher) : aucune version qui annonce une offre ne part ; toutes en annoncent une ⇒ le texte
+//    par défaut sans offre (la règle de la page de la demande), sinon rien.
+async function choixMessageSansOffre(x, sansOffre, acc) {
+  if (!sansOffre || x.offre) return choixMessageFavori(x);
+  const r = await choixMessageFavori(Object.assign({}, x, { sansAnnonceOffre: true }));
+  if (r.ok) return r;
+  const d = await defautSansOffreFavori(x.uid, acc, x.refusees);
+  return d ? { ok: true, source: 'defaut', cas: 'sans_offre', version: d, op: null } : r;
+}
 // 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
 //    d'un vendeur à l'autre), dans la langue du site, sûre pour Vinted, jamais une version refusée ; dite une fois au journal.
 const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /\.co\.uk$|\.com$/.test(d) ? 'en' : 'fr'; };
@@ -35608,7 +35617,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!titre){const lu=await dressingLu(String(uid)).catch(()=>null);const it=lu&&Array.isArray(lu.items)?lu.items.find((x)=>x&&String(x.id)===body.itemId):null;if(it&&typeof it.title==='string')titre=it.title.slice(0,120);}
     // 5. Le texte, ENTIER, avant toute offre.
     const cP={id:uuid,opposite_user:{id:body.recipientId,...(login?{login}:{})},item_id:body.itemId,transaction:{...(tx?{id:tx}:{}),item_id:body.itemId,item_title:titre},messages:[]};
-    const choixV=await choixMessageFavori({uid,body,c:cP,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci});
+    const choixV=await choixMessageSansOffre({uid,body,c:cP,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
     if(!choixV.ok){noterDiag('favori_perso_'+choixV.raison+(choixV.manque&&choixV.manque.length?'_'+choixV.manque.join('_'):''));const rv=raisonChoixFavori(choixV);return rep('refuse',0,rv.raison,rv.cause);}
     const versionV=choixV.version;
     if(!versionV)return rep('refuse',400);
@@ -35942,7 +35951,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    <favoris-perso-regle> (`choixMessageFavori`) : lot · règle conditionnelle la plus précise · « 1 article », variables
   //    sues seulement, jamais la dernière version de cet acheteur ni du compte. La séquence d'envoi ne change pas :
   //    elle reçoit `version` ({ cle, n, lot, modele, texte }) comme avant.
-  const choixP=await choixMessageFavori({uid,body,c,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci});
+  const choixP=await choixMessageSansOffre({uid,body,c,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci},opts&&opts.sansOffre===true,acc);
   if(!choixP.ok){noterDiag('favori_perso_'+choixP.raison);const rv=raisonChoixFavori(choixP);return rep('refuse',0,rv.raison,rv.cause);}
   if(cbF.favoris){
     const versionB=choixP.version;
@@ -36406,7 +36415,11 @@ async function favorisCarte(msg, sender) {
       if (!(isFinite(px) && px >= 1 && px <= 99999)) return refuse('taux', 'Le prix de l’offre doit être d’au moins 1 €. Rien n’est parti.');
       offreLot = { mode: 'prix', valeur: px };   // 27 déc. (audit) : pour CET envoi seulement — le réglage du compte (que lisent les favoris automatiques) ne change pas
     }
-    if (msg.sansOffre === true) offreLot = { mode: 'aucune' };   // SON toucher « Envoyer sans offre » : ce lot seulement
+    // SON toucher « Envoyer sans offre » : ce lot seulement. Un texte écrit pour cet envoi qui annonce une offre ne part pas (elle n'existe pas).
+    if (msg.sansOffre === true) {
+      offreLot = { mode: 'aucune' };
+      if ([texteEnvoi].concat(Object.values(textesPar)).some((t) => t && annonceOffreFavori(String(t).replace(/\{prix\}/g, '')))) return refuse('texte', 'Ton message annonce une offre, mais cet envoi n’en fait pas : change-le. Rien n’est parti.');
+    }
     if (msg.taux != null && msg.prixOffre == null && !offreLot) {
       const pct = Number(msg.taux), arr = msg.arrondi === true;
       if (!Number.isInteger(pct) || pct < 1 || pct > 90) return refuse('taux', 'La réduction doit être de 1 à 90 %. Rien n’est parti.');
@@ -36504,7 +36517,7 @@ async function favorisCarte(msg, sender) {
     const nidsServeur = new Set((Array.isArray(r.json.vue.jobs) ? r.json.vue.jobs : []).map((j) => String(j && j.notificationId || '')));
     const ecartesIci = sel.filter((n) => !nidsServeur.has(String(n)));
     const ecartesSerie = [...new Set([...(ajout && Array.isArray(avant.ecartes) ? avant.ecartes : []), ...ecartesIci])].slice(-FAVORIS_CARTE_MAX * 2);
-    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, ecartes: ecartesSerie, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(ajout ? { texteEnvoi: undefined } : texteEnvoi ? { texteEnvoi } : {}), ...(Object.keys(textesPar).length || ajout ? { textesPar: Object.assign({},
+    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, sansOffre: msg.sansOffre === true || (ajout && avant.sansOffre === true), ecartes: ecartesSerie, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(ajout ? { texteEnvoi: undefined } : texteEnvoi ? { texteEnvoi } : {}), ...(Object.keys(textesPar).length || ajout ? { textesPar: Object.assign({},
         // 27 déc. (audit) : une série à laquelle on ajoute garde À CHAQUE favori le texte de SON lancement (avant : le dernier texte écrasait celui des premiers).
         ajout && typeof avant.texteEnvoi === 'string' ? Object.fromEntries((avant.sel || []).map((n) => [String(n), avant.texteEnvoi])) : {}, ajout && avant.textesPar && typeof avant.textesPar === 'object' ? avant.textesPar : {}, ajout && texteEnvoi ? Object.fromEntries(sel.map((n) => [String(n), texteEnvoi])) : {}, textesPar) } : {}), premierFait: ajout ? !!avant.premierFait : false });
     await poserEtatFavorisCarte(st);
@@ -41612,7 +41625,7 @@ async function tickFavorisCarte() {
       let r = null;
       // 5.419 : le 1er message de CE lot part avec le temps d'écriture de son clic ; le message modifié pour cet envoi suit.
       const premierIci = !st.premierFait;
-      try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur({ uid: st.uid, method: 'POST', endpoint: '/vrm/favoris', body: t, __carte: true, __manuel: t.auto !== true, __premier: premierIci, __texte: texteFavoriDuLot(st, t.notificationId) })); } catch (_) { r = null; }
+      try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur({ uid: st.uid, method: 'POST', endpoint: '/vrm/favoris', body: t, __carte: true, __manuel: t.auto !== true, __premier: premierIci, __texte: texteFavoriDuLot(st, t.notificationId), __sansOffre: st.sansOffre === true })); } catch (_) { r = null; }
       // 5.520 : refusé AVANT tout geste par la file des actions (le tour d'un autre profil) ⇒ « rien parti, réessaie après »
       //    (le code d'attente que la file du serveur comprend), jamais « à vérifier ».
       const brut = r && r.code === 'tour' && r.rienParti ? { ok: false, code: 'plafond', data: { apresMs: Number(r.attendreMs) || 60000, ecrits: 0 } }
