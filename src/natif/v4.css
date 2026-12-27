@@ -395,6 +395,8 @@
 }
 
 /* ── (9 déc.) LE COMPTE : photo ronde de taille FIXE, l'initiale à sa place, la pastille du site, le pseudo (src/natif/CompteV4.jsx) ── */
+/* (27 déc.) L'initiale est un DESSIN : « J » n'est jamais lu, copié ni pris pour le nom du compte. */
+.n-v4-av b[data-initiale]::before { content: attr(data-initiale); }
 :root:root body .n-v4-compte { display: inline-flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; max-width: 100% !important; vertical-align: middle !important; }
 :root:root body .n-v4-compte.is-petit { gap: 7px !important; }
 :root:root body .n-v4-compte.is-grand { gap: 12px !important; }
