@@ -14,7 +14,8 @@
 
 // (27 déc., banc envoi-en-ligne E1) + la mémoire du robot (`vrm_robot_guide` : chaque écran ouvert y est compté) et « déjà vu »
 // (`vrm_captes_vus`) : elles bougent à chaque changement d'onglet, sans geste. Gardées ici, elles voyagent avec le prochain vrai geste.
-export const CLES_TOUJOURS_PARESSEUSES = ['vrm_reprise_ecrans', 'vrm_robot_guide', 'vrm_captes_vus'];
+export const CLES_TOUJOURS_PARESSEUSES = ['vrm_reprise_ecrans'];
+export const CLES_MEMOIRES_PARESSEUSES = ['vrm_robot_guide', 'vrm_captes_vus'];
 export const PAUSE_PARESSEUSE_MS = 10 * 60000;
 
 const lire = (t) => { if (t == null) return undefined; if (typeof t !== 'string') return t; try { return JSON.parse(t); } catch (_) { return t; } };
@@ -32,6 +33,7 @@ const stable = (v) => {
 // Une valeur nouvelle (rien avant) ou un vrai changement de contenu part comme avant.
 export function changementParesseux(k, avant, apres) {
   if (CLES_TOUJOURS_PARESSEUSES.includes(k)) return true;
+  if (CLES_MEMOIRES_PARESSEUSES.includes(k)) return true;
   const a = lire(avant), b = lire(apres);
   if (!estObjet(a) || !estObjet(b) || !('at' in a) || !('at' in b)) return false;
   if (stable(a.at) === stable(b.at)) return false;   // la même heure : ce n'est pas « seulement l'heure » (le contenu décide ailleurs)
