@@ -23,6 +23,8 @@ export default {
   "robotfav.arret_quota_0": "Hourly limit reached. I’ll resume on my own within the hour.",
   "robotfav.arret_jour": "Daily limit reached. I’ll resume on my own at {h}.",
   "robotfav.arret_jour_0": "Daily limit reached. I’ll resume on my own tomorrow.",
+  "robotfav.arret_quota_n": "{n} messages this hour, your limit. I’ll resume on my own at {h}.",
+  "robotfav.arret_jour_n": "Daily limit: {n}. I’ll resume on my own at {h}.",
   "robotfav.arret_horaires": "Outside your hours. I’ll resume on my own at the next slot.",
   "robotfav.arret_precieux": "Stopped: Vinted restricts this account. Nothing goes out meanwhile.",
   "robotfav.arret_onglet": "Waiting: keep a vinted.fr tab open on this account.",

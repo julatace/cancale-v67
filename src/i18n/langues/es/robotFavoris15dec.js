@@ -23,6 +23,8 @@ export default {
   "robotfav.arret_quota_0": "Límite de la hora alcanzado. Retomo solo en menos de una hora.",
   "robotfav.arret_jour": "Límite del día alcanzado. Retomo solo a las {h}.",
   "robotfav.arret_jour_0": "Límite del día alcanzado. Retomo solo mañana.",
+  "robotfav.arret_quota_n": "{n} mensajes esta hora, tu límite. Retomo solo a las {h}.",
+  "robotfav.arret_jour_n": "Límite del día: {n}. Retomo solo a las {h}.",
   "robotfav.arret_horaires": "Fuera de tu horario. Retomo solo en la próxima franja.",
   "robotfav.arret_precieux": "Parado: Vinted restringe esta cuenta. No sale nada mientras dure.",
   "robotfav.arret_onglet": "En espera: deja una pestaña de vinted.fr abierta con esta cuenta.",

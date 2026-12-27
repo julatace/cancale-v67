@@ -49,6 +49,13 @@ const MUTATIONS = {
   'R2 arrêt effacé': ["cur && cur.etat === 'cours' && Number(cur.lanceLe) === Number(a.lanceLe) ? a : null", 'a'],
   'R3 annonce effacée': ['if (val) m[k] = Object.assign({}, m[k], val); else delete m[k]; });', 'for (const x of Object.keys(m)) if (!cur[x]) delete m[x]; if (val) m[k] = Object.assign({}, m[k], val); else delete m[k]; });'],
   'R4 mise en ligne perdue': ["if (lu === 'plus-tard' && ", 'if (false && '],
+  'L1 clic refusé': ["clic: { cle: 'cli', max: Infinity }", "clic: { cle: 'cli', max: 0 }"],
+  'L1 codes sans réserve': ["colis: { cle: 'col', max: 40 }", "colis: { cle: 'col', max: 0 }"],
+  'L2 envoi dans le commun': ["await compterLecture('env' + String(uid));", "await compterLecture(String(uid));"],
+  'L3 refus sans heure': ["reprise à ${GARDES_APP.rjHeure(libre, 'fr-FR', Date.now())}, rien à faire.", 'plus tard.'],
+  'L4 « Mis à jour » refusé': ['MOISSONS_MAX_HEURE && !demandee) return false;', 'MOISSONS_MAX_HEURE) return false;'],
+  'L5 limite sans valeur': ["Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }", '{}) }); }'],
+  'L6 cadence écrite d’avance': ['const maxH = Number(c.max) > 0 ? Number(c.max) : ACTIONS_MAX_HEURE - reserve;', 'const maxH = ACTIONS_MAX_HEURE - reserve;'],
   'R5 délai dit refus': ["=== 'GET')) r.incertain = true;", "=== 'GET')) void 0;"],
 };
 const args = process.argv.slice(2), mut = (args.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -135,7 +142,7 @@ async function budget() {
   await essaie('B1', async () => { const l = heure(34), m = monde({ store: { vrmLectures: { [UID]: l, ['vei' + UID]: l.slice() }, vrmServeur: null } });
     dit(await m.ctx.gardeLecture(UID, m.acc, 'colis') === null && await m.ctx.gardeLecture(UID, m.acc, 'clic') === null, 'B1 34 lectures de la veille dans l’heure : un code de retrait et un clic passent');
     dit(!!(await m.ctx.gardeLecture(UID, m.acc, 'photos')), 'B1 une lecture de fond, elle, reste sous le total du compte');
-    const n = monde({ store: { vrmLectures: { [UID]: heure(20) } } }); dit(!!(await n.ctx.gardeLecture(UID, n.acc, 'colis')), 'B1 sans la veille, le plafond de 20 par heure est inchangé'); });
+    const n = monde({ store: { vrmLectures: { [UID]: heure(20) } } }); dit(!!(await n.ctx.gardeLecture(UID, n.acc, 'photos')) && !!(await n.ctx.gardeLecture(UID, n.acc, 'enligne')), 'B1 sans la veille, le plafond de 20 par heure des lectures de fond est inchangé'); });
   await essaie('B2', async () => { const t = Date.now(), f = (id, x = {}) => ({ id: String(id), cid: id, u: iso(t - id), tx: String(id + 1000), ...x });
     const b = boite({ convs: [], etat: { file: [f(1), f(2), f(3)], uneAt: t }, refus: { 1001: 404, 1002: 500 } });
     let e = await b.tour(); dit(b.lu.some((x) => /1003$/.test(x)), 'B2 une commande introuvable (404) ou en panne (500) laisse passer la suivante', b.lu);
@@ -158,7 +165,7 @@ async function budget() {
     const f2 = []; const n = monde({ store: fils(['901', '902']), vinted: (r) => { f2.push(r.chemin); return { status: 429, body: {} }; } }); n.ctx.wait = async () => {}; await n.ctx.lireFilsNonLus(UID); dit(f2.length === 1, 'B5 un 429 arrête tout, comme avant', f2); });
   await essaie('B6', async () => { const achat = { transaction_id: 77, conversation_id: 701, status: 'Disponible au point relais', date: iso(Date.now() - 864e5) };
     const d = () => ({ [UID]: { retrait: { at: Date.now() - 1000, tx: '77', essai: 0 } } }), lignes = () => ({ [`harvest_${UID}_orders_purchased`]: { capturedAt: iso(Date.now()), payload: { my_orders: [achat] } }, panel_colis_relais: {} });
-    const m = monde({ store: { vrmDeclencheurs: d(), vrmLectures: { [UID]: heure(20) } }, lignes: lignes() }); m.ctx.compteNonCapte = async () => false; const r = await m.ctx.declencheursTickUn();
+    const m = monde({ store: { vrmDeclencheurs: d(), vrmLectures: { [UID]: heure(20), ['col' + UID]: heure(40) } }, lignes: lignes() }); m.ctx.compteNonCapte = async () => false; const r = await m.ctx.declencheursTickUn();
     dit(r && r.sorte === 'retrait' && r.fait === false && !!((m.store.vrmDeclencheurs || {})[UID] || {}).retrait, 'B6 lecture refusée : le déclencheur du code de retrait reste', r);
     const n = monde({ store: { vrmDeclencheurs: d() }, lignes: lignes(), vinted: () => fil(701) }); n.ctx.compteNonCapte = async () => false; const r2 = await n.ctx.declencheursTickUn(); dit(r2 && r2.fait === true, 'B6 la conversation lue : il est fait', r2); });
   await essaie('B7', async () => { const nav = 'aaaaaaaaaaaaaaaa'; const m = monde({ lignes: { [`actions_compte_${UID}_${nav}`]: { uid: UID, nav, ts: [], lec: [], lecs: { fil: heure(40) } } } });
@@ -169,6 +176,25 @@ async function budget() {
     await m.ctx.relireVentesParDetail(UID, m.acc); await m.ctx.relireVentesParDetail(UID, m.acc); dit(q.length === 1, 'B8 une vente introuvable n’est pas redemandée à chaque visite', q); });
   await essaie('B9', async () => { const m = monde({ store: { vrmLectures: { ['fil' + UID]: heure(25) } } }); dit((await m.ctx.compterLecture('fil' + UID)).ok === true, 'B9 une réponse a droit aux 40 lectures des conversations, pas à 20');
     const n = monde({ store: Object.assign({ vrmLectures: { ['fil' + UID]: heure(30) } }, fils(['901'])) }); n.ctx.wait = async () => {}; await n.ctx.lireFilsNonLus(UID); dit(!n.j.vinted.length, 'B9 la relecture de fond s’arrête à 30 : dix restent aux réponses', n.j.vinted.length); });
+}
+
+// <lectures-demandees-regle> (Julien, 27 déc. soir : « Fais attention aux plafonds inutiles ») + chaque limite dit laquelle, sa valeur, l'heure.
+async function limites() {
+  await essaie('L1', async () => { const m = monde({ store: { vrmLectures: { [UID]: heure(20) } } }); let n = 0; for (let i = 0; i < 45; i++) if (await m.ctx.gardeLecture(UID, m.acc, 'clic') === null) n++;
+    dit(n === 45, 'L1 le compte commun plein (première visite) : toutes SES lectures passent', n);
+    dit(await m.ctx.gardeLecture(UID, m.acc, 'colis') === null && await m.ctx.gardeLecture(UID, m.acc, 'import') === null && await m.ctx.gardeLecture(UID, m.acc, 'argent') === null, 'L1 codes de retrait, historique et versements ont leur réserve');
+    const p = monde({}); p.ctx.pauseVinted = async () => ({ jusqua: Date.now() + H, resteMs: H, statut: 429 }); dit(!!(await p.ctx.gardeLecture(UID, p.acc, 'clic')), 'L1 une pause demandée par Vinted arrête aussi ses clics, comme avant'); });
+  await essaie('L2', async () => { const m = monde({ store: { vrmLectures: { [UID]: heure(20), ['fil' + UID]: heure(40) } }, vinted: () => ({ status: 200, body: { conversation: { id: 701, messages: [], opposite_user: { id: 9 } } } }) });
+    const r = await m.ctx.raFilFrais(UID, m.acc, '701', Date.now()); dit(!(r && r.budget) && m.j.vinted.length === 1, 'L2 la relecture d’avant un envoi a sa propre réserve', { r: r && r.budget, n: m.j.vinted.length });
+    dit(((m.store.vrmActions || {})[UID] || []).length === 0, 'L2 et ne coûte aucune action'); });
+  await essaie('L3', async () => { const t = Date.now(), l = Array.from({ length: 20 }, (_, i) => t - (55 - i) * 60000), m = monde({ store: { vrmLectures: { [UID]: l } } }); const r = await m.ctx.gardeLecture(UID, m.acc, 'photos');
+    dit(r && r.n === 20 && r.jusqua > Date.now() && r.jusqua <= t + H && r.error.includes(m.dans(`GARDES_APP.rjHeure(${r.jusqua}, 'fr-FR', Date.now())`)) && /20 lectures/.test(r.error), 'L3 un refus dit combien, et l’heure exacte de reprise', r); });
+  await essaie('L4', async () => { const m = monde({ store: { vrmMoissons: { [UID]: heure(4) } } }); dit(await m.ctx.moissonPermise(UID) === false && await m.ctx.moissonPermise(UID, true) === true, 'L4 « Mis à jour » touché par lui n’est jamais refusé ; le fond reste à 4 par heure'); });
+  await essaie('L5', async () => { const m = monde({});
+    Object.assign(m.ctx, { compteOngletPourAuto: async () => UID, apiFavorisCarte: async () => ({ ok: true, json: { vue: { auto: { reglages: { actif: true, ia: true } } } } }), precieuxBloque: async () => null, clocheAgentSiDue: async () => {}, attenteAvantFavori: async () => ({ ms: 600000, quoi: 'jour', limite: 200 }) });
+    await m.ctx.piloteFavorisTick(); const p = await m.ctx.avanceFavorisPour(UID); dit(p && p.code === 'jour' && p.max === 200 && p.sur === 'actions' && p.jusqua > Date.now(), 'L5 la barre des favoris reçoit laquelle, sa valeur et l’heure', p); });
+  await essaie('L6', async () => { const m = monde({ store: { vrmActions: { [UID]: heure(30) } } }); Object.assign(m.ctx, { cadenceEffective: async () => ({ actionsHeure: 30, favorisHeure: 15, poses: ['actionsHeure'], applique: {}, parJour: 200 }), plafondMontee: () => null, permisGeste: async () => ({ ok: true }), secuGeste: async () => null, porteSolide: async () => null });
+    const r = await m.ctx.gardeStricte(UID, m.acc, {}); dit(r && r.code === 'plafond' && /30\/30 actions/.test(r.error) && /Reprise .*\d\d:\d\d/.test(r.error), 'L6 la limite de l’heure dite est SA cadence, avec l’heure', r); });
 }
 
 async function arrets() {
@@ -217,6 +243,10 @@ async function republication() {
 
 async function serveur() {
   await essaie('S', async () => { const P = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'pays-vinted.js'))); const R = await import(pathToFileURL(path.join(RACINE, 'api', 'vinted-refresh.js')));
+    { const A = await import(pathToFileURL(path.join(RACINE, 'src', 'favorisAuto.js'))), V = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-auto.js'))), FF = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-file.js'))), t = Date.now(), regl = { ...A.AUTO_DEFAUT, actif: true };
+      const q = (n, pas) => V.etatAuto(Object.assign(FF.initialiserFile(null), { autoEnvois: Array.from({ length: n }, (_, i) => t - (i + 1) * pas), groupes: { o: { jobs: [], active: false, prochain: 0, auto: { reglages: regl, allumeLe: 1 } } } }), 'o', t);
+      const a = q(16, 60000), b = q(31, 40 * 60000); dit(a.etat === 'quota_heure' && a.limite === 15 && Math.abs(a.jusqua - (t - 15 * 60000 + 3600000)) < 1000, 'S0 le serveur rend la limite de l’heure, sa valeur et l’heure où une place se libère', a);
+      dit(b.etat === 'quota_jour' && b.limite === 30 && Math.abs(b.jusqua - (t - 30 * 40 * 60000 + 24 * H)) < 1000, 'S0 et celle des 24 h', b); }
     dit(P.hoteSiteVinted('www.vinted.pt') === 'www.vinted.pt' && R.hoteRefresh('www.vinted.gr') === 'www.vinted.gr', 'S1 les 16 pays de l’extension sont reconnus par le serveur');
     dit(P.hoteSiteVinted('www.vinted.zz') === '' && P.hoteSiteVinted('exemple.test') === '' && P.hoteSiteVinted('') === 'www.vinted.fr', 'S2 un pays inconnu n’est jamais remplacé par vinted.fr');
     let sorti = ''; const f0 = globalThis.fetch; globalThis.fetch = async (u) => { sorti = String(u); throw new Error('banc'); };
@@ -224,7 +254,7 @@ async function serveur() {
 }
 
 (async () => {
-  await pays(); await budget(); await arrets(); await republication(); if (!mut && !process.env.SRC) await serveur();
+  await pays(); await budget(); await limites(); await arrets(); await republication(); if (!mut && !process.env.SRC) await serveur();
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-socle : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

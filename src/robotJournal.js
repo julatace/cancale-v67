@@ -184,7 +184,8 @@ export function rjPhrase(e) {
   switch (f.k) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
-    case 'plafond': return { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
+    case 'plafond_jour': return v.n && v.h ? { cle: 'e_plafond_jour_n', v: { n: v.n, h: v.h } } : { cle: 'e_plafond_jour', v: {} };
+    case 'plafond': return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
     // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
     case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
@@ -195,7 +196,7 @@ export function rjPhrase(e) {
     }
     case 'envoi': return v.q == null ? { cle: 'e_envoi_0', v: { l: v.s } } : { cle: v.nv ? 'e_envoi_nv' : 'e_envoi', v: Object.assign({ l: v.s, q: v.q }, v.nv ? { nv: v.nv } : {}) };
     case 'envoi_ko': return { cle: 'e_envoi_ko_' + v.e, v: { l: v.s } };
-    case 'saute': return { cle: 'e_saute_' + v.r, v: { l: v.s } };
+    case 'saute': return v.r === 'budget' && v.n && v.h ? { cle: 'e_saute_budget_n', v: { l: v.s, n: v.n, h: v.h } } : { cle: 'e_saute_' + v.r, v: { l: v.s } };
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
     // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
     case 'forme': return { cle: 'e_forme', v: { l: v.s } };

@@ -23,6 +23,8 @@ export default {
   "robotfav.arret_quota_0": "Stundenlimit erreicht. Ich mache in weniger als einer Stunde selbst weiter.",
   "robotfav.arret_jour": "Tageslimit erreicht. Ich mache um {h} selbst weiter.",
   "robotfav.arret_jour_0": "Tageslimit erreicht. Ich mache morgen selbst weiter.",
+  "robotfav.arret_quota_n": "{n} Nachrichten diese Stunde, dein Limit. Ich mache um {h} selbst weiter.",
+  "robotfav.arret_jour_n": "Tageslimit: {n}. Ich mache um {h} selbst weiter.",
   "robotfav.arret_horaires": "Außerhalb deiner Zeiten. Ich mache im nächsten Zeitfenster selbst weiter.",
   "robotfav.arret_precieux": "Gestoppt: Vinted schränkt dieses Konto ein. Solange geht nichts raus.",
   "robotfav.arret_onglet": "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen.",

@@ -13,6 +13,7 @@ const mot = (k, v) => tr('favav.' + k, v);   // une clé choisie par un code fer
 const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur'];
 function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
+  if ((c === 'heure' || c === 'jour') && a.max > 0) return { t: mot(`a_${c}_${a.sur === 'actions' ? 'actions' : 'favoris'}`, { n: a.max }), g: a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul') };
   return { t: mot(['tout', 'pause', 'endormi'].includes(c) && quand ? `a_${c}_h` : `a_${c}`, { h: quand }), g: SEULS.includes(c) ? (a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul')) : c === 'passu' ? '' : mot('g_' + c) };
 }
 export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {

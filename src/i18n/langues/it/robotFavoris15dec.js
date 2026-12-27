@@ -23,6 +23,8 @@ export default {
   "robotfav.arret_quota_0": "Limite orario raggiunto. Riprendo da solo entro un’ora.",
   "robotfav.arret_jour": "Limite giornaliero raggiunto. Riprendo da solo alle {h}.",
   "robotfav.arret_jour_0": "Limite giornaliero raggiunto. Riprendo da solo domani.",
+  "robotfav.arret_quota_n": "{n} messaggi quest’ora, il tuo limite. Riprendo da solo alle {h}.",
+  "robotfav.arret_jour_n": "Limite del giorno: {n}. Riprendo da solo alle {h}.",
   "robotfav.arret_horaires": "Fuori dai tuoi orari. Riprendo da solo alla prossima fascia.",
   "robotfav.arret_precieux": "Fermo: Vinted limita questo account. Non parte nulla nel frattempo.",
   "robotfav.arret_onglet": "In attesa: tieni aperta una scheda vinted.fr su questo account.",

@@ -39,7 +39,7 @@ export function rfLue(s) {
   const total = rfEnt(s.total), faits = Math.min(rfEnt(s.faits), Math.max(total, rfEnt(s.faits)));
   return { v: 1, id: String(s.id || '').replace(/[^\w-]/g, '').slice(0, 24), debut: rfEnt(s.debut), total: Math.max(total, faits), faits, messages: rfEnt(s.messages), lots: rfEnt(s.lots),
     lotPour: String(s.lotPour == null ? '' : s.lotPour).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), sautes: rfEnt(s.sautes), etat: s.etat,
-    code: s.etat === 'arret' && RF_CODES_ARRET.includes(s.code) ? s.code : '', jusqua: rfEnt(s.jusqua), premier: rfEnt(s.premier), n: rfEnt(s.n), at: rfEnt(s.at) };
+    code: s.etat === 'arret' && RF_CODES_ARRET.includes(s.code) ? s.code : '', jusqua: rfEnt(s.jusqua), ...(s.etat === 'arret' && rfEnt(s.max) ? { max: rfEnt(s.max) } : {}), premier: rfEnt(s.premier), n: rfEnt(s.n), at: rfEnt(s.at) };
 }
 // L'état d'après. Rend la MÊME référence quand rien ne change (l'appelant n'écrit rien), `null` quand la série s'efface.
 export function rfSuivante(avant, ev, maintenant) {
@@ -80,9 +80,9 @@ export function rfSuivante(avant, ev, maintenant) {
   }
   if (q === 'arret') {
     if (!rfActive(s) || !RF_CODES_ARRET.includes(ev.code)) return avant;
-    const jusqua = rfEnt(ev.jusqua);
+    const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max);
     if (s.etat === 'arret' && s.code === ev.code && s.jusqua === jusqua) return avant;
-    return pose(Object.assign({}, s, { etat: 'arret', code: ev.code, jusqua }));
+    return pose(Object.assign({}, s, { etat: 'arret', code: ev.code, jusqua, ...(max ? { max } : {}) }));
   }
   if (q === 'eteint') return rfActive(s) ? pose(Object.assign({}, s, { etat: 'arret', code: 'eteint', jusqua: 0 })) : avant;
   return avant;
@@ -106,7 +106,8 @@ export function rfPhrases(serie, maintenant) {
   if (s.etat === 'arret') {
     // Une reprise datée se dit à l'heure (`h`, en ms : chacun l'écrit dans sa langue) ; pas datée ⇒ la phrase sans heure (`_0`).
     const c = s.code || 'geste', date = ['vinted', 'quota', 'jour'].includes(c);
-    return [{ cle: 'arret_' + c + (date && !s.jusqua ? '_0' : ''), v: date && s.jusqua ? { h: s.jusqua } : {} }, ...(s.faits ? [{ cle: 'cours', v: { f: s.faits, n: s.total } }] : [])];
+    const val = ['quota', 'jour'].includes(c) && s.max && s.jusqua;   // (27 déc.) la valeur de la limite, quand elle est sue
+    return [{ cle: 'arret_' + c + (val ? '_n' : date && !s.jusqua ? '_0' : ''), v: val ? { h: s.jusqua, n: s.max } : date && s.jusqua ? { h: s.jusqua } : {} }, ...(s.faits ? [{ cle: 'cours', v: { f: s.faits, n: s.total } }] : [])];
   }
   // fini
   const l = [];

@@ -5036,6 +5036,7 @@ function vrmVerifVisible(sel) {
   const aH17 = (t) => { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const auj = d.toDateString() === new Date().toDateString(); return auj ? TU('av17_a_h', { h: h17(t) }) : TU('av17_a_hj', { j: d.toLocaleDateString(LANGUE_P(), Math.abs(Date.now() - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }), h: h17(t) }); };
   function arret17(a) {
     const c = a.code, h = c === 'endormi' ? (a.depuis ? h17(a.depuis) : '') : aH17(a.depuis), seul = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur'].includes(c);
+    if ((c === 'heure' || c === 'jour') && a.max > 0) return { t: TU(`av17_a_${c}_${a.sur === 'actions' ? 'actions' : 'favoris'}`, { n: a.max }), g: a.jusqua ? TU('av17_g_h', { h: aH17(a.jusqua) }) : TU('av17_g_seul'), b: '' };
     return { t: TU((c === 'tout' || c === 'pause' || c === 'endormi') && h ? 'av17_a_' + c + '_h' : 'av17_a_' + c, { h }), g: seul ? (a.jusqua ? TU('av17_g_h', { h: aH17(a.jusqua) }) : TU('av17_g_seul')) : c === 'passu' ? '' : TU('av17_g_' + c),
       b: a.geste === 'reprendre' ? `<button type="button" class="vu-btn" data-ag-reprendre>${esc(TU('av17_reprendre'))}</button>` : '' };   // « Tout arrêter » : son « Reprendre » est déjà en haut de la page (arretToutHtml)
   }
@@ -10100,7 +10101,7 @@ function vrmVerifVisible(sel) {
       const v = c.sante || { etat: 'passu', raison: 'passu', geste: '' };
       const lib = TU('sa_e_' + v.etat);
       const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');   // 5.553 : la date de fin d'une restriction
-      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { h: hh(v.jusqua), d: jjmm(v.date) });
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { h: hh(v.jusqua), d: jjmm(v.date), n: v.n == null ? '—' : v.n, m: v.max == null ? '—' : v.max });
       const geste = v.geste ? TU('sa_g_' + v.geste, { h: hh(v.jusqua) }) : '';
       const r = c.refus;
       const ligne = (k, val, attr) => `<div class="rg6" data-sante-l="${k}"${attr || ''}><span><b>${esc(TU('sa_l_' + k))}</b></span><span class="v6">${esc(val)}</span></div>`;
@@ -10163,7 +10164,7 @@ function vrmVerifVisible(sel) {
     if (!l.length) return '';
     const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
     return `<section class="sec6" data-accueil-restreint="${l.length}">${l.map((c) => { const v = c.sante;
-      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { d: jjmm(v.date) });
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { d: jjmm(v.date), n: v.n == null ? '—' : v.n, m: v.max == null ? '—' : v.max });
       const geste = v.geste ? TU('sa_g_' + v.geste, {}) : '';
       return `<div class="conf5" role="status" data-sante-compte="${esc(c.uid)}" data-sante-etat="${esc(v.etat)}" data-sante-raison="${esc(v.raison)}"><p><b>${esc(c.nom || c.uid)}</b> · ${esc(raison)}</p>${geste ? `<p class="note5" data-sante-geste="${esc(v.geste)}">${esc(geste)}</p>` : ''}</div>`; }).join('')}</section>`;
   }

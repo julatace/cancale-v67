@@ -23,6 +23,8 @@ export default {
   "robotfav.arret_quota_0": "Limite de l’heure atteinte. Je reprends seul dans moins d’une heure.",
   "robotfav.arret_jour": "Limite du jour atteinte. Je reprends seul à {h}.",
   "robotfav.arret_jour_0": "Limite du jour atteinte. Je reprends seul demain.",
+  "robotfav.arret_quota_n": "{n} messages cette heure, c’est ta limite. Je reprends seul à {h}.",
+  "robotfav.arret_jour_n": "Limite du jour : {n}. Je reprends seul à {h}.",
   "robotfav.arret_horaires": "Hors de tes horaires. Je reprends seul à la prochaine plage.",
   "robotfav.arret_precieux": "Arrêté : Vinted restreint ce compte. Rien ne part tant que ça dure.",
   "robotfav.arret_onglet": "En attente : garde un onglet vinted.fr ouvert sur ce compte.",
