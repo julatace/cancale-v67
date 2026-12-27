@@ -60,6 +60,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
   dit(m.gestes.length === 0, 'B1 1er passage : les conversations sont notées, personne ne reçoit rien', JSON.stringify(m.gestes));
   await tick(m, 2);
   dit(m.gestes.length === 0, 'B1 rien de neuf ⇒ toujours rien (la vieille question de 81 n’est pas « arrivée pendant »)');
+  { const dA = m.Fd.ctx.absenceDecision({ actif: { parti: PARTI, texte: TEXTE }, memo: { sejour: PARTI, base: true, c: { 81: 3 }, r: {} }, conv: '81', n: 3, dernierDeMoi: false, dernierAt: T }); dit(dA.geste === 'rien' && dA.raison === 'rien_de_neuf', 'B1 un message déjà compté ne reçoit rien, même écrit après le départ', JSON.stringify(dA)); }
   conv(m, 81).messages.push(msgA('Tu es là ?'));
   await tick(m, 3);
   dit(m.gestes.length === 1 && m.gestes[0].conv === '81' && m.gestes[0].texte === TEXTE && m.gestes[0].g === 'message', 'B2 l’acheteur écrit ⇒ SON texte, tel quel, une fois (3 passages)', JSON.stringify(m.gestes));
