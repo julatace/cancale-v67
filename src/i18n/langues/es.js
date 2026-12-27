@@ -227,6 +227,7 @@ import ecran_vcventes from './es/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './es/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './es/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
+import ecran_ebayFormulaire from './es/ebayFormulaire.js';   // (27 déc.) le formulaire « Vendre sur eBay »
 import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebayTraduction24 from './es/ebayTraduction24.js';   // (24 déc., ebay-traduction) les anciens écrans eBay
 import ecran_ebayServeur from './es/ebayServeur.js';   // (24 déc., ebay-traduction) les échecs de la route eBay
@@ -2776,6 +2777,7 @@ export default {
   ...ecran_ebayAnalyse,
   ...ecran_ebaystats,
   ...ecran_ebayPublication,
+  ...ecran_ebayFormulaire,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
   ...ecran_messageVenteSource,
