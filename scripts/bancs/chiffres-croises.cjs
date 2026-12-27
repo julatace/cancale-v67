@@ -22,7 +22,7 @@
 //      jamais ouvert Ventes : la carte « Résultat » disait « ton CA déclaré
 //      arrive sur cet appareil » sous un « Reçu » chiffré — rien ne l'y
 //      amenait. Ligne publiée ailleurs (dans le nuage) ⇒ la carte la lit ;
-//      jamais publiée ⇒ « pas su » (aucun montant), puis elle se relit dès
+//      jamais publiée ⇒ « pas su » (aucun montant, jugé à chaque image) jusqu'à ce qu'Argent calcule seul (26 déc.), puis elle se relit dès
 //      qu'une publication arrive. Jugé sur `data-compta-ca-etat` /
 //      `data-compta-ca`, jamais sur la phrase.
 //   E. (19 octobre) le bénéfice BRUT et NET de Comptabilité (« Ton bénéfice »,
@@ -210,6 +210,16 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
   return { attr:false, txt:m?m[1].trim():null, ptxt:p?p[1].trim():null, bloc:bloc.slice(0,200) };
 });
 
+// (27 déc.) LE CALCUL D'ARGENT, FAIT SEUL (26 déc., App.jsx `CalculArgentSeul`) : Argent ouvert en premier calcule lui-même, 1,2 s après son
+// écran ; « jamais publié » ne dure donc plus. La règle « pas su ⇒ aucun montant » se juge à CHAQUE image, tant que rien n'est publié —
+// plus strict qu'une seule lecture à 3 s : un 0,00 € (ou tout montant) montré un instant avant la publication est rouge.
+const TRACE=()=>{ window.__trace=[]; let avant=''; const f=()=>{ try{
+  let pub=false; try{ const v=JSON.parse(localStorage.getItem('vinted_urssaf_mois')||'null'); pub=!!(v&&Array.isArray(v.mois)); }catch(_){}
+  const g=(s,a)=>{ const e=document.querySelector(s); return e?String(e.getAttribute(a)||''):null; };
+  const x={ pub, ca:g('[data-echeance-ca]','data-echeance-ca'), ap:g('[data-echeance-apayer]','data-echeance-apayer'), etat:g('[data-compta-resultat]','data-compta-ca-etat'), res:g('[data-compta-resultat]','data-compta-ca'), carte:document.querySelector('[data-stats-carte="mois"]')?!!document.querySelector('[data-stats-carte="mois"] [data-urssaf-declare]'):null };
+  const k=JSON.stringify(x); if(k!==avant){ avant=k; window.__trace.push(x); } }catch(_){} requestAnimationFrame(f); }; requestAnimationFrame(f); };
+const attendrePublie=(pg)=>pg.waitForFunction(()=>{ try{ const v=JSON.parse(localStorage.getItem('vinted_urssaf_mois')||'null'); return !!(v&&Array.isArray(v.mois))&&v; }catch(_){ return false; } },null,{timeout:60000}).then((h)=>h.jsonValue()).catch(()=>null);
+
 (async()=>{
   let b;
   try{
@@ -220,18 +230,20 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
     // posé comme son clic l'écrit (`vinted_urssaf_freq`).
     const RYTHME={ vinted_urssaf_freq:'trimestriel' };
     await essaie('A',async()=>{
-      const { ctx, pg, errs }=await page(b,{ main:RYTHME });
-      await aller(pg,'compta','[data-stats-carte="mois"]',3000);
+      const { ctx, pg, errs }=await page(b,{ main:RYTHME }); await pg.evaluate(TRACE);
+      await aller(pg,'compta','[data-stats-carte="mois"]',300);
+      const pub=await attendrePublie(pg);
+      dit(!!pub,'sans ouvrir Ventes, Argent calcule seul et publie (26 déc.)');
       await allerDeclarer(pg);
       const e=await lireEcheance(pg);
       dit(e.attr,'l’échéance est rendue (Argent → Déclarer porte `data-echeance-ca`)',JSON.stringify(e).slice(0,160));
-      const carteTiret=await pg.evaluate(()=>{ const c=document.querySelector('[data-stats-carte="mois"]'); return c?!c.querySelector('[data-urssaf-declare]'):null; });
-      dit(carteTiret===true,'la carte du mois n’a pas de source (elle dit où ça se calcule)',`${carteTiret}`);
-      const affiche=e.attr?e.ca:e.txt;
-      const nombre=e.attr?(e.ca!==''):(eur(e.txt)!=null);
-      dit(!nombre,'la prochaine échéance n’affiche AUCUN montant « CA finalisé » — jamais 0,00 € pour « pas su »',`rendu « ${affiche} »${e.attr?'':' · '+(e.bloc||'').replace(/\n/g,' | ')}`);
-      const pAff=e.attr?e.apayer:e.ptxt; const pNombre=e.attr?(e.apayer!==''):(eur(e.ptxt)!=null);
-      dit(!pNombre,'ni aucun « à payer »',`rendu « ${pAff} »`);
+      const tr=await pg.evaluate(()=>window.__trace||[]), sans=tr.filter((x)=>!x.pub), vus=JSON.stringify(sans).slice(0,400);
+      dit(sans.some((x)=>x.carte===false)&&!sans.some((x)=>x.carte===true),'tant que rien n’est publié, la carte du mois n’a pas de source (elle dit où ça se calcule)',vus);
+      dit(!sans.some((x)=>x.ca),'tant que rien n’est publié, la prochaine échéance n’affiche AUCUN montant « CA finalisé » — jamais 0,00 € pour « pas su »',vus);
+      dit(!sans.some((x)=>x.ap),'ni aucun « à payer »',vus);
+      const de=e.de?new Date(e.de):null, a=e.a?new Date(e.a):null;
+      const attendu=pub&&de&&a?Math.round(pub.mois.reduce((s,m)=>{ const [y,mo]=m.ym.split('-'); const d=new Date(Number(y),Number(mo)-1,1); return (d>=de&&d<=a)?s+(Number(m.ca)||0):s; },0)*100)/100:null;
+      dit(attendu!=null&&e.ca!==''&&Math.abs(Number(e.ca)-attendu)<0.005,'calculé seul : le CA de l’échéance = la somme des mois publiés de SA période',`rendu ${e.ca} · attendu ${attendu}`);
       dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
       await ctx.close();
     });
@@ -319,10 +331,13 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       await ctx.close();
     });
     await essaie('D2',async()=>{
-      const { ctx, pg, errs }=await page(b,{ main:{ vrm_prenom:'' } });
-      await aller(pg,'compta','[data-compta-resultat]',4000);
-      const r=await lireRes(pg);
-      dit(!!r && r.etat==='passu' && r.ca==='','jamais publiée : « pas su », aucun montant',JSON.stringify(r));
+      const { ctx, pg, errs }=await page(b,{ main:{ vrm_prenom:'' } }); await pg.evaluate(TRACE);
+      await aller(pg,'compta','[data-compta-resultat]',300);
+      const pub=await attendrePublie(pg); await pg.waitForTimeout(1200);
+      const tr=(await pg.evaluate(()=>window.__trace||[])).filter((x)=>x.etat!=null), sans=tr.filter((x)=>!x.pub);
+      dit(sans.length>0 && sans.every((x)=>x.etat!=='lu' && x.res==='') && sans.some((x)=>x.etat==='passu'),'tant que rien n’est publié : « pas su », aucun montant',JSON.stringify(sans).slice(0,400));
+      const an0=String(new Date().getFullYear()), somme=pub?Math.round(pub.mois.filter((m)=>m.ym.startsWith(an0)).reduce((s,m)=>s+(Number(m.ca)||0),0)*100)/100:null, r=await lireRes(pg);
+      dit(!!r && r.etat==='lu' && somme!=null && Math.abs(Number(r.ca)-somme)<0.005,'puis calculé seul : la carte Résultat = la somme des mois publiés',JSON.stringify({ r, somme }));
       // Une publication arrive (l'écran Ventes d'un autre onglet, ou le
       // nuage) : la carte se relit sans qu'on change d'écran.
       await pg.evaluate((l)=>{ localStorage.setItem('vinted_urssaf_mois',JSON.stringify(l)); window.dispatchEvent(new CustomEvent('vrm:save',{ detail:{ k:'vinted_urssaf_mois' } })); },LIGNE);

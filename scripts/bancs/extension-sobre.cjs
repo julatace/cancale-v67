@@ -65,12 +65,13 @@ const MESURE = (fenetre) => {
       if ((t >= 10 && t <= 50) || (t >= 250 && t <= 320)) vives.push(`${p} ${cs[p]} «${(el.textContent || '').trim().slice(0, 30)}»`);
     }
   }
-  // S2 — cibles ≥ 44 px (une case à cocher compte par son étiquette). (26 déc., maquette VALIDÉE par Julien : « À la souris, les lignes de
-  //   la colonne se resserrent (44 px au doigt) », vrm-badge.js) les seules lignes de la colonne : 32 px À LA SOURIS ; au doigt, 44 (S2b).
+  // S2 — cibles ≥ 44 px (une case à cocher compte par son étiquette). (26 déc., maquette VALIDÉE par Julien,
+  //   docs/design/maquette-2026-12-26 ; CLAUDE.md §7 « cibles AU DOIGT 44 px ») à l'ordinateur, À LA SOURIS, le panneau est dense : 30 px au
+  //   moins ; le même écran touché au doigt revient à 44 px partout (S2b).
   const souris = matchMedia('(min-width: 761px) and (pointer: fine)').matches;
   const SEL = 'button, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, summary, [role=button], [role=switch]';
   const petits = Array.from(zone.querySelectorAll(SEL)).filter(vis).filter((e) => !e.closest('.ac-groupe a.ac-rg') || e.matches('a.ac-rg'))
-    .map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height), min: souris && e.matches('nav.side6 .nav6') ? 32 : 44, t: (e.innerText || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })
+    .map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height), min: souris ? 30 : 44, c: String(e.className.baseVal || e.className || '').slice(0, 40) + (e.parentElement ? ' < ' + String(e.parentElement.className).slice(0, 40) : ''), t: (e.innerText || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })
     .filter((x) => x.h < x.min);
   // S3 — les pleins.
   const pleins = Array.from(zone.querySelectorAll('button, a')).filter(vis).filter((e) => e.matches('.vu-plein, .plein, [data-principal], .sb-btn-plein')).map((e) => e.innerText.trim());
@@ -132,20 +133,22 @@ const MESURE = (fenetre) => {
         try {
           await t.montrer(); await t.pg.waitForTimeout(1000);
           if (c.page !== 'accueil') {
-            const la = await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, c.page);
+            const la = await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); }   /* 5.817 : Favoris est la seconde vue de Messages */ let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, c.page);
             dit(la, `${nom} : l'onglet « ${c.page} » est là`);
           }
           await t.pg.waitForTimeout(1400);
           const me = await t.pg.evaluate(MESURE, false);
           if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${nom}.png`) });
           communs(nom, me);
-          if (c.page === 'accueil' && !MOB) {   // S2b — le même écran large touché AU DOIGT (`pointer: coarse`) : la colonne revient à 44 px.
-            const cdp = await t.pg.context().newCDPSession(t.pg); await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }).catch(() => {});
-            await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'prefers-color-scheme', value: scheme }] }).catch(() => {});
-            await t.pg.waitForTimeout(400);
-            const doigt = await t.pg.evaluate(() => ({ fin: matchMedia('(pointer: fine)').matches, l: [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('nav.side6 .nav6')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)) }));
-            dit(!doigt.fin && doigt.l.length >= 5 && doigt.l.every((h) => h >= 44), `S2b · ${nom} : au doigt, chaque ligne de la colonne ≥ 44 px`, doigt);
-            await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); await cdp.send('Emulation.setEmulatedMedia', { features: [] }).catch(() => {}); await cdp.detach().catch(() => {});
+          if (!MOB) {   // S2b — le même écran large touché AU DOIGT (tablette, écran tactile : `pointer: coarse`) : tout revient à 44 px.
+            const cdp = await t.pg.context().newCDPSession(t.pg);
+            await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }).catch(() => {});
+            await t.pg.waitForTimeout(500);
+            const fin = await t.pg.evaluate(() => matchMedia('(pointer: fine)').matches);
+            const md = await t.pg.evaluate(MESURE, false);
+            if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${nom}-doigt.png`) });
+            dit(!fin && md.petits.length === 0, `S2b · ${nom} : au doigt, toute commande ≥ 44 px`, { fin, petits: md.petits });
+            await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); await cdp.detach().catch(() => {});
           }
           if (c.page === 'accueil') dit(!me.blocCapte.some((s) => /—$|Rien de nouveau/.test(s.texte)), `L3 · ${nom} : pas de second bloc « Capté depuis ta dernière visite » vide`, me.blocCapte);
           if (c.page === 'ventes') {

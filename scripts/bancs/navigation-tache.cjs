@@ -457,8 +457,9 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
         // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
         const ch = f.choix.split('|');
-        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
-        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        // (27 déc., docs/passation/2026-12-27-rigueur-5807.md) UNE CASE PAR ÉTAT PROUVÉ, les mêmes que l'extension : « Litiges » a la sienne, à part des retours.
+        const attendues = ['envoyer', 'terminees', 'litiges', 'annulees', 'retours', 'toutes'];
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Litiges · Annulées · Retours, puis Toutes (10 puis 27 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);
