@@ -7,7 +7,7 @@ export default {
   "r22.g.doute": "Sendungsnr. prüfen",
   "r22.g.sms": "SMS verknüpfen",
   "r22.jusquau": "Bis {date}",
-  "r22.lieuPasLu": "Ort nicht gelesen",
+  "r22.lieuPasLu": "Abholpunkt noch nicht gelesen",
   "r22.pq.date": "Weder E-Mail noch Versanddienst nennen eine Frist. VRM rät sie nie.",
   "r22.pq.commerce": "Die Adresse ist gelesen, nicht der Name des Geschäfts (E-Mail, Versanddienst, Vinted).",
   "r22.pq.ville": "Die Stadt dieses Punkts steht nirgends (E-Mail, Versanddienst, Vinted).",

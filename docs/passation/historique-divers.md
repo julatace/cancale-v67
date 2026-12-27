@@ -4765,3 +4765,7 @@ Une ligne par chantier.
 - **24 déc. · eBay** : Europe (GPSR, .be/.nl/.at/.ie), prix mini au 1er article, autre prix gardé au serveur, quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
 - **24 déc. · Extension 5.804.0** = 5.803 (ventes/messages « comme Vintex », IA) + gardes de prix du train app · `historique-vinted-extension.md`, `2026-12-24-ventes-403-vintex.md`, `2026-12-24-vieilles-pr-ext.md` · geste : installer 5.804.0.
+
+### Lignes déplacées de CLAUDE.md §9 le 27 déc. (telles quelles)
+- **26 déc. · Le robot ne parle que vrai, frais, prouvé, utile, une fois** (`src/robot/parole.js`, `audit-robot-parle-vrai`) · `2026-12-26-robot-parle-vrai.md`.
+- **24 déc. · « À distance » à 9,99 € Vinted** · `2026-12-24-adistance-999.md` · geste : version des CGV.
