@@ -425,7 +425,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 6. L'ACTIVITÉ
     const j = d.jauge, ma = d.semaine;
-    const mesure = (titre, n, m, moins) => `<div class="mz-m"><span>${titre}</span><b>${n == null ? '—' : (moins ? T('au_moins', { n: nb(n) }) : nb(n))}${m ? `<small> / ${nb(m)}</small>` : ''}</b>${pct(n || 0, m || 0)}</div>`;
+    const mesure = (titre, n, m, moins) => `<div class="mz-m"><span>${titre}</span><b>${n == null || (moins && !n) ? '—' : (moins ? T('au_moins', { n: nb(n) }) : nb(n))}${m ? `<small> / ${nb(m)}</small>` : ''}</b>${pct(n || 0, m || 0)}</div>`;
     const activite = (j ? mesure(T('a_heure'), j.h, j.maxH, !j.complet) + mesure(T('a_jour'), j.j, j.maxJ, !j.complet) : mesure(T('a_heure'), null, 0) + mesure(T('a_jour'), null, 0))
       + (ma ? `<dl class="mz-dl"><div><dt>${T('a_repub')}</dt><dd>${nb(ma.republications)}</dd></div><div><dt>${T('a_msg')}</dt><dd>${nb(ma.messages)}</dd></div></dl>` : '') + (H.sante || '');
     // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
