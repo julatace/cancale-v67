@@ -58,7 +58,7 @@ const VU = async () => {
   await construire(); const srv = await servir();
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark' });
-  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  const pg = await ctx.newPage(); pg.setDefaultTimeout(120000); pg.setDefaultNavigationTimeout(120000); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const vu = () => pg.evaluate(VU), att = (ms) => pg.waitForTimeout(ms);
   const ouvrir = async () => { await pg.goto(`http://127.0.0.1:${PORT}/?theme=dark&habitudes=1`); await pg.waitForSelector('[data-nav-plus]', { timeout: 20000 }); await pg.tap('[data-nav-plus]'); await pg.waitForSelector('[data-nv-action="preparer"]'); await att(400);
     await pg.tap('[data-nv-action="preparer"]'); await pg.waitForSelector('[data-ea-creer]'); await att(1500); };

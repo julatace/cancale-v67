@@ -5,7 +5,7 @@
 //      récapitulatif (le dernier écran avant « Publier »), l'`item` vérifié chez eBay porte les 14 ; AUCUNE publication ;
 //   M  l'article N°802 : VRM n'a que la couverture ⇒ « 1 / 14 », « Publier » fermé ; l'extension les range pendant l'attente ⇒ elles arrivent seules ;
 //   I  « prêtes pour eBay » ne compte que celles qui ont toutes leurs photos ;
-//   R  une nouvelle version mise en ligne pendant la saisie : la page ne se recharge pas, rien de perdu ;
+//   R  une nouvelle version mise en ligne, il quitte l'app et y revient : la page ne se recharge pas, rien de perdu ;
 //   B  Annonces laissé ouvert 60 s : le nombre de lectures et de remontages est dit et borné.
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
@@ -57,6 +57,7 @@ const envois = []; let lectures = [];
   // La version en ligne ; l'empreinte du paquet chargé (un paquet rapide n'en a pas : posée pour le jugement de `autoUpdate`).
   await pg.route('**/version-app.json**', (r) => (versionServie ? J(r, { index: versionServie }) : r.abort()));
   if (RAPIDE) await pg.addInitScript(() => { const o = new MutationObserver(() => { if (!document.head) return; o.disconnect(); const x = document.createElement('script'); x.type = 'text/plain'; x.setAttribute('src', '/assets/index-Banc0.js'); document.head.appendChild(x); }); o.observe(document, { childList: true, subtree: true }); });
+  const SEUL = process.env.BANC_SEUL || '';   // BANC_SEUL=R : s'arrêter après le rechargement
   const F = '[data-publier-brouillon-id]';
   const ouvrir = async () => { await pg.goto('about:blank').catch(() => {}); await pg.waitForTimeout(500); await pg.goto(`${BASE}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-poster="ebay"]', { timeout: 240000 }); await pg.waitForTimeout(2500); };
   const formulaire = async () => { for (let i = 0; i < 6 && !(await pg.$('[data-choix-paire]')); i++) { await pg.click('[data-poster="ebay"]', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1500); } await pg.waitForSelector('[data-choix-paire]'); };
@@ -69,10 +70,14 @@ const envois = []; let lectures = [];
     await formulaire(); await pg.click('[data-choix-paire="801"]'); await pg.waitForSelector('[data-ebay-aspect="requis"]'); await pg.waitForTimeout(2500);
     let e = await etat(); dit(e && e.n === 14 && !e.partielles, 'P les 14 photos de l’annonce sont là', e);
     await pg.screenshot({ path: path.join(SHOTS, 'p-14-photos.png') });
-    const avant = chargements; versionServie = 'assets/index-AutreVersion1.js'; await pg.evaluate(() => { window.__vivant = 1; if (document.activeElement) document.activeElement.blur(); window.dispatchEvent(new Event('vrm:verifier-version')); }); await pg.waitForTimeout(6000);
+    const avant = chargements; versionServie = 'assets/index-AutreVersion1.js'; await pg.evaluate(() => { window.__vivant = 1; if (document.activeElement) document.activeElement.blur(); 
+      // Il change d'app, puis revient (iPhone) : la page passe cachée, puis visible.
+      const poser = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); };
+      poser(true); setTimeout(() => poser(false), 700); }); await pg.waitForTimeout(8000);
     const vivant = await pg.evaluate(() => window.__vivant === 1).catch(() => false); e = await etat();
     dit(chargements === avant && vivant && e && e.n === 14, 'R nouvelle version pendant la saisie : aucun rechargement, rien de perdu', { chargements: chargements - avant, vivant, e });
     versionServie = null;
+    if (SEUL === 'R') throw new Error('BANC_SEUL=R : la suite n’est pas jouée');
     const oui = await pg.$('[data-epia-prix-oui]'); if (oui) { await oui.click().catch(() => {}); await pg.waitForTimeout(800); }   // SON accord sur le prix proposé
     const pleins = await pg.$$(`${F} [data-n-variante="plein"]`); if (pleins.length) await pleins[pleins.length - 1].click().catch(() => {});
     await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 30000 }).catch(() => {});
