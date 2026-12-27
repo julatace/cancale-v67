@@ -40888,6 +40888,10 @@ function planifierPilote(ms) {
 }
 // 5.459.1 — L'AGENT DES FAVORIS, VU DU PANNEAU (compte de l'onglet) : allumé (relu chez VRM), en pause (son toucher), envoyés
 //    aujourd'hui, prochain tour, dernier état, le journal. Lecture locale, aucune requête.
+// 5.817 : SA pause entre deux favoris automatiques (réglée dans leur carte), envoyée au serveur qui TIRE l'attente ; pas réglée, ou pas lue ⇒ rien (1 à 2 min).
+async function plageAutoFavoris(uid) {
+  try { const c = await cadenceCompte(uid); return c.pauseAuto === 1 && c.pauseMax > c.pauseMin ? { plageAuto: { min: c.pauseMin * 1000, max: c.pauseMax * 1000 } } : {}; } catch (_) { return {}; }
+}
 async function agentFavorisPour(uid) {
   let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; }
   const u = String(uid || ''), r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], j = jourParis(Date.now());
@@ -40895,7 +40899,7 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), premier: GARDES_APP.RF_PREMIER_S.slice() };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -41070,7 +41074,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       return fin(String(t.json.etat || 'rien').slice(0, 30), { uid, ...(Number.isFinite(jq) && jq > maintenant ? { jusqua: jq } : {}) });
     }
     if (!(await rejouerTerminers())) { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('vrm', { uid }); }
-    const s2 = await apiFavorisCarte(uid, 'suivant');
+    const s2 = await apiFavorisCarte(uid, 'suivant', await plageAutoFavoris(uid));
     const tr = s2.ok && s2.json && s2.json.travail;
     // Pas réservé (réseau, liste d'exclusion pas lue, espacement) : le favori reste en file ; l'agent redemande dans une minute.
     if (!tr || typeof tr.jeton !== 'string') { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('pret', { uid, ...(s2.json && s2.json.vue && s2.json.vue.raison ? { raison: String(s2.json.vue.raison).slice(0, 200) } : {}) }); }
@@ -41356,7 +41360,7 @@ async function tickFavorisCarte() {
       { const tr = await tourAvantEcriture(st.uid, 'favori').catch(() => ({ refus: 'passu', resteMs: 60000 }));
         if (tr && tr.refus) { const ms = Math.max(5000, Math.min(Number(tr.resteMs) || 60000, 120000)); st.attente = null; st.prochain = Date.now() + ms; st.quoi = 'autre-compte'; await poserEtatFavorisCarte(st); if (ms < 25000) planifierFavorisCarte(ms + 300); return; } }
       if (!(await rejouerTerminers())) { planifierFavorisCarte(20000); return attendre('vrm'); }   // 5.455.4 : un compte rendu en souffrance d'abord
-      const s = await apiFavorisCarte(st.uid, 'suivant');
+      const s = await apiFavorisCarte(st.uid, 'suivant', await plageAutoFavoris(st.uid));
       if (!s.ok || !s.json) { planifierFavorisCarte(20000); return attendre('vrm'); }
       if (s.json.carte) st.file = s.json.carte;
       if (s.json.vue) { const jb = jobsDuLot(s.json.vue, st.sel); if (jb) st.jobs = jb; }
@@ -60636,12 +60640,12 @@ const RA_MEMOIRE_MAX = 200000;
 // (23 déc. — Julien : « 30 par défaut ») `repubJour` : les REPUBLICATIONS par jour et par compte, 30 par défaut (50 avant) ;
 // il peut monter jusqu'à 50 lui-même (au-dessus de 30 ⇒ SA confirmation, une fois par hausse) ; un nombre qu'il a déjà posé
 // n'est jamais changé (absent de la demande ⇒ gardé tel quel).
-const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30, pauseAuto: 0 };
+const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };
 // (22 nov., ext. 5.437 — Julien : « Vinted bloque au-delà de 15 messages aux favoris par heure ») : le maximum réglable
 // des favoris passe de 60 à 15 (la limite de Vinted) ; le défaut reste 15, les actions/h (50, max 100) ne bougent pas.
-const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50], pauseAuto: [0, 1] };
 // 5.817 (27 déc., Julien : « il faut qu'on puisse régler l'intervalle entre les messages aux favoris ») `pauseAuto` : 1 ⇒ SA pause vaut aussi pour les
-//   favoris AUTOMATIQUES (0 par défaut : 1 à 2 min, inchangé). Plus court que cette minute ⇒ SA confirmation. Toujours au hasard, plafonds inchangés.
+//   favoris AUTOMATIQUES (absent : 1 à 2 min, inchangé). Plus court que cette minute ⇒ SA confirmation. Toujours au hasard, plafonds inchangés.
+const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50], pauseAuto: [0, 1] };
 // La cadence d'UN compte, toujours complète (défauts pour ce qui n'est pas posé ou pas lisible).
 function cadenceDe(regle, uid) {
   const c = regle && typeof regle === 'object' && regle.comptes && typeof regle.comptes === 'object' ? regle.comptes[String(uid)] : null;
@@ -60965,7 +60969,9 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const repAvant = Number.isInteger(Number(avantC.repubJour)) && Number(avantC.repubJour) >= RA_CADENCE_BORNES.repubJour[0] && Number(avantC.repubJour) <= RA_CADENCE_BORNES.repubJour[1] ? Number(avantC.repubJour) : null;
     if (c.repubJour == null && repAvant != null) c.repubJour = repAvant;
     const repubPlus = c.repubJour != null && c.repubJour > RA_CADENCE_DEFAUT.repubJour && c.repubJour > (repAvant != null ? repAvant : RA_CADENCE_DEFAUT.repubJour);
-    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus;
+    if (c.pauseAuto == null && Number(avantC.pauseAuto) === 1) c.pauseAuto = 1;
+    const autoVite = c.pauseAuto === 1 && pm < 60 && !(Number(avantC.pauseAuto) === 1 && Number(avantC.pauseMin) > 0 && Number(avantC.pauseMin) <= pm);
+    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus || autoVite;
     if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
     comptes[uid] = Object.assign(c, { at: Number(maintenant) || 0 });
     return { ok: true, valeur: { v: 1, comptes } };

@@ -214,7 +214,8 @@ export function prolongerFile(d,{owner,jeton,maintenant}){
 // (28 nov., lot ebay-crm, C6) `exclus` : les identifiants de membre Vinted de SA liste d'exclusion
 // (api/_lib/ebay-crm-regle.js, toutes plateformes). `null` = liste pas lue ⇒ RIEN ne part (pas su ≠ personne).
 // Un favori d'un membre exclu n'est jamais réservé : il est annulé (« exclu »), rien n'est parti.
-export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()}){
+// (27 déc., ext. 5.817) `plageAuto` : SA pause entre deux favoris automatiques (20 s à 4 min, `plageValide`), tirée ICI au hasard ; absente ou hors bornes ⇒ 1 à 2 min.
+export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set(),plageAuto=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g?.active)return {valeur:{vue:vueFile(d,owner)}};
   // 5.459.1 (revue 2, défaut 1) : la liste pas lue ⇒ le favori ATTEND (jamais annulé), la raison est DITE sur la file, et l'agent
@@ -246,7 +247,7 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
     if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
     return {data:d,valeur:{vue:vueFile(d,owner)}};
   }
-  const delai=j.auto?ecartAutoMs(jeton,g.dernierEcartAuto):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
+  const delai=j.auto?(plageValide(plageAuto)?delaiRythme(plageValide(plageAuto),jeton,g.dernierEcartAuto):ecartAutoMs(jeton,g.dernierEcartAuto)):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
   if(!j.auto)g.dernierDelai=delai;else g.dernierEcartAuto=delai;   // (15 déc.) l'écart auto non plus jamais deux fois le même
   // Le quota du mode auto se compte à la RÉSERVATION (comme `tentatives`) : une
   // réponse perdue ne libère jamais une place.

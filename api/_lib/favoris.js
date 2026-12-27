@@ -203,7 +203,9 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
         if(lus>=5)break;lus++;
         const dansBoite=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox&data->payload->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
         const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`);
-        if(dansBoite.length||fil.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
+        // (27 déc.) l'ARCHIVE aussi : au-delà des 300 plus récentes, une conversation avec cette personne n'est plus dans la boîte.
+        const archivee=dansBoite.length||fil.length?[]:await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox_archive&data->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
+        if(dansBoite.length||fil.length||archivee.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
         choisi=pr;break;
       }
     }
@@ -376,7 +378,7 @@ export async function routeFavoris(req,res){
         // (28 nov., lot ebay-crm, C6) SA liste d'exclusion (toutes plateformes) : un membre Vinted exclu ne reçoit plus rien.
         const ex=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);
         const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted',uid):null;   // (23 déc., ext-mesure) « sur ce compte » : CE compte de la file
-        const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus});
+        const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus,plageAuto:c.plageAuto&&typeof c.plageAuto==='object'?{min:c.plageAuto.min,max:c.plageAuto.max}:null});
       }else if(c.action==='terminer'){
         if(typeof c.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(c.jeton))throw new RefusFavoris('Tentative invalide.',400);
         // (5.376) La carte du logo rend la réponse BRUTE de l'extension : la traduction est
