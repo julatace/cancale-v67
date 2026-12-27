@@ -23,7 +23,7 @@ export default {
   "fild.apres": "Nachher",
   "fild.grossie": "Die Markierung, stark verstärkt",
   "fild.enCours": "Markieren, dann zurücklesen…",
-  "fild.lue": "Markierung gelesen. Nichts zu sehen.",
+  "fild.lue": "Markierung gelesen. Vergleiche vorher und nachher.",
   "fild.pasLue": "Auf diesem Foto nicht gelesen. Versuche ein anderes.",
   "fild.illisible": "Foto nicht lesbar. Wähle ein anderes.",
   "fild.essayer": "Mit einem Foto testen",
@@ -35,6 +35,7 @@ export default {
   "fild.l3": "Sie hindert niemanden daran, dein Foto zu kopieren.",
   "fild.l4": "Zum Lesen muss die Erweiterung deine Anzeige am Computer sehen.",
   "fild.l5": "Sie enthält nur einen Zufallscode: weder deinen Namen noch deine Nr.",
+  "fild.l6": "Auf völlig glattem Hintergrund kann man sie beim Zoomen erahnen.",
   "fild.reglage": "Meine Fotos markieren",
   "fild.comment": "So funktioniert es"
 };

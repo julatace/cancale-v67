@@ -34,7 +34,12 @@ function dessinExemple() {
   g.strokeStyle = 'rgb(255 255 255 / .22)'; g.lineWidth = 5; g.beginPath(); g.moveTo(240, 120); g.quadraticCurveTo(320, 195, 400, 120); g.stroke();
   g.fillStyle = 'rgb(255 255 255 / .85)'; g.fillRect(286, 300, 68, 68); g.strokeStyle = 'rgb(0 0 0 / .1)'; g.lineWidth = 3;
   for (const x of [250, 330, 400]) { g.beginPath(); g.moveTo(x, 390); g.quadraticCurveTo(x + 12, 460, x - 6, 540); g.stroke(); }
-  return c;
+  // Le grain d'une vraie photo (capteur et tissu) : sur un aplat parfait, aucune photo n'est, la marque se devinerait. Suite FIXE.
+  const G = document.createElement('canvas'); G.width = G.height = COTE_ESSAI; const h = G.getContext('2d', { willReadFrequently: true }); h.drawImage(c, 0, 0, COTE_ESSAI, COTE_ESSAI);
+  const d = h.getImageData(0, 0, COTE_ESSAI, COTE_ESSAI), v = d.data; let n = 20261227; const alea = () => { n = (Math.imul(n, 1664525) + 1013904223) | 0; return (n >>> 0) / 4294967296 - 0.5; };
+  for (let i = 0; i < v.length; i += 4) { const x = (i / 4) % COTE_ESSAI, y = Math.floor(i / 4 / COTE_ESSAI), tissu = v[i] < 120 ? 5 * Math.sin(x * 1.9) * Math.sin(y * 1.7) : 0, b = (alea() + alea()) * 17 + tissu + 5 * Math.sin(x / 47 + y / 61) + 4 * Math.sin(x / 19 - y / 23); for (let k = 0; k < 3; k++) v[i + k] = v[i + k] + b + alea() * 5; }
+  h.putImageData(d, 0, 0);
+  return G;
 }
 async function canvasDe(fichier) {
   const im = await createImageBitmap(fichier); const k = Math.min(1, COTE_ESSAI / Math.max(im.width, im.height));
@@ -54,7 +59,7 @@ export async function essayerMarque(c) {
   if (!m) return { avant, apres: '', grossie: '', lue: false };
   g.putImageData(new ImageData(m.data, w, h), 0, 0); const apres = c.toDataURL('image/jpeg', 0.9);
   const dif = new Uint8ClampedArray(d.data.length);
-  for (let i = 0; i < dif.length; i += 4) { for (let k = 0; k < 3; k++) dif[i + k] = 128 + (m.data[i + k] - d.data[i + k]) * GAIN; dif[i + 3] = 255; }
+  for (let i = 0; i < dif.length; i += 4) { let e = 0; for (let k = 0; k < 3; k++) e += m.data[i + k] - d.data[i + k]; dif[i] = dif[i + 1] = dif[i + 2] = 128 + (e / 3) * GAIN; dif[i + 3] = 255; }   // en gris : la marque, pas des couleurs
   g.putImageData(new ImageData(dif, w, h), 0, 0); const grossie = c.toDataURL('image/jpeg', 0.8);
   g.drawImage(await imageDe(apres), 0, 0);
   const r = lireMarque(g.getImageData(0, 0, w, h), { cle });
@@ -92,7 +97,7 @@ export function Decouverte({ M, ouverte = true, onFermer }) {
         <p className="dcv-dit" role="status" data-dcv-dit={e.etat}>{tr(e.etat === 'lue' ? 'fild.lue' : e.etat === 'pasLue' ? 'fild.pasLue' : e.etat === 'illisible' ? 'fild.illisible' : 'fild.enCours')}</p>
       </section>
       {!offre.ok ? <LigneFiligraneOffre raison={offre.raison}/> : null}
-      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{[tr('fild.l1'), tr('fild.l2'), tr('fild.l3'), tr('fild.l4'), tr('fild.l5')].map((t, i) => <li key={i}>{t}</li>)}</ul></section>
+      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{[tr('fild.l1'), tr('fild.l2'), tr('fild.l3'), tr('fild.l4'), tr('fild.l5'), tr('fild.l6')].map((t, i) => <li key={i}>{t}</li>)}</ul></section>
     </Feuille>
   );
 }

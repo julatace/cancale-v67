@@ -23,7 +23,7 @@ export default {
   "fild.apres": "Après",
   "fild.grossie": "La marque, très grossie",
   "fild.enCours": "Je marque, puis je relis…",
-  "fild.lue": "Marque relue. Rien ne se voit.",
+  "fild.lue": "Marque relue. Compare avant et après.",
   "fild.pasLue": "Pas relue sur cette photo. Essaie-en une autre.",
   "fild.illisible": "Photo illisible. Choisis-en une autre.",
   "fild.essayer": "Essayer sur une photo",
@@ -35,6 +35,7 @@ export default {
   "fild.l3": "Elle n’empêche personne de copier ta photo.",
   "fild.l4": "Pour la relire, l’extension doit voir ton annonce sur l’ordinateur.",
   "fild.l5": "Elle ne contient qu’un code tiré au hasard : ni ton nom, ni ton N°.",
+  "fild.l6": "Sur un fond parfaitement lisse, on peut la deviner en zoomant.",
   "fild.reglage": "Marquer mes photos",
   "fild.comment": "Comment ça marche"
 };

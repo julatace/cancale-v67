@@ -1,9 +1,9 @@
 /* (27 déc.) La découverte de la marque invisible : encadrée, sobre, l'encre ; le teal pour les trois étapes et la marque relue. */
-.dcv-etapes { list-style: none; margin: 0 0 16px; padding: 0; border: 1px solid var(--n-separateur); border-radius: 12px; overflow: hidden; }
+.dcv-etapes { list-style: none; margin: 0 0 16px; padding: 0; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 12px; overflow: hidden; }
 .dcv-etapes li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; box-sizing: border-box; font-size: 15px; line-height: 1.35; color: var(--n-encre); }
-.dcv-etapes li + li { border-top: 1px solid var(--n-separateur); }
+.dcv-etapes li + li { border-top: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); }
 .dcv-n { flex: 0 0 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; border: 1px solid var(--n-teal, #2DD4BF); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dcv-essai, .dcv-limites { border: 1px solid var(--n-separateur); border-radius: 12px; padding: 14px; margin: 0 0 16px; }
+.dcv-essai, .dcv-limites { border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 12px; padding: 14px; margin: 0 0 16px; }
 .dcv-essai h3, .dcv-limites h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--n-encre); }
 .dcv-vues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dcv-vue { margin: 0; } .dcv-vue img, .dcv-vide { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--n-carte-2); }
@@ -16,3 +16,4 @@
 .dcv-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--n-teal, #2DD4BF); border-radius: 12px; background: var(--n-carte); }
 .dcv-invite-t { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; } .dcv-invite-t b { font-size: 15px; font-weight: 600; color: var(--n-encre); } .dcv-invite-t span { font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
 .dcv-invite-g { display: flex; align-items: center; gap: 8px; margin-left: auto; } .dcv-invite-g button { min-height: 44px; }
+@media (max-width: 1023px) { .dcv-etapes, .dcv-essai, .dcv-limites, .dcv-invite { margin-left: 16px; margin-right: 16px; } }

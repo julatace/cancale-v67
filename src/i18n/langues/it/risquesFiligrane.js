@@ -23,7 +23,7 @@ export default {
   "fild.apres": "Dopo",
   "fild.grossie": "Il segno, molto amplificato",
   "fild.enCours": "Segno e rileggo…",
-  "fild.lue": "Segno riletto. Non si vede nulla.",
+  "fild.lue": "Segno riletto. Confronta prima e dopo.",
   "fild.pasLue": "Non riletto su questa foto. Provane un’altra.",
   "fild.illisible": "Foto illeggibile. Scegline un’altra.",
   "fild.essayer": "Prova su una foto",
@@ -35,6 +35,7 @@ export default {
   "fild.l3": "Non impedisce a nessuno di copiare la tua foto.",
   "fild.l4": "Per leggerlo, l’estensione deve vedere l’annuncio sul computer.",
   "fild.l5": "Contiene solo un codice casuale: né il tuo nome né il tuo N.",
+  "fild.l6": "Su uno sfondo perfettamente liscio, si può intravedere ingrandendo.",
   "fild.reglage": "Segnare le mie foto",
   "fild.comment": "Come funziona"
 };

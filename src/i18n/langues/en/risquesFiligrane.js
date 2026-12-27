@@ -23,7 +23,7 @@ export default {
   "fild.apres": "After",
   "fild.grossie": "The mark, greatly amplified",
   "fild.enCours": "Marking, then reading back…",
-  "fild.lue": "Mark read back. Nothing shows.",
+  "fild.lue": "Mark read back. Compare before and after.",
   "fild.pasLue": "Not read on this photo. Try another.",
   "fild.illisible": "Unreadable photo. Pick another.",
   "fild.essayer": "Try on a photo",
@@ -35,6 +35,7 @@ export default {
   "fild.l3": "It does not stop anyone from copying your photo.",
   "fild.l4": "To read it, the extension must see your listing on the computer.",
   "fild.l5": "It only holds a random code: neither your name nor your number.",
+  "fild.l6": "On a perfectly smooth background, you may make it out when zooming.",
   "fild.reglage": "Mark my photos",
   "fild.comment": "How it works"
 };

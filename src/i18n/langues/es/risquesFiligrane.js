@@ -23,7 +23,7 @@ export default {
   "fild.apres": "Después",
   "fild.grossie": "La marca, muy ampliada",
   "fild.enCours": "Marco y vuelvo a leer…",
-  "fild.lue": "Marca leída. No se ve nada.",
+  "fild.lue": "Marca leída. Compara antes y después.",
   "fild.pasLue": "No leída en esta foto. Prueba otra.",
   "fild.illisible": "Foto ilegible. Elige otra.",
   "fild.essayer": "Probar con una foto",
@@ -35,6 +35,7 @@ export default {
   "fild.l3": "No impide que alguien copie tu foto.",
   "fild.l4": "Para leerla, la extensión debe ver tu anuncio en el ordenador.",
   "fild.l5": "Solo contiene un código al azar: ni tu nombre ni tu n.º.",
+  "fild.l6": "Sobre un fondo perfectamente liso, se puede adivinar al ampliar.",
   "fild.reglage": "Marcar mis fotos",
   "fild.comment": "Cómo funciona"
 };
