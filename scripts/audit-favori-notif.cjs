@@ -21,6 +21,7 @@ require('./_horloge-notif.cjs');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const NM = path.join(__dirname, '..', 'node_modules');
+const SEULE = (process.argv.find((a) => a.startsWith('--seule=')) || '').slice(8);
 const MUTATIONS = {
   'jamais-dit': ['api/_lib/favoris-file.js', "if(resultat==='envoye')valeur.envoi=envoiConfirme(j,fin);", ''],
   'incertain-dit': ['api/_lib/favoris-file.js', "if(resultat==='envoye')valeur.envoi=envoiConfirme(j,fin);", "if(['envoye','incertain'].includes(resultat))valeur.envoi=envoiConfirme(j,fin);"],
@@ -36,10 +37,11 @@ const MUTATIONS = {
   'ia-sans-conv': ['vinted-sync-extension/background.js', 'c: note && note.conv, ', ''],
 };
 if (process.argv.includes('--mutations')) {
-  let rouges = 0; const noms = Object.keys(MUTATIONS);
+  let rouges = 0; const noms = Object.keys(MUTATIONS).filter((n) => !SEULE || SEULE.split(',').includes(n));
   const un = (nom) => new Promise((fin) => {
     const [fic, a, b] = MUTATIONS[nom], t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-favnotif-'));
     for (const d of ['api', 'src', 'scripts', 'vinted-sync-extension']) fs.cpSync(path.join(R, d), path.join(t, d), { recursive: true, filter: (s) => !/\/captures(\/|$)|\/bancs\/(?!_)|\.(zip|png)$/.test(s) || s.endsWith('/bancs') });
+    fs.cpSync(path.join(R, 'public', 'legal'), path.join(t, 'public', 'legal'), { recursive: true });
     fs.symlinkSync(fs.realpathSync(NM), path.join(t, 'node_modules')); fs.copyFileSync(path.join(R, 'package.json'), path.join(t, 'package.json'));
     const p = path.join(t, fic), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(a)) { console.log('❌ mutation introuvable : ' + nom); fs.rmSync(t, { recursive: true, force: true }); return fin(); }
@@ -121,13 +123,13 @@ if (process.argv.includes('--mutations')) {
     pushes.length = 0;
     // N4 : le même « à vérifier », relu par la page (la vraie route `trancher`).
     const D = { dit: { qui: 'lea.exemple', article: 'Veste en jean', prix: 25 } };
-    const etat = JSON.stringify(m.fileServeur()); const remettre = () => { const l = [...m.b.lignes.values()].find((r) => /^favoris_file_/.test(r.id)); l.data = JSON.parse(etat); pushes.length = 0; };
+    const etat = JSON.stringify(m.fileServeur()); const remettre = () => { const l = [...m.b.lignes.values()].find((r) => /^favoris_file_/.test(r.id)); l.data = JSON.parse(etat); pushes.length = 0; m.h.t += 60000; };   // une minute plus tard : la clé d'idempotence ne masque pas la règle
     let r = await m.call('trancher', { notificationId: 'jn0', parti: true, preuve: 'page', ...D });
     dit(r.code === 200 && envois().length === 1 && net(envois()[0].body) === 'Veste en jean · avec offre 25 €', 'N4 relu dans la conversation ⇒ une notification', [r.code, pushes]);
     dit(!JSON.stringify(r.body).includes('"envoi":'), 'N4 rien de plus dans la réponse');
     r = await m.call('trancher', { notificationId: 'jn0', parti: true, preuve: 'page', ...D }); dit(envois().length === 1, 'N4 relu deux fois ⇒ une seule', [r.code, pushes.length]);
-    remettre(); await m.call('trancher', { notificationId: 'jn0', parti: false, preuve: 'page' }); dit(pushes.length === 0, 'N4 relu « pas parti » ⇒ rien', pushes);
-    remettre(); await m.call('trancher', { notificationId: 'jn0', parti: true }); dit(pushes.length === 0, 'N4 « C’est parti » touché par lui ⇒ rien (il le sait)', pushes);
+    remettre(); r = await m.call('trancher', { notificationId: 'jn0', parti: false, preuve: 'page' }); dit(r.code === 200 && pushes.length === 0, 'N4 relu « pas parti » ⇒ rien', pushes);
+    remettre(); r = await m.call('trancher', { notificationId: 'jn0', parti: true }); dit(r.code === 200 && pushes.length === 0, 'N4 « C’est parti » touché par lui ⇒ rien (il le sait)', pushes);
     m.fin();
   });
   await partie('N5', async () => {
