@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
   },
+  'ext-panneau-leger': {
+    en: ['Extension: Vinted no longer freezes', 'A lighter panel, and the real reason when it stops.'],
+    es: ['Extensión: Vinted ya no se congela', 'Un panel más ligero, y la razón real cuando se detiene.'],
+    it: ['Estensione: Vinted non si blocca più', 'Un pannello più leggero, e il vero motivo quando si ferma.'],
+    de: ['Erweiterung: Vinted friert nicht mehr ein', 'Ein leichteres Panel, und der wahre Grund, wenn es stoppt.'],
+  },
   'etat-son-choix': {
     en: ['The condition of your items: you decide', 'Normal, strict, or always the same. Before starting the AI.'],
     es: ['El estado de tus artículos: decides tú', 'Normal, crítico o siempre el mismo. Antes de lanzar la IA.'],
