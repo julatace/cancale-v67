@@ -189,7 +189,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         <ul className="co-rassure" data-rassure="">
           {['engagement', 'resilier', 'paiement'].map((quoi) => <li key={quoi} data-rassure-ligne={quoi}><Coche/>{tr('co.rassure.' + quoi)}</li>)}
         </ul>
-        <p className="co-tva">{tr('co.euros')} · <MentionTva x={x}/></p>
+        <p className="co-tva vf-tva">{tr('co.euros')} · <MentionTva x={x}/></p>
       </div> : null}
     </section>
   );

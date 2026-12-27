@@ -584,7 +584,7 @@
 
   /* B17 · un réglage ouvert : son contenu est un cadre à filet ; s'il contient déjà des groupes encadrés, il n'a pas de cadre en plus */
   .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau, .vrm-sec-liste, .vrm-sd-tete, .vrm-abo-tete, [data-supprimer-compte]) { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
-  .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-sec-liste, .vrm-set-liste) { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-sec-liste, .vrm-set-liste, .co) { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
   .vrm-main .vrm-set :is(.vrm-set-carte, .vrm-set-panneau) :is(.vrm-set-carte, .vrm-set-panneau) { margin-bottom: 14px !important; }
   .vrm-main .vrm-set .vrm-set-carte .n-groupe, .vrm-main .vrm-set .vrm-set-panneau .n-groupe { margin-left: 0 !important; margin-right: 0 !important; margin-bottom: 18px !important; }
   .vrm-main .vrm-set .vrm-ios-groupe { margin: 0 0 18px !important; padding: 0 !important; }

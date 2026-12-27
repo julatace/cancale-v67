@@ -27,6 +27,8 @@
 [data-offres-vtools] .vf-formule .vrm-plan-bascule-choix { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--vf-gris); }
 [data-offres-vtools] .vf-formule .vrm-plan-bascule-choix[aria-checked="true"] { background: color-mix(in srgb, var(--vf-encre) 12%, transparent); color: var(--vf-encre); font-weight: 600; }
 [data-offres-vtools] .vf-formule .vrm-plan-bascule-choix:focus-visible { outline: 2px solid var(--vf-vif); outline-offset: -2px; }
+/* 44 px au doigt, sans déborder sur le bouton du dessus (« Prolonger » était recouvert : un toucher passait à l'année). */
+[data-offres-vtools] .vf-formule .vrm-plan-bascule-choix::after { inset: -2px 0; }
 [data-offres-vtools] .vf-formule .vrm-plan-bascule-tag { all: unset; font-size: 13px; font-weight: 600; color: var(--vf-vif); }
 
 /* Les boutons de l'écran : contour partout ; un seul plein, celui qui paie ou lance l'essai. */

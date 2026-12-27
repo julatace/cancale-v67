@@ -47,7 +47,7 @@
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .pr-aide::after { content: attr(data-pr-mot); font: 500 14px/20px var(--n-police); }
 /* les cadres des panneaux : le même filet, le même rayon, la même marge */
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.n-groupe-carte, .vrm-set-carte, .vrm-set-panneau, .vrm-set-profil, .vrm-ios-groupe-carte, .vrm-abo-tete) { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; box-shadow: none !important; }
-:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-set-liste) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-set-liste, .co) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau) :is(.vrm-set-carte, .vrm-set-panneau) { border: 0 !important; padding: 0 !important; }
 @media (max-width: 420px) { .vrm-set .pr-etats > .pr-etat { padding-inline: 10px 6px; min-height: 70px; } :root:root:root body .vrm-set .pr-etat-nom { font: 400 12px/17px var(--n-police) !important; letter-spacing: -.01em; } }
 }
