@@ -17,6 +17,7 @@
 //    ECRANS=stock,menu LARGEURS=390 THEMES=sombre : une partie.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const fs = require('fs'), path = require('path');
 const { ouvrirPage, serveur, chromium } = require('./outils/vue-onglets.cjs');
 const LISTE = path.join(__dirname, 'outils', 'onglets-inventaire.json');
@@ -28,8 +29,15 @@ const ECRANS = v('ECRANS', Object.keys(TOUS)), LARGEURS = v('LARGEURS', '1440,12
 // Une phrase admise, et pourquoi.
 const PHRASES_ADMISES = [
   [/a ajouté ton article|à ses favoris/, 'la ligne du tableau des favoris (une donnée)'],
+  [/\+[\d,]+ € par mois|après l’essai/, 'une ligne du parrainage (un montant, une offre, une date)'],
   [/Taille|taille|Votre colis|Bordereau d|colis .* est|e-mails? pareils/i, 'un titre d’article ou d’e-mail (une donnée)'],
 ];
+// Un geste d'avant, remplacé : où il est.
+const REMPLACES = {
+  'stock@390': ['voir les autres ›'],   // « À ranger » en cartes : douze montrées au lieu de trois, le bouton ne vient qu'au-delà
+  'favoris@390': ['envoyer le message'],   // la barre dit « Envoyer à 1 personne » dès le premier choix
+  'emails@390': ['non lu mondial relay votre colis est disponible dans votre point relais® colis'],   // cet e-mail est la carte du code, en tête (toucher le bas l'ouvre)
+};
 const norme = (s) => s.replace(/[\d   .,€%:/~+−–—·×…-]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let ok = 0, ko = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? '✅' : '❌'} ${quoi}${!bon && det ? ' — ' + String(det).slice(0, 500) : ''}`); };
@@ -87,9 +95,11 @@ async function gestesStock(pg, ordi, nom) {
     try {
       o = await ouvrirPage(nav, { W, H: W < 600 ? 844 : 900, clair: theme === 'clair', url: '/?tab=' + TOUS[e] });
       const r = await o.pg.evaluate(RELEVE);
+      // Favoris au téléphone : la barre d'envoi vient avec le premier choix (T). Ses gestes se relèvent une personne choisie, puis elle est rendue.
+      if (e === 'favoris' && W < 600 && !RELEVER) { await clic(o.pg, '[data-vmf-section="nouveaux"] label.vmf-cochable'); await o.pg.waitForTimeout(400); r.gestes.push(...(await o.pg.evaluate(RELEVE)).gestes); await clic(o.pg, '[data-vmf-section="nouveaux"] label.vmf-cochable'); await o.pg.waitForTimeout(400); }
       if (RELEVER) { if (W !== 1280) avant[cle] = [...new Set(r.gestes.map(norme).filter((x) => x.length > 1))].sort(); console.log('relevé', cle, r.gestes.length); continue; }
       const ici = new Set(r.gestes.map(norme)); const tout = [...ici].join(' | ');
-      const perdus = (avant[cle] || []).filter((x) => !ici.has(x) && !tout.includes(x));
+      const perdus = (avant[cle] || []).filter((x) => !ici.has(x) && !tout.includes(x) && !(REMPLACES[cle] || []).includes(x));
       dit(avant[cle] && !perdus.length, `${nom} I. aucun geste perdu (${(avant[cle] || []).length} relevés)`, avant[cle] ? perdus.join(' · ') : 'inventaire absent');
       const ph = r.phrases.filter((t) => !PHRASES_ADMISES.some(([re]) => re.test(t)));
       dit(!ph.length, `${nom} P. aucune phrase visible de plus de 8 mots`, ph.join(' ⏎ '));

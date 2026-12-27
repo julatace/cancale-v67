@@ -62,7 +62,7 @@ export default {
   "rg.colis-garde.p": "Arrivato {j} giorni fa. Nessun punto tiene un pacco più di {max} giorni: probabilmente è stato ritirato o rispedito.",
   "rg.colis-garde.g": "Controlla",
   "rg.lecture-arretee.t0": "Da guardare",
-  "rg.lecture-arretee.t1": {"one": "Vinted non viene letto da {j} giorno.", "other": "Vinted non viene letto da {j} giorni."},
+  "rg.lecture-arretee.t1": {"one": "Vinted non viene letto da {n} giorno.", "other": "Vinted non viene letto da {n} giorni."},
   "rg.lecture-arretee.p": "Nessuno dei tuoi account è stato riletto. Apri vinted.fr nel browser con l’estensione: riprende da sola.",
   "rg.lecture-arretee.g": "I miei account",
   "rg.achats-vieux.t0": "Da controllare",

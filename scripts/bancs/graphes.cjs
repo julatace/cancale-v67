@@ -48,7 +48,7 @@ const lire = (pg) => pg.evaluate(() => {
     for (const [qui, W] of [['gros', 390], ['gros', 1440], ['neuf', 390], ['neuf', 1440]]) {
       const mode = `${qui}-${W}`; if (process.env.MODES && !process.env.MODES.split(',').includes(mode)) continue;
       console.log('── ' + mode);
-      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre: true, b: base(qui === 'neuf'), url: '/?tab=dashboard' });
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre: true, b: base(qui === 'neuf'), url: '/?tab=dashboard', ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '0' } });
       try {
         if (W > 600) await pg.setViewportSize({ width: W, height: 900 });
         await P.pret(pg);

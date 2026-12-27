@@ -3,6 +3,7 @@
 //  (api/email-rattacher.js) sur une base inventée en mémoire (scripts/_mails-faux.cjs). Aucun appel réel, aucune donnée réelle.
 //  node scripts/bancs/ext-mails.cjs [dossier de captures]     W=1440 · 1280 · 390
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
 const RACINE = path.join(__dirname, '..', '..'), EXT = path.join(RACINE, 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const X = require('../_mails-faux.cjs');

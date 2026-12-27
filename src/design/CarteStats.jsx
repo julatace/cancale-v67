@@ -69,6 +69,8 @@ const attrsDeValeur = (x, page) => ({
   'data-carte-partiel': x.partiel ? '1' : undefined,
   'data-carte-hors': x.hors || undefined,
   'data-carte-page': page,
+  // (27 déc.) Le vendu hors offre : fermé, donc pas su ici (un cadenas, plus un faux montant flouté) — dit par un repère.
+  'data-vendu-pas-su': x.ferme && /vendu/i.test(String(x.place.id)) ? 'offre' : undefined,
 });
 const titreDe = (x) => {
   if (x.ferme) return tr('calculs.inclus', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) });

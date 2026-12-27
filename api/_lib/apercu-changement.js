@@ -3,13 +3,14 @@
 // si une personne change l'abonnement »). Récit : docs/passation/2026-12-26-prorata.md.
 // ══════════════════════════════════════════════════════════════════════════════
 // `POST /v1/invoices/create_preview` ne crée ni ne modifie RIEN : Stripe calcule la facture qu'il ferait. On lui donne les
-// MÊMES paramètres que le vrai changement (`parametresMontee`, lue ici ET par changement-offre.js) et la MÊME date de prorata :
+// MÊMES paramètres que le vrai changement (`parametresMontee`, écrite dans changement-offre.js et lue ici) et la MÊME date de prorata :
 // Stripe calcule à la seconde, le montant affiché est donc celui prélevé (docs.stripe.com/billing/subscriptions/prorations).
 // Remises, parrainage (solde client) et prix gelé sont dans SA réponse : rien n'est recalculé ici.
 // « PAS SU » : une réponse illisible, une autre devise, plus d'une page de lignes ⇒ `null` ; la route le dit et l'écran ne
 // confirme pas à l'aveugle.
 // ══════════════════════════════════════════════════════════════════════════════
 import { montantReprise } from './pause-regle.js';
+import { parametresMontee } from './changement-offre.js';   // la même écriture que le vrai changement
 
 // Un aperçu vaut 10 minutes : au-delà, il se relit.
 export const APERCU_VALIDE_S = 600;
@@ -21,18 +22,6 @@ export function dateProrataValide(brut, { maintenantS = Math.floor(Date.now() / 
   const d = Number(brut);
   if (!Number.isInteger(d) || d > maintenantS + 5 || maintenantS - d > APERCU_VALIDE_S || d < debutPeriode) return { ok: false };
   return { ok: true, date: d };
-}
-
-// LES PARAMÈTRES DE LA MONTÉE : une seule écriture, pour l'aperçu et pour le vrai changement.
-//   · mois ⇄ an : `billing_cycle_anchor: 'now'` — l'année payée commence aujourd'hui (en facturation « flexible », le défaut de
-//     notre version d'API, Stripe garderait sinon l'ancienne échéance).
-export function parametresMontee({ articleId, prixId, date, autreRythme = false }) {
-  return {
-    items: [{ id: articleId, price: prixId, quantity: 1 }],
-    proration_behavior: 'always_invoice',
-    proration_date: date,
-    ...(autreRythme ? { billing_cycle_anchor: 'now' } : {}),
-  };
 }
 
 const entier = (n) => (Number.isInteger(n) ? n : null);
