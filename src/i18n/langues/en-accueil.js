@@ -76,7 +76,7 @@ export default {
   "accueil.fin": "Tomorrow morning, you’ll know what to ship, what to pick up and what to declare.",
   "accueil.hautDePage": "VRM — top of page",
   "accueil.hero.sous": "Your Vinted sales in one place: parcels, numbers and accounts ready every morning. Leboncoin, eBay and Vestiaire coming soon.",
-  "accueil.hero.sous@ebayOuvert": "Your Vinted or eBay sales in one place: parcels, numbers and accounts ready every morning. Both together with Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.hero.sous@ebayOuvert": "Your Vinted or eBay sales in one place: parcels, numbers and accounts ready every morning. Both together with Elite. Leboncoin and Vestiaire coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.titre": "Sell. VRM handles the rest.",
   "accueil.journee.titre": "Everything after a sale, sorted.",
   "accueil.moment.colis.alt": "VRM parcels to pick up: the pickup point, codes 582 913 and K48 291. Sample data.",
@@ -214,7 +214,8 @@ export default {
   "accueil.fondateur.titre": "Built by a reseller, for resellers.",
   "accueil.fondateur.texte": "VRM was born at a Vinted reseller’s, tired of spreadsheets and parcels to check. He uses it every day.",
   "accueil.faq.ordinateur.q": "Do I need a computer?",
-  "accueil.faq.ordinateur.r": "Yes for Vinted: your automations run while your computer is on, with Vinted open. eBay works without it.",
+  "accueil.faq.ordinateur.r": "Yes for Vinted: your automations run while your computer is on, with Vinted open. eBay (coming soon) works without it.",
+  "accueil.faq.ordinateur.r@ebayOuvert": "Yes for Vinted: your automations run while your computer is on, with Vinted open. eBay works without it.",
   "accueil.faq.prix.q": "How much does it cost?",
   "accueil.faq.prix.solo": "Solo: ",
   "accueil.faq.prix.pro": "Pro: ",
@@ -335,12 +336,12 @@ export default {
   "accueil.offre.illimite.court": "Vinted and eBay together, coming soon, all of VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted and eBay together, all of VRM.",
   "accueil.offre.gratuit.phrase": "1 Vinted account, 5 relists and 10 messages to favourites per month. Your current listings, read when you open VRM.",
-  "accueil.offre.extension.phrase": "Vinted or eBay, your choice, up to 5 accounts: your sales, purchases, messages, likes and messages to your Vinted likes, parcels, labels and pickup codes, the Vinted automations with no quota (on eBay, everything is done by hand), 10 AI-written listings a month to try. Your own number on your labels. Stock, VRM numbering, linked purchases, accounting, statistics, CRM and the rest of the AI: at €19.99.",
+  "accueil.offre.extension.phrase": "Vinted or eBay, your choice (eBay coming soon), up to 5 accounts: your sales, purchases, messages, likes and messages to your Vinted likes, parcels, labels and pickup codes, the Vinted automations with no quota (on eBay, everything is done by hand), 10 AI-written listings a month to try. Your own number on your labels. Stock, VRM numbering, linked purchases, accounting, statistics, CRM and the rest of the AI: at €19.99.",
   "accueil.offre.extension.phrase@ebayOuvert": "Vinted or eBay, your choice, up to 5 accounts: your sales, purchases, messages, likes and messages to your Vinted likes, parcels, labels and pickup codes, the Vinted automations with no quota (on eBay, everything is done by hand), 10 AI-written listings a month to try. Your own number on your labels. Stock, VRM numbering, linked purchases, accounting, statistics, CRM and the rest of the AI: at €19.99.",
   "accueil.offre.solo.phrase": "One platform of your choice, all your accounts: all of VRM, unlimited, accounting included.",
-  "accueil.offre.pro.phrase": "Vinted or eBay, your choice, unlimited accounts: all of VRM — stock and VRM numbering, linked purchases and profit, accounting, statistics, eBay buyer profiles, reading of your buying bot and AI.",
+  "accueil.offre.pro.phrase": "Vinted or eBay, your choice (eBay coming soon), unlimited accounts: all of VRM — stock and VRM numbering, linked purchases and profit, accounting, statistics, eBay buyer profiles, reading of your buying bot and AI.",
   "accueil.offre.pro.phrase@ebayOuvert": "Vinted or eBay, your choice, unlimited accounts: all of VRM — stock and VRM numbering, linked purchases and profit, accounting, statistics, eBay buyer profiles, reading of your buying bot and AI.",
-  "accueil.offre.illimite.phrase": "Vinted and eBay together: all of VRM, AI included, unlimited accounts.",
+  "accueil.offre.illimite.phrase": "Vinted and eBay together, coming soon: all of VRM, AI included, unlimited accounts.",
   "accueil.offre.illimite.phrase@ebayOuvert": "Vinted and eBay together: all of VRM, AI included, unlimited accounts.",
   "offres.nom.extension": "Starter",
   "offres.nom.pro": "Pro",
@@ -365,7 +366,7 @@ export default {
   "offres.inclus.messagesColis": "Vinted: messages, likes, parcels, pickup codes",
   "offres.inclus.toutVrmUne": "All of VRM, on one platform",
   "offres.inclus.iaComprise": "AI: listings and replies, in Chrome (computer)",
-  "offres.inclus.deuxPlateformes": "Vinted and eBay together",
+  "offres.inclus.deuxPlateformes": "Vinted and eBay (coming soon) together",
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted and eBay together",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Platforms",
   "offres.cmp.unePlateforme": "Vinted or eBay (coming soon)",
@@ -388,10 +389,10 @@ export default {
   "offres.inclus.extensionTout": "Every automation, unlimited",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "For Vinted resellers: parcels and labels, storage numbers, tax bookkeeping in one place. Leboncoin, eBay and Vestiaire are coming soon.",
-  "accueil.meta.description@ebayOuvert": "For Vinted or eBay resellers: parcels and labels, storage numbers, accounts in one place. Both sites together with Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "For Vinted or eBay resellers: parcels and labels, storage numbers, accounts in one place. Leboncoin and Vestiaire coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "What is VRM?",
   "accueil.faq.quoi.r1": "VRM is the management tool for Vinted resellers: sales, parcels, labels, storage numbers and tax bookkeeping, in one place. Leboncoin, eBay and Vestiaire Collective are coming soon.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted or eBay resellers: sales, parcels, labels, storage numbers and accounts, in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted or eBay resellers: sales, parcels, labels, storage numbers and accounts, in one place. Leboncoin and Vestiaire Collective are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "It opens in the browser, on computer and phone. An extension links your accounts from your computer.",
   "accueil.faq.prix.r1": "Four plans: {nomGratuit} (€0), {nomExt} ({ext} a month or {extAn} a year), {nomPro} ({pro} a month or {proAn} a year) and {nomIll} ({ill} a month).",
   "accueil.faq.prix.r2": { one: "{n} free day on every paid plan to start. No monthly commitment, cancel from the app.", other: "{n} free days on every paid plan to start. No monthly commitment, cancel from the app." },
@@ -425,7 +426,8 @@ export default {
   "offres.inclus.bordereaux": "A shipping label for every sale",
   "offres.inclus.compta": "Real profit, tax figures, invoices, analytics",
   "offres.inclus.bots": "Purchases read from your buying bot",
-  "offres.inclus.crm": "A profile for each eBay buyer",
+  "offres.inclus.crm": "A profile for each eBay buyer (coming soon)",
+  "offres.inclus.crm@ebayOuvert": "A profile for each eBay buyer",
   "offres.inclus.retirerPartout": "Sold here, hidden or removed elsewhere",
   // ── (23 déc., accueil-parcours) démonstration, étapes, confiance, fin d’essai
   "accueil.nav.demo": "Demo",
