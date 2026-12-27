@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-retours-litiges': {
+    en: ['Returns and disputes: one single tab', 'One card per order, its step and deadline.'],
+    es: ['Devoluciones y disputas: una sola pestaña', 'Una tarjeta por pedido, su etapa y su fecha límite.'],
+    it: ['Resi e controversie: una sola scheda', 'Una scheda per ordine, la fase e la scadenza.'],
+    de: ['Rückgaben und Streitfälle: ein einziger Tab', 'Eine Karte pro Bestellung, Schritt und Frist.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],

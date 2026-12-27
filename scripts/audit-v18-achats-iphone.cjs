@@ -28,7 +28,8 @@ const J = 864e5, MIN = 60000, T0 = Date.now(), iso = (ms) => new Date(ms).toISOS
   essai('A', () => { const { liensParPassages: l } = M.P, un = (a, c) => l({ achats: a, colis: c });
     const a = { cle: 'u:1', suivis: ['BRTINVENTE1'], etapes: passages(D, 7) };
     dit((un([a], [{ suivi: 'XY000000001FR', evenements: passages(D, 7) }]).get('u:1') || {}).suivi === 'XY000000001FR', 'A1 sept passages à la même minute, sur six jours ⇒ relié (deux n° différents)');
-    dit(!un([a], [{ suivi: 'XY000000001FR', evenements: passages(D, 4) }]).size, 'A2 quatre passages communs (deux cartons du même camion) ⇒ rien');
+    const plus = (l, ms) => [...l, { at: iso(ms) }];
+    dit(!un([{ ...a, etapes: plus(passages(D, 4), D - 2 * J) }], [{ suivi: 'XY000000001FR', evenements: plus(passages(D, 4), D - 3 * J) }]).size, 'A2 quatre passages communs (deux cartons du même camion) ⇒ rien');
     dit(!un([a], [{ suivi: 'XY000000001FR', evenements: passages(D, 7, 9) }]).size, 'A3 les mêmes jours à neuf minutes près ⇒ rien');
     dit(!un([a], [{ suivi: 'XY000000001FR', evenements: passages(D, 7) }, { suivi: 'XY000000002FR', evenements: passages(D, 6) }]).size, 'A4 deux colis possibles ⇒ on ne tranche pas');
     dit(!un([a, { cle: 'u:2', suivis: ['BRTINVENTE2'], etapes: passages(D, 7) }], [{ suivi: 'XY000000001FR', evenements: passages(D, 7) }]).size, 'A5 deux achats possibles ⇒ on ne tranche pas');
