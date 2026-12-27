@@ -25,7 +25,7 @@ const MUTATIONS = {
   'cheval-ignore': [[BG, 'd - t <= VERSEMENT_CHEVAL_MS) ? 1 : 2', 'd - t <= VERSEMENT_CHEVAL_MS) ? 2 : 2']],
   'recentes-ignorees': [[BG, 'if (t0 - t < VERSEMENT_RECENTES_MS) return 0;', '']],
   'part-de-5': [[BG, 'const VERSEMENT_RESERVE_RATTRAPAGE = 10;', 'const VERSEMENT_RESERVE_RATTRAPAGE = 5;']],
-  'plafond-monte': [[BG, 'const VERSEMENT_MAX_HEURE = 20; ', 'const VERSEMENT_MAX_HEURE = 40; '], [BG, 'const LECTURES_MAX_HEURE = 20;', 'const LECTURES_MAX_HEURE = 40;']],
+  'plafond-monte': [[BG, 'const VERSEMENT_MAX_HEURE = 20; ', 'const VERSEMENT_MAX_HEURE = 40; '], [BG, 'const LECTURES_MAX_HEURE = 20;', 'const LECTURES_MAX_HEURE = 40;'], [BG, '? SRV_RAPIDE_LECTURES_HEURE : 20;', '? SRV_RAPIDE_LECTURES_HEURE : 40;']],
   'rythme-invente': [[BG, 'v.length >= VERSEMENT_RYTHME_MIN_H && som > 0 ?', 'som > 0 ?']],
   'mois-muets': [[BG, 'if (!datees.has(String(o.transaction_id))) q[1]++;', '']],
   'vues-avancent': [[BG, 'if (a === undefined || Date.parse(cap) < Date.parse(a)) { par.set(x, cap); neuf = true; }', 'par.set(x, cap); neuf = true;']],
@@ -33,7 +33,7 @@ const MUTATIONS = {
   'vue-recente-gagne': [[VP, 'tc < ta ? cap : a', 'tc > ta ? cap : a']],
   'duree-supposee': [[DE, 'Math.ceil(n / h) : null', 'Math.ceil(n / h) : Math.ceil(n / 18)']],
 };
-if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS, ['vinted-sync-extension']); return; }
+if (process.argv.includes('--prouve')) { const seul = process.env.MUTATION; prouver(__filename, R, seul ? { [seul]: MUTATIONS[seul] } : MUTATIONS, ['vinted-sync-extension']); return; }
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || d === undefined ? '' : ' — ' + JSON.stringify(d))); };
