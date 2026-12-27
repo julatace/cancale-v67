@@ -195,7 +195,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(600);
   };
   const fermer = async () => { await page.click('.n-feuille-croix').catch(() => {}); await page.waitForFunction(() => ![...document.querySelectorAll('[data-ea-creer]')].some((e) => e.getBoundingClientRect().height > 0), null, { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(400); };
-  const photo = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`) }); };
+  const photo = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`), timeout: 90000 }).catch(() => console.log("  ℹ️  capture pas prise : " + n)); };
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=300&plan=pro&etatia=' + encodeURIComponent('Bon état') : ''}`);
   await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
   await ouvrir();

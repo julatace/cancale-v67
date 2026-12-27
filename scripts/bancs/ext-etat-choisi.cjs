@@ -23,7 +23,7 @@ let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '
         cb(r); })); }; });
   const R = (f, a) => pg.evaluate(new Function('a', `const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s), qq = (s) => [...r.querySelectorAll(s)]; return (${f})(a);`), a);
   const clic = (s) => R("(s) => { const e = q(s); if (!e) return false; e.click(); return !e.disabled; }", s), att = (n) => pg.waitForTimeout(n);
-  const cap = async (n) => { if (DOS) await pg.screenshot({ path: path.join(DOS, n + '.png') }); };
+  const cap = async (n) => { if (DOS) await pg.screenshot({ path: path.join(DOS, n + '.png'), timeout: 90000 }).catch(() => console.log('ℹ️  capture pas prise : ' + n)); };
   const dernier = (a) => pg.evaluate((a) => window.__S.recu.filter((m) => m.action === a).pop(), a);
   const b = await R("() => { const x = q('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }"); await pg.mouse.move(...b); await pg.mouse.click(...b); await att(800);
   if (!(await clic('[data-onglet-b="publier"]'))) { await clic('[data-onglet-b="annonces"]'); await att(500); await clic('[data-onglet-b="publier"]'); } await att(400);

@@ -27,7 +27,7 @@ const GEO = () => {
 };
 (async () => {
   await new Promise((r) => B.srv.listen(B.PORT, r)); const nav = await B.naviguer(); const { pg, erreurs } = await B.ouvrir(nav, { section: 'annonces' });
-  const cap = (n) => pg.screenshot({ path: path.join(SHOTS, n + '.png') }).catch(() => {});
+  const cap = (n) => pg.screenshot({ path: path.join(SHOTS, n + '.png'), timeout: 90000 }).catch(() => {});
   const juge = async (nom) => { const g = await pg.evaluate(GEO); dit(!g.over.length, `T1 ${nom} : aucun texte par-dessus un autre`, g.over); dit(g.trou <= 48, `T2 ${nom} : aucun trou > 48 px`, g.trou); dit(g.titres <= 1, `T3 ${nom} : le titre une seule fois`, g.titres); if (g.statuts.length) dit(g.statuts.every((x) => x <= g.large), `T4 ${nom} : les statuts tiennent dans l'écran`, g.statuts); return g; };
   await pg.goto(`http://localhost:${B.PORT}/?tab=plat_vinted&section=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-eg-ecran]', { timeout: 60000 }); await pg.waitForTimeout(3500); await cap('1-vinted'); await juge('Vinted');
   const ok = await pg.evaluate(() => { const r = document.querySelector('[data-eg-ecran]'), k = Object.keys(r).find((x) => x.startsWith('__reactFiber')); for (let f = r[k]; f; f = f.return) if (f.memoizedProps && typeof f.memoizedProps.onEcranSite === 'function') { f.memoizedProps.onEcranSite('ebay'); return true; } return false; });
