@@ -14,7 +14,7 @@ export default {
   "favav.occupe": "Your own sending goes first",
   "favav.verifier": "{n} to check on Vinted",
   "favav.reprendre": "Resume",
-  "favav.derniers": "Last sent",
+  "favav.titre": "Automatic favourites",
   "favav.a_tout": "You stopped everything",
   "favav.a_tout_h": "You stopped everything {h}",
   "favav.g_tout": "Nothing goes out by itself.",

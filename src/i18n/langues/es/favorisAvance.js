@@ -14,7 +14,7 @@ export default {
   "favav.occupe": "Tu envío va primero",
   "favav.verifier": "{n} por revisar en Vinted",
   "favav.reprendre": "Reanudar",
-  "favav.derniers": "Últimos envíos",
+  "favav.titre": "Favoritos automáticos",
   "favav.a_tout": "Lo detuviste todo",
   "favav.a_tout_h": "Lo detuviste todo {h}",
   "favav.g_tout": "Nada sale solo.",

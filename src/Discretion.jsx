@@ -101,6 +101,12 @@ function DetailArret({ d }) {
     </span>
   );
 }
+// (27 déc.) « Reprendre » touché ailleurs que sur l'interrupteur (la barre des favoris) : la même levée, datée après l'arrêt vu.
+export function reprendreTout(at) {
+  const t = heureReprise({ on: true, at: Number(at) || 0 });
+  save(CLE_DISCRETION, avecToutArrete(brutDiscretion(), false, t));
+  try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {}
+}
 export function ToutArreter({ rows, variante = 'panneau' }) {
   const [reg, ecrire] = useReglageDiscretion();
   const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent

@@ -14,7 +14,7 @@ export default {
   "favav.occupe": "Ton envoi passe d’abord",
   "favav.verifier": "{n} à vérifier sur Vinted",
   "favav.reprendre": "Reprendre",
-  "favav.derniers": "Derniers envois",
+  "favav.titre": "Favoris automatiques",
   "favav.a_tout": "Tu as tout arrêté",
   "favav.a_tout_h": "Tu as tout arrêté {h}",
   "favav.g_tout": "Rien ne part tout seul.",
