@@ -981,7 +981,7 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       const fl = faireFond({ src: BG, lignes: ll, vinted: vintedSuivi() });
       await fl.ctx.capterSuivisAchats('111');
       const v1 = lusJ(fl).map((v) => v.chemin.split('/')[4]);
-      dit(JSON.stringify(v1.slice(0, 3)) === JSON.stringify(['36000000007', '36000000001', '36000000002']), 'première visite : d’abord les achats au point relais sans n° (jamais lus — le plus ancien d’abord —, puis déjà lus), avant ceux en route (5.372)', JSON.stringify(v1));
+      dit(JSON.stringify(v1.slice(0, 3)) === JSON.stringify(['36000000001', '36000000002', '36000000007']) && v1.indexOf('36000000003') === 3, 'première visite : d’abord les achats que Vinted DIT au point relais, sans n° (jamais lu puis déjà lu ; 5.817 : leur code en dépend), puis ceux qui demandent un geste, avant ceux en route (5.372)', JSON.stringify(v1));
       await fl.ctx.capterSuivisAchats('111');
       const v2 = lusJ(fl).map((v) => v.chemin.split('/')[4]).slice(3);
       dit(v2[0] === '36000000003', 'ensuite l’achat en route jamais lu, avant ceux en route déjà lus', JSON.stringify(v2));
