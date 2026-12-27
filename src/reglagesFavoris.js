@@ -1,6 +1,7 @@
 import {preparerMessageFavori} from './favorisVinted.js';
 import {VARIANTES_MAX,variantesARanger} from './variantesMessage.js';
 import {defautsFavorisUniques} from './favorisDefauts.js';
+import {styleFavoriPropre} from './favorisIa.js';
 // (19 nov., ext. 5.409) `rythme` : 'normal' (40–90 s au hasard, le défaut — sa décision), 'prudent' (2–4 min), 'perso' (ses minutes).
 export const RYTHMES_REGLAGE=Object.freeze(['normal','prudent','perso']);
 const BASE={message:'',variantes:[],pourcentage:null,offreMode:null,offreValeur:null,arrondi:false,intervalleMinutes:6,intervalleMaxMinutes:null,rythme:'normal'};
@@ -33,7 +34,7 @@ export function offreFavori({pourcentage=null,offreMode=null,offreValeur=null,ar
   if(mode==='prix'&&!(v>=1&&v<=99999))throw Error('Le prix de l’offre doit être d’au moins 1\u00a0€.');
   return {pourcentage:null,offreMode:mode,offreValeur:v,arrondi:arrondi===true};
 }
-export function validerReglagesFavoris({message='',variantes=[],pourcentage=null,offreMode=null,offreValeur=null,arrondi=false,intervalleMinutes,intervalleMaxMinutes=null,rythme='normal'},{graine=null,langue='fr'}={}) {
+export function validerReglagesFavoris({message='',variantes=[],pourcentage=null,offreMode=null,offreValeur=null,arrondi=false,intervalleMinutes,intervalleMaxMinutes=null,rythme='normal',style=null},{graine=null,langue='fr'}={}) {
   if(!RYTHMES_REGLAGE.includes(rythme))throw Error('Choisis un rythme : au hasard (40 à 90 s), plus prudent (2 à 4 min), ou tes minutes.');
   if(typeof message!=='string')throw Error('Le message doit être du texte.');
   // (12 nov., ext. 5.369) Ses AUTRES versions du message (2 à 5) : VRM en tire une au
@@ -66,7 +67,7 @@ export function validerReglagesFavoris({message='',variantes=[],pourcentage=null
   if(m.erreur)throw Error(m.erreur);
   if(!m.message)throw Error('Écris un message, ou choisis une offre : sans l’un ni l’autre, il n’y a rien à envoyer.');
   if(autres.length&&!message.trim()&&!uniques)throw Error('Écris d’abord la 1re version du message.');
-  return {version:1,message:texte.trim(),...(autres.length?{variantes:autres.map(v=>v.trim())}:{}),...o,intervalleMinutes:Number(intervalle),intervalleMaxMinutes:max,rythme,envoisActifs:false};
+  return {version:1,message:texte.trim(),...(autres.length?{variantes:autres.map(v=>v.trim())}:{}),...o,intervalleMinutes:Number(intervalle),intervalleMaxMinutes:max,rythme,...(styleFavoriPropre(style)?{style:styleFavoriPropre(style)}:{}),envoisActifs:false};   // (27 déc.) SON style (tu / vous, ton, longueur…), gardé par l'app aussi
 }
 export async function lireReglagesFavoris(opts) {
   const id=identite(opts),{owner,ownerActuel,base,headers,fetcher=fetch}=opts;

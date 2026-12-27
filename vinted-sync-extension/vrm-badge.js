@@ -158,7 +158,7 @@ function vrmVerifVisible(sel) {
 
   const hote = document.createElement('div');
   hote.id = 'vrm-badge';
-  hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483646;';
+  hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   globalThis.VRM_PANNEAU_SOUS = (x, y) => { try { return ombre.elementsFromPoint(x, y); } catch (_) { return []; } };   // 26 déc. : « Tâches » se pose au-dessus de la réponse d'une conversation, jamais dessus
   ombre.innerHTML = `
@@ -2984,6 +2984,15 @@ function vrmVerifVisible(sel) {
   .fa11-s { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-s > div { display: grid; gap: 2px; align-content: start; padding: 12px 16px; } .fa11-s > div + div { border-left: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-s small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); } .fa11-s b { font: 600 16px/22px var(--n-police, system-ui); color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .fa11-b { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-b .vu-btn { width: auto !important; flex: none; } .fa11 > .ag6-conf { margin: 0 16px 16px; } .fa11 > .ia9-ex { margin: 0 16px 16px; }
   .fa11-m { display: grid; gap: 10px; padding: 0 16px 16px; } .fa11-m .fa11-seg { justify-self: start; } .fa11-m textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre); font: 400 14px/21px var(--n-police, system-ui); resize: vertical; } .fa11-mb { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .fa11-mb small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .fa11-mb .vu-btn { width: auto !important; flex: none; }
+  .fa14 { display: grid; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa14-r { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 16px; } .fa14-r + .fa14-r { border-top: 1px solid color-mix(in srgb, var(--n-encre) 7%, transparent); } .fa14-r > span { font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa14-r > span small { display: block; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .carte .fa14-seg { display: flex; flex-wrap: wrap; justify-self: start; gap: 8px; padding: 0 !important; background: transparent !important; border: 0 !important; } .carte .fa14-seg button { flex: none; min-height: 36px; padding: 0 14px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent) !important; border-radius: 8px !important; background: transparent !important; color: var(--n-encre-2) !important; font: 500 13.5px/18px var(--n-police, system-ui) !important; box-shadow: none !important; } .carte .fa14-seg button[aria-pressed="true"] { border-color: var(--vrm-vif, #5EC8CF) !important; color: var(--n-encre) !important; background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 12%, transparent) !important; }
+  .fa14-o, .fa14-p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .fa14-pct { display: inline-flex; align-items: center; gap: 6px; } .carte .fa14-pct input { width: 84px; } .fa14-pct i { font-style: normal; color: var(--n-encre-2); } .carte .fa14 input { box-sizing: border-box; min-height: 36px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); } .fa14-p input { flex: 1 1 220px; min-width: 0; } .carte .fa14-p .vu-btn { width: auto !important; flex: none; } .fa14-dit { margin: 0; padding: 0 16px 12px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  @media (max-width: 760px) { .fa14-r { grid-template-columns: 1fr; gap: 8px; } }
+  /* 5.814 (vidéo de Julien, 27 déc. : « ça va pas du tout ») : allumer demande dans une FENÊTRE au centre ; rien ne se décale dessous, elle ne reste jamais sous un autre réglage. */
+  .carte[data-grand] .conf5[data-bm-confirme], .carte[data-grand] .conf5[data-ra-confirme], .carte[data-grand] .ag6-conf[data-ag-confirme] { position: fixed !important; inset: 0 !important; z-index: 60; width: min(440px, calc(100% - 48px)) !important; height: fit-content; max-height: calc(100% - 48px); overflow: auto; margin: auto !important; box-sizing: border-box; display: grid !important; gap: 12px; padding: 22px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent) !important; border-radius: 12px !important; background: var(--n-carte) !important; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62) !important; }
+  .carte[data-grand] .conf5[data-bm-confirme]::before, .carte[data-grand] .conf5[data-ra-confirme]::before, .carte[data-grand] .ag6-conf[data-ag-confirme]::before { content: ''; position: fixed; inset: -100vmax; z-index: -1; }
+  .carte[data-grand] .conf5[data-bm-confirme] p, .carte[data-grand] .conf5[data-ra-confirme] p, .carte[data-grand] .ag6-conf[data-ag-confirme] p { margin: 0; font: 400 14.5px/21px var(--n-police, system-ui); } .carte[data-grand] .conf5[data-bm-confirme] p:first-child, .carte[data-grand] .conf5[data-ra-confirme] p:first-child { font: 600 16px/22px var(--n-police, system-ui); }
+  .carte[data-grand] .conf5[data-bm-confirme] .outils, .carte[data-grand] .conf5[data-ra-confirme] .outils, .carte[data-grand] .ag6-conf[data-ag-confirme] .ag6-b { display: flex !important; flex-direction: row-reverse; flex-wrap: nowrap; gap: 8px; margin: 6px 0 0 !important; } .carte[data-grand] .conf5[data-bm-confirme] .vu-btn, .carte[data-grand] .conf5[data-ra-confirme] .vu-btn, .carte[data-grand] .ag6-conf[data-ag-confirme] .vu-btn { flex: 1 1 0 !important; width: auto !important; min-height: 44px; margin: 0 !important; }
   .fa11-l { list-style: none; margin: 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-l > li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 11px 16px; } .fa11-l > li + li { border-top: 1px solid color-mix(in srgb, var(--n-encre) 7%, transparent); } .fa11-l time { font: 500 12.5px/19px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; } .fa11-l b { font: 600 13.5px/19px var(--n-police, system-ui); color: var(--n-encre); } .fa11-l p { margin: 2px 0 0; font: 400 13px/19px var(--n-police, system-ui); color: var(--n-encre-2); overflow-wrap: anywhere; } .fa11-l i { font: 600 12px/22px var(--n-police, system-ui); font-style: normal; padding: 0 8px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); color: var(--n-encre-2); } .fa11-l i[data-ok] { color: var(--vrm-vif, #5EC8CF); border-color: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 45%, transparent); }
   .fa11-v { margin: 0; padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); font: 400 13.5px/20px var(--n-police, system-ui); color: var(--n-encre-2); }
   @media (max-width: 760px) { .ca11 { grid-template-columns: 1fr; } .fa11-s { grid-template-columns: 1fr 1fr; } .fa11-s > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } }
@@ -4720,7 +4729,7 @@ function vrmVerifVisible(sel) {
     if (!f) return null;
     const fa = f.auto || null;
     const taux = f.offre && f.offre.mode === 'pct' && Number(f.offre.pct) > 0 ? Number(f.offre.pct) : null;
-    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi) };
+    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi), style: f.style || null };
   }
   // ══ 5.459.1 (Julien, 28 nov. : « je veux un vrai agent autonome qui envoie des messages aux favoris ») — L'AGENT ═══════════
   //  UN interrupteur par compte, éteint tant qu'IL ne l'allume pas (son « Allumer » est l'autorisation) : il dit le message, le
@@ -4891,12 +4900,20 @@ function vrmVerifVisible(sel) {
   //    envoie un message » ; « on voit pas ce que lui a fait ») — LES FAVORIS AUTOMATIQUES EN TÊTE DE LA PAGE : l'interrupteur, ce qui est parti
   //    aujourd'hui, quand part le prochain, l'état (et la raison quand rien ne part), puis les derniers messages avec leur texte. Tout vient du fond.
   const ETAT11 = { veille: 'veille', attente_favori: 'bientot', espacement: 'bientot', pret: 'bientot', occupe: 'bientot', ajoute: 'bientot', quota_heure: 'limite', quota_jour: 'limite', hors_horaires: 'horaires', pause: 'frein', a_verifier: 'verifier', reglages: 'message', message_risque: 'message', capture: 'lecture', capture_ancienne: 'lecture', dressing_absent: 'lecture', dressing_ancien: 'lecture', dressing_partiel: 'lecture', boite_ancienne: 'lecture', garde_absente: 'lecture', lecture: 'lecture' };
-  let fa11Vol = false, fa11Texte = null, fa11Dit = '';
+  let fa11Vol = false, fa11Texte = null, fa11Dit = '', fa14Plus = null;
+  carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute) return; if (c.hasAttribute('data-fa14-plus')) { fa14Plus = c.value; const b = c.parentElement.querySelector('[data-fa14-plus-ok]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) b.disabled = fa14Plus.trim() === String((f && f.style && f.style.plus) || ''); } }, true);
+  carte.addEventListener('change', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa14-pct')) return; const n = Math.round(Number(c.value)); if (!(n >= 1 && n <= 50)) return; const b = c.parentElement.querySelector('[data-fa14-libre]'); if (b) { b.setAttribute('data-fa14-o', String(n)); b.click(); } }, true);
   function envoyer11(m, fin) { if (fa11Vol) return; fa11Vol = true; fa11Dit = ''; rendre(); const f = (r) => { fa11Vol = false; fin(r || { ok: false }); chargerListes(true); rendre(); }; try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, m), (r) => { void chrome.runtime.lastError; f(r); }); } catch (_) { f(null); } }
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa11-texte')) return; fa11Texte = c.value; const b = c.closest('.fa11').querySelector('[data-fa11-sauver]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) { b.disabled = !fa11Texte.trim() || fa11Texte === String((f && f.textes && f.textes[0]) || ''); b.title = b.disabled ? TU('fa11_m_rien') : ''; } }, true);
   carte.addEventListener('click', (ev) => {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa11-mode], [data-fa11-sauver]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa11-mode], [data-fa11-sauver], [data-fa14-s], [data-fa14-o], [data-fa14-plus-ok]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
     const f = (listes && listes.automatisations && listes.automatisations.favoris) || {};
+    // 5.814 (Julien, 27 déc. : « paramétrer les messages aux favoris, le style, […] quelle réduction, si on vouvoie ») : un toucher = enregistré.
+    if (b.hasAttribute('data-fa14-s') || b.hasAttribute('data-fa14-plus-ok')) { const st = Object.assign({}, f.style || {});
+      if (b.hasAttribute('data-fa14-plus-ok')) st.plus = String(fa14Plus == null ? st.plus || '' : fa14Plus).trim(); else { const [k, val] = b.getAttribute('data-fa14-s').split(':'); if (k === 'emoji') st.emoji = val === '1'; else st[k] = val; }
+      envoyer11({ action: 'reglagesFavoris', style: st }, (r) => { if (r.ok) { f.style = st; fa14Plus = null; iaEx9 = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); }); return; }
+    if (b.hasAttribute('data-fa14-o')) { const pct = Number(b.getAttribute('data-fa14-o'));
+      envoyer11({ action: 'reglagesFavoris', offre: pct > 0 ? { pct, arrondi: !!(f.offre && f.offre.arrondi) } : null }, (r) => { if (r.ok) { f.offre = pct > 0 ? { mode: 'pct', pct, valeur: null, arrondi: !!(f.offre && f.offre.arrondi) } : null; iaEx9 = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto.actif !== 'boolean') return; const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
       envoyer11({ action: 'favorisAuto', reglages: { ia } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { ia }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     const t = String(fa11Texte || '').trim(); if (!t) return;
@@ -4916,10 +4933,17 @@ function vrmVerifVisible(sel) {
     const seg = enPro9() ? `<div class="vu-seg fa11-seg" role="group" aria-label="${esc(TU('fa11_qui'))}">${[['ia', 'fa11_m_ia'], ['moi', 'fa11_m_moi']].map(([k, t]) => `<button type="button" data-fa11-mode="${k}" aria-pressed="${(k === 'ia') === avecIa}"${fa11Vol || !(r.auto && typeof r.auto.actif === 'boolean') ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('')}</div>` : '';
     const mien = String((r.textes && r.textes[0]) || ''), brouillon = fa11Texte == null ? mien : fa11Texte;
     const choix = `<div class="fa11-m">${seg}${avecIa ? '' : `<textarea data-fa11-texte rows="3" maxlength="1000" aria-label="${esc(TU('fa11_m_moi'))}" placeholder="${esc(TU('fa11_m_ph'))}">${esc(brouillon)}</textarea><div class="fa11-mb"><small role="status" data-fa11-dit>${esc(fa11Dit || (mien ? '' : TU('fa11_m_vide')))}</small><button type="button" class="vu-btn" data-fa11-sauver${fa11Vol || !brouillon.trim() || brouillon === mien ? ` disabled title="${esc(TU('fa11_m_rien'))}"` : ''}>${esc(TU('fa11_m_sauver'))}</button></div>`}</div>`;
+    // 5.814 : LE STYLE ET L'OFFRE, SES réglages — une ligne par choix, le choisi encadré ; l'offre vaut pour l'IA comme pour SON message.
+    const st = r.style || {}, seg14 = (k, lib, choix) => `<div class="fa14-r"><span>${esc(TU(lib))}</span><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU(lib))}">${choix.map(([val, t]) => `<button type="button" data-fa14-s="${k}:${val}" aria-pressed="${k === 'emoji' ? (st.emoji === true) === (val === '1') : (st[k] || 'libre') === val}"${fa11Vol ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('')}</div></div>`;
+    const pct = r.taux || 0, connus14 = [0, 5, 10, 15, 20], plus14 = fa14Plus == null ? String(st.plus || '') : fa14Plus;
+    const offre14 = `<div class="fa14-r"><span>${esc(TU('fa14_offre'))}<small>${esc(TU('fa14_offre_n'))}</small></span><div class="fa14-o"><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('fa14_offre'))}">${connus14.map((n) => `<button type="button" data-fa14-o="${n}" aria-pressed="${pct === n}"${fa11Vol ? ' disabled' : ''}>${n ? '−' + n + ' %' : esc(TU('fa14_sans'))}</button>`).join('')}</div><label class="fa14-pct"><input type="number" min="1" max="50" step="1" inputmode="numeric" data-fa14-pct value="${connus14.includes(pct) ? '' : pct}" placeholder="${esc(TU('fa14_autre'))}" aria-label="${esc(TU('fa14_autre'))}"${fa11Vol ? ' disabled' : ''}><i>%</i><button type="button" hidden data-fa14-libre data-fa14-o="0"></button></label></div></div>`;
+    const style14 = avecIa ? seg14('adresse', 'fa14_adresse', [['tu', 'fa14_tu'], ['vous', 'fa14_vous'], ['libre', 'fa14_libre']]) + seg14('ton', 'fa14_ton', [['chaleureux', 'fa14_chaleureux'], ['simple', 'fa14_simple'], ['direct', 'fa14_direct'], ['libre', 'fa14_libre']]) + seg14('longueur', 'fa14_longueur', [['court', 'fa14_court'], ['normal', 'fa14_normal'], ['libre', 'fa14_libre']]) + seg14('emoji', 'fa14_emoji', [['0', 'fa14_e_sans'], ['1', 'fa14_e_un']])
+      + `<div class="fa14-r"><span>${esc(TU('fa14_plus'))}</span><div class="fa14-p"><input type="text" maxlength="120" data-fa14-plus value="${esc(plus14)}" placeholder="${esc(TU('fa14_plus_ph'))}" aria-label="${esc(TU('fa14_plus'))}"><button type="button" class="vu-btn" data-fa14-plus-ok${fa11Vol || plus14.trim() === String(st.plus || '') ? ' disabled' : ''}>${esc(TU('fa11_m_sauver'))}</button></div></div>` : '';
+    const reglages14 = `<div class="fa14" data-fa14>${style14}${offre14}${avecIa && fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
     const jr = (Array.isArray(ag.journal) ? ag.journal : []).slice(0, 6);
     const ligne = (j) => { const fv = l.find((y) => y.id === j.n) || null, ok = j.etat === 'envoye';
       return `<li data-ag-j="${esc(j.etat)}"><time>${esc(heure6(j.at))}</time><span><b>${esc((fv && fv.pseudo) || TU('fl_acheteur'))}</b> ${esc((fv && fv.titre) || '#' + j.item)}${ok && j.t ? `<p>${esc(j.t)}</p>` : !ok ? `<p>${esc((raison6(j.r || '') || '').replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}</span><i${ok ? ' data-ok' : ''}>${esc(TU(ok ? (j.ia ? 'fa11_envoye_ia' : 'ij_i_envoye') : 'fa11_pas'))}</i></li>`; };
-    return `<section class="fa11" data-fa11${on ? ' data-on' : ''} data-fav-auto-etat="${on ? 'on' : 'off'}"><header><span><b>${esc(TU('fa11_t'))}</b><small>${esc(TU(avecIa ? 'fa11_ia' : 'fa11_msg'))}</small></span>${inter}</header>${conf}${choix}${stats}${gestes}${ex}${on ? (jr.length ? `<ul class="fa11-l" data-ag-journal="${jr.length}">${jr.map(ligne).join('')}</ul>` : `<p class="fa11-v" data-ag-journal="0">${esc(TU('fa11_rien'))}</p>`) : ''}</section>`;
+    return `<section class="fa11" data-fa11${on ? ' data-on' : ''} data-fav-auto-etat="${on ? 'on' : 'off'}"><header><span><b>${esc(TU('fa11_t'))}</b><small>${esc(TU(avecIa ? 'fa11_ia' : 'fa11_msg'))}</small></span>${inter}</header>${conf}${choix}${reglages14}${gestes}${ex}${stats}${on ? (jr.length ? `<ul class="fa11-l" data-ag-journal="${jr.length}">${jr.map(ligne).join('')}</ul>` : `<p class="fa11-v" data-ag-journal="0">${esc(TU('fa11_rien'))}</p>`) : ''}</section>`;
   }
   function favorisGrandHtml(e) {
     const st = fileVue6(e), actif = !!(st && st.actif);
@@ -5681,6 +5705,16 @@ function vrmVerifVisible(sel) {
     demander(false, (x) => { montrer(); if (x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|pas-lu)$/.test(String(x.code))))) { relire11Vol = false; dire(x.ok === false ? x : { ok: false, code: x.code }); rendre(); return; }
       demander(true, (y) => { relire11Vol = false; dire(y); montrer(); rendre(); }); });
   }
+  // 5.814 (Julien, 27 déc. : « ça s'actualise mal ») : l'extension vient de lire la boîte ou un fil (`vrmFilsVinted`) ⇒ Messages, ouvert, se remet à
+  //    jour seul (20 s au moins entre deux ; jamais pendant qu'il écrit). Aucune requête à Vinted : seulement ce qui vient d'être rangé.
+  let maj14 = null, maj14At = 0;
+  function majMessages14() {
+    if (maj14 || LISTES) return;
+    maj14 = setTimeout(() => { maj14 = null; if (!carte.classList.contains('on') || ongletListe !== 'messages' || document.visibilityState === 'hidden') return;
+      const f = ombre.activeElement; if (f && /^(TEXTAREA|INPUT)$/.test(f.tagName) && String(f.value || '')) { majMessages14(); return; }
+      maj14At = Date.now(); chargerListes(true); }, Math.max(1500, maj14At + 20000 - Date.now()));
+  }
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmFilsVinted) majMessages14(); }); } catch (_) {}
   function plusDeMessages(n) { const v = Math.min(1000, n); if (!(v > msgN)) return; msgN = v; const suite = () => { if (listesEnVol) { setTimeout(suite, 150); return; } chargerListes(true); }; suite(); rendre(); }
   function chargerListes(force) {
     if (listesEnVol || !vivant()) return;
@@ -7929,14 +7963,17 @@ function vrmVerifVisible(sel) {
     if (!['repondre', 'offre', 'tout'].includes(tcGroupe)) tcGroupe = 'tout';
     if (!triOn && tcGroupe === 'offre') tcGroupe = 'tout';
     const lu = !!(triOn && tcEtat && tcEtat.par), n = lu ? tcEtat.compte || {} : {};
-    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, tout: m.liste.length };
-    const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k]}</b></button>`;
+    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, tout: Number(m.total) > m.liste.length ? Number(m.total) : m.liste.length }, plus = { tout: m.totalAuMoins === true ? '+' : '' };
+    const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k] + (plus[k] || '')}</b></button>`;
     return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('repondre', TU('tc_g_repondre'))}${triOn ? b('offre', TU('msg6_offres')) : ''}${b('tout', TU('tc_tout'))}</div>`;
   }
   function triFiltrer(vus) {
     if (tcGroupe === 'offre') { const oc = offresConvs6(); if (oc) return vus.filter((x) => oc.has(String(x.conv))); }
+    // 5.814 (Julien, 27 déc. : « ça capte mal les messages ») « Toutes » = la boîte comme sur Vinted : la plus récente d'abord. Les urgentes ne
+    //    passent devant que dans « À répondre » ; ailleurs, leur raison reste écrite sur la rangée.
+    if (tcGroupe === 'tout') return vus.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
     if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter((x) => x.nonlu) : tcGroupe === 'offre' ? [] : vus;
-    const l = tcGroupe === 'tout' ? vus.slice() : vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
+    const l = vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
   }
   function brancherAnnonces(racine) {
@@ -8319,6 +8356,10 @@ function vrmVerifVisible(sel) {
   // 5.583 : la conversation que l'onglet vinted.fr MONTRE (`/inbox/{uuid}`, n'importe laquelle) : écrire ici, sur SON toucher ;
   //    l'envoi suit la chaîne de Vintex (`repondreMessagerie`) et n'est dit « envoyé » que relu dans la conversation.
   function uuidOuvert() { try { const m = /^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(String(location.pathname || '')); return m && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(String(location.hostname || '')) ? m[1].toLowerCase() : ''; } catch (_) { return ''; } }
+  // 5.814 : celle que la PAGE montre est dans la liste ⇒ elle est choisie d'office (une fois par page), elle s'ouvre à droite comme les autres.
+  let convPage14 = '';
+  function choisirConvPage14(l) { const u = LISTES || !listes || listes.plateforme !== 'vinted' ? '' : uuidOuvert(); if (!u || convPage14 === u) return; const x = (l || []).find((y) => y.uuid === u || String(y.conv).toLowerCase() === u); if (!x) return; convPage14 = u; if (!convChoisie) convChoisie = x.conv; }
+  const convPageDansListe14 = (l) => { const u = uuidOuvert(); return !!u && (l || []).some((y) => y.uuid === u || String(y.conv).toLowerCase() === u); };
   function convOuverteHtml() {
     const u = LISTES || !listes || listes.plateforme !== 'vinted' ? '' : uuidOuvert();
     if (!u) return '';
@@ -8345,6 +8386,7 @@ function vrmVerifVisible(sel) {
     const lu = depuis(m.lu);
     // 5.412 : sur Vestiaire, la conversation que la PAGE montre (`/chat?id=…`) est choisie d'office — c'est d'elle que part l'envoi.
     if (!convChoisie && !LISTES && listes.plateforme === 'vestiaire') { try { const q = new URLSearchParams(location.search).get('id') || ''; if (q && m.liste.some((x) => x.conv === q)) convChoisie = q; } catch (_) {} }
+    choisirConvPage14(m.liste);
     const choisie = vus.find((x) => x.conv === convChoisie) || null;
     msg8Ouvre = !!choisie && choisie.conv !== msg8DernConv; msg8DernConv = choisie ? choisie.conv : null;
     const entree8 = msg8Entree && !LISTES && vus.length > 0; if (entree8) msg8Entree = false;
@@ -8359,8 +8401,9 @@ function vrmVerifVisible(sel) {
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const enPlus = m.suite || (m.n && m.n < msgN) ? `<button type="button" class="vu-btn msg8-plus" data-msg-plus${m.n < msgN ? ' disabled aria-busy="true"' : ''}>${esc(TU(m.n < msgN ? 'm_charge' : 'm_plus'))}</button>` : '';
-    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}${enPlus}</div>${droite}</div>`;
+    const page14 = convPageDansListe14(m.liste) ? '' : convOuverteHtml(), aDroite14 = carte.hasAttribute('data-grand');
+    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : page14 || `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
+    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${aDroite14 ? '' : page14}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}${enPlus}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
@@ -13505,6 +13548,19 @@ function vrmVerifVisible(sel) {
 
   // 5.409 : Échap ferme le grand panneau (le ✕ aussi) ; jamais quand on tape dans un champ du site.
   try { document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && vxPlus && carte.classList.contains('on')) { vxPlus = false; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && favFeuille && carte.classList.contains('on')) { favFeuille = null; vueFav = null; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && carte.classList.contains('on') && carte.hasAttribute('data-grand')) { let dedans = false; try { dedans = ev.composedPath().includes(hote); } catch (_) {} const t = ev.target; let site = false; try { site = !dedans && !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="dialog"],[aria-modal="true"]')); } catch (_) {} if (!site) fermerCarte(); } }, true); } catch (_) {}
+  // 5.814 (Julien, 27 déc. : « quand je clique sur Achats ça me ramène sur ce site ») : une PUBLICITÉ de la page, posée par-dessus (invisible, au
+  //    même étage que le panneau), prenait le clic et ouvrait son site. Tant que le grand panneau est ouvert, rien de la page ne reçoit un clic ni
+  //    ne se pose dessus ; sa vérification anti-robot (la seule chose qu'IL doit pouvoir toucher) reste libre. Fermé ⇒ la page d'avant, intacte.
+  const BOUCLIER14 = 'data-vrm-ouvert';
+  function bouclier14() {
+    if (CADRE || LISTES) return;
+    const on = carte.classList.contains('on') && carte.hasAttribute('data-grand'), r = document.documentElement; if (!r || r.hasAttribute(BOUCLIER14) === on) return;
+    if (on && !document.getElementById('vrm-bouclier')) { const s = document.createElement('style'); s.id = 'vrm-bouclier';
+      s.textContent = `html[${BOUCLIER14}] body, html[${BOUCLIER14}] body *, html[${BOUCLIER14}] > iframe, html[${BOUCLIER14}] > ins { pointer-events: none !important; } html[${BOUCLIER14}] ins.adsbygoogle, html[${BOUCLIER14}] iframe[id^="google_ads"], html[${BOUCLIER14}] iframe[id^="aswift"] { visibility: hidden !important; } html[${BOUCLIER14}] body [id^="vrm-"]:not([style*="pointer-events: none"]), html[${BOUCLIER14}] body iframe[src*="captcha-delivery"] { pointer-events: auto !important; }`;
+      (document.head || r).appendChild(s); }
+    r.toggleAttribute(BOUCLIER14, on);
+  }
+  try { new MutationObserver(bouclier14).observe(carte, { attributes: true, attributeFilter: ['class', 'data-grand'] }); } catch (_) {}
   function ouvrirConnexion() { doigt = true; formulaireDemande = true; carte.classList.add('on'); rendre(); }
   // (23 déc.) « Créer mon compte » : la connexion s'ouvre sur la CRÉATION (formulaire refait s'il était déjà posé ; le cadre
   // popup.html reçoit `creer=1`).

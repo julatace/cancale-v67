@@ -57,7 +57,7 @@ async function verifier(src, { muet = false } = {}) {
     return null;
   };
   const MODELE = 'Bonjour {pseudo}, ton favori est toujours disponible, n’hésite pas !';
-  const IA_OK = '{"message":"Salut {pseudo}, la Nike Air Max 90 en taille 42 t’attend encore, elle est en très bon état."}';
+  const IA_OK = '{"message":"Bonjour {pseudo}, la Nike Air Max 90 en taille 42 vous attend encore, elle est en très bon état."}';
   const ITEM = '7000000001';
   const fond = () => {
     const F = faireFond({ src, connecte: '111', vrm, globales: { LanguageModel } });
@@ -86,19 +86,19 @@ async function verifier(src, { muet = false } = {}) {
     if (typeof F.ctx.choixMessageFavori !== 'function') { dit(false, 'choixMessageFavori est exécutable'); return; }
     const r0 = await choix(F, {});
     const r = await choix(F, { messageIa: true });
-    const attendu = 'Salut {pseudo}, la Nike Air Max 90 en taille 42 t’attend encore, elle est en très bon état.';
+    const attendu = 'Bonjour {pseudo}, la Nike Air Max 90 en taille 42 vous attend encore, elle est en très bon état.';
     dit(r && r.ok && r.ia === true && r.version.texte === attendu, 'B 19,99 € : le texte ÉCRIT PAR L’IA (Chrome prêt) remplace le modèle', JSON.stringify(r && r.version));
     dit(r && r0 && r.version.cle === r0.version.cle, 'B la clé de version reste celle du modèle tiré (« jamais la même », statistiques)', JSON.stringify([r && r.version.cle, r0 && r0.version.cle]));
     dit(LM.prompts === 1 && SRV.favoriVus.length === 0, 'B Chrome d’abord : l’IA en ligne pas appelée', JSON.stringify({ p: LM.prompts, en: SRV.favoriVus.length }));
     const r3 = await choix(F, { messageIa: true });
     dit(r3 && r3.version.texte === attendu && LM.prompts === 1, 'B cache par ARTICLE : le 2e favori du même article ne redemande rien', JSON.stringify({ p: LM.prompts }));
     // Chrome seulement téléchargeable ⇒ aucune session (jamais un téléchargement lancé par un envoi) ⇒ l'IA en ligne.
-    reset(); LM.dispo = 'downloadable'; SRV.favori = '{"message":"Bonjour {pseudo}, ta Nike Air Max 90 est toujours là."}';
+    reset(); LM.dispo = 'downloadable'; SRV.favori = '{"message":"Bonjour {pseudo}, la Nike Air Max 90 est toujours là."}';
     const G = fond();
     const r4 = await choix(G, { messageIa: true });
     dit(LM.crees === 0, 'B Chrome téléchargeable : AUCUNE session ouverte (aucun téléchargement lancé)', 'create appelé ' + LM.crees + ' fois');
     const c = SRV.favoriVus[0] || {};
-    dit(r4 && r4.ia === true && r4.version.texte === 'Bonjour {pseudo}, ta Nike Air Max 90 est toujours là.', 'B sans Chrome : l’IA en ligne écrit', JSON.stringify(r4 && r4.version));
+    dit(r4 && r4.ia === true && r4.version.texte === 'Bonjour {pseudo}, la Nike Air Max 90 est toujours là.', 'B sans Chrome : l’IA en ligne écrit', JSON.stringify(r4 && r4.version));
     dit(SRV.favoriVus.length === 1 && c.sorte === 'favori' && !('systeme' in c) && /^annonce:\d+$/.test(String(c.article)) && RE_GEN.test(String(c.generation)) && typeof c.texte === 'string' && !/60|€/.test(c.texte),
       'B la demande en ligne : sorte favori, identité annonce:<id>, JAMAIS de consigne du navigateur, aucun prix dans les faits', JSON.stringify(c).slice(0, 300));
   });

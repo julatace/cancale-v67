@@ -11,54 +11,54 @@
 // Règle PURE (aucune lecture, aucun envoi), recopiée dans l'extension par le bloc <gardes-app>.
 const BANQUE = {
   fr: {
-    avant: ['Du coup', 'Alors', 'Bonne nouvelle', 'Petite info', 'Au fait', 'Pour info', 'D’ailleurs', 'Et puis', 'Ah et', 'En plus', 'En tout cas', 'Petit plus'],
-    salut: ['Bonjour', 'Salut', 'Hello', 'Coucou', 'Bonsoir', 'Hey', 'Bonjour à toi', 'Salut à toi', 'Re-bonjour', 'Hello hello', 'Bien le bonjour', 'Yo'],
-    entree: ['merci pour ton favori', 'j’ai vu ton favori', 'ton favori m’a fait plaisir', 'je vois que l’article te plaît', 'merci d’avoir aimé l’article', 'content que l’article t’intéresse', 'ton cœur sur l’annonce ne m’a pas échappé', 'tu as aimé mon annonce', 'l’article a l’air de te plaire', 'merci de ton intérêt', 'j’ai remarqué ton favori', 'super, l’article t’a tapé dans l’œil', 'merci pour le petit cœur', 'ravi que l’annonce te plaise'],
-    corps: ['il est toujours disponible', 'il n’attend que toi', 'il est encore là', 'il est prêt à partir', 'je peux l’envoyer rapidement', 'il part vite une fois réglé', 'il est en très bon état', 'tout est sur les photos', 'il est bien emballé avant l’envoi', 'je l’expédie sous peu après l’achat', 'il est encore en vente', 'je le garde pour toi un moment', 'il est soigné et propre', 'je réponds vite si tu as une question'],
-    offre: ['je t’ai fait une offre', 'je te propose une offre', 'je t’envoie une petite offre', 'une offre t’attend', 'je t’ai préparé une offre', 'voici une offre rien que pour toi', 'je te fais une offre', 'je viens de t’envoyer une offre', 'une offre est là pour toi', 'je t’ai mis une offre', 'je te glisse une offre', 'je te propose une offre sympa'],
-    detail: ['dessus', 'sur l’article', 'pour toi', 'juste au-dessus', 'dans la conversation', 'à saisir', 'valable un moment', 'à prix doux', 'avec plaisir', 'si ça te dit'],
-    fin: ['bonne journée', 'belle journée', 'à bientôt', 'au plaisir', 'bonne soirée', 'à très vite', 'n’hésite pas', 'dis-moi si ça te va', 'bonne fin de journée', 'je reste dispo', 'merci encore', 'à toi de voir', 'bon shopping', 'à plus'],
-    ponct: [' !', ' :)', '.', ' 🙂', ' 😊', ' ^^', '…', ' !!'],
+    avant: ['Pour information', 'À noter', 'Bonne nouvelle', 'Petite précision', 'Je précise', 'Bon à savoir', 'Une précision', 'Pour votre information'],
+    salut: ['Bonjour', 'Bonjour à vous'],
+    entree: ['merci pour votre favori', 'merci d’avoir ajouté mon article à vos favoris', 'j’ai bien vu votre favori', 'merci de l’intérêt porté à mon article', 'je vois que mon article vous intéresse', 'merci pour votre intérêt', 'merci d’avoir remarqué mon annonce', 'ravi que mon article vous plaise', 'votre favori m’a fait plaisir', 'mon article semble vous plaire', 'merci d’avoir aimé mon annonce', 'je vous remercie pour votre favori', 'merci de suivre mon annonce', 'c’est gentil d’avoir aimé mon annonce'],
+    corps: ['il est toujours disponible', 'il est encore en vente', 'il est prêt à être envoyé', 'je peux l’envoyer rapidement', 'il est soigneusement emballé avant l’envoi', 'je l’expédie rapidement après l’achat', 'toutes les photos sont dans l’annonce', 'la description est complète', 'l’envoi est rapide et soigné', 'il est disponible tout de suite', 'les photos montrent bien son état', 'je peux l’expédier très vite', 'il est conforme aux photos', 'il partira bien protégé', 'il est conforme à la description'],
+    offre: ['je vous ai fait une offre', 'je vous propose une offre', 'je vous ai envoyé une offre', 'une offre vous attend', 'je vous ai préparé une offre', 'je viens de vous envoyer une offre', 'je vous fais une offre', 'vous trouverez une offre'],
+    detail: ['dans la conversation', 'sur cet article', 'pour cet article', 'juste au-dessus', 'à votre attention', 'valable un moment'],
+    fin: ['bonne journée', 'belle journée', 'bonne journée à vous', 'à bientôt', 'merci et bonne journée', 'au plaisir de vous répondre', 'bien à vous', 'je reste à votre disposition', 'merci encore', 'cordialement', 'à votre service', 'très bonne journée'],
+    ponct: ['.', ' !'],
   },
   en: {
-    avant: ['So', 'Good news', 'By the way', 'Quick note', 'Also', 'FYI', 'Anyway', 'Just so you know', 'Oh and', 'Plus', 'In any case', 'Heads up'],
-    salut: ['Hi', 'Hello', 'Hey', 'Hi there', 'Hello there', 'Good day', 'Hey there', 'Greetings'],
-    entree: ['thanks for the like', 'I saw your favourite', 'glad you like the item', 'thanks for your interest', 'I noticed your like', 'happy the listing caught your eye', 'thanks for the little heart', 'you liked my listing'],
-    corps: ['it is still available', 'it is ready to ship', 'I can send it quickly', 'it is in very good condition', 'everything is in the photos', 'it ships soon after purchase', 'it is still for sale', 'I reply fast to questions'],
-    offre: ['I made you an offer', 'here is an offer for you', 'I sent you a small offer', 'an offer is waiting for you', 'I prepared an offer', 'I just sent you an offer', 'there is an offer for you', 'I put an offer up for you'],
-    detail: ['on it', 'on the item', 'just for you', 'right above', 'in the chat', 'worth a look', 'for a while', 'at a nice price'],
-    fin: ['have a nice day', 'see you soon', 'cheers', 'have a good evening', 'let me know', 'thanks again', 'happy shopping', 'take care'],
-    ponct: [' !', ' :)', '.', ' 🙂', ' 😊', ' ^^', '…', ' !!'],
+    avant: ['For information', 'Please note', 'Good to know', 'Good news', 'A quick note', 'One more thing', 'For your information', 'Note'],
+    salut: ['Hello', 'Good day', 'Hello there'],
+    entree: ['thank you for liking my item', 'thank you for your interest', 'I saw that you liked my item', 'thank you for adding it to your favourites', 'I am glad you like the item', 'thank you for noticing my listing', 'I see my item interests you', 'thanks for liking my listing'],
+    corps: ['it is still available', 'it is ready to ship', 'I can send it quickly', 'it is carefully packed', 'all the photos are in the listing', 'it ships soon after purchase', 'it is still for sale', 'I am happy to answer any question'],
+    offre: ['I made you an offer', 'here is an offer for you', 'I sent you an offer', 'an offer is waiting for you', 'I prepared an offer for you', 'I just sent you an offer', 'there is an offer for you', 'I am sending you an offer'],
+    detail: ['on this item', 'in the chat', 'right above', 'for a while', 'for this item', 'if you are interested'],
+    fin: ['have a nice day', 'kind regards', 'thank you again', 'have a good day', 'best regards', 'I remain available', 'many thanks', 'all the best'],
+    ponct: ['.', ' !'],
   },
   es: {
-    avant: ['Así que', 'Buena noticia', 'Por cierto', 'Un detalle', 'Además', 'Para que sepas', 'Total', 'Ojo', 'Y otra cosa', 'Encima', 'En todo caso', 'Atento'],
-    salut: ['Hola', 'Buenas', 'Hey', 'Hola qué tal', 'Saludos', 'Buenos días', 'Holi', 'Hola de nuevo'],
-    entree: ['gracias por el favorito', 'vi tu favorito', 'me alegra que te guste el artículo', 'gracias por tu interés', 'noté tu favorito', 'gracias por el corazoncito', 'te gustó mi anuncio', 'el artículo parece gustarte'],
-    corps: ['sigue disponible', 'está listo para enviar', 'puedo enviarlo rápido', 'está en muy buen estado', 'todo está en las fotos', 'lo envío pronto tras la compra', 'sigue a la venta', 'respondo rápido a dudas'],
-    offre: ['te hice una oferta', 'te propongo una oferta', 'te envío una pequeña oferta', 'una oferta te espera', 'te preparé una oferta', 'acabo de enviarte una oferta', 'hay una oferta para ti', 'te dejé una oferta'],
-    detail: ['en él', 'en el artículo', 'solo para ti', 'justo arriba', 'en el chat', 'para aprovechar', 'por un tiempo', 'a buen precio'],
-    fin: ['buen día', 'hasta pronto', 'un saludo', 'buenas tardes', 'dime qué te parece', 'gracias de nuevo', 'feliz compra', 'cuídate'],
-    ponct: [' !', ' :)', '.', ' 🙂', ' 😊', ' ^^', '…', ' !!'],
+    avant: ['Buena noticia', 'Para su información', 'Un detalle', 'Nota', 'Dato útil', 'Una precisión', 'Información', 'Importante'],
+    salut: ['Hola', 'Buenos días', 'Saludos'],
+    entree: ['gracias por su favorito', 'gracias por su interés', 'he visto su favorito', 'gracias por fijarse en mi artículo', 'me alegra que le guste el artículo', 'veo que le interesa mi artículo', 'gracias por añadirlo a favoritos', 'mi anuncio parece gustarle'],
+    corps: ['sigue disponible', 'está listo para enviar', 'puedo enviarlo rápido', 'va bien embalado', 'todas las fotos están en el anuncio', 'lo envío pronto tras la compra', 'sigue a la venta', 'respondo con gusto a sus preguntas'],
+    offre: ['le hice una oferta', 'le propongo una oferta', 'le he enviado una oferta', 'una oferta le espera', 'le preparé una oferta', 'acabo de enviarle una oferta', 'hay una oferta para usted', 'le envío una oferta'],
+    detail: ['en el chat', 'por este artículo', 'justo arriba', 'por un tiempo', 'para este artículo', 'si le interesa'],
+    fin: ['buen día', 'un saludo', 'gracias de nuevo', 'que tenga un buen día', 'quedo a su disposición', 'hasta pronto', 'saludos cordiales', 'muchas gracias'],
+    ponct: ['.', ' !'],
   },
   it: {
-    avant: ['Quindi', 'Bella notizia', 'A proposito', 'Piccola nota', 'Inoltre', 'Per info', 'Comunque', 'Sappi che', 'E poi', 'In più', 'In ogni caso', 'Occhio'],
-    salut: ['Ciao', 'Salve', 'Buongiorno', 'Ehi', 'Ciao ciao', 'Buonasera', 'Ciao a te', 'Ben trovato'],
-    entree: ['grazie per il preferito', 'ho visto il tuo preferito', 'felice che l’articolo ti piaccia', 'grazie per l’interesse', 'ho notato il tuo cuore', 'ti è piaciuto il mio annuncio', 'grazie per il cuoricino', 'l’articolo sembra piacerti'],
-    corps: ['è ancora disponibile', 'è pronto per la spedizione', 'posso spedirlo in fretta', 'è in ottimo stato', 'è tutto nelle foto', 'spedisco subito dopo l’acquisto', 'è ancora in vendita', 'rispondo veloce alle domande'],
-    offre: ['ti ho fatto un’offerta', 'ti propongo un’offerta', 'ti mando una piccola offerta', 'un’offerta ti aspetta', 'ti ho preparato un’offerta', 'ti ho appena mandato un’offerta', 'c’è un’offerta per te', 'ti ho lasciato un’offerta'],
-    detail: ['sopra', 'sull’articolo', 'solo per te', 'qui sopra', 'nella chat', 'da cogliere', 'per un po’', 'a buon prezzo'],
-    fin: ['buona giornata', 'a presto', 'un saluto', 'buona serata', 'fammi sapere', 'grazie ancora', 'buono shopping', 'stammi bene'],
-    ponct: [' !', ' :)', '.', ' 🙂', ' 😊', ' ^^', '…', ' !!'],
+    avant: ['Per informazione', 'Da notare', 'Buona notizia', 'Una precisazione', 'Buono a sapersi', 'Nota', 'Informazione utile', 'Un dettaglio'],
+    salut: ['Buongiorno', 'Salve'],
+    entree: ['grazie per il preferito', 'grazie per il suo interesse', 'ho visto il suo preferito', 'grazie per aver notato il mio annuncio', 'sono contento che l’articolo le piaccia', 'vedo che il mio articolo le interessa', 'grazie per averlo aggiunto ai preferiti', 'il mio annuncio sembra piacerle'],
+    corps: ['è ancora disponibile', 'è pronto per la spedizione', 'posso spedirlo in fretta', 'è imballato con cura', 'tutte le foto sono nell’annuncio', 'spedisco subito dopo l’acquisto', 'è ancora in vendita', 'rispondo volentieri alle domande'],
+    offre: ['le ho fatto un’offerta', 'le propongo un’offerta', 'le ho inviato un’offerta', 'un’offerta la aspetta', 'le ho preparato un’offerta', 'le ho appena inviato un’offerta', 'c’è un’offerta per lei', 'le invio un’offerta'],
+    detail: ['nella chat', 'per questo articolo', 'qui sopra', 'per un po’', 'sull’articolo', 'se le interessa'],
+    fin: ['buona giornata', 'un saluto', 'grazie ancora', 'a presto', 'resto a disposizione', 'cordiali saluti', 'molte grazie', 'buona giornata a lei'],
+    ponct: ['.', ' !'],
   },
   de: {
-    avant: ['Also', 'Gute Nachricht', 'Übrigens', 'Kurz noch', 'Außerdem', 'Zur Info', 'Jedenfalls', 'Nur damit du es weißt', 'Ach ja', 'Dazu', 'Auf jeden Fall', 'Kleiner Hinweis'],
-    salut: ['Hallo', 'Hi', 'Hey', 'Guten Tag', 'Servus', 'Moin', 'Hallo zusammen', 'Grüß dich'],
-    entree: ['danke für das Herz', 'ich habe deinen Favoriten gesehen', 'schön, dass dir der Artikel gefällt', 'danke für dein Interesse', 'mir ist dein Favorit aufgefallen', 'dir gefällt meine Anzeige', 'danke fürs kleine Herz', 'der Artikel scheint dir zu gefallen'],
-    corps: ['er ist noch verfügbar', 'er ist versandbereit', 'ich kann schnell verschicken', 'er ist in sehr gutem Zustand', 'alles ist auf den Fotos', 'ich verschicke gleich nach dem Kauf', 'er ist noch zu haben', 'ich antworte schnell auf Fragen'],
-    offre: ['ich habe dir ein Angebot gemacht', 'ich schlage dir ein Angebot vor', 'ich schicke dir ein kleines Angebot', 'ein Angebot wartet auf dich', 'ich habe dir ein Angebot vorbereitet', 'ich habe dir gerade ein Angebot geschickt', 'es gibt ein Angebot für dich', 'ich habe dir ein Angebot gemacht'],
-    detail: ['dazu', 'für den Artikel', 'nur für dich', 'gleich oben', 'im Chat', 'zum Zugreifen', 'für eine Weile', 'zum guten Preis'],
-    fin: ['schönen Tag', 'bis bald', 'liebe Grüße', 'schönen Abend', 'sag Bescheid', 'nochmals danke', 'viel Spaß beim Shoppen', 'mach’s gut'],
-    ponct: [' !', ' :)', '.', ' 🙂', ' 😊', ' ^^', '…', ' !!'],
+    avant: ['Zur Information', 'Gute Nachricht', 'Kurz zur Info', 'Ein Hinweis', 'Gut zu wissen', 'Hinweis', 'Zu Ihrer Information', 'Noch etwas'],
+    salut: ['Guten Tag', 'Hallo'],
+    entree: ['danke für Ihr Interesse', 'vielen Dank für Ihren Favoriten', 'ich habe Ihren Favoriten gesehen', 'schön, dass Ihnen der Artikel gefällt', 'danke, dass Sie meinen Artikel gemerkt haben', 'mein Artikel scheint Ihnen zu gefallen', 'danke für Ihren Favoriten', 'ich sehe, dass mein Artikel Sie interessiert'],
+    corps: ['er ist noch verfügbar', 'er ist versandbereit', 'ich kann ihn schnell verschicken', 'er wird sorgfältig verpackt', 'alle Fotos sind in der Anzeige', 'ich verschicke gleich nach dem Kauf', 'er ist noch zu haben', 'ich beantworte gern Ihre Fragen'],
+    offre: ['ich habe Ihnen ein Angebot gemacht', 'ich schlage Ihnen ein Angebot vor', 'ich habe Ihnen ein Angebot geschickt', 'ein Angebot wartet auf Sie', 'ich habe Ihnen ein Angebot vorbereitet', 'ich habe Ihnen gerade ein Angebot geschickt', 'es gibt ein Angebot für Sie', 'ich schicke Ihnen ein Angebot'],
+    detail: ['im Chat', 'für diesen Artikel', 'gleich oben', 'für eine Weile', 'zum Artikel', 'falls es Sie interessiert'],
+    fin: ['einen schönen Tag', 'freundliche Grüße', 'nochmals danke', 'bis bald', 'ich bin gern für Sie da', 'beste Grüße', 'vielen Dank', 'einen schönen Tag noch'],
+    ponct: ['.', ' !'],
   },
 };
 export const LANGUES_DEFAUTS_FAVORIS = Object.freeze(Object.keys(BANQUE));
@@ -78,7 +78,7 @@ function phraseDe(b, idx, langue) {
   const fr = langue === 'fr', p = !fr && p0 === ' !' ? '!' : p0;   // l'espace avant « ! » : en français seulement
   const tete = p0 === '.' ? `${s}, ${e}` : `${s}${fr ? ' !' : '!'} ${maj(e)}`;
   const o2 = langue === 'de' || /^I /.test(o) ? o : o.replace(/^./, (x) => x.toLowerCase());   // l'allemand et le « I » anglais gardent leur majuscule
-  return `${tete}, ${c}. ${a}, ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
+  return `${tete}. ${maj(c)}. ${a}${fr ? ' :' : ':'} ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
 }
 // (salutation × entrée × corps × liaison × offre × détail × fin × ponctuation : des dizaines de millions de 1ers messages par langue)
 // Le jeu de N versions (3 par défaut) de CE compte, dans cette langue : chaque version tire chaque morceau de la graine
@@ -101,11 +101,11 @@ export function defautsFavorisUniques(idCompteVrm, langue = 'fr', n = 3) {
 // morceaux, sans « offre » ni « détail ») ; elles servent seulement là, quand aucune de SES versions n'est sans offre.
 // Chaque version est relue par `ANNONCE_OFFRE` (la même règle que l'extension, `annonceOffreFavori`) : jamais un mot d'offre.
 const PLUS = {
-  fr: ['n’hésite pas si tu as une question', 'je peux t’envoyer d’autres photos', 'je réponds vite à tes questions', 'je l’envoie dès que possible', 'je peux te donner les mesures', 'il est soigneusement emballé', 'tu peux me demander plus de détails', 'je suis là si besoin', 'il est prêt à partir chez toi', 'je réponds à toutes tes questions'],
-  en: ['feel free to ask any question', 'I can send more photos', 'I reply quickly to questions', 'I ship as soon as possible', 'I can give you the measurements', 'it is carefully packed', 'ask me for more details', 'I am here if needed'],
-  es: ['no dudes si tienes preguntas', 'puedo enviarte más fotos', 'respondo rápido a tus dudas', 'lo envío lo antes posible', 'puedo darte las medidas', 'va bien embalado', 'pídeme más detalles', 'aquí estoy si lo necesitas'],
-  it: ['chiedimi pure se hai domande', 'posso mandarti altre foto', 'rispondo veloce alle domande', 'lo spedisco il prima possibile', 'posso darti le misure', 'è imballato con cura', 'chiedimi altri dettagli', 'sono qui se serve'],
-  de: ['frag gern, wenn du Fragen hast', 'ich kann dir mehr Fotos schicken', 'ich antworte schnell auf Fragen', 'ich verschicke so schnell wie möglich', 'ich kann dir die Maße geben', 'er ist sorgfältig verpackt', 'frag mich nach mehr Details', 'ich bin da, wenn du etwas brauchst'],
+  fr: ['n’hésitez pas si vous avez une question', 'je peux vous envoyer d’autres photos', 'je réponds volontiers à vos questions', 'je peux vous donner les mesures', 'je peux vous donner plus de détails', 'je suis disponible pour toute question', 'je vous réponds rapidement', 'vous pouvez me demander d’autres photos'],
+  en: ['please feel free to ask any question', 'I can send more photos', 'I reply quickly to questions', 'I can give you the measurements', 'I can give you more details', 'I am available for any question', 'you can ask me for other photos', 'I ship as soon as possible'],
+  es: ['no dude en preguntarme', 'puedo enviarle más fotos', 'respondo rápido a sus preguntas', 'puedo darle las medidas', 'puedo darle más detalles', 'estoy disponible para cualquier pregunta', 'puede pedirme otras fotos', 'lo envío lo antes posible'],
+  it: ['non esiti a scrivermi', 'posso inviarle altre foto', 'rispondo in fretta alle domande', 'posso darle le misure', 'posso darle altri dettagli', 'sono disponibile per ogni domanda', 'può chiedermi altre foto', 'spedisco il prima possibile'],
+  de: ['fragen Sie gern', 'ich kann Ihnen mehr Fotos schicken', 'ich antworte schnell auf Fragen', 'ich kann Ihnen die Maße geben', 'ich kann Ihnen mehr Details geben', 'ich bin für jede Frage da', 'Sie können nach weiteren Fotos fragen', 'ich verschicke so schnell wie möglich'],
 };
 // La même règle que l'extension (`annonceOffreFavori`, background.js) : un mot d'offre ou de réduction, dans les 5 langues.
 export const ANNONCE_OFFRE = /\{prix\}|\{prix_offre\}|\boffr|\boffer|\boferta|\bangebot|\br[ée]duc|\bremise\b|\bdiscount\b|\bsconto\b|\brabatt|\bdescuento\b/i;
@@ -122,7 +122,7 @@ export function defautsFavorisSansOffre(idCompteVrm, langue = 'fr', n = 3) {
     const fr = L === 'fr', p = !fr && p0 === ' !' ? '!' : p0;
     const tete = p0 === '.' ? `${s}, ${e}` : `${s}${fr ? ' !' : '!'} ${maj(e)}`;
     const plus = L === 'de' || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
-    const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
+    const t = `${tete}. ${maj(c)}. ${a}${fr ? ' :' : ':'} ${plus}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
     if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
     vus.add(iP); out.push(t);
   }
