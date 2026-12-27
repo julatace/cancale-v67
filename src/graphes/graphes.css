@@ -220,8 +220,8 @@ html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: non
 .n-dg-cadre-tete h3 { margin: 0; font: 600 15px/20px var(--n-police); color: var(--gx-encre); }
 .n-dg-cadre .gx-val b { font-size: 34px; line-height: 40px; } .n-dg-cadre .gx-val { height: 44px; }
 @layer vrm-ordi {
-  html body .n-dg .n-dg-num { display: none !important; }
-  html body .n-dg .n-dg-tete { grid-template-columns: minmax(0, 1fr) !important; }
+  html body .n-dg .n-dg-num { width: 22px !important; height: 22px !important; font: 500 12px/20px var(--n-police) !important; }
+  html body .n-dg .n-dg-tete { grid-template-columns: 22px minmax(0, 1fr) !important; column-gap: 10px !important; align-items: center !important; }
   .n-dg .n-dg-tableau .n-dg-corps, .n-dg .n-dg-tableau .n-dg-etape > .n-pourquoi { margin-left: 0 !important; }
   .n-dg .n-dg-tableau .n-dg-geste button { max-width: none !important; width: auto !important; min-width: 220px !important; } .n-dg .n-dg-tableau .n-dg-geste button * { overflow: visible !important; text-overflow: clip !important; }
   html body .n-dg .n-dg-cadre.is-declarer, html body .n-dg .n-dg-tableau > .n-dg-etape { background: transparent !important; border: 1px solid var(--gx-bord) !important; border-radius: 10px !important; padding: 14px 16px !important; margin: 0 !important; }
