@@ -6415,6 +6415,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   const scopeNotif=['notifications','conversation'].includes(type)?await authToken():null;
   if(['notifications','conversation'].includes(type)&&!scopeNotif?.user_id)return;
   noterDiag(`recu_${type || 'inconnu'}`);
+  if (type === 'conversation') { offresEnAttente.memo = null; offresEnAttente.gen = (offresEnAttente.gen || 0) + 1; setTimeout(() => { offresEnAttente.memo = null; }, 1500); }   // une conversation neuve ⇒ les offres sont relues
   const uid = await activeAccountId(domain);
   if (!uid) { noterDiag(`abandon_sans_compte_${type || 'inconnu'}`); return; }
   if (await compteNonCapte(uid)) { noterDiag('ignore_compte_supprime'); return; }
@@ -21968,9 +21969,19 @@ async function annonceIndisponibleLue(uid, itemId) {
   return annonceIndisponible(it || null, supp, itemId);
 }
 async function offresEnAttente(uid) {
+  // 27 déc. : le panneau, les offres automatiques et l'IA relisaient CHACUN toutes les conversations rangées, au même moment. Une lecture sert
+  //    pour tous pendant 20 s ; oubliée dès qu'une conversation est rangée ou que VRM écrit chez Vinted (`filsPartageOublier`).
+  const M = offresEnAttente, copie = (l) => l.map((x) => Object.assign({}, x)), m0 = M.memo, gen = M.gen || 0;
+  if (m0 && m0.uid === String(uid) && Date.now() - m0.at < 20000 && Date.now() >= m0.at) return copie(await m0.p);
+  const p = offresEnAttenteLues(uid), e = { uid: String(uid), at: Date.now(), p }; M.memo = e;
+  const r = await p; if (r.rate || (M.gen || 0) !== gen) { if (M.memo === e) M.memo = null; }
+  return copie(r);
+}
+async function offresEnAttenteLues(uid) {
   const out = [];
   try {
-    const rows = (await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&select=id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`) || [])
+    const lues = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&select=id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`); if (!Array.isArray(lues)) out.rate = true;   // base muette : jamais gardé 20 s
+    const rows = (lues || [])
       .map((r) => ({ cap: r.cap, upd: r.upd, cid: r.cid, opp: r.opp, descr: r.descr, it: r.it, login: typeof r.login === 'string' ? r.login : '', ti: typeof r.ti === 'string' ? r.ti : '', msgs: Array.isArray(r.msgs) ? r.msgs : [], rep: r.rep, rc: r.rc }));
     rows.sort((a, b) => (Date.parse(b.cap || '') || 0) - (Date.parse(a.cap || '') || 0));
     const vus = new Set();
@@ -21981,7 +21992,7 @@ async function offresEnAttente(uid) {
       if (d) out.push({ ...(d.at ? { recueLe: d.at } : {}), conv: cid, prix: d.prix, tx: d.tx, oid: d.oid, item: String(r.it || ''), titre: String(r.descr || ''), article: r.ti, pseudo: r.login,
         acheteur: /^\d{1,20}$/.test(String(r.opp || '')) ? String(r.opp) : '', noteBrute: { rep: r.rep, rc: r.rc, cap: r.cap } });
     }
-  } catch (_) { /* forme inattendue ⇒ aucune offre plutôt qu'une fausse */ }
+  } catch (_) { out.rate = true; /* forme inattendue ⇒ aucune offre plutôt qu'une fausse */ }
   return out;
 }
 // <offre-article-regle> 5.817 (27 déc., Julien : « on propose des offres sur un article qui n'est plus disponible, ça sert à rien ») — les offres du
@@ -26041,6 +26052,7 @@ function ecritureOffrePermise(methode, adresse, o) {
   return methode === 'POST' && a === `/api/v2/transactions/${tx}/offers`;
 }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
+  filsPartageOublier();   // on écrit chez Vinted : plus aucune lecture d'avant ne sert
   const methodeE = options.offre === true && options.methode === 'PUT' ? 'PUT' : 'POST';
   if (options.offre === true ? !ecritureOffrePermise(methodeE, adresse, options) : !ecritureFavoriPermise(adresse)) { noterDiag(options.message === true ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const estMsg = options.message === true || options.offre === true;   // 5.583 : un message ordinaire, SUR SON CLIC : en plus, SA conversation seulement (liste des messages)
@@ -29633,7 +29645,19 @@ async function uuidDuFil(uid, conv) {
 // 5.817 (27 déc., « ça ne répond pas ») : LE FIL RELU AVANT UN GESTE, une seule règle pour tous. La conversation dont l'uuid est connu
 //    se lit à l'adresse de la nouvelle messagerie (l'ancienne ne la rend plus), sinon à l'ancienne ; la réponse est rendue sous la forme
 //    d'avant (`{conversation}`, `id` = CELUI demandé), et SEULEMENT si c'est bien CETTE conversation (n° ou uuid). Une seule requête.
+// 27 déc. (Julien : « les offres se lisent AVEC la conversation, pas à part ») : la MÊME conversation demandée deux fois en 15 s (l'app et le
+//    panneau, l'offre relue puis la réponse) = UNE requête. `opts.partage` seulement — jamais les relectures qui gardent un geste (accepter,
+//    refuser, contre-offre), et tout est oublié dès que VRM écrit quelque chose chez Vinted (`filsPartageOublier`).
+const FIL_PARTAGE_MS = 15000, _filsPartage = new Map();
+function filsPartageOublier() { _filsPartage.clear(); try { offresEnAttente.memo = null; offresEnAttente.gen = (offresEnAttente.gen || 0) + 1; } catch (_) {} }
 async function lireFilPage(acc, conv, opts, alias) {
+  const cle = String((acc && acc.vinted_user_id) || '') + ':' + String(conv == null ? '' : conv).toLowerCase(), d = _filsPartage.get(cle);
+  if (opts && opts.partage === true && d && Date.now() - d.at < FIL_PARTAGE_MS) { const x = await d.p.catch(() => null); if (x && x.ok && x.json && x.json.conversation) { noterDiag('fil_partage'); return Object.assign({}, x, { partage: true, json: JSON.parse(JSON.stringify(x.json)) }); } }
+  const p = lireFilPageUn(acc, conv, opts, alias), e = { at: Date.now(), p };
+  _filsPartage.set(cle, e); if (_filsPartage.size > 30) _filsPartage.delete(_filsPartage.keys().next().value);
+  try { const x = await p; if (!(x && x.ok) && _filsPartage.get(cle) === e) _filsPartage.delete(cle); return x; } catch (err) { if (_filsPartage.get(cle) === e) _filsPartage.delete(cle); throw err; }
+}
+async function lireFilPageUn(acc, conv, opts, alias) {
   const cv = String(conv == null ? '' : conv).toLowerCase(), uid = String((acc && acc.vinted_user_id) || '');
   const u = await uuidDuFil(uid, cv) || (Array.isArray(alias) ? alias : []).map((a) => String(a).toLowerCase()).find((a) => RE_UUID_CONV.test(a)) || '';
   const r = await vintedPage(acc, 'GET', (u && adresseMessagerieVinted((acc && acc.domain) || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`, null, opts || { timeoutMs: 12000 });
@@ -29784,6 +29808,7 @@ async function masquerParRequete(acc, id, voulu, num = '') {
 }
 // </masquer-requete-regle>
 async function interfaceVinted(acc, geste, d, opts = {}) {
+  filsPartageOublier();   // un geste dans une conversation : plus aucune lecture d'avant ne sert
   // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
   //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
   if (geste === 'repubRequete') {
@@ -33647,7 +33672,7 @@ async function executerPourAppCoeur(msg) {
     if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
-      if (mc) { const c = mc[1].toLowerCase(), l = await lireFilPage(acc, c, { timeoutMs: 15000, travail: false });   // déjà compté au budget de lecture, plus haut
+      if (mc) { const c = mc[1].toLowerCase(), l = await lireFilPage(acc, c, { timeoutMs: 15000, travail: false, partage: true });   // déjà compté au budget de lecture, plus haut
         if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
         return l; } }
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
@@ -37057,6 +37082,9 @@ function construireTaches(s) {
   const garde = out.filter((x) => { const fini = x.statut !== 'cours' && x.statut !== 'attente'; return !fini || (!efface[x.id] && !(x.fin && t0 - x.fin > TACHES_GARDE_MS)); });
   // L'ordre du travail : ce qui passe, ce qui attend (une mise en ligne déjà préparée d'abord), les échecs, le fait, l'annulé.
   const taches = garde.map((x, i) => [x, i]).sort((a, b) => ORDRE[a[0].statut] - ORDRE[b[0].statut] || (a[0].statut === 'attente' ? (b[0].gardee ? 1 : 0) - (a[0].gardee ? 1 : 0) || (a[0].gardee ? (Number(a[0].etape.n) || 0) - (Number(b[0].etape.n) || 0) : 0) : 0) || a[1] - b[1]).map((x) => x[0]);
+  // 27 déc. (Julien : « le bloc disparaît dès que tout est fini ») : plus rien en cours ni en attente ⇒ le fait et l'annulé s'en vont tout de suite ;
+  //    un ÉCHEC reste, seul, avec son action, jusqu'à ce qu'il l'efface (ou 24 h).
+  if (!taches.some((x) => x.statut === 'cours' || x.statut === 'attente')) { const l = taches.filter((x) => x.statut === 'echec'); return Object.assign({ v: 1, echecs: l.length > 0, taches: l.slice(0, TACHES_MAX) }, compterTaches(l)); }
   return Object.assign({ v: 1, taches: taches.slice(0, TACHES_MAX) }, compterTaches(taches));
 }
 function compterTaches(l) {
@@ -60466,6 +60494,9 @@ async function raFilFrais(uid, acc, conv, apres) {
   const f = await filVintedRange(String(uid), conv);
   // (27 déc., revue) capté À L'INSTANT (1 min), pas seulement « depuis la décision » : il a pu répondre depuis son téléphone entre les deux.
   if (f && Date.parse(f.cap || '') > Math.max(Number(apres) || 0, Date.now() - FIL_FRAIS_MS)) return f;
+  // 27 déc. : lue il y a moins de 15 s (l'offre relue juste avant, l'app qui l'ouvre) et après la décision ⇒ la même réponse, aucune requête, aucune place prise.
+  const pf = _filsPartage.get(String(uid) + ':' + String(conv).toLowerCase());
+  if (pf && pf.at > (Number(apres) || 0) && Date.now() - pf.at < FIL_PARTAGE_MS) { const x = await lireFilPage(acc, conv, { timeoutMs: 12000, partage: true }, f && f.alias).catch(() => null), cx = x && x.partage && x.json && x.json.conversation; if (cx) return filDeConversation(cx, conv, new Date(pf.at).toISOString()); }
   // 5.817 : le budget des conversations (40/h) — celui des ventes, plein après une visite, bloquait la réponse (« fil_pas_relu »).
   const cl = await compterLecture('fil' + String(uid)); if (!cl || !cl.ok) { noterDiag('ra_fil_budget'); return { budget: true }; }
   const r = await lireFilPage(acc, conv, { timeoutMs: 12000 }, f && f.alias).catch(() => null);

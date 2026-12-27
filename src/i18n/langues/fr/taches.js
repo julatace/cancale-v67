@@ -24,6 +24,8 @@ export default {
   "taches.n_articles": "{n} articles",
   "taches.n_articles_1": "1 article",
   "taches.reprendre": "Reprendre",
+  "taches.titre_echec": "À regarder",
+  "taches.voir": "Ouvrir sur Vinted",
   "taches.ko": "Rien n’a changé. Réessaie.",
   "taches.t_republier": "Republication",
   "taches.t_programme": "Republication programmée",

@@ -24,6 +24,8 @@ export default {
   "taches.n_articles": "{n} items",
   "taches.n_articles_1": "1 item",
   "taches.reprendre": "Resume",
+  "taches.titre_echec": "To check",
+  "taches.voir": "Open on Vinted",
   "taches.ko": "Nothing changed. Try again.",
   "taches.t_republier": "Relisting",
   "taches.t_programme": "Scheduled relisting",
