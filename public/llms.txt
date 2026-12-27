@@ -4,7 +4,7 @@
 
 Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur. Site : https://vrm.center/ · langue principale : français (interface aussi en anglais, espagnol, italien, allemand).
 
-## Offres (mises à jour le 2026-12-21)
+## Offres (mises à jour le 2026-12-27)
 
 - **Gratuit** (0 €) : 1 compte Vinted ; 5 republications par mois ; 10 messages aux favoris par mois ; 2 offres acceptées par jour ; Bordereaux générés à chaque vente ; VRM en aperçu, tes ventes récentes gardées.
 - **Starter** (9,99 € par mois ou 99,99 € par an) : Automatisations Vinted, sans quota ; Republier, favoris, offres, prix, après-vente ; Jusqu’à 5 comptes Vinted ; Vinted ou eBay, au choix ; Vinted : tout se gère dans l’extension ; Vinted : pilote ton ordinateur allumé depuis ton téléphone ; eBay : annonces, ventes, offres et bordereaux dans l’app ; Vinted : messages, favoris, colis, codes de retrait ; Ton numéro à toi sur tes bordereaux ; Stock, numéros VRM et achats reliés dès 19,99 € ; Totaux, analyses et compta dès 19,99 € ; 10 annonces IA par mois pour tester.
