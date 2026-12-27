@@ -74,7 +74,7 @@ export function installerEntreesCalmes(doc = typeof document !== 'undefined' ? d
   installe = true;
   const noterGeste = () => { dernierGeste = Date.now(); };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) doc.addEventListener(ev, noterGeste, { capture: true, passive: true });
-  let image = 0;
+  let image = 0, dernierAjout = 0;
   const bientot = () => { if (image) return; try { image = requestAnimationFrame(() => { image = 0; traiter(); }); } catch (_) { traiter(); } };
   // L'écran montré (`.vrm-main[data-ecran]`) : un retour sur un écran déjà vu ouvre la fenêtre « tel quel ».
   const lireEcran = () => {
@@ -86,7 +86,9 @@ export function installerEntreesCalmes(doc = typeof document !== 'undefined' ? d
   try {
     new MutationObserver((ms) => {
       for (const m of ms) if (m.type === 'attributes' && m.attributeName === 'data-ecran') { lireEcran(); break; }
-      bientot();
+      // (27 déc., vitesse) `getAnimations` recalcule les styles de toute la page : 1,5 s à l'ouverture, une fois par image. Un ajout la
+      // demande au plus 4 fois par seconde ; une animation qui COMMENCE (`animationstart`, plus bas) reste lue aussitôt.
+      const t = Date.now(); if (t - dernierAjout < 250) return; dernierAjout = t; bientot();
     }).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran', 'class'] });
   } catch (_) {}
   // Une animation posée par une classe (sans nœud ajouté) part aussi à `animationstart` (après son délai) : relue là.

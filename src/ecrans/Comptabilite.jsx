@@ -7019,7 +7019,13 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
 const enGeste = () => { try { const e = typeof window !== 'undefined' ? window.event : null; return !!e && e.type !== 'message'; } catch (_) { return false; } };
 // La VAGUE : les mises à jour hors geste de TOUS les moteurs sont gardées au plus `VAGUE_MS` puis appliquées ensemble, en
 // une transition (un rendu pour la vague, pas un par lecture). Un geste applique d'abord la vague en attente (l'ordre est gardé).
-const VAGUE_MS = 80;
+// (27 déc., vitesse — Julien : « 20-30 secondes pour charger la moindre page ») LA VAGUE S'ADAPTE AU TÉLÉPHONE. Mesuré sur une vraie base
+// (processeur ×4) : 92 rendus de 400 ms à l'ouverture d'Achats, un par paquet de 80 ms — le téléphone ne faisait que redessiner. L'attente
+// vaut maintenant deux fois le coût du dernier rendu (80 ms au moins, `VAGUE_MAX_MS` au plus) : rapide, rien ne change ; lent, on regroupe.
+const VAGUE_MS = 80, VAGUE_MAX_MS = 1200;
+let _coutRendu = 0;
+const noterCoutRendu = (ms) => { if (Number.isFinite(ms) && ms >= 0) _coutRendu = _coutRendu ? _coutRendu * 0.5 + ms * 0.5 : ms; };
+const attenteVague = () => Math.min(VAGUE_MAX_MS, Math.max(VAGUE_MS, Math.round(_coutRendu * 2)));
 const _vague = []; let _vagueMinuterie = null;
 // (30 nov., vitesse-5) CACHÉ, LE MOTEUR N'EST PAS RENDU EN TRANSITION. Un écran monté caché (src/AttenteEcran.jsx : sa
 // copie inerte ou son squelette est montré à sa place) n'a rien à garder fluide — personne ne le voit ni ne le touche.
@@ -7042,7 +7048,7 @@ function useStateVague(init) {
   const poser = React.useCallback((x) => {
     if (enGeste()) { if (_vague.length) { if (_vagueMinuterie) clearTimeout(_vagueMinuterie); _vagueMinuterie = null; const l = _vague.splice(0); for (const f of l) f(); } set(x); return; }
     _vague.push(() => set(x));
-    if (!_vagueMinuterie) _vagueMinuterie = setTimeout(viderVague, VAGUE_MS);
+    if (!_vagueMinuterie) _vagueMinuterie = setTimeout(viderVague, attenteVague());
   }, []);
   return [v, poser];
 }
@@ -7138,6 +7144,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
   // rendu et rend par tranches (le fil n'est plus pris d'un bloc). Un geste (clic, frappe : `window.event`) reste immédiat.
   const useState = useStateVague;
+  const _debutRendu = typeof performance !== 'undefined' ? performance.now() : 0; React.useLayoutEffect(() => { noterCoutRendu(performance.now() - _debutRendu); });
   // (17 déc., lot-annule) les e-mails d'annulation non reliés, publiés par le propriétaire (AppCoeur) : un indice par ligne.
   const { suggestions: suggAnnul } = useAnnulationsPub();
   // (15 déc., reprise-partout) LE LIEU de cette instance : Comptabilite est montée plusieurs fois (Colis sous Ventes et sous Achats,
@@ -19939,7 +19946,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // à l'ouverture, ventes, achats, annonces, suivis et couleurs arrivent l'un après l'autre et l'affectation (2 500
       // articles × 2 700 achats) se refaisait à chacun (2,4 s de calcul au profil d'Achats, processeur ×4). La première, et
       // celle qui suit un geste (« Ce n'est pas lui », un lien posé), partent tout de suite comme avant.
-    }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return liaison === undefined || geste ? 30 : 900; })());
+    }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer')) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
     return () => clearTimeout(id);
   }, [vueLiaison, fileAchat, fileVendus, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
   // Les photos à lire : celles des articles qui ont des candidats et de leurs achats candidats (au plus 240 par passe,
