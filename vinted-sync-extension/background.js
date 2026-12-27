@@ -59911,6 +59911,20 @@ async function raNoter(uid, e, si = null) {
   if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
   return refuse ? false : r === true ? true : null;
 }
+// 5.817 : une réponse rendue au vendeur seulement parce que le fil n'avait pas pu être RELU (`fil_pas_relu`, moins de 12 h) se redécide
+//    UNE fois (`repris`), à neuf : l'ancien texte ne repart pas, et toutes les gardes de l'envoi s'appliquent. Pas écrit ⇒ rien ne change.
+async function raReprendre(uid, j) {
+  const l = Array.isArray(j) ? j : [], vise = (e) => !!e && e.etat === 'au_vendeur' && e.raison === 'fil_pas_relu' && e.sorte === 'message' && !e.essai && Date.now() - Number(e.at || 0) < DECISION_MAX_MS;
+  if (!l.some(vise)) return l;
+  let reste = l;
+  const r = await modifierLigneCas(RAC_ID(uid), (d) => {
+    const tous = Array.isArray(d && d.j) ? d.j : [], dit = Array.isArray(d && d.repris) ? d.repris : [], ids = tous.filter((e) => vise(e) && !dit.includes(e.id)).map((e) => e.id);
+    if (!ids.length) { reste = tous; return undefined; }
+    reste = tous.filter((e) => !e || !ids.includes(e.id));
+    return Object.assign({}, d, { j: reste, repris: dit.concat(ids).slice(-50) });
+  }).catch(() => null);
+  return r === true ? reste : l;
+}
 async function raArreter(uid, raison) {
   await modifierLigneCas(RAC_ID(uid), (d) => Object.assign({}, d || {}, { v: 1, arret: { arrete: Date.now(), raison: String(raison || '').slice(0, 60) } })).catch(() => null);
   noterDiag('ra_arrete_' + String(raison || '').slice(0, 30));
@@ -60301,7 +60315,7 @@ async function raTick(uid) {
     const stop0 = await garde(uid, acc, { compter: false, sorte: 'message', rythme: true });
     if (stop0 && !raAttenteCourte(stop0)) { const f0 = freinArret(stop0); if (f0) await raArreter(uid, f0); return 0; }   // 5.814 : un moment calme retient l'ENVOI, jamais la décision
     if (await lireFreinRepub(uid)) { await raArreter(uid, 'frein'); return 0; }
-    const journal = ligne.j;
+    const journal = await raReprendre(uid, ligne.j);
     const essai = R.essai === true, maintenant = Date.now();
     const connus = new Set(journal.map((e) => e && e.id));
     const repondues = new Set(journal.filter((e) => e && e.cle).map((e) => e.cle));

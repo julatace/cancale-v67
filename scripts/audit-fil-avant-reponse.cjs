@@ -18,6 +18,10 @@ const fil = (uuid, core) => ({ conversation: { id: uuid, core_id_deprecated: cor
   { const { c, dem } = await monter({ filPlein: true }); const r = await c.raFilFrais(UID, ACC, CONV, 0); dit(r && r.budget === true && !dem.length, 'F3 budget des conversations plein : dit, aucune requête, aucun essai perdu', { r, dem }); }
   { const { c } = await monter({ rend: fil(AUTRE, 502000000009) }); const r = await c.raFilFrais(UID, ACC, CONV, 0); dit(r === null, 'F4 une AUTRE conversation rendue : rien ne part', r); }
   { const { c, dem } = await monter({ plein: true }); const r = await c.relireOffre(ACC, { conv: CONV, oid: '1', tx: '55', prix: 20 }); dit(dem.length === 1 && dem[0].includes(U) && !r.budget && r.r && r.r.ok, 'F5 une offre se relit pareil avant d’y répondre', { r, dem }); }
+  { const { c } = await monter(), f = (id, raison, at) => ({ id, etat: 'au_vendeur', raison, sorte: 'message', at }), t = Date.now(), L = [f('a', 'fil_pas_relu', t - 60000), f('b', 'filtre_prix', t), f('c', 'fil_pas_relu', t - 864e5)]; let d = { v: 1, j: L };
+    c.modifierLigneCas = async (id, faire) => { const n = faire(d); if (n !== undefined) d = n; return true; };
+    const r1 = await c.raReprendre(UID, d.j); d.j = d.j.concat([f('a', 'fil_pas_relu', t)]); const r2 = await c.raReprendre(UID, d.j);
+    dit(r1.map((e) => e.id).join() === 'b,c' && r2.map((e) => e.id).join() === 'b,c,a', 'F6 une question bloquée à tort est reprise UNE fois, jamais en boucle', [r1, r2]); }
   { const X = await import('file://' + path.join(R, 'src/iaContexte.js')), m = (t, d) => JSON.stringify((X.construireContexte({ annonce: { titre: t, description: d || '' }, messages: [] }).faits || []).filter((x) => x.cle === 'matiere'));
     dit(m('Blazer noir – Doublure en soie – Taille 36') === '[]' && /cuir/.test(m('Bottes en cuir', 'Semelle gomme')) && /laine/.test(m('Manteau en laine, doublure soie')) && !/soie/.test(m('Manteau en laine, doublure soie')), 'M1 « doublure en soie » n’est pas « en soie »', [m('Blazer noir – Doublure en soie – Taille 36'), m('Bottes en cuir', 'Semelle gomme')]); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ fil avant réponse : tout est vert');
