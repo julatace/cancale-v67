@@ -56,3 +56,10 @@
     html:root:root:root:root:root:root body .n-v4-journee .n-v4-r-ic { color: var(--vrm-vif) !important; }
   }
 }
+
+/* ── (27 déc.) DES CIBLES DE 44 GARDÉES À L'ORDINATEUR AUSSI ── Le style compact (36) avait rétréci ces gestes : l'objectif du mois et la
+   réponse à une question eBay. Leur taille d'avant, tenue par le banc offres-objectif. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root body [data-objectif-bloc] :is(button, input) { min-height: 44px !important; box-sizing: border-box !important; }
+  html:root:root:root:root:root:root body [data-fil-ebay] button { min-height: 44px !important; min-width: 44px !important; box-sizing: border-box !important; }
+}
