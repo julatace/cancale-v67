@@ -21934,8 +21934,8 @@ async function relireOffre(acc, o) {
   // (14 déc., audit des automatismes) La relecture est une LECTURE chez Vinted : elle prend sa place dans le budget de
   //    lecture du compte (20/h, tous Chrome confondus). Budget épuisé (ou stockage muet) ⇒ « pas su » SANS requête.
   const uidL = String((acc && acc.vinted_user_id) || (o && o.uid) || '');
-  if (uidL) { const cl = await compterLecture(uidL); if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
-  const r = await vintedPage(acc, 'GET', `/api/v2/conversations/${o.conv}`, null, { timeoutMs: 12000 });
+  if (uidL) { const cl = await compterLecture('fil' + uidL);   /* 5.817 : le budget des conversations (40/h), plus celui des ventes */ if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
+  const r = await lireFilPage(acc, o.conv);
   if (!r || r.sansPage || r.pause || !r.ok) return { etat: 'pas-su', r };
   const e = offreToujoursEnAttente(r.json && r.json.conversation, o);
   return { etat: e, r };
@@ -29601,6 +29601,18 @@ async function uuidDuFil(uid, conv) {
   if (!/^[1-9]\d{0,19}$/.test(c)) return '';
   try { const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}; const u = f[c] && f[c].u; return RE_UUID_CONV.test(String(u || '')) ? String(u).toLowerCase() : ''; } catch (_) { return ''; }
 }
+// 5.817 (27 déc., « ça ne répond pas ») : LE FIL RELU AVANT UN GESTE, une seule règle pour tous. La conversation dont l'uuid est connu
+//    se lit à l'adresse de la nouvelle messagerie (l'ancienne ne la rend plus), sinon à l'ancienne ; la réponse est rendue sous la forme
+//    d'avant (`{conversation}`, `id` = CELUI demandé), et SEULEMENT si c'est bien CETTE conversation (n° ou uuid). Une seule requête.
+async function lireFilPage(acc, conv, opts, alias) {
+  const cv = String(conv == null ? '' : conv).toLowerCase(), uid = String((acc && acc.vinted_user_id) || '');
+  const u = await uuidDuFil(uid, cv) || (Array.isArray(alias) ? alias : []).map((a) => String(a).toLowerCase()).find((a) => RE_UUID_CONV.test(a)) || '';
+  const r = await vintedPage(acc, 'GET', (u && adresseMessagerieVinted((acc && acc.domain) || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`, null, opts || { timeoutMs: 12000 });
+  if (!r || !r.ok || !r.json) return r;
+  const p = filAncienneForme(r.json) || r.json, c = p && p.conversation;
+  if (!c || !(String(c.id).toLowerCase() === cv || (u && [c.id, c.uuid].some((x) => String(x || '').toLowerCase() === u)))) { noterDiag('fil_page_autre'); return Object.assign({}, r, { json: { conversation: null } }); }
+  return Object.assign({}, r, { json: Object.assign({}, p, { conversation: Object.assign({}, c, { id: /^\d+$/.test(cv) && Number.isSafeInteger(Number(cv)) ? Number(cv) : cv }) }) });
+}
 async function messageParRequete(acc, uid, conv, uuid, texte) {
   const dom = (acc && acc.domain) || 'www.vinted.fr', base = { sansRequete: false, conv: /^\d+$/.test(String(conv)) ? String(conv) : '', route: uuid };
   const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
@@ -29900,7 +29912,7 @@ async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = fa
     if (r0.ok && r0.autre) { noterDiag('interface_offre_autre'); return { ...r0, ok: false, incertain: true }; }
     return r0;
   }
-  const lu = await vintedPage(acc, 'GET', `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000, travail: true });
+  const lu = await lireFilPage(acc, conv, { timeoutMs: 12000, travail: true });
   if (lu && (lu.sansPage || lu.pause)) return { ...lu, rienParti: true };
   // 5.452 (`envoisurs`) : une conversation que Vinted n'a PAS rendue n'est pas « une offre qui n'attend plus » (avant : la même
   //    phrase, fausse). Réseau / 5xx / frein ⇒ la file réessaiera (rien n'est parti) ; 4xx ⇒ dit, avec le geste.
@@ -29959,7 +29971,7 @@ async function contreOffreVintedMain(acc, uid, a) {
     if (f === null) return rien('stockage', RAISON_STOCKAGE);
     const deja = contreDeja(f[cle]);
     if (deja) return rien('deja', deja);
-    const lu = await vintedPage(acc, 'GET', `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000, travail: true });
+    const lu = await lireFilPage(acc, conv, { timeoutMs: 12000, travail: true });
     if (lu && (lu.sansPage || lu.pause)) return { ...lu, rienParti: true };
     if (!lu || !lu.ok) { const st = Number(lu && lu.status) || 0; return rien(freinVinted(st) ? 'vinted-pause' : 'lecture', "Vinted n'a pas rendu la conversation de cette offre : rien n'est parti", { sansPage: 'identite' }); }
     const c = lu.json && lu.json.conversation;
@@ -30012,7 +30024,7 @@ async function offreVintedMain(acc, uid, a) {
     if (f === null) return rien('stockage', RAISON_STOCKAGE);
     const f0 = f[cle];
     if (f0 && Date.now() - Number(f0.at || 0) < CONTRE_FAITE_MS) return rien('deja', f0.etat === 'fait' ? "VRM a déjà fait cette offre dans cette conversation — rien n'est reparti" : "cette offre est partie sans preuve claire : elle est PEUT-ÊTRE faite — regarde la conversation (VRM ne renvoie rien)");
-    const lu = await vintedPage(acc, 'GET', `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000, travail: true });
+    const lu = await lireFilPage(acc, conv, { timeoutMs: 12000, travail: true });
     if (lu && (lu.sansPage || lu.pause)) return { ...lu, rienParti: true };
     if (!lu || !lu.ok) { const st = Number(lu && lu.status) || 0; return rien(freinVinted(st) ? 'vinted-pause' : 'lecture', "Vinted n'a pas rendu cette conversation : rien n'est parti", { sansPage: 'identite' }); }
     const c = lu.json && lu.json.conversation;
@@ -58654,6 +58666,8 @@ function iacMesures(description) {
 }
 const IAC_COULEURS = ['noir', 'blanc', 'gris', 'bleu', 'rouge', 'vert', 'jaune', 'rose', 'beige', 'marron', 'kaki', 'bordeaux', 'creme', 'crème', 'marine'];
 const IAC_MATIERES = ['cuir', 'daim', 'nubuck', 'coton', 'laine', 'polyester', 'nylon', 'lin', 'soie', 'synthetique', 'synthétique', 'mesh', 'toile', 'cachemire', 'denim', 'velours', 'suede', 'leather', 'cotton', 'wool'];
+// (27 déc.) « Doublure en soie », « semelle cuir » : la matière d'une PARTIE n'est pas celle de l'article (une réponse disait « en soie noire »).
+const iacSansParties = (t) => String(t || '').replace(/(?:doublures?|doubl[ée]e?s?|lining|lined|forros?|fodera|foderat[oa]|futter|gefüttert|semelles?|soles?|suelas?|suola|sohle|col|collar|cuello|colletto|kragen|détails?|details?|empiècements?|finitions?|ceinture|boutons?)\b[^.;,\n–—|-]{0,30}/gi, ' ');
 const iacMotsDe = (texte, liste) => { const n = ' ' + String(texte || '').toLowerCase().replace(/[^a-zàâçéèêëîïôûùüÿœ]+/g, ' ') + ' '; return liste.filter((w) => n.includes(' ' + w + ' ')); };
 // LE CONTEXTE : { faits: [{ cle, valeur, source, prive? }], connus: { cle: true }, fil: [lignes], texte }
 //  e : { annonce { titre, description, marque, taille, etat, matiere, couleurs, photos, prix (€) }, plancherC, prixMiniC,
@@ -58667,7 +58681,7 @@ function construireContexte(e) {
   pose(iacFait('titre', a.titre, 'annonce')); pose(iacFait('marque', a.marque, 'annonce')); pose(iacFait('taille', a.taille, 'annonce'));
   pose(iacFait('etat', a.etat, 'annonce')); pose(iacFait('description', a.description, 'annonce'));
   const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
-  const mat = a.matiere ? [a.matiere] : iacMotsDe(a.description + ' ' + a.titre, IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
+  const mat = a.matiere ? [a.matiere] : iacMotsDe(iacSansParties(a.description) + ' ' + iacSansParties(a.titre), IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
   const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
   if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) on the listing', 'annonce'));
   if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
@@ -59675,6 +59689,7 @@ async function agentTick(uid) {
       // Le fil RELU : l'acheteur n'a rien écrit d'autre depuis la décision, et le dernier message est toujours le sien.
       // 5.812 : relu PLUS RÉCENT que la décision (comme « Répondre aux acheteurs »), jamais le seul fil rangé — il peut dater d'avant une réponse.
       const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
+      if (f && f.budget) { await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 5 * 60000 }); return 0; }   // 5.817
       if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, etat: 'saute', fin: 'fil_pas_relu', geste: 'a_toi', etat: 'a_toi', raison: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * n * n * 60000 }); return 0; }
       const q = f ? rrQuestionEnAttente(f.messages) : '';
       const der = f && f.messages.length ? f.messages[f.messages.length - 1] : null;
@@ -59810,7 +59825,7 @@ async function absenceTick(uid) {
     // (27 déc., revue) LE FIL RELU À L'INSTANT (budget de lecture) : il a pu répondre depuis son téléphone. Pas relu ⇒ rien, réessayé dans 10 min.
     const ff = await raFilFrais(uid, acc, due.conv, Date.now() - FIL_FRAIS_MS);
     const garderMemo = async () => { tout[String(uid)] = memo; await chrome.storage.local.set({ [ABSENCE_MEMO]: tout }); };
-    if (!ff) { memo.recul = Object.assign({}, recul, { [due.conv]: Date.now() + 10 * 60000 }); await garderMemo(); noterDiag('absence_fil_pas_relu'); return 0; }
+    if (!ff || ff.budget) { memo.recul = Object.assign({}, recul, { [due.conv]: Date.now() + 10 * 60000 }); await garderMemo(); noterDiag('absence_fil_pas_relu'); return 0; }
     { const derF = ff.messages.length ? ff.messages[ff.messages.length - 1] : null;
       const dF = absenceDecision({ actif, memo, conv: ff.conv, n: ff.messages.length, dernierDeMoi: derF ? derF.deMoi : null, dernierAt: derF ? derF.at : null, alias: ff.alias });
       if (dF.geste !== 'repondre') { memo.c[due.conv] = Math.max(due.messages.length, dF.raison === 'deja_ecrit' ? ff.messages.length : 0); await garderMemo(); noterDiag('absence_relue_' + dF.raison); return 0; } }
@@ -60200,12 +60215,11 @@ async function raFilFrais(uid, acc, conv, apres) {
   const f = await filVintedRange(String(uid), conv);
   // (27 déc., revue) capté À L'INSTANT (1 min), pas seulement « depuis la décision » : il a pu répondre depuis son téléphone entre les deux.
   if (f && Date.parse(f.cap || '') > Math.max(Number(apres) || 0, Date.now() - FIL_FRAIS_MS)) return f;
-  const cl = await compterLecture(String(uid)); if (!cl || !cl.ok) return null;
-  // 5.812 : une conversation nommée par son uuid (nouvelle messagerie) se relit à SON adresse, et se reconnaît à son uuid.
-  const u = RE_UUID_BOITE.test(String(conv)) ? String(conv).toLowerCase() : ((f && f.alias) || []).find((a) => RE_UUID_BOITE.test(a)) || '';
-  const r = await vintedPage(acc, 'GET', (u && adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000 }).catch(() => null);
-  const p = r && r.ok && r.json ? filAncienneForme(r.json) || r.json : null, c = p && p.conversation;
-  if (!c || (String(c.id) !== String(conv) && !(u && String(c.uuid || '').toLowerCase() === u))) return null;
+  // 5.817 : le budget des conversations (40/h) — celui des ventes, plein après une visite, bloquait la réponse (« fil_pas_relu »).
+  const cl = await compterLecture('fil' + String(uid)); if (!cl || !cl.ok) { noterDiag('ra_fil_budget'); return { budget: true }; }
+  const r = await lireFilPage(acc, conv, { timeoutMs: 12000 }, f && f.alias).catch(() => null);
+  const c = r && r.ok && r.json && r.json.conversation;
+  if (!c) { noterDiag('ra_fil_' + (Number(r && r.status) || 0)); return null; }
   return filDeConversation(c, conv, new Date().toISOString());
 }
 // (22 déc., Julien) LES MESURES D'UN ARTICLE, données par le vendeur UNE fois : quand l'IA a passé la main pour des mesures
@@ -60408,6 +60422,7 @@ async function raTick(uid) {
     // Le fil RELU, PLUS RÉCENT que la décision : la même question en attente, le dernier message toujours celui de l'acheteur
     // (s'il a répondu entre-temps, rien ne part), aucune offre officielle de l'acheteur arrivée depuis.
     const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
+    if (f && f.budget) { await raNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 5 * 60000 }, 'prevu'); return 0; }   // 5.817 : attendre une place n'use aucun essai
     if (!f) return plusTard('fil_pas_relu');
     const q = rrQuestionEnAttente(f.messages);
     const der = f.messages.length ? f.messages[f.messages.length - 1] : null;

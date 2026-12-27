@@ -37,6 +37,8 @@ function iacMesures(description) {
 }
 const IAC_COULEURS = ['noir', 'blanc', 'gris', 'bleu', 'rouge', 'vert', 'jaune', 'rose', 'beige', 'marron', 'kaki', 'bordeaux', 'creme', 'crème', 'marine'];
 const IAC_MATIERES = ['cuir', 'daim', 'nubuck', 'coton', 'laine', 'polyester', 'nylon', 'lin', 'soie', 'synthetique', 'synthétique', 'mesh', 'toile', 'cachemire', 'denim', 'velours', 'suede', 'leather', 'cotton', 'wool'];
+// (27 déc.) « Doublure en soie », « semelle cuir » : la matière d'une PARTIE n'est pas celle de l'article (une réponse disait « en soie noire »).
+const iacSansParties = (t) => String(t || '').replace(/(?:doublures?|doubl[ée]e?s?|lining|lined|forros?|fodera|foderat[oa]|futter|gefüttert|semelles?|soles?|suelas?|suola|sohle|col|collar|cuello|colletto|kragen|détails?|details?|empiècements?|finitions?|ceinture|boutons?)\b[^.;,\n–—|-]{0,30}/gi, ' ');
 const iacMotsDe = (texte, liste) => { const n = ' ' + String(texte || '').toLowerCase().replace(/[^a-zàâçéèêëîïôûùüÿœ]+/g, ' ') + ' '; return liste.filter((w) => n.includes(' ' + w + ' ')); };
 // LE CONTEXTE : { faits: [{ cle, valeur, source, prive? }], connus: { cle: true }, fil: [lignes], texte }
 //  e : { annonce { titre, description, marque, taille, etat, matiere, couleurs, photos, prix (€) }, plancherC, prixMiniC,
@@ -50,7 +52,7 @@ function construireContexte(e) {
   pose(iacFait('titre', a.titre, 'annonce')); pose(iacFait('marque', a.marque, 'annonce')); pose(iacFait('taille', a.taille, 'annonce'));
   pose(iacFait('etat', a.etat, 'annonce')); pose(iacFait('description', a.description, 'annonce'));
   const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
-  const mat = a.matiere ? [a.matiere] : iacMotsDe(a.description + ' ' + a.titre, IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
+  const mat = a.matiere ? [a.matiere] : iacMotsDe(iacSansParties(a.description) + ' ' + iacSansParties(a.titre), IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
   const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
   if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) on the listing', 'annonce'));
   if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
