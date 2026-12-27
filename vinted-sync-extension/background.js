@@ -7254,6 +7254,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierCarte') { publierCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisPerso') { favorisPersoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reglagesFavoris') { reglagesFavorisCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisLot') { favorisLotCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.816 (`favorislot`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisAuto') { favorisAutoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'agentFavoris') { agentFavorisGeste(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.459.1
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierFicheCarte') { publierFicheCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.470 `fichevc`
@@ -34159,6 +34160,47 @@ function validerMessageFavoriIa(brut, faits, style) {
   if (!f.offre && /\boffr|\bremise|\br[ée]duc|\bpromo|\bdiscount|\bsconto|\brabatt|\bdescuento/i.test(t)) return null;  // aucune offre promise
   return t;
 }
+// ── (27 déc. soir, Julien : « elle clique sur générer et ça lui fait une template de 20 ou 30 messages d'un coup, et après c'est automatique »)
+//    SES MESSAGES D'AVANCE : UNE demande à l'IA en écrit une vingtaine dans SON style ; l'envoi les prend à tour de rôle et n'appelle plus l'IA
+//    (le coût ne suit plus le nombre d'envois). {pseudo}, {article} et {prix_offre} sont posés par l'extension. Chaque texte passe la même
+//    vérification qu'un message écrit pour un favori ; un lot écrit AVEC offre ne sert qu'avec une offre, et l'inverse.
+const FAVORI_LOT = Object.freeze({ n: 20, max: 30, min: 5, donneesMax: 1400, sortieJetons: 2048 });
+const CONSIGNE_FAVORI_LOT = 'Tu écris 20 messages courts et TOUS DIFFÉRENTS (1 ou 2 phrases, 200 caractères au plus chacun) qu’un vendeur Vinted envoie à une '
+  + 'personne qui a mis un de ses articles en favori. Ils serviront pour n’importe quel article : écris « {article} » pour le nommer (dans la moitié des '
+  + 'messages environ ; c’est le titre exact de l’annonce, toujours entre guillemets) et {pseudo} pour saluer la personne. N’invente rien sur l’article : ni état, ni défaut, ni matière, ni couleur, ni taille, ni délai. '
+  + 'Aucun nombre. Aucun prix : si une offre est jointe, chaque message l’annonce avec {prix_offre} à la place du prix ; sans offre, ne parle ni d’offre ni de '
+  + 'remise. Aucun lien, aucun contact. Aucun emoji, sauf si le style demandé en autorise un. Varie les débuts, les tournures et la longueur. Si une ligne '
+  + '« Style demandé » est donnée, elle passe avant tout. Rends le JSON {"messages": ["...", "..."]} seul.';
+const SCHEMA_FAVORI_LOT = { type: 'object', properties: { messages: { type: 'array', maxItems: 24, items: { type: 'string', maxLength: 280 } } }, required: ['messages'], additionalProperties: false };
+function donneesFavoriLot(offre, style, exemples) {
+  const l = ['Offre jointe : ' + (offre ? 'oui, écris {prix_offre}' : 'non')], st = ligneStyleFavori(style); if (st) l.push(st);
+  const ex = (Array.isArray(exemples) ? exemples : []).map((t) => fiaPropre(String(t == null ? '' : t).replace(/\{([a-z_]+)\}/gi, '[$1]'), FAVORI_IA.exempleMax)).filter(Boolean).slice(0, FAVORI_IA.exemplesMax);
+  if (ex.length) l.push('Exemples du vendeur ([x] = une variable) :', ...ex.map((t) => '- ' + t));
+  return l.join('\n').slice(0, FAVORI_LOT.donneesMax);
+}
+// Les textes VÉRIFIÉS du lot (chacun une fois) ; `offre` : tous l'annoncent, ou aucun.
+function validerLotFavoris(brut, offre, style) {
+  let j = brut; if (typeof j === 'string') { try { j = JSON.parse(j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1)); } catch (_) { return []; } }
+  const l = j && Array.isArray(j.messages) ? j.messages : [], vus = new Set(), out = [];
+  for (const t0 of l) {
+    if (typeof t0 !== 'string' || out.length >= FAVORI_LOT.max) continue;
+    const t = validerMessageFavoriIa(t0.replace(/\{article\}/g, '\u0002article\u0002'), { offre: offre === true }, style); if (!t) continue;
+    const x = t.replace(/\u0002article\u0002/g, '{article}'), cle = x.toLowerCase().replace(/[^a-zà-ÿ]/g, '');
+    if (vus.has(cle) || (offre === true) !== x.includes('{prix_offre}')) continue;
+    vus.add(cle); out.push(x);
+  }
+  return out;
+}
+function lotFavorisPropre(x) {
+  const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, textes = validerLotFavoris({ messages: Array.isArray(o.textes) ? o.textes : [] }, o.offre === true, Object.assign({}, styleFavoriPropre(o.style) || {}));
+  return textes.length ? { at: Number(o.at) || 0, offre: o.offre === true, style: styleFavoriPropre(o.style), textes } : null;
+}
+// Le prochain : au hasard, jamais un des derniers partis (la moitié du lot).
+function choisirDuLot(lot, offre, derniers, hasard) {
+  const L = lot && Array.isArray(lot.textes) ? lot.textes : []; if (!L.length || lot.offre !== (offre === true)) return null;
+  const d = (Array.isArray(derniers) ? derniers : []).slice(-Math.floor(L.length / 2)), libres = L.filter((t) => !d.includes(t)), P = libres.length ? libres : L;
+  return P[Math.min(P.length - 1, Math.floor((typeof hasard === 'number' ? hasard : Math.random()) * P.length))];
+}
 // LA CLÉ DU CACHE : par ARTICLE (et selon qu'une offre est jointe) ; des faits changés ⇒ une autre clé.
 function cleCacheFavoriIa(itemId, faits, style) {
   const f = faits && typeof faits === 'object' ? faits : {};
@@ -34504,11 +34546,59 @@ async function styleFavoriLu(uid) {
   if (!Array.isArray(r)) return m ? m.v : STYLE_FAVORI_DEFAUT;
   const v = styleFavoriPropre(r[0] && r[0].s) || STYLE_FAVORI_DEFAUT; _styleFavMemo.set(k, { at: Date.now(), v }); return v;
 }
+// 5.816 (27 déc. soir) SES MESSAGES D'AVANCE (`favorislot`) : `vrm_favoris_lot_{uid}`, écrits par UNE demande sur SON toucher, relus et retirables un
+//   par un ; à l'envoi, tirés à tour de rôle — plus aucun appel à l'IA. Rien d'écrit ⇒ comme avant (un message par article).
+const FAV_LOT_ID = (uid) => `vrm_favoris_lot_${uid}`, FAV_LOT_VUS = 'vrmFavLotVus', _lotFavMemo = new Map();
+async function lotFavoriLu(uid, frais) {
+  const k = String(uid), m = _lotFavMemo.get(k); if (!frais && m && Date.now() - m.at < 60000) return m.v;
+  const r = await sbGet(`app_data?id=eq.${FAV_LOT_ID(k)}&select=l:data->lot`).catch(() => null);
+  if (!Array.isArray(r)) return m ? m.v : undefined;                         // pas su
+  const v = lotFavorisPropre(r[0] && r[0].l); _lotFavMemo.set(k, { at: Date.now(), v }); return v;
+}
+async function duLotFavori(uid, offre) {
+  const lot = await lotFavoriLu(uid); if (!lot) return null;
+  const m = (await chrome.storage.local.get(FAV_LOT_VUS).catch(() => ({})))[FAV_LOT_VUS] || {}, t = choisirDuLot(lot, offre, m[String(uid)]);
+  if (t) { m[String(uid)] = (Array.isArray(m[String(uid)]) ? m[String(uid)] : []).concat([t]).slice(-FAVORI_LOT.max); try { await chrome.storage.local.set({ [FAV_LOT_VUS]: m }); } catch (_) {} }
+  return t;
+}
+async function favorisLotCarte(msg, sender) {
+  const o = ongletCarte(sender); if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
+  const uid = String((await compteConnecte(domOnglet(sender))) || ''); if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'compte' };
+  const rend = (lot, x) => Object.assign({ ok: true, lot: lot || null }, x || {});
+  const quoi = String((msg && msg.quoi) || 'lire');
+  if (quoi === 'lire') { const l = await lotFavoriLu(uid, true); return l === undefined ? { ok: false, code: 'lecture' } : rend(l); }
+  const ecrire = async (faire) => { const r = await modifierLigneCas(FAV_LOT_ID(uid), (d) => { const v = faire(lotFavorisPropre(d && d.lot)); return v === undefined ? undefined : Object.assign({}, d && typeof d === 'object' ? d : {}, { v: 1, lot: v }); }); _lotFavMemo.delete(uid); return r === true; };
+  if (quoi === 'retirer') {
+    const t = String((msg && msg.texte) || ''); let reste = null;
+    const ok = await ecrire((l) => { if (!l || !l.textes.includes(t)) return undefined; const x = l.textes.filter((y) => y !== t); reste = x.length ? Object.assign({}, l, { textes: x }) : null; return reste; });
+    return ok ? rend(reste) : { ok: false, code: 'ecriture' };
+  }
+  if (quoi !== 'generer') return { ok: false, code: 'quoi' };
+  if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre' };
+  const r = await sbGet(`app_data?id=eq.vrm_favoris_reglages_${uid}&select=s:data->style,om:data->>offreMode,m:data->>message`).catch(() => null);
+  if (!Array.isArray(r)) return { ok: false, code: 'lecture' };
+  const x = r[0] || {}, style = styleFavoriPropre(x.s) || STYLE_FAVORI_DEFAUT, offre = ['pct', 'euros', 'prix'].includes(x.om), donnees = donneesFavoriLot(offre, style, []);
+  const g = new Uint8Array(12); crypto.getRandomValues(g); const generation = Array.from(g, (n) => n.toString(16).padStart(2, '0')).join('');
+  const j = await raAppelEnLigne({ action: 'demande', sorte: 'favori_lot', article: 'brouillon:favoris-' + uid.slice(-20), generation, nouvelle: true, texte: donnees, schema: SCHEMA_FAVORI_LOT });
+  let textes = j && j.ok === true ? validerLotFavoris(j.texte, offre, style) : [];
+  if (textes.length < FAVORI_LOT.min) { const c = await fiaAvecDelai(fiaMoteurChrome({ consigne: CONSIGNE_FAVORI_LOT, donnees, schema: SCHEMA_FAVORI_LOT, article: '' }), 60000); const t2 = c ? validerLotFavoris(c, offre, style) : []; if (t2.length > textes.length) textes = t2; }
+  textes = textes.filter((t) => texteSurVinted(t.replace(/\{[a-z_]+\}/g, 'x')).ok);
+  if (textes.length < FAVORI_LOT.min) { noterDiag('favori_lot_ia_muette'); return { ok: false, code: 'ia', raison: j && j.ok === false && typeof j.message === 'string' ? j.message.slice(0, 200) : '' }; }
+  const lot = { at: Date.now(), offre, style, textes };
+  if (!(await ecrire(() => lot))) return { ok: false, code: 'ecriture' };
+  noterDiag('favori_lot_ecrit_' + textes.length);
+  return rend(lot);
+}
 async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }) {
   if (!r || !r.ok || !r.version) return null;   // la porte (`messageIa === true`) : l'appelant, puis `messageFavoriFinal` (la règle)
   if (r.version.lot || r.version.defautSansOffre) { noterDiag('favori_ia_lot_modele'); return null; }   // un lot : SON modèle
   if (r.version.cle === 'envoi') return null;   // le texte qu'IL a tapé pour cet envoi part mot pour mot, jamais réécrit
   const offre = op && op.prix ? { prix: Number(op.prix) } : null;
+  const val0 = fpValeurs(fav, offre), pret = await duLotFavori(uid, !!offre).catch(() => null);
+  if (pret && !fpManque(pret, val0).length) {
+    const texte = fpPreremplir(pret, val0);
+    if (texte.trim() && sur(texte) && !refusee(pret)) { noterDiag('favori_ia_lot'); await noterEcritParIa(body.itemId, body.recipientId); return { texte, modele: pret }; }
+  }
   let exemples = [r.version.modele];
   try {
     const { groupes } = fpGroupes(perso, { message: body.message, variantes: body.variantes, lot: lotTexte }, fpContexteParis(Date.now()), fav, lotPermis === true);
@@ -60058,7 +60148,12 @@ async function raDemanderIA(systeme, texte, schema, langue = 'fr', article = '',
 }
 // Le TEXTE d'une décision : l'IA d'abord (filtrée, SES règles confirmées comme faits) ; sans IA, le modèle varié SEULEMENT si
 // la règle le permet (`sansIA`). Rend { texte, source: 'ia' | 'modele' } ou { texte: null, raison }.
+// 5.816 (27 déc. soir, Julien : « pas trop d'argent », « vraiment parfait ») UNE question simple (« toujours dispo ? », « quelle taille ? »), courte et
+//   seule, dont la réponse est un FAIT de l'annonce : une phrase toute prête, variée, vérifiée — sans IA (rien à payer, rien à inventer).
+const RA_SANS_IA = ['dispo', 'taille'];
+const raQuestionSimple = (plan) => { const q = String((plan && plan.question) || ''); return !!plan && plan.geste === 'repondre' && RA_SANS_IA.includes(plan.type) && q.length <= 90 && rrQuestions(q).length <= 1; };
 async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, contexteTexte, regles, article, generation = '' }) {
+  if (auto && raQuestionSimple(plan)) { const ts = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo, deja, question: plan.question }); if (ts) return { texte: ts, source: 'modele' }; }
   const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages, pseudo, profil: R.profil, deja, contexteTexte }), RAC_SCHEMA_REPONSE, plan.langue, article, generation);
   if (ia) {
     const t = raTexteIA(ia);
