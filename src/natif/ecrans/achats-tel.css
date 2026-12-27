@@ -395,7 +395,7 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div:only-child > :is(dt, dd) { margin: 0 !important; font-size: 14px !important; line-height: 20px !important; }
 } }
 /* (27 déc., audit) « À retirer » à l'ordinateur : les cartes du téléphone, en colonnes égales ; un point = UN cadre, une seule surface. */
-.av3-ordi .av3-points-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+.av3-ordi .av3-points-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
 .av3-ordi .av3-points-grille > .apt-liste { display: contents; }
 html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3-ordi .av3-points-grille .apt-point.apt-point.apt-point { display: block !important; margin: 0 !important; padding: 0 !important; min-width: 0; background: var(--ro-1, var(--apt-carte)) !important; border: 1px solid var(--apt-filet) !important; border-radius: 12px !important; overflow: hidden !important; }
 html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3-ordi .av3-points-grille .apt-point :is(.apt-colis, .apt-carte, .apt-glisse):not(.apt-bord *) { border-width: 0 !important; border-radius: 0 !important; margin: 0 !important; background: var(--ro-1, var(--apt-carte)) !important; }
