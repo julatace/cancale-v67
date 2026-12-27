@@ -17,7 +17,7 @@ import { manquesDepot, ETATS_DEPOT } from '../depot/regles.js';
 export const SITES_DEUX = Object.freeze(['vinted', 'ebay']);
 export const ETAPES_DEUX = Object.freeze(['photos', 'titre', 'specificites', 'prix', 'apercu']);
 export const TITRE_MAX_EBAY = 80;            // la limite d'eBay (Trading API, Title) ; Vinted : sa règle est celle du dépôt
-export const PHOTOS_MAX = Object.freeze({ vinted: 20, ebay: 12 });
+export const PHOTOS_MAX = Object.freeze({ vinted: 20, ebay: 24 });
 // Les états qu'eBay propose pour des chaussures et vêtements (ConditionID) ; la catégorie dit lesquels elle accepte.
 export const ETATS_EBAY = Object.freeze([{ id: '1000', cle: 'neuf' }, { id: '1500', cle: 'neufSans' }, { id: '3000', cle: 'occasion' }]);
 // La livraison eBay — une constante, pas un réglage : gérée par eBay, payée par l'acheteur (§2.8, mot pour mot de Julien).

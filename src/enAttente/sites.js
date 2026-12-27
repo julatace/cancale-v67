@@ -140,6 +140,6 @@ export async function lireAnnoncesCompteEA(M, uid, { pages: avecPages = true } =
   const presentes = presentesDuCompte(lu);
   if (!presentes) return { presentes: null, pages: null };
   if (!avecPages) return { presentes, pages: null };
-  let pages = null; try { pages = presentes.length ? await M.lireFichesPage(presentes.map((x) => x.id)) : {}; } catch (_) { pages = null; }
+  let pages = null; try { pages = presentes.length ? await M.lireFichesPage(presentes.map((x) => x.id)) : {}; if (pages && typeof M.avecToutesPhotos === 'function') pages = await M.avecToutesPhotos(pages, presentes.map((x) => ({ id: String(x.id), uid: String(uid), nPhotos: x.nPhotos }))); } catch (_) { pages = null; }
   return { presentes, pages };
 }

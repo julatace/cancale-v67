@@ -16,21 +16,24 @@ import './espace-ebay.css';
 const RAISON_CLE = Object.freeze({
   'pas-en-ligne': 'eimp.raison.pasEnLigne', 'sans-numero': 'eimp.raison.sansNumero', 'numero-double': 'eimp.raison.numeroDouble',
   vendue: 'eimp.raison.vendue', 'deja-ebay': 'eimp.raison.dejaEbay', brouillon: 'eimp.raison.brouillon', jumelle: 'eimp.raison.jumelle',
-  'sans-photo': 'eimp.raison.sansPhoto', 'sans-prix': 'eimp.raison.sansPrix', 'sous-plancher': 'eimp.raison.sousPlancher',
+  'sans-photo': 'eimp.raison.sansPhoto', 'photos-manquent': 'eimp.raison.photosManquent', 'sans-prix': 'eimp.raison.sansPrix', 'sous-plancher': 'eimp.raison.sousPlancher',
 });
 const PAS_SU_CLE = Object.freeze({ annonces: 'eimp.pasSu.annonces', vinted: 'eimp.pasSu.vinted', ventes: 'eimp.pasSu.ventes', ebay: 'eimp.pasSu.ebay', brouillons: 'eimp.pasSu.brouillons' });
 
 // L'entrée, dans eBay → Annonces : une rangée entière qui se touche. Rien à importer ⇒ rien (aucun bouton mort).
 export function EntreeImportVinted({ analyse, onOuvrir, Icon, court = false }) {
-  if (!analyse || analyse.etat !== 'lu' || !analyse.liste.length) return null;
+  // (27 déc.) Prête = toutes ses photos. Rien de prêt mais des photos à lire ⇒ l'entrée reste, et dit le geste.
+  const m = analyse && analyse.etat === 'lu' && analyse.ecartees ? Number(analyse.ecartees['photos-manquent']) || 0 : 0;
+  if (!analyse || analyse.etat !== 'lu' || !(analyse.liste.length || m)) return null;
   const n = analyse.liste.length;
+  const detail = n ? tr('eimp.entree.n', { n }) : tr('eimp.raison.photosManquent', { n: m });
   return (
     <button type="button" className={'eimp-entree' + (court ? ' is-court' : '')} data-ebay-import-entree={n} onClick={onOuvrir}
-      aria-label={court ? tr('eimp.entree') + ' · ' + tr('eimp.entree.n', { n }) : undefined}>
+      aria-label={court ? tr('eimp.entree') + ' · ' + detail : undefined}>
       <span className="eimp-entree-ic" aria-hidden="true">{Icon ? <Icon name="versBrouillon" size={20}/> : null}</span>
       <span className="eimp-entree-textes">
         <span className="eimp-entree-titre">{court ? <>{tr('etel.importer')} <span className="eimp-entree-court-n">{n}</span></> : tr('eimp.entree')}</span>
-        {court ? null : <span className="eimp-entree-detail">{tr('eimp.entree.n', { n: (n) })}</span>}
+        {court ? null : <span className="eimp-entree-detail">{detail}</span>}
       </span>
       {Icon ? <span className="eimp-entree-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span> : null}
     </button>
@@ -89,7 +92,7 @@ export function FeuilleImportVinted({ analyse, creer, onFermer, onVoirBrouillons
                       {l.cover ? <img className="eimp-photo" src={l.cover} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <span className="eimp-photo" aria-hidden="true"/>}
                       <span className="eimp-textes">
                         <span className="eimp-nom">{'N°' + l.num + (l.titre ? ' · ' + l.titre : '')}</span>
-                        <span className="eimp-detail">{fait ? tr('eimp.ligne.fait') : arret ? tr('eimp.ligne.arret') : tr('eimp.ligne.prix', { prix: monnaie(l.prix, 'EUR') })}</span>
+                        <span className="eimp-detail" data-ebay-import-photos={l.nPhotos || undefined}>{fait ? tr('eimp.ligne.fait') : arret ? tr('eimp.ligne.arret') : tr('eimp.ligne.prix', { prix: monnaie(l.prix, 'EUR') }) + (l.nPhotos ? ' · ' + tr('ea.raf.nPhotos', { n: l.nPhotos }) : '')}</span>
                       </span>
                     </label>
                   </li>

@@ -38,6 +38,8 @@ export const SITES_AGENT = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'e
 export const CLE_AGENT = 'vrm_agent_publier';
 export const TITRE_MAX = Object.freeze({ leboncoin: 50, vestiaire: 80, ebay: 80 });
 export const PHOTOS_MAX = 10;
+// (27 déc., vers-ebay) eBay prend 24 photos, Vinted 20 : l'article garde TOUTES ses photos, chaque site prend sa part.
+export const PHOTOS_SITE = Object.freeze({ ebay: 24, vinted: 20, leboncoin: PHOTOS_MAX, vestiaire: PHOTOS_MAX });
 const NUM_OK = /^[A-Z]{0,3}\d{1,6}$/;
 const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
@@ -180,7 +182,7 @@ export function ficheArticle(article, lectures = {}, memoire = null) {
   poser('titre', lu.titre[0] ? { v: lu.titre[0].v, de: lu.titre[0].de } : null);
   poser('description', lu.description[0] ? { v: lu.description[0].v, de: lu.description[0].de } : null);
   const ph = lu.photos.find((p) => p.v.length) || null;
-  poser('photos', ph ? { v: [...new Set(ph.v)].slice(0, PHOTOS_MAX), de: ph.de } : null);
+  poser('photos', ph ? { v: [...new Set(ph.v)].slice(0, PHOTOS_SITE.ebay), de: ph.de } : null);
   const prix = typeof a.prix === 'number' && a.prix > 0 ? a.prix : null;
   champs.prix = prix != null ? { v: prix, de: 'annonce' } : null;
   champs.prixMini = typeof a.prixMini === 'number' && a.prixMini > 0 ? { v: a.prixMini, de: 'vrm' } : null;
@@ -366,7 +368,7 @@ export function envoiPour(fiche, plan, ctx = {}) {
   const n = fiche.numero; if (!n) return null;
   const desc0 = str(v(fiche, 'description'));
   const description = new RegExp('VRM-' + n + '(?!\\d)').test(desc0) ? desc0 : (desc0 ? desc0 + '\n\n' : '') + refVrm(n);
-  const base = { cle: fiche.cle, numero: n, titre: titrePour(plan.site, v(fiche, 'titre')), description, prix: v(fiche, 'prix'), photos: arr(v(fiche, 'photos')).slice(0, PHOTOS_MAX),
+  const base = { cle: fiche.cle, numero: n, titre: titrePour(plan.site, v(fiche, 'titre')), description, prix: v(fiche, 'prix'), photos: arr(v(fiche, 'photos')).slice(0, PHOTOS_SITE[plan.site] || PHOTOS_MAX),
     ...(fiche.vintedId ? { vintedId: String(fiche.vintedId) } : {}) };
   if (plan.site === 'vinted') {
     // LE MÊME chemin que « Créer sur Vinted » : son texte (N° écrit selon SES réglages), sa liste blanche, sa commande.
