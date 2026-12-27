@@ -259,8 +259,8 @@ export function rjMaintenant(f, maintenant) {
   }
   if (x.depassee === true) return { cle: 'm_depassee', v: {}, ton: 'geste' };
   if (s && typeof s === 'object' && s.raison === 'prudence') { const d = h(s.jusqua); return { cle: d ? 'm_prudence' : 'm_prudence_0', v: d || {}, ton: 'repos' }; }
-  // Rien d'en cours ⇒ « au repos » SEULEMENT si tout ce qui pourrait le contredire a été lu ; un seul « pas su » ⇒ « pas su ».
-  if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return { cle: 'm_passu', v: {}, ton: 'passu' };
+  // Rien d'en cours ⇒ « tout va bien » SEULEMENT si tout ce qui pourrait le contredire a été lu.
+  if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return fi ? { cle: 'm_rien', v: {}, ton: 'repos' } : { cle: 'm_passu', v: {}, ton: 'passu' };   // (27 déc., Julien) la file est lue et vide : « Rien en cours », vrai ; « tout va bien » reste réservé à ce qui est prouvé
   return { cle: 'm_repos', v: {}, ton: 'repos' };
 }
 // « POURQUOI ? » : les lignes chiffrées, chacune de SA source, chacune avec son « pas su ». `f` : les faits de rjMaintenant, plus

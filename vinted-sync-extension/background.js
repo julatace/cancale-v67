@@ -7002,6 +7002,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       if (!/(^|\.)vinted\.[a-z.]+$/i.test(hote)) return { ok: false, code: 'onglet' };
       if (msg.action === 'lire') { const v = await vueTaches(); return v ? { ok: true, taches: v } : { ok: false, code: 'stockage' }; }
       if (msg.action === 'geste') return tachesGeste(msg, sender);
+      if (msg.action === 'relancer') return relancerMessage(msg, sender);
       if (msg.action === 'reprendre') return msg.confirme === true ? atelierReprendre({ id: String(msg.id || '') }, sender) : { ok: false, code: 'confirmation' };
       return { ok: false, code: 'geste' };
     })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -30259,10 +30260,11 @@ async function interfaceVintedUne(acc, geste, d, opts = {}) {
   const ids = ['conv', 'tx', 'oid', 'itemId', 'receiverId'].filter((k) => x[k] != null);
   if (!g || !/^\d{1,20}$/.test(uid) || ids.some((k) => !(k === 'conv' ? ID_CONV : ID_INTERFACE).test(String(x[k]))) || (x.id != null && !/^\d{4,15}$/.test(String(x.id)))) return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'geste', raison: PHRASE_ELEMENT('geste') };
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  const rejeuDe = geste === 'message' && !x.favori && x.conv != null && typeof x.texte === 'string' && x.texte.trim() ? { rejeu: { uid, conv: String(x.conv), texte: x.texte } } : {};
   // 5.806 (<message-requete-regle>) : répondre = LA requête de la page, sans ouvrir la conversation (rapport du 26 déc.) ; uuid pas su ⇒ comme avant.
   if (geste === 'message' && !x.favori && !x.taper && x.conv != null && typeof x.texte === 'string' && x.texte.trim()) {
     const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFilSur(acc, uid, x.conv);
-    if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
+    if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '', conv: x.conv, ...rejeuDe }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
   }
   // (26 déc.) <masquer-requete-regle> : « Masquer » / « Afficher » = la requête prouvée de la page ; la réserve `interface` reste.
   if (geste === 'masquer' && x.id != null && typeof x.voulu === 'boolean' && (await cheminModif()) === 'requetes') return masquerParRequete(acc, String(x.id), x.voulu, x.num || '');
@@ -30273,7 +30275,7 @@ async function interfaceVintedUne(acc, geste, d, opts = {}) {
   }
   // 5.433 (`filevisible`) : le geste entre dans la file AVANT la file des requêtes (une étape de l'action en cours, ou une
   //    action à lui) — jamais l'inverse : attendre la file en tenant celle des requêtes bloquerait l'action en cours.
-  return auPassageFile({ sorte: SORTE_GESTE_FILE[geste] || 'autre', site: 'vinted', uid, itemId: x.id || x.itemId || '', num: x.num || '', conv: x.conv || '', g: gesteTache(geste, x, opts), px: geste === 'offre' ? x.prix : 0 }, () => requeteVinted('page', async () => {
+  return auPassageFile({ sorte: SORTE_GESTE_FILE[geste] || 'autre', site: 'vinted', uid, itemId: x.id || x.itemId || '', num: x.num || '', conv: x.conv || '', g: gesteTache(geste, x, opts), px: geste === 'offre' ? x.prix : 0, ...rejeuDe }, () => requeteVinted('page', async () => {
     // 5.476 (`favorispage`) : le bail revérifié AU MOMENT où le geste part (un geste tenu dans la file ne part jamais sur un bail
     //    perdu pendant l'attente) — la garde que `vintedPageFavori` portait pour les requêtes (5.459.1, revue 3).
     if (x.favori && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' }; }
@@ -37505,11 +37507,45 @@ function pqFait(e) {
   if (e.sorte === 'favori' || e.sorte === 'lot') return { pq: e.manuel ? 'favori_lance' : 'favori_auto' };
   return null;
 }
+// Les messages PROUVÉS non partis, avec leur texte (`vrmMessagesRejeu` : { [id de la file]: { uid, conv, texte, at } }, 24 h, 20 au plus). Un
+//   message « incertain » n'y entre JAMAIS. La relance RETIRE la ligne avant d'envoyer : deux touchers ne font pas deux messages.
+const REJEU_CLE = 'vrmMessagesRejeu', _rejeux = new Map();
+let _rejeuEcrit = Promise.resolve();
+function modifierRejeux(fn) {
+  const suite = _rejeuEcrit.then(async () => {
+    const m = (await chrome.storage.local.get(REJEU_CLE))[REJEU_CLE] || {}, r = fn(m);
+    for (const k of Object.keys(m)) if (!(Date.now() - Number(m[k] && m[k].at) < 24 * 3600000)) delete m[k];
+    for (const k of Object.keys(m).sort((a, b) => m[b].at - m[a].at).slice(20)) delete m[k];
+    await chrome.storage.local.set({ [REJEU_CLE]: m }); return r;
+  });
+  _rejeuEcrit = suite.catch(() => {}); return suite;
+}
+const garderRejeu = (id, x) => modifierRejeux((m) => { m[id] = Object.assign({ at: Date.now() }, x); }).catch(() => {});
+async function relancerMessage(msg, sender) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti.' };
+  const fid = String(msg.id || '').replace(/^file:/, '');
+  const o = ongletCarte(sender); let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  let x = null; try { x = await modifierRejeux((m) => { const y = m[fid]; if (!y || String(y.uid) !== String(uid || '')) return y ? { autre: true } : null; delete m[fid]; return y; }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (x && x.autre) return { ok: false, code: 'autre-compte', raison: 'Ouvre Vinted sur le compte de cette conversation.' };
+  if (!x) return { ok: false, code: 'deja' };
+  // Un message est parti (ou part) dans CETTE conversation depuis : on ne renvoie pas.
+  const f = await lireFileBrute(), memeConv = (e) => e && String(e.conv || '') === String(x.conv) && ['message', 'reponse'].includes(e.sorte) && String(e.id) !== fid;
+  if (f && ((f.entrees || []).some(memeConv) || (f.faites || []).some((e) => memeConv(e) && Number(e.fin) > Number(x.at) && ['faite', 'incertaine'].includes(e.issue)))) { await modifierTaches((m) => { m.efface['file:' + fid] = Date.now(); }); return { ok: false, code: 'deja', taches: await vueTaches() }; }
+  const r = await repondreCarte({ conv: x.conv, texte: x.texte, confirme: true }, sender).catch(() => ({ ok: false, code: 'incertain', raison: 'Regarde la conversation sur Vinted avant de renvoyer.' }));
+  // Parti, ou peut-être parti ⇒ la relance ne se repropose plus ; prouvé non parti ⇒ elle reste possible.
+  if (r && (r.ok || r.code === 'incertain')) await modifierTaches((m) => { m.efface['file:' + fid] = Date.now(); });
+  else await garderRejeu(fid, { uid: x.uid, conv: x.conv, texte: x.texte });
+  return Object.assign({}, r, { taches: await vueTaches() });
+}
 async function finirEntreeFile(id, e0, r, err) {
   // 16 déc. (revue #2128) : une pause posée par Vinted EN COURS au moment du refus ⇒ la raison dite est la pause (même source
   //    que la ligne « En pause jusqu'à … »), jamais « limite de l'heure ». Pas su (lecture ratée) ⇒ le code de la porte.
   let pauseIci = null;
   if (e0 && e0.site === 'vinted') { try { pauseIci = !!(await pauseVinted()); } catch (_) { pauseIci = null; } }
+  // (27 déc., Julien : « pas parti · Réessayer ») le texte d'un message PROUVÉ non parti est gardé ici 24 h, pour UN toucher de sa part.
+  const rejeu = _rejeux.get(id); _rejeux.delete(id);
+  if (rejeu && issueFile(r, err) === 'pas-partie') await garderRejeu(id, rejeu);
   await modifierFile((f) => {
     const e = f.entrees.find((x) => x.id === id) || e0;
     f.entrees = f.entrees.filter((x) => x.id !== id);
@@ -37595,6 +37631,7 @@ async function auPassageFile(meta, fn) {
   if (_fileCourante) return (!_fileCourante.uid || (uid && _fileCourante.uid === uid)) ? fn() : refusFile('file-occupee', PHRASE_FILE_OCCUPEE);
   const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const e0 = entreeDe(meta, id, 'cours');
+  if (meta && meta.rejeu) { _rejeux.set(id, meta.rejeu); if (_rejeux.size > 50) _rejeux.delete(_rejeux.keys().next().value); }
   const d = await modifierFile((f) => {
     if (f.pause) { if (f.tout) { poserSautee(f, e0); return 'pause-tout'; } return 'pause'; }
     const t = Date.now();
@@ -37843,6 +37880,7 @@ async function habillerTaches(l) {
 }
 async function vueTaches() {
   let loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null);
+  const rejeux = await chrome.storage.local.get(REJEU_CLE).then((g) => g[REJEU_CLE] || {}, () => ({}));
   if (loc && loc[TACHES_CLE] && (loc[TACHES_CLE].notees || []).some((x) => x && x.etat === 'cours' && x.inst !== FILE_INSTANCE)) { await modifierTaches(() => {}); loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null); }
   const file = await lireFileBrute();
   if (!loc || !file) return null;   // stockage illisible : pas su, jamais « aucune tâche »
@@ -37854,6 +37892,7 @@ async function vueTaches() {
   const v = construireTaches({ maintenant: Date.now(), file, atelier, attente: loc[REPUB_ATTENTE] || {}, action: action1, favoris, programmes, memo: loc[TACHES_CLE] || {} });
   if (action && action.item && action.item.id) for (const x of v.taches) if (x.type === 'republier' && x.itemId === String(action.item.id) && x.uid === String(action.uid)) { x.titre = x.titre || action.item.titre || ''; x.photo = x.photo || action.item.photo || ''; x.num = x.num || action.item.num || ''; }
   await avecDelai(habillerTaches(v.taches), 4000, null).catch(() => null);
+  for (const x of v.taches) if (x.statut === 'echec' && x.fid && rejeux[x.fid] && Date.now() - Number(rejeux[x.fid].at) < 24 * 3600000) x.relance = true;   // jamais le texte : seulement « peut se relancer »
   v.lu = Date.now();
   return v;
 }
@@ -49099,14 +49138,15 @@ async function robotEtat(url, tabId, langue) {
   return {
     ok: true, site, compte, version: CODE_VERSION, lectureCommandes,
     maintenant: { cle: m.cle, ton: m.ton, texte: tx(m) || tx({ cle: 'm_passu', v: {} }) },
-    details: GARDES_APP.rjDetails(faits).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
+    // (27 déc., Julien) « pas su » ne s'affiche jamais : une ligne pas lue se tait (elle revient à la lecture suivante).
+    details: GARDES_APP.rjDetails(faits).filter((d) => d && !['d_actions_0', 'd_dressing_0', 'd_file_0', 'd_envoi_0', 'd_version_0'].includes(d.cle)).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
     journal: ici === null ? null : ici.slice(0, GARDES_APP.RJ_VUS).map((e) => ({ id: e.id, at: e.at, k: e.k, x: e.x, texte: tx(GARDES_APP.rjPhrase(e)), heure: GARDES_APP.rjHeure(e.at, RJ_LOCALES[langue] || 'fr-FR', t) })).filter((e) => e.texte),
     aDire: ici === null ? [] : ici.filter((e) => GARDES_APP.rjParle(e) && t - e.at < ROBOT_JOURNAL_DIRE_MS).slice(0, 3).map((e) => ({ id: e.id, k: e.k, texte: tx(GARDES_APP.rjPhrase(e)) })).filter((e) => e.texte),
     // 23 déc. (5.774) : « Que s'est-il passé ? » — chaque action ratée de CE site et de CE compte : quoi, parti ou non (prouvé,
     //   sinon « pas su »), le geste (règle src/extSolide.js `crListe`) ; et la ligne du bilan de santé tant qu'elle tient.
-    comptesRendus: ici === null ? null : GARDES_APP.crListe(ici, site, compte).map((cr) => { const ph = GARDES_APP.crPhrases(cr); return { id: cr.id, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, quoi: tx(ph.quoi), partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste) }; }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte),
+    comptesRendus: ici === null ? null : GARDES_APP.crListe(ici, site, compte).map((cr) => { const ph = GARDES_APP.crPhrases(cr); return { id: cr.id, s: cr.s, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, quoi: tx(ph.quoi), partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste) }; }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte),
     sante: ici === null ? null : (() => { const e = santeEnCours(ici); return e ? { id: e.id, k: e.v.g, texte: tx(GARDES_APP.rjPhrase(e)) } : null; })(),
-    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), cr: T('ui.cr'), crVide: T('ui.cr_vide') },
+    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), cr: T('ui.cr'), crVide: T('ui.cr_vide'), crMsg1: T('ui.cr_msg_1'), crMsgN: T('ui.cr_msg_n'), cr1: T('ui.cr_1'), crN: T('ui.cr_n') },
   };
 }
 // Le bilan de santé qui tient encore : le dernier fait `sante` du journal, sans `sante_ok` plus récent ; sinon null.
@@ -63663,7 +63703,12 @@ ${desc}`);
         "m_depassee": "I’m out of date: update me",
         "m_prudence": "Nothing running · caution until {h}",
         "m_prudence_0": "Nothing running · caution for 24 h",
-        "m_passu": "What I’m doing: unknown",
+        "m_rien": "Nothing running",
+        "ui.cr_msg_1": "1 message was not sent · See",
+        "ui.cr_msg_n": "{x} messages were not sent · See",
+        "ui.cr_1": "1 action did not finish · See",
+        "ui.cr_n": "{x} actions did not finish · See",
+        "m_passu": "One moment, checking…",
         "m_repos": "Nothing running · all good",
         "d_actions": "Actions this hour: {a}/{b}",
         "d_actions_min": "Actions this hour: at least {a}/{b}",
@@ -63738,7 +63783,7 @@ ${desc}`);
         "r.passu": "reason unknown",
         "ui.titre": "The VRM robot",
         "ui.maintenant": "Now",
-        "ui.pourquoi": "Why?",
+        "ui.pourquoi": "Details",
         "ui.journal": "What it did",
         "ui.vide": "Nothing noted in 48 h",
         "ui.journal_0": "Log: unknown",
@@ -63879,7 +63924,7 @@ ${desc}`);
         "cr.quoi_n": "Failed: {s} · No. {n}",
         "cr.parti_non": "Nothing went out (checked)",
         "cr.parti_oui": "Something went out",
-        "cr.parti_passu": "Went out or not: unknown",
+        "cr.parti_passu": "Check on the site if it went through",
         "cr.g.attendre": "Wait for the next hour, it restarts",
         "cr.g.demain": "It restarts tomorrow",
         "cr.g.seul": "Nothing to do, it resumes by itself",
@@ -63970,7 +64015,12 @@ ${desc}`);
         "m_depassee": "Estoy desfasado: actualízame",
         "m_prudence": "Nada en curso · prudencia hasta las {h}",
         "m_prudence_0": "Nada en curso · prudencia 24 h",
-        "m_passu": "Lo que hago: no se sabe",
+        "m_rien": "Nada en curso",
+        "ui.cr_msg_1": "1 mensaje no se envió · Ver",
+        "ui.cr_msg_n": "{x} mensajes no se enviaron · Ver",
+        "ui.cr_1": "1 acción no terminó · Ver",
+        "ui.cr_n": "{x} acciones no terminaron · Ver",
+        "m_passu": "Un momento, lo miro…",
         "m_repos": "Nada en curso · todo bien",
         "d_actions": "Acciones esta hora: {a}/{b}",
         "d_actions_min": "Acciones esta hora: al menos {a}/{b}",
@@ -64045,7 +64095,7 @@ ${desc}`);
         "r.passu": "motivo desconocido",
         "ui.titre": "El robot de VRM",
         "ui.maintenant": "Ahora",
-        "ui.pourquoi": "¿Por qué?",
+        "ui.pourquoi": "Detalles",
         "ui.journal": "Lo que hizo",
         "ui.vide": "Nada anotado en 48 h",
         "ui.journal_0": "Registro: no se sabe",
@@ -64186,7 +64236,7 @@ ${desc}`);
         "cr.quoi_n": "Fallido: {s} · N.º {n}",
         "cr.parti_non": "No salió nada (comprobado)",
         "cr.parti_oui": "Algo salió",
-        "cr.parti_passu": "Salió o no: desconocido",
+        "cr.parti_passu": "Mira en el sitio si se envió",
         "cr.g.attendre": "Espera a la hora siguiente, vuelve a arrancar",
         "cr.g.demain": "Vuelve mañana",
         "cr.g.seul": "Nada que hacer, se reanuda solo",
@@ -64277,7 +64327,12 @@ ${desc}`);
         "m_depassee": "Sono superato: aggiornami",
         "m_prudence": "Niente in corso · prudenza fino alle {h}",
         "m_prudence_0": "Niente in corso · prudenza 24 h",
-        "m_passu": "Cosa sto facendo: non si sa",
+        "m_rien": "Niente in corso",
+        "ui.cr_msg_1": "1 messaggio non è partito · Vedi",
+        "ui.cr_msg_n": "{x} messaggi non sono partiti · Vedi",
+        "ui.cr_1": "1 azione non riuscita · Vedi",
+        "ui.cr_n": "{x} azioni non riuscite · Vedi",
+        "m_passu": "Un attimo, controllo…",
         "m_repos": "Niente in corso · tutto bene",
         "d_actions": "Azioni in quest’ora: {a}/{b}",
         "d_actions_min": "Azioni in quest’ora: almeno {a}/{b}",
@@ -64352,7 +64407,7 @@ ${desc}`);
         "r.passu": "motivo sconosciuto",
         "ui.titre": "Il robot VRM",
         "ui.maintenant": "Adesso",
-        "ui.pourquoi": "Perché?",
+        "ui.pourquoi": "Dettagli",
         "ui.journal": "Cosa ha fatto",
         "ui.vide": "Niente annotato da 48 h",
         "ui.journal_0": "Registro: non si sa",
@@ -64493,7 +64548,7 @@ ${desc}`);
         "cr.quoi_n": "Non riuscito: {s} · N. {n}",
         "cr.parti_non": "Non è partito nulla (verificato)",
         "cr.parti_oui": "Qualcosa è partito",
-        "cr.parti_passu": "Partito o no: non si sa",
+        "cr.parti_passu": "Guarda sul sito se è partito",
         "cr.g.attendre": "Aspetta l’ora successiva, riparte",
         "cr.g.demain": "Riparte domani",
         "cr.g.seul": "Niente da fare, riprende da solo",
@@ -64584,7 +64639,12 @@ ${desc}`);
         "m_depassee": "Ich bin veraltet: aktualisiere mich",
         "m_prudence": "Nichts läuft · Vorsicht bis {h}",
         "m_prudence_0": "Nichts läuft · Vorsicht 24 Std.",
-        "m_passu": "Was ich tue: unbekannt",
+        "m_rien": "Nichts läuft",
+        "ui.cr_msg_1": "1 Nachricht nicht gesendet · Ansehen",
+        "ui.cr_msg_n": "{x} Nachrichten nicht gesendet · Ansehen",
+        "ui.cr_1": "1 Aktion nicht geklappt · Ansehen",
+        "ui.cr_n": "{x} Aktionen nicht geklappt · Ansehen",
+        "m_passu": "Einen Moment, ich schaue nach…",
         "m_repos": "Nichts läuft · alles gut",
         "d_actions": "Aktionen diese Stunde: {a}/{b}",
         "d_actions_min": "Aktionen diese Stunde: mindestens {a}/{b}",
@@ -64659,7 +64719,7 @@ ${desc}`);
         "r.passu": "Grund unbekannt",
         "ui.titre": "Der VRM-Roboter",
         "ui.maintenant": "Jetzt",
-        "ui.pourquoi": "Warum?",
+        "ui.pourquoi": "Details",
         "ui.journal": "Was er getan hat",
         "ui.vide": "Seit 48 Std. nichts notiert",
         "ui.journal_0": "Protokoll: unbekannt",
@@ -64800,7 +64860,7 @@ ${desc}`);
         "cr.quoi_n": "Fehlgeschlagen: {s} · Nr. {n}",
         "cr.parti_non": "Nichts gesendet (geprüft)",
         "cr.parti_oui": "Etwas wurde gesendet",
-        "cr.parti_passu": "Gesendet oder nicht: unbekannt",
+        "cr.parti_passu": "Prüfe auf der Seite, ob es ankam",
         "cr.g.attendre": "Warte auf die nächste Stunde, dann geht es weiter",
         "cr.g.demain": "Geht morgen weiter",
         "cr.g.seul": "Nichts zu tun, geht von selbst weiter",
@@ -68923,7 +68983,7 @@ ${[...new Set(reste)].join("\n")}`;
       const d = h(s3.jusqua);
       return { cle: d ? "m_prudence" : "m_prudence_0", v: d || {}, ton: "repos" };
     }
-    if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s3 === null || s3 === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };
+    if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s3 === null || s3 === void 0 || x.pause === void 0)) return fi ? { cle: "m_rien", v: {}, ton: "repos" } : { cle: "m_passu", v: {}, ton: "passu" };
     return { cle: "m_repos", v: {}, ton: "repos" };
   }
   function rjDetails(f) {
@@ -69156,7 +69216,12 @@ ${[...new Set(reste)].join("\n")}`;
     "m_depassee": "Je suis dépassé : mets-moi à jour",
     "m_prudence": "Rien en cours · prudence jusqu’à {h}",
     "m_prudence_0": "Rien en cours · prudence 24 h",
-    "m_passu": "Ce que je fais : pas su",
+    "m_rien": "Rien en cours",
+    "ui.cr_msg_1": "1 message n’est pas parti · Voir",
+    "ui.cr_msg_n": "{x} messages ne sont pas partis · Voir",
+    "ui.cr_1": "1 action n’a pas abouti · Voir",
+    "ui.cr_n": "{x} actions n’ont pas abouti · Voir",
+    "m_passu": "Un instant, je regarde…",
     "m_repos": "Rien en cours · tout va bien",
     "d_actions": "Actions cette heure : {a}/{b}",
     "d_actions_min": "Actions cette heure : au moins {a}/{b}",
@@ -69231,7 +69296,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.passu": "raison pas sue",
     "ui.titre": "Le robot VRM",
     "ui.maintenant": "Maintenant",
-    "ui.pourquoi": "Pourquoi ?",
+    "ui.pourquoi": "Détails",
     "ui.journal": "Ce qu’il a fait",
     "ui.vide": "Rien noté depuis 48 h",
     "ui.journal_0": "Journal : pas su",
@@ -69372,7 +69437,7 @@ ${[...new Set(reste)].join("\n")}`;
     "cr.quoi_n": "Raté : {s} · N° {n}",
     "cr.parti_non": "Rien n’est parti (vérifié)",
     "cr.parti_oui": "Quelque chose est parti",
-    "cr.parti_passu": "Parti ou non : pas su",
+    "cr.parti_passu": "Regarde sur le site si c’est parti",
     "cr.g.attendre": "Attends l’heure suivante, ça repart",
     "cr.g.demain": "Ça repart demain",
     "cr.g.seul": "Rien à faire, ça reprend seul",

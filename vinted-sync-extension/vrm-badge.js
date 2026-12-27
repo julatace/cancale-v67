@@ -2536,7 +2536,7 @@ function vrmVerifVisible(sel) {
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
   .sq6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; } .sq6 > div { display: grid; gap: 12px; padding: 16px; min-height: 108px; border: 1px solid var(--n-trait, rgb(128 128 128 / .25)); border-radius: 10px; } .sq6-l { grid-template-columns: 1fr; gap: 0; } .sq6-l > div { min-height: 56px; grid-template-columns: 1fr auto; align-items: center; border-radius: 0; border-width: 0 0 1px; }
-  .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
+  [data-squelette] .corps6 { padding: 16px 24px; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
@@ -14427,7 +14427,9 @@ function vrmVerifVisible(sel) {
     // (27 déc.) Le toucher ouvre AVEC ce qu'on sait déjà ; la relecture suit. Rien de su encore ⇒ la carte s'ouvre et le dit, puis devient le panneau.
     if (etat && etat.vrm && etat.vrm.connecte === true) {
       if (doigt && carte.classList.contains('on')) { fermerCarte(); return; }
-      doigt = true; carte.classList.add('on'); rendre(); direOuvert(); rafraichir();
+      // Déjà composé (au chargement, ou au survol du logo) ⇒ montré TEL QUEL, tout de suite ; la mise à jour suit, à l'image d'après.
+      const prete = carteFaite && !carteARefaire && carteFaite === signeCarte(etat) && carte.hasAttribute('data-grand');
+      doigt = true; carte.classList.add('on'); if (prete) setTimeout(() => rendre(), 30); else rendre(); direOuvert(); rafraichir();
       return;
     }
     if (!etat) { if (carte.classList.contains('on') && doigt) { fermerCarte(); return; } doigt = true; carte.classList.add('on'); rendre(); await Promise.race([rafraichir(), ouvrirGarde().then(() => new Promise((ok) => (etat ? ok() : setTimeout(ok, 60000))))]); if (!carte.classList.contains('on') || (etat && etat.vrm && etat.vrm.connecte === true)) return; if (!etat) return; }
@@ -14460,6 +14462,7 @@ function vrmVerifVisible(sel) {
   // déclenche aussi `pointerenter`, et la carte s'ouvrirait puis se fermerait
   // au même geste.
   let minuteur = null;
+  hote.addEventListener('pointerenter', () => { if (carteARefaire && etat && carte.hasAttribute('data-grand') && !carte.classList.contains('on')) { carteARefaire = false; rendreCarte(); carteFaite = signeCarte(etat); } });   // (27 déc.) la souris arrive : le panneau est prêt avant le clic
   hote.addEventListener('pointerenter', (e) => {
     if (CADRE || (e.pointerType && e.pointerType !== 'mouse')) return;
     if (question.classList.contains('on')) return;
