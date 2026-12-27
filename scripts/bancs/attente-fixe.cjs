@@ -35,6 +35,10 @@ const ECRANS = env('ECRANS', 'ventes,annonces,achats,messages,favoris,journee,co
 const MOMENTS = env('MOMENTS', 'neuf,segment,copie,rouvert,version');
 const CAPTURES = process.env.CAPTURES || '';
 const PAR = Number(process.env.PAR || 4);
+// Le paquet rapide (scripts/bancs/outils/paquet-rapide.mjs) pose chaque feuille de styles quand son module s'évalue : une COPIE y est peinte
+// avant sa feuille (le vrai build la charge d'abord, src/copieEcran.js `chargerFeuillesCopie`). Le moment `copie` n'y juge que O, C et V.
+const RAPIDE = !fs.existsSync(path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), 'assets'));
+if (RAPIDE && MOMENTS.includes('copie')) console.log('   ·  paquet rapide : au moment « copie », les places (D) ne sont pas jugées');
 
 // Dans la page : regarde chaque image, garde ce qui se superpose et ce qui bouge.
 function sonde() {
@@ -130,7 +134,7 @@ const toucher = (pg, n) => pg.evaluate((n) => {
       const tout = () => true, sansCoque = (u) => !/vinted_accounts|eq\.main|vrm_/.test(u);
       const images = (n) => pg.evaluate((n) => new Promise((ok) => { const t = () => (n-- > 0 ? requestAnimationFrame(t) : ok()); t(); }), n).catch(() => {});
       const pose = async () => {   // l'écran posé : ouvert, plus une forme grise à l'écran, plus rien ne bouge depuis 400 ms
-        let av = '', stable = 0; const lim = Date.now() + Number(process.env.BANC_ATTENTE || 12000);
+        let av = '', stable = 0; const lim = Date.now() + Number(process.env.BANC_ATTENTE || 25000);
         while (Date.now() < lim && stable < 4) {
           await pg.waitForTimeout(100);
           const j = await pg.evaluate(() => { const a = document.querySelector('.vrm-attente'), S = window.__af; return JSON.stringify([!!a && !/^(attente|instantane)$/.test(a.dataset.attente) && !S.gris, S.places, S.vrai]); }).catch(() => '');
@@ -140,7 +144,7 @@ const toucher = (pg, n) => pg.evaluate((n) => {
       const lire = async (moment, seg) => {
         cas++; const m = await pg.evaluate(() => window.__af).catch(() => ({ O: [], D: [], C: [], etats: ['?'] }));
         const e = []; if (m.erreur) e.push('sonde ' + m.erreur);
-        if (m.O.length) e.push('O ' + m.O.slice(0, 3).join(' | ')); if (m.D.length) e.push(`D(${m.D.length}) ` + m.D.slice(0, 4).join(' | ')); if (moment !== 'segment' && m.C.length) e.push('C ' + m.C.join(' | '));
+        if (m.O.length) e.push('O ' + m.O.slice(0, 3).join(' | ')); if (m.D.length && !(RAPIDE && moment === 'copie')) e.push(`D(${m.D.length}) ` + m.D.slice(0, 4).join(' | ')); if (moment !== 'segment' && m.C.length) e.push('C ' + m.C.join(' | '));
         if (m.vide > 150) e.push(`V écran vide ${m.vide} ms`);
         if (moment !== 'neuf' && m.os && m.vrai && (Math.abs(m.os[0] - m.vrai[0]) > 8 || Math.abs(m.os[1] - m.vrai[1]) > 24)) e.push(`R gris ${m.os} ≠ vrai ${m.vrai}`);
         if (e.length) defauts++;
@@ -166,7 +170,7 @@ const toucher = (pg, n) => pg.evaluate((n) => {
       if (MOMENTS.includes('copie')) await rouvrir('copie', '');
       let souvenir = true, version = MOMENTS.includes('version') && W < 600;
       for (const s of liste) {
-        if (s.n) { tenir = tout; if (!(await toucher(pg, s.n))) { lacher(); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
+        if (s.n) { tenir = tout; if (!(await toucher(pg, s.n))) { lacher(); defauts++; sorties.push(`❌ ${W} ${ecran} › ${s.n} · segment introuvable (écran pas posé ?)`); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
         if (souvenir && MOMENTS.includes('rouvert')) souvenir = await rouvrir('rouvert', s.n);
         if (version) { version = false; await rouvrir('version', s.n); }
       }

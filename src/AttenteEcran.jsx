@@ -108,11 +108,20 @@ export function hoteRempli(el) {
 // (10 déc., chargement stable) Au plafond, l'écran vrai n'est montré que s'il a QUELQUE CHOSE à montrer : Ma journée s'ouvrait
 // au plafond sur un hôte qui n'avait encore que son cadre (padding, `input` cachés : son morceau pas arrivé) — 0,3 à 1,7 s
 // d'écran vide entre la copie et l'écran vrai (banc chargement-stable S4). Un texte, une image, un dessin, un os suffisent.
+// (27 déc., banc attente-fixe V) Un dessin compte s'il a une boîte : une icône rangée dans un bloc fermé faisait « montrable » un hôte sans rien
+// à voir — Ma journée rouverte sans copie restait vide (la tête, puis du noir) jusqu'à l'arrivée de son morceau, 2,6 à 6,8 s mesurées.
 export function hoteMontrable(el) {
-  try { if (!el || !hoteRempli(el)) return false; return !!(el.textContent || '').trim() || !!el.querySelector('img, svg, canvas, video, .n-os, [data-squelette]'); } catch (_) { return true; }
+  try {
+    if (!el || !hoteRempli(el)) return false;
+    const w = document.createTreeWalker(el, 4);   // le premier texte qui n'est pas une feuille de styles
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.nodeValue.trim() && !/^(STYLE|SCRIPT|TEMPLATE)$/.test(t.parentElement ? t.parentElement.tagName : '')) return true;
+    for (const d of el.querySelectorAll('img, svg, canvas, video, .n-os, [data-squelette]')) { const r = d.getBoundingClientRect(); if (r.width > 3 && r.height > 3) return true; }
+    return false;
+  } catch (_) { return true; }
 }
 // Borne : au-delà, l'écran est montré même sans rien (un écran qui n'a vraiment rien à dire ne garde pas la copie).
-const PLAFOND_HOTE_VIDE_MS = 4000;
+// (27 déc.) 12 s : passé 4 s, un téléphone lent voyait un écran noir à la place de ses os ; dès qu'il y a quelque chose, l'écran s'ouvre.
+const PLAFOND_HOTE_VIDE_MS = 12000;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -281,24 +290,25 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useLayoutEffect(() => {
     if (ouvert || peint || !enfants || !tout || retenuParLecture()) return;
     const el = hoteVrai.current;
-    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el) && !photosRetiennent(el)) setPeint(true);
+    if (el && el.isConnected && hoteMontrable(el) && !attenteDansPremierEcran(el) && !photosRetiennent(el)) setPeint(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout, lectureRetient]);
   React.useEffect(() => {
     if (ouvert || peint || !enfants || !tout) return undefined;
     const el = hoteVrai.current;
     if (!el || typeof MutationObserver === 'undefined') { setPeint(true); return undefined; }
-    let fini = false, image = 0, obs = null;
+    let fini = false, image = 0, obs = null, auPlafond = false, borneVide = 0;
     const conclure = () => { if (fini) return; fini = true; setPeint(true); };
-    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el) && !photosRetiennent(el)) conclure(); };
+    const voir = () => { image = 0; if (!fini && hoteMontrable(el) && (auPlafond || (!retenuParLecture() && !attenteDansPremierEcran(el) && !photosRetiennent(el)))) conclure(); };
     const revoirPhotos = setTimeout(() => voir(), PLAFOND_PHOTOS_MS + 30);
     const bientot = () => { if (!image && !fini) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } };
     revoirPeint.current = bientot;
     try { obs = new MutationObserver(bientot); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
     try { el.addEventListener('load', bientot, true); el.addEventListener('error', bientot, true); } catch (_) {}
-    const plafondPeint = setTimeout(conclure, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
+    // Au plafond, l'écran s'ouvre avec ce qu'il a — s'il a quelque chose ; sinon ce qui est montré (os, copie) reste, borné.
+    const plafondPeint = setTimeout(() => { auPlafond = true; borneVide = setTimeout(conclure, PLAFOND_HOTE_VIDE_MS); voir(); }, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
     voir();
-    return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
+    return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(borneVide); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).
