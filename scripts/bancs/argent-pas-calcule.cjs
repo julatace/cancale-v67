@@ -87,13 +87,16 @@ const HEROS = () => {
         dit(!!e && e.calculer && e.bouton && (W >= 600 || e.hCalculer >= 44), `${nom} : « Pas encore calculé » est un bouton (la porte de Ma journée), 44 px au doigt au téléphone`, e);
         // (27 déc.) LE CALCUL D'ARGENT, FAIT SEUL (26 déc., App.jsx `CalculArgentSeul`) : l'écran calcule lui-même, sans aucun toucher — le héros
         // finit par dire autre chose que « pas encore calculé », et la publication du bénéfice existe.
+        // La base du banc GARDE ce que l'app publie à partir d'ici (comme la vraie) : sans cela, la relecture du nuage effaçait la publication.
+        b.garderEcritures = true;
         const seul = await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!h && !!h.innerText.trim() && !h.querySelector('[data-arg-calculer]') && !h.querySelector('[data-arg-raison="publication"]') && !!localStorage.getItem('vrm_benefice_jours'); }, null, { timeout: 60000 }).then(() => true, () => false);
         const s = await pg.evaluate(HEROS).catch(() => null);
         await pg.screenshot({ path: path.join(SHOTS, `argent-calcule-seul-${W}.png`) }).catch(() => {});
         dit(seul && !!s && s.pub && !s.comptePasLu, `${nom} : sans rien toucher, Argent calcule seul (la publication arrive, la raison s'en va)`, s);
         // Et la porte, PENDANT que rien n'est encore calculé : la publication effacée, la page rechargée, le bouton touché dès qu'il est peint
         // (dans la page : le calcul part 1,2 s après l'écran, un aller-retour de Playwright arriverait après lui).
-        await pg.evaluate(() => { for (const k of Object.keys(localStorage)) if (/vrm_benefice_jours/.test(k)) localStorage.removeItem(k); });
+        b.garderEcritures = false; for (const k of ['vrm_benefice_jours', 'vinted_urssaf_mois']) delete b.main[0].data[k];
+        await pg.evaluate(() => { for (const k of Object.keys(localStorage)) if (/vrm_benefice_jours|vinted_urssaf_mois/.test(k)) localStorage.removeItem(k); });
         await pg.addInitScript(() => { window.__porte = 0; const f = () => { const c = document.querySelector('[data-arg-heros] [data-arg-calculer]'); if (c && c.getClientRects().length && !window.__porte) { window.__porte = 1; c.click(); return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
         await pg.reload({ waitUntil: 'domcontentloaded' });
         const va = await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return window.__porte === 1 && !!m && m.getAttribute('data-ecran') === 'journee'; }, null, { timeout: 45000 }).then(() => true, () => false);
