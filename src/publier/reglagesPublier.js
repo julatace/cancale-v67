@@ -13,6 +13,8 @@
 //   · `validerPrix` (23 déc., article-pilote) : « Valider le prix », ALLUMÉ par défaut — VRM demande « Tu es d'accord avec ce
 //     prix ? » ; éteint seulement sur SON « Oui » à « Ne plus te demander ? » ou dans Réglages (src/publier/prixAccord.js) ;
 //     `accords` : SES prix acceptés d'affilée sans changement (remis à zéro dès qu'il change un prix, ou s'il refuse la proposition) ;
+//   · `ouverture` (27 déc., publications) : à l'ouverture du compte visé, l'extension 'proposer' (par défaut : elle demande) ou 'seule'
+//     (les articles prêts partent sans redemander, dans ses plafonds) ;
 //   · `brouillon` : « Brouillon d'abord » (éteint par défaut) : sur Vinted, l'article part en brouillon ; « Mettre en ligne »
 //     est SON toucher (VRM ou le robot), « en ligne » seulement VU.
 // La notification « N° 12 en ligne » est dans Réglages → Notifications (`push_prefs.enligne`, allumée par défaut).
@@ -43,7 +45,7 @@ export function lireReglagesPublier(v) {
   // (23 déc., article-pilote) « Valider le prix » : allumé sauf un `false` écrit ; le compteur d'accords, entier borné.
   const ac = Number(o.accords);
   const accords = Number.isInteger(ac) && ac >= 0 ? Math.min(ac, 1000) : 0;
-  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites, seul, marge, validerPrix: o.validerPrix !== false, accords };
+  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites, seul, marge, validerPrix: o.validerPrix !== false, accords, ouverture: o.ouverture === 'seule' ? 'seule' : 'proposer' };
 }
 
 // SA description type pour un article de ce site et de ce compte : celle du compte, sinon la globale, sinon ''.
@@ -80,7 +82,8 @@ export function changerReglagePublier(v, quoi, valeur) {
     const l = new Set(R.seul); const k = site + ':' + s(compte);
     if (actif === true) l.add(k); else l.delete(k);
     R.seul = [...l];
-  } else if (quoi === 'marge') R.marge = Number(valeur);
+  } else if (quoi === 'ouverture') R.ouverture = valeur === 'seule' ? 'seule' : 'proposer';
+  else if (quoi === 'marge') R.marge = Number(valeur);
   else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; R.accords = 0; }
   else if (quoi === 'accords') R.accords = Number(valeur);
   else if (quoi === 'site') {

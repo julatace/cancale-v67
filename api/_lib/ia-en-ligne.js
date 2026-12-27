@@ -420,6 +420,13 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     if (abC === undefined) return repondre(res, 503, PAS_SU);
     const droitsC = droitsIa({ abonnement: abC, maintenant });
     if (iaPermise(droitsC.plan)) return repondre(res, 200, { ok: true, credit: false, compte: false });   // 19,99 € et plus : Chrome sans compteur
+    // (27 déc.) L'IA de Chrome est dans l'OFFRE (19,99 € et plus), pas seulement dans un abonnement déjà payé : essai, impayé toléré et
+    // propriétaire l'ont dans l'app et pour les réponses (`iaDansOffre`) ⇒ ici aussi. Elle tourne sur l'appareil, sans coût.
+    if (typeof deps.planDe === 'function') {
+      const eff = await deps.planDe(u.id, req);
+      if (eff === undefined) { if (!droitsC.offertes) return repondre(res, 503, PAS_SU); }
+      else if (eff.libre === true || iaPermise(eff.plan)) return repondre(res, 200, { ok: true, credit: false, compte: false });
+    }
     if (!droitsC.offertes) return repondre(res, 403, { ok: false, raison: 'hors-offre', message: HORS_OFFRE_CHROME });
     if (!iaOfferteUsage(droitsC.plan, sorteC)) return repondre(res, 403, { ok: false, raison: 'usage-hors-offre', message: HORS_OFFRE_CHROME });
     { const f = prendreDebit('ia-en-ligne', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS }); }

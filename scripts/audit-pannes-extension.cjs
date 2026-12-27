@@ -94,7 +94,7 @@ const INVENTAIRE = [
 // ── 2. LE MONDE DES ESSAIS ──────────────────────────────────────────────────
 const MUTATIONS = {
   'reprise-aveugle-brouillon': [["      if (!draftId && vb.envoi === 'brouillon') {", '      if (false) {']],
-  'ancienne-pas-relue': [['    if (ra && (ra.status === 404 || ra.status === 410)) {\n      noterDiag(\'reprise_ancienne_partie\');', "    if (false) {\n      noterDiag('reprise_ancienne_partie');"]],
+  'ancienne-pas-relue': [['    if (ra && (ra.status === 404 || ra.status === 410)) {\n      { const av', '    if (false) {\n      { const av']],
   'envoi-rejoue': [["if (j.phase === 'lecture' && !j.repris)", 'if (!j.repris)']],
   'attente-oubliee': [['await modifierAttente((cur) => { cur[job.id] = job; });', 'await modifierAttente(() => {});']],
   'phrase-contradictoire': [["function sansRienTouche(t) { return String(t || '').replace(", "function sansRienTouche(t) { return String(t || ''); String(t || '').replace("]],

@@ -144,6 +144,7 @@ import ecran_pauseVacances from './it/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './it/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './it/serie.js';
+import ecran_publications from './it/publications.js';
 import ecran_masse from './it/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './it/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
@@ -2680,6 +2681,9 @@ export default {
   "rp.manque.plafond-passu": "Azioni dell’ora non lette — non è partito nulla.",
   "rp.manque.jour": "Restano solo {n} ripubblicazioni oggi su questo account — scegline meno.",
   "rp.manque.jour-passu": "Ripubblicazioni del giorno non contate — non è partito nulla.",
+  "rp.manque.partielle": "{n} ripubblicati, il resto aspetta.",
+  "rp.manque.arret": "La serie si è fermata a metà.",
+  "rp.carte.partielle": "Fermata a metà · {quand}",
   "rp.manque.occupe": "Un altro lavoro era in corso in VRM — riprogramma.",
   "rp.manque.ferme": "VRM non era aperto con vinted.fr su questo account all’ora prevista.",
   "rp.manque.vide": "Nessuno degli annunci scelti è ancora online.",
@@ -2733,6 +2737,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_publications,
   ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,

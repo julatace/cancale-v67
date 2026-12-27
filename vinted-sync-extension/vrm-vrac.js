@@ -189,11 +189,12 @@
     // SON toucher sur un défaut vu : écrit dans l'annonce, ou ignoré (il ne compte plus pour l'état).
     function trancherDefaut(id, statut) { const f = art(ici), d = (f.defautsVus || []).find((x) => x.id === id); if (!d) return; d.statut = statut; if (statut === 'garde') f.description = (String(f.description || '').trim() + '\n\n' + d.phrase + '.').trim(); suivreEtat(f); ranger(); rendre(); }
     // ── 4. Publier ──
-    function publier(mode) {
-      if (envoi) return; const l = prets().slice(0, 20).map(idDe); if (!l.length) return; envoi = true; rendre(); clearTimeout(tmRang);
-      ranger()((ok) => { if (!ok) { envoi = false; rendre(); return; } dem({ action: 'vracPublier', ids: l, mode, confirme: true }, (r) => { envoi = false; confirme = ''; if (r && r.ok) { depot = r.lot; dit = null; suivre(); } else dit = { t: (r && (r.raison || (r.pas && r.pas[0] && r.pas[0].raison))) || T('vc9_ko'), fort: true }; rendre(); }); });
+    function publier(mode, seuls) {
+      if (envoi) return; const l = seuls || prets().slice(0, 20).map(idDe); if (!l.length) return; envoi = true; rendre(); clearTimeout(tmRang);
+      ranger()((ok) => { if (!ok) { envoi = false; rendre(); return; } dem({ action: 'vracPublier', ids: l, mode, confirme: true }, (r) => { envoi = false; confirme = ''; if (r && r.ok) { depot = r.lot; dit = null; suivre(); } else if (r && r.code === 'pas-pretes' && r.pas && r.pas.length) dit = { t: T('vc9_pas_pret', { a: r.pas[0].titre || 'N° ' + (r.pas[0].numero || '—'), r: r.pas[0].raison }) + (r.pas.length > 1 ? ' ' + T('vc9_pas_autres', { n: r.pas.length - 1 }) : ''), fort: true, k: 'pas-pretes', suite: (r.pretes || []).length ? { mode, ids: r.pretes } : null };
+        else dit = { t: (r && r.raison) || T('vc9_ko'), fort: true }; rendre(); }); });
     }
-    function suivre() { clearInterval(minuterie); minuterie = setInterval(() => dem({ action: 'vracEtat', suivi: true }, (r) => { if (!r || !r.ok) return; const av = JSON.stringify(depot); depot = r.depot; for (const a of (r.lot && r.lot.articles) || []) if (a.parti && fiches[a.id]) fiches[a.id].parti = a.parti; if (!depot || depot.etat !== 'cours') clearInterval(minuterie); if (JSON.stringify(depot) !== av) rendre(); }), 4000); }
+    function suivre() { clearInterval(minuterie); minuterie = setInterval(() => dem({ action: 'vracEtat', suivi: true }, (r) => { if (!r || !r.ok) return; const av = JSON.stringify(depot); depot = r.depot; for (const a of (r.lot && r.lot.articles) || []) if (a.parti && fiches[a.id]) fiches[a.id].parti = a.parti; if (!depot || (depot.etat !== 'cours' && !Object.values(depot.fiches || {}).some((x) => x && x.etape === 'cours'))) clearInterval(minuterie);   /* arrêté : l'article en cours est suivi jusqu'au bout */ if (JSON.stringify(depot) !== av) rendre(); }), 4000); }
 
     // ── La vue ──
     // Où il en est : « Publier » s'ouvre à SA demande de confirmation et quand le dépôt part ; « Annuler » le ramène où il était.
@@ -208,7 +209,7 @@
       const o = ['photos', 'tri', 'fiches', 'publier'], ici4 = o.indexOf(etape), pv = photos.length > 0 && R.peutValider(groupes).ok, n = [photos.length || '', groupes.length || '', groupes.length ? `${prets().length}/${groupes.length}` : '', ''];
       return `<nav class="vc9-e" aria-label="${esc(T('vc9_titre'))}">${[['photos', 'vc9_e1', true], ['tri', 'vc9_e2', photos.length > 0], ['fiches', 'vc9_e3', pv], ['publier', 'vc9_e4', pv && (prets().length > 0 || partis().length > 0 || enCours())]].map(([k, t, ok], i) => `<button type="button" data-vc9-etape="${k}"${etape === k ? ' aria-current="step"' : i < ici4 ? ' data-fait' : ''}${ok && !lecture ? '' : ' disabled'}><i aria-hidden="true">${i < ici4 ? I(ICO.fait, 12) : i + 1}</i>${esc(T(t))}<b${k === 'fiches' ? ' data-vc9-compte' : ''}>${n[i]}</b></button>`).join('')}</nav>`;
     }
-    const ditHtml = () => (dit ? `<div class="vc9-m" role="status" data-vc9-dit="${esc(dit.k || '')}"${dit.fort ? ' data-ton="fort"' : ''}><span>${esc(dit.t)}</span>${dit.offre ? `<button type="button" class="vc9-bt" data-offres-ouvrir="">${esc(T('vc9_offre'))}</button>` : ''}</div>` : '');
+    const ditHtml = () => (dit ? `<div class="vc9-m" role="status" data-vc9-dit="${esc(dit.k || '')}"${dit.fort ? ' data-ton="fort"' : ''}><span>${esc(dit.t)}</span>${dit.offre ? `<button type="button" class="vc9-bt" data-offres-ouvrir="">${esc(T('vc9_offre'))}</button>` : ''}${dit.suite ? `<button type="button" class="vc9-bt" data-vc9-suite>${esc(T(dit.suite.ids.length === 1 ? 'vc9_suite1' : 'vc9_suite', { n: dit.suite.ids.length }))}</button>` : ''}</div>` : '');
     const choisirHtml = (cle, plein) => `<label class="vc9-bt${plein ? ' vc9-pl' : ''}"><input type="file" class="vc9-inv" accept="image/*" multiple data-vc9-fichiers>${plein ? '' : I(ICO.plus, 16)}${esc(T(cle))}</label>`;
     function zone() {
       const L = lecture;
@@ -240,7 +241,7 @@
     }
     function piedHtml() {
       const cours = depot && depot.etat === 'cours' && (depot.ids || []).some((i) => /^vx/.test(i)), n = Math.min(20, prets().length), reste = envoyables().length - prets().length;
-      if (cours) { const fait = Object.values(depot.fiches || {}).filter((x) => !['attente', 'cours'].includes(x.etape)).length; return `<div class="vc9-f" data-vc9-pied="cours"><span role="status">${esc(T('vc9_cours', { a: fait, b: depot.ids.length }))}</span><button type="button" class="vc9-bt" data-vc9-arreter>${esc(T('vc9_arreter'))}</button></div>`; }
+      if (cours) { const fait = Object.values(depot.fiches || {}).filter((x) => !['attente', 'cours'].includes(x.etape)).length; return `<div class="vc9-f" data-vc9-pied="cours"><span role="status">${esc(T('vc9_cours', { a: fait, b: depot.ids.length }))}${depot.attente ? ' · ' + esc(T('vc9_reprise', { h: new Date(depot.attente.jusqua).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })) : ''}</span><button type="button" class="vc9-bt" data-vc9-arreter>${esc(T('vc9_arreter'))}</button></div>`; }
       if (confirme) return `<div class="vc9-f" data-vc9-pied="confirme" role="alertdialog"><span class="fo9-v">${esc(T((confirme === 'publier' ? 'vc9_conf_p' : 'vc9_conf_b') + (n === 1 ? '1' : ''), { n, c: compte() || '' }))} ${esc(n > 1 ? T('vc9_rythme') : '')}</span><button type="button" class="vc9-bt" data-vc9-non>${esc(T('ra_annuler'))}</button><button type="button" class="vc9-bt vc9-pl" data-vc9-oui="${confirme}"${envoi ? ' disabled' : ''}>${esc(T('vc9_confirmer'))}</button></div>`;
       return `<div class="vc9-f" data-vc9-pied="pret"><span role="status">${esc(!n ? T('vc9_aucun_pret') : prets().length > 20 ? T('vc9_vingt') : reste ? T(reste === 1 ? 'vc9_reste1' : 'vc9_reste', { n: reste }) : '')}</span><button type="button" class="vc9-bt" data-vc9-envoi="brouillon"${n && !envoi ? '' : ' disabled'}>${esc(T('vc9_brouillon'))}</button><button type="button" class="vc9-bt vc9-pl" data-vc9-envoi="publier"${n && !envoi ? '' : ' disabled'}>${esc(T(!n ? 'v6_publier' : n === 1 ? 'vc9_publier1' : 'vc9_publier', { n }))}</button></div>`;
     }
@@ -309,6 +310,7 @@
     }
     function lier(E) {
       const Z = E.querySelector('[data-vc9]'); if (!Z || Z.__lie) return; Z.__lie = true; racine = E; const on = (s, f, ev = 'click') => Z.querySelectorAll(s).forEach((b) => b.addEventListener(ev, (e) => f(b, e)));
+      on('[data-vc9-suite]', () => { if (dit && dit.suite) publier(dit.suite.mode, dit.suite.ids); });
       on('[data-vc9-reessayer]', () => { etat = undefined; rendre(); });
       on('[data-vc9-etape]', (b) => { etape = b.getAttribute('data-vc9-etape'); choisie = null; confirme = ''; conf4 = false; ouvert = etape === 'fiches' && groupes.length === 1; vu4 = enCours() ? (depot.ids || []).join() : ''; form.fermer(); if (etape === 'fiches') ranger(true); rendre(); });
       on('[data-vc9-fichiers]', (i) => { ajouter(i.files); }, 'change');

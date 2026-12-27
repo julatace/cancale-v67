@@ -34,7 +34,7 @@ const MUTATIONS = {
     ["if (utilisees === 0 && (rep.saute === 'deja' || rep.saute === 'bloque'", "if (false && (rep.saute === 'deja' || rep.saute === 'bloque'"],
   ],
   C3: [
-    ["if (p) { await secuRendre(secuR.secu); return p; } }", "if (p) { return p; } }"],
+    ["if (p) { await secuRendre(secuR.secu); return p.quoi", "if (p) { return p.quoi"],
     ["  if (!c.ok) await secuRendre(secuR.secu);\n", ""],
     ["      if (!cpt.ok) await secuRendre(secuV.secu);\n      // 5.520 : « la suite attend »", "      // 5.520 : « la suite attend »"],
   ],

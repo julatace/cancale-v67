@@ -149,6 +149,7 @@ import ecran_pauseVacances from './fr/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './fr/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';
+import ecran_publications from './fr/publications.js';
 import ecran_masse from './fr/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './fr/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './fr/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
@@ -2685,6 +2686,9 @@ export default {
   "rp.manque.plafond-passu": "Actions de l’heure pas lues — rien n’est parti.",
   "rp.manque.jour": "Plus que {n} republications possibles aujourd’hui sur ce compte — choisis-en moins.",
   "rp.manque.jour-passu": "Republications du jour pas comptées — rien n’est parti.",
+  "rp.manque.partielle": "{n} republiés, le reste attend.",
+  "rp.manque.arret": "La série s’est arrêtée en route.",
+  "rp.carte.partielle": "Arrêtée en route · {quand}",
   "rp.manque.occupe": "Un autre travail tournait dans VRM — reprogramme.",
   "rp.manque.ferme": "VRM n’était pas ouvert avec vinted.fr sur ce compte à l’heure prévue.",
   "rp.manque.vide": "Aucune des annonces choisies n’est encore en ligne.",
@@ -2738,6 +2742,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_publications,
   ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
