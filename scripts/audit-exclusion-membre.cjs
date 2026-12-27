@@ -180,7 +180,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
   {
     const ra = async (exclus, auGeste = false) => {
       const L2 = { ['harvest_' + UID + '_inbox']: { payload: { conversations: [{ id: 654 }] } },
-        ['harvest_' + UID + '_conv_654']: { capturedAt: new Date().toISOString(), payload: { conversation: { id: 654, opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: 7002 }, messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: 'Encore dispo ?' } }] } } } };
+        ['harvest_' + UID + '_conv_654']: { capturedAt: new Date().toISOString(), payload: { conversation: { id: 654, opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: 7002, current_user_side: 'seller' }, messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: 'Encore dispo ?' } }] } } } };
       if (exclus) L2.vrm_crm_exclus = EXCL(exclus);
       const Fd = faireFond({ src: argSrc, lignes: L2, connecte: UID }); const c = Fd.ctx; const decides = [], envois = [], notes = [];
       c.bleamCompte = async () => ({ repondreAcheteurs: { actif: true, allumeAt: 1 } }); c.precieuxBloque = async () => false; c.garde = async () => null; c.lireFreinRepub = async () => null;

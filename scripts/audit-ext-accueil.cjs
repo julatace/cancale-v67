@@ -96,7 +96,7 @@ const ONGLET = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https
 const JETON = 'jeton-de-la-page-0123456789abcdef';
 const RECETTE = { on: { methode: 'PUT', chemin: '/api/v2/users/{moi}', corps: JSON.stringify({ user: { is_on_holiday: true } }), cle: ['user', 'is_on_holiday'] },
   off: { methode: 'PUT', chemin: '/api/v2/users/{moi}', corps: JSON.stringify({ user: { is_on_holiday: false } }), cle: ['user', 'is_on_holiday'] } };
-const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { conversation: { id: Number(CONV), opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: Number(ITEM) },
+const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { conversation: { id: Number(CONV), opposite_user: { id: 888, login: 'c8' }, transaction: { id: 56, item_id: Number(ITEM), current_user_side: 'seller' },
   messages: [{ entity_type: 'message', created_at_ts: Math.floor(Date.now() / 1000) - 60, entity: { user_id: 888, body: question } }] } } });
 
 (async () => {

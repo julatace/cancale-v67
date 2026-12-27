@@ -29,7 +29,7 @@ import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente, r
 import { agRisque, agEmpreinte } from './agentVrm.js';
 // (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
 // recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
-import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME } from './i18n/reponsesAcheteurLangues.js';
+import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L } from './i18n/reponsesAcheteurLangues.js';
 // (train ext 14) SON RÉGLAGE (constantes, raReglage, raEviter) : bloc <reponse-acheteur-reglage> de src/reponseAcheteurReglage.js, recopié
 // lui aussi avant la règle — léger, pour que l'app le lise au démarrage sans charger toute la règle.
 import { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TOURS_DEFAUT, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_PCT_DEFAUT, RAC_TEXTE_MAX, raEnt, raReglage, raEviter, RAC_EVITER_SEUIL, RAC_EVITER_MIN_AVIS, RAC_EVITER_PARDON_MAX } from './reponseAcheteurReglage.js';
@@ -131,6 +131,19 @@ function raLireMontant(texte) {
   if (vus.size === 1) return { montantC: [...vus][0] };
   return {};
 }
+// (27 déc., audit) LE PLUS HAUT montant qu'il a ÉCRIT (centimes, 0 = aucun), même mal compris (« 48 ou 47 € », « baisser à 48 ? ») : une
+// contre-offre à ce montant ou dessous ferait perdre de l'argent au vendeur. Tailles, mesures, pourcentages, quantités : jamais.
+function raHautEcrit(texte, prixC) {
+  const t = String(texte == null ? '' : texte).toLowerCase().replace(/\u00a0/g, ' '), re = /(\d{1,5}(?:[.,]\d{1,2})?)(?![\d])\s*(€|(?:eur|euros?|e|cm|mm|kg|g|ans?|h|jours?|mois|x|fois|paires?|articles?)\b|%|\/)?/g;
+  let haut = 0, m;
+  while ((m = re.exec(t))) {
+    const c = raC(m[1].replace(',', '.')); if (!c) continue;
+    if (/^(?:€|eur|e$)/.test(m[2] || '')) { haut = Math.max(haut, c); continue; }
+    if (m[2] || c < 500 || (Number(prixC) > 0 && c > prixC) || /(?:^|[^a-zà-ÿ])(?:taille|pointure|size|talla|taglia|größe|en|du|t)\s*$/.test(t.slice(Math.max(0, m.index - 12), m.index))) continue;
+    haut = Math.max(haut, c);
+  }
+  return haut;
+}
 // Le montant lu par l'IA (sa sortie `{ montant }`) ⇒ centimes, ou null.
 function raMontantIA(o) { if (!o || typeof o !== 'object') return null; const v = o.montant; return typeof v === 'number' ? raC(v) : null; }
 // RETENU seulement lu IDENTIQUE par l'IA et par la règle ; un désaccord, une ambiguïté, une seule lecture ⇒ null.
@@ -185,6 +198,9 @@ function raType(question) {
   for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) if (cats.includes(c)) return { type: c };
   return { type: 'autre' };
 }
+const RAC_ACCUSE = /*#__PURE__*/ new Set(racMots(RAC_ACCUSE_L));
+// Un accusé de réception : aucune question, aucun chiffre, et TOUS ses mots sont des mots d'accusé (un émoji seul en est un).
+function raAccuse(q) { const s = String(q == null ? '' : q), l = rrNormaliser(s).trim().split(' ').filter(Boolean); return !!s.trim() && !/[?\d]/.test(s) && l.length <= 12 && l.every((w) => RAC_ACCUSE.has(w)); }
 // (23 déc.) LA COUPE écrite dans la description (« taille normalement », « taille petit, prendre une au-dessus ») : la phrase telle
 // quelle, sinon '' (jamais devinée).
 function raCoupeDe(f) {
@@ -242,8 +258,12 @@ function raDecider(ctx) {
     const R = c.reglage || raReglage(null);
     const propositionC = raMontantRetenu(T.lu, c.montantIaC);
     const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux, accord: c.accord === true });
-    if (n.geste === 'au_vendeur') return aJulien(n.raison);
-    return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
+    const montantLu = T.lu && T.lu.montantC ? T.lu.montantC : null;
+    if (n.geste === 'au_vendeur') return Object.assign(aJulien(n.raison), { montantLu });
+    // (27 déc., audit) Il a écrit un montant qu'aucune double lecture ne confirme : jamais une contre-offre à ce montant ou dessous.
+    const hautC = Math.max(raHautEcrit(question, f.prixC), Number(c.montantIaC) || 0);
+    if (propositionC == null && hautC > 0 && !(n.prixC > hautC)) return Object.assign(aJulien('proposition_pas_confirmee'), { montantLu });
+    return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu, montantRetenu: propositionC }, base);
   }
   // (22 déc., contexte) Un sujet demandé qu'AUCUN fait ne couvre (`manques`, src/iaContexte.js) : rien d'inventé — « je vérifie »
   // (un modèle sûr, sans chiffre) et la conversation passe au vendeur, le sujet nommé.
@@ -254,6 +274,7 @@ function raDecider(ctx) {
     if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
     return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
   }
+  if (auto && ['remercie', 'autre'].includes(T.type) && raAccuse(question)) return { geste: 'rien', raison: 'accuse', cle };   // « merci », « d'accord » : rien à répondre
   if (auto) return aJulien('hors_automatique_' + T.type);
   if (T.type === 'envoi') return Object.assign({ geste: 'repondre', sansIA: true, raison: 'envoi' }, base);
   // (23 déc.) une demande de photo : « je t'envoie ça » proposé (il l'envoie d'ici, « + photo ») ; jamais en automatique.
@@ -413,7 +434,7 @@ function raResume({ raison = '', manque = '', offresC = [], dernierC = null, lan
   // (22 déc., Julien) MESURES demandées et absentes : il les donne UNE fois (sa réponse dans la conversation), elles sont retenues.
   if (manque === 'mesures') return T.mesures.replace('{t}', String(titre || '—').slice(0, 60)).slice(0, 220);
   const r = String(raison || '');
-  const cle = r === 'eviter_litige' || r === 'eviter_note' ? r : /^risque_litige|litige/.test(r) ? 'litige' : /retour/.test(r) ? 'retour' : /agress|insulte/.test(r) ? 'agressif' : r === 'lot' ? 'lot' : r === 'info_absente' ? 'info_absente' : /garde|plancher_au_geste/.test(r) ? 'garde' : r === 'dernier_refuse' ? 'dernier_refuse' : '';
+  const cle = r === 'eviter_litige' || r === 'eviter_note' ? r : /^risque_litige|litige/.test(r) ? 'litige' : /retour/.test(r) ? 'retour' : /agress|insulte/.test(r) ? 'agressif' : r === 'lot' ? 'lot' : r === 'info_absente' ? 'info_absente' : /garde|plancher_au_geste/.test(r) ? 'garde' : r === 'dernier_refuse' ? 'dernier_refuse' : r === 'proposition_pas_confirmee' ? 'proposition' : /^ia_quota/.test(r) ? 'quota' : /^ia_/.test(r) ? 'ia' : r === 'vinted_refuse' ? 'refus' : r === 'plafond' ? 'securite' : '';
   const out = [];
   if (cle) out.push(T.sujet.replace('{s}', T.raisons[cle].replace('{n}', Number(note) > 0 ? String(note).replace('.', langue === 'en' ? '.' : ',') : '—')));
   const l = (Array.isArray(offresC) ? offresC : []).filter((c) => Number(c) > 0).map((c) => raEuros(c));
@@ -423,4 +444,4 @@ function raResume({ raison = '', manque = '', offresC = [], dernierC = null, lan
   return out.join(' · ').slice(0, 220);
 }
 // </reponse-acheteur-regle>
-export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raVariantes, raModele, raResume, raEviter, eviterDecision };
+export { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TEXTE_MAX, RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raReglage, raEuros, raPlancher, raMarches, raNegocier, raLireMontant, raMontantIA, raMontantRetenu, raHautEcrit, raAccuse, raFaits, raType, raSait, raDecider, raConsigne, raPromptMontant, raConsigneAction, raPrompt, raTexteIA, raFiltre, raVariantes, raModele, raResume, raEviter, eviterDecision };
