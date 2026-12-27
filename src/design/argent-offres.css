@@ -58,5 +58,12 @@
   .vrm-of { padding: 14px 14px 8px; }
   .vrm-of-tete { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .vrm-of-photo { width: 44px; height: 56px; }
-  .vrm-pm-ligne { gap: 10px; }
+  .vrm-pm-ligne { gap: 0 10px; }
+  /* (27 déc.) Au téléphone : « 2 44… € » et des pseudos coupés. Un total par ligne ; par compte, les deux montants l'un sous l'autre. */
+  .vrm-pm-total { grid-template-columns: minmax(0, 1fr); }
+  .vrm-pm-case { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .vrm-pm-case small { min-width: 0; } .vrm-pm-case b { overflow: visible; flex: none; }
+  .vrm-pm-ligne { grid-template-columns: minmax(0, 1fr) auto; }
+  .vrm-pm-ligne > .vrm-pm-nom { grid-row: 1 / span 2; }
+  .vrm-pm-ligne > .vrm-pm-val { grid-column: 2; } .vrm-pm-ligne > .vrm-pm-val:last-child:nth-child(2) { grid-row: 1 / span 2; }
 }

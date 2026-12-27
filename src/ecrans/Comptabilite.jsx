@@ -22511,13 +22511,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // CET écran publie, par `numeroVente` (la même lecture que chaque écran, identité seulement). Sources pas lues ⇒ `null` (pas su).
   const pasLuNumV = identitesPasLues();
   const numVenteParTx = useMemo(() => {
-    const items = Array.isArray(sales.items) ? sales.items : null;
+    // (27 déc.) `ventesListe` : les ventes VUES PAR E-MAIL aussi — « En cours » écrivait leur N°, « Toutes » « N° ? » pour le même article.
+    const items = Array.isArray(sales.items) ? ventesListe : null;
     if (!items || pasLuNumV) return null;
     const m = new Map();
     for (const o of items) { if (!o || o.transaction_id == null) continue; const n = numeroVente(o); if (n) m.set(String(o.transaction_id), n); }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, pasLuNumV, bordsParTxn, numeros, saleOv, txnItem, txnLink, labelsCaptes, bordLinks, numerosByPhoto, numerosByPhotoDir, buyByNum, onlineAnnonceIds, bordsVenteEmailParTx, soldByTxn, ventesEmailParTx, reglesNumeros()]);
+  }, [sales.items, ventesListe, pasLuNumV, bordsParTxn, numeros, saleOv, txnItem, txnLink, labelsCaptes, bordLinks, numerosByPhoto, numerosByPhotoDir, buyByNum, onlineAnnonceIds, bordsVenteEmailParTx, soldByTxn, ventesEmailParTx, reglesNumeros()]);
   useEffect(() => { publierNumerosVentes(numVenteParTx); }, [numVenteParTx]);
   useEffect(() => () => publierNumerosVentes(undefined), []);
   // Le numéro de l'email contredit-il celui de la transaction ? On le signale au

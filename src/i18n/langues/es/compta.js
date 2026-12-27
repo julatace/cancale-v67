@@ -844,7 +844,7 @@ export default {
   "cj2.perso.note": {"one": "{n} venta personal fuera de tu facturación.", "other": "{n} ventas personales fuera de tu facturación."},
   "cj2.ret.titre": "Lo que costaron las devoluciones · {mois}",
   "cj2.ret.pasSu": "Devoluciones no leídas: —",
-  "cj2.ret.perte": "pérdida: {montant}",
+  "cj2.ret.perte": "Pérdida: {montant}",
   "cj2.ret.nonRevenus": {"one": "{n} no devuelto: {montant}", "other": "{n} no devueltos: {montant}"},
   "cj2.ret.sansPrix": {"one": "{n} sin precio de compra", "other": "{n} sin precio de compra"},
   "cj2.ret.remis": {"one": "{n} devuelto, de vuelta al stock", "other": "{n} devueltos, de vuelta al stock"},
