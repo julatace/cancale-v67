@@ -4769,3 +4769,6 @@ Une ligne par chantier.
 ### Lignes déplacées de CLAUDE.md §9 le 27 déc. (telles quelles)
 - **26 déc. · Le robot ne parle que vrai, frais, prouvé, utile, une fois** (`src/robot/parole.js`, `audit-robot-parle-vrai`) · `2026-12-26-robot-parle-vrai.md`.
 - **24 déc. · « À distance » à 9,99 € Vinted** · `2026-12-24-adistance-999.md` · geste : version des CGV.
+
+### Déplacé de CLAUDE.md §9 (27 déc. soir)
+- **26 déc. · Qui a le droit à quoi** : matrice jouée et figée (`audit-acces-matrice`), 7 défauts corrigés (site eBay, webhook) · `2026-12-26-acces-matrice.md`.
