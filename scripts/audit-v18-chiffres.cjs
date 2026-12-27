@@ -23,8 +23,9 @@ const MUT = {
   'la liste du vendu au jour du versement': [/l\.ts >= de && l\.ts < a/, 'l.ts >= de - 864e5 * 20 && l.ts < a'],
   'un prix d’achat manquant retiré du reçu comme une dépense': [/const complet = manque === 0 &&/, 'const complet = true &&'],
 };
+let REGLES = null;
 async function charger(mut) {
-  const R = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'recuDuMois', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs']);
+  const R = REGLES || (REGLES = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'recuDuMois', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs', 'beneficeDuMoisPub', 'beneficePeriode', 'joursAuVersement', 'regimeFiscal', 'regimeValide', 'comptaChargesAnnee', 'urssafConcerne', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'moisPeriodeUrssaf', 'moisDeclare', 'suiviUrssaf']));
   let touche = !mut; const mod = (t) => { if (!mut || !mut[0].test(t)) return t; touche = true; return t.replace(mut[0], mut[1]); };
   const e = `export * from 'app-regles'; export { joursBenefice } from './src/ventesJours.js'; export { caAnnee, cotisationsAnnee, jaugeSeuils } from './src/microEntreprise.js'; export { dac7ParPlateforme } from './src/seuilsAnnee.js';
     export { aDaterParAnnee, repartirADater, anneeVersee } from './src/aDaterAnnee.js'; export * as Q from './src/argent/quatre.js'; export { resumePorteMonnaie, porteMonnaieParCompte } from './src/porteMonnaie.js'; export * as X from './src/gestionExt/modele.js';
@@ -43,9 +44,9 @@ const VENTES = [
   v(9, '2026-03-04T10:00:00Z', 100, 'f'), v(10, '2026-05-14T10:00:00Z', 150.1, 'f'), v(11, '2025-08-20T10:00:00Z', 70, 'f'), v(12, '2025-12-10T10:00:00Z', 90, 'f'),
 ];
 const VERS = { 2: '2026-12-27T08:00:00Z', 5: '2026-12-20T08:00:00Z', 6: '2026-12-20T08:00:00Z', 7: '2026-12-04T08:00:00Z' };
-const EBAY = [{ orderId: 'E-1', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, creationDate: '2026-12-15T10:00:00.000Z', paymentSummary: { totalDueSeller: { value: '45', currency: 'EUR' } }, totalMarketplaceFee: { value: '5', currency: 'EUR' }, lineItems: [{ title: 'Article eBay' }] }];
+const EBAY = [{ orderId: 'E-1', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, creationDate: '2026-12-15T10:00:00.000Z', paymentSummary: { totalDueSeller: { value: '50', currency: 'EUR' } }, totalMarketplaceFee: { value: '5', currency: 'EUR' }, lineItems: [{ title: 'Article eBay' }] }];
 const ACHAT = { 2: 20, 5: 8, 7: 30 };
-// COMPTÉ À LA MAIN (centimes). Vendu : pas les annulées, les remboursées ni le compte écarté. eBay : 45 € versés, 50 € de prix de vente.
+// COMPTÉ À LA MAIN (centimes). Vendu : pas les annulées, les remboursées ni le compte écarté. eBay : 45 € reçus (frais retirés), 50 € de prix de vente (la base déclarée, décision B1 du 18 déc.).
 const MAIN = { vendu: 4000 + 6250 + 2135 + 1240 + 4500, venduN: 5, venduJour: 4000, recu: 6250 + 2135 + 8000 + 4500, recuN: 4, recuJour: 6250, an26: 6250 + 2135 + 8000 + 5000 + 10000 + 15010, an26N: 6, sansMois26: 25010, an25: 7000, peut25: 9000, attente: 12345, dispo: 678 };
 
 async function controles(A, G) {
