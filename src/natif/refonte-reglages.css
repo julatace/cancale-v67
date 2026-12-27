@@ -132,6 +132,9 @@
   .n-switch, .vrm-set .vrm-switch { flex: 0 0 36px !important; width: 36px !important; min-width: 36px !important; max-width: 36px !important; }
   .n-switch::before, .vrm-set .vrm-switch::before { width: 36px !important; height: 20px !important; top: 12px !important; border-radius: 10px !important; }
   .n-switch::after, .vrm-set .vrm-switch::after { width: 16px !important; height: 16px !important; top: 14px !important; left: 2px !important; box-shadow: none !important; }
+  /* (27 déc.) « compte relié » : une fenêtre qu'il voit une fois — cibles de 44, à la souris aussi */
+  html:root:root:root:root body [data-compte-relie-feuille] :is(.n-bouton, .vrm-cr-saisie):not(#_) { height: auto !important; min-height: 44px !important; max-height: none !important; }
+  [data-compte-relie-feuille] .n-switch:not(#_) { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; max-width: 44px !important; }
   :is(.n-switch, .vrm-set .vrm-switch):is(:checked, [aria-checked="true"], [data-n-switch="on"])::after, [aria-checked="true"] > .n-switch-dessin::after { transform: translate3d(16px, 0, 0) !important; }
   .n-switch[data-n-switch="pas-su"]:not(:checked)::after { transform: translate3d(8px, 0, 0) !important; }
   .n-switch:not(:checked):not([aria-checked="true"]):not([data-n-switch="on"])::before, .vrm-set .vrm-switch:not([aria-checked="true"])::before { background: var(--ro-filet-2) !important; }
