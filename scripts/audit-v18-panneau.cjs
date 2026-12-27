@@ -32,6 +32,7 @@ const PREPARER = (rep) => {
   const si = window.setInterval; window.setInterval = (f, ms, ...a) => si(f, ms === 60000 ? 400 : ms >= 1000 && ms <= 2000 ? 60 : ms, ...a);
   for (const P of [Document.prototype, Element.prototype]) { const q = P.querySelectorAll; P.querySelectorAll = function (s) { const r = q.call(this, s); if (/\/items\//.test(s)) window.__n.items += r.length; if (/captcha-delivery/.test(s)) window.__n.verif++; return r; }; }
   const ep = Document.prototype.elementsFromPoint; Document.prototype.elementsFromPoint = function (...a) { window.__n.points++; return ep.apply(this, a); };
+  window.__racines = {}; const as = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { const r = as.call(this, o); if (this.id) window.__racines[this.id] = r; return r; };
   const dp = DOMParser.prototype.parseFromString; DOMParser.prototype.parseFromString = function (...a) { window.__n.parse++; return dp.apply(this, a); };
 };
 async function ouvrir(nav, EXT, { url, html, scripts, rep, stock = {} }) {
@@ -100,6 +101,7 @@ async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.
     await p.evaluate(() => { window.scrollTo(0, 0); }); await att(700); await etat();
     for (let k = 1; k <= 12; k++) { await p.evaluate((y) => window.scrollTo(0, y), k * 30); await att(25); } await att(500);
     const s = await etat(); dit(s.points > 0 && s.points <= 40, 'E5 au défilement : la page est mesurée UNE fois, à l’arrêt', s.points);
+    await flux(1); await etat(); const g = await p.evaluate(async () => { const c = window.__racines['vrm-badge'].querySelector('.carte'); c.classList.add('on'); await new Promise((r) => setTimeout(r, 0)); const n = window.__n.parse; c.classList.remove('on'); return n; }); dit(g >= 1, 'E6 ouvert par n’importe quel chemin : recomposé AVANT d’être peint', g);
     await ouvre(); await att(1500); const o = await etat(); dit(o.parse >= 1, 'E6 ouvrir le panneau le recompose', o.parse);
     await flux(12); const v = await etat(); dit(v.parse >= 1 && v.parse <= 6, 'E7 panneau OUVERT : douze lots ⇒ quelques dessins, pas douze', v.parse);
     const q = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/', html: 'x', scripts: js, rep: (m) => (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action) ? { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test' }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, flux: {}, liens: [] } : null) });

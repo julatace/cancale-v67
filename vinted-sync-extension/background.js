@@ -237,7 +237,12 @@ async function saveSession(sess) {
   VRM_SESSION = s;
   if (avant?.user_id !== s?.user_id) {
     try { _memoVisite.clear(); } catch (_) {}
-    try { await chrome.storage.local.remove(['vrmLogins','vrmCompteEcrit','vrmLbcARetirer']); } catch (_) {}
+    // (27 déc.) un AUTRE compte VRM (jamais une première connexion ni une déconnexion) ⇒ les réglages de l'extension du premier partent d'ici :
+    //   ils auraient été écrits dans le compte du second. La ligne du second les remet (`synchroReglagesExt`).
+    let dernier = ''; try { dernier = String((await chrome.storage.local.get(REGLAGES_EXT_PROPRIO))[REGLAGES_EXT_PROPRIO] || (avant && avant.user_id) || ''); } catch (_) { dernier = String((avant && avant.user_id) || ''); }
+    const autre = !!(s && s.user_id && dernier && dernier !== String(s.user_id));
+    try { await chrome.storage.local.remove(['vrmLogins','vrmCompteEcrit','vrmLbcARetirer', ...(autre ? ['vrm_repub_choix','vrmRobot','vrmCartePortee','vrmReglagesExtMeta'] : [])]); } catch (_) {}
+    if (s && s.user_id) { try { await chrome.storage.local.set({ [REGLAGES_EXT_PROPRIO]: String(s.user_id) }); } catch (_) {} }
   }
   await rangerSession(s);
   // 5.415 : une session VIVANTE qui arrive (n'importe quel chemin) lève « déconnectée par toi ».
@@ -11267,7 +11272,8 @@ function poserPrudence(qui, statut, quoi) {
 }
 function phrasePrudence(p) {
   const h = new Date(Number(p.jusqua)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-  return `Vinted a freiné ce compte : VRM ralentit (${PRUDENCE_ACTIONS_HEURE} actions/heure) jusqu'à ${h}. Réessaie plus tard.`;
+  const jourP = (t) => new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });   // une prudence dure 24 h : elle finit DEMAIN
+  return `Vinted a freiné ce compte : VRM ralentit (${PRUDENCE_ACTIONS_HEURE} actions/heure) jusqu'à ${jourP(Number(p.jusqua)) === jourP(Date.now()) ? '' : 'demain '}${h}. Réessaie plus tard.`;
 }
 
 let _fileRequetes = Promise.resolve();
@@ -20023,7 +20029,12 @@ function moissonPermise(uid) {
     } catch (_) { return false; }
   });
 }
+// (27 déc.) POURQUOI le dernier passage n'a rien relu : le bouton « Mis à jour » le dit (il restait muet au-delà de 4 lectures par heure).
+//   `runActive` garde ses réponses (vrai / faux / 'recul' / 'base') : ses autres appelants ne changent pas.
+let _moissonRefus = null;
+async function repriseMoisson(uid) { try { const l = (((await chrome.storage.local.get('vrmMoissons')).vrmMoissons || {})[uid] || []).map(Number).filter((x) => Date.now() - x < 3600000); return l.length ? Math.min(...l) + 3600000 : null; } catch (_) { return null; } }
 async function runActiveUnPassage() {
+  _moissonRefus = null;
   // ⚠️ 5.162 : pendant une pause demandée par Vinted, on ne tente RIEN — et un
   // frein reçu en route n'est pas suivi du chemin de secours.
   if (await pauseVinted()) return false;
@@ -20033,7 +20044,7 @@ async function runActiveUnPassage() {
   //    puis refusées en bloc (`POST app_data → 400` : une ligne sans
   //    propriétaire ne passe pas RLS). Vingt requêtes Vinted pour rien (§3 :
   //    aucune requête sans raison), et une garde de 5 min consommée.
-  if (await sansSessionPourEcrire()) { noterDiag('moisson_sans_session'); return false; }
+  if (await sansSessionPourEcrire()) { _moissonRefus = { code: 'sans-session' }; noterDiag('moisson_sans_session'); return false; }
   try { if (await compteNonCapte(await activeUidForDomain(await domaineVintedOuvert()))) { noterDiag('moisson_compte_supprime'); return false; } } catch (_) {}
   // Revue 5.165 : NOTRE base refuse tout depuis peu (panne, RLS) — rien ne part
   // chez Vinted pour une lecture qu'on ne pourrait pas ranger. Ici, et pas
@@ -20041,7 +20052,7 @@ async function runActiveUnPassage() {
   // appellent `runActive` sans la garde de la visite.
   if (await reculBase()) { noterDiag('moisson_base_en_recul'); return 'recul'; }
   { const u = await activeUidForDomain(await domaineVintedOuvert()).catch(() => null);
-    if (u && !(await moissonPermise(String(u)))) { noterDiag('moisson_plafond_heure'); return false; } }
+    if (u && !(await moissonPermise(String(u)))) { _moissonRefus = { code: 'plafond-heure', reprise: await repriseMoisson(String(u)) }; noterDiag('moisson_plafond_heure'); return false; } }
   const p = await pageActiveFetch();
   if (p === true) return true;
   // La BASE a tout refusé : refaire la même moisson par le service worker ne
@@ -20167,7 +20178,30 @@ async function rappelerMiseAJourLbc(){
   if((await siteAutorise('leboncoin'))!==true)return;   // 5.793 : rien sur Leboncoin sans SON accès
   try{const tabs=await chrome.tabs.query({url:['https://*.leboncoin.fr/*']});for(const t of tabs||[])try{await chrome.scripting.executeScript({target:{tabId:t.id},func:afficherRappelLbc,args:[CODE_VERSION]});}catch(_){}}catch(_){}
 }
-chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();} });
+// (27 déc., audit panneau) Après une mise à jour, le logo VRM disparaissait des onglets Vinted ouverts, sans un mot (leurs scripts sont ceux
+// d'avant, morts). Un petit bandeau dit le geste ; la page n'est JAMAIS rechargée d'office (une annonce peut être à moitié remplie).
+const RAPPEL_VINTED = {
+  fr: ['VRM est à jour', 'Recharge cette page pour le retrouver.', 'Recharger', 'Plus tard'], en: ['VRM is up to date', 'Reload this page to get it back.', 'Reload', 'Later'],
+  es: ['VRM está actualizado', 'Recarga esta página para recuperarlo.', 'Recargar', 'Más tarde'], it: ['VRM è aggiornato', 'Ricarica questa pagina per ritrovarlo.', 'Ricarica', 'Più tardi'],
+  de: ['VRM ist aktuell', 'Lade diese Seite neu, um es wiederzusehen.', 'Neu laden', 'Später'],
+};
+function afficherRappelVinted(m) {
+  if (window.top !== window || document.querySelector('[data-vrm-maj-vinted]')) return;
+  const h = document.createElement('div'); h.setAttribute('data-vrm-maj-vinted', ''); h.setAttribute('role', 'status');
+  h.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;box-sizing:border-box;width:min(320px,calc(100vw - 32px));padding:14px 16px;border-radius:12px;background:#17171A;color:#fff;border:1px solid #ffffff24;box-shadow:0 12px 32px #0006;font:400 14px/20px system-ui,sans-serif';
+  const b = document.createElement('b'); b.textContent = m[0]; b.style.cssText = 'display:block;font-weight:600';
+  const p = document.createElement('span'); p.textContent = m[1];
+  const l = document.createElement('div'); l.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+  for (const [t, f, plein] of [[m[2], () => location.reload(), true], [m[3], () => h.remove(), false]]) { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.style.cssText = 'min-height:44px;padding:0 16px;border-radius:8px;cursor:pointer;font:600 14px system-ui,sans-serif;border:1px solid #ffffff40;background:' + (plein ? '#fff;color:#111114' : 'transparent;color:#fff'); x.onclick = f; l.append(x); }
+  h.append(b, p, l); (document.body || document.documentElement).append(h);
+}
+async function rappelerMiseAJourVinted() {
+  try {
+    const tabs = await chrome.tabs.query({ url: VINTED_DOMAINS.map((d) => `https://${d}/*`) });
+    for (const t of tabs || []) { if (t.discarded) continue; try { await chrome.scripting.executeScript({ target: { tabId: t.id }, func: afficherRappelVinted, args: [RAPPEL_VINTED[langueFond()] || RAPPEL_VINTED.fr] }); } catch (_) {} }
+  } catch (_) {}
+}
+chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();rappelerMiseAJourVinted();} });
 chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000); });   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
 
 // ⚠️ 11 octobre (mesuré au banc, dans un vrai Chromium) : `chrome.alarms.create`
@@ -22017,6 +22051,9 @@ function conversationNonEngagee(conversation, uidVendeur) {
 //    accepté), prérempli de SES mots tant qu'il n'a rien posé ; vidé par lui ⇒ rien n'est écrit. `siNonEngagee` (oui par
 //    défaut) : seulement quand la conversation n'a pas été engagée (<conversation-engagee-regle>).
 const OFFRE_ACCEPTE_MSG_DEFAUT = 'Bonjour, je viens d’accepter votre offre';
+// (27 déc.) SON texte manque ⇒ le même, dans la langue du SITE du compte (un acheteur allemand ne lit pas du français).
+const OFFRE_ACCEPTE_MSG_LANGUES = { fr: OFFRE_ACCEPTE_MSG_DEFAUT, en: 'Hello, I have just accepted your offer', es: 'Hola, acabo de aceptar tu oferta', it: 'Ciao, ho appena accettato la tua offerta', de: 'Hallo, ich habe dein Angebot gerade angenommen' };
+const texteAccepte = (accepte, dom) => (accepte && accepte.pose !== true && accepte.texte === OFFRE_ACCEPTE_MSG_DEFAUT ? OFFRE_ACCEPTE_MSG_LANGUES[LANGUE_DOMAINE(dom)] || OFFRE_ACCEPTE_MSG_DEFAUT : (accepte && accepte.texte) || '');
 function accepteMsgReglage(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   if (!o) return { texte: OFFRE_ACCEPTE_MSG_DEFAUT, siNonEngagee: true, pose: false };
@@ -22767,8 +22804,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           eng = reg.accepte.siNonEngagee ? conversationNonEngagee(fil.r && fil.r.json && fil.r.json.conversation, await membreVinted(uid)) : 'sans-regle';
           // 22 déc. (`reponsesia`) : SON texte d'abord ; sans texte posé par lui et l'automatisme « Répondre aux acheteurs » allumé,
           //    un remerciement varié dans le ton de SON profil (IA filtrée, sinon un modèle) — l'acceptation elle-même ne change pas.
-          const merciIA = !reg.accepte.pose && (eng === 'oui' || eng === 'sans-regle') ? await raMessageMerci(uid, o) : null;
-          if (eng === 'oui' || eng === 'sans-regle') msgAccepte = [{ n: 1, texte: merciIA || reg.accepte.texte.replace(/\{price\}/g, '{prix}') }];
+          const merciIA = !reg.accepte.pose && (eng === 'oui' || eng === 'sans-regle') ? await raMessageMerci(uid, o, LANGUE_DOMAINE(acc && acc.domain)) : null;
+          if (eng === 'oui' || eng === 'sans-regle') msgAccepte = [{ n: 1, texte: merciIA || texteAccepte(reg.accepte, acc && acc.domain).replace(/\{price\}/g, '{prix}') }];
           else noterDiag('offre_auto_message_conv_' + (eng === 'non' ? 'engagee' : 'pas_su'));
         }
       }
@@ -34871,7 +34908,7 @@ async function choixMessageFavori(x) {
 }
 // 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
 //    d'un vendeur à l'autre), dans la langue du site, sûre pour Vinted, jamais une version refusée ; dite une fois au journal.
-const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /\.co\.uk$|\.com$/.test(d) ? 'en' : 'fr'; };
+const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /^$|\.(?:fr|be|lu)$/.test(d) ? 'fr' : 'en'; };   // (27 déc.) Irlande, Portugal, Pays-Bas… : l'anglais, jamais du français
 async function defautSansOffreFavori(uid, acc, refusees) {
   let owner = ''; try { const s0 = await authToken(); owner = String((s0 && s0.user_id) || ''); } catch (_) { owner = ''; }
   if (!owner) return null;
@@ -40828,13 +40865,13 @@ async function reglagesFavorisCarte(msg, sender) {
     // (27 déc.) SON style ; et « Sans offre » retire l'offre. Rien d'écrit (l'IA écrit) ⇒ SES versions par défaut servent de repli, sans offre.
     if (msg.style !== undefined) { const st = msg.style && typeof msg.style === 'object' ? msg.style : {}; if (erreurPlusFavori(st.plus)) { refus = erreurPlusFavori(st.plus) === 'lien' ? 'Pas de lien ni d’adresse dans un message.' : 'Pas de prix ni de remise ici : règle l’offre juste au-dessus.'; return undefined; } voulu.style = styleFavoriPropre(st); }
     if (msg.offre === null) { voulu.pourcentage = null; voulu.offreMode = null; voulu.offreValeur = null; voulu.arrondi = false; }
-    if (!String(voulu.message || '').trim() && !(msg.offre && typeof msg.offre === 'object')) { const l = GARDES_APP.defautsFavorisSansOffre(String(grainePerso || uid), 'fr', 3); voulu.message = l[0] || ''; if (!Array.isArray(voulu.variantes) || !voulu.variantes.length) voulu.variantes = l.slice(1); }
+    if (!String(voulu.message || '').trim() && !(msg.offre && typeof msg.offre === 'object')) { const l = GARDES_APP.defautsFavorisSansOffre(String(grainePerso || uid), LANGUE_DOMAINE(domOnglet(sender)), 3); voulu.message = l[0] || ''; if (!Array.isArray(voulu.variantes) || !voulu.variantes.length) voulu.variantes = l.slice(1); }
     // 5.417 : l'offre au % (et l'arrondi à l'euro inférieur) réglée depuis l'éditeur ; toujours remontée au plancher à l'envoi.
     if (msg.offre && typeof msg.offre === 'object' && msg.offre.prix != null) { voulu.pourcentage = null; voulu.offreMode = 'prix'; voulu.offreValeur = Number(msg.offre.prix); voulu.arrondi = false; }   // 5.583 : SON prix d'offre pour ce lot (toujours remonté au plancher à l'envoi)
     else if (msg.offre && typeof msg.offre === 'object') { voulu.pourcentage = msg.offre.pct; voulu.offreMode = 'pct'; voulu.offreValeur = null; voulu.arrondi = msg.offre.arrondi === true; }
     if (voulu.intervalleMinutes == null) voulu.intervalleMinutes = 6;
     delete voulu.rev;
-    try { return GARDES_APP.validerReglagesFavoris(voulu, { graine: grainePerso }); } catch (e) { refus = String(e && e.message || 'réglages refusés').slice(0, 300); return undefined; }
+    try { return GARDES_APP.validerReglagesFavoris(voulu, { graine: grainePerso, langue: LANGUE_DOMAINE(domOnglet(sender)) }); } catch (e) { refus = String(e && e.message || 'réglages refusés').slice(0, 300); return undefined; }
   });
   if (refus) return { ok: false, code: 'regle', raison: refus };
   if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
@@ -42740,7 +42777,17 @@ async function versionServieConnue({ attendre = false } = {}) {
         let j = null; try { j = await r.json(); } catch (_) { j = null; }
         const v = j && typeof j.version === 'string' ? j.version : '';
         if (!VERSION_RE.test(v)) { noterDiag('version_servie_forme'); return null; }
-        try { await chrome.storage.local.set({ vrmVersionServie: { v, at: Date.now() } }); } catch (_) {}
+        // (27 déc., audit panneau) LE PILOTAGE : la version proposée à tous, ou le RETOUR à celle d'avant (la même porte publique que
+        //   l'app). Sans lui, l'app disait « reviens à la version d'avant » et le panneau « mets-toi à jour » : une boucle. Pas lu ⇒ `null`, comme avant.
+        let dep = null, archivees = null;
+        if (origineInstallation() !== 'boutique') try {
+          const lireJ = async (u) => { const x = await avecDelai(fetch(u, { cache: 'no-store', credentials: 'omit' }), 5000, null); return x && x.ok ? x.json().catch(() => null) : null; };
+          const [jp, ji] = await Promise.all([lireJ('https://vrm.center/api/compte?mode=config-extension&quoi=pilotage'), lireJ('https://vrm.center/versions/index.json')]);
+          const ch = jp && typeof jp.charge === 'string' ? JSON.parse(jp.charge) : null;
+          if (ch && ch.format === 1 && ch.deploiement) dep = { tous: ch.deploiement.tous || null, retour: ch.deploiement.retour || null };
+          archivees = ji && Array.isArray(ji.versions) ? ji.versions.map((x) => String((x && x.version) || '')) : null;
+        } catch (_) { dep = null; }
+        try { await chrome.storage.local.set({ vrmVersionServie: { v, at: Date.now(), ...(dep ? { dep, archivees } : {}) } }); } catch (_) {}
         return v;
       } catch (_) { return null; }
     })().finally(() => { _versionServieEnVol = null; });
@@ -42765,7 +42812,16 @@ async function etatMiseAJour({ attendre = false } = {}) {
   let installee = ''; try { installee = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const origine = origineInstallation();
   const servie = await versionServieConnue({ attendre }).catch(() => null);
-  const nouvelle = servie && VERSION_RE.test(installee) ? versionPlusRecente(servie, installee) : null;
+  let nouvelle = servie && VERSION_RE.test(installee) ? versionPlusRecente(servie, installee) : null, visee = servie, lien = LIEN_PAQUET_EXT[PAQUET_EXT], revenir = false;
+  if (origine !== 'boutique' && servie && VERSION_RE.test(installee)) {
+    let g = null; try { g = (await chrome.storage.local.get('vrmVersionServie')).vrmVersionServie || null; } catch (_) { g = null; }
+    if (g && g.dep) {
+      // Orion n'a pas de paquets gardés : seule la version servie s'y propose (jamais un retour impossible à installer).
+      const c = GARDES_APP.cibleExtension({ installee, build: servie, dep: g.dep, archivees: PAQUET_EXT === 'chromium' ? g.archivees || [] : [] });
+      nouvelle = c.action !== 'aucune'; revenir = c.action === 'revenir';
+      if (nouvelle) { visee = c.version; if (c.version !== servie) lien = 'https://vrm.center' + GARDES_APP.lienVersion(c.version, servie); }
+    }
+  }
   // Boutique : la mise à jour est la sienne ; on lui demande seulement de vérifier
   // (au plus toutes les 6 h). Rien à télécharger, rien à dire.
   if (origine === 'boutique' && nouvelle && Date.now() - _verifBoutiqueAt > VERSION_SERVIE_MS) {
@@ -42773,12 +42829,12 @@ async function etatMiseAJour({ attendre = false } = {}) {
     try { if (chrome.runtime.requestUpdateCheck) { const p = chrome.runtime.requestUpdateCheck(() => { try { void chrome.runtime.lastError; } catch (_) {} }); if (p && p.catch) p.catch(() => {}); } } catch (_) {}
   }
   return {
-    installee, servie: servie || null, nouvelle, origine,
+    installee, servie: visee || null, nouvelle, origine, ...(revenir ? { revenir: true } : {}),
     // 5.613 : les capacités pour lesquelles CETTE version est trop ancienne (configuration distante) — jamais rien d'allumé.
     depassees: capacitesDepassees(cfg || _config, VERSION_RE.test(installee) ? installee : CODE_VERSION),
     // Le paquet servi de CE moteur (jamais une adresse reçue) : le zip Chromium, ou le fichier Orion.
     // 5.691 : `paquet` dit lequel (les écrans montrent le pas à pas d'Orion SEULEMENT pour 'orion').
-    lien: LIEN_PAQUET_EXT[PAQUET_EXT], moteur: MOTEUR_FIREFOX ? 'firefox' : 'chromium', paquet: PAQUET_EXT,
+    lien, moteur: MOTEUR_FIREFOX ? 'firefox' : 'chromium', paquet: PAQUET_EXT,
   };
 }
 
@@ -46721,13 +46777,14 @@ async function relireVintedUn(msg, sender) {
   const cle = String(uid) + (msg && msg.tout === true ? ':tout' : ''), der = Number((st[RELIRE_CLIC] || {})[cle]) || 0, t = Date.now();
   if (msg && msg.tout === true) {
     if (t - Math.max(der, Number((st[CAPTURE_COMPLETE_STORE] || {})[String(uid)]) || 0) < RETOUR_VINTED_MS) return { ok: true, fait: false, code: 'frais' };
-    try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
     try { await captureDomain(dom); } catch (_) {}
     const r = await runActive().catch(() => false);
+    // L'heure du clic se range SEULEMENT après une vraie lecture : un essai raté ne ferme plus le bouton 3 min (« frais », muet).
+    if (r === true) { try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, (await chrome.storage.local.get(RELIRE_CLIC))[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {} }
     // 5.817 : puis les codes et les n° de suivi des achats au point. MESURÉ : 8 achats « prêts » et aucun n° lu depuis 6 jours — sans SON n°, le code reçu du
     //  transporteur ne peut pas rejoindre SON achat. Mêmes gardes, mêmes plafonds de lecture ; sans attendre (la carte se relit seule).
     if (r === true) capterRetraits(uid).catch(() => {}).then(() => capterSuivisAchats(uid)).catch(() => {});
-    noterDiag('relire_clic_tout'); return { ok: true, fait: r === true, code: r === true ? 'lu' : String(r || 'pas-lu') };
+    noterDiag('relire_clic_tout'); return { ok: true, fait: r === true, code: r === true ? 'lu' : (await pauseVinted()) ? 'vinted-pause' : typeof r === 'string' ? r : (_moissonRefus && _moissonRefus.code) || 'pas-lu', ...(r !== true && _moissonRefus && _moissonRefus.reprise ? { reprise: _moissonRefus.reprise } : {}) };
   }
   if (t - der < RELIRE_CLIC_MS) return { ok: true, fait: false, code: 'frais' };
   try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
@@ -47787,7 +47844,7 @@ async function accueilChiffres() {
   // Les 30 jours d'avant (onglet Statistiques), des mêmes cumuls publiés.
   const avant = { n: 0, ca: 0 }; { const d0 = clef(Date.now() - 59 * 864e5); for (const [k, b] of Object.entries(jours)) if (k >= d0 && k < de) { avant.n += Number(Array.isArray(b) ? b[0] : b && b.n) || 0; avant.ca += (Number(Array.isArray(b) ? b[1] : b && b.ca) || 0) / 100; } }
   const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), ca: x ? x.ca / 100 : 0, net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
-  return { ok: true, ia, benefice: { n: acc.n, ca: acc.ca / 100, at, neuves, avant, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+  return { ok: true, ia, benefice: { n: acc.n, fraisInconnus: acc.fraisInconnus, ca: acc.ca / 100, at, neuves, avant, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
 }
 // (26 déc., ro-gestion) LES PAGES « GESTION » DU PANNEAU (Pro et plus) — vrm-gestion.js. Le fond LIT, il ne calcule rien : les règles
 // sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :
@@ -47910,7 +47967,7 @@ async function gestionCalculerNeuf() {
   try { t = await chrome.tabs.create({ url: 'https://vrm.center/?tab=ventes', active: false }); } catch (_) { return { ok: false, code: 'onglet' }; }
   let neuf = false;
   for (let i = 0; i < 24 && !neuf; i++) { await new Promise((ok) => setTimeout(ok, 5000)); const a = await at(); neuf = a !== null && a > (avant || 0); }
-  try { const v = await chrome.tabs.get(t.id); if (neuf && v && !v.active) await chrome.tabs.remove(t.id); } catch (_) {}
+  try { const v = await chrome.tabs.get(t.id); if (v && !v.active) await chrome.tabs.remove(t.id); } catch (_) {}   // raté aussi : chaque essai en laissait un
   return neuf ? { ok: true } : { ok: false, code: 'calcul' };
 }
 async function accueilEtat() {
@@ -60930,14 +60987,14 @@ async function raTick(uid) {
   finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
 }
 
-async function raMessageMerci(uid, o) {
+async function raMessageMerci(uid, o, langue) {
   try {
     const B = await bleamCompte(uid).catch(() => null);
     const R = B && B.repondreAcheteurs;
     if (!R || R.actif !== true) return null;
     const j = (await raJournal(uid)) || [];
     const deja = j.filter((e) => e && e.texte).slice(-20).map((e) => e.texte);
-    const plan = { type: 'merci', langue: langueFond(), montantC: Number(o && o.prix) > 0 ? Math.round(Number(o.prix) * 100) : null, question: '' };
+    const plan = { type: 'merci', langue: langue || langueFond(), montantC: Number(o && o.prix) > 0 ? Math.round(Number(o.prix) * 100) : null, question: '' };
     const red = await raRediger({ plan, faits: raFaits({ titre: o && o.article }), messages: [], pseudo: o && o.pseudo, R, deja, auto: false });
     return red.texte || null;
   } catch (_) { return null; }
@@ -63889,6 +63946,7 @@ ${desc}`);
     champsGrilleVinted: () => champsGrilleVinted,
     chercherMarques: () => chercherMarques,
     choixEtiquette: () => choixEtiquette,
+    cibleExtension: () => cibleExtension,
     clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
@@ -63923,6 +63981,7 @@ ${desc}`);
     jugerTaille: () => jugerTaille,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
+    lienVersion: () => lienVersion,
     ligneDePanne: () => ligneDePanne,
     lignesExport: () => lignesExport,
     lignesFinales: () => lignesFinales,
@@ -67979,6 +68038,42 @@ ${[...new Set(reste)].join("\n")}`;
     }
     return t;
   }
+
+  // src/extension/pilotageRegle.js
+  var VERSION_RE = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/;
+  var versionOk = (v2) => VERSION_RE.test(String(v2 == null ? "" : v2));
+  function cmpVersion(a, b) {
+    const x = String(a || "").split(".").map(Number), y = String(b || "").split(".").map(Number);
+    for (let i = 0; i < 3; i++) {
+      const d = (x[i] || 0) - (y[i] || 0);
+      if (d) return d < 0 ? -1 : 1;
+    }
+    return 0;
+  }
+  var FONCTIONS_EXT = Object.freeze(["tout", "republier", "publier", "favoris", "offres", "modifier", "baisse", "masquer", "messages", "evaluation", "bordereau", "lbc", "vestiaire"]);
+  var COUPEES_DUREE_MS = 72 * 3600 * 1e3;
+  var AUTO_MS = 24 * 3600 * 1e3;
+  function cibleExtension({ installee = "", build = "", dep = null, proprio = false, archivees = null } = {}) {
+    const b = versionOk(build) ? build : null;
+    const i = versionOk(installee) ? installee : null;
+    if (!b || !i) return { action: "aucune", version: null, raison: "pas-su" };
+    const ok = (v2) => versionOk(v2) && cmpVersion(v2, b) <= 0;
+    const retour = dep && ok(dep.retour) ? dep.retour : null;
+    const servie = (v2) => v2 === b || Array.isArray(archivees) && archivees.includes(v2);
+    if (retour) {
+      const c = cmpVersion(i, retour);
+      if (c === 0) return { action: "aucune", version: retour, raison: "retour-installe" };
+      if (!servie(retour)) return { action: "aucune", version: retour, raison: "paquet-absent" };
+      return { action: c > 0 ? "revenir" : "maj", version: retour, raison: "retour" };
+    }
+    const cible = proprio ? b : dep && ok(dep.tous) ? dep.tous : b;
+    if (cmpVersion(i, cible) >= 0) return { action: "aucune", version: cible, raison: "a-jour" };
+    if (!servie(cible)) return { action: "aucune", version: cible, raison: "paquet-absent" };
+    return { action: "maj", version: cible, raison: proprio ? "proprio" : cible === b ? "tous" : "etape" };
+  }
+  var DOSSIER_VERSIONS = "/versions/";
+  var lienVersion = (v2, build) => v2 === build ? "/VRM-extension.zip" : `${DOSSIER_VERSIONS}VRM-extension-${v2}.zip`;
+  var TYPES_PANNE = Object.freeze(["champ-manquant", "forme-changee", "statut-http", "refus", "delai", "exception", "selecteur-absent", "autre"]);
 
   // src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
@@ -84008,13 +84103,31 @@ function copieQuiAgit(moi, vues, t = Date.now()) {
   return { agit: devant.length === 0, autre: devant[0] || null, n: autres.length };
 }
 let _copieMemo = null;
+async function copiePartie(id, vueAt) {
+  let relais = 0;
+  try {
+    const tabs = await chrome.tabs.query({ url: VINTED_DOMAINS.map((d) => `https://${d}/*`) });
+    const r = await Promise.all((tabs || []).filter((o) => o && !o.discarded).slice(0, 4).map((o) => avecDelai(chrome.tabs.sendMessage(o.id, { vrm: 'copieAnnonce' }), 1500, null).catch(() => null)));
+    relais = r.filter((x) => x && x.annonce === true).length;
+  } catch (_) { return false; }
+  if (!relais) return false;
+  await new Promise((ok) => setTimeout(ok, 1000));
+  try {
+    const m = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {};
+    if (!m[id] || Number(m[id].at) > vueAt) return false;   // elle vient de répondre
+    delete m[id]; await chrome.storage.local.set({ [COPIES_VUES]: m }); _copieMemo = null; noterDiag('copie_partie'); return true;
+  } catch (_) { return false; }
+}
 async function copieEnRetrait() {
   const t = Date.now();
   if (_copieMemo && t - _copieMemo.at < 5000 && t >= _copieMemo.at) return _copieMemo.v;
   let vues = {}; try { vues = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {}; } catch (_) { vues = {}; }
   const moi = copieDeMoi();
   const r = moi.id ? copieQuiAgit(moi, vues, t) : { agit: true, autre: null };
-  const v = r.agit ? null : r.autre;
+  let v = r.agit ? null : r.autre;
+  // (27 déc.) L'autre copie vue il y a plus d'une minute : on lui demande si elle est TOUJOURS là avant de refuser (supprimée, elle nous
+  //   arrêtait encore 15 min). Un onglet Vinted a relayé la question et rien ne revient en 2,5 s ⇒ elle est oubliée. Personne pour relayer ⇒ pas su, comme avant.
+  if (v && t - Number((vues[v.id] || {}).at) > 60000 && await copiePartie(v.id, Number((vues[v.id] || {}).at))) return copieEnRetrait();
   _copieMemo = { at: t, v };
   return v;
 }
@@ -84048,6 +84161,7 @@ const REGLAGES_EXT_ID = 'vrm_reglages_ext';
 const REGLAGES_EXT_CLES = ['vrm_repub_choix', 'vrmRobot', 'vrmCartePortee'];
 const REGLAGES_EXT_META = 'vrmReglagesExtMeta';        // { [clé]: { at, h } } — la date de SA dernière modification ici
 const REGLAGES_EXT_OCTETS = 4000;
+const REGLAGES_EXT_PROPRIO = 'vrmReglagesExtProprio';   // (27 déc.) le compte VRM à qui sont les réglages rangés ici
 const sigReglage = (v) => { try { return JSON.stringify(v === undefined ? null : v); } catch (_) { return ''; } };
 // Un changement LOCAL d'un réglage (le panneau l'écrit) : daté ici. Une valeur adoptée du compte porte déjà sa date (`h` égal).
 try {
@@ -84083,6 +84197,10 @@ function synchroReglagesExt(raison) {
   _reglagesExtEnVol = (async () => {
     const s = await authToken().catch(() => null);
     if (!(s && s.user_id && s.access_token)) return { ok: false, code: 'sans-session' };
+    // (27 déc.) à qui sont les réglages d'ici : un autre compte VRM ⇒ rien ne part chez lui, sa ligne (ou les défauts) les remplace.
+    let pris = ''; try { pris = String((await chrome.storage.local.get(REGLAGES_EXT_PROPRIO))[REGLAGES_EXT_PROPRIO] || ''); } catch (_) { return { ok: false, code: 'stockage' }; }
+    if (pris && pris !== String(s.user_id)) { try { await chrome.storage.local.remove(REGLAGES_EXT_CLES.concat(REGLAGES_EXT_META)); } catch (_) { return { ok: false, code: 'stockage' }; } }
+    if (pris !== String(s.user_id)) { try { await chrome.storage.local.set({ [REGLAGES_EXT_PROPRIO]: String(s.user_id) }); } catch (_) {} }
     const rows = await sbGet(`app_data?id=eq.${REGLAGES_EXT_ID}&select=data`);
     if (!Array.isArray(rows)) { noterDiag('reglages_ext_lecture_ratee'); return { ok: false, code: 'lecture' };   }   // une lecture ratée n'écrit RIEN
     const serveur = rows[0] && rows[0].data && typeof rows[0].data === 'object' ? rows[0].data : null;
