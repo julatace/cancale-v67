@@ -91,10 +91,11 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null }) {
+function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
+  const sites = seulSite || sitesTous;   // (26 déc.) l'espace d'un site n'en montre qu'un (`seulSite`) ; ailleurs, tous les sites présents
   const dansCase = (l) => !caseL || caseVente(l) === caseL;
   const EPV = useEbayPariteVentes();
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
