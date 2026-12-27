@@ -8,6 +8,7 @@
 //   · le manifeste : `host_permissions` et chaque bloc `content_scripts` qui sert vinted.fr ;
 //   · la base Orion approuvée nommément (scripts/tests/orion-base-validee.py) ;
 //   · les deux règles de l'app qui reconnaissent une adresse Vinted (src/favorisVinted.js, src/tesDonnees.js).
+//   · le serveur (api/_lib/pays-vinted.js : relier un compte, renouveler, lire).
 //  Les règles des e-mails et des liens collés (tous pays, pour LIRE un identifiant) ne sont pas touchées.
 //  `node scripts/pays-vinted.cjs` écrit ; `--verifie` : rouge si une copie diffère de la source (rien n'est écrit).
 // ════════════════════════════════════════════════════════════════════════════
@@ -58,6 +59,8 @@ function plan() {
   { const p = path.join(EXT, 'manifest.json'), t = fs.readFileSync(p, 'utf8'); out.push([p, t, recopierManifeste(t, tous)]); }
   { const p = path.join(R, 'scripts', 'tests', 'orion-base-validee.py'); if (fs.existsSync(p)) { const t = fs.readFileSync(p, 'utf8'); out.push([p, t, recopierOrion(t, euro)]); } }
   for (const f of ['favorisVinted.js', 'tesDonnees.js']) { const p = path.join(R, 'src', f); if (fs.existsSync(p)) { const t = fs.readFileSync(p, 'utf8'); out.push([p, t, recopierFiltres(t, tous)]); } }
+  // v18 (27 déc.) : la liste du serveur (api/_lib/pays-vinted.js), pour relier, renouveler et lire dans le pays du compte.
+  { const p = path.join(R, 'api', '_lib', 'pays-vinted.js'); if (fs.existsSync(p)) { const t = fs.readFileSync(p, 'utf8'); out.push([p, t, t.replace(/(PAYS_VINTED = Object\.freeze\(\[)[^\]]*(\]\))/, (_, a, c) => a + tous.map((x) => `'${x}'`).join(', ') + c)]); } }
   return { euro, tous, out };
 }
 module.exports = { source, recopierFiltres, recopierManifeste, recopierOrion, plan };

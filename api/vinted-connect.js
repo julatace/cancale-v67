@@ -23,6 +23,7 @@ import { corsExtension } from './_lib/cors-extension.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { planServeur } from './_lib/offres-serveur.js';
 import { PLANS_LIGNES_GESTE } from './_lib/lignes-geste.js';
+import { hoteSiteVinted } from './_lib/pays-vinted.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // ⚠️⚠️ (9 nov., défaut #5, décision de Julien) C'EST ICI, ET SEULEMENT ICI,
 //    QU'UN COMPTE VINTED NEUF SE RELIE. La migration 029 interdit à l'API de la
@@ -232,7 +233,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const host = (domain && /^www\.vinted\.(fr|com|it|de|be|es|nl|pl)$/.test(domain)) ? domain : 'www.vinted.fr';
+  // v18 : le jeton est vérifié dans SON pays ; un pays inconnu est refusé et nommé, jamais remplacé par vinted.fr.
+  const host = hoteSiteVinted(typeof domain === 'string' ? domain : '');
+  if (!host) { res.status(400).json({ ok: false, raison: 'pays', error: 'Ce pays Vinted n’est pas pris en charge.' }); return; }
 
   try {
     // 1) On veut un access_token valide. Si un access_token est fourni et pas
