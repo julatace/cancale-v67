@@ -240,4 +240,5 @@ html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); ou
   .n-dg-tableau > .is-large { grid-column: 1 / -1; }
   html:root .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .n-dg-ordi { column-span: all; }
 }
-@layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; } }
+@layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; width: max-content !important; min-width: max-content !important; max-width: none !important; overflow: visible !important; } }
+@layer vrm-ordi { html body .gx .gx-outils > .gx-outil { width: 36px !important; min-width: 36px !important; flex: none !important; } }
