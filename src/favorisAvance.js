@@ -10,7 +10,7 @@
 // Au-delà, le dernier tour de l'agent ne dit plus rien de maintenant (il passe toutes les 2 à 5 min).
 export const AVANCE_FRAIS_MS = 20 * 60000;
 // La raison d'un arrêt : l'état du dernier tour, ou le code du dernier refus « rien n'est parti ».
-const AV_ARRETS = { 'tout-arrete': 'tout', tout_arrete: 'tout', pause_agent: 'pause', session_vinted: 'session', session: 'session', compte_vinted_absent: 'session', compte_vinted_different: 'compte',
+const AV_ARRETS = { 'tout-arrete': 'tout', tout_arrete: 'tout', pause_agent: 'pause', session_vinted: 'session', vrm_attend: 'session', session: 'session', compte_vinted_absent: 'session', compte_vinted_different: 'compte',
   verification: 'captcha', vinted_robot: 'captcha', pause: 'vinted', pause_vinted: 'vinted', vinted_frein: 'vinted', quota_heure: 'heure', quota_extension: 'heure', quota_jour: 'jour', hors_horaires: 'horaires',
   onglet: 'onglet', onglet_vinted: 'onglet', extension: 'vrm', extension_indisponible: 'vrm', session_extension: 'vrm', precieux: 'precieux', a_verifier: 'verifier', reglages: 'message', message_risque: 'message',
   destinataire_non_prouve: 'cloche', capture: 'cloche', capture_ancienne: 'cloche', reseau: 'reseau', stockage: 'reseau', vrm: 'serveur', eteint: 'eteint' };

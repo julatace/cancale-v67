@@ -2521,7 +2521,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.816.0';
+const EXT_ATTENDUE = '5.817.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -10885,6 +10885,32 @@ const lireTxnMeta = () => {
   _txnMeta = e;
   p.then((rows) => { if (!Array.isArray(rows) && _txnMeta === e) _txnMeta = null; });
   return p;
+};
+// (27 déc., Julien : « l'application est beaucoup trop longue à charger, remettre la priorité ») LE DÉTAIL DES TRANSACTIONS, GARDÉ SUR
+// L'APPAREIL. Mesuré (copie de ses données, Achats rouvert) : 134 lectures par lots de 100 repartaient à CHAQUE ouverture — la photo, le
+// vendeur, l'état du colis de chaque achat, relus deux fois par passage — alors qu'une transaction finie ne change plus. La règle est
+// celle des commandes (`lireAvecCopie`, src/copieLignes.js) : la VERSION de chaque ligne vient de la famille des transactions déjà
+// lue et confirmée par le serveur (`lireTxnMeta`) ; même version ⇒ la copie ; écrite depuis ⇒ relue, elle seule ; version pas sue ou
+// réponse incohérente ⇒ la lecture d'avant ; ratée ⇒ `null` (pas su). Jamais une liste partielle, jamais un autre vendeur (clé = uid).
+const DETAILS_LOT = 100, DETAILS_EN_VOL = 4;
+const lireDetailsTxn = async (famille, idsVoulus, select) => {
+  const ids = [...new Set((idsVoulus || []).map(String).filter((x) => /^harvest_\d+_txn_\d+$/.test(x)))];
+  if (!ids.length) return [];
+  const parLots = async (l) => {
+    const lots = []; for (let i = 0; i < l.length; i += DETAILS_LOT) lots.push(l.slice(i, i + DETAILS_LOT));
+    const out = new Array(lots.length); let k = 0, rate = false;
+    await Promise.all(Array.from({ length: Math.min(DETAILS_EN_VOL, lots.length) }, async () => {
+      while (k < lots.length && !rate) { const n = k++; const r = await lireTout(`id=in.(${lots[n].join(',')})&select=${select}`, { strict: true, voirSupprimes: true }).catch(() => null); if (!Array.isArray(r)) rate = true; else out[n] = r; }
+    }));
+    return rate ? null : out.flat();
+  };
+  const uid = AUTH.user?.id || '';
+  if (!uid) { const r = await parLots(ids); return r ? sansComptesSupprimes(r) : null; }
+  const voulus = new Set(ids);
+  const versions = async () => { const l = await lireTxnMeta(); return Array.isArray(l) ? l.filter((r) => r && voulus.has(String(r.id)) && !r.sup) : null; };
+  const r = await lireAvecCopie({ uid, famille, ids, lireVersions: versions, lireLignes: parLots, stockage: stockageApp(), local: localStorage, horsLigne: horsLigneMaintenant });
+  const rows = r.ok ? r.rows : r.incoherent ? await parLots(ids) : null;
+  return Array.isArray(rows) ? sansComptesSupprimes(rows) : null;
 };
 // (20 nov., lectures-legeres) Deux lectures lourdes servies 20 s à leurs voisines (src/memoCourt.js) : les dates
 // de capture (`lireCapturesDetail`) et les transactions des preuves de vente (`lirePreuvesVenteVinted`). Oubliées à
@@ -30640,7 +30666,7 @@ function MoteurCache({ attendre, ecran, children }) {
   React.useEffect(() => {
     if (monte) return undefined;
     if (!attendre) { setMonte(true); return undefined; }
-    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; React.startTransition(() => setMonte(true)); } };
+    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; try { window.__vrmLecturesPartagees.fondPendant(8000); } catch (_) {} React.startTransition(() => setMonte(true)); } };   // (27 déc.) ses lectures : celles que l'écran vient de faire
     apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => { if (!fini) t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); }, REPOS_MOTEUR_MS); });
     const geste = (ev) => { if (fini) return; fini = true; setMonte(true); setTimeout(() => { try { window.dispatchEvent(new ev.constructor(ev.type, ev)); } catch (_) {} }, 60); };
     for (const g of GESTES_MOTEUR_CACHE) window.addEventListener(g, geste);
@@ -40233,6 +40259,6 @@ export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabil
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
-export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
+export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, lireDetailsTxn, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { ligneGrande, CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };

@@ -11,6 +11,7 @@
 //  liés) ; rien n'est recalculé ici. Les attributs `data-fraicheur-*` sont ceux d'avant (bancs indicateur-pro, pont,
 //  vente-email-fraiche, coque-parametres).
 // ════════════════════════════════════════════════════════════════════════════
+import { formatRelatif } from './formatRelatif.js';
 import React from 'react';
 import { tr, localeCourante } from './i18n/index.js';
 import { LogoSite } from './natif/LogoSite.jsx';
@@ -28,7 +29,7 @@ export function ageCourt(t, maintenant = Date.now()) {
   if (!Number.isFinite(Number(t)) || !t) return '';
   const min = Math.max(0, Math.round((maintenant - Number(t)) / 60000));
   try {
-    const f = new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'always', style: 'short' });
+    const f = formatRelatif(localeCourante(), { numeric: 'always', style: 'short' });
     if (min <= 1) return tr('ec.instant');
     if (min < 60) return f.format(-min, 'minute');
     const h = Math.round(min / 60);

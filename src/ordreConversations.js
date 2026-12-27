@@ -17,6 +17,7 @@
 //     qu'UNE fois, la copie la plus fraîche (`sansDoublons`).
 //  Règle pure : ni React, ni réseau, ni stockage (scripts/audit-ordre-messages.cjs).
 // ════════════════════════════════════════════════════════════════════════════
+import { formatRelatif } from './formatRelatif.js';
 import { msDe, ordreRecent, nbSansDate } from './ordreRecent.js';
 import { localeCourante, langueCourante, dateRelative } from './i18n/index.js';
 
@@ -77,7 +78,7 @@ export function ilYaListe(t, maintenant = Date.now()) {
   const ecart = maintenant - x;
   if (ecart < 60000) return dateRelative(0, 'minute');   // « à l'instant », traduit (A_L_INSTANT)
   let rtf = null;
-  try { rtf = new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'always', style: 'short' }); } catch (_) { rtf = null; }
+  try { rtf = formatRelatif(localeCourante(), { numeric: 'always', style: 'short' }); } catch (_) { rtf = null; }
   if (!rtf) return heureListe(t, maintenant);
   if (ecart < 3600000) return rtf.format(-Math.floor(ecart / 60000), 'minute');
   if (ecart < 86400000) return rtf.format(-Math.floor(ecart / 3600000), 'hour');

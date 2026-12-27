@@ -66,7 +66,8 @@ export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // favori n'était plus jamais écrit. Un refus propre à l'article (vendu, annonce indisponible) use toujours un essai.
 // 15 déc. : `lot_pas_su` — la liste des favoris de la personne (pour savoir s'il y a un lot) n'a pas pu être relue : rien
 // n'est parti, le favori revient (jamais un message seul envoyé à quelqu'un qui en aime peut-être plusieurs).
-export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su'];
+// 27 déc. : `vrm_attend` — la session de sa page vinted.fr avait expiré (401, rien créé) : deux favoris étaient perdus « refusés ».
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'vrm_attend'];
 // (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
 // « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
 export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;

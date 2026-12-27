@@ -59,7 +59,8 @@ const essaie = async (n, f) => { try { await f(); } catch (e) { dit(false, n + '
     const montes = C.split('<RetoursAchatBloc').length - 1;
     dit(montes === 1 && /const retoursOnglet = [\s\S]{0,400}<RetoursAchatBloc/.test(C), 'C1 les cartes de retour ont UNE place (`retoursOnglet`)', 'montées ' + montes);
     dit(/!modeRetraits && !vitrineAchats && retoursOnglet\(/.test(C) && /caseA === 'retours'[^?]{0,120}\? retoursOnglet\(\)/.test(C), 'C2 au-dessus des listes : jamais sur la vitrine ; dans l’onglet Retours : toujours');
-    dit(/const CASES_DEVANT = \[[^\]]*'retours'/.test(T) && /options=\{\[\.\.\.CASES_DEVANT/.test(T), 'C3 l’onglet « Retours » est toujours sur la rangée du téléphone, même à 0 (rien ne bouge au chargement)');
+    const telC = (/export const ONGLETS_TELEPHONE = ([\s\S]*?);/.exec(lire('src/achats/ongletsAchats.js')) || [])[1] || '', listeC = /ONGLETS_ACHATS/.test(telC) ? (/export const ONGLETS_ACHATS = ([\s\S]*?);/.exec(lire('src/achats/ongletsAchats.js')) || [])[1] || '' : telC;
+    dit(/const CASES_DEVANT = ONGLETS_TELEPHONE;/.test(T) && /'retours'/.test(listeC) && !/filter\([^)]*(retours|casesN)/.test(telC) && /options=\{\[\.\.\.CASES_DEVANT/.test(T), 'C3 l’onglet « Retours » est toujours sur la rangée du téléphone, même à 0 (rien ne bouge au chargement)');
     const sel = (await charge('src/cibleNotif.js', 'selecteursCible'))({ type: 'retour', tx: '90001' });
     dit(sel.deplier.some((q) => /data-av-pastille="retours"/.test(q)), 'C4 une notification de retour ouvre son onglet');
   });
