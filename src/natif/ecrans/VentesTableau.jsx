@@ -39,7 +39,8 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
-      sous: joint(marqueTaille(l), nomSite(l.site)), compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
+      sous: marqueTaille(l), sousSite: nomSite(l.site),   // (27 déc.) le site a SA colonne : répété ici, il se coupait en « Vi… » ou en un point seul
+      compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
       prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
@@ -70,7 +71,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
       onAction={(cle, ls) => { if (cle === 'imprimer' && onImprimer) onImprimer(ls.map((l) => l.v)); }}
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => onOuvrir(l.v) }] : null}
       onOuvrir={onOuvrir ? (l) => onOuvrir(l.v) : null}
-      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prixGrille || null, detailValeur: joint(l.sous, l.compteArticle), plaque: l.num ? <Plaque numero={l.num}/> : null, ton: l.statut === 'envoyer' ? 'ambre' : 'neutre' })}
+      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prixGrille || null, detailValeur: joint(l.sous, l.sousSite, l.compteArticle), plaque: l.num ? <Plaque numero={l.num}/> : null, ton: l.statut === 'envoyer' ? 'ambre' : 'neutre' })}
       unite={(n) => tr('tableau.ventes', { n })} placeholder={tr('tableau.chercherVente')} haut={haut} pied={pied}
       vide={tr('tableau.videVentes')} Icon={Icon} attrs={{ 'data-ventes-tableau': '' }} statutsVue={statutsVue} onStatutsVue={onStatutsVue}/>
   );

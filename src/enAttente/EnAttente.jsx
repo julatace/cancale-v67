@@ -212,10 +212,10 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
       <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
     </>
   );
-  return (
+  return (   // (27 déc.) « 9 à poster · 9 » : le même nombre une seule fois (§7)
     <>
       <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
-        <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
+        <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total && !(sous && total === d['a-poster'].length && !enAttenteConf.length && !nBloques) ? String(total) : null} fin="chevron"
           onClick={() => setOuvert(true)} attrs={{ 'data-ea-ouvrir': '' }}/>
       </Groupe>
       <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
