@@ -918,6 +918,11 @@ const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.
 import { annoncerComptes } from './compteAjoute/bus.js';   // (19 déc., compte-ajoute) les lectures de comptes, annoncées à l'animation
 const CompteAjouteParesseux = lazySur(() => import('./compteAjoute/CompteAjoute.jsx'));   // (19 déc., compte-ajoute) « Compte ajouté »
 const AccueilComptesReliesParesseux = lazySur(() => import('./CompteRelie.jsx').then((m) => ({ default: m.AccueilComptesRelies })));
+// (27 déc.) Une feuille est déjà ouverte (il publie, il corrige un article) : « compte relié » attend qu'elle se ferme, jamais deux feuilles l'une sur l'autre.
+function AccueilComptesReliesSage({ silence, ...reste }) {
+  const autre = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte, () => false);
+  return <AccueilComptesReliesParesseux {...reste} silence={silence || autre}/>;
+}
 // (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » — la porte, à la demande (src/facturePro/DemandeFacturesPorte.jsx).
 const DemandeFacturesPorteParesseuse = lazySur(() => import('./facturePro/DemandeFacturesPorte.jsx'));
 // (11 déc., lot decisions-expliquees) « VRM a décidé » : chaque décision automatique dite une fois (src/decisions/DecisionsPorte.jsx).
@@ -35782,7 +35787,8 @@ function AppCoeur() {
       if(parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:load(CLE_PARCOURS_NOUVEAU,null), bienvenueVue:!!load('vrm_bienvenue_vue',null) })) { setBienvenue(false); setPnOuvert(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (27 déc.) + `premierJour` : il attend aussi la lecture de SES sites ; décidé avant elle (réseau lent), l'accueil ne s'ouvrait jamais.
+  },[accountsLoaded,baseKO,premierJour]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setPnEtape(e && typeof e.detail === 'string' ? e.detail : null); setPnOuvert(true); }; window.addEventListener('vrm:parcours-nouveau',o); return ()=>window.removeEventListener('vrm:parcours-nouveau',o); },[]);
   // (20 déc., demos-anim) Une démo s'ouvre par `vrm:demo` (l'île de la première fois, le « ? », Réglages → Aide, la galerie).
   const [demoOuverte,setDemoOuverte]=useState(null);
@@ -40050,7 +40056,7 @@ function AppCoeur() {
           Leboncoin, Vestiaire, eBay, Kops, V-Tools, les comptes ajoutés à la main. */}
       <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
-      <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesParesseux comptesVinted={vintedAccounts}
+      <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un

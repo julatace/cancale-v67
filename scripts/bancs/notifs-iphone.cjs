@@ -93,6 +93,10 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
     for (const vue of VUES) try {
       const tel = /^tel/.test(vue), W = B.VUES[vue].W;
       const base = B.fabriquer({ comptes: 3 });
+      // (27 déc.) Le robot ne parle que d'un fait PROUVÉ (<robot-parle-vrai>, 26 déc.) : la date limite de l'e-mail du bordereau, jamais une date
+      // estimée. La base générale écrit ces dates en ISO, une forme que l'e-mail n'a jamais (illisibles ⇒ estimées) : ici, la vraie forme (« 28/12/2026 10 h 00 »), et le bordereau est à déposer DEMAIN, écrit dans son e-mail.
+      let dates = 0; for (const l of base.rows) if (/^email_bord_/.test(l.id) && l.data && l.data.dateLimite) { l.data.dateLimite = new Date(Date.now() + 86400e3).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' 10 h 00'; dates++; }
+      J.dit(vue, 'N0 · la base porte une date limite LUE, pour demain', dates > 0, String(dates));
       const mem = { ligne: null };
       // ── N1–N5 · la carte, sur Ventes ─────────────────────────────────────────────────────────────
       { const { pg, ctx } = await B.ouvrir(nav, vue, base); await memoireServie(pg, mem); await pg.addInitScript(EXT_ICI);

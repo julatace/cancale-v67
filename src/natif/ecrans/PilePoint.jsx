@@ -34,10 +34,10 @@ export function PilePoint({ items, limiteDe, rendre, attrs = {} }) {
       <div ref={boite} className="apt-empile-boite" style={ouvert && h ? { minHeight: h } : null} onClickCapture={toucher}>
         {ouvert ? <div ref={rail} className="apt-deroule" role="list" onScroll={defile} tabIndex={0} aria-label={tr('atel.pile.n', { n })}>{l.map((x) => rendre(x, { bouton: true }))}</div>
           : <><div className="apt-pile" role="list">{rendre(l[0], { note: tr('atel.pile.dessus') })}</div>{/* les suivantes sont là, dessous : on n'en voit que le bord, elles ne se touchent ni ne se lisent avant d'être déroulées */}
-            {l.slice(1).map((x, k) => <div key={k} className="apt-bord" inert="" aria-hidden="true" style={{ '--k': Math.min(2, k + 1), zIndex: k < 2 ? 2 - k : 0 }}>{rendre(x, { dessous: true })}</div>)}</>}
+            {l.slice(1).map((x) => rendre(x, { dessous: true })).map((c, k) => <div key={c.key} className="apt-bord" inert="" aria-hidden="true" style={{ '--k': Math.min(2, k + 1), zIndex: k < 2 ? 2 - k : 0 }}>{c}</div>)}</>}
       </div>
       <div className="apt-empile-pied">
-        {ouvert ? <span className="apt-points" aria-live="polite" data-av-pile-position={`${vu + 1}/${n}`}><span aria-hidden="true">{l.map((_, k) => <i key={k} className={k === vu ? 'est-la' : ''}/>)}</span><b>{vu + 1}/{n}</b></span>
+        {ouvert ? <span className="apt-points" aria-live="polite" data-av-pile-position={`${vu + 1}/${n}`}><span aria-hidden="true">{l.map((_, k) => <i key={'place-' + k} className={k === vu ? 'est-la' : ''}/>)}</span><b>{vu + 1}/{n}</b></span>
           : <b className="apt-empile-n">{tr('atel.pile.n', { n })}</b>}
         <button type="button" className="sb-touche apt-touche apt-derouler" data-av-derouler={ouvert ? 'replier' : 'derouler'} aria-expanded={ouvert} aria-label={ouvert ? tr('atel.pile.replier') : tr('atel.pile.deroulerN', { n })} onClick={ouvert ? replier : derouler}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ouvert ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}/></svg><span>{ouvert ? tr('atel.pile.replier') : tr('atel.pile.derouler')}</span></button>
