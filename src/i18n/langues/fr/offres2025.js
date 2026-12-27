@@ -158,7 +158,6 @@ export default {
   "forfait.faq.q3": "L’extension marche-t-elle sur Leboncoin et Vestiaire ?",
   "forfait.faq.r3": "Pas encore : bientôt.",
   "vitrine.illimite.ligne": "Vinted et eBay, tout VRM",
-  "vitrine.lancementPremiers": "−30 % à vie pour les 20 premiers, il en reste {n}",
   "abo.refusPays": "VRM n’est pas encore disponible pour les particuliers de ton pays. Ton paiement est remboursé.",
   "op.cgv.extension": "le prix Starter ({p} €)",
   "op.cgv.pro": "le prix Pro ({p} €)",
