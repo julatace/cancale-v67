@@ -179,14 +179,14 @@ export function chaineDe(x) {
   const parDate = (a, b) => nb(Date.parse(a.date || '')) - nb(Date.parse(b.date || '')) || nb(a.at) - nb(b.at);
   const de = (l) => Object.keys(p).filter((k) => k[0] === l).map((k) => ({ cle: k, id: k.slice(2), ...p[k], etat: etat(k) })).sort(parDate);
   const annonces = de('a'), ventes = de('v'), bonnes = ventes.filter((v) => v.etat !== 'annulee' && v.etat !== 'retour');
-  return { achat: x.a || null, prix: x.px ? x.px.v : (x.a && plein(x.a.price) ? String(x.a.price) : ''), annonce: annonces[annonces.length - 1] || de('s').pop() || de('f').pop() || null, annonces, ventes,
+  return { achat: x.a || null, prix: x.px ? x.px.v : '', annonce: annonces[annonces.length - 1] || de('s').pop() || de('f').pop() || null, annonces, ventes,
     vente: bonnes.length === 1 ? bonnes[0] : null, plusieurs: bonnes.length > 1, annulee: !bonnes.length && ventes.length ? ventes[ventes.length - 1] : null, actif: estActif(x) };
 }
 // L'écriture d'un lien dans un ancien registre, refaite depuis la copie figée.
 export function champsDuLien(x) {
   if (!obj(x) || !obj(x.a) || !plein(x.a.tx)) return null;
   const { tx, at: _at, ...buyFrom } = x.a;
-  return { buyFromId: String(tx), buyFrom, buyPrice: x.px && plein(x.px.v) ? x.px.v : (plein(x.a.price) ? String(x.a.price) : '') };
+  return { buyFromId: String(tx), buyFrom, buyPrice: x.px && plein(x.px.v) ? x.px.v : '' };   // jamais le prix du reçu à la place : pour un lot, c'est le total
 }
 
 // ── Le lien suit l'article ───────────────────────────────────────────────────
