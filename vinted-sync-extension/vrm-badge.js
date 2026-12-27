@@ -2727,6 +2727,7 @@ function vrmVerifVisible(sel) {
   /* Les republications à finir : UNE ligne et UN bouton. */
   /* 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une vraie messagerie — rangées à avatar, pseudo +
      heure, dernière phrase, diode des non lus, vignette ; le fil en bulles ; aucune capsule, cibles de 44 px. */
+  .carte .msg8 .gauche5 > .msg8-plus { display: flex; align-items: center; justify-content: center; width: calc(100% - 24px); min-height: 44px; margin: 12px; }
   .carte .msg8 .gauche5 .rangs { background: transparent !important; box-shadow: none !important; padding: 4px 8px !important; margin: 0 !important; }
   .carte .msg8 .gauche5 .rangs > li { background: transparent !important; border: 0 !important; margin: 0 !important; }
   .carte .msg8 .gauche5 .rangs > li + li > .rang::before { content: ''; position: absolute; left: 64px; right: 12px; top: 0; height: 1px; background: var(--n-trait); opacity: .7; }
