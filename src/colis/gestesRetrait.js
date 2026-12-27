@@ -56,5 +56,14 @@ export function trierRetraits(groupes, tri = 'limite') {
   const v = (g) => (tri === 'proche' ? g.km : tri === 'recent' ? (g.arriveeMs == null ? null : -g.arriveeMs) : g.jours);
   return (groupes || []).map((g, i) => [g, i]).sort((a, b) => { const x = v(a[0]), y = v(b[0]); return (x == null ? 1 : 0) - (y == null ? 1 : 0) || (x == null ? 0 : x - y) || a[1] - b[1]; }).map((x) => x[0]);
 }
+// Les colis d'UN point : la date limite la plus proche d'abord, une date pas sue en dernier (tri stable).
+export const parLimite = (items, limiteDe) => (items || []).map((x, i) => [x, i, String((limiteDe && limiteDe(x)) || '')]).sort((a, b) => (a[2] ? 0 : 1) - (b[2] ? 0 : 1) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0) || a[1] - b[1]).map((x) => x[0]);
 // Le colis suivant à montrer au comptoir : le premier pas encore retiré APRÈS celui-ci, sinon le premier d'avant ; aucun ⇒ -1.
 export function suivantAuComptoir(faits, i) { const n = (faits || []).length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (!faits[j]) return j; } return -1; }
+
+// L'ANNEAU D'UN COLIS (26 déc., Julien : « le rond qui progresse par rapport à la date limite de retrait ») : la part ÉCOULÉE entre l'arrivée lue et la
+// date limite lue. Le dernier jour, il est plein. L'une des deux pas lue ⇒ null : pas d'anneau (la date seule), jamais une durée supposée.
+export function partEcoulee({ debutMs, finMs, jours } = {}, maintenant = Date.now()) {
+  if (debutMs == null || finMs == null || jours == null || !Number.isFinite(debutMs) || !Number.isFinite(finMs) || !(finMs > debutMs) || jours < 0) return null;
+  return jours === 0 ? 1 : Math.min(1, Math.max(0, (maintenant - debutMs) / (finMs - debutMs)));
+}
