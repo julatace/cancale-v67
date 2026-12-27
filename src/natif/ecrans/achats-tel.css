@@ -185,6 +185,9 @@
 @media (max-width: 359px) { .apt-tete { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; } .apt-tete > .apt-photo { width: 80px; height: 80px; } .apt-itineraire > span { display: none; } }
 
 @layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] { position: relative !important; background-color: color-mix(in srgb, var(--vrm-vif) 14%, var(--apt-carte)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before { content: '' !important; display: block !important; position: absolute !important; top: 5px !important; right: 5px !important; left: auto !important; width: 6px !important; height: 6px !important; margin: 0 !important; border-radius: 50% !important; background: var(--vrm-vif) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-relier { align-self: flex-start !important; min-height: 44px !important; margin-top: 6px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-glisse-clavier { position: absolute !important; right: 10px !important; bottom: 10px !important; z-index: 3 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-glisse-clavier:not(:focus-visible) { width: 1px !important; min-width: 1px !important; height: 1px !important; min-height: 1px !important; padding: 0 !important; border: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir-point { all: unset !important; min-width: 0 !important; overflow: hidden !important; position: relative !important; cursor: pointer !important; display: flex !important; align-items: center !important; min-height: 44px !important; }
@@ -233,7 +236,6 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce .stc-puce-n { display: block !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; font: 650 21px/26px var(--n-police) !important; color: var(--apt-encre) !important; font-variant-numeric: tabular-nums !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] { background-color: var(--vrm-vif-fond) !important; border-color: var(--vrm-vif) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] :is(.stc-puce-lib, .stc-puce-n) { color: var(--vrm-vif) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before { content: none !important; display: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; transform: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc { width: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce::after { content: none !important; display: none !important; }
@@ -269,13 +271,11 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
 .apt-retrait > .apt-colis-bas { grid-column: 2; padding: 10px 8px; justify-content: flex-start; }
 .apt-delai { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 13px/17px var(--n-police); color: var(--apt-gris); }
 .apt-delai.est-dernier { font-weight: 700; color: var(--apt-encre); }
-.apt-anneau { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
-.apt-anneau > svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.apt-anneau circle { fill: none; stroke-width: 3.5; stroke: color-mix(in srgb, var(--apt-encre) 16%, transparent); }
-.apt-anneau .est-ecoule { stroke: var(--vrm-vif); transition: stroke-dashoffset 280ms cubic-bezier(.2, 0, 0, 1); }
-.apt-anneau > b { position: relative; font: 650 13px/16px var(--n-police); color: var(--apt-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.apt-anneau.est-plein > b { font-weight: 800; font-size: 12px; }
-@media (prefers-reduced-motion: reduce) { .apt-anneau .est-ecoule { transition: none; } }
+/* L'anneau partagé (src/natif/AnneauDelai.jsx) : 40 px, la part écoulée en teal ; la date estimée garde une case en pointillés, « ≈ ». */
+html:root:root:root body .av3 .apt-delai .n-delai.is-grand, html:root:root:root body .av3 .apt-delai .n-delai.is-grand svg { width: 40px !important; height: 40px !important; min-width: 40px !important; }
+html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stroke: var(--vrm-vif) !important; }
+.apt-anneau-vide { flex: none; width: 40px; height: 40px; box-sizing: border-box; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--apt-encre) 28%, transparent); border-radius: 50%; color: var(--apt-gris); font: 600 15px/18px var(--n-police); }
+.apt-pas-recu .av3-qr-ou { display: block; text-align: center; }
 /* LA PILE (src/natif/ecrans/PilePoint.jsx) : le bord de 2 cartes au plus sous celle du dessus ; déroulée, un défilement qui s'arrête sur chaque carte. */
 .apt-empile { padding-bottom: 12px; min-width: 0; }
 .apt-empile-boite { position: relative; display: grid; min-width: 0; }
@@ -313,3 +313,5 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-cote-lieu > b { font: 600 14px/18px var(--n-police) !important; color: var(--apt-encre) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-glisse-clavier { position: absolute !important; right: 10px !important; bottom: 10px !important; z-index: 3 !important; }
 }
+/* À la souris : « Retiré » et « Retrouver » se touchent sur 44 px (bancs achats-design R3, scanner-colis-identite C). */
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root body .av3-ordi .av3-retire::after { inset: -5px 0 !important; } html:root:root:root:root:root:root:root:root body [data-scan-retrouver-bouton="achats"] { min-width: 44px !important; min-height: 44px !important; } }

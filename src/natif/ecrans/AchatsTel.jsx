@@ -149,13 +149,6 @@ export function GlisserRetire({ actif = true, onRetire, libelle = '', cle = '', 
     </div>
   );
 }
-// L'anneau du délai (la règle : `partEcoulee`, src/colis/gestesRetrait.js) : les jours restants au milieu ; plein le dernier jour.
-export function AnneauRetrait({ part, jours, date }) {
-  const C = 2 * Math.PI * 20, aria = jours === 0 ? tr('atel.anneau.0') : tr(jours === 1 ? 'atel.anneau.1' : 'atel.anneau.n', { n: jours, date });
-  return <span className={'apt-anneau' + (part >= 1 ? ' est-plein' : '')} role="img" aria-label={aria} data-av-anneau={part.toFixed(3)} data-av-anneau-jours={String(jours)}>
-    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle className="est-ecoule" cx="22" cy="22" r="20" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={part > 0 ? null : { display: 'none' }}/></svg>
-    <b aria-hidden="true">{jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: jours })}</b></span>;
-}
 // Une carte de la pile déroulée : glisser fait défiler, « Retiré » est donc un bouton (« Annuler » le rend, comme partout).
 export const BoutonRetire = ({ cle, libelle, onRetire }) => <button type="button" className="sb-touche apt-touche apt-retire-btn" data-av-retire={cle} aria-label={libelle} onClick={onRetire}><IconeV3 nom="coche" taille={16}/><span>{tr('retraits.g.retire')}</span></button>;
 // Pas d'achat prouvé : la même case, avec le logo de SON transporteur (jamais une photo devinée).
