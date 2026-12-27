@@ -277,8 +277,8 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
 
       // Défilé tout en bas : le dernier contenu touchable reste au-dessus de la barre (P6), puis remonté.
       const basDePage = async (nomEtape) => {
-        // Une liste qui se complète en défilant (Messages, Annonces) : jusqu'au VRAI bas, la position ne bouge plus (12 tours au plus).
-        for (let k = 0, y0 = -1; k < 12; k++) { await defiler(999999); await pg.waitForTimeout(500); const y = await defile(); if (y === y0) break; y0 = y; }
+        // Une liste qui se complète en défilant (Messages, Annonces) : jusqu'au VRAI bas, la position ET le contenu ne bougent plus, trois fois de suite (20 tours au plus ; machine chargée : la suite arrive tard).
+        for (let k = 0, y0 = -1, h0 = -1, pareils = 0; k < 20 && pareils < 3; k++) { await defiler(999999); await pg.waitForTimeout(500); const y = await defile(), h = await pg.evaluate(() => document.querySelectorAll('.vrm-main *').length); if (y === y0 && h === h0) pareils++; else pareils = 0; y0 = y; h0 = h; }
         await pg.evaluate(() => { window.__piBas = true; });
         await geste(`${nomEtape}-bas`, async () => {}, null);
         await pg.evaluate(() => { window.__piBas = false; });
@@ -391,10 +391,14 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         if (sc.ok) {
           await pg.locator('[data-scan-r-saisie]').fill('MR999000111');
           // la fiche s'ouvre seule après un instant (« Ouverture… ») : son texte est lu à l'instant où elle paraît
+          // ; « Rester ici » est touché dans la foulée (la page le fait à l'image où il paraît) : sinon le colis s'ouvre de lui-même et le retour
+          // serait jugé depuis Achats, jamais depuis le scanner.
+          await pg.evaluate(() => { window.__piReste = 0; const f = () => { const b = document.querySelector('[data-scan-u-rester]'); if (b && b.getClientRects().length && window.__piFiche) { b.click(); window.__piReste = 1; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
           await geste('scanner-resultat', tap('[data-scan-r-ok]'), { quoi: 'la fiche du colis', f: () => { const x = [...document.querySelectorAll('[data-scan-r-resultat]')].map((d) => d.innerText || '').join(' | '); if (document.querySelector('[data-scan-r-fiche]')) { window.__piFiche = x; return true; } return false; } });
           // P11 : la fiche ne montre jamais l'identifiant machine d'un transporteur (« mondial_relay »)
           const lu = await pg.evaluate(() => String(window.__piFiche || '').replace(/\s+/g, ' ').trim());
           dit(!!lu && !/mondial_relay|_relay|\bvinted_/i.test(lu), 'scanner : le colis porte le nom de son transporteur (P11)', lu.slice(0, 120));
+          dit(await pg.evaluate(() => window.__piReste === 1 && !!document.querySelector('[data-scan-r-fiche]') && !document.querySelector('[data-scan-u-rester]')), 'scanner : « Rester ici » garde la fiche, le colis ne s’ouvre pas seul');
           await retour('scanner-retour', 'journee', null);
           dit(await pg.evaluate(() => !document.querySelector('[data-scan-r-saisie]')), 'scanner : le retour ferme le scanner (P4)');
         }

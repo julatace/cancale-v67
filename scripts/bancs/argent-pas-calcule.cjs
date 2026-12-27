@@ -68,13 +68,18 @@ const HEROS = () => {
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=compta', ls: { vrm_design_v2: '1' } });   // le design de l'app (aujourdhui-moins-texte le pose aussi)
       if (process.env.SONDE) pg.on('response', (r) => { const u = decodeURIComponent(r.url()); if (u.includes(b.uid2) || /commandes|orders/.test(u)) console.log('  SONDE', r.status(), u.slice(0, 220)); });
       // Rechargée une fois, le design de l'app posé (comme aujourdhui-moins-texte) : la vue v4 d'Argent.
+      // (27 déc.) L'app calcule seule 1,2 s après l'écran : l'état d'AVANT est relevé DANS la page, à la première image où la raison est peinte
+      // (un aller-retour de Playwright arrivait parfois après le calcul). La publication laissée par la première ouverture est retirée d'abord.
+      await pg.addInitScript(`(() => { try { if (!sessionStorage.getItem('__pc')) { sessionStorage.setItem('__pc', '1'); for (const k of Object.keys(localStorage)) if (/vrm_benefice_jours/.test(k)) localStorage.removeItem(k); } } catch (_) {}
+        const H = ${HEROS.toString()}; const f = () => { try { const h = document.querySelector('[data-arg-heros]'); if (h && h.getClientRects().length && h.querySelector('[data-arg-raison]') && h.innerText.trim()) { window.__heros1 = H(); return; } } catch (_) {} requestAnimationFrame(f); }; requestAnimationFrame(f); })();`);
+      await pg.evaluate(() => { try { sessionStorage.removeItem('__pc'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       // Le héros posé avec sa raison (jamais « lecture… ») : l'état, 40 s au plus.
       // (24 déc.) … et PEINT : à 390, la raison était déjà posée (data-arg-raison="comptes", data-arg-pas-lus="1") quand le héros n'était pas
       // encore rendu (innerText vide, run 51579783618) ; la phrase est jugée une fois affichée, jamais avant (§6.5 : une requête TENUE,
       // pas un délai). Le contrôle lui-même est inchangé.
-      await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!(h && h.querySelector('[data-arg-raison]') && h.innerText.trim()); }, null, { timeout: 40000 }).catch(() => {});
-      const e = await pg.evaluate(HEROS);
+      await pg.waitForFunction(() => !!window.__heros1, null, { timeout: 40000 }).catch(() => {});
+      const e = await pg.evaluate(() => window.__heros1 || null);
       await pg.screenshot({ path: path.join(SHOTS, `argent-pas-calcule-${cas}-${W}.png`) }).catch(() => {});
       dit(!!e && !e.pub, `${nom} : Ma journée jamais ouverte ⇒ aucune publication du bénéfice (précondition)`, e);
       if (cas === 'A') {
@@ -82,7 +87,7 @@ const HEROS = () => {
         dit(!!e && e.calculer && e.bouton && (W >= 600 || e.hCalculer >= 44), `${nom} : « Pas encore calculé » est un bouton (la porte de Ma journée), 44 px au doigt au téléphone`, e);
         // (27 déc.) LE CALCUL D'ARGENT, FAIT SEUL (26 déc., App.jsx `CalculArgentSeul`) : l'écran calcule lui-même, sans aucun toucher — le héros
         // finit par dire autre chose que « pas encore calculé », et la publication du bénéfice existe.
-        const seul = await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!h && !!h.innerText.trim() && !h.querySelector('[data-arg-calculer]') && !h.querySelector('[data-arg-raison="publication"]'); }, null, { timeout: 60000 }).then(() => true, () => false);
+        const seul = await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!h && !!h.innerText.trim() && !h.querySelector('[data-arg-calculer]') && !h.querySelector('[data-arg-raison="publication"]') && !!localStorage.getItem('vrm_benefice_jours'); }, null, { timeout: 60000 }).then(() => true, () => false);
         const s = await pg.evaluate(HEROS).catch(() => null);
         await pg.screenshot({ path: path.join(SHOTS, `argent-calcule-seul-${W}.png`) }).catch(() => {});
         dit(seul && !!s && s.pub && !s.comptePasLu, `${nom} : sans rien toucher, Argent calcule seul (la publication arrive, la raison s'en va)`, s);
