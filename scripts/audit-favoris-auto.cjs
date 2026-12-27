@@ -11,7 +11,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //  Il vérifie chaque garde-fou de sa liste : éteint par défaut, allumage
 //  confirmé, conversation existante, 30 jours, une fois par couple, paire
 //  réservée/vendue/en pause/vendue ailleurs, garde absente ⇒ rien, attente
-//  aléatoire, horaires, quotas heure/jour, montée progressive, pause 24 h sur un
+//  aléatoire, horaires, quotas heure/jour (les siens), pause 24 h sur un
 //  frein, Stop immédiat, journal, identité prouvée seulement, lecture ratée ⇒ rien.
 //  Aucune donnée réelle : tout est inventé (le dépôt est public).
 //
@@ -278,7 +278,7 @@ async function scenarios() {
       horloge = T0; await allumer(call, { jours: [2, 3] }); horloge = T0 + 2 * H;
       const t2 = await call('auto');
       dit(t2.body.ajoute === false && t2.body.etat === 'hors_horaires', 'un lundi décoché : rien ne part', JSON.stringify(t2.body).slice(0, 160)); }
-    // 10. Quotas : par heure, par jour, montée progressive, espacement.
+    // 10. Quotas : par heure, par jour (SON réglage), espacement.
     { horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 2, parJour: 30 });
       const favs = [1, 2, 3, 4, 5, 6].map((i) => ['n' + i, 200 + i, 100 + i, 0]);
       horloge = T0 + 2 * H;
@@ -292,12 +292,19 @@ async function scenarios() {
       dit(Array.isArray(f.autoEnvois) && f.autoEnvois.length === 2, 'le quota est tenu côté serveur, dans la ligne neutre (pas dans le navigateur)'); }
     { horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 15, parJour: 30 });
       horloge = T0 + H; monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
-      const f = file(b); f.autoEnvois = Array.from({ length: 10 }, (_, i) => horloge - 20 * H + i * MIN); b.poser([...b.lignes.values()].find((r) => r.owner === NEUTRE).id, f, NEUTRE);
-      const t = await call('auto');
-      dit(t.body.ajoute === false && t.body.etat === 'quota_jour' && t.body.vue?.auto, 'montée progressive : 10 par jour la 1re semaine, même réglé à 30', JSON.stringify(t.body).slice(0, 160));
-      const f2 = file(b); f2.groupes[U].auto.allumeLe = horloge - 8 * 24 * H; b.poser([...b.lignes.values()].find((r) => r.owner === NEUTRE).id, f2, NEUTRE);
-      const t2 = await call('auto');
-      dit(t2.body.etat !== 'quota_jour', '2e semaine : la limite passe à 20 (10 messages ne bloquent plus)', JSON.stringify(t2.body).slice(0, 160)); }
+      const id0 = [...b.lignes.values()].find((r) => r.owner === NEUTRE).id, pose = (n, allume) => { const f = file(b); f.autoEnvois = Array.from({ length: n }, (_, i) => horloge - 20 * H + i * MIN); if (allume != null) f.groupes[U].auto.allumeLe = allume; b.poser(id0, f, NEUTRE); };
+      // (27 déc., Julien : « ils n'ont plus l'air de partir ») LA LIMITE DU JOUR EST SON RÉGLAGE, allumé d'hier ou d'un mois.
+      pose(10); const t = await call('auto');
+      dit(t.body.etat !== 'quota_jour', 'réglé à 30, allumé aujourd’hui, 10 partis : la limite cachée de 10 n’arrête plus rien', JSON.stringify(t.body).slice(0, 160));
+      pose(30); const t2 = await call('auto');
+      dit(t2.body.ajoute === false && t2.body.etat === 'quota_jour' && t2.body.vue?.auto, '30 partis en 24 h : arrêt, l’heure de reprise dite', JSON.stringify(t2.body).slice(0, 160)); }
+    // 10 bis. Un refus où rien n'est parti (session expirée) rend sa place ; une réponse perdue, jamais.
+    for (const [ecrits, raison, resultat, garde] of [[0, 'vrm_attend', 'refuse', 0], [1, 'vinted_refus', 'refuse', 1], [null, '', 'incertain', 1]]) {
+      horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 15, parJour: 30 }); horloge = T0 + 2 * H;
+      monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 70 * MIN]] });
+      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
+      await call('terminer', { jeton: s.body.travail.jeton, resultat, ...(raison ? { raison } : {}), ...(ecrits == null ? {} : { ecrits }) });
+      dit((file(b).autoEnvois || []).length === garde, `quota du jour : ${resultat} (${ecrits == null ? 'réponse perdue' : ecrits + ' écriture'}) ⇒ ${garde ? 'compte' : 'ne compte pas'}`, (file(b).autoEnvois || []).length); }
     // 11. Frein de Vinted : pause 24 h du mode auto sur ce compte, dite.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN], ['n2', 202, 102, 61 * MIN]] });
@@ -428,7 +435,9 @@ const MUTATIONS = [
   ['api/_lib/favoris-auto.js', "if(!a?.reglages?.actif)return {etat:'eteint'};", "if(false)return {etat:'eteint'};", 'mode éteint ignoré'],
   ['api/_lib/favoris-auto.js', "if(pause>maintenant)return {etat:'pause',jusqua:pause};", '', 'pause 24 h ignorée'],
   ['api/_lib/favoris-auto.js', "if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};", '', 'horaires ignorés'],
-  ['api/_lib/favoris-auto.js', "if(env.length>=lim)", "if(env.length>=a.reglages.parJour)", 'montée progressive retirée'],
+  ['api/_lib/favoris-auto.js', "if(env.length>=lim)", "if(false)", 'limite du jour ignorée'],
+  ['src/favorisAuto.js', "return Number(reglages?.parJour) || 0;", "return Math.min(10, Number(reglages?.parJour) || 0);", 'limite cachée de 10 revenue'],
+  ['api/_lib/favoris-file.js', "if(i>=0)d.autoEnvois.splice(i,1);", '', 'un refus sans envoi compte comme un message'],
   ['api/_lib/favoris-auto.js', "if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}", '', '30 jours ignorés'],
   ['api/_lib/favoris-auto.js', "if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;", "if(ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;", 'un message par couple oublié (tri)'],
   ['api/_lib/favoris-auto.js', "return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&", "return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>false&&", 'un message par couple oublié (partout)'],

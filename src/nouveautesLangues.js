@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Kops: prezzi e annullati, letti da soli', 'Apri Kops, qualsiasi pagina: i tuoi acquisti seguono.'],
     de: ['Kops: Preise und Stornierte, von selbst gelesen', 'Öffne Kops, egal welche Seite: deine Käufe folgen.'],
   },
+  'achats-outil-notif': {
+    en: ['Kops and V-Tools: one notification per batch', 'And every captured purchase stays lit until you see it.'],
+    es: ['Kops y V-Tools: una notificación por serie', 'Y cada compra captada se ilumina hasta que la veas.'],
+    it: ['Kops e V-Tools: una notifica per serie', 'E ogni acquisto rilevato resta acceso finché non lo vedi.'],
+    de: ['Kops und V-Tools: eine Mitteilung pro Serie', 'Und jeder erfasste Kauf leuchtet, bis du ihn siehst.'],
+  },
   'cases-achats-ventes': {
     en: ['Collected, disputes, cancelled: a tab each', 'Purchases and Sales, in VRM and in the extension.'],
     es: ['Recogidos, litigios, cancelados: cada uno su pestaña', 'Compras y Ventas, en VRM y en la extensión.'],
@@ -35,6 +41,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
+  },
+  'etat-son-choix': {
+    en: ['The condition of your items: you decide', 'Normal, strict, or always the same. Before starting the AI.'],
+    es: ['El estado de tus artículos: decides tú', 'Normal, crítico o siempre el mismo. Antes de lanzar la IA.'],
+    it: ['Le condizioni dei tuoi articoli: decidi tu', 'Normale, critico o sempre uguale. Prima di avviare l’IA.'],
+    de: ['Der Zustand deiner Artikel: du entscheidest', 'Normal, kritisch oder immer gleich. Vor dem Start der KI.'],
   },
   'favori-parti-notif': {
     en: ['Favourites: a notification for each message sent', 'The person, the item and the offer. Turn off in Notifications.'],

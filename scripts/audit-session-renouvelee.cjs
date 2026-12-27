@@ -22,6 +22,7 @@ const MUTATIONS = {
   boucle: ['< SESSION_RENOUV_MS && Date.now() >= Number(m[uid])', '< 0'],
   autreCompte: ["compteDuJeton(avant) !== String(uid)", 'false'],
   toutArret: ['if ((await toutArreteDepuis(null)) > 0) return false; } catch (_) {}\n    let onglets', '} catch (_) {}\n    let onglets'],
+  pays: ["return { tabId: t.id, hote: h };", 'return { tabId: t.id };'],
   pasFerme: ['finally { try { await chrome.tabs.remove(t.id); } catch (_) {} }', 'finally { void 0; }'],
 };
 const args = process.argv.slice(2), mut = (args.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -65,6 +66,12 @@ function monde({ exp = 3600000, renouvelle = true, compte = UID, onglets, store 
   for (const [nom, o] of [['autre compte', { compte: '777' }], ['pause 429', { store: { vrmPauseVinted: { depuis: Date.now(), jusqua: Date.now() + 600000, statut: 429 } } }], ['« Tout arrêter »', { store: { vrmToutArrete: { on: true, at: Date.now() - 1000 } } }], ['aucun onglet Vinted', { onglets: [] }]]) {
     const m = monde(Object.assign({ exp: -1000, refuse: () => true }, o)); if (nom === 'autre compte') m.f.ctx.renouvelerSessionPage && await m.f.ctx.renouvelerSessionPage({ vinted_user_id: UID, domain: 'www.vinted.fr' }); await m.lire();
     dit(typeof m.f.ctx.renouvelerSessionPage === 'function' && m.e.ouverts.length === 0, `S4 · ${nom} : aucun onglet ouvert`, m.e.ouverts.length); }
+  { // S7 · son onglet sur vinted.com, son compte rangé sur vinted.fr : la requête part vers le pays de la page.
+    const m = monde({ onglets: [{ id: 7, url: 'https://www.vinted.com/items', status: 'complete', windowId: 1 }] });
+    const a = m.f.ctx.adresseDeLaPage || ((x) => x), u = 'https://api.vinted.fr/inbox-notifications/v1/notifications?page=1';
+    dit(a(u, 'www.vinted.com') === u.replace('.fr/', '.com/') && a(u, '') === u && a('https://exemple.test/x', 'www.vinted.com') === 'https://exemple.test/x' && a('/api/v2/x', 'www.vinted.com') === '/api/v2/x', 'S7 · l’adresse prend le pays de la page, rien d’autre ne change');
+    const pg = await m.f.ctx.pageVintedPour({ vinted_user_id: UID, domain: 'www.vinted.fr' });
+    dit(pg && pg.tabId === 7 && pg.hote === 'www.vinted.com', 'S7 · la page dit son pays', pg); }
   if (!mut) { const A = await import(pathToFileURL(path.join(RACINE, 'src', 'favorisAuto.js')).href), F = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-auto.js')).href);
     dit(A.AUTO_ATTENTES.includes('vrm_attend') && F.reprenable({ etat: 'refuse', ecrits: 0, raison: 'vrm_attend', essais: 9 }) && !F.reprenable({ etat: 'refuse', ecrits: 1, raison: 'vrm_attend' }), 'S6 · session expirée, rien d’écrit : le favori revient dans la file ; déjà écrit : jamais'); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : `\n✅ ${ok} vert(s)`); process.exit(ko ? 1 : 0);

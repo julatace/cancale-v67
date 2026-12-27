@@ -52,7 +52,7 @@ export const GROUPES_CHOIX = [
   { id: 'echanges', ids: ['offres', 'messages', 'favoris', 'automatismes'] },
   { id: 'colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
   { id: 'compte', ids: ['pannes', 'comptes', 'avis', 'rappels'] },
-  { id: 'achats', ids: ['alertesebay', 'communaute', 'parrainage'] },
+  { id: 'achats', ids: ['achatsoutil', 'alertesebay', 'communaute', 'parrainage'] },
 ];
 
 export const famillesChoix = () => FAMILLES.filter((f) => !FAMILLES_HORS_CHOIX.has(f.id));

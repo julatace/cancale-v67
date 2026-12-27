@@ -103,7 +103,7 @@ export function etatAuto(d,owner,maintenant){
   if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};
   const env=(Array.isArray(d.autoEnvois)?d.autoEnvois:[]).filter(t=>t>maintenant-AUTO_JOUR_MS);
   if(env.filter(t=>t>maintenant-AUTO_HEURE_MS).length>=parHeureAuto(a.reglages))return {etat:'quota_heure',jusqua:Math.min(...env.filter(t=>t>maintenant-AUTO_HEURE_MS))+AUTO_HEURE_MS};
-  const lim=limiteJourAuto(a.reglages,a.allumeLe,maintenant);
+  const lim=limiteJourAuto(a.reglages);
   if(env.length>=lim)return {etat:'quota_jour',limite:lim,jusqua:Math.min(...env)+AUTO_JOUR_MS};
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(prochain>maintenant)return {etat:'espacement',jusqua:prochain};

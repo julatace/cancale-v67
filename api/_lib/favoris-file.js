@@ -286,6 +286,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // Combien d'écritures sont parties chez Vinted (5.309) : 0 ⇒ rien n'est parti,
   // le mode auto pourra reprendre ce favori. Inconnu ⇒ jamais repris.
   if(Number.isInteger(ecrits)&&ecrits>=0&&ecrits<=3)j.ecrits=ecrits;
+  // (27 déc., Julien : « ils n'ont plus l'air de partir ») Un refus où RIEN n'est parti (0 écriture dite) rend sa place au quota du mode auto :
+  // deux sessions expirées comptaient comme deux messages (8 envoyés, « limite du jour » atteinte). Réponse perdue ou inconnue : jamais rendue.
+  if(j.auto&&resultat==='refuse'&&j.ecrits===0&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
   // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
   //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
   //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).

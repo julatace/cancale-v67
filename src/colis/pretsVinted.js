@@ -34,7 +34,7 @@ export function finPret(x) {
 // achats    : [{ tx, uid, achatMs, arriveeMs, borneMs, luMs }] — au point d'après Vinted, sans n° ni code ;
 // finis     : Set de tx (retiré, reparti, coché) · montres : Set de tx (déjà une carte) ;
 // douteux  : Set de tx (un colis du même point, fini APRÈS la lecture de Vinted, est peut-être le leur) ⇒ « à vérifier », jamais compté ;
-// orphelins : [uid | '' | { uid, lieu, nom }] — un par colis COMPTÉ qu'aucune identité ne relie à un achat ('' = compte pas su).
+// orphelins : [uid | '' | { uid, lieu, nom, cle }] — un par colis COMPTÉ qu'aucune identité ne relie à un achat ('' = compte pas su).
 // Rend { prets: [{ …, compte, fin }], vieux, n, doubles, luMs } — `n` = ceux qui comptent.
 export function pretsVinted({ achats = [], finis = null, montres = null, douteux = null, orphelins = [], maintenant = Date.now() } = {}) {
   const vus = new Set(), prets = [], vieux = [];
@@ -50,8 +50,10 @@ export function pretsVinted({ achats = [], finis = null, montres = null, douteux
     const libres = l.filter((x) => x.compte); if (!libres.length) return false;
     const rue = rueDuLieu(o.lieu), nomme = o.nom ? libres.filter((x) => memeNom(x.nom, o.nom)) : [], ici = rue ? libres.filter((x) => rueDuLieu(x.lieu) === rue) : [];
     const x = nomme.length === 1 ? nomme[0] : ici.length ? ici[ici.length - 1] : libres[libres.length - 1];
-    x.compte = false; x.dejaVu = nomme.length === 1 || ici.length > 0; return true; };
-  const orph = (orphelins || []).map((o) => (o && typeof o === 'object' ? o : { uid: o || '', lieu: '', nom: '' }));
+    // (27 déc. soir, Julien : « mon ensemble tailleur est « à vérifier » alors qu'il n'est pas retiré ») Il reste À RETIRER : `avec` = le colis
+    // sans identité qui est déjà compté au MÊME point. L'écran le montre DANS la carte de ce colis, avec sa photo ; un carton, une carte.
+    x.compte = false; x.dejaVu = nomme.length === 1 || ici.length > 0; if (x.dejaVu) x.avec = String(o.cle || ''); return true; };
+  const orph = (orphelins || []).map((o) => (o && typeof o === 'object' ? o : { uid: o || '', lieu: '', nom: '', cle: '' }));
   // Ceux qui disent quelque chose d'abord (un nom, une rue), pour que le tirage par défaut ne prenne pas l'achat d'un autre.
   const force = (o) => { const l = prets.filter((x) => !o.uid || String(x.uid) === String(o.uid)); return (o.nom && l.filter((x) => memeNom(x.nom, o.nom)).length === 1 ? 2 : 0) || (rueDuLieu(o.lieu) && l.some((x) => rueDuLieu(x.lieu) === rueDuLieu(o.lieu)) ? 1 : 0); };
   for (const o of orph.map((x) => [x, force(x)]).sort((a, b) => b[1] - a[1] || (b[0].uid ? 1 : 0) - (a[0].uid ? 1 : 0)).map((x) => x[0])) retirer(o.uid ? prets.filter((x) => String(x.uid) === String(o.uid)) : prets, o);

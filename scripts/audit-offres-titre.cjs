@@ -220,7 +220,7 @@ console.log('\n── ET « CITÉE DANS UNE TRANSACTION » N\'EST PAS « VENDUE 
   //    la preuve tenait — 188 états de vente — et c'est ce qui l'a rendue
   //    invisible.)
   const EXT = fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'background.js'), 'utf8');
-  const fn = /async function lireVentesProuvees\(\)[\s\S]*?\n\}/.exec(EXT);
+  const fn = /async function lireVentesProuvees\((?:cible)?\)[\s\S]*?\n\}/.exec(EXT);
   dit(!!fn, 'l\'extension a sa règle de preuve', fn ? '' : '`lireVentesProuvees` introuvable');
   if (fn) {
     // La lecture doit RAPPORTER l'état de la commande : sans lui, impossible de

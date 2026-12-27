@@ -115,14 +115,12 @@ export function dansPlageAuto(reglages, maintenant) {
   if (!p || !reglages) return false;
   return reglages.jours.includes(p.jour) && p.heure >= reglages.heureDebut && p.heure < reglages.heureFin;
 }
-// Montée progressive : 10 par jour la 1re semaine après l'allumage, 20 la 2e,
-// puis le réglage (jamais plus que le réglage).
-export function limiteJourAuto(reglages, allumeLe, maintenant) {
-  const n = Number(reglages?.parJour) || 0;
-  const age = Number(maintenant) - Number(allumeLe);
-  if (!Number.isFinite(age) || age < 7 * AUTO_JOUR_MS) return Math.min(10, n);
-  if (age < 14 * AUTO_JOUR_MS) return Math.min(20, n);
-  return n;
+// ⚠️ 27 déc. (Julien : « les favoris n'ont plus l'air de partir, je sais pas pourquoi ») — LA LIMITE DU JOUR EST LA SIENNE. Avant : 10 par jour
+// les 7 premiers jours après CHAQUE allumage, 20 la 2e semaine — une règle que rien ne disait, et qui repartait de zéro à chaque
+// extinction. Mesuré : réglage à 30, 8 messages partis, tout arrêté jusqu'au lendemain. Un compte Vinted NEUF reste ménagé par
+// l'extension (10 → 50 actions par heure, `porteDiscretion`) ; plafond de l'heure, pauses et arrêts inchangés.
+export function limiteJourAuto(reglages) {
+  return Number(reglages?.parJour) || 0;
 }
 // Empreinte FNV-1a sur 32 bits, ramenée à [0, 1).
 export function hasardAuto(graine) {

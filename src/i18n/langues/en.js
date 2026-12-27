@@ -187,6 +187,7 @@ import ecran_styleClarte from './en/styleClarte.js';
 import ecran_moinsTexte from './en/moinsTexte.js';
 import ecran_revueUx from './en/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './en/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
+import ecran_etatchoisi from './en/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
 import ecran_ext5438 from './en/ext5438.js';
 import ecran_ext5779 from './en/ext5779.js';   // (23 déc.) ext. 5.779 : bilan de la semaine, membres exclus   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './en/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
@@ -2810,7 +2811,7 @@ export default {
   ...ecran_transp_depenses,
   ...ecran_file_actions,
   ...ecran_ext5428,
-  ...ecran_lotachat,
+  ...ecran_lotachat, ...ecran_etatchoisi,
   ...ecran_ext5438,
   ...ecran_ext5779,
   ...ecran_moderationCarte,

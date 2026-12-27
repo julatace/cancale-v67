@@ -42,12 +42,13 @@ var __VRM_VRAC_IA = (() => {
     }
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  function defautsProposes(lus, nPhotos = 0) {
+  function defautsProposes(lus, nPhotos = 0, mode = "normal") {
+    const types = typesDefaut(mode), seuil = mode === "critique" ? SEUIL_CRITIQUE : SEUIL_DEFAUT;
     const out = [];
     for (const d of Array.isArray(lus) ? lus : []) {
-      if (!d || !TYPES_NETS.includes(d.type)) continue;
+      if (!d || !types.includes(d.type)) continue;
       const c = Number(d.confiance);
-      if (!Number.isFinite(c) || c < SEUIL_DEFAUT) continue;
+      if (!Number.isFinite(c) || c < seuil) continue;
       const ph = Number(d.photo);
       if (!Number.isInteger(ph) || ph < 0 || ph >= nPhotos) continue;
       const phrase = court(d.phrase, 90).replace(/[.!?…\s]+$/, "");
@@ -61,11 +62,14 @@ var __VRM_VRAC_IA = (() => {
     }
     return out;
   }
-  var SEUIL_DEFAUT, TYPES_NETS, norm, court, MOTS_DEFAUT, TOUS, RACINES, phrasesDe;
+  var SEUIL_DEFAUT, TYPES_NETS, SEUIL_CRITIQUE, TYPES_CRITIQUES, typesDefaut, norm, court, MOTS_DEFAUT, TOUS, RACINES, phrasesDe;
   var init_defauts = __esm({
     "src/publier/defauts.js"() {
       SEUIL_DEFAUT = 0.8;
       TYPES_NETS = Object.freeze(["tache", "trou", "dechirure", "semelle-usee", "decoloration", "accroc"]);
+      SEUIL_CRITIQUE = 0.5;
+      TYPES_CRITIQUES = Object.freeze([...TYPES_NETS, "usure", "rayure", "trace", "bouloches"]);
+      typesDefaut = (mode) => mode === "critique" ? TYPES_CRITIQUES : TYPES_NETS;
       norm = (s5) => String(s5 == null ? "" : s5).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
       court = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
       MOTS_DEFAUT = Object.freeze({
@@ -103,18 +107,24 @@ var __VRM_VRAC_IA = (() => {
   });
 
   // src/publier/etatTolerant.js
-  function defautProuve({ defautsVus = [], defauts = "" } = {}) {
+  function defautProuve({ defautsVus = [], defauts = "", critique = false } = {}) {
     if (s(defauts)) return true;
-    return (Array.isArray(defautsVus) ? defautsVus : []).some((d) => d && TYPES_NETS.includes(d.type) && d.statut !== "retire" && (d.confiance != null ? Number(d.confiance) >= SEUIL_DEFAUT : d.statut === "propose" || d.statut === "garde"));
+    return (Array.isArray(defautsVus) ? defautsVus : []).some((d) => d && (critique ? TYPES_CRITIQUES : TYPES_NETS).includes(d.type) && d.statut !== "retire" && (d.confiance != null ? Number(d.confiance) >= (critique ? SEUIL_CRITIQUE : SEUIL_DEFAUT) : d.statut === "propose" || d.statut === "garde"));
   }
-  function etatTolerant({ propose = "", defautsVus = [], defauts = "", choisi = "" } = {}) {
+  function etatTolerant({ propose = "", defautsVus = [], defauts = "", choisi = "", etatIA = null } = {}) {
     if (s(choisi)) return { valeur: s(choisi), sur: true, par: "saisi", raison: "choisi" };
+    if (etatIA && etatIA.mode === "toujours" && s(etatIA.etat)) return { valeur: s(etatIA.etat), sur: true, par: "choix", raison: "toujours" };
+    const critique = !!etatIA && etatIA.mode === "critique";
     const p = s(propose);
-    if (defautProuve({ defautsVus, defauts })) {
+    if (defautProuve({ defautsVus, defauts, critique })) {
       const bas = BAS.find((e) => norm2(e) === norm2(p));
       return { valeur: bas || "Bon état", sur: false, par: "regles", raison: "defaut" };
     }
     if (norm2(p) === norm2("Neuf sans étiquette")) return { valeur: "Neuf sans étiquette", sur: false, par: "ia", raison: "lu" };
+    if (critique && p) {
+      const lu = [ETAT_PAR_DEFAUT, ...BAS].find((e) => norm2(e) === norm2(p));
+      if (lu) return { valeur: lu, sur: false, par: "ia", raison: "critique" };
+    }
     return { valeur: ETAT_PAR_DEFAUT, sur: true, par: "regles", raison: p && norm2(p) !== norm2(ETAT_PAR_DEFAUT) ? "tolerant" : "defaut" };
   }
   var ETAT_PAR_DEFAUT, BAS, s, norm2;
@@ -724,7 +734,7 @@ var __VRM_VRAC_IA = (() => {
     }
     return out;
   }
-  function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null } = {}) {
+  function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null, etatIA = null } = {}) {
     const S = saisi || {};
     const out = {};
     const tape = (k) => !!s3(S[k]);
@@ -746,7 +756,7 @@ var __VRM_VRAC_IA = (() => {
     }
     if (!tape("etat")) {
       const vus = Array.isArray(defautsVus) ? defautsVus : props && Array.isArray(props.defautsVus) ? props.defautsVus : [];
-      const e = etatTolerant({ propose: out.etat ? out.etat.valeur : "", defautsVus: vus, defauts: s3(S.defauts) || (out.defauts ? out.defauts.valeur : "") });
+      const e = etatTolerant({ propose: out.etat ? out.etat.valeur : "", defautsVus: vus, defauts: s3(S.defauts) || (out.defauts ? out.defauts.valeur : ""), etatIA });
       const v = dansCatalogue("etat", e.valeur, ctx) || e.valeur;
       out.etat = { valeur: v, sur: e.sur, par: e.par, raison: e.raison };
     }
@@ -980,7 +990,7 @@ var __VRM_VRAC_IA = (() => {
     if (/^[a-z0-9_-]{8,40}$/i.test(b)) return "brouillon:" + b;
     return "";
   }
-  function apiEnLigne({ sorte = "annonce", article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null } = {}) {
+  function apiEnLigne({ sorte = "annonce", article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null, etatMode = "normal" } = {}) {
     const id = court2(article, 120);
     const s5 = SORTES_EN_LIGNE.includes(sorte) ? sorte : "annonce";
     return {
@@ -992,7 +1002,7 @@ var __VRM_VRAC_IA = (() => {
           // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
           async prompt(entree, { responseConstraint = null } = {}) {
             const { texte: texte2, images } = await aplatir(entree);
-            const j = await appeler({ action: "demande", sorte: s5, article: id, generation, texte: texte2, images: s5 !== "reponse" ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });
+            const j = await appeler({ action: "demande", sorte: s5, article: id, generation, texte: texte2, images: s5 !== "reponse" ? images : [], schema: responseConstraint || null, contexte, memoire, ...s5 === "annonce" && etatMode !== "normal" ? { etatMode } : {} }, { fetcher, entetes });
             if (!j || j.ok !== true || typeof j.texte !== "string") {
               if (surRefus) {
                 try {
@@ -1010,7 +1020,7 @@ var __VRM_VRAC_IA = (() => {
       }
     };
   }
-  function schemaAnnonce(catalogue2 = {}, nPhotos = 0) {
+  function schemaAnnonce(catalogue2 = {}, nPhotos = 0, mode = "normal") {
     const c = catalogue2 || {};
     return {
       type: "object",
@@ -1025,7 +1035,7 @@ var __VRM_VRAC_IA = (() => {
         couleurs: { type: "array", items: enumOuTexte(c.couleurs), maxItems: 2 },
         matiere: enumOuTexte(c.matieres),
         defautsVus: { type: "array", maxItems: 4, items: { type: "object", properties: {
-          type: { type: "string", enum: [...TYPES_NETS] },
+          type: { type: "string", enum: [...typesDefaut(mode)] },
           phrase: { type: "string", maxLength: 90 },
           confiance: { type: "number", minimum: 0, maximum: 1 },
           photo: { type: "integer", minimum: 0, maximum: Math.max(0, nPhotos - 1) }
@@ -1037,7 +1047,7 @@ var __VRM_VRAC_IA = (() => {
       required: ["titre", "description", "motsCles", "categorie", "marque", "taille", "etat"]
     };
   }
-  function validerAnnonce(o, catalogue2 = {}, { nPhotos = 0 } = {}) {
+  function validerAnnonce(o, catalogue2 = {}, { nPhotos = 0, mode = "normal" } = {}) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return null;
     const c = catalogue2 || {};
     const marque = dansListe(o.marque, c.marques);
@@ -1095,14 +1105,14 @@ var __VRM_VRAC_IA = (() => {
       motsCles: motsCles2,
       ...champs,
       retouches,
-      defautsVus: defautsProposes(o.defautsVus, nPhotos),
+      defautsVus: defautsProposes(o.defautsVus, nPhotos, mode),
       prixEstime: Number.isInteger(o.prixEstime) && o.prixEstime >= 1 && o.prixEstime <= 5e3 ? o.prixEstime : null
       // règle 3 du prix : « à vérifier »   // seulement nets, confiance ≥ 0,8, sur une photo envoyée ; jamais écrits sans « Garder »
     };
   }
-  async function genererAnnonce({ article, images = [], texte: texte2 = "", catalogue: catalogue2 = {}, fetcher, entetes } = {}) {
+  async function genererAnnonce({ article, images = [], texte: texte2 = "", catalogue: catalogue2 = {}, fetcher, entetes, etatMode = "normal" } = {}) {
     let refus = null;
-    const api = apiEnLigne({ sorte: "annonce", article, fetcher, entetes, surRefus: (j) => {
+    const api = apiEnLigne({ sorte: "annonce", article, fetcher, entetes, etatMode, surRefus: (j) => {
       refus = j;
     } });
     const s5 = await api.create();
@@ -1112,7 +1122,7 @@ var __VRM_VRAC_IA = (() => {
     const entree = [{ role: "user", content: [{ type: "text", value: court2(texte2, 1500) || TEXTE_PHOTOS_SEULES }, ...choisies.map((b) => ({ type: "image", value: b }))] }];
     let sortie;
     try {
-      sortie = await s5.prompt(entree, { responseConstraint: schemaAnnonce(catalogue2, n) });
+      sortie = await s5.prompt(entree, { responseConstraint: schemaAnnonce(catalogue2, n, etatMode) });
     } catch (_) {
       return { ok: false, raison: refus && refus.raison || "pas-su" };
     }
@@ -1123,8 +1133,9 @@ var __VRM_VRAC_IA = (() => {
     } catch (_) {
       o = null;
     }
-    const annonce = validerAnnonce(o, catalogue2, { nPhotos: n });
+    const annonce = validerAnnonce(o, catalogue2, { nPhotos: n, mode: etatMode });
     if (!annonce) return { ok: false, raison: "forme" };
+    if (l.length > n) annonce.defautsVus = annonce.defautsVus.map((d) => d.photo === n - 1 ? { ...d, photo: l.length - 1 } : d);
     const manquants = champsManquants(annonce);
     let utilisee = false;
     const completer = async ({ dejaLa = {} } = {}) => {
@@ -1588,12 +1599,12 @@ var __VRM_VRAC_IA = (() => {
       return false;
     }
   }
-  var SCHEMA = {
+  var schemaFiche = (mode) => ({
     type: "object",
     properties: {
       ...Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: "object", properties: { valeur: { type: "string" }, sur: { type: "boolean" } }, required: ["valeur", "sur"] }])),
       defautsVus: { type: "array", maxItems: 4, items: { type: "object", properties: {
-        type: { type: "string", enum: [...TYPES_NETS] },
+        type: { type: "string", enum: [...typesDefaut(mode)] },
         phrase: { type: "string" },
         confiance: { type: "number" },
         photo: { type: "integer" },
@@ -1601,7 +1612,11 @@ var __VRM_VRAC_IA = (() => {
       }, required: ["type", "phrase", "confiance", "photo"] } }
     },
     required: CHAMPS_IA
-  };
+  });
+  var CONSIGNE_ETAT = Object.freeze({
+    critique: ' The seller asks you to be STRICT on condition: also list every VISIBLE lighter flaw (usure, rayure, trace, bouloches) in "defautsVus", only if you really see it; set "etat" accordingly.',
+    toujours: ' The seller already chose the condition: leave "etat" empty and never comment on the condition.'
+  });
   var CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted France. For each field give the value and "sur": true only if it is written or visible beyond doubt; otherwise an empty value or "sur": false. Never invent a size or a brand. "etat" must be exactly one of these French labels: ' + ETATS_DEPOT.join(", ") + '. "matiere" must be exactly one of these French labels: ' + MATIERES_FICHE.join(", ") + '. "categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price, never a defect, wear or mark. "etat": be tolerant, "Très bon état" by default; lower only for a clear defect listed in "defautsVus"; never "Neuf avec étiquette". Defects: leave the field "defauts" empty. In "defautsVus", ONLY a CLEAR and IMPORTANT defect (visible stain, hole, tear, very worn sole, strong discolouration, snag), never a small mark nor the normal wear of a second-hand item; for each one: the photo (index, the first = 0) where it shows, its zone (x, y, w, h between 0 and 1), a short sentence in French ("Petite tache sur la manche gauche") and your confidence from 0 to 1. No clear defect => empty list. Brand: read it on the logo, the label, the lettering or the text; "sur": true only if it is readable there, otherwise "sur": false (never a brand guessed from the shape). Details: only those clearly VISIBLE, separated by commas, among these French labels: ' + DETAILS_VUS.join(", ") + "; otherwise empty.";
   var LANGUES_FICHE = Object.freeze({ texte: [{ type: "text", languages: ["en"] }], sortie: [{ type: "text", languages: ["en"] }] });
   var consigneAvec = (exemples) => {
@@ -1624,7 +1639,7 @@ var __VRM_VRAC_IA = (() => {
     const n = t ? Number(t[1]) : NaN;
     return Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[1]).replace(".", ",") : "";
   }
-  function validerFiche(o, nPhotos = 1) {
+  function validerFiche(o, nPhotos = 1, mode = "normal") {
     const out = {};
     for (const k of CHAMPS_IA) {
       const x = o && typeof o[k] === "object" && o[k] ? o[k] : {};
@@ -1658,11 +1673,11 @@ var __VRM_VRAC_IA = (() => {
       out[k] = { valeur: v, sur };
     }
     out.defauts = { valeur: "", sur: false };
-    out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos);
+    out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos, mode);
     return out;
   }
-  async function remplirFiche({ texte: texte2 = "", images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null } = {}) {
-    const CONSIGNE3 = consigneAvec(exemples);
+  async function remplirFiche({ texte: texte2 = "", images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null, etatMode = "normal" } = {}) {
+    const CONSIGNE3 = consigneAvec(exemples) + (CONSIGNE_ETAT[etatMode] || ""), SCHEMA = schemaFiche(etatMode);
     const image = images.length ? imageIci == null ? await lectureImage({ w }) : !!imageIci : false;
     const api = apiDonnee || apiModele(w);
     if (!api) return { ok: false, raison: "absente" };
@@ -1698,7 +1713,7 @@ var __VRM_VRAC_IA = (() => {
         r = await demanderJSON(session, "Seller notes: " + court3(texte2, 800), SCHEMA);
       }
       if (!r.ok) return { ok: false, raison: r.raison };
-      return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0), image };
+      return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0, etatMode), image };
     } finally {
       fermerSession(session);
     }
@@ -2110,9 +2125,9 @@ var __VRM_VRAC_IA = (() => {
       defautsVus: Array.isArray(a.defautsVus) ? a.defautsVus : []
     };
   }
-  async function annonceEnLigneIci({ images = [], texte: texte2 = "", numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes } = {}) {
+  async function annonceEnLigneIci({ images = [], texte: texte2 = "", numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes, etatMode = "normal" } = {}) {
     const catalogue2 = catalogueEnLigne({ feuilles, marquesSiennes });
-    const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte: texte2, catalogue: catalogue2, fetcher, entetes });
+    const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte: texte2, catalogue: catalogue2, fetcher, entetes, etatMode });
     if (!r || !r.ok) return null;
     const a = r.annonce;
     return {
@@ -2127,7 +2142,22 @@ var __VRM_VRAC_IA = (() => {
 
   // src/serie/vrac/iaExtension.js
   init_annonceVinted();
-  async function remplirVrac({ moteur, images = [], brouillon = "", catalogue: catalogue2 = null, marques = null, couleurs = null, champsDe = null, enLigne = null, api = null } = {}) {
+
+  // src/publier/etatChoisi.js
+  init_regles();
+  init_defauts();
+  init_etatTolerant();
+  var MODES_ETAT = Object.freeze(["normal", "critique", "toujours"]);
+  var ETATS_CHOISIS = ETATS_DEPOT;
+  var ETAT_IA_DEFAUT = Object.freeze({ mode: "normal", etat: ETAT_PAR_DEFAUT });
+  function lireEtatIA(v) {
+    const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    return { mode: MODES_ETAT.includes(o.mode) ? o.mode : "normal", etat: ETATS_CHOISIS.includes(o.etat) ? o.etat : ETAT_PAR_DEFAUT };
+  }
+
+  // src/serie/vrac/iaExtension.js
+  async function remplirVrac({ moteur, images = [], brouillon = "", catalogue: catalogue2 = null, marques = null, couleurs = null, champsDe = null, enLigne = null, api = null, etatIA: choix = null } = {}) {
+    const etatIA = lireEtatIA(choix), etatMode = etatIA.mode;
     const l = images.filter(Boolean);
     if (!l.length) return { ok: false, code: "photos" };
     let arbre = null, feuilles = null;
@@ -2140,7 +2170,7 @@ var __VRM_VRAC_IA = (() => {
     }
     let ia = null, tout = null, desc = null, defauts = [];
     if (moteur === "en-ligne") {
-      const r = await annonceEnLigneIci({ images: l, brouillon, feuilles, marquesSiennes: [], fetcher: enLigne, entetes: () => ({}) });
+      const r = await annonceEnLigneIci({ images: l, brouillon, feuilles, marquesSiennes: [], fetcher: enLigne, entetes: () => ({}), etatMode });
       if (!r) return { ok: false, code: "muette" };
       ia = r.ia;
       desc = r.descriptionIA;
@@ -2148,7 +2178,7 @@ var __VRM_VRAC_IA = (() => {
     } else {
       const A = api || apiModele(globalThis);
       if (!A || !await lectureImage({ api: A })) return { ok: false, code: "image" };
-      const r = await remplirFiche({ images: l.slice(0, 3), api: A, imageIci: true });
+      const r = await remplirFiche({ images: l.slice(0, 3), api: A, imageIci: true, etatMode });
       if (!r || !r.ok || !r.image) return { ok: false, code: "muette" };
       ia = r.fiche;
       defauts = Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
@@ -2160,7 +2190,7 @@ var __VRM_VRAC_IA = (() => {
       props = f.props;
       if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted;
     }
-    const a = proposerAnnonce({ props, saisi: {}, ctx: feuilles ? { feuilles } : null, descriptionIA: desc, defautsVus: defauts });
+    const a = proposerAnnonce({ props, saisi: {}, ctx: feuilles ? { feuilles } : null, descriptionIA: desc, defautsVus: defauts, etatIA });
     const champs = {}, sur = {};
     const val = (k) => a[k] && a[k].valeur ? String(a[k].valeur) : "";
     for (const k of ["titre", "description", "categorie", "marque", "taille", "etat", "modele"]) if (val(k)) {
@@ -2182,7 +2212,7 @@ var __VRM_VRAC_IA = (() => {
       sur.matieres = !!a.matiere.sur;
     }
     if (choixVinted) champs.choixVinted = choixVinted;
-    return { ok: true, champs, sur };
+    return { ok: true, champs, sur, defautsVus: defauts.map((d) => ({ id: d.id, type: d.type, phrase: d.phrase, photo: d.photo, statut: "propose" })), etatLu: ia.etat ? String(ia.etat.valeur || "") : "" };
   }
   return __toCommonJS(stdin_exports);
 })();

@@ -56,6 +56,8 @@ export default {
   "notifChoix.ex.envois.c": "Il attend ton acheteur · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted demande une vérification",
   "notifChoix.ex.pannes.c": "mon_compte : fais-la sur vinted.fr, puis touche Reprendre dans VRM. …",
+  "notifChoix.ex.achatsoutil.t": "Kops : 8 nouveaux achats ajoutés",
+  "notifChoix.ex.achatsoutil.c": "Dans tes achats, sur VRM",
   "notifChoix.ex.favoris.t": "Message envoyé à lea.exemple",
   "notifChoix.ex.favoris.c": "Veste en jean taille M · avec offre 25 €",
   "notifChoix.ex.automatismes.t": "Offre de 35 € acceptée",

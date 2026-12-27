@@ -2978,8 +2978,11 @@ function vrmVerifVisible(sel) {
   .cc11-m { display: grid; grid-template-columns: 1fr 1fr; height: 184px; border-block: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .cc11-ph { display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 6%, transparent); } .cc11-ph > img, .cc11-ph > .vig:not(.aa9-sil) { width: 100% !important; height: 184px !important; border-radius: 0 !important; object-fit: cover; } .cc11-ph > .vu-transp { border-radius: 14px; overflow: hidden; } .cc11-ph > .aa9-sil { width: 72px !important; height: 72px !important; }
   .cc11-c { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 10px; text-align: center; } .cc11-c > small { font: 400 12px/16px var(--n-police, system-ui); color: var(--n-encre-2); } .cc11-c .ac9-code { font: 700 20px/25px var(--n-police, system-ui) !important; letter-spacing: .06em; color: var(--n-encre); font-variant-numeric: tabular-nums; user-select: all; overflow-wrap: anywhere; } .cc11-c > i { font: 500 13px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); }
   .cc11-qr { display: grid; place-items: center; margin-top: 4px; text-decoration: none; } .cc11-qr img { width: 104px; height: 104px; box-sizing: border-box; padding: 6px; border-radius: 8px; background: #fff; object-fit: contain; image-rendering: pixelated; } .cc11-qr span { display: none; font: 600 13px/40px var(--n-police, system-ui); color: var(--vrm-vif, #5EC8CF); } .cc11-qr[data-ko] img { display: none; } .cc11-qr[data-ko] span { display: block; }
+  .cc11-l { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; } .cc11-u { display: flex; flex-direction: column; min-width: 0; } .cc11-u > .cc11-t { flex: 1; } .cc11-u + .cc11-u { border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } @media (min-width: 1100px) { .cc11-pt { grid-column: span 2; } .cc11-pt > .cc11-l { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc11-u:nth-child(2) { border-top: 0; } .cc11-u:nth-child(even) { border-inline-start: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } }
+  .cc11-a { display: grid; gap: 4px; margin: 0 14px; padding: 10px 0 6px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .cc11-a > small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); } .cc11-a > a { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; color: var(--n-encre); text-decoration: none; }
+  .cc11-a img, .cc11-a .vig { width: 44px !important; height: 44px !important; border-radius: 6px !important; object-fit: cover; } .cc11-a span:last-child { display: grid; min-width: 0; } .cc11-a b { font: 600 13.5px/18px var(--n-police, system-ui); overflow-wrap: anywhere; } .cc11-a i { font: 400 12.5px/17px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); }
   .cc11-t { display: grid; gap: 2px; align-content: start; padding: 12px 14px 8px; min-width: 0; } .cc11-t b { font: 600 14px/19px var(--n-police, system-ui); color: var(--n-encre); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .cc11-t small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cc11 > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; padding: 6px 14px 12px; box-sizing: border-box; } .cc11 > footer .vu-btn { width: auto !important; margin-left: auto; }
+  .cc11 > footer, .cc11-u > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; padding: 6px 14px 12px; box-sizing: border-box; } .cc11 > footer .vu-btn, .cc11-u > footer .vu-btn { width: auto !important; margin-left: auto; }
   .an11 { display: inline-flex; align-items: center; gap: 10px; color: var(--vrm-vif, #5EC8CF); } .an11 text { font: 700 13px var(--n-police, system-ui); fill: var(--n-encre); } .an11 > span { display: grid; } .an11 small { font: 400 12px/15px var(--n-police, system-ui); color: var(--n-encre-2); } .an11 b { font: 600 13px/18px var(--n-police, system-ui); color: var(--n-encre); } .an11[data-presse] { color: var(--n-encre); }
   .aa11-dit, .aa11-e { margin: 0; font: 400 13.5px/20px var(--n-police, system-ui); color: var(--n-encre-2); } .aa11-e b { font-weight: 600; color: var(--n-encre); }
   .maj6[data-vol] svg { animation: maj11 900ms linear infinite; } @keyframes maj11 { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .maj6[data-vol] svg { animation: none; } }
@@ -3297,6 +3300,7 @@ function vrmVerifVisible(sel) {
   @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .vx6 { --nv9: #0D6A6B; } }
   .vx6.vx6.vx6.vx6 li[data-nouveau], .vx6.vx6.vx6.vx6 .offre6[data-nouveau] { background: linear-gradient(color-mix(in srgb, var(--nv9) 12%, transparent), color-mix(in srgb, var(--nv9) 12%, transparent)) !important; box-shadow: inset 3px 0 0 var(--nv9), inset 16px 0 18px -14px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6.vx6.vx6.vx6 li[data-nouveau] > :first-child { background: transparent !important; box-shadow: none !important; }
+  .vx6.vx6 .cc11[data-nouveau], .vx6.vx6 .cc11-u[data-nouveau] { box-shadow: inset 0 0 0 1.5px var(--nv9), 0 0 16px -4px color-mix(in srgb, var(--nv9) 60%, transparent) !important; }
   .vx6 .nv8 { background: var(--nv9) !important; color: var(--n-fond) !important; border-radius: 999px !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6 .nv8::before { content: none !important; }
   .vx6 .nv8n { background: #FF3B30 !important; color: #FFFFFF !important; }
@@ -5900,9 +5904,9 @@ function vrmVerifVisible(sel) {
   //  · ouvrir la liste (la voir, onglet visible) la marque vue : ses nouvelles rangées restent surlignées le temps de CE regard,
   //    le compteur de l'onglet s'éteint ; au prochain passage, plus rien.
   const VU8 = 'vrmPanneauVu', VU8_MAX = 1500;
-  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'] };
+  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'], achats: ['achats'] };   // 5.817 (Julien) : les achats aussi, dans toutes leurs cases
   const AVEC17 = { messages: 'favoris' };   // 5.817 : l'onglet « Messages » de la colonne porte aussi les nouveautés de sa vue « Favoris »
-  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['[data-conv-offre]', 'data-conv-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'] };
+  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['[data-conv-offre]', 'data-conv-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'], achats: ['li[data-achat], li[data-achat-kops-seul], .cc11[data-achat-cas], [data-achat-retirer], .cc11[data-achat-retour]', 'data-achat|data-achat-kops-seul|data-achat-cas|data-achat-retirer|data-achat-retour'] };
   let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
   const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
   try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
@@ -5918,13 +5922,18 @@ function vrmVerifVisible(sel) {
     if (cpt && Array.isArray(listes.offres)) out.offres = { cle: cpt, items: listes.offres.filter((o) => o && o.tx != null && o.oid != null).map((o) => [o.tx + ':' + o.oid, '']) };
     const site = etat && etat.site && etat.site.id ? 'vinted:' + etat.site.id : '';
     if (site && apercuFav && Array.isArray(apercuFav.tous) && apercuFav.tous.length && (apercuFav.etat === 'pret' || apercuFav.etat === 'rien')) out.favoris = { cle: site, items: apercuFav.tous.filter((x) => x && x.id).map((x) => [String(x.id), '']) };
+    // Les achats récents (45 jours) de TOUS ses comptes, Vinted et Kops, par leur identité. `c:<compte>` note le compte : un compte jamais vu ne marque rien.
+    if (achatsV && achatsV.ok && Array.isArray(achatsV.groupes)) { const items = [], ajout = (cpt, l) => { items.push(['c:' + cpt, '']); for (const a of l) if ((a.tx || a.cle) && Date.now() - (Number(a.date) || 0) < 45 * 864e5) items.push([String(a.tx || a.cle), '', cpt]); };
+      for (const g of achatsV.groupes) if (lectureLue9(g)) { ajout(String(g.id), g.achats || []); if (Array.isArray(g.kopsSeuls) && g.kopsSeuls.length) ajout('k:' + g.id, g.kopsSeuls); }
+      for (const g of (achatsV.kops && achatsV.kops.seuls) || []) ajout('k:' + g.cle, g.achats || []);
+      out.achats = { cle: 'achats', items }; }
     return out;
   }
   // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
   function nouveaux8(k, c) {
     const n = new Set(); if (!vu8 || !c) return n;
     const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
-    for (const [id, sg] of c.items) { if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
     return n;
   }
   function pageVue8() {
@@ -5956,7 +5965,7 @@ function vrmVerifVisible(sel) {
       const x = c[k]; if (!x.items.length) continue;   // une liste vide ne décide rien
       const parCpt = nv[x.cle] && typeof nv[x.cle] === 'object' ? nv[x.cle] : (nv[x.cle] = {});
       const deja = parCpt[k] && typeof parCpt[k] === 'object' ? parCpt[k] : null;
-      if (!deja) { parCpt[k] = Object.fromEntries(x.items); ecrire = true; continue; }
+      if (!deja) { parCpt[k] = Object.fromEntries(x.items.map((v) => [v[0], v[1]])); ecrire = true; continue; }
       if (!regard.includes(k)) continue;
       const neufs = nouveaux8(k, x);
       if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
@@ -5970,7 +5979,7 @@ function vrmVerifVisible(sel) {
   function decorer8() {
     for (const k of Object.keys(montres8)) {
       const m = montres8[k]; if (!m || !m.size || !SEL8[k]) continue;
-      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!m.has(String(el.getAttribute(SEL8[k][1])))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
+      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!SEL8[k][1].split('|').some((a) => el.hasAttribute(a) && m.has(String(el.getAttribute(a))))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
     }
   }
   // 5.545 : + les images de Vestiaire et de Leboncoin (avant : `vinted.net` seul — aucune photo sur ces deux sites).
@@ -10825,7 +10834,7 @@ function vrmVerifVisible(sel) {
   // « À retirer » : UN point relais = UNE carte ; le code en grand ; ce qui n'est pas lu se dit.
   function retirerAc9(gs, kopsOk, kops) {
     const R = achatsV && achatsV.retraits;   // 5.807 (<retraits-app-regle>) la liste de l'app, avec code, point et date limite
-    if (R && Array.isArray(R.liste)) return R.liste.map((c) => ({ titre: c.titre || TU('ac9_colis_de', { t: nomTransp9(c.transporteur) }), photo: c.photo, transporteur: c.transporteur, logo: c.photo ? '' : c.transporteur, prix: c.prix, code: c.code, qr: c.qr, point: c.point, limite: c.limite, compte: c.compte, suivi: suiviAc9({ transporteur: nomTransp9(c.transporteur), suivi: c.suivi }), lien: c.tx ? lienAc9(c) : '', id: c.tx || c.id, lu: R.at })).sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')));
+    if (R && Array.isArray(R.liste)) return R.liste.map((c) => ({ titre: c.titre || TU('ac9_colis_de', { t: nomTransp9(c.transporteur) }), photo: c.photo, transporteur: c.transporteur, logo: c.photo ? '' : c.transporteur, prix: c.prix, code: c.code, qr: c.qr, point: c.point, limite: c.limite, compte: c.compte, suivi: suiviAc9({ transporteur: nomTransp9(c.transporteur), suivi: c.suivi }), lien: c.tx ? lienAc9(c) : '', id: c.tx || c.id, lu: R.at, sansNum: !c.suivi, aussi: c.aussi || null, peutEtre: !!c.peutEtre })).sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')));
     const colis = [];
     for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), point: a.relais || '', compte: g.nom || '#' + g.id, suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
       if (kopsOk) for (const k of g.kopsSeuls || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom)); }
@@ -10853,15 +10862,20 @@ function vrmVerifVisible(sel) {
     const p = Math.max(0, Math.min(1, n / 7)), c = 2 * Math.PI * 19, quand = new Date(Date.parse(d + 'T12:00:00')).toLocaleDateString(LANGUE_P(), { weekday: 'short', day: 'numeric', month: 'short' });
     return `<span class="an11" data-achat-limite="${esc(d)}"${n <= 1 ? ' data-presse' : ''}><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="3.5"/><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle">${n < 0 ? '!' : esc(TU('ac11_j', { n }))}</text></svg><span><small>${esc(TU('ac11_dernier'))}</small><b>${esc(quand)}</b></span></span>`;
   }
+  // (27 déc. soir, Julien : « trie les retraits par endroit ») UN POINT = UNE CARTE, comme sur l'iPhone : son nom une fois, ses colis côte à côte dedans ; le point le plus
+  //  pressé d'abord. Point pas lu : une carte par colis (rien ne dit que c'est le même endroit).
+  const clePoint11 = (c) => String(c.point || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   function cartesAc11(colis) {
-    const n = new Map(); for (const c of colis) n.set(c.point || '', (n.get(c.point || '') || 0) + 1);
-    const l = colis.slice().sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')) || String(a.point || '').localeCompare(String(b.point || '')));
-    return `<div class="ca11">${l.map((c) => {
-      const [nom, ...ad] = casse11(c.point || '').split(/,\s*/), k = cleTr11(c.transporteur || c.logo), logo = (t) => (U.logoTransp ? U.logoTransp(k, t) : ''), ici = n.get(c.point || '') || 1;
-      return `<article class="cc11" data-achats-point="${esc(c.point || '')}" data-achat-retirer="${esc(c.id || '')}" title="${esc(luAc9(c.lu))}"><header>${logo(36) || '<i class="cc11-pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.4"/></svg></i>'}<span><b>${esc(nom || TU('ac9_point_vide'))}</b><small>${esc(ad.join(', '))}</small></span>${c.point && ici > 1 ? `<i class="cc11-n">${esc(TU('ac11_ici', { n: ici }))}</i>` : ''}</header>
-        <div class="cc11-m"><span class="cc11-ph">${c.photo ? vignette(c.photo) : logo(72) || vigAc9('')}</span><span class="cc11-c"><small>${esc(TU('ac9_code_t'))}</small>${c.code ? `<b class="ac9-code" data-achat-code="${esc(c.code)}">${esc(c.code)}</b>` : `<i>${esc(TU('ac9_code_vide'))}</i>`}${c.qr ? `<a class="cc11-qr" data-achat-qr href="${esc(c.qr)}" target="_blank" rel="noopener noreferrer" title="${esc(TU('ac9_qr'))}"><img src="${esc(c.qr)}" alt="${esc(TU('ac9_qr'))}" referrerpolicy="no-referrer" loading="lazy"><span>${esc(TU('ac11_qr_ouvrir'))}</span></a>` : ''}</span></div>
-        <div class="cc11-t"><b>${esc(c.titre || '—')}</b><small>${[c.compte ? esc(c.compte) : '', c.kops ? esc(TU('ac9_via_kops')) : '', c.prix != null ? esc(eurosL(c.prix)) : ''].filter(Boolean).join(' · ')}</small><small>${c.suivi}</small></div>
-        <footer>${anneau11(c.limite)}${c.lien ? `<a class="vu-btn" href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(TU('ac9_voir'))}</a>` : ''}</footer></article>`; }).join('')}</div>`;
+    const par = new Map(); let seul = 0;
+    for (const c of colis.slice().sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')))) { const k = clePoint11(c) || '?' + seul++; if (!par.has(k)) par.set(k, []); par.get(k).push(c); }
+    const logoDe = (c, t) => { const k = cleTr11(c.transporteur || c.logo); return U.logoTransp ? U.logoTransp(k, t) : ''; };
+    return `<div class="ca11">${[...par.values()].map((l) => {
+      const c0 = l[0], [nom, ...ad] = casse11(c0.point || '').split(/,\s*/), un = new Set(l.map((c) => cleTr11(c.transporteur || c.logo))).size === 1, logo = (t) => (un ? logoDe(c0, t) : ''), ici = l.length, c = c0;
+      return `<article class="cc11${ici > 1 ? ' cc11-pt' : ''}" data-achats-point="${esc(c0.point || '')}" data-n="${ici}"><header>${logo(36) || '<i class="cc11-pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.4"/></svg></i>'}<span><b>${esc(nom || TU('ac9_point_vide'))}</b><small>${esc(ad.join(', '))}</small></span>${c.point && ici > 1 ? `<i class="cc11-n">${esc(TU('ac11_ici', { n: ici }))}</i>` : ''}</header>
+        <div class="cc11-l">${l.map((c) => { const logo = (t) => logoDe(c, t); return `<div class="cc11-u" data-achat-retirer="${esc(c.id || '')}" title="${esc(luAc9(c.lu))}">
+        <div class="cc11-m"><span class="cc11-ph">${c.photo ? vignette(c.photo) : logo(72) || vigAc9('')}</span><span class="cc11-c"><small>${esc(TU('ac9_code_t'))}</small>${c.code ? `<b class="ac9-code" data-achat-code="${esc(c.code)}">${esc(c.code)}</b>` : `<i>${esc(TU(c.sansNum ? 'rc11_num_vide' : 'ac9_code_vide'))}</i>`}${c.qr ? `<a class="cc11-qr" data-achat-qr href="${esc(c.qr)}" target="_blank" rel="noopener noreferrer" title="${esc(TU('ac9_qr'))}"><img src="${esc(c.qr)}" alt="${esc(TU('ac9_qr'))}" referrerpolicy="no-referrer" loading="lazy"><span>${esc(TU('ac11_qr_ouvrir'))}</span></a>` : ''}</span></div>
+        <div class="cc11-t"><b>${esc(c.titre || '—')}</b><small>${[c.peutEtre ? esc(TU('rc11_peut_etre')) : '', c.compte ? esc(c.compte) : '', c.kops ? esc(TU('ac9_via_kops')) : '', c.prix != null ? esc(eurosL(c.prix)) : ''].filter(Boolean).join(' · ')}</small><small>${c.suivi}</small></div>${(c.aussi || []).length ? `<div class="cc11-a" data-achat-aussi="${c.aussi.length}"><small>${esc(TU('rc11_aussi'))}</small>${c.aussi.map((x) => `<a href="${esc(lienAc9(x))}" target="_blank" rel="noopener" data-achat-aussi-tx="${esc(x.tx)}">${vigAc9(x.photo)}<span><b>${esc(x.titre || '—')}</b>${x.prix != null ? `<i>${esc(eurosL(x.prix))}</i>` : ''}</span></a>`).join('')}</div>` : ''}
+        <footer>${anneau11(c.limite)}${c.lien ? `<a class="vu-btn" href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(TU('ac9_voir'))}</a>` : ''}</footer></div>`; }).join('')}</div></article>`; }).join('')}</div>`;
   }
   // ══ 5.817 — UNE CARTE PAR CAS (retirés, à confirmer, litiges ; et les litiges et retours des Ventes) : la même forme que « À retourner ».
   //   { attrs, photo, titre, sous, num, faits: [[libellé, texte, html]], pied: html, geste: html }. Un fait vide ne s'écrit pas.
@@ -11613,7 +11627,7 @@ function vrmVerifVisible(sel) {
     const total = gs.reduce((n, g) => n + (Number(g.total) || (g.achats || []).length), 0), sansPlus = (n) => (Number(n) || 0).toLocaleString('fr-FR');
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
-    const nb = { tous: total, retirer: colis.length, relier: aRelier.length, ...Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.length])) };
+    const nb = { tous: total, retirer: colis.filter((c) => !c.peutEtre).length, relier: aRelier.length, ...Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.length])) };
     const tab = (k) => `<button type="button" data-ac9-onglet="${k}" aria-pressed="${on === k ? 'true' : 'false'}"><span>${esc(TU('ac9_o_' + k))}</span><b>${su || k === 'relier' ? sansPlus(nb[k]) + (['retires', 'annules', 'termines'].includes(k) && nb[k] ? enPlus : '') : '—'}</b></button>`;
     const rien = (k) => `<p class="aa9-v">${esc(TU(k))}</p>`;
     const liste = (k, vide) => gs.map((g) => groupeAc9(g, kopsOk, (a) => caseAc11(a) === k)).join('') || rien(vide);

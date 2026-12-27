@@ -43,15 +43,15 @@ async function lire(chemin) {
 }
 
 // Réserve les clés AVANT d'envoyer : rend celles qui sont à nous (déjà prises ailleurs ⇒ retirées), null si l'écriture a raté.
-export async function reserverGestes(cles, maintenant) {
+export async function reserverGestes(cles, maintenant, { memo = MEMO_AUTO, max = MEMO_MAX } = {}) {
   let nouvelles = [], lu = false;
-  const r = await modifierCas(MEMO_AUTO, (d) => {
+  const r = await modifierCas(memo, (d) => {
     lu = true;
     const dits = d && d.dits && typeof d.dits === 'object' ? { ...d.dits } : {};
     nouvelles = cles.filter((k) => !dits[k]);
     if (!nouvelles.length) return undefined;   // tout déjà pris (un autre Chrome) : rien à écrire, rien à dire
     for (const k of nouvelles) dits[k] = maintenant;
-    const garde = Object.entries(dits).sort((x, y) => Number(y[1]) - Number(x[1])).slice(0, MEMO_MAX);
+    const garde = Object.entries(dits).sort((x, y) => Number(y[1]) - Number(x[1])).slice(0, max);
     return { ...(d || {}), dits: Object.fromEntries(garde) };
   }).catch(() => null);
   if (r === true) return nouvelles;

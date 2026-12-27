@@ -29,7 +29,7 @@ import './achats-vitrine.css';
 import { jourParis } from '../../dateParis.js';   // (train 7) le jour du retour, heure de Paris
 import AchatsV3 from './AchatsV3.jsx';
 import { troisCases } from '../../achats/troisEtats.js';
-import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) les achats nouveaux, en surbrillance
+import { useNouveautes, useTempsAchats } from '../../vu/Nouveaute.jsx';   // (21 déc.) les achats nouveaux, en surbrillance
 import { filtrerAchats, identiteRelier, etatLiaison } from '../../achats/filtresAchats.js';   // (22 déc.) période, montant, article relié
 import { useFiltresAchats, publierEcartesAchats } from '../../achats/FiltresTuilesAchats.jsx';
 
@@ -164,9 +164,13 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // tout ce qui est capté (src/vu/Nouveaute.jsx, `vrm_captes_vus`, genre « achats ») : vu sur l'iPhone, éteint sur l'ordinateur.
   // L'identité est SON n° de transaction ; le temps est le moment où l'achat entre chez Vinted (sa date LUE, jamais `updated_at`) :
   // un achat fait après l'amorce s'allume ; un vieil achat relu tard ne s'allume pas ; un achat sans date fiable ne s'allume pas.
-  const itemsNeufs = React.useMemo(() => tuiles.filter((t) => t.ligne).map((t) => ({ id: String(t.cle), t: Number(t.t) > 0 ? Number(t.t) : null })), [tuiles]);
+  // (27 déc. soir, « dans En livraison je n'en vois aucune ») le temps = son ENTRÉE dans VRM (src/vu/captureAchats.js), pas sa date d'achat : un achat
+  // du 20 lu le 27 est nouveau le 27. Vinted, Kops, V-Tools : la même règle, par compte ; une liste pas finie de lire n'apprend rien.
+  const itemsCaptes = React.useMemo(() => tuiles.filter((t) => t.ligne).map((t) => ({ id: String(t.cle), compte: t.compteCle || t.outil || t.site, date: Number(t.t) > 0 ? Number(t.t) : null })), [tuiles]);
+  const tempsAchats = useTempsAchats(itemsCaptes, !!(lecture && !lecture.enCours && lecture.nLus > 0) /* un compte en panne n'a simplement aucun achat ici : il n'empêche pas les autres */);
+  const itemsNeufs = React.useMemo(() => itemsCaptes.map((x) => ({ id: x.id, t: tempsAchats.get(x.id) || null })), [itemsCaptes, tempsAchats]);
   const { nouveaux: allumes } = useNouveautes('achats', itemsNeufs);
-  const tuilesVues = React.useMemo(() => (allumes.size ? tuiles.map((t) => (t.ligne && allumes.has(String(t.cle)) ? { ...t, nouveau: true } : t)) : tuiles), [tuiles, allumes]);
+  const tuilesVues = React.useMemo(() => (allumes.size ? tuiles.map((t) => (t.ligne && allumes.has(String(t.cle)) ? { ...t, nouveau: true, tCapte: tempsAchats.get(String(t.cle)) || null } : t)) : tuiles), [tuiles, allumes, tempsAchats]);
 
   // (21 déc., Julien : « il faut quand même voir que ceux qui viennent de Kops ») L'ORIGINE : tous, ou seulement les achats lus sur
   // Kops (la même liste Vinted, filtrée par la marque posée par SA lecture — jamais par ressemblance). Le choix vaut pour la visite.
