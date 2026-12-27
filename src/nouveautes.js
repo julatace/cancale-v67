@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'ext-toutes-conversations', date: '2026-12-27', titre: 'Extension : toutes tes conversations', phrase: '100 d’un coup, puis « Voir plus » jusqu’au bout.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ia-messages-extension', date: '2026-12-27', titre: 'L’IA répond : tu l’allumes, tu le vois', phrase: 'Un interrupteur dans Messages, l’heure de sa réponse.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ia-journal', date: '2026-12-27', titre: 'Tu vois tout ce que l’IA fait', phrase: 'Ce qu’elle lit, ce qu’elle écrit, ce qui part.', tab: 'ia', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ext-messages-recents', date: '2026-12-27', titre: 'Extension : tes derniers messages d’abord', phrase: 'Codes de retrait, reçus d’achat et vrais totaux aussi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },

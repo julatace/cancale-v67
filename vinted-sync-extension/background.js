@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.809.0';
+const CODE_VERSION = '5.810.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4537,7 +4537,7 @@ async function poserAnnonceDuFil(uid, p) {
   return p;
 }
 // Ce que la boîte dit de chaque fil (son uuid, sa date, non lu), gardé ICI : ouvrir un fil sait où le lire, et les non lus se lisent seuls.
-const FILS_VINTED = 'vrmFilsVinted', FILS_MAX = 1500, FILS_AUTO_PAR_VISITE = 10;
+const FILS_VINTED = 'vrmFilsVinted', FILS_MAX = 1500, FILS_AUTO_PAR_VISITE = 20;   // 5.810 : 20 par visite (10 avant), sous LEUR budget de l'heure (`LECTURES_FILS_MAX_HEURE`)
 let _filsChaine = Promise.resolve();
 function majFils(uid, faire) {
   const run = _filsChaine.then(async () => {
@@ -4580,8 +4580,8 @@ async function lireFilsNonLus(uid) {
   try {
     const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
     // 5.807 : aussi les plus récentes dont la boîte ne donne pas le texte (nouvelle messagerie) — la liste montre alors leur dernier message.
-    const sansTexte = new Set(Object.keys(f).sort((a, b) => f[b].a - f[a].a).slice(0, 20).filter((k) => !f[k].t));
-    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
+    const sansTexte = new Set(Object.keys(f).filter((k) => !f[k].t));   // 5.810 : toutes, plus seulement les 20 premières
+    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => (f[b].n === 1 ? 1 : 0) - (f[a].n === 1 ? 1 : 0) || f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);   // les non lues d'abord, puis les plus récentes
     for (const k of l) {
       if (n) await wait(pauseLecture(1200, 6000));
       const r = await lireFilVinted(uid, k, 'fil');
@@ -7418,7 +7418,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
-    if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
+    if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer(msg, sender)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
@@ -22860,13 +22860,14 @@ async function visiteVintedUnPassage() {
     // moisson (offres fraîches), AVANT les lecteurs. Éteinte par défaut ; tous les
     // garde-fous du §3 gardés ; temps FIXE entre deux acceptations (jamais au
     // hasard). Rien ne part si la base n'a pas répondu (« pas su » ⇒ éteint).
+    // 5.810 : les conversations sont lues AVANT les offres, l'agent et l'IA (après eux, ils ne voyaient une question ou une offre qu'à la visite suivante).
+    await lireFilsNonLus(uid);   // 5.806 : les conversations non lues, en entier (questions, offres), sans les ouvrir sur Vinted
     await autoAccepterOffres(uid);
     // 5.421 : l'agent VRM puis « Relancer seul » (éteints par défaut ; mêmes garde-fous que le moteur d'offres).
     await agentTick(uid);
     await absenceTick(uid);   // 5.751 : la réponse d'absence pendant SES vacances
     await raTick(uid);   // 22 déc. (`reponsesia`) : répondre aux acheteurs — éteint par défaut, ESSAI par défaut
     await relanceOffresAuto(uid);
-    await lireFilsNonLus(uid);   // 5.806 : les conversations non lues, en entier (questions, offres), sans les ouvrir sur Vinted
     await clocheVisite(uid);   // 5.806 : les notifications (favoris compris) lues seules, sans ouvrir la cloche
     // 5.438 (choix 6 et 11) : le lot proposé SEUL aux favoris, puis UN brouillon préparé seul (éteints par défaut).
     await lotFavorisAuto(uid);
@@ -36840,8 +36841,8 @@ async function habillerTaches(l) {
     }
     if (xs.some((x) => x.conv)) {
       const b = await nomTache('b:' + uid, async () => {
-        const r = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
-        const c = r && r[0] ? Object.values(r[0]).filter((y) => y && y.id != null) : null;
+        const r = await boiteRangee(uid, INBOX_MAX);
+        const c = r ? r.convs : null;
         return c && c.length ? Object.fromEntries(c.map((y) => [String(y.id), { qui: String((y.opposite_user && y.opposite_user.login) || '').slice(0, 40), photo: photoCarte({ photo: Array.isArray(y.item_photos) ? y.item_photos[0] : null }) }])) : null;
       });
       for (const x of xs) if (x.conv && b && b[x.conv]) { x.titre = x.titre || b[x.conv].qui; x.photo = x.photo || b[x.conv].photo; }
@@ -44310,10 +44311,9 @@ async function repondreCarte(msg, sender) {
   let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
   const uid = await compteConnecte(dom);
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
+  const rows = await boiteRangee(uid, BOITE_LUE_MAX, true);
   if (rows === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  const r0 = (rows && rows[0]) || {};
-  if (!Object.values(r0).some((v) => String(v) === conv)) return { ok: false, code: 'autre-compte', raison: 'Cette conversation n’est pas dans la boîte de ce compte : rien n’est parti.' };
+  if (!rows.convs.includes(conv)) return { ok: false, code: 'autre-compte', raison: 'Cette conversation n’est pas dans la boîte de ce compte : rien n’est parti.' };
   const r = await executerPourAppCoeur({ uid: String(uid), method: 'POST', endpoint: `/api/v2/conversations/${conv}/replies`, body: corpsReponseVinted(texte), __carte: true });
   // (21 nov., ci-offres-panneau) La porte rend la réponse de Vinted sous `data` (pas `json`) : avant, un HTTP 200 qui
   //    portait un refus (`code` ≠ 0) était dit « parti ». La règle commune `etatGesteVinted`.
@@ -45648,6 +45648,26 @@ function ongletCarte(sender) {
   return ext && u.startsWith(ext) ? { url: 'https://www.vinted.fr/', fenetre: true } : null;
 }
 const idxCarte = (pre, chemin, n) => Array.from({ length: n }, (_, i) => `${pre}${i}:${chemin}->${i}`).join(',');
+// 5.810 (<boite-entiere-regle>, Julien, 27 déc. : « j'ai l'impression qu'il y a une limite de 20 conversations ») : LA BOÎTE RANGÉE se lit
+//  jusqu'où on la demande — par parts de 100 (projection par place, §4.4), au-delà de `INBOX_MAX` dans l'archive. Mesuré : 300 conversations = 7
+//  jours et 108 Ko ; les 40 premières seulement étaient lues (liste, tri, réponse, moteurs). `idSeul` ⇒ les identifiants. `null` = pas su (une part
+//  ratée ⇒ rien, jamais une liste à trous) ; `{ cap, convs, suite }` sinon, `suite` = il y en a peut-être d'autres après.
+const MOTEUR_CONVS_MAX = 40;   // les conversations que l'IA, l'agent et l'absence regardent à chaque passage (15 avant), les plus récentes d'abord
+const BOITE_PART = 100, BOITE_LUE_DEFAUT = 100, BOITE_LUE_MAX = 1000;
+async function boiteRangee(uid, n = BOITE_LUE_DEFAUT, idSeul = false) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const veut = Math.max(1, Math.min(BOITE_LUE_MAX, Math.round(Number(n)) || BOITE_LUE_DEFAUT)), parts = [];
+  for (let d = 0; d < veut; d += BOITE_PART) {
+    const arch = d >= INBOX_MAX, de = arch ? d - INBOX_MAX : d, chemin = arch ? 'data->conversations' : 'data->payload->conversations';
+    const sel = Array.from({ length: de + Math.min(BOITE_PART, veut - d) }, (_, i) => `c${i}:${chemin}->${i}${idSeul ? '->>id' : ''}`).slice(de).join(',');
+    parts.push(sbGet(`app_data?id=eq.harvest_${uid}_inbox${arch ? '_archive' : ''}&select=cap:data->>capturedAt,${sel}`).catch(() => null));
+  }
+  const rs = await Promise.all(parts);
+  if (rs.some((x) => !Array.isArray(x))) return null;
+  const convs = [], vus = new Set();
+  rs.forEach((x) => { for (let i = 0; x[0] && i < INBOX_MAX + BOITE_LUE_MAX; i++) { const c = x[0]['c' + i]; if (c == null) continue; const id = String(idSeul ? c : c.id); if (!estIdConv(id) || vus.has(id)) continue; vus.add(id); convs.push(idSeul ? id : c); } });
+  return { cap: (rs[0][0] && rs[0][0].cap) || null, convs, suite: veut < BOITE_LUE_MAX && convs.length >= veut };
+}
 async function lignesComptesCarte(uid, n) {
   const [l, v] = await Promise.all([
     sbGet(`app_data?id=eq.harvest_${uid}_listings&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('i', 'data->payload->items', n)}`),
@@ -46751,20 +46771,21 @@ async function carteListes(msg, sender) {
   //    illisible ⇒ le réglage par défaut, comme avant — jamais relu ligne par ligne.
   let rnoteP = null;
   const rnote = () => (rnoteP = rnoteP || noteReglageCompte(u).catch(() => null).then((x) => x || naReglage(null)));
-  const lm = await sbGet(`app_data?id=eq.harvest_${u}_inbox&select=cap:data->>capturedAt,${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
+  const nMsg = Math.max(BOITE_LUE_DEFAUT, Math.min(BOITE_LUE_MAX, Math.round(Number(msg && msg.nMsg)) || BOITE_LUE_DEFAUT));   // « Voir plus » en demande davantage
+  const lm = await boiteRangee(u, nMsg);
   if (lm !== null) {
-    const r0 = (lm && lm[0]) || null;
-    const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && estIdConv(x.id)).sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0)) : [];
+    const r0 = { cap: lm.cap };
+    const cs = lm.convs.sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0));
     await completerConvs(u, cs);   // 5.807 : le texte et la photo que la nouvelle boîte ne donne pas, depuis le fil rangé
     const ph = (x) => { const v = String((x && Array.isArray(x.item_photos) && x.item_photos[0] && x.item_photos[0].url) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(v) ? v : ''; };
-    messages = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, liste: cs.map((x) => ({ conv: String(x.id), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
+    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
     // 5.430 : la note de chaque acheteur (étiquette), depuis ce qui est DÉJÀ su — le mémo de ce navigateur ou la
     //    conversation RANGÉE (projections scalaires, par lots de 40) ; aucune requête Vinted ici.
     try {
       const opps = new Map(cs.map((x) => [String(x.id), x.opposite_user && /^\d{1,20}$/.test(String(x.opposite_user.id || '')) ? String(x.opposite_user.id) : '']));
       const ids = messages.liste.map((x) => x.conv), brutes = {};
-      for (let k = 0; k < ids.length; k += 40) {
-        const rs = await sbGet(`app_data?id=in.(${ids.slice(k, k + 40).map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt`);
+      const lotsN = []; for (let k = 0; k < ids.length; k += 40) lotsN.push(ids.slice(k, k + 40));
+      for (const rs of await Promise.all(lotsN.map((lotN) => sbGet(`app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt`)))) {
         for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
       }
       for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null, await rnote()).catch(() => null); } }
@@ -58617,8 +58638,12 @@ function filDeConversation(c, conv, cap) {
 const _filsEnVol = new Map();
 // 5.807 : une conversation de la boîte SANS texte (nouvelle messagerie : ni `description` ni photo d'article) les reçoit du fil RANGÉ de CETTE
 //   conversation (son uuid). Fil pas rangé ⇒ rien (jamais inventé) ; aucune requête Vinted ici.
-async function completerConvs(uid, cs) {
-  const l = cs.filter((c) => !c.description && RE_UUID_BOITE.test(String(c.uuid || c.id))).slice(0, 40); if (!l.length) return;
+async function completerConvs(uid, cs) {   // 5.810 : TOUTES celles sans texte, par lots de 40 (40 en tout avant)
+  const tous = cs.filter((c) => !c.description && RE_UUID_BOITE.test(String(c.uuid || c.id))), lots = [];
+  for (let i = 0; i < tous.length; i += 40) lots.push(tous.slice(i, i + 40));
+  await Promise.all(lots.map((l) => completerLotConvs(uid, l)));
+}
+async function completerLotConvs(uid, l) {
   const cle = (c) => String(c.uuid || c.id).toLowerCase();
   const rows = await sbGet(reqConvsUuid(uid, l.map(cle), 'ph:data->payload->conversation->item_photos,it:data->payload->conversation->transaction->>item_title,cap:data->>capturedAt,msgs:data->payload->conversation->messages')).catch(() => null);
   if (!Array.isArray(rows)) return;
@@ -59237,8 +59262,8 @@ async function agentTick(uid) {
     // ── 2. Les MESSAGES : les conversations de la boîte (fil RANGÉ, relu au geste) ──
     if (A.repondre) {
       const rr = await rrReglageLu();
-      const lm = rr ? await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`) : null;
-      const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
+      const lm = rr ? await boiteRangee(uid, MOTEUR_CONVS_MAX, true) : null;
+      const ids = lm ? lm.convs : [];   // 5.808 : uuid compris (les récentes)
       const rep = new Set(journal.filter((e) => e && e.sorte === 'message' && e.cle).map((e) => e.cle));
       for (const conv of ids) {
         const f = await filVintedRange(String(uid), conv);
@@ -59395,9 +59420,9 @@ async function absenceTick(uid) {
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
-    const lm = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
-    if (!Array.isArray(lm)) return 0;                                           // boîte pas lue : rien (jamais « personne n'a écrit »)
-    const ids = lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
+    const lm = await boiteRangee(uid, MOTEUR_CONVS_MAX, true);
+    if (!lm) return 0;                                           // boîte pas lue : rien (jamais « personne n'a écrit »)
+    const ids = lm.convs;   // 5.808 : uuid compris (les récentes)
     const tout = (await chrome.storage.local.get(ABSENCE_MEMO))[ABSENCE_MEMO] || {};
     let memo = tout[String(uid)];
     if (!memo || memo.sejour !== actif.parti) memo = { sejour: actif.parti, base: false, c: {}, r: {} };
@@ -59722,7 +59747,10 @@ async function iaJournalVue() {
   if (!Array.isArray(rows)) return { ok: false, code: 'lecture' };
   return { ok: true, l: rows[0] && Array.isArray(rows[0].l) ? rows[0].l : [], depuis: (rows[0] && rows[0].depuis) || '' };
 }
-async function iaJournalEffacer() { const j = await raAppelEnLigne({ action: 'journal', effacer: true }); return { ok: !!(j && j.ok === true) }; }
+async function iaJournalEffacer(msg, sender) {   // 5.810 : seulement SON toucher confirmé, depuis un site vendeur ou la fenêtre de l'extension
+  const o = ongletCarte(sender); if (!o || !plateformeDe(o.url)) return { ok: false, code: 'origine' };
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const j = await raAppelEnLigne({ action: 'journal', effacer: true }); return { ok: !!(j && j.ok === true) }; }
 async function raEnLigneActive() {
   if (Date.now() - _raEnLigne.at < 10 * 60000) return _raEnLigne.actif;
   const j = await raAppelEnLigne({ action: 'etat' });
@@ -59860,9 +59888,9 @@ async function raTick(uid) {
     const connus = new Set(journal.map((e) => e && e.id));
     const repondues = new Set(journal.filter((e) => e && e.cle).map((e) => e.cle));
     const deja = journal.filter((e) => e && e.texte && (e.etat === 'fait' || e.etat === 'essai')).slice(-20).map((e) => e.texte);
-    const lm = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
+    const lm = await boiteRangee(uid, MOTEUR_CONVS_MAX, true);
     if (lm === null) return 0;
-    const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
+    const ids = lm ? lm.convs : [];   // 5.808 : uuid compris (les récentes)
     const d = ids.length ? await donneesInfosPage(String(uid)).catch(() => null) : null;
     const etats = ids.length ? await etatsAnnonces(String(uid), maintenant).catch(() => null) : null;
     const reg = ids.length ? await offreAutoReglages().catch(() => null) : null;
@@ -79494,11 +79522,11 @@ async function triConversationsCarte(msg, sender) {
   const uid = await compteConnecte(dom);
   if (!uid) return { ok: false, code: 'vinted-absent' };
   const u = String(uid);
-  const lm = await sbGet(`app_data?id=eq.harvest_${u}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
+  const lm = await boiteRangee(u, Number(msg && msg.nMsg) || BOITE_LUE_DEFAUT);
   if (lm === null) return { ok: false, code: 'pas-su' };
-  const r0 = (lm && lm[0]) || null;
-  const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && estIdConv(x.id)) : [];
-  const fils = await filsConversations(u, cs.map((x) => x.id));
+  const cs = lm.convs;
+  // Les fils ENTIERS (lourds, §4.4) des 40 plus récentes et des non lues ; les autres sont classées sur ce que la boîte dit.
+  const fils = await filsConversations(u, cs.filter((x, i) => i < CARTE_LISTE_MAX || x.unread === true).slice(0, 80).map((x) => x.id));
   if (fils === null) return { ok: false, code: 'pas-su' };
   const lv = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', CARTE_LISTE_MAX)}`);
   const ventes = new Map();

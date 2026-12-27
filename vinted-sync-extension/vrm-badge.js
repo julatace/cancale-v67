@@ -5589,12 +5589,15 @@ function vrmVerifVisible(sel) {
   //    faire »… ici, d'autres mots ailleurs dans le même panneau.
   const ETAT_VENTE = new Proxy({}, { get: (_, k) => (typeof k === 'string' && ETAT_V6[k] ? TU(ETAT_V6[k][0]) : undefined) });
   let relectureEssais = 0;
+  // 5.810 (<boite-entiere-regle>) : combien de conversations le panneau demande ; « Voir plus » en demande 100 de plus, une recherche toutes.
+  let msgN = 100;
+  function plusDeMessages(n) { const v = Math.min(1000, n); if (!(v > msgN)) return; msgN = v; const suite = () => { if (listesEnVol) { setTimeout(suite, 150); return; } chargerListes(true); }; suite(); rendre(); }
   function chargerListes(force) {
     if (listesEnVol || !vivant()) return;
     if (!force && listes && Date.now() - listesAt < 60000 && (!porteeTous || Array.isArray(listes.autres))) return;
     listesEnVol = true; listesErreur = '';
     try {
-      chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous }, (r) => {
+      chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
         listesEnVol = false;
         if (r && r.ok) { listes = r; listesAt = Date.now(); } else listesErreur = 'L’extension n’a pas répondu. Réessaie dans un instant.';
@@ -7808,7 +7811,7 @@ function vrmVerifVisible(sel) {
   const TC_RAISON = { message: 'tc_r_message', 'non-lu': 'tc_r_non_lu', 'colis-point': 'tc_r_colis_point', 'ta-reponse': 'tc_r_ta_reponse', finie: 'tc_r_finie', 'rien-a-faire': 'tc_r_rien', 'pas-lu': 'tc_r_pas_lu', 'fil-ancien': 'tc_r_fil_ancien', 'litige-mots': 'tc_r_litige_mots' };
   function chargerTri() {
     if (tcEnVol) return; tcEnVol = true; tcPour = Number(listesAt) || 0;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'triConversations' }, (r) => { void chrome.runtime.lastError; tcEnVol = false; tcEtat = r && r.ok ? { par: new Map((r.lignes || []).map((x, i) => [String(x.conv), Object.assign({ rangTri: i }, x)])), compte: r.compteGroupes || {} } : { ko: true }; rendre(); }); } catch (_) { tcEnVol = false; tcEtat = { ko: true }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'triConversations', nMsg: msgN }, (r) => { void chrome.runtime.lastError; tcEnVol = false; tcEtat = r && r.ok ? { par: new Map((r.lignes || []).map((x, i) => [String(x.conv), Object.assign({ rangTri: i }, x)])), compte: r.compteGroupes || {} } : { ko: true }; rendre(); }); } catch (_) { tcEnVol = false; tcEtat = { ko: true }; }
   }
   function tcRaison(conv) {
     const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(conv)) : null;
@@ -8257,8 +8260,9 @@ function vrmVerifVisible(sel) {
       // 14 déc. (extension sobre) : le geste des fils pas lus, UNE fois (il était répété sur chaque rangée).
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
+    const enPlus = m.suite || (m.n && m.n < msgN) ? `<button type="button" class="vu-btn msg8-plus" data-msg-plus${m.n < msgN ? ' disabled aria-busy="true"' : ''}>${esc(TU(m.n < msgN ? 'm_charge' : 'm_plus'))}</button>` : '';
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}${enPlus}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
@@ -11341,7 +11345,7 @@ function vrmVerifVisible(sel) {
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('.ij button') : null; if (!b) return; ev.stopPropagation();
     if (b.hasAttribute('data-ij-filtre')) { iaJ9F = b.getAttribute('data-ij-filtre'); iaJ9N = 20; } else if (b.hasAttribute('data-ij-ouvrir')) { const k = b.getAttribute('data-ij-ouvrir'); iaJ9O = iaJ9O === k ? '' : k; } else if (b.hasAttribute('data-ij-plus')) iaJ9N += 20;
-    else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer' }, (r) => { void chrome.runtime.lastError; if (r && r.ok) iaJ9 = { l: [], depuis: new Date().toISOString() }; rendre(); }); } catch (_) {} return; } }
+    else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) iaJ9 = { l: [], depuis: new Date().toISOString() }; rendre(); }); } catch (_) {} return; } }
     rendre();
   });
   function activiteHtml9() { return `<div data-activite9>${iaTroisHtml9()}${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
@@ -11637,7 +11641,8 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-rep-texte]').forEach((t) => t.addEventListener('input', () => { brouillons.set(t.getAttribute('data-rep-texte'), t.value); const b = carte.querySelector(`[data-rep-envoyer="${t.getAttribute('data-rep-texte')}"]`); if (b) b.disabled = !t.value.trim() || repEnVol; }));
     racine.querySelectorAll('[data-conv-b]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-conv-b'); convChoisie = convChoisie === k ? '' : k; rendre(); }));
     const nlB = racine.querySelector('[data-msg-nonlus]'); if (nlB) nlB.addEventListener('click', () => { msgNonLus = !msgNonLus; rendre(); });
-    const ch = racine.querySelector('[data-msg-cherche]'); if (ch) ch.addEventListener('input', () => { msgCherche = ch.value; const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-msg-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
+    { const pl = racine.querySelector('[data-msg-plus]'); if (pl) pl.addEventListener('click', () => plusDeMessages(msgN + 100)); }
+    const ch = racine.querySelector('[data-msg-cherche]'); if (ch) ch.addEventListener('input', () => { msgCherche = ch.value; if (msgCherche.trim() && listes && listes.messages && listes.messages.suite) plusDeMessages(300); const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-msg-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     // 5.409 : toucher une rangée déplie SA fiche (une à la fois) ; la retoucher la replie.
     racine.querySelectorAll('[data-fiche-b]').forEach((b) => b.addEventListener('click', () => {
       const k = b.getAttribute('data-fiche-b'); ficheOuverte = ficheOuverte === k ? '' : k;
@@ -12183,16 +12188,8 @@ function vrmVerifVisible(sel) {
       else flux = '<div class="val gris">Rien envoyé depuis ce navigateur pour l\'instant</div>';
       flux += ligneSecours(f);
     }
-    // 5.341 : les dates de versement encore à lire sur CE compte (pas su ⇒ rien).
-    // 5.351 : une carte de PROGRESSION, visible sous le message principal (jamais
-    // repliée : c'est ce qui avance pendant qu'il laisse Vinted ouvert).
-    const dt = e.capte && !ignore && e.plateforme === 'vinted' && e.site && e.site.dates;
-    // 5.378 : l'estimation en HEURES de Vinted ouvert sur ce compte (plus des jours de 24 h) ;
-    // ⚠️ 5.390 (15 nov., Julien : « pas que ça soit à nous de le faire ») : plus AUCUN geste
-    //    demandé ici — la ligne « ouvre une fois Porte-monnaie → Historique » est retirée ;
-    //    la recette du relevé s'apprend quand même s'il ouvre cette page de lui-même.
-    const progression = (dt && Number(dt.reste) > 0 && ongletListe === 'compte'   // 5.807 (27 déc.) : l'argent des versements ne se dit qu'à l'Accueil et dans Gestion
-      ? `<div class="progres val gris" title="l'extension les récupère, rien à faire" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : ${Number(dt.reste).toLocaleString('fr-FR')} restante${Number(dt.reste) > 1 ? 's' : ''} · environ ${Number(dt.heures) || 1} h${pq7('<p>L’extension les récupère seule, avec Vinted ouvert sur ce compte.</p>')}</div>` : '');
+    // 5.810 (Julien, 27 déc. : « tu peux l'enlever, c'est pas obligatoire ») : la ligne « Dates de versement : N restantes · environ X h » est
+    //    RETIRÉE du panneau ; l'extension continue de les lire seule (le mois où l'argent est reçu en dépend).
 
     // 5.243 : sur Vestiaire, ce qui est capté, famille par famille.
     if (e.plateforme === 'vestiaire' && e.vcCapte) {
@@ -12348,7 +12345,7 @@ function vrmVerifVisible(sel) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [arret6, (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [arret6, (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
       const horsOffre6 = siteHorsOffre(e);
@@ -12362,7 +12359,6 @@ function vrmVerifVisible(sel) {
       ${sous5}
       ${majHtml(e.maj)}
       ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : ''}${repHtml()}
-      ${progression}
       ${historique}
       ${lignePerime}
       ${ligneDeCote}

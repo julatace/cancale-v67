@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
     de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
   },
+  'ext-toutes-conversations': {
+    en: ['Extension: all your conversations', '100 at once, then “See more” to the end.'],
+    es: ['Extensión: todas tus conversaciones', '100 de golpe, y «Ver más» hasta el final.'],
+    it: ['Estensione: tutte le tue conversazioni', '100 subito, poi «Vedi altre» fino in fondo.'],
+    de: ['Erweiterung: alle deine Unterhaltungen', '100 auf einmal, dann „Mehr anzeigen“ bis zum Ende.'],
+  },
   'ia-messages-extension': {
     en: ['AI replies: turn it on, see it work', 'A switch in Messages, the time of its reply.'],
     es: ['La IA responde: la enciendes y lo ves', 'Un interruptor en Mensajes, la hora de su respuesta.'],
