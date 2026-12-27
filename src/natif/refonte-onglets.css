@@ -521,6 +521,6 @@
 @layer vrm-ordi {
   @media (max-width: 1023px) {
     .vrm-main.vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu.n-page-contenu { grid-template-columns: minmax(0, 1fr) !important; columns: 1 !important; }
-    .vrm-main.vrm-main[data-ecran="extension"] .n-groupe-titre-texte { white-space: normal !important; }
+    .vrm-main.vrm-main[data-ecran="extension"] .n-groupe-tete > .n-groupe-titre { flex: 1 1 auto !important; min-width: 0 !important; overflow: visible !important; white-space: normal !important; }
   }
 }

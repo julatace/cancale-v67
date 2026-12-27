@@ -52,7 +52,7 @@ function fetchServeur(lignes) {
     return R(404, {});
   };
 }
-const ROUTES = { compte: 'api/compte.js', relais: 'api/relais.js', push: 'api/push.js', 'vinted-connect': 'api/vinted-connect.js', ai: 'api/ai.js', ebay: 'api/ebay.js' };   // (23 déc., 5.781 ext-mesure) + les membres exclus (/api/ebay crmexclure)   // (22 déc., 5.764) + l'IA en ligne des réponses aux acheteurs (raAppelEnLigne)   // (11 nov.) + la liaison serveur (5.332)
+const ROUTES = { 'email-rattacher': 'api/email-rattacher.js', compte: 'api/compte.js', relais: 'api/relais.js', push: 'api/push.js', 'vinted-connect': 'api/vinted-connect.js', ai: 'api/ai.js', ebay: 'api/ebay.js' };   // (23 déc., 5.781 ext-mesure) + les membres exclus (/api/ebay crmexclure)   // (22 déc., 5.764) + l'IA en ligne des réponses aux acheteurs (raAppelEnLigne)   // (11 nov.) + la liaison serveur (5.332)
 const handlers = {};
 // Un appel au VRAI gestionnaire (forme Vercel : req.query, req.headers, req.body).
 async function appeler(route, { method, headers, body, query }, lignes) {
@@ -70,7 +70,7 @@ const TYPES_SIMPLES = /^(application\/x-www-form-urlencoded|multipart\/form-data
 const journal = [];
 async function fetchOrion(url, opts, lignes) {
   const u = new URL(url);
-  const route = (/^\/api\/(compte|relais|push|vinted-connect|ai|ebay)$/.exec(u.pathname) || [])[1];
+  const route = (/^\/api\/(compte|relais|push|vinted-connect|ai|ebay|email-rattacher)$/.exec(u.pathname) || [])[1];
   if (!route) { journal.push({ url, refus: 'route inconnue' }); return { reseau: true }; }
   const method = String(opts.method || 'GET').toUpperCase();
   const hs = {}; for (const [k, v] of Object.entries(opts.headers || {})) hs[k.toLowerCase()] = String(v);

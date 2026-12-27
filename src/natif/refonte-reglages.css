@@ -118,7 +118,8 @@
   /* (27 déc.) le tuto des e-mails et la carte des registres : cibles de 44 */
   .n-feuille.n-feuille:has(.n-tuto-seg) .n-feuille-croix.n-feuille-croix { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; }
   .n-feuille.n-feuille:has(.n-tuto-seg) .n-bouton[data-tuto-passer] { height: 44px !important; min-height: 44px !important; }
-  .vrm-main.vrm-main.vrm-main [data-registres] :is(button, select):not(#_) { height: auto !important; min-height: 44px !important; }
+  .vrm-fs [data-reauth-renvoyer]:not(#_) { height: auto !important; min-height: 44px !important; }
+  html:root:root:root:root:root body [data-registres] :is(button, select):not(#_) { height: auto !important; min-height: 44px !important; max-height: none !important; }
   :is(.n-feuille, .vrm-fs, .n-poussee) .n-recherche { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   :is(.n-feuille, .n-poussee) .n-recherche-champ { background: transparent !important; border: 0 !important; font: 400 13.5px/20px var(--n-police) !important; }
 

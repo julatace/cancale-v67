@@ -255,6 +255,17 @@ do $$ declare f text; begin
     execute 'revoke all on function ' || f || ' from public, anon, authenticated, service_role';
   end loop;
 end $$;
+-- (27 déc.) Les mêmes retraits, écrits un par un : relisibles à l'œil et par scripts/tests/rls-migrations.test.mjs (aucun changement en base).
+revoke all on function public.vrm_annuaire_t_membre() from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_somme(uuid, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_lister(text, text, int) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_fiche(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_fiche_ranger(uuid, boolean, text, text, boolean, text, text) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_demander(uuid, text) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_accord(uuid, boolean) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_effacer(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_dossier_a_moi(text) from public, anon, authenticated, service_role;
+revoke all on function public.vrm_annuaire_dossier_visible(text) from public, anon, authenticated, service_role;
 grant execute on function public.vrm_annuaire_lister(text, text, int) to authenticated;
 grant execute on function public.vrm_annuaire_fiche(uuid) to authenticated;
 grant execute on function public.vrm_annuaire_fiche_ranger(uuid, boolean, text, text, boolean, text, text) to authenticated;

@@ -4,8 +4,8 @@
 //  (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») Les CARTES sont celles de l'accueil et de /tarifs
 //  (CartesOffres.jsx) : mêmes prix, mêmes lignes, même choix (toucher une carte n'importe où l'allume). Ici s'ajoutent :
 //    · le geste de chaque carte (`geste(cle, choisie)`) donné par l'appelant ;
-//    · le PAIEMENT dans UN panneau sous les cartes (`payer(cle)` : conditions, prix payé, bouton) pour l'offre choisie seulement :
-//      les cartes gardent toutes la même hauteur ;
+//    · le PAIEMENT (`payer(cle)` : conditions, prix payé, bouton) d'UNE offre : la choisie, sinon la recommandée, prête dès l'arrivée
+//      sans être allumée ; les cartes gardent toutes la même hauteur ;
 //    · « Comparer en détail » et trois questions.
 //  Les règles de paiement restent dans Reglages.jsx ; rien n'est envoyé d'ici.
 // ════════════════════════════════════════════════════════════════════════════
@@ -56,20 +56,23 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const bientot = (cle) => !!(x && x.offres && x.offres[cle] && x.offres[cle].bientot);
   const annuel = formule === 'annuel';
-  const an = !!choix && choix !== 'gratuit' && annuel && !!annuelDe(x, choix);
-  const panneau = typeof payer === 'function' && choix && choix !== 'gratuit' ? payer(choix) : null;
-  // L'offre lue par le serveur, dite par du texte sur SA carte.
   const marque = (cle) => <>{actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}</>;
+  // (27 déc.) Le paiement est dans la carte de l'offre à payer (CartesOffres le place : dans la carte au téléphone, sous les trois à l'ordinateur).
+  const panneau = (cle) => {
+    const dedans = payer(cle); if (!dedans) return null;
+    const an = annuel && !!annuelDe(x, cle);
+    return (
+      <div className="vf-payer" data-forfait-payer={cle}>
+        <h3 className="vf-payer-t" tabIndex={-1}>{tr(cleNomOffre(cle))} <small>{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : PRIX_OFFRES_CENTIMES[cle])} {tr(an ? 'co.parAn' : 'co.parMois')}</small></h3>
+        {dedans}
+      </div>);
+  };
   return (
     <section className="vf" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-choix={choix || undefined} aria-label={tr('forfait.offres')}>
       <CartesOffres x={x} choix={choix} onChoix={onChoix} actuelle={actuelle} marque={marque} geste={geste} bientot={bientot} fermee={(c) => !ouverte(c)} titre={titre} essai={essai}
         annuel={annuel} annuelPossible={(c) => !!annuelDe(x, c)} versions={(cle, nom) => <VersionsSite offre={cle} court nom={nom} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (choix !== cle && onChoix) onChoix(cle); } : null}/>}
         periodeEl={formuleEl ? <div className="vf-formule">{formuleEl}</div> : null} avant={avant}
-        apres={panneau ? (
-          <div className="vf-payer" data-forfait-payer={choix}>
-            <h3 className="vf-payer-t" tabIndex={-1}>{tr(cleNomOffre(choix))} <small>{montantCourt(an ? PRIX_ANNUEL_CENTIMES[choix] : PRIX_OFFRES_CENTIMES[choix])} {tr(an ? 'co.parAn' : 'co.parMois')}</small></h3>
-            {panneau}
-          </div>) : null}/>
+        payer={typeof payer === 'function' ? panneau : null}/>
       <Dessous bientot={bientot}/>
       {apres}
     </section>
