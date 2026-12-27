@@ -26,6 +26,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { idIndexJeton } from './_lib/jeton-index.js';
 import { domaineReception, nouveauJeton, jetonValide, adresseDeJeton, ecrireIndexReception, marquerRemplacee, ID_ADRESSE, ID_VU, ID_CODE, ID_ESSAI, etatMiseEnService } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { corsExtension } from './_lib/cors-extension.js';   // (27 déc.) l'onglet E-mails de l'extension sur Orion : préalable CORS
 import { langueMail } from './_lib/mail-textes.js';
 import { lireIncoherences, choisir as choisirIncoherenceRoute } from './_lib/incoherences-route.js';   // (22 déc., lot emails-ia) les incohérences d'e-mails
 import { modifierLigneCas } from './_lib/cas.js';   // (7 déc., fix-mails-cycle) la langue du compte pour le lien de preuve
@@ -504,6 +505,7 @@ async function adresseUnique(req, res) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (corsExtension(req, res)) return;   // origines d'extension seulement ; le jeton du vendeur reste exigé plus bas
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
   const mode = String((req.query && req.query.mode) || '');
