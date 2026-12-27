@@ -198,8 +198,8 @@ async function controles() {
   const ecrans = {
     'src/abonnement/CartesOffres.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresVitrine.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/ProposerOffre.jsx': /<MentionTva\/>/,
     'src/abonnement/RecapPaiement.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresDetail.jsx': /<MentionTva\/>/,
-    'src/abonnement/ComparatifOffres.jsx': /<MentionTva\/>/, 'src/abonnement/PlansSoloPro.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/IaHorsOffre.jsx': /texteMentionTva\(\)/,
-    'src/abonnement/ChiffreFerme.jsx': /texteMentionTva\(\)/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
+    'src/abonnement/ComparatifOffres.jsx': /<MentionTva\/>/, 'src/abonnement/PlansSoloPro.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/IaHorsOffre.jsx': /texteMentionTva\(abonnementPublie\(\)\)/,
+    'src/abonnement/ChiffreFerme.jsx': /<MentionTva x=\{abonnementPublie\(\)\}\/>/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
     'src/ecrans/Reglages.jsx': /<MentionTva x=\{e\}\/>/,
   };
   const manquent = Object.entries(ecrans).filter(([f, re]) => !re.test(sansCom(lire(f)))).map(([f]) => f);

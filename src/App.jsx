@@ -6045,6 +6045,9 @@ const SYNC_PROBLEME = new Set(['error', 'refus']);
 function BoutonSync({ ouvert, onBasculer }) {
   const syncStatus = React.useSyncExternalStore(abonnerStatutBouton, lireStatutBouton);
   if (!SYNC_PROBLEME.has(syncStatus) && !ouvert) return null;
+  // (27 déc.) Gratuit / sans abonnement : la base n'écrit rien par règle, ce n'est pas une panne — un nouveau lisait « Pas enregistré »
+  // en permanence dans sa colonne (la pastille d'envoi se tait déjà pareil).
+  if (lectureSeuleActive() && !ouvert) return null;
   return (
     <button type="button" className="vrm-hbtn vrm-sync-status" data-sync-etat={syncStatus} aria-label={tr('td.voirSynchronisation')} aria-expanded={ouvert} onClick={onBasculer} title={
               syncStatus==='synced'?'Synchronisé avec le cloud':

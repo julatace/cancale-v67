@@ -610,9 +610,10 @@
   .vrm-main .n-v4-journee > .n-v4-ind-tout ~ :is(.n-v4-rep, .n-v4-pp, .rbia-zone) { grid-column: 2 !important; }
   .vrm-main .n-v4-journee > .n-sa-journee { order: 1 !important; }
   .vrm-main .n-v4-journee > .n-sa-journee ~ :not(.n-v4-pp):not(.rbia-zone) { order: 2 !important; }
-  .vrm-main .n-v4-j-gauche .n-v4-plein, .vrm-main .n-sa-parcours-gestes .n-v4-plein { display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: visible !important; }
-  .vrm-main :is(.n-v4-j-gauche, .n-sa-parcours-gestes) .n-v4-plein-centre { display: inline-flex !important; align-items: center !important; position: static !important; transform: none !important; inset: auto !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: visible !important; color: inherit !important; font: inherit !important; }
-  .vrm-main :is(.n-v4-j-gauche, .n-sa-parcours-gestes) .n-v4-plein-centre * { overflow: visible !important; max-width: none !important; color: inherit !important; }
+  /* (27 déc.) + l'état vide : son bouton s'écrivait « Relier u… » (le centre absolu ne donne aucune largeur à width:auto). */
+  .vrm-main .n-v4-j-gauche .n-v4-plein, .vrm-main .n-v4-vide .n-v4-plein, .vrm-main .n-sa-parcours-gestes .n-v4-plein { display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: visible !important; }
+  .vrm-main :is(.n-v4-j-gauche, .n-v4-vide, .n-sa-parcours-gestes) .n-v4-plein-centre { display: inline-flex !important; align-items: center !important; position: static !important; transform: none !important; inset: auto !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: visible !important; color: inherit !important; font: inherit !important; }
+  .vrm-main :is(.n-v4-j-gauche, .n-v4-vide, .n-sa-parcours-gestes) .n-v4-plein-centre * { overflow: visible !important; max-width: none !important; color: inherit !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-a-envoyer:not(:empty) { height: auto !important; padding: 14px 0 0 !important; }
   .vrm-main .n-v4-journee .n-v4-ind-c { height: auto !important; min-height: 0 !important; display: block !important; text-align: left !important; }
   .vrm-main .n-v4-journee .n-v4-ind-c > :is(.n-v4-ind-l, .n-v4-ind-s) { display: block !important; height: 18px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
