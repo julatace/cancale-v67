@@ -152,7 +152,10 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
         || /const n=t\.site\?0:nb\(t\.id\);\s*return \{ cle, [^\n]*pastille:n\|\|undefined/.test(app)
         // (24 déc., Julien : « des pastilles rouges avec un 1 … le nombre de nouveautés ») la pastille de la barre = les
         // nouveautés seules (DiodeEspace / DiodeNouveaux) : aucun nombre de colis dans la barre, il reste dans l'écran (Ventes, Achats).
-        || /const n=0;\s*(?:\/\*[^*]*\*\/\s*)?return \{ cle, [^\n]*pastille:n\|\|undefined, [^\n]*nouveaux:n\?null:t\.site\?<DiodeEspace site=\{t\.site\}[^\n]*:<DiodeNouveaux ecran=\{t\.id\}/.test(app)))),'dans la barre, le nombre de colis est dit une fois (Ventes à poster, Achats à retirer) (§7)');
+        || /const n=0;\s*(?:\/\*[^*]*\*\/\s*)?return \{ cle, [^\n]*pastille:n\|\|undefined, [^\n]*nouveaux:n\?null:t\.site\?<DiodeEspace site=\{t\.site\}[^\n]*:<DiodeNouveaux ecran=\{t\.id\}/.test(app)
+        // (27 déc.) … par `NouveauEcranOuDiode` : un point sans nombre pour un écran jamais ouvert, sinon la même pastille
+        || (/const n=0;\s*(?:\/\*[^*]*\*\/\s*)?return \{ cle, [^\n]*pastille:n\|\|undefined, [^\n]*nouveaux:n\?null:t\.site\?<DiodeEspace site=\{t\.site\}[^\n]*:<NouveauEcranOuDiode ecran=\{t\.id\} cle=\{t\.id\} place="barre"\/>/.test(app)
+          && /function NouveauEcranOuDiode\(\{[^)]*\}\) \{\s*useEcransVusTick\(\);\s*if \([^\n]*ecranNouveau\(ecran\)\) return place === 'barre'\s*\? <><span className="vrm-nav-nouveau-point" data-nav-nouveau=\{cle\} aria-hidden="true"\/><span className="vrm-sr-seul"> · (?:\{tr\('nouveaux\.badge'\)\}|Nouveau)<\/span><\/>\s*:[^\n]*\s*return <DiodeNouveaux ecran=\{ecran\} dejaN=\{dejaN\} place=\{place\}\/>;\s*\}/.test(app))))),'dans la barre, le nombre de colis est dit une fois (Ventes à poster, Achats à retirer) (§7)');
     dit(/viderParcours\(sessionStorage,garder\); viderParcours\(localStorage,garder\);/.test(app), 'à la connexion d’un autre vendeur, ses reprises seules restent');
   });
   console.log(`\n${n - ko}/${n} contrôles verts.`);

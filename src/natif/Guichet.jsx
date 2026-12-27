@@ -173,9 +173,9 @@ function Diapo({ x, aides, Photo, Icon = null, apres = null, etat, onRetire, onA
         {retire ? <>
           <span className="n-gc-fait" role="status" data-gc-retire-fait=""><span aria-hidden="true">✓</span> {tr('retraits.g.retireFait')}</span>
           {apres ? <span className="n-gc-apres">
-            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-bon="">{tr('gr.bon')}</a> : null}
-            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-probleme="">{tr('gr.probleme')}</a> : null}
-            {apres.vendre ? <button type="button" className="n-gc-b" data-gc-vendre="" onClick={apres.vendre}>{tr('gr.vendre')}</button> : null}</span> : null}
+            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-bon="">{tr('gt.bon')}</a> : null}
+            {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-probleme="">{tr('gt.probleme')}</a> : null}
+            {apres.vendre ? <button type="button" className="n-gc-b" data-gc-vendre="" onClick={apres.vendre}>{tr('gt.vendre')}</button> : null}</span> : null}
           {etat.id != null && onAnnuler ? <button type="button" className="n-gc-b" data-gc-annuler="" onClick={onAnnuler}>{tr('retraits.g.annuler')}</button> : null}
         </> : onRetire ? <button type="button" className="n-gc-b is-plein" data-gc-retirer={x.cle || x.id} onClick={onRetire}><span className="n-gc-v4-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>{tr('retraits.g.retire')}</button> : null}
         {aides.details && aides.details(x) ? <button type="button" className="n-gc-b is-lien" data-gc-details="" onClick={aides.details(x)}>{tr('retraits.g.details')}</button> : null}
@@ -242,7 +242,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
             <span className="n-gc-sous">{n > 1 ? tr('retraits.g.position', { i: idx + 1, n }) : tr('retraits.v.nColis', { n })}</span>
           </span>
           {aides.details && liste[idx] && aides.details(liste[idx]) ? <button type="button" className="n-gc-fermer n-gc-plus" data-gc-plus="" aria-label={tr('retraits.g.details')} title={tr('retraits.g.details')} onClick={() => { const f = aides.details(liste[idx]); if (f) f(); }}><IconeV3 nom="points" taille={20}/></button> : null}
-          {envoyer ? <button type="button" className="n-gc-fermer n-gc-envoyer" data-gc-envoyer="" aria-label={tr('gr.envoyer')} title={tr('gr.envoyer')} onClick={() => envoyer([liste[idx]])}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg></button> : null}
+          {envoyer ? <button type="button" className="n-gc-fermer n-gc-envoyer" data-gc-envoyer="" aria-label={tr('gt.envoyer')} title={tr('gt.envoyer')} onClick={() => envoyer([liste[idx]])}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg></button> : null}
           <button type="button" className="n-gc-fermer" data-gc-fermer="" aria-label={tr('retraits.g.fermer')} onClick={fermerMaintenant}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
         </header>
         {!enLigne ? <p className="n-gc-bande" data-gc-bande-hors-ligne="">{Icon ? <Icon name="cloudOff" size={16}/> : null}<span>{tr('retraits.g.horsLigne')}</span></p> : null}
@@ -257,7 +257,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
             <button type="button" className="n-gc-fleche" data-gc-suivant="" aria-label={tr('retraits.g.suivant')} disabled={idx >= n - 1} onClick={() => aller(idx + 1)}>{Icon ? <Icon name="chevron" size={20}/> : '›'}</button>
           </div> : null}
           {n > 1 ? <p className="n-gc-compte" data-gc-compte="">{tr('retraits.g.position', { i: idx + 1, n })}</p> : null}
-          {tous ? <button type="button" className="n-gc-b is-lien" data-gc-tous="" onClick={tous}>{tr('gr.tousIci')}</button> : null}
+          {tous ? <button type="button" className="n-gc-b is-lien" data-gc-tous="" onClick={tous}>{tr('gt.tousIci')}</button> : null}
           <p className="n-gc-lumiere" data-gc-lumiere="">{Icon ? <Icon name="sun" size={16}/> : null}<span>{tr('retraits.g.lumiere')}</span></p>
         </footer>
       </div>

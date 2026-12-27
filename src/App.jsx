@@ -918,6 +918,11 @@ const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.
 import { annoncerComptes } from './compteAjoute/bus.js';   // (19 déc., compte-ajoute) les lectures de comptes, annoncées à l'animation
 const CompteAjouteParesseux = lazySur(() => import('./compteAjoute/CompteAjoute.jsx'));   // (19 déc., compte-ajoute) « Compte ajouté »
 const AccueilComptesReliesParesseux = lazySur(() => import('./CompteRelie.jsx').then((m) => ({ default: m.AccueilComptesRelies })));
+// (27 déc.) Une feuille est déjà ouverte (il publie, il corrige un article) : « compte relié » attend qu'elle se ferme, jamais deux feuilles l'une sur l'autre.
+function AccueilComptesReliesSage({ silence, ...reste }) {
+  const autre = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte, () => false);
+  return <AccueilComptesReliesParesseux {...reste} silence={silence || autre}/>;
+}
 // (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » — la porte, à la demande (src/facturePro/DemandeFacturesPorte.jsx).
 const DemandeFacturesPorteParesseuse = lazySur(() => import('./facturePro/DemandeFacturesPorte.jsx'));
 // (11 déc., lot decisions-expliquees) « VRM a décidé » : chaque décision automatique dite une fois (src/decisions/DecisionsPorte.jsx).
@@ -20058,7 +20063,17 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); };
+      // (27 déc.) Argent : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
+      // le geste à l'écran jusqu'à ce qu'il le prenne, 3 s au plus ; sinon le Menu, comme avant.
+      const menu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
+      if (!pris && ongletV4 === 'argent' && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
+        const fin = Date.now() + 3000, chemin = window.location.href; let n = 0;
+        const t = setInterval(() => { n += 1; if (window.location.href !== chemin) { clearInterval(t); return; }
+          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
+          if (p2) clearInterval(t); else if (n >= 20 || Date.now() > fin) { clearInterval(t); menu(); } }, 150);
+        return;
+      }
+      if (pris) return; menu(); };
   const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille
@@ -20593,7 +20608,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const ongletsNiveaux=espSite
     ? idsNiv.map((id)=>{ const o=ongletEspace(espSite,id); if(!o) return null; const nM=0; /* (24 déc., Julien : « des pastilles rouges … le nombre de nouveautés ») UNE pastille par onglet : les nouveautés (DiodeEspace) ; les non lus restent dans Messages */ /* l'onglet Messages porte LA pastille du rond qu'il remplace (une seule source) */ return { cle:id, libelle:tr(o.court||o.cle), icone:<Icon name={o.icone} size={24}/>, pastille:nM||undefined, libellePastille:nM?`${tr('nav.messages')} · ${nM}`:'', nouveaux:nM?null:<DiodeEspace site={espSite} onglet={id} place="barre"/>, attrs:{ 'data-nav-entree':id, 'data-espace-onglet':id, 'data-espace-site':espSite, 'aria-label':o.court?tr(o.cle):undefined } }; }).filter(Boolean)
     : idsNiv.map((id)=>{ const t=entreeNiveau1(id); if(!t) return null; const cle=t.site?id:(t.id===ID_PAIRES?'annonces':t.id); const n=0;   /* (24 déc., Julien : « des pastilles rouges avec un 1 … le nombre de nouveautés ») UNE pastille par onglet = les nouveautés (DiodeEspace / DiodeNouveaux, le registre unique) ; le « à faire » reste dans l'écran */
-        return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:t.site?<DiodeEspace site={t.site} place="barre"/>:<DiodeNouveaux ecran={t.id} place="barre"/>,
+        return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:t.site?<DiodeEspace site={t.site} place="barre"/>:<NouveauEcranOuDiode ecran={t.id} cle={t.id} place="barre"/>,
           attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.site?'espace:'+t.site:t.id, 'data-n1-site':t.site||undefined } }; }).filter(Boolean);
   const allumeNiv=espSite?(viseEsp||espOnglet):(vise&&SITES_ESPACE.includes(vise)?vise:(idsNiv.includes(groupeMontre)?groupeMontre:(groupeMontre===ID_PAIRES&&idsNiv.includes('annonces')?'annonces':'')));
   // (23 déc.) Un APPUI LONG sur la barre ouvre « Modifier la barre » de CETTE barre (le niveau 1 ou l'espace) ; le toucher qui suit ne change pas d'onglet.
@@ -35772,7 +35787,8 @@ function AppCoeur() {
       if(parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:load(CLE_PARCOURS_NOUVEAU,null), bienvenueVue:!!load('vrm_bienvenue_vue',null) })) { setBienvenue(false); setPnOuvert(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (27 déc.) + `premierJour` : il attend aussi la lecture de SES sites ; décidé avant elle (réseau lent), l'accueil ne s'ouvrait jamais.
+  },[accountsLoaded,baseKO,premierJour]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setPnEtape(e && typeof e.detail === 'string' ? e.detail : null); setPnOuvert(true); }; window.addEventListener('vrm:parcours-nouveau',o); return ()=>window.removeEventListener('vrm:parcours-nouveau',o); },[]);
   // (20 déc., demos-anim) Une démo s'ouvre par `vrm:demo` (l'île de la première fois, le « ? », Réglages → Aide, la galerie).
   const [demoOuverte,setDemoOuverte]=useState(null);
@@ -38288,7 +38304,10 @@ function AppCoeur() {
     // ⚠️⚠️ (26 déc., Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE (`siteImpose`,
     // src/navigation/espaces.js), quel que soit le chemin : `vueSite` seul se perdait au retour du navigateur, au changement d'onglet et au
     // rechargement, et Ventes redevenait « tous les sites ». Vinted garde l'écran commun (« toutes »), réduit à Vinted par `impose`.
-    const impose = t === 'ventes' ? siteImpose({ sub: platSub, espace: lireEspacePage().espace, sitesLus: Array.isArray(sitesN1) }) : '';
+    const impose0 = t === 'ventes' ? siteImpose({ sub: platSub, espace: lireEspacePage().espace, sitesLus: Array.isArray(sitesN1) }) : '';
+    // (27 déc., banc lbc-vendeur-seul) Un vendeur sans aucun Vinted prouvé, mais un autre site oui : Vinted n'est pas « son » espace — sa vente
+    // Leboncoin lue ne disparaît pas de « En cours ».
+    const impose = impose0 === 'vinted' && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length > 0 && !sitesN1Prouves.includes('vinted') ? '' : impose0;
     const libre = libre0 || vueSiteIci || (!!impose && impose !== 'vinted');
     // (20 nov. soir, plus de sélecteur de plateforme) Une tâche montre TOUJOURS tous ses sites (le défaut de `siteDeTache`) ;
     // seule une SOUS-SECTION propre à un site (eBay : Tableau, À traiter, Offres…) garde son site, et l'écran d'un site
@@ -40037,7 +40056,7 @@ function AppCoeur() {
           Leboncoin, Vestiaire, eBay, Kops, V-Tools, les comptes ajoutés à la main. */}
       <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
-      <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesParesseux comptesVinted={vintedAccounts}
+      <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un

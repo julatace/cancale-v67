@@ -1,6 +1,6 @@
 /* La carte des achats : sa taille est posée AVANT que MapLibre la mesure, et avant les données (rien ne saute). Sombre, cadre fin. */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo { box-sizing: border-box !important; position: relative !important; height: 150px !important; margin: 0 16px 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; overflow: hidden !important;
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo { box-sizing: border-box !important; position: relative !important; height: 150px !important; margin: 0 16px 10px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; overflow: hidden !important;
     background-color: #101113 !important; background-image: linear-gradient(rgb(255 255 255 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .045) 1px, transparent 1px) !important; background-size: 30px 30px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo[data-grand="1"] { height: min(62vh, 520px) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo > .n-cp { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; overflow: hidden !important; }

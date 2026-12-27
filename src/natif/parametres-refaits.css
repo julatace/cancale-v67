@@ -68,7 +68,7 @@
   .vrm-set .pr-etat-val { font-size: 25px; line-height: 31px; }
   :root:root:root body .vrm-set .pr-etats > .pr-etat:hover { background: var(--pr-appui) !important; }
   /* deux colonnes de cartes : chacune sa hauteur, aucun trou */
-  .vrm-set .pr-cartes { columns: 2; column-gap: 16px; }
+  .vrm-set .pr-cartes { columns: 2; column-gap: 16px !important; }
   .vrm-set .pr-carte { break-inside: avoid; margin: 0 0 16px !important; border: 1px solid var(--pr-bord); border-radius: 10px; background: var(--pr-carte); overflow: hidden; }
   .vrm-set .pr-carte > .pr-carte-tete { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; height: 48px !important; min-height: 48px !important; padding: 0 16px !important; cursor: pointer; transition: background .15s; }
   :root:root:root body .vrm-set .pr-carte > .pr-carte-tete:hover { background: var(--pr-appui) !important; }
@@ -90,7 +90,7 @@
   :root:root:root body .vrm-set .pr-aide:hover { background: var(--pr-appui) !important; }
   .vrm-set .vrm-pm4-page > .pr-aide { position: absolute; right: 0; top: -52px; }
   .vrm-set .vrm-pm4-page { position: relative; }
-  html body .vrm-main .vrm-set .pr-groupes { display: block !important; columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set .pr-groupes { display: block !important; columns: 2; column-gap: 16px !important; }
   html body .vrm-main .vrm-set .pr-groupes[data-pr-groupes="1"] { columns: 1; }
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe { box-sizing: border-box !important; break-inside: avoid; margin: 0 0 16px !important; border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; overflow: hidden !important; }
   html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe > .vrm-set-titre { box-sizing: border-box !important; height: 46px !important; margin: 0 !important; padding: 14px 16px 0 !important; font: 600 14px/20px var(--n-police) !important; }
@@ -112,7 +112,7 @@
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe { margin-inline: 0 !important; padding: 0 !important; }
 :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe-carte { margin-inline: 0 !important; }
 @media (min-width: 1024px) {
-  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt { columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt { columns: 2; column-gap: 16px !important; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt > * { break-inside: avoid; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt > :not(.n-groupe):not(section) { column-span: all; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt .n-groupe { margin: 0 0 16px !important; border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; overflow: hidden !important; }
@@ -155,7 +155,7 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 }
 @layer vrm-ordi { @media (min-width: 1024px) {
   /* « Comptes et sites » : les cadres des connexions et ceux des réglages dans la MÊME colonne, 16 entre deux, aucun trou */
-  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) { columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) { columns: 2; column-gap: 16px !important; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] > .pr-tete { column-span: all; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] :is(.pmc-connexions, .cxt, .pr-groupes) { display: contents !important; columns: auto !important; margin: 0 !important; }
 } }

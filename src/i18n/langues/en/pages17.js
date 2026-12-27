@@ -49,7 +49,7 @@ export default {
   "pp17.sms.e.vestiaire.court": "For Vestiaire: do it again with the word “article”",
   "pp17.sms.e.vestiaire.titre": "Vestiaire: a 2nd automation on “article”",
   "pp17.sms.e.vestiaire.m0": "Repeat steps 1 to 5 with “Message Contains”: “article”",
-  "pp17.sms.e.vestiaire.m1": "It catches VestiaireCo's texts (“Votre article … vient d’etre vendu”, “N’oubliez pas d’expédier votre article …”)",
+  "pp17.sms.e.vestiaire.m1": "It catches the texts from VestiaireCo (“Votre article … vient d’etre vendu”, “N’oubliez pas d’expédier votre article …”)",
   "pp17.sms.e.vestiaire.m2": "Chronopost: when you get one, copy it to VRM (it isn't learned yet: only its number is kept, “to check”)",
   "pp17.sms.exp.MRELAY": "Mondial Relay: parcel at the pickup point or locker, its code, the reminder",
   "pp17.sms.exp.VintedGo": "Vinted Go: the pickup code and deadline (linked to the parcel with that code)",

@@ -152,7 +152,11 @@ function app(ok) {
   ok(/dejaEnLigneEbay\(n\)/.test(eb) && /ref: \(item && item\.sku\)/.test(eb) && /optsNumeroVerif\(\)/.test(eb), 'C8 eBay : SKU, description, déjà en ligne sur eBay');
   ok(!/cmd: 'vcPreparer'/.test(s('src/ecrans/Vestiaire.jsx')), 'C9 (20 nov.) Vestiaire : la vérification se fait dans l’extension (rien ne part d’ici)');
   ok(/FRAIS_ENLIGNE_MS = 24 \* 3600 \* 1000/.test(A) && /return toutFrais \? false : null;/.test(A) && /x\.etat === 'enligne'/.test(A), 'C10 « déjà en ligne » eBay/Leboncoin : lecture < 24 h, sinon pas su');
-  ok(/data-verif-rallumer=\{c\}/.test(s('src/ecrans/Reglages.jsx')), 'C11 Paramètres rallume une alerte coupée');
+  // (27 déc.) Le bouton est devenu un bouton natif (attribut passé par `attrs`) : on juge la RÈGLE — le bouton de CETTE alerte appelle le geste, le geste enregistre, et la carte est montée.
+  const reg = s('src/ecrans/Reglages.jsx');
+  ok(/onClick=\{\(\) => rallumer\(c\)\}[^>]*data-verif-rallumer['"]?\s*[:=]\s*\{?c\b/.test(reg)
+    && /const rallumer = \(code\) => \{ const r = rallumerAlerte\(brut, code\); save\(CLE_VERIF_COUPEES, r\); setBrut\(r\)/.test(reg)
+    && /<VerifCoupeesSetting\b/.test(reg), 'C11 Paramètres rallume une alerte coupée');
 }
 function page(ok) {
   const c = fs.readFileSync(CAP, 'utf8');

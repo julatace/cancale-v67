@@ -598,7 +598,7 @@
   .vrm-fs-cadre .vrm-fs { inset: auto !important; position: relative !important; margin: auto !important; transform: none !important; background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 40px 120px rgb(0 0 0 / .7) !important; }
   .vrm-fs-cadre { display: flex !important; align-items: center !important; justify-content: center !important; padding: 24px !important; box-sizing: border-box !important; }
   .vrm-fs-cadre .vrm-fs .vrm-fs-poignee-zone { height: 0 !important; min-height: 0 !important; padding: 0 !important; overflow: hidden !important; }
-  .vrm-fs-cadre .vrm-fs .vrm-fs-tete { min-height: 56px !important; padding: 0 10px 0 20px !important; margin: 0 !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-fs-cadre .vrm-fs .vrm-fs-tete { min-height: 56px !important; padding: 0 20px !important; margin: 0 !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .vrm-fs-cadre .vrm-fs .vrm-fs-tete-texte { flex: 1 1 auto !important; padding: 8px 0 !important; }
   .vrm-fs-cadre .vrm-fs .vrm-fs-titre { margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; text-align: left !important; }
   .vrm-fs-cadre .vrm-fs .vrm-fs-croix-rond { background: transparent !important; border-radius: 8px !important; box-shadow: none !important; }
