@@ -45,6 +45,7 @@ import SourcesPhotos from './SourcesPhotos.jsx';
 import { NePlusDemander, ConfirmerPrix } from './QuestionPrix.jsx';   // (23 déc., article-pilote) ; (24 déc., ia-prix-propose) « Publier à ce prix ? »
 import { validerPrixIA, confirmationPrix, publicationPermise } from '../publier/prixIA.js';   // (24 déc.) le prix choisi par l'IA, confirmé avant de publier
 import { Galerie, PhotosPerdues, BarreRobot } from './Remplissage.jsx';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { fileRobot, prochainChamp, rythme } from './robotRemplit.js';
 import { lireBrouillon, ecrireBrouillon, effacerBrouillon, brouillonUtile, garderPhotos, lirePhotos } from './brouillonNa.js';
 import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
@@ -71,6 +72,7 @@ import { MARQUES_CONNUES } from '../publier/listes.js';   // (22 déc.) toutes l
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
+import { InviteFiligrane } from '../reconnu/Decouverte.jsx';   // (27 déc.) la marque invisible, expliquée une fois
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
 import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
@@ -1394,6 +1396,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
         {/* L'annonce AVANT l'analyse : il sait ce qui va se passer quand il touche « Continuer ». */}
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
+        <InviteFiligrane M={M} moment="prepa"/>
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
@@ -1409,6 +1412,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
+        {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
         {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {an.limiteIa ? <LimiteIa/> : null}
@@ -1417,7 +1421,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
         {detourRangee}
-        {an.etat === 'fini' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
+        {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
       {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
       {etape === 'ou' ? (<>
@@ -1665,7 +1669,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
           onClick={(ev) => { const de = ev && ev.currentTarget; const x2 = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle) : relierVcFiche(M, f, x.id, etat.cle);
             if (x2.ok) { maj(); setLienOuvert(false); } animerLien(de, (lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || NOM_SITE[x.site], !!x2.ok, x2.ok ? '' : x2.msg); dire(x2.msg); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
-      <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
+      <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe>{f.marquees ? null : <InviteFiligrane M={M} moment="nonRelie"/>}</> : null}
       <Groupe titre={tr('ea.etapes')}>
         <Actions elements={[
           // (14 déc.) « J'ai posté » (posté à la main, ailleurs) reste un geste ; « Publier » est le bouton du bas.

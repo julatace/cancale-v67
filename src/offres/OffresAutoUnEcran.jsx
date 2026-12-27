@@ -5,6 +5,7 @@
 // Allumer ⇒ SA confirmation « une offre acceptée vend la paire » ; éteindre ⇒ rien à confirmer. Un état pas lu ne se
 // bascule jamais (l'interrupteur est éteint, la raison dite). Tout texte par tr() (oas.*).
 // ════════════════════════════════════════════════════════════════════════════
+import { avecRisques } from '../abonnement/risques.jsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Pourquoi } from '../natif/index.js';
@@ -50,6 +51,7 @@ export default function OffresAutoUnEcran({ load, save, confirm, headers, useCom
     if (allumer) {
       confirme = await confirm({ title: tr('oas.confirm.titre', { site: tr(NOM_SITE[l.site]) }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') });
       if (!confirme) return;
+      if (!await avecRisques(headers)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
     }
     const g = gesteOffresAuto(l, allumer, { oas: lireOas(), confirme });
     if (g.refus) return;

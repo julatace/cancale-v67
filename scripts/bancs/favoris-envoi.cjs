@@ -86,6 +86,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           let rep = { ok: true };
           if (msg.action === 'etat') rep = copie(window.__etat || e);
           else if (msg.action === 'carteListes') rep = copie(L);
+          else if (msg.action === 'offresCompte' && msg.quoi === 'risques-lire') rep = { ok: true, accepte: true };   // (27 déc.) le risque déjà accepté
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = window.__refusLancer ? copie(window.__refusLancer) : msg.confirme === true ? { ok: true } : { ok: false };

@@ -8,6 +8,7 @@
 // Le moteur est CELUI du CRM (api/_lib/ebay-crm.js `passer`, réglage `apresVente` de `ebay_crm{suffixe}`) :
 // une seule règle, un seul journal — ce bloc n'en est que la porte dans Automatismes. Textes par tr() (eauto.mv.*).
 // ════════════════════════════════════════════════════════════════════════════
+import { avecRisques } from '../abonnement/risques.jsx';
 import React from 'react';
 import { tr, date as dateTr, heure as heureTr } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
@@ -45,6 +46,7 @@ export default function MessageApresVente({ headers, compte = 'principal', confi
     setMsg('');
     if (v && !pret) { setMsg(tr(lien ? 'eauto.mv.lien' : 'eauto.mv.vide')); return; }
     if (v && confirm && !await confirm({ title: tr('eauto.mv.conf.titre'), desc: tr('eauto.mv.conf.desc'), ok: tr('eauto.conf.ok') })) return;
+    if (v && !await avecRisques(headers)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
     try { await ecrire(!!v, t ? [t] : []); } catch (e) { setMsg(e.message || tr('eauto.erreur')); }
   };
   const enregistrer = async () => {

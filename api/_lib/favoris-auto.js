@@ -142,13 +142,24 @@ export function stopAuto(d,{owner,maintenant}){
   g.auto.reglages={...g.auto.reglages,actif:false};arreterAutoGroupe(g,maintenant);
   return {data:d,valeur:vueFile(d,owner)};
 }
+// 5.818 (Julien, 27 déc. : « toujours les derniers en priorité ») : un favori posé que personne n'est venu chercher depuis 5 min (Chrome fermé)
+// ne garde pas la tête : rien n'est parti pour lui, il est RENDU et le choix se refait parmi tous, le plus récent d'abord. Une offre déjà
+// faite, un essai déjà tenté ou une tentative en vol ne se rendent jamais.
+export const AUTO_RENDU_MS=5*60000;
+export function rendreAutoAncien(d,owner,maintenant){
+  const g=d?.groupes?.[owner];if(!g?.auto||d.enCours&&!d.enCours.abandonne)return false;
+  const garde=g.jobs.filter(j=>!(j.auto===true&&j.etat==='attente'&&Number(j.poseLe)>0&&maintenant-Number(j.poseLe)>AUTO_RENDU_MS&&j.offreFaite!==true&&!j.reessais&&(Number(j.essais)||1)<=1&&!(Number(j.ecrits)>0)));
+  if(garde.length===g.jobs.length)return false;
+  g.jobs=garde;g.auto.suivant=null;if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
+  return true;
+}
 // Les favoris de la capture, avec ce que le mode auto en pense — avant toute
 // lecture réseau supplémentaire (dates, attente, déjà traité, identité).
 // `resoudre(notificationId)` rend la cible prouvée ou lève (jamais devinée).
 export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
   const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
   const sauts=[],prets=[];let prochainFavori=null,prochaineLigne=null;
-  for(const l of [...lignes].sort((x,y)=>(Date.parse(x.date)||0)-(Date.parse(y.date)||0))){
+  for(const l of [...lignes].sort((x,y)=>(Date.parse(y.date)||0)-(Date.parse(x.date)||0))){   // 5.818 (Julien, 27 déc.) : le DERNIER favori d'abord, puis on descend
     const t=Date.parse(l.date||'');
     if(!Number.isFinite(t)||t<allumeLe)continue;                    // avant l'allumage, ou date inconnue : jamais repris
     if(maintenant-t>AUTO_FAVORI_MAX_MS){sauts.push({l,raison:'expire'});continue;}
@@ -185,7 +196,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
     // (14 déc.) Un refus passager d'avant (rien d'écrit) n'a pas compté pour un essai.
     const passager=!!ancien&&ancien.etat==='refuse'&&ancien.ecrits===0&&AUTO_ATTENTES.includes(ancien.raison);
     const essais=(ancien&&ancien.etat==='refuse'?Number(ancien.essais)||1:0)+(passager?0:1);
-    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.ia===false?{sansIa:true}:{}),...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
+    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,poseLe:maintenant,...(Number.isFinite(Date.parse(choisi.l.date||''))?{le:Date.parse(choisi.l.date)}:{}),notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.ia===false?{sansIa:true}:{}),...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
     archiverTraites(g,GARDES_FILE,maintenant);
     if(g.jobs.length>500){const sansAuto=g.jobs.filter(x=>!(x.auto&&['annule','refuse'].includes(x.etat)&&x.ecrits===0));if(sansAuto.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');g.jobs=sansAuto;}
     g.active=true;g.raison='';ajoute=true;change=true;etat='pret';

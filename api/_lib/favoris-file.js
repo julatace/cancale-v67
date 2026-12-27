@@ -133,6 +133,15 @@ export function ordreRecents(targets,dateDe){
   l.sort((a,b)=>a.v!=null&&b.v!=null?(b.v-a.v)||(a.i-b.i):a.v!=null?-1:b.v!=null?1:a.i-b.i);
   return l.map(x=>x.t);
 }
+// 5.818 (Julien, 27 déc. : « tu traites toujours les derniers en priorité, c'est ceux qui sont susceptibles de plus acheter ») : des favoris
+// AJOUTÉS à une série en cours passent DEVANT ceux qui attendent s'ils sont plus récents (`le`, l'heure du favori). Une offre déjà faite
+// (son message manque) garde la tête ; un favori remis après les autres (pas retrouvé, fil pas relu) reste derrière ; sans heure : après les datés.
+export function recentsDevant(jobs){
+  const l=jobs.map((j,i)=>({j,i})).filter(x=>x.j.etat==='attente'),h=x=>Number(x.j.le)||0,r=x=>x.j.offreFaite===true?0:x.j.attentesNotif||x.j.attentesFil?2:1;
+  const tri=[...l].sort((a,b)=>r(a)-r(b)||(r(a)===1?h(b)-h(a):0)||a.i-b.i),out=[...jobs];
+  l.forEach((x,k)=>{out[x.i]=tri[k].j;});
+  return out;
+}
 export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMinutes,intervalleMax=null,maintenant,lot=String(maintenant),pourcentage=null,offre=null,rythme=null,plage=null,ajouter=false}){
   const ry=RYTHMES_FAVORIS[rythme]?rythme:null;
   const pl=ry==='prudent'?null:plageValide(plage);
@@ -171,7 +180,7 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   if(anciens.length+nouveaux.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');
   delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;
   // 5.440.1 : un NOUVEL envoi repart de zéro (avant : les refus d'un ancien lot comptaient « de suite » dans le nouveau).
-  d.groupes[owner]={...g,refusLocaux:0,refusTexte:0,jobs:[...anciens,...nouveaux],active:true,raison:'',lot,intervalleMinutes,intervalleMax:max,rythme:ry};
+  d.groupes[owner]={...g,refusLocaux:0,refusTexte:0,jobs:recentsDevant([...anciens,...nouveaux]),active:true,raison:'',lot,intervalleMinutes,intervalleMax:max,rythme:ry};
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
   return {data:d,valeur:vueFile(d,owner)};

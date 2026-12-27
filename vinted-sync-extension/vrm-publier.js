@@ -460,11 +460,16 @@
     }
     // 5.801 (`redigeria`) : le bouton n'existe que s'il a quelque chose à écrire (titre ou description VIDE) ; SA saisie n'est
     //   jamais réécrite. Tout le reste (offre, compteur, Chrome prêt) est jugé par le fond, qui dit la raison.
-    let iaEnVol = false;
+    let iaEnVol = false, moteurs18, moteurs18At = 0; const IC = UI && UI.iaClair;
+    function bandeIa18() {   // 5.818 (`iaclair`) : ce que l'IA va faire, avec les mots partagés
+      if (!IC) return ''; if (Date.now() - moteurs18At > 60000) { moteurs18At = Date.now(); demander({ from: 'vrm-badge', action: 'iaVue' }, (r) => { moteurs18 = r && r.ok ? r : moteurs18 || null; rendre(); }); }
+      const v = moteurs18; const hors = !!v && v.porte === 'non' && !(v.etat && v.etat.offertes);   // ici, l'IA de Chrome seule écrit (`pretIaRediger`)
+      return IC.bande({ lieu: 'texte', mode: 'propose', moteur: !v ? { k: 'passu' } : !hors && v.chrome !== 'disponible' ? { k: 'absente' } : IC.moteur({ lieu: 'texte', chrome: v.chrome, etat: v.etat, hors }) });
+    }
     function iaHtml(a, enRoute) {
       const c = a.champs;
       if (enRoute || (String(c.titre || '').trim() && String(c.description || '').trim())) return '';
-      return `<div class="pb-btns" data-pret-ia-ligne><button type="button" class="vu-btn vu-sec" data-pret-ia${iaEnVol || envoi ? ' disabled' : ''}>${esc(T(iaEnVol ? 'ia_cours' : 'ia_btn'))}</button></div>`;
+      return `${bandeIa18()}<div class="pb-btns" data-pret-ia-ligne><button type="button" class="vu-btn vu-sec" data-pret-ia${iaEnVol || envoi ? ' disabled' : ''}>${esc(T(iaEnVol ? 'ia_cours' : 'ia_btn'))}</button></div>`;
     }
     function ficheHtml(a) {
       const c = a.champs, mq = new Set(a.manque);

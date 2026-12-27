@@ -15,6 +15,7 @@
 // `api/ebay.js` (autolire · autoregler · autolancer · masse · similaire) ; les règles : src/ebay/automatismes.js.
 // Tout texte par tr() (eauto.*).
 // ════════════════════════════════════════════════════════════════════════════
+import { avecRisques } from '../abonnement/risques.jsx';
 import React, { useEffect, useState, useCallback } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
@@ -86,6 +87,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       const ok = await confirm({ title: tr('eauto.conf.titre.' + moteur), desc: tr('eauto.conf.desc.' + moteur, { pct: String(apres[moteur].pct || ''), jours: String(apres[moteur].jours || ''), heures: String(apres[moteur].heures || ''), parJour: String(apres[moteur].parJour || '') }), ok: tr('eauto.conf.ok') });
       if (!ok) return;
     }
+    if (allume && !await avecRisques(headers)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
     setReglages(apres);
     try {
       const r = await appelerEbay('autoregler', { ...corpsCompte, reglages: { [moteur]: champs }, confirme: allume ? true : undefined }, headers, { write: true });

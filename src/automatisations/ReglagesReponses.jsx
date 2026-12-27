@@ -17,6 +17,7 @@ import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEur
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
 import { regleGeneraleApp } from '../plancherPrix.js';
+import { IaClair, RefaireIa } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { iamTon, iamTonPhrase, IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
@@ -67,11 +68,11 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
   const fiche = art ? (fiches.find(([k]) => k === art) || [])[1] : null;
   const essayer = async () => {
     if (!msg.trim() || vol) return;
-    setVol(true); setRes(null);
+    setVol(true); const avantT = res && res.texte ? res.texte : ''; if (!avantT) setRes(null);
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
     const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);
     const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
-    const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
+    const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner, ...(avantT ? { deja: [avantT] } : {}) });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
   };
   // APPRENDRE : sa version (corrigée ou gardée) ou son refus, rangés dans SA mémoire — la prochaine réponse s'en inspire.
@@ -114,6 +115,7 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
           </div>
           <div className="n-acr-ligne">
             <Bouton variante="teinte" onClick={() => apprendre(false)} indisponible={!maVersion.trim()} attrs={{ 'data-rac-apprendre': '' }}>{tr('rac.essai.garder')}</Bouton>
+            <RefaireIa enVol={vol} onRefaire={essayer} attrs={{ 'data-rac-essai-refaire': '' }}/>
             <Bouton variante="texte" onClick={() => apprendre(true)} attrs={{ 'data-rac-refuser': '' }}>{tr('rac.essai.pasCa')}</Bouton>
           </div>
           {appris ? <p className="n-auto-fait" role="status" data-rac-appris={appris}>{tr(appris === 'ok' ? 'rac.essai.appris' : appris === 'refus' ? 'rac.essai.refuse' : 'ac.refus.forme')}</p> : null}
@@ -232,6 +234,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
           <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={(u) => setUid(u)} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-rac-uid': u } }))}/>
         </Groupe>
       ) : null}
+      <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="reponses" actif={R.actif === true} essai={R.actif === true && R.essai === true}/></div></Groupe>
       {/* (22 déc., décision de Julien : « elle doit tout faire toute seule ») Allumé = il agit ; « Essayer sans envoyer » est facultatif. */}
       <Groupe attrs={{ 'data-rac-bloc': 'mode' }}>
         <Rangee titre={tr('rac.essaiSeul')} sousTitre={R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')} lignes={2}
@@ -241,7 +244,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
           interrupteur={{ actif: R.langueAcheteur === true, onChange: (v) => ecrire({ langueAcheteur: !!v }), libelle: tr('rac.langueAcheteur'), attrs: { 'data-rac-langue-acheteur': R.langueAcheteur ? '1' : '0' } }}/>
       </Groupe>
       <Groupe titre={tr('rac.profil')} nu attrs={{ 'data-rac-bloc': 'profil' }}>
-        <Segmente libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
+        <Segmente forme="pilules" libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
       </Groupe>
       <Groupe titre={tr('rac.exemples')} attrs={{ 'data-rac-bloc': 'exemples' }}>
         {exemples.map(({ type, texte: t }, i) => <Rangee key={type} titre={t ? '« ' + t + ' »' : '—'} lignes={3} attrs={{ 'data-rac-exemple': String(i) }}/>)}

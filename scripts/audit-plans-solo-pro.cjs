@@ -332,7 +332,7 @@ const MUTATIONS = [
         dit(!!ferme, `Stripe dit encore l’ancien prix à « ${k} » (${(faux / 100).toFixed(2).replace('.', ',')} €) : cette offre reste FERMÉE`);
       }
       reset();
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'solo', plateforme: 'vinted' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, plan: 'solo', plateforme: 'vinted' } });
       dit(r.code === 400 && sessions().length === 0, '(21 déc.) l’offre « Une plateforme » (solo) ne se vend plus : 400, aucune page de paiement', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       reset(); delete prix.vrm_toutes_mensuel;
       r = await appel({ mode: 'abonnement', headers: P_ });
@@ -343,14 +343,14 @@ const MUTATIONS = [
       // Les mentions légales (public/legal/editeur.js) remplies EN MÉMOIRE seulement, le temps du contrôle (jamais écrites).
       const restaurer = await require('./_monde-paiement.cjs').remplirMentions(RACINE);
       try {
-      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'extension' } });
+      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, plan: 'extension' } });
       const cs = sessions().pop();
       dit(r.code === 200 && cs && cs.corps.get('line_items[0][price]') === 'price_ext' && cs.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'vinted',
         '(22 déc.) 10 € payé : prix vrm_extension_mensuel, SA plateforme rangée (Vinted sans choix)', cs ? cs.corps.toString().slice(0, 240) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       const n = sessions().length;
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'solo', plateforme: 'leboncoin' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, plan: 'solo', plateforme: 'leboncoin' } });
       dit(r.code === 400 && sessions().length === n, '« Une plateforme » demandée : refusée, aucune page de paiement', `HTTP ${r.code}`);
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, plan: 'pro' } });
       const cp = sessions().pop();
       dit(r.code === 200 && cp && cp.corps.get('line_items[0][price]') === 'price_pro' && cp.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'vinted', '(22 déc.) 20 € payé : prix vrm_toutes_mensuel, SA plateforme rangée (Vinted sans choix)', cp ? cp.corps.toString().slice(0, 240) : `HTTP ${r.code}`);
       } finally { restaurer(); }

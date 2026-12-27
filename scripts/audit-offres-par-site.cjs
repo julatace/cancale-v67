@@ -152,23 +152,23 @@ async function controlesServeur(racine, ebayOuvert) {
     // B1-B4 : le paiement range le SITE choisi.
     for (const plan of ['extension', 'pro']) {
       reset();
-      const r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan, plateforme: 'vinted' } });
+      const r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, risques: true, plan, plateforme: 'vinted' } });
       const cs = sessions().pop();
       dit(r.code === 200 && metaSite(cs) === 'vinted' && cs.corps.get('line_items[0][price]') === (plan === 'pro' ? 'price_pro' : 'price_ext'), `${pre} 1 ${plan} · Vinted payé : UN prix Stripe du niveau, le site Vinted écrit sur l'abonnement`, `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       reset();
-      const r2 = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan, plateforme: 'ebay' } });
+      const r2 = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, risques: true, plan, plateforme: 'ebay' } });
       const cs2 = sessions().pop();
       if (ebayOuvert) dit(r2.code === 200 && metaSite(cs2) === 'ebay', `${pre} 2 ${plan} · eBay payé : le site eBay écrit sur l'abonnement`, `HTTP ${r2.code} ${JSON.stringify(r2.corps)}`);
       else dit(r2.code === 400 && !cs2, `${pre} 2 ${plan} · eBay demandé alors qu'eBay est « Bientôt » : refusé, aucune page de paiement`, `HTTP ${r2.code}`);
       reset();
-      const r3 = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan } });
+      const r3 = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, risques: true, plan } });
       const cs3 = sessions().pop();
       if (ebayOuvert) dit(r3.code === 400 && !cs3, `${pre} 3 ${plan} sans site : refusé (deux versions ouvertes, le site n'est jamais deviné)`, `HTTP ${r3.code} ${metaSite(cs3)}`);
       else dit(r3.code === 200 && metaSite(cs3) === 'vinted', `${pre} 3 ${plan} sans site : la seule version ouverte (Vinted), écrite`, `HTTP ${r3.code}`);
       // (24 déc., train app 7) depuis le panneau de l'extension (Origin chrome-extension://) sans site ⇒ la version Vinted (l'extension
       // servie n'envoie pas encore le site) ; jamais eBay deviné.
       reset();
-      const r3b = await appel({ method: 'POST', mode: 'checkout', headers: { ...B_, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' }, corps: { cgv: true, accesImmediat: true, plan } });
+      const r3b = await appel({ method: 'POST', mode: 'checkout', headers: { ...B_, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' }, corps: { cgv: true, accesImmediat: true, risques: true, plan } });
       const cs3b = sessions().pop();
       dit(r3b.code === 200 && metaSite(cs3b) === 'vinted', `${pre} 3b ${plan} depuis le panneau de l’extension, sans site : la version Vinted`, `HTTP ${r3b.code} ${metaSite(cs3b)}`);
     }
