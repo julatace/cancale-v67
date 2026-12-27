@@ -106,7 +106,7 @@ const arbre = (mut) => {
       { nom: 'l’amorce oubliée : tout s’allume', f: 'module', de: 'if (t <= depuis) return false;', vers: '' },
       { nom: 'sans date allumé (daté « maintenant » par la vitrine)', f: 'src', apply: (S) => ({ ...S, vitrine: S.vitrine.replace('Number(t.t) > 0 ? Number(t.t) : null', 'Number(t.t) > 0 ? Number(t.t) : Date.now()') }) },
       { nom: 'vu jamais pris en compte', f: 'module', de: 'return !(Number.isFinite(vu) && t <= vu);', vers: 'return true;' },
-      { nom: 'la vitrine lit updated_at', f: 'src', apply: (S) => ({ ...S, vitrine: S.vitrine.replace('t: Number(t.t) > 0 ? Number(t.t) : null', 't: t.updated_at') }) },
+      { nom: 'la vitrine lit updated_at', f: 'src', apply: (S) => ({ ...S, vitrine: S.vitrine.replace('date: Number(t.t) > 0 ? Number(t.t) : null', 'date: t.updated_at') }) },
       { nom: 'tri : sans date au bout', f: 'src', apply: (S) => ({ ...S, v3: S.v3.replace('(Number(x.t) > 0 ? Number(x.t) : Infinity)', '(Number(x.t) || 0)') }) },
       { nom: 'lecture complète malgré un compte en panne', f: 'src', apply: (S) => ({ ...S, compta: S.compta.replace('complet: luV && !buys.loading && koV === 0', 'complet: luV') }) },
     ];
