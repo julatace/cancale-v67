@@ -64,15 +64,16 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
       {mode === 'politique' && choix && choix.parDefaut ? <p className="vrm-eb-livraison-note" data-ebay-liv-premiere="">{tr('epubl.liv.premiere')}</p> : null}
       {politique && politique.portOffert ? <p className="vrm-eb-livraison-note" data-ebay-liv-offerte="">{tr('epubl.liv.offertTienne')}</p> : null}
       {mode === 'geree' || (politique && politique.calcule) ? <p className="vrm-eb-livraison-note" data-ebay-liv-colis="">{colisTexte || tr('epubl.liv.colisRegle')}</p> : null}
+      {/* (27 déc.) « Pourquoi ? » suit la phrase qu'il explique : seul sous l'interrupteur, il flottait dans un grand vide. */}
+      <div className="vrm-eb-livraison-pied">
+        {mode === 'geree' && pourquoiGeree ? pourquoiGeree : <Pourquoi>{tr('epubl.liv.pourquoi')}</Pourquoi>}
+      </div>
       {/* « Garder pour ce compte » : une rangée à interrupteur (allumé = ce choix est celui du compte). */}
       <Groupe attrs={{ 'data-ebay-liv-garder-groupe': '' }}>
         <Rangee titre={tr('epubl.liv.garder')} lignes={2} indisponible={!(choix && choix.etat === 'pret') || (parDefaut && mode === 'geree')}
           interrupteur={{ actif: !!parDefaut, onChange: (v) => onGarder && onGarder(!!v), attrs: { 'data-ebay-liv-garder': parDefaut ? '1' : '0' } }}
           attrs={{ 'data-ebay-liv-defaut': parDefaut ? '1' : '0' }}/>
       </Groupe>
-      <div className="vrm-eb-livraison-pied">
-        {mode === 'geree' && pourquoiGeree ? pourquoiGeree : <Pourquoi>{tr('epubl.liv.pourquoi')}</Pourquoi>}
-      </div>
     </div>
   );
 }
