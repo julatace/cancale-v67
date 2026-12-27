@@ -12,7 +12,9 @@
 // toutes les 10 min s'il n'y a eu aucun vrai geste entre-temps (et à la fermeture de l'app, avec le reste).
 // Module PUR : exécuté tel quel par `scripts/audit-envoi-paresseux.cjs`.
 
-export const CLES_TOUJOURS_PARESSEUSES = ['vrm_reprise_ecrans'];
+// (27 déc., banc envoi-en-ligne E1) + la mémoire du robot (`vrm_robot_guide` : chaque écran ouvert y est compté) et « déjà vu »
+// (`vrm_captes_vus`) : elles bougent à chaque changement d'onglet, sans geste. Gardées ici, elles voyagent avec le prochain vrai geste.
+export const CLES_TOUJOURS_PARESSEUSES = ['vrm_reprise_ecrans', 'vrm_robot_guide', 'vrm_captes_vus'];
 export const PAUSE_PARESSEUSE_MS = 10 * 60000;
 
 const lire = (t) => { if (t == null) return undefined; if (typeof t !== 'string') return t; try { return JSON.parse(t); } catch (_) { return t; } };
