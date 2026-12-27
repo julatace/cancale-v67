@@ -29,6 +29,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
 import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
+import { estConv, nomConv, cleRegistreConv, filtreFil, memeConv } from './conv-vinted.js';   // (27 déc.) son n° OU son uuid
 import { preparerDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -54,8 +55,8 @@ export function evenementServeur(x) {
     return { s, site, c, conv: str(x.conv), at };
   }
   if (!RE_N.test(c)) return null;
-  if (s === 'message') return RE_N.test(str(x.conv)) && RE_N.test(str(x.mid)) ? { s, c, conv: str(x.conv), mid: str(x.mid), n: Math.min(20, Math.max(1, Number(x.n) || 1)) } : null;
-  if (s === 'offre') return RE_N.test(str(x.conv)) && RE_N.test(str(x.oid)) ? { s, c, conv: str(x.conv), oid: str(x.oid) } : null;
+  if (s === 'message') return estConv(x.conv) && estConv(x.mid) ? { s, c, conv: nomConv(x.conv), mid: str(x.mid), n: Math.min(20, Math.max(1, Number(x.n) || 1)) } : null;
+  if (s === 'offre') return estConv(x.conv) && RE_N.test(str(x.oid)) ? { s, c, conv: nomConv(x.conv), oid: str(x.oid) } : null;
   if (s === 'deconnecte') { const at = Number(x.at); return Number.isInteger(at) && at > 1.6e12 && at < 4e12 ? { s, c, at, ordi: propre(x.ordi, 40) } : null; }
   return null;
 }
@@ -86,15 +87,15 @@ export async function relireServeur(e, comptes, memo = new Map()) {
   const nom = pseudoSur(compte.login) || '';
   if (e.s === 'deconnecte') return { d: { nom } };
   const k = 'conv:' + e.c + ':' + e.conv;
-  if (!memo.has(k)) memo.set(k, await lire(`app_data?id=eq.harvest_${e.c}_conv_${e.conv}&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`));
+  if (!memo.has(k)) memo.set(k, await lire(`app_data?${filtreFil(e.c, e.conv)}&select=cid:data->payload->conversation->>id,uu:data->payload->conversation->>uuid,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`));
   const rows = memo.get(k);
   if (rows === null) return null;
   const r = rows[0];
-  if (!r || str(r.cid) !== e.conv) return { rien: 'conversation' };
+  if (!memeConv(r, e.conv)) return { rien: 'conversation' };
   const opp = str(r.opp);
   const msgs = Array.isArray(r.msgs) ? r.msgs : [];
   const de = (en) => str(en && en.user_id);
-  const base = { nom, pseudo: pseudoSur(r.login), titre: propre(r.ti, 70) };
+  const base = { nom, pseudo: pseudoSur(r.login), titre: propre(r.ti, 70), noms: [...new Set([e.conv, r.cid, r.uu].filter(estConv).map(nomConv))] };
   if (e.s === 'message') {
     const m = msgs.find((x) => x && x.entity_type === 'message' && x.entity && str(x.entity.id) === e.mid);
     const en = m && m.entity;
@@ -158,8 +159,8 @@ export function urlServeur(e) {
 // Vrai si CETTE conversation a sonné ici pour un message daté dans les 45 min avant l'e-mail. Pas su ⇒ faux (l'e-mail
 // sonne : une notification de trop se répare, un message avalé non).
 export async function serveurDejaSonne(conv, maintenant = Date.now()) {
-  if (!RE_N.test(str(conv))) return false;
-  const rows = await lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->k${str(conv)}`);   // une clé « k{conv} » : jamais un indice de tableau
+  if (!estConv(conv)) return false;
+  const rows = await lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->${cleRegistreConv(conv)}`);   // une clé « k{conv} » : jamais un indice de tableau
   const v = rows && rows[0] && rows[0].v;
   if (!v || typeof v !== 'object') return false;
   const at = Number(v.msgAt) || Number(v.at) || 0;
@@ -172,8 +173,8 @@ export async function serveurDejaSonne(conv, maintenant = Date.now()) {
 // quand l'autre a déjà sonné un message au moins aussi récent de CETTE conversation. Pas su ⇒ elle sonne (rien avalé).
 // `capteMsgAt` ne compte jamais pour l'e-mail (`serveurDejaSonne` ne lit que ce que la veille a sonné).
 export async function vuDeConversation(conv) {
-  if (!RE_N.test(str(conv))) return undefined;
-  const rows = await lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->k${str(conv)}`);
+  if (!estConv(conv)) return undefined;
+  const rows = await lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->${cleRegistreConv(conv)}`);
   if (rows === null) return null;
   const v = rows[0] && rows[0].v;
   return v && typeof v === 'object' ? v : undefined;
@@ -186,13 +187,13 @@ export function dejaSonneAilleurs(v, voie, msgAt) {
   return autre > 0 && at > 0 && autre >= at - 1000;
 }
 export async function noterCapteSonne(liste) {
-  const l = (Array.isArray(liste) ? liste : []).filter((x) => x && RE_N.test(str(x.conv)) && Number(x.at) > 0);
+  const l = (Array.isArray(liste) ? liste : []).filter((x) => x && estConv(x.conv) && Number(x.at) > 0);
   if (!l.length) return true;
   const r = await modifierCas('push_serveur_vu', (d) => {
     const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
     // (19 déc.) une OFFRE sonnée par « capte » est notée à part (`capteOffreAt`, l'instant de la sonnerie) : l'e-mail de la même
     // conversation se tait ensuite (api/_lib/extension-allumee.js) ; `capteMsgAt` garde son sens (l'instant du message).
-    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); if (x.sorte === 'offre') v.capteOffreAt = Math.max(Number(v.capteOffreAt) || 0, Number(x.at)); else v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
+    for (const x of l) { const k = cleRegistreConv(x.conv); const v = Object.assign({}, c[k] || {}); if (x.sorte === 'offre') v.capteOffreAt = Math.max(Number(v.capteOffreAt) || 0, Number(x.at)); else v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
     const ks = Object.keys(c).sort((a, b) => (Number(c[b].at || c[b].capteAt) || 0) - (Number(c[a].at || c[a].capteAt) || 0));
     for (const k of ks.slice(300)) delete c[k];
     return { ...(d || {}), c };
@@ -203,7 +204,7 @@ async function noterSonne(liste, maintenant) {
   if (!liste.length) return true;
   const r = await modifierCas('push_serveur_vu', (d) => {
     const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
-    for (const x of liste) c['k' + x.conv] = Object.assign({}, c['k' + x.conv] || {}, { at: maintenant, msgAt: Number(x.at) || maintenant, compte: x.c });
+    for (const x of liste) for (const nom of x.noms && x.noms.length ? x.noms : [x.conv]) { const k = cleRegistreConv(nom); c[k] = Object.assign({}, c[k] || {}, { at: maintenant, msgAt: Number(x.at) || maintenant, compte: x.c }); }   // sous SES deux noms : l'e-mail peut porter l'autre
     const ks = Object.keys(c).sort((a, b) => (Number(c[b].at) || 0) - (Number(c[a].at) || 0));
     for (const k of ks.slice(300)) delete c[k];
     return { ...(d || {}), c };
@@ -250,7 +251,7 @@ export async function notifierServeur(body, maintenant = Date.now()) {
   const deja = prouves.length - neufs.length;
   if (res === false || !neufs.length) return { status: 200, envoye: false, coupe, rien, deja, n: 0 };
   // L'e-mail d'après se taira (pas su ⇒ on envoie quand même : l'e-mail sonnera, rien n'est avalé).
-  await noterSonne(neufs.filter((x) => x.e.s !== 'deconnecte' && !x.e.site).map((x) => ({ conv: x.e.conv, c: x.e.c, at: x.d.at })), maintenant).catch(() => false);
+  await noterSonne(neufs.filter((x) => x.e.s !== 'deconnecte' && !x.e.site).map((x) => ({ conv: x.e.conv, noms: x.d.noms, c: x.e.c, at: x.d.at })), maintenant).catch(() => false);
   const langue = await langueDuVendeur().catch(() => 'fr');
   let envoyes = 0;
   // UNE notification par conversation (et par compte déconnecté) : chacune dit SA question, SON compte.

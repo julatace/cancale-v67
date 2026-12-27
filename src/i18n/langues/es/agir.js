@@ -59,6 +59,7 @@ export default {
   "agir.envoi.distance": "Enviado a tu ordenador",
   "agir.envoi.deja": "Ya en espera",
   "agir.envoi.base": "No enviado: inténtalo de nuevo",
+  "agir.envoi.forme": "No enviado: hazlo en el sitio",
   "agir.suivi.attente": "En cola: todavía no enviado a Vinted",
   "agir.suivi.attend": "Aún no enviado: {raison}",
   "agir.suivi.pris": "Enviando en Vinted…",

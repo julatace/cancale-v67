@@ -122,6 +122,9 @@ function adistEmpreinte(d) {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 const adistNum = (x) => /^[1-9]\d{0,19}$/.test(String(x == null ? '' : x));
+// (27 déc., audit) UNE conversation Vinted : son n°, ou son uuid (la nouvelle messagerie) — avant, un geste sur une conversation récente était refusé ici.
+const adistConv = (x) => adistNum(x) || ADIST_RE_UUID.test(String(x == null ? '' : x).toLowerCase());
+const adistConvDe = (x) => String(x == null ? '' : x).toLowerCase();
 function adistCents(v) { const n = Number(v); return Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) : NaN; }
 // 5.740 (`repubretouches`) : le plan des photos d'une republication, rangé (null = illisible : la commande est refusée).
 const ADIST_RETOUCHE = { q: [0, 3], rot: [-45, 45], zoom: [1, 4], x: [-1, 1], y: [-1, 1], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2] };
@@ -188,8 +191,8 @@ function adistCommande(d) {
   const a = d.args && typeof d.args === 'object' && !Array.isArray(d.args) ? d.args : {};
   const out = (args, cle) => ({ geste, site, compte, args, cle: `${site}:${compte}:${geste}:${cle}` });
   if (geste === 'repondre') {
-    const conv = String(a.conv == null ? '' : a.conv);
-    const okConv = site === 'vinted' ? adistNum(conv) : site === 'leboncoin' ? /^[\w-]{3,64}$/.test(conv) : /^[\w-]{3,40}$/.test(conv);
+    const conv = site === 'vinted' ? adistConvDe(a.conv) : String(a.conv == null ? '' : a.conv);
+    const okConv = site === 'vinted' ? adistConv(conv) : site === 'leboncoin' ? /^[\w-]{3,64}$/.test(conv) : /^[\w-]{3,40}$/.test(conv);
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
@@ -200,7 +203,7 @@ function adistCommande(d) {
     const conv = String(a.conv == null ? '' : a.conv).toLowerCase();
     const texte = a.texte == null ? '' : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : null;
     const ph = Array.isArray(a.photos) ? a.photos : [];
-    if (!(adistNum(conv) || ADIST_RE_UUID.test(conv)) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
+    if (!adistConv(conv) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
     const photos = [];
     for (const x of ph) {
       if (!x || typeof x !== 'object' || Array.isArray(x)) return { refus: 'arguments' };
@@ -227,14 +230,14 @@ function adistCommande(d) {
     return out(Object.assign({ conv, offre, prix: prixC / 100 }, geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}), conv + ':' + offre);
   }
   if (geste === 'accepter' || geste === 'refuser') {
-    if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
+    if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistConv(a.conv))) return { refus: 'arguments' };
     const prixC = a.prix == null ? null : adistCents(a.prix);
     // 5.463 (`accepteroffre`) : `confirmeC` — le prix EXACT (centimes) qu'il a confirmé sous la garde du prix (sous son plancher…),
     //    `item` — l'annonce de l'offre (identité de la transaction). Rien d'autre ne voyage.
     const cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if (a.confirmeC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
     if (a.item != null && !/^\d{4,15}$/.test(String(a.item))) return { refus: 'arguments' };
-    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
+    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: adistConvDe(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
       geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
   // 5.472 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
@@ -249,13 +252,13 @@ function adistCommande(d) {
   }
   if (geste === 'contreOffre') {
     const c = adistCents(a.prix);
-    if (!adistNum(a.tx) || !Number.isInteger(c) || c < 100 || c >= 10000000 || (a.conv != null && !adistNum(a.conv)) || (a.itemId != null && !/^\d{4,15}$/.test(String(a.itemId)))) return { refus: 'arguments' };
+    if (!adistNum(a.tx) || !Number.isInteger(c) || c < 100 || c >= 10000000 || (a.conv != null && !adistConv(a.conv)) || (a.itemId != null && !/^\d{4,15}$/.test(String(a.itemId)))) return { refus: 'arguments' };
     const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if ((a.oid != null && !adistNum(a.oid)) || (vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
     // 5.474 (`offreacheteur`) : SON « Faire une offre » à l'acheteur — aucune offre reçue nommée, la conversation obligatoire ;
     //    clé : CETTE conversation à CE prix (deux touchers = une commande ; un autre prix = une autre offre).
     if (a.proactif != null && !(a.proactif === true && a.oid == null && a.conv != null && vuC == null)) return { refus: 'arguments' };
-    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: String(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {},
+    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: adistConvDe(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {},
       a.oid != null ? { oid: String(a.oid) } : {}, a.proactif === true ? { proactif: true } : {}, vuC != null ? { vuC } : {}, cC != null ? { confirmeC: cC } : {}), a.oid != null ? a.tx + ':' + a.oid : a.proactif === true ? a.tx + ':offre:' + c : a.tx);
   }
   if (geste === 'prix') {
@@ -682,7 +685,7 @@ export function conversationsDe(row, n = MIROIR_CONV_N) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const id = row['i' + i];
-    if (!adistNum(id)) continue;
+    if (!adistConv(id)) continue;
     out.push({ id: String(id), nonLu: row['u' + i] === true || row['u' + i] === 'true', at: Date.parse(String(row['t' + i] || '')) || null,
       texte: String(row['d' + i] || '').slice(0, 160), qui: String(row['l' + i] || '').slice(0, 60) });
   }

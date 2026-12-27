@@ -6655,7 +6655,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   if (ecrit !== false && !identique && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });
   if (ecrit !== false && !identique && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
   if (ecrit !== false && dressingAssemble) { noterDiag('lecture_dressing_pages_range'); await noterCaptureComplete(uid); }   // 5.648 : une lecture COMPLÈTE rangée
-  if (ecrit !== false && !identique && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id)} : {}) });
+  if (ecrit !== false && !identique && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id), ...(parsed && parsed.conversation && RE_UUID_BOITE.test(String(parsed.conversation.uuid || '')) ? { uuid: String(parsed.conversation.uuid).toLowerCase() } : {})} : {}) });
 
   // Apprentissage passif des codes de statut d'offre (voir noterStatutsOffres).
   if (type === 'conversation') { try { await noterStatutsOffres(parsed); } catch (_) {} }
@@ -21846,7 +21846,7 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   // 5.432 (`gardeprix`) : la contre-offre AUTOMATIQUE (paliers, Agent VRM) passe par la garde — sous le plancher, plus de
   //    SON seuil sous le prix de l'annonce, ×10 / ÷10, ou prix de l'annonce pas lu ⇒ rien ne part (journal, notification).
   const actC = Number.isInteger(prixAnnonceC) ? prixAnnonceC : (o && o.item ? await prixAnnonceVintedC(uid, o.item) : null);
-  const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: o && o.item ? String(o.item) : '', prixC: Math.round(Number(prix) * 100), actuelC: actC, mode: 'auto' });
+  const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: o && o.item ? String(o.item) : '', prixC: Math.round(Number(prix) * 100), actuelC: actC, mode: 'auto', accordPlancher: true });
   if (!gpO.ok) return { ok: false, code: gpO.code, garde: gpO.garde, raison: gpO.raison, rienParti: true };
   // 5.414 (`toutinterface`) : la contre-offre par l'INTERFACE — « Faire une offre » dans CETTE conversation, le prix tapé,
   //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part
@@ -22183,7 +22183,7 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
   //    par la garde (sous le plancher, plus de SON seuil sous le prix de l'annonce, ×10, prix pas lu ⇒ rien ne part).
   //    5.529 : vue AVANT la porte — un refus de la garde ne prend aucune place.
   if (quoi === 'accept') {
-    const gpA = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(item || ''), prixC: Math.round(Number(prix) * 100), actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'auto' });
+    const gpA = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(item || ''), prixC: Math.round(Number(prix) * 100), actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'auto', accordPlancher: true });
     if (!gpA.ok) return { ok: false, code: gpA.code, garde: gpA.garde, error: gpA.raison, rienParti: true };
   }
   const recu = {};
@@ -22248,6 +22248,8 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
     await noterVarianteDerniere(uid, sorteMsg, version.n);
     return { ok: true, status: r.status, code: r.code, error: '', variante: version.n };
   }
+  // (27 déc., audit) Un frein (403/429) ou une session expirée (401) AU MOMENT du geste : rien n'est parti — l'offre reste prévue, jamais close.
+  if (!r.ok && (r.pause || r.rienParti || r.status === 401)) return { ok: false, status: r.status, code: r.code || (r.pause ? 'vinted-pause' : undefined), rienParti: true, ...(r.pause ? { pause: true } : {}), ...(r.robot ? { robot: true } : {}), raison: r.raison || '', error: r.raison || 'Vinted demande une pause : rien n’est parti.' };
   return { ok: !!r.ok, status: r.status, code: r.code, error: r.ok ? '' : ((r.json && (r.json.message || r.json.error)) || `erreur ${r.status}`) };
 }
 // ⚠️⚠️ 5.356 (revue de robustesse, critique 2) — UN SEUL PASSAGE DU MOTEUR À
@@ -22432,6 +22434,7 @@ async function offresPage(msg, sender) {
     const g = await chrome.storage.local.get(['vrmOffresFaites', 'vrmOffresPrevues']), st = g.vrmOffresFaites || {}, pv = g.vrmOffresPrevues || {};
     st[x.oid] = maintenant; delete pv[x.oid];
     await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });
+    await offreAuVendeur(uid, x, 'vendeur', { clos: true });
     return { ok: true };
   }
   if (quoi === 'regler') return offresPageRegler(uid, msg, porte);
@@ -22454,21 +22457,26 @@ async function offresPage(msg, sender) {
     articles = pl && enVente.map((it) => Object.assign({ id: String(it.id), titre: String(it.title || '').slice(0, 120), prix: prixCarte(it.price), photo: photoCarte(it) }, pl[String(it.id)]));
     sans = articles && articles.filter((x) => !x.plC).length;
   }
-  const g = await chrome.storage.local.get(['vrmOffresFaites', 'vrmOffresPrevues', 'vrmJournal']), st = g.vrmOffresFaites || {}, pv = g.vrmOffresPrevues || {};
+  const g = await chrome.storage.local.get(['vrmOffresFaites', 'vrmOffresPrevues', 'vrmJournal', OFFRES_SUITES]), suites = Object.values(g[OFFRES_SUITES] || {}).filter((e) => e && String(e.uid) === uid), st = g.vrmOffresFaites || {}, pv = g.vrmOffresPrevues || {};
   const lues = [];
   for (const x of offres.slice(0, 40)) {
     const J = await jugerOffre(uid, x, reg, nego), ch = J.it ? { titre: String(J.it.title || '').slice(0, 120), photo: photoCarte(J.it) } : {};
     let q = J.D.quoi, prixC = null;
     if (q === 'contre') { const pal = await palierPourOffre(uid, x, reg, J, ia); if (!pal) q = 'laisser'; else if (pal.accepter) q = 'accept'; else prixC = Math.round(pal.prix * 100); }
     else if (!reg.actif) q = 'laisser';
-    const p = pv[x.oid];
+    const p = pv[x.oid], dite = st[x.oid] ? suites.filter((e) => e.clos && e.oid === String(x.oid)).sort((a, b) => b.at - a.at)[0] : null;
+    let raison = st[x.oid] ? (dite && dite.par !== 'vendeur' ? dite.par : dite ? 'traitee' : 'deja') : !reg.actif && !nego ? 'eteint' : J.D.raison;
+    if (!st[x.oid] && raison === 'sans_plancher' && !J.prixC && roRegle(reg.R).pct != null) raison = 'prix_passu';
+    // (27 déc., audit) Jamais « Sera acceptée » quand une porte l'arrête : la vraie raison, et c'est à lui.
+    if (!st[x.oid] && q !== 'laisser' && !(ia && ia.essai)) { const e = await empechementOffre(uid, x, reg, q, prixC, J, ia).catch(() => ''); if (e) { q = 'laisser'; raison = e; } }
     lues.push(Object.assign({ ...(x.recueLe ? { recueLe: x.recueLe } : {}), ...(x.articlePasSu ? { articlePasSu: true } : {}), tx: x.tx, oid: x.oid, conv: x.conv, item: x.item, prix: x.prix, pseudo: String(x.pseudo || '').slice(0, 40), titre: String(x.article || '').slice(0, 120), affiche: J.prixC ? J.prixC / 100 : null, plC: J.S.plancherC, plDe: J.S.de,
-      quoi: st[x.oid] ? 'laisser' : q, raison: st[x.oid] ? 'traitee' : !reg.actif && !nego ? 'eteint' : J.D.raison, prixC, at: !st[x.oid] && q !== 'laisser' && p && p.quoi === q && Number(p.at) > 0 ? Number(p.at) : null, ...(x.incertaine ? { incertaine: true } : {}) }, ch));
+      quoi: st[x.oid] ? 'laisser' : q, raison, prixC, at: !st[x.oid] && q !== 'laisser' && p && p.quoi === q && Number(p.at) > 0 ? Number(p.at) : null, ...(x.incertaine ? { incertaine: true } : {}) }, ch));
   }
   const j = await raJournal(uid), parId = (d && d.parId) || {};
   const journal = [
     ...(Array.isArray(g.vrmJournal && g.vrmJournal[uid]) ? g.vrmJournal[uid] : []).filter((e) => e && e.auto === true && OFFRES_PAGE_JOURNAL[e.s]).map((e) => ({ at: Number(e.t), quoi: OFFRES_PAGE_JOURNAL[e.s], prix: Number(e.p) || null, vers: Number(e.vers) || null, titre: parId[String(e.a)] ? String(parId[String(e.a)].title || '').slice(0, 120) : '' })),
     ...(Array.isArray(j) ? j : []).filter((e) => e && e.sorte === 'offre' && (e.etat === 'essai' || e.etat === 'au_vendeur')).map((e) => ({ at: Number(e.at), quoi: e.etat === 'au_vendeur' ? 'main' : e.geste, essai: e.etat === 'essai', prix: e.recue > 0 ? e.recue / 100 : null, vers: e.offre && e.geste === 'contre' ? e.offre.prixC / 100 : null, titre: e.titre || '', texte: String(e.texte || '').slice(0, 500), raison: e.raison || '' })),
+    ...suites.filter((e) => e.par !== 'vendeur').map((e) => ({ at: Number(e.at), quoi: 'main', prix: e.prix, vers: e.vers || null, titre: e.titre || '', raison: e.par })),
   ].filter((e) => e.at > 0).sort((a, b) => b.at - a.at).slice(0, 30);
   const enLigne = porte.ia === 'oui' ? await raEnLigneActive().catch(() => false) : false;
   const R = roRegle(reg.R);
@@ -22498,6 +22506,35 @@ async function offresPageRegler(uid, msg, porte) {
   return { ok: true };
 }
 function infosDuCompteTous(d, uid, items) { const out = {}, ids = items.map((it) => String(it.id)); for (let i = 0; i < ids.length; i += 400) Object.assign(out, infosDuCompte(d, uid, ids.slice(i, i + 400))); return out; }
+// (27 déc., audit) CE QUE LE MOTEUR LAISSE AU VENDEUR, et POURQUOI : avant, ces phrases allaient dans un journal que rien n'affiche. Une entrée par offre
+//    et par raison (7 jours), lue par la page « Offres » (la liste et « Ce qui a été fait ») ; `clos` = VRM n'y touchera plus. Une notification, une
+//    fois, seulement quand Vinted a refusé la réponse ou qu'elle est peut-être partie.
+const OFFRES_SUITES = 'vrmOffresSuites';
+async function offreAuVendeur(uid, o, par, { clos = false, vers = null, quoi = '' } = {}) {
+  try {
+    const m = (await chrome.storage.local.get(OFFRES_SUITES))[OFFRES_SUITES] || {}, k = o.oid + ':' + par, t = Date.now();
+    for (const x in m) if (!m[x] || !(Number(m[x].at) > t - 7 * 86400000)) delete m[x];
+    const deja = m[k]; if (deja && (deja.clos || !clos)) return false;
+    m[k] = { at: t, uid: String(uid), oid: String(o.oid), par, ...(clos ? { clos: true } : {}), ...(quoi ? { quoi } : {}), item: String(o.item || ''), titre: String(o.article || '').slice(0, 120), prix: Number(o.prix) || null, vers };
+    await chrome.storage.local.set({ [OFFRES_SUITES]: m });
+    if (!deja && ['refus', 'incertain'].includes(par)) { const l = langueFond(); await creerNotifBureau('vrm-offre-suite-' + o.oid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('os_titre', { p: Number(o.prix) > 0 ? eurosFond(Math.round(Number(o.prix) * 100), l) : '—' }, l), message: [String(o.article || '').slice(0, 80), tFond('os_' + par, null, l)].filter(Boolean).join(' — ') }, () => { void chrome.runtime.lastError; }); }
+    return true;
+  } catch (_) { return false; }
+}
+// Ce qui EMPÊCHE le moteur, demandé pour l'AFFICHER (les mêmes portes, dans le même ordre ; rien n'est lu chez Vinted, rien n'est noté) : '' ou la raison.
+async function empechementOffre(uid, x, reg, q, prixC, J, ia) {
+  const ex = await membreExclu(uid, x.acheteur, 'offre_page'); if (ex !== false) return ex === null ? 'exclu_passu' : 'exclu';
+  if (ia && !ia.essai) { const a = await arretOffreIA(uid, x, ia, q, J, null); if (a && !(q === 'accept' && !RO_ARRETS_DURS.includes(a))) return a; }
+  if (q !== 'accept' && q !== 'contre') return '';
+  const nd = await noteDecisionAuto(uid, null, x.acheteur, x.noteBrute, { lireProfil: false });
+  if (nd.decision !== 'pas-su' && !naPermetAuto(nd.decision)) return nd.decision === 'basse' ? 'note' : 'sans_avis';   // note pas encore lue : le moteur la lira, rien n'est dit
+  const gd = offreGardeDit(reg.garde, x.item, Date.now()); if (gd) return gd === 'vendue-ailleurs' ? 'ailleurs' : 'garde';
+  if (await annonceIndisponibleLue(uid, x.item)) return 'annonce';
+  const pC = q === 'accept' ? Math.round(Number(x.prix) * 100) : prixC, g = gardePrixRegle({ prixC: pC, actuelC: J.prixC, plancher: J.S.plancherC ? { c: J.S.plancherC, de: J.S.de } : null, plancherLu: true, seuil: await seuilGardePrix(), mode: 'auto', accordPlancher: true });
+  if (!g.ok) return g.raisons.includes('actuel-inconnu') ? 'prix_passu' : 'garde_prix';
+  if (q === 'contre' && await acheteurAEviter(uid, x.acheteur, x.noteBrute ? naNote({ rep: x.noteBrute.rep, n: x.noteBrute.rc }) : null).catch(() => null)) return 'eviter';
+  return '';
+}
 const PORTES_ATTENTE_OFFRES = ['ouverture', 'calme', 'sorte', 'file-pause'];
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
@@ -22538,7 +22575,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    ni l'un ni l'autre ⇒ rien d'automatique sur cette offre, et VRM le DIT (une fois par article).
       const J = await jugerOffre(uid, o, reg, nego);
       const min = J.S.plancherC ? J.S.plancherC / 100 : NaN, refuse = (J.S.refuseC || J.S.basC || J.S.plancherC || 0) / 100;
-      if (!J.S.plancherC && o.item) await direSansPrixMini(o);
+      // (27 déc., audit) « pas de prix minimum » seulement si c'est VRAI : annonce lue en vente, son prix lu, et aucune règle générale posée.
+      if (!J.S.plancherC && o.item && J.prixC && ouverteSurVinted(J.it) && roRegle(reg.R).pct == null) await direSansPrixMini(o);
       let quoi = null, palier = null;
       if (reg.actif && (J.D.quoi === 'accept' || J.D.quoi === 'reject')) quoi = J.D.quoi;
       // 5.409 : la contre-offre du palier suivant (une par palier et par négociation, jamais sous le plancher).
@@ -22573,6 +22611,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
             dits[cle] = Date.now();
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
+            await offreAuVendeur(uid, o, nd.decision === 'basse' ? 'note' : 'sans_avis');
             logActivity(nd.decision === 'basse'
               ? `⏸ Offre de ${o.prix.toFixed(2)} € pas acceptée seule : l'acheteur est noté ★ ${String(nd.note.etoiles).replace('.', ',')} (${nd.note.n} évaluation${nd.note.n > 1 ? 's' : ''}, ton seuil : ${String(nd.reglage.seuil).replace('.', ',')}) — c'est à toi de décider`
               : `⏸ Offre de ${o.prix.toFixed(2)} € pas acceptée seule : compte acheteur sans évaluation (ton réglage) — c'est à toi de décider`);
@@ -22596,6 +22635,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
             noterDiag('offre_auto_' + (quoi === 'contre' ? 'contre_' : '') + 'garde_' + raison);
+            await offreAuVendeur(uid, o, raison === 'vendue-ailleurs' ? 'ailleurs' : 'garde');
             const geste = quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée';
             logActivity(raison === 'vendue-ailleurs'
               ? `⛔ Offre de ${o.prix.toFixed(2)} € ${geste} : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
@@ -22631,6 +22671,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
             noterDiag('offre_auto_annonce_' + ind);
+            await offreAuVendeur(uid, o, 'annonce');
             logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée'} : l'annonce est ${ind === 'vendue' ? 'vendue' : ind === 'reservee' ? 'réservée' : ind === 'masquee' ? 'masquée' : ind === 'supprimee' ? 'supprimée' : 'fermée'} à la dernière lecture de ton dressing`);
           }
           continue;
@@ -22639,6 +22680,10 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       // (5.398) Le fil RELU depuis l'onglet juste avant le geste : l'offre doit attendre encore
       //    (même n°, même prix, même article). Plus en attente ⇒ rien n'est envoyé, l'offre est
       //    close dans le mémo ; lecture ratée / pas d'onglet / pause ⇒ rien ne part, elle reste prévue.
+      // (27 déc., audit) LA SÉCURITÉ DU COMPTE D'ABORD (demandée, sans prendre de place) : un « plus tard » relisait le fil et refaisait écrire l'IA
+      //    CHAQUE minute — un crédit payé par passage, sans un seul message parti. L'offre est reculée jusqu'à l'heure dite.
+      const reculer = (jusqua, ia0) => { pv[o.oid] = Object.assign({ uid: String(uid), quoi }, pv[o.oid] || {}, ia0 ? { ia: ia0 } : {}, { at: Math.max(Number(jusqua) || 0, Date.now() + tirerEntre(3 * 60000, 10 * 60000)) }); pvChange = true; };
+      { const sv = await secuGeste('vinted', uid, 'offre', 'auto', { voir: true }); if (sv) { noterDiag('offre_auto_secu_' + String(sv.secu || sv.code || '').slice(0, 20)); reculer(sv.jusqua); break; } }
       const fil = await relireOffre(acc, o);
       if (fil.etat === 'plus') {
         st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
@@ -22661,6 +22706,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
           await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });
           noterDiag('offre_auto_relecture_abandon');
+          await offreAuVendeur(uid, o, 'illisible', { clos: true });
           logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € illisible chez Vinted après ${essais} essais : VRM n'y touche plus, c'est à toi de la trancher`);
           continue;
         }
@@ -22673,11 +22719,14 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       const filF = ia ? filDeConversation(fil.r && fil.r.json && fil.r.json.conversation, o.conv, new Date().toISOString()) : null;
       const arretF = ia ? await arretOffreIA(uid, o, ia, quoi, J, filF) : null;
       if (arretF && !(quoi === 'accept' && !RO_ARRETS_DURS.includes(arretF))) { delete pv[o.oid]; pvChange = true; await rendreMainOffre(uid, o, arretF); continue; }
-      const redIA = ia && !(quoi === 'accept' && arretF) ? await redigerOffreIA(uid, o, ia, quoi, palier && !palier.accepter ? Math.round(palier.prix * 100) : null, J, filF) : null;
+      // Un texte déjà écrit pour CETTE offre, CE geste, CE prix et CE fil sert encore (rien n'était parti) : jamais deux générations.
+      const cleIA = [quoi, palier && !palier.accepter ? Math.round(palier.prix * 100) : '', filF && filF.messages ? filF.messages.length : ''].join(':'), garde0 = pv[o.oid] && pv[o.oid].ia;
+      const redIA = ia && !(quoi === 'accept' && arretF) ? (garde0 && garde0.k === cleIA && garde0.texte ? garde0 : Object.assign({ k: cleIA }, await redigerOffreIA(uid, o, ia, quoi, palier && !palier.accepter ? Math.round(palier.prix * 100) : null, J, filF))) : null;
+      const iaGarde = redIA && redIA.source === 'ia' && redIA.texte ? redIA : null;
       if (redIA) await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
       // (5.366) Sécurité du compte : repos de nuit, « si tu es là », prudence, Tout arrêter,
       // plafonds, pas de rafale. Refus ⇒ l'offre reste prévue (rien n'est noté « faite »).
-      if (await secuGeste('vinted', uid, 'offre', 'auto')) break;
+      { const sg = await secuGeste('vinted', uid, 'offre', 'auto'); if (sg) { reculer(sg.jusqua, iaGarde); break; } }
       if (quoi === 'contre') {
         // Le mémo AVANT le geste (un worker tué ne rejoue jamais le même palier) : palier noté, offre close.
         const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
@@ -22700,6 +22749,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         //    partie. Le palier reste noté (jamais rejoué à une nouvelle offre de l'acheteur) et l'offre reste close ; c'est dit.
         if (rc && rc.incertain) {
           noterDiag('offre_auto_contre_incertain');
+          await offreAuVendeur(uid, o, 'incertain', { clos: true, vers: palier.prix });
           logActivity(`⚠️ Contre-offre à ${palier.prix} € peut-être partie : regarde la conversation sur Vinted (rien ne sera renvoyé)`);
           continue;
         }
@@ -22715,15 +22765,18 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
           await chrome.storage.local.set({ vrmOffresGardeDit: dits });
           noterDiag('offre_auto_garde_prix_a_toi');
+          await offreAuVendeur(uid, o, rc.garde === 'acheteur-eviter' ? 'eviter' : rc.garde === 'deja-plus-bas' ? 'deja_plus_bas' : 'garde_prix', { clos: true });
           continue;
         }
         // (27 déc., revue) REFUSÉE par Vinted (4xx, hors frein) : la rejouer ne changera rien — close, dite, à lui.
-        if (rc && Number(rc.status) >= 400 && Number(rc.status) < 500 && !freinVinted(Number(rc.status)) && !refusDeGardeOffre(rc)) {
+        if (rc && Number(rc.status) >= 400 && Number(rc.status) < 500 && Number(rc.status) !== 401 && !freinVinted(Number(rc.status)) && !refusDeGardeOffre(rc)) {
           noterDiag('offre_auto_contre_refusee_' + rc.status);
+          await offreAuVendeur(uid, o, 'refus', { clos: true, vers: palier.prix });
           logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € : Vinted a refusé la contre-offre à ${palier.prix} € (${rc.status}) — c'est à toi de la trancher`);
           break;
         }
         const st2 = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {}; delete st2[o.oid]; delete st[o.oid]; await chrome.storage.local.set({ vrmOffresFaites: st2 });
+        reculer(rc && Number(rc.attendreMs) > 0 ? Date.now() + Number(rc.attendreMs) : 0, iaGarde);
         break;
       }
       // 20 déc. (Julien : « l'acceptation de l'offre et l'envoi du message après, prédéfini ») : après une acceptation au prix mini,
@@ -22753,13 +22806,14 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           await chrome.storage.local.set({ vrmOffresOngletDit: dits });
           logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € pas encore traitée : VRM répond depuis l'onglet vinted.fr, ouvre-le dans Chrome`);
         }
+        reculer(0, iaGarde);
         break;
       }
       // (14 déc., audit des automatismes) Une GARDE a refusé au moment du geste (tour d'écriture, plafond de l'heure,
       //    discrétion…) : rien n'est parti chez Vinted. Avant, l'offre était notée « traitée » pour 7 jours, sans un mot.
       //    Elle reste PRÉVUE, reculée de l'attente dite par la garde (au moins un nouveau délai au hasard) ; on arrête le lot.
       if (refusDeGardeOffre(r)) {
-        pv[o.oid] = Object.assign({}, pv[o.oid] || { uid: String(uid), quoi }, { at: Date.now() + Math.max(Number(r.attendreMs) || 0, delaiOffreMs()) });
+        pv[o.oid] = Object.assign({}, pv[o.oid] || { uid: String(uid), quoi }, iaGarde ? { ia: iaGarde } : {}, { at: Date.now() + Math.max(Number(r.attendreMs) || 0, delaiOffreMs()) });
         pvChange = true;
         noterDiag('offre_auto_garde_au_geste_' + String(r.code || 'rien_parti').slice(0, 24));
         break;
@@ -22789,6 +22843,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       } else {
         // (27 déc., revue) Jamais en silence : l'offre est close dans le mémo, elle est à LUI (la garde du prix, elle, l'a déjà dit).
         noterDiag('offre_auto_' + quoi + '_a_toi' + (r && r.incertain ? '_incertain' : ''));
+        await offreAuVendeur(uid, o, r && r.incertain ? 'incertain' : r && r.code === 'garde-prix' ? 'garde_prix' : 'refus', { clos: true, quoi });
         if (!(r && r.code === 'garde-prix')) logActivity(r && r.incertain
           ? `⚠️ Offre de ${o.prix.toFixed(2)} € peut-être ${quoi === 'accept' ? 'acceptée' : 'refusée'} : regarde la conversation sur Vinted (rien ne sera renvoyé)`
           : `⏸ Offre de ${o.prix.toFixed(2)} € : Vinted n'a pas pris la réponse${r && r.status ? ` (${r.status})` : ''} — c'est à toi de la trancher`);
@@ -24371,7 +24426,7 @@ function gardePlancher(miniC, sans) {
 // La règle. `prixC` : le prix FINAL qui partirait ; `actuelC` : le prix actuel LU (annonce) ; `plancher` :
 // { c, de } ou null ; `mode` : 'main' (SON geste, confirmable) | 'auto' (tout le reste) ; `confirmeC` : le
 // prix qu'il a confirmé, en centimes. Rend { ok, raisons, aConfirmer, bloque, … }.
-function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null } = {}) {
+function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = true, seuil = GARDE_SEUIL_DEFAUT, mode = 'auto', confirmeC = null, accordPlancher = false } = {}) {
   const s = gardeSeuil(seuil);
   const m = mode === 'main' ? 'main' : 'auto';
   const raisons = [];
@@ -24382,7 +24437,8 @@ function gardePrixRegle({ prixC, actuelC = null, plancher = null, plancherLu = t
   else {
     if (pl && p < pl.c) raisons.push('plancher');
     if (a != null) {
-      if (p * 100 < a * (100 - s)) raisons.push('chute');
+      // (27 déc., audit) `accordPlancher` : la réponse à une OFFRE d'acheteur, au plancher POSÉ PAR LUI ou au-dessus — ce plancher est déjà son accord.
+      if (p * 100 < a * (100 - s) && !(accordPlancher === true && pl && p >= pl.c)) raisons.push('chute');
       const r = a / p;
       if ((r >= 9.5 && r <= 10.5) || (r >= 1 / 10.5 && r <= 1 / 9.5)) raisons.push('frappe');
     } else if (m === 'auto') raisons.push('actuel-inconnu');
@@ -24554,6 +24610,9 @@ const NOTIF_FOND = {
   r_frappe: { fr: 'une faute de frappe probable (×10)', en: 'probably a typo (×10)', es: 'probablemente un error de tecleo (×10)', it: 'probabile errore di battitura (×10)', de: 'wahrscheinlich ein Tippfehler (×10)' },
   r_plancher_mini: { fr: 'sous ton prix mini ({p})', en: 'below your minimum price ({p})', es: 'por debajo de tu precio mínimo ({p})', it: 'sotto il tuo prezzo minimo ({p})', de: 'unter deinem Mindestpreis ({p})' },
   r_plancher_regle: { fr: 'sous ta règle générale ({p})', en: 'below your general rule ({p})', es: 'por debajo de tu regla general ({p})', it: 'sotto la tua regola generale ({p})', de: 'unter deiner allgemeinen Regel ({p})' },
+  os_titre: { fr: 'Offre de {p} : à toi', en: 'Offer of {p}: your turn', es: 'Oferta de {p}: te toca', it: 'Offerta di {p}: tocca a te', de: 'Angebot über {p}: du bist dran' },
+  os_refus: { fr: 'Vinted a refusé la réponse. Réponds sur Vinted.', en: 'Vinted refused the reply. Answer on Vinted.', es: 'Vinted rechazó la respuesta. Responde en Vinted.', it: 'Vinted ha rifiutato la risposta. Rispondi su Vinted.', de: 'Vinted hat die Antwort abgelehnt. Antworte auf Vinted.' },
+  os_incertain: { fr: 'La réponse est peut-être partie. Vérifie sur Vinted.', en: 'The reply may have been sent. Check on Vinted.', es: 'La respuesta quizá se envió. Verifica en Vinted.', it: 'La risposta forse è partita. Verifica su Vinted.', de: 'Die Antwort ging vielleicht raus. Prüfe auf Vinted.' },
   sm_titre: { fr: 'Offre de {p} reçue · pas de prix minimum', en: 'Offer of {p} received · no minimum price', es: 'Oferta de {p} recibida · sin precio mínimo', it: 'Offerta di {p} ricevuta · nessun prezzo minimo', de: 'Angebot über {p} erhalten · kein Mindestpreis' },
   sm_titre_n: { fr: '{n} articles sans prix minimum ont reçu une offre', en: '{n} items without a minimum price got an offer', es: '{n} artículos sin precio mínimo recibieron una oferta', it: '{n} articoli senza prezzo minimo hanno ricevuto un’offerta', de: '{n} Artikel ohne Mindestpreis haben ein Angebot erhalten' },
   sm_texte_n: { fr: 'VRM n’accepte, ne refuse et ne contre rien seul sur ces articles. Pose leur prix minimum, ou une règle générale (Réglages).', en: 'VRM accepts, declines or counters nothing on its own for these items. Set their minimum price, or a general rule (Settings).', es: 'VRM no acepta, rechaza ni contraoferta nada solo en estos artículos. Pon su precio mínimo, o una regla general (Ajustes).', it: 'VRM non accetta, rifiuta né controproposta nulla da solo su questi articoli. Imposta il loro prezzo minimo, o una regola generale (Impostazioni).', de: 'VRM nimmt bei diesen Artikeln nichts allein an, lehnt nichts ab und macht kein Gegenangebot. Lege ihren Mindestpreis fest oder eine allgemeine Regel (Einstellungen).' },
@@ -24687,11 +24746,11 @@ async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
 }
 // LA GARDE. `sorte` : 'prix' | 'offre' | 'lot' ; `mode` : 'main' (SON geste) | 'auto' ; `plancher` absent ⇒ lu ici.
 // Rend { ok: true, ticket, garde } ou { ok: false, code: 'garde-confirmer' | 'garde-prix', garde, raison }.
-async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null } = {}) {
+async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null, accordPlancher = false } = {}) {
   const seuil = await seuilGardePrix();
   let pl = plancher;
   if (pl === undefined) pl = await plancherPourGarde(site, id, num, Number.isInteger(actuelC) ? actuelC : null);
-  const g = gardePrixRegle({ prixC: Number.isInteger(prixC) ? prixC : NaN, actuelC: Number.isInteger(actuelC) ? actuelC : null, plancher: pl || null, plancherLu: pl !== undefined, seuil, mode, confirmeC: Number.isInteger(Number(confirmeC)) ? Number(confirmeC) : null });
+  const g = gardePrixRegle({ prixC: Number.isInteger(prixC) ? prixC : NaN, actuelC: Number.isInteger(actuelC) ? actuelC : null, plancher: pl || null, plancherLu: pl !== undefined, seuil, mode, confirmeC: Number.isInteger(Number(confirmeC)) ? Number(confirmeC) : null, accordPlancher });
   if (g.ok) {
     const ticket = Object.freeze({ site: String(site), id: String(id == null ? '' : id), prixC: g.prixC, at: Date.now(), sorte: String(sorte) });
     _ticketsGarde.add(ticket);
@@ -29714,7 +29773,9 @@ async function uuidDuFil(uid, conv) {
   const c = String(conv == null ? '' : conv).toLowerCase();
   if (RE_UUID_CONV.test(c)) return c;
   if (!/^[1-9]\d{0,19}$/.test(c)) return '';
-  try { const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}; const u = f[c] && f[c].u; return RE_UUID_CONV.test(String(u || '')) ? String(u).toLowerCase() : ''; } catch (_) { return ''; }
+  try { const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}; const u = f[c] && f[c].u; if (RE_UUID_CONV.test(String(u || ''))) return String(u).toLowerCase(); } catch (_) {}
+  // (27 déc., audit) la boîte l'a notée sous son uuid seul : le fil RANGÉ porte les deux noms (une identité, jamais une ressemblance).
+  try { const f = await filVintedRange(String(uid), c); return ((f && f.alias) || []).find((a) => RE_UUID_CONV.test(a)) || ''; } catch (_) { return ''; }
 }
 // 5.817 (27 déc., « ça ne répond pas ») : LE FIL RELU AVANT UN GESTE, une seule règle pour tous. La conversation dont l'uuid est connu
 //    se lit à l'adresse de la nouvelle messagerie (l'ancienne ne la rend plus), sinon à l'ancienne ; la réponse est rendue sous la forme
@@ -32273,6 +32334,7 @@ async function secuGeste(pf, compte, sorte, mode, opts = {}) {
       await secuPublier(false);
       return { ok: false, code: 'secu-' + d.code, secu: d.code, jusqua: d.jusqua, error: secuTexte(SECU_REFUS, d.code, secuMots(pf, d)) };
     }
+    if (opts.voir) return null;                // (27 déc.) demander seulement : aucune attente, aucune place prise
     if (d.attendreMs > 0) {
       if (opts.sansAttendre) { const dd = { code: 'espace', jusqua: Date.now() + d.attendreMs }; return { ok: false, code: 'secu-espace', secu: 'espace', jusqua: dd.jusqua, error: secuTexte(SECU_REFUS, 'espace', secuMots(pf, dd)) }; }
       try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['secu:' + mode, d.attendreMs]); } catch (_) {}
@@ -44523,7 +44585,7 @@ async function envoyerCapteSiDu(maintenant = Date.now()) {
 // son identité `conv@offer_request_id`, datée par SON message (sans date lisible : rien n'est annoncé).
 function itemsOffreVinted(p) {
   const c = p && p.conversation;
-  if (!c || c.id == null || !/^\d{1,20}$/.test(String(c.id)) || !Array.isArray(c.messages)) return [];
+  if (!c || !estIdConv(c.id) || !Array.isArray(c.messages)) return [];   // son n° OU son uuid
   const d = derniereOffreEnAttente(c.messages, c.opposite_user && c.opposite_user.id);
   if (!d || !/^\d{1,20}$/.test(d.oid)) return [];
   const m = c.messages.find((x) => x && x.entity && String(x.entity.offer_request_id) === d.oid);
@@ -50550,6 +50612,9 @@ function adistEmpreinte(d) {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 const adistNum = (x) => /^[1-9]\d{0,19}$/.test(String(x == null ? '' : x));
+// (27 déc., audit) UNE conversation Vinted : son n°, ou son uuid (la nouvelle messagerie) — avant, un geste sur une conversation récente était refusé ici.
+const adistConv = (x) => adistNum(x) || ADIST_RE_UUID.test(String(x == null ? '' : x).toLowerCase());
+const adistConvDe = (x) => String(x == null ? '' : x).toLowerCase();
 function adistCents(v) { const n = Number(v); return Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) : NaN; }
 // 5.740 (`repubretouches`) : le plan des photos d'une republication, rangé (null = illisible : la commande est refusée).
 const ADIST_RETOUCHE = { q: [0, 3], rot: [-45, 45], zoom: [1, 4], x: [-1, 1], y: [-1, 1], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2] };
@@ -50616,8 +50681,8 @@ function adistCommande(d) {
   const a = d.args && typeof d.args === 'object' && !Array.isArray(d.args) ? d.args : {};
   const out = (args, cle) => ({ geste, site, compte, args, cle: `${site}:${compte}:${geste}:${cle}` });
   if (geste === 'repondre') {
-    const conv = String(a.conv == null ? '' : a.conv);
-    const okConv = site === 'vinted' ? adistNum(conv) : site === 'leboncoin' ? /^[\w-]{3,64}$/.test(conv) : /^[\w-]{3,40}$/.test(conv);
+    const conv = site === 'vinted' ? adistConvDe(a.conv) : String(a.conv == null ? '' : a.conv);
+    const okConv = site === 'vinted' ? adistConv(conv) : site === 'leboncoin' ? /^[\w-]{3,64}$/.test(conv) : /^[\w-]{3,40}$/.test(conv);
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
@@ -50628,7 +50693,7 @@ function adistCommande(d) {
     const conv = String(a.conv == null ? '' : a.conv).toLowerCase();
     const texte = a.texte == null ? '' : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : null;
     const ph = Array.isArray(a.photos) ? a.photos : [];
-    if (!(adistNum(conv) || ADIST_RE_UUID.test(conv)) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
+    if (!adistConv(conv) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
     const photos = [];
     for (const x of ph) {
       if (!x || typeof x !== 'object' || Array.isArray(x)) return { refus: 'arguments' };
@@ -50655,14 +50720,14 @@ function adistCommande(d) {
     return out(Object.assign({ conv, offre, prix: prixC / 100 }, geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}), conv + ':' + offre);
   }
   if (geste === 'accepter' || geste === 'refuser') {
-    if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
+    if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistConv(a.conv))) return { refus: 'arguments' };
     const prixC = a.prix == null ? null : adistCents(a.prix);
     // 5.463 (`accepteroffre`) : `confirmeC` — le prix EXACT (centimes) qu'il a confirmé sous la garde du prix (sous son plancher…),
     //    `item` — l'annonce de l'offre (identité de la transaction). Rien d'autre ne voyage.
     const cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if (a.confirmeC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
     if (a.item != null && !/^\d{4,15}$/.test(String(a.item))) return { refus: 'arguments' };
-    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
+    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: adistConvDe(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
       geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
   // 5.472 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
@@ -50677,13 +50742,13 @@ function adistCommande(d) {
   }
   if (geste === 'contreOffre') {
     const c = adistCents(a.prix);
-    if (!adistNum(a.tx) || !Number.isInteger(c) || c < 100 || c >= 10000000 || (a.conv != null && !adistNum(a.conv)) || (a.itemId != null && !/^\d{4,15}$/.test(String(a.itemId)))) return { refus: 'arguments' };
+    if (!adistNum(a.tx) || !Number.isInteger(c) || c < 100 || c >= 10000000 || (a.conv != null && !adistConv(a.conv)) || (a.itemId != null && !/^\d{4,15}$/.test(String(a.itemId)))) return { refus: 'arguments' };
     const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if ((a.oid != null && !adistNum(a.oid)) || (vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
     // 5.474 (`offreacheteur`) : SON « Faire une offre » à l'acheteur — aucune offre reçue nommée, la conversation obligatoire ;
     //    clé : CETTE conversation à CE prix (deux touchers = une commande ; un autre prix = une autre offre).
     if (a.proactif != null && !(a.proactif === true && a.oid == null && a.conv != null && vuC == null)) return { refus: 'arguments' };
-    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: String(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {},
+    return out(Object.assign({ tx: String(a.tx), prix: c / 100 }, a.conv != null ? { conv: adistConvDe(a.conv) } : {}, a.itemId != null ? { itemId: String(a.itemId) } : {},
       a.oid != null ? { oid: String(a.oid) } : {}, a.proactif === true ? { proactif: true } : {}, vuC != null ? { vuC } : {}, cC != null ? { confirmeC: cC } : {}), a.oid != null ? a.tx + ':' + a.oid : a.proactif === true ? a.tx + ':offre:' + c : a.tx);
   }
   if (geste === 'prix') {
@@ -51584,6 +51649,8 @@ const SRV_TEXTE_MAX = 140;                    // le texte du message dans la not
 const SRV_EMAIL_FENETRE_MS = 45 * 60000;      // l'e-mail de Vinted arrive ~15 min après : 45 min de fenêtre par conversation
 const SRV_ALLUME_MS = 3 * 60000;              // même seuil que la présence « À distance »
 const SRV_RE_UID = /^\d{1,20}$/;
+// (27 déc., audit) UNE conversation : son n°, ou son uuid (depuis décembre, les neuves n'ont plus que lui). Avant, elles étaient écartées sans trace.
+const SRV_RE_CONV = /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 const SRV_RE_APPAREIL = /^[a-f0-9]{16}$/;
 
 // L'intervalle suivant, tiré au hasard dans [4 ; 7] min ([1 min 30 ; 3 min] en veille rapide), jamais à moins de 7 s du
@@ -51617,7 +51684,7 @@ function srvMs(v) {
 // Une conversation « a bougé » si son `updated_at` a changé ET qu'elle est NON LUE (un message de moi la rend lue).
 function srvChangees(base, conversations, maintenant) {
   const l = (Array.isArray(conversations) ? conversations : []).slice(0, SRV_CONVS_LUES)
-    .filter((c) => c && SRV_RE_UID.test(String(c.id == null ? '' : c.id)));
+    .filter((c) => c && SRV_RE_CONV.test(String(c.id == null ? '' : c.id)));
   const convs = {};
   for (const c of l) convs[String(c.id)] = String(c.updated_at == null ? '' : c.updated_at);
   const b = base && typeof base === 'object' && Number(base.depuis) > 0 && base.convs && typeof base.convs === 'object' ? base : null;
@@ -51642,7 +51709,7 @@ function srvCle(e) {
 // (le plus récent ; `n` compte les autres), toutes leurs clés sont dans `cles` (à marquer vues ensemble).
 function srvNeufsDuFil(conversation, uid, vus, depuis) {
   const c = conversation && typeof conversation === 'object' ? (conversation.conversation || conversation) : null;
-  if (!c || !SRV_RE_UID.test(String(c.id == null ? '' : c.id)) || !Array.isArray(c.messages) || !SRV_RE_UID.test(String(uid || ''))) return { evs: [], cles: [] };
+  if (!c || !SRV_RE_CONV.test(String(c.id == null ? '' : c.id)) || !Array.isArray(c.messages) || !SRV_RE_UID.test(String(uid || ''))) return { evs: [], cles: [] };
   const conv = String(c.id), moi = String(uid);
   const opp = c.opposite_user && c.opposite_user.id != null ? String(c.opposite_user.id) : '';
   const v = vus && typeof vus === 'object' ? vus : {};
@@ -51656,7 +51723,7 @@ function srvNeufsDuFil(conversation, uid, vus, depuis) {
     const at = srvMs(m.created_at_ts != null ? m.created_at_ts : en.created_at_ts != null ? en.created_at_ts : m.created_at != null ? m.created_at : en.created_at);
     if (!at || !(at > d0)) continue;                                            // l'historique d'avant la 1re lecture : jamais
     let e = null;
-    if (m.entity_type === 'message' && SRV_RE_UID.test(String(en.id == null ? '' : en.id)) && typeof en.body === 'string' && en.body.trim()) e = { s: 'message', c: moi, conv, mid: String(en.id), at };
+    if (m.entity_type === 'message' && SRV_RE_CONV.test(String(en.id == null ? '' : en.id)) && typeof en.body === 'string' && en.body.trim()) e = { s: 'message', c: moi, conv, mid: String(en.id), at };
     else if (m.entity_type === 'offer_request_message' && SRV_RE_UID.test(String(en.offer_request_id == null ? '' : en.offer_request_id))
       && en.current !== false && Number(en.status) === 10) e = { s: 'offre', c: moi, conv, oid: String(en.offer_request_id), at };
     if (!e || v[srvCle(e)]) continue;
@@ -51986,7 +52053,7 @@ async function serveurTickUn(source) {
     if (!n.evs.length) continue;
     // RANGÉ, puis RELU dans la base : le serveur ne dit que ce qui est dans SES lignes.
     try { await storeHarvest('www.vinted.fr', 'conversation', conv, JSON.stringify(f.json), `/api/v2/conversations/${conv}`); } catch (_) {}
-    const rows = await sbGet(`app_data?id=eq.harvest_${u}_conv_${conv}&select=msgs:data->payload->conversation->messages`);
+    const rows = await sbGet(`app_data?${RE_UUID_BOITE.test(conv) ? `id=like.harvest_${u}_conv_*&data->payload->conversation->>uuid=eq.${conv.toLowerCase()}` : `id=eq.harvest_${u}_conv_${conv}`}&select=msgs:data->payload->conversation->messages`);   // (27 déc.) rangé sous son n° ou son uuid
     const msgs = Array.isArray(rows) && rows[0] && Array.isArray(rows[0].msgs) ? rows[0].msgs : null;
     const e = n.evs[0];
     const range = msgs && msgs.some((m) => m && m.entity && (e.s === 'message' ? String(m.entity.id) === e.mid : String(m.entity.offer_request_id) === e.oid));
@@ -59371,7 +59438,7 @@ async function filVintedCarte(msg, sender) {
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
   const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
-  const dit = {}; let f = null; try { f = await filVintedFrais(String(uid), String((msg && msg.conv) || ''), dit); } catch (_) { f = null; }
+  const dit = {}; let f = null; try { f = await filVintedFrais(String(uid), String((msg && msg.conv) || ''), dit, !!(msg && msg.frais === true)); } catch (_) { f = null; }
   if (dit.code) noterDiag('fil_clic_' + String(dit.code).replace(/[^a-z-]/g, '').slice(0, 20));
   // 5.817 : pas lue ⇒ la VRAIE raison (le panneau la dit, avec le geste) ; lue en partie seulement (le fil d'avant) ⇒ le fil, et la raison dessous.
   const base = dit.code ? { code: dit.code } : {};
@@ -59450,12 +59517,15 @@ async function lireFilAuClic(uid, conv) {
   const r = await lireFilVinted(uid, conv, 'fil');
   return r && !r.ok && ['trop-de-lectures', 'prudence', 'vinted-absent'].includes(r.code) ? lireFilVinted(uid, conv, 'clic') : r;
 }
-async function filVintedFrais(uid, conv, dit) {
+async function filVintedFrais(uid, conv, dit, forcer = false) {   // `forcer` : il vient d'y écrire
   const f = await filVintedRange(uid, conv).catch(() => null);
   if (!estIdConv(conv)) return f;
-  const k = (((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {})[conv];
+  // (27 déc., audit) la date de la boîte est notée sous l'un ou l'autre de SES deux noms : la plus récente fait foi. À 2 s près (l'arrondi), plus 1 min :
+  //    un second message écrit dans la minute manquait. Déjà relu depuis, ou capté après ce message ⇒ rien n'est redemandé.
+  const tousF = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}, k = { a: 0, l: 0 };
+  for (const nom of nomsConv(conv, f && f.alias)) { const x = tousF[nom]; if (x) { k.a = Math.max(k.a, Number(x.a) || 0); k.l = Math.max(k.l, Number(x.l) || 0); } }
   const der = f && Array.isArray(f.messages) ? Math.max(0, ...f.messages.map((m) => Number(m.at) || 0)) : 0;
-  if (f && (f.fil || []).length && !(k && Number(k.a) > der + 60000 && !(Number(k.l) >= Number(k.a)))) return f;
+  if (!forcer && f && (f.fil || []).length && !(k.a > der + 2000 && !(k.l >= k.a) && !((Date.parse(f.cap || '') || 0) >= k.a))) return f;
   const cle = uid + ':' + conv;
   if (!_filsEnVol.has(cle)) _filsEnVol.set(cle, lireFilAuClic(uid, conv).catch(() => null).finally(() => _filsEnVol.delete(cle)));
   const r = await _filsEnVol.get(cle);
