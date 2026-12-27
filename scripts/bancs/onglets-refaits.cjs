@@ -17,6 +17,7 @@
 //    ECRANS=stock,menu LARGEURS=390 THEMES=sombre : une partie.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const fs = require('fs'), path = require('path');
 const { ouvrirPage, serveur, chromium } = require('./outils/vue-onglets.cjs');
 const LISTE = path.join(__dirname, 'outils', 'onglets-inventaire.json');

@@ -44,5 +44,5 @@
 [data-fr-fait] .n-fr-duel-lien { transform: scale(1.18); background: var(--vrm-vif); border-color: var(--vrm-vif); color: #0B0B0D; z-index: 1; }
 @keyframes fr-suivant { from { opacity: 0; transform: translateX(18px); } }
 /* La pilule du geste redit la même chose que la ligne « Relié » : elle reste lue à voix haute, et visible si l'écriture échoue. */
-body:has(:is([data-fr-dernier], [data-fr-fait])) .vrm-pil:is([data-pilule-etat="envoi"], [data-pilule-etat="enregistre"]) { opacity: 0 !important; pointer-events: none !important; }
+body[data-vrm-d131] .vrm-pil:is([data-pilule-etat="envoi"], [data-pilule-etat="enregistre"]) { opacity: 0 !important; pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) { .cl-dernier, .cl-mini + .cl-mini::before, .n-fr-duel { animation: none; } .n-fr-duel-carte, .n-fr-duel-lien { transition: none; } }

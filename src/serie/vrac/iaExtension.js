@@ -6,6 +6,7 @@
 //  Tout ce qui sort est une PROPOSITION : `sur` dit les champs sûrs, le reste est « à vérifier » ; le PRIX n'est jamais rempli.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import { remplirFiche, lectureImage } from '../../atelier/iaFiche.js';
+import { apiModele } from '../../iaNavigateur.js';
 import { iaToutRemplir, fusionnerIA } from '../../publier/iaPublier.js';
 import { annonceEnLigneIci } from '../../publier/annonceEnLigne.js';
 import { proposerAnnonce, titreVinted } from '../../publier/annonceVinted.js';
@@ -24,8 +25,8 @@ export async function remplirVrac({ moteur, images = [], brouillon = '', catalog
     if (!r) return { ok: false, code: 'muette' };
     ia = r.ia; desc = r.descriptionIA; defauts = ia.defautsVus || [];
   } else {
-    const A = api || globalThis.LanguageModel;
-    if (!(await lectureImage({ w: { LanguageModel: A } }))) return { ok: false, code: 'image' };
+    const A = api || apiModele(globalThis);   // `api` : celle du document hors écran, la place déjà prise au SERVEUR ; sinon la porte de l'offre
+    if (!A || !(await lectureImage({ api: A }))) return { ok: false, code: 'image' };
     const r = await remplirFiche({ images: l.slice(0, 3), api: A, imageIci: true });
     if (!r || !r.ok || !r.image) return { ok: false, code: 'muette' };
     ia = r.fiche; defauts = Array.isArray(ia.defautsVus) ? ia.defautsVus : [];

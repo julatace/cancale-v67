@@ -20014,6 +20014,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const cles = new Set(articlesDepuis.map((x) => x.key));
     try { return propositionsPourAchat({ liaison, tx: relierDepuis.tx, montrable: (k) => cles.has(k), refus: liaisonRefus }); } catch (_) { return null; }
   }, [relierDepuis, articlesDepuis, liaison, liaisonRefus]);
+  // (26 déc., lot ro-relier) Le suivant aussitôt : les achats arrivés qui ont un article « très probable » ; aucun ⇒ la feuille se ferme.
+  const suivantCertain = (a, x) => {
+    if (!liaison || !liaison.parAchat) return false;
+    const cur = String(a.transaction_id);
+    const liste = listeSerieAchats().filter((tx) => tx !== cur && (() => { try { return !!propositionsPourAchat({ liaison, tx, montrable: (k) => k !== x.key && articlesLiaison.has(k), refus: liaisonRefus }).meilleure; } catch (_) { return false; } })());
+    if (!liste.length) return false;
+    ouvrirSerieAchat({ liste, i: 0, faits: 1, passes: 0, auto: true }, 0);
+    return true;
+  };
   const relierDepuisArticle = async (x) => {
     const a = achatDepuis; if (!a || !x) return false;
     const avant = etatLot(a, liensAchats);
@@ -20022,8 +20031,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Un lot pas encore complet : la feuille reste ouverte pour l'article suivant (le prix de chacun est demandé, jamais divisé).
     if (avant && (avant.n == null || avant.relies + 1 < avant.n)) return true;
     if (serieAchRef.current) { const S = serieAchRef.current; ouvrirSerieAchat({ ...S, faits: S.faits + 1 }, S.i + 1); return true; }
-    // (26 déc., lot ro-relier) le suivant aussitôt : les achats arrivés qui ont un article « très probable » d'abord ; aucun ⇒ la feuille se ferme.
-    if (!(avant && avant.n) && liaison && liaison.parAchat) { const cur = String(a.transaction_id); const liste = listeSerieAchats().filter((tx) => tx !== cur && (() => { try { return !!propositionsPourAchat({ liaison, tx, montrable: (k) => k !== x.key && articlesLiaison.has(k), refus: liaisonRefus }).meilleure; } catch (_) { return false; } })()); if (liste.length) { ouvrirSerieAchat({ liste, i: 0, faits: 1, passes: 0, auto: true }, 0); return true; } }
+    if (!(avant && avant.n) && suivantCertain(a, x)) return true;
     setRelierDepuis(null);
     return true;
   };
@@ -35451,7 +35459,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               cible={achatDepuis ? { titre: achatDepuis.title || '', photo: orderPhoto(achatDepuis) || '', sous: [tr('la.inv.achete'), siteDeAchat(achatDepuis) !== 'vinted' ? [NOM_SITE_ACHAT[siteDeAchat(achatDepuis)] || '', achatDepuis.compteSite || ''].filter(Boolean).join(' · ') : accounts.length > 1 && achatDepuis._acc ? accNameOf(achatDepuis._acc) : ''].filter(Boolean).join(' · '), prix: prixPayeAchat(achatDepuis) } : null}
               elements={relierOuvert ? (achatDepuis ? feuilleDepuis.elements : null) : []} certains={feuilleDepuis.certains} propositions={relierOuvert ? feuilleDepuis.propositions : null}
               onRelier={(el)=>relierDepuisArticle(el.x)} onDelier={delierDepuisGeste} couleurDe={motCouleur} cibleLue={cibleDepuisLue} lecture={lectureRelier} departageur={departageurRelier} onEcarter={(el)=>refuserLiaison(el.cle, String(relierDepuis.tx))}
-              serie={serieAch && relierDepuis.serie ? { i: serieAch.i, n: serieAch.liste.length, auto: !!serieAch.auto, onPasser: passerSerieAchat } : null}
+              serie={serieAch && relierDepuis.serie ? { i: serieAch.i, n: serieAch.liste.length, onPasser: passerSerieAchat } : null} serieAuto={!!(serieAch && serieAch.auto)}
               dernier={dernierLien} beneficeDe={(el)=>(achatDepuis && !lotDe(achatDepuis).lot && !estLotApp(achatDepuis) ? gainRelier(el.prix, el.x && el.x.genre === 'vente' ? effEntry(el.x.l && el.x.l.o) : numeros[String(el.x && el.x.item && el.x.item.id)], prixPayeAchat(achatDepuis), !!(el.x && el.x.genre !== 'vente')) : null)}
               Photo={PhotoVinted} Plaque={Natif.Plaque}/>
           </div>

@@ -58027,7 +58027,7 @@ function roNormalise(demande, actuelle, maintenant, par) {
   let bas = prend('bas', a2.bas);
   if (pct != null && regleGeneralePct({ v: 1, pct }) == null) return { ok: false, code: 'bornes', raison: 'Accepter : un nombre de 30 à 100 %.' };
   if (bas != null && !(Number.isInteger(bas) && bas >= RO_BAS_BORNES[0] && bas <= RO_BAS_BORNES[1])) return { ok: false, code: 'bornes', raison: 'Le bas : un nombre de 10 à 99 %.' };
-  if (bas != null && pct != null && bas >= pct) { if (Object.prototype.hasOwnProperty.call(d, 'bas') && bas > pct) return { ok: false, code: 'ordre', raison: 'Le bas doit être sous le seuil d’acceptation.' }; bas = null; }
+  if (bas != null && pct != null && bas >= pct) { if (Object.prototype.hasOwnProperty.call(d, 'bas') && bas > pct) return { ok: false, code: 'ordre', raison: `Le bas : maximum ${pct - 1} %.` }; bas = null; }
   if (sous !== 'laisser' && sous !== 'refuser') return { ok: false, code: 'forme', raison: 'Laisser ou refuser.' };
   const choix = d.choix === 'regle' || d.choix === 'mini' ? d.choix : pct != null ? 'regle' : 'mini';
   return { ok: true, valeur: { v: 1, choix, pct: pct == null ? null : pct, bas: bas == null ? null : bas, sous, at: Number(maintenant) || 0, par: par === 'app' ? 'app' : 'extension' } };
@@ -58039,6 +58039,38 @@ function roReglageIA(o) {
   return { actif: x.actif === true, essai: x.essai !== false, tours: Number.isInteger(t) && t >= 1 && t <= 6 ? t : RO_TOURS_DEFAUT, allumeAt: Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null };
 }
 // </regle-offres-reglage>
+// <regle-offres-mots>
+// Tutoiement ou vouvoiement de l'acheteur.
+const RO_VOUS = /\b(vous|votre|vos|usted|ustedes|lei|sie|ihnen|ihr)\b/i, RO_TU = /\b(tu|te|toi|ton|ta|tes|tuo|tua|ti|du|dir|dich|dein\w*)\b|\bt['’]/i;
+// Ce qu'une réponse n'a jamais le droit de dire : que le prix est un plancher, d'autres acheteurs, une urgence (rien de tout ça n'est su).
+const RO_INTERDITS = {
+  plancher: ['prix plancher', 'plancher', 'minimum', 'mini', 'prix mini', 'dernier prix', 'en dessous de', 'peux pas descendre plus', 'plus bas que', 'floor', 'lowest', 'final price', 'my limit', 'minimo', 'ultimo precio', 'ultimo prezzo', 'mindestpreis', 'minimal', 'letzter preis', 'untergrenze', 'limite'],
+  acheteurs: ['autre acheteur', 'autres acheteurs', 'autres personnes', 'autre personne', 'plusieurs personnes', 'd autres interesses', 'beaucoup de demandes', 'other buyers', 'other people', 'someone else', 'otros compradores', 'otras personas', 'altri acquirenti', 'altre persone', 'andere kaufer', 'andere interessenten'],
+  urgence: ['depeche*', 'vite', 'derniere chance', 'aujourd hui seulement', 'hurry', 'last chance', 'only today', 'date prisa', 'ultima oportunidad', 'affrettati', 'ultima occasione', 'beeil*', 'letzte chance'],
+};
+const RO_LANGUE_NOM = { fr: 'French', en: 'English', es: 'Spanish', it: 'Italian', de: 'German' };
+function roConsigne(langue, registre) {
+  return 'You write on behalf of a private seller on Vinted, to one buyer, in ' + (RO_LANGUE_NOM[langue] || 'French') + '. ' + (registre === 'vous' ? 'Address the buyer FORMALLY (vous / usted / Lei / Sie). ' : registre === 'tu' ? 'Address the buyer INFORMALLY (tu / du). ' : 'Friendly, simple tone. ')
+    + 'Two or three short sentences, natural, fitted to THIS item (name what it is: shoes, coat, bag…) and to what THIS person wrote. ABSOLUTE RULES: the price is decided, never change it, never write another amount; never say there is a minimum, a limit or a final price; '
+    + 'use ONLY the facts given: never invent a condition, a measurement, a delay, other buyers or urgency; no link, no contact outside Vinted. Answer STRICTLY with {"texte":"…"}.';
+}
+function roPrompt({ quoi, montantC, contexte, pseudo, deja } = {}) {
+  const m = raEuros(montantC);
+  const faire = quoi === 'accept' ? 'You have just ACCEPTED their offer' + (m ? ' of ' + m : '') + '. Tell them so and thank them. Promise no shipping time.'
+    : quoi === 'contre' ? 'Their offer is too low for you. Say so politely and propose ' + m + ' (this Vinted offer is being sent to them). Write the amount EXACTLY "' + m + '". Do not repeat their amount.'
+      : 'Their offer is too low: decline politely, without any amount, and leave the door open.';
+  const ev = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
+  return String(contexte || '').slice(0, 4000) + '\nBuyer username: ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nWhat you must do: ' + faire + (ev.length ? '\nDo NOT reuse these already-sent wordings: ' + JSON.stringify(ev) : '');
+}
+// LE MESSAGE DE SECOURS d'une contre-offre quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message : une phrase, son registre.
+const RO_SECOURS = {
+  fr: { tu: 'Merci pour ton offre, mais c’est un peu bas pour moi. Je te propose {prix}.', vous: 'Merci pour votre offre, mais c’est un peu bas pour moi. Je vous propose {prix}.' },
+  en: { tu: 'Thanks for your offer, but it’s a bit low for me. I can do {prix}.' },
+  es: { tu: 'Gracias por tu oferta, pero es un poco baja para mí. Te propongo {prix}.', vous: 'Gracias por su oferta, pero es un poco baja para mí. Le propongo {prix}.' },
+  it: { tu: 'Grazie per la tua offerta, ma è un po’ bassa per me. Ti propongo {prix}.', vous: 'Grazie per la sua offerta, ma è un po’ bassa per me. Le propongo {prix}.' },
+  de: { tu: 'Danke für dein Angebot, aber das ist mir etwas zu niedrig. Ich schlage dir {prix} vor.', vous: 'Danke für Ihr Angebot, aber das ist mir etwas zu niedrig. Ich schlage Ihnen {prix} vor.' },
+};
+// </regle-offres-mots>
 // <regle-offres>
 // LES SEUILS D'UN ARTICLE, en centimes. `prixC` : le prix de référence (le plus haut vu, `prixReference`) ; `miniC` : le prix plancher posé sur
 // lui (il gagne) ; `refuseC` : l'ancien seuil de refus posé sur lui. { plancherC, de: 'mini' | 'regle' | null, basC, refuseC }.
@@ -58091,18 +58123,11 @@ function roArret({ messages, offresAch, joues, tours, debut, textesVrm, faits, e
   return null;
 }
 // Tutoiement ou vouvoiement de l'acheteur (null : rien d'écrit qui le dise).
-const RO_VOUS = /\b(vous|votre|vos|usted|ustedes|lei|sie|ihnen|ihr)\b/i, RO_TU = /\b(tu|te|toi|ton|ta|tes|tuo|tua|ti|du|dir|dich|dein\w*)\b|\bt['’]/i;
 function roRegistre(messages) {
   const l = (Array.isArray(messages) ? messages : []).filter((m) => m && m.deMoi === false).map((m) => String(m.texte || ''));
   for (const t of l.reverse()) { if (RO_VOUS.test(t)) return 'vous'; if (RO_TU.test(t)) return 'tu'; }
   return null;
 }
-// Ce qu'une réponse n'a jamais le droit de dire : que le prix est un plancher, d'autres acheteurs, une urgence (rien de tout ça n'est su).
-const RO_INTERDITS = {
-  plancher: ['prix plancher', 'plancher', 'minimum', 'mini', 'prix mini', 'dernier prix', 'en dessous de', 'peux pas descendre plus', 'plus bas que', 'floor', 'lowest', 'final price', 'my limit', 'minimo', 'ultimo precio', 'ultimo prezzo', 'mindestpreis', 'minimal', 'letzter preis', 'untergrenze', 'limite'],
-  acheteurs: ['autre acheteur', 'autres acheteurs', 'autres personnes', 'autre personne', 'plusieurs personnes', 'd autres interesses', 'beaucoup de demandes', 'other buyers', 'other people', 'someone else', 'otros compradores', 'otras personas', 'altri acquirenti', 'altre persone', 'andere kaufer', 'andere interessenten'],
-  urgence: ['depeche*', 'vite', 'derniere chance', 'aujourd hui seulement', 'hurry', 'last chance', 'only today', 'date prisa', 'ultima oportunidad', 'affrettati', 'ultima occasione', 'beeil*', 'letzte chance'],
-};
 // LE FILTRE d'un texte de l'IA avant l'envoi. `montantC` : le prix décidé par le code (accepté ou proposé) ; null ⇒ aucun montant permis.
 function roFiltre(texte, { montantC = null, plancherC = null, quoi, faits, question, pseudo } = {}) {
   const t = String(texte == null ? '' : texte), n = rrNormaliser(t);
@@ -58114,28 +58139,7 @@ function roFiltre(texte, { montantC = null, plancherC = null, quoi, faits, quest
   const plan = quoi === 'contre' ? { action: { geste: 'contre', prixC: montantC } } : { type: 'merci', montantC: montantC || 0 };
   return raFiltre(t, { faits: f, plan, question: montantC ? '' : question, pseudo });
 }
-const RO_LANGUE_NOM = { fr: 'French', en: 'English', es: 'Spanish', it: 'Italian', de: 'German' };
-function roConsigne(langue, registre) {
-  return 'You write on behalf of a private seller on Vinted, to one buyer, in ' + (RO_LANGUE_NOM[langue] || 'French') + '. ' + (registre === 'vous' ? 'Address the buyer FORMALLY (vous / usted / Lei / Sie). ' : registre === 'tu' ? 'Address the buyer INFORMALLY (tu / du). ' : 'Friendly, simple tone. ')
-    + 'Two or three short sentences, natural, fitted to THIS item (name what it is: shoes, coat, bag…) and to what THIS person wrote. ABSOLUTE RULES: the price is decided, never change it, never write another amount; never say there is a minimum, a limit or a final price; '
-    + 'use ONLY the facts given: never invent a condition, a measurement, a delay, other buyers or urgency; no link, no contact outside Vinted. Answer STRICTLY with {"texte":"…"}.';
-}
-function roPrompt({ quoi, montantC, contexte, pseudo, deja } = {}) {
-  const m = raEuros(montantC);
-  const faire = quoi === 'accept' ? 'You have just ACCEPTED their offer' + (m ? ' of ' + m : '') + '. Tell them so and thank them. Promise no shipping time.'
-    : quoi === 'contre' ? 'Their offer is too low for you. Say so politely and propose ' + m + ' (this Vinted offer is being sent to them). Write the amount EXACTLY "' + m + '". Do not repeat their amount.'
-      : 'Their offer is too low: decline politely, without any amount, and leave the door open.';
-  const ev = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
-  return String(contexte || '').slice(0, 4000) + '\nBuyer username: ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nWhat you must do: ' + faire + (ev.length ? '\nDo NOT reuse these already-sent wordings: ' + JSON.stringify(ev) : '');
-}
-// LE MESSAGE DE SECOURS d'une contre-offre quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message : une phrase, son registre.
-const RO_SECOURS = {
-  fr: { tu: 'Merci pour ton offre, mais c’est un peu bas pour moi. Je te propose {prix}.', vous: 'Merci pour votre offre, mais c’est un peu bas pour moi. Je vous propose {prix}.' },
-  en: { tu: 'Thanks for your offer, but it’s a bit low for me. I can do {prix}.' },
-  es: { tu: 'Gracias por tu oferta, pero es un poco baja para mí. Te propongo {prix}.', vous: 'Gracias por su oferta, pero es un poco baja para mí. Le propongo {prix}.' },
-  it: { tu: 'Grazie per la tua offerta, ma è un po’ bassa per me. Ti propongo {prix}.', vous: 'Grazie per la sua offerta, ma è un po’ bassa per me. Le propongo {prix}.' },
-  de: { tu: 'Danke für dein Angebot, aber das ist mir etwas zu niedrig. Ich schlage dir {prix} vor.', vous: 'Danke für Ihr Angebot, aber das ist mir etwas zu niedrig. Ich schlage Ihnen {prix} vor.' },
-};
+// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message.
 function roSecours(langue, registre, montantC) { const L = RO_SECOURS[langue] || RO_SECOURS.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
 // </regle-offres>
 // <ia-contexte-regle>
@@ -60924,7 +60928,7 @@ var __gardesApp = (() => {
     }
   });
 
-  // src/publier/champsCategorie.js
+  // src/publier/catalogueVinted.js
   function mesureLue(v2) {
     const t = String(v2 == null ? "" : v2).trim().replace(",", ".").replace(/\s*cm$/i, "");
     if (!/^\d{1,3}(\.\d)?$/.test(t)) return null;
@@ -60961,98 +60965,6 @@ var __gardesApp = (() => {
     }
     return { lu: true, mesures: mes, champs: out };
   }
-  function valeursQuiPartent(valeurs, champs) {
-    const v2 = valeurs && typeof valeurs === "object" ? valeurs : {};
-    const F = formulaireCategorie(champs);
-    const de = (cle) => F.champs.find((c) => c.cle === cle) || null;
-    const out = {};
-    const gardes = [], refuses = [];
-    const texte3 = (cle, k) => {
-      if (!estPlein(v2[k])) return;
-      const c = de(cle);
-      if (!c) {
-        gardes.push(cle);
-        return;
-      }
-      if (dedans(c.options, v2[k])) out[k] = String(v2[k]).trim();
-      else refuses.push(cle);
-    };
-    texte3("marque", "marque");
-    texte3("etat", "etat");
-    texte3("taille", "taille");
-    texte3("matiere", "matiere");
-    if (estPlein(v2.couleurs)) {
-      const c = de("couleur");
-      const l = listeTextes(v2.couleurs).slice(0, 2);
-      if (!c) gardes.push("couleur");
-      else if (l.every((x) => dedans(c.options, x))) out.couleurs = l;
-      else refuses.push("couleur");
-    }
-    if (estPlein(v2.mesures)) {
-      if (!F.mesures.length) gardes.push("mesures");
-      else {
-        const m = {};
-        let faux = false;
-        for (const k of ["longueur", "largeur"]) {
-          if (!estPlein(v2.mesures[k])) continue;
-          if (!F.mesures.includes(k)) continue;
-          const n = mesureLue(v2.mesures[k]);
-          if (n == null) faux = true;
-          else m[k] = n;
-        }
-        if (faux) refuses.push("mesures");
-        if (Object.keys(m).length) out.mesures = m;
-      }
-    }
-    for (const [code, ids] of Object.entries(v2.attributs && typeof v2.attributs === "object" ? v2.attributs : {})) {
-      if (!Array.isArray(ids) || !ids.length) continue;
-      const c = de("attr:" + code);
-      if (!c) {
-        gardes.push("attr:" + code);
-        continue;
-      }
-      const bons = ids.map(Number).filter((x) => c.options.some((o) => Number(o.id) === x)).slice(0, c.max);
-      if (bons.length) out.attributs = { ...out.attributs || {}, [code]: bons };
-      else refuses.push("attr:" + code);
-    }
-    return { valeurs: out, gardes, refuses };
-  }
-  function manqueCategorie(valeurs, champs) {
-    if (!Array.isArray(champs)) return null;
-    const p = valeursQuiPartent(valeurs, champs).valeurs;
-    const a = (cle) => cle === "couleur" ? p.couleurs : cle === "mesures" ? p.mesures : cle.startsWith("attr:") ? (p.attributs || {})[cle.slice(5)] : p[cle];
-    return formulaireCategorie(champs).champs.filter((c) => c.requis && !estPlein(a(c.cle))).map((c) => ({ cle: c.cle, nom: c.nom }));
-  }
-  function formeMesures(json) {
-    let trouve = null;
-    const forme = (x, n) => n > 3 ? "…" : Array.isArray(x) ? [x.length ? forme(x[0], n + 1) : null] : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).slice(0, 20).map((k) => [k, k === "code" && typeof x[k] === "string" ? x[k].slice(0, 40) : forme(x[k], n + 1)])) : x === null ? "null" : typeof x;
-    const voir = (o, n) => {
-      if (trouve || !o || typeof o !== "object" || n > 8) return;
-      if (!Array.isArray(o) && (estMesure(o.code) || Object.keys(o).some((k) => /measurement/i.test(k)))) {
-        trouve = forme(o, 0);
-        return;
-      }
-      for (const x of Object.values(o)) voir(x, n + 1);
-    };
-    voir(json, 0);
-    return trouve;
-  }
-  var CHAMPS_BASE, RE_MESURE, estMesure, MESURES, dedans, listeTextes, estPlein, mesuresVinted;
-  var init_champsCategorie = __esm({
-    "src/publier/champsCategorie.js"() {
-      init_catalogueVinted();
-      CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
-      RE_MESURE = /^measurements?(_|$)/;
-      estMesure = (code) => RE_MESURE.test(String(code || ""));
-      MESURES = Object.freeze({ measurement_length: "longueur", measurement_width: "largeur" });
-      dedans = (options, t) => !options.length || options.some((o) => normVinted(o.t) === normVinted(t));
-      listeTextes = (v2) => (Array.isArray(v2) ? v2 : [v2]).map((x) => String(x == null ? "" : x).trim()).filter(Boolean);
-      estPlein = (v2) => Array.isArray(v2) ? v2.length > 0 : v2 && typeof v2 === "object" ? Object.values(v2).some((x) => String(x == null ? "" : x).trim()) : String(v2 == null ? "" : v2).trim() !== "";
-      mesuresVinted = (mesures) => ({ measurement_length: mesureLue(mesures && mesures.longueur), measurement_width: mesureLue(mesures && mesures.largeur) });
-    }
-  });
-
-  // src/publier/catalogueVinted.js
   function estAttribut(o) {
     return !!(o && typeof o === "object" && !Array.isArray(o) && typeof o.code === "string" && /^[a-z][a-z0-9_]{1,39}$/.test(o.code) && (o.configuration || o.options || o.values || o.required != null || o.is_required != null || o.mandatory != null));
   }
@@ -61316,10 +61228,9 @@ var __gardesApp = (() => {
     }
     return out;
   }
-  var texte, normVinted, idNum, parse, oui, MARQUES_MAX, OPTIONS_MAX, CODES_FICHE, poidsChamps, champDe;
+  var texte, normVinted, idNum, parse, oui, MARQUES_MAX, OPTIONS_MAX, CODES_FICHE, CHAMPS_BASE, RE_MESURE, estMesure, MESURES, poidsChamps, champDe;
   var init_catalogueVinted = __esm({
     "src/publier/catalogueVinted.js"() {
-      init_champsCategorie();
       texte = (v2) => String(v2 == null ? "" : v2).replace(/\s+/g, " ").trim();
       normVinted = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
       idNum = (v2) => {
@@ -61338,6 +61249,10 @@ var __gardesApp = (() => {
       MARQUES_MAX = 6e4;
       OPTIONS_MAX = 400;
       CODES_FICHE = Object.freeze({ size: "taille", status: "etat", condition: "etat", color: "couleur", brand: "marque", material: "matiere" });
+      CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
+      RE_MESURE = /^measurements?(_|$)/;
+      estMesure = (code) => RE_MESURE.test(String(code || ""));
+      MESURES = Object.freeze({ measurement_length: "longueur", measurement_width: "largeur" });
       poidsChamps = (champs) => Array.isArray(champs) ? champs.reduce((n, c) => n + 1 + (Array.isArray(c.options) ? c.options.length : 0), 0) : 0;
       champDe = (champs, codes) => (Array.isArray(champs) ? champs.find((c) => codes.includes(c.code)) : null) || null;
     }
@@ -65558,7 +65473,91 @@ ${lettre[1]}`;
   // <stdin>
   init_regles();
   init_catalogueVinted();
-  init_champsCategorie();
+
+  // src/publier/champsCategorie.js
+  init_catalogueVinted();
+  var dedans = (options, t) => !options.length || options.some((o) => normVinted(o.t) === normVinted(t));
+  var listeTextes = (v2) => (Array.isArray(v2) ? v2 : [v2]).map((x) => String(x == null ? "" : x).trim()).filter(Boolean);
+  var estPlein = (v2) => Array.isArray(v2) ? v2.length > 0 : v2 && typeof v2 === "object" ? Object.values(v2).some((x) => String(x == null ? "" : x).trim()) : String(v2 == null ? "" : v2).trim() !== "";
+  function valeursQuiPartent(valeurs, champs) {
+    const v2 = valeurs && typeof valeurs === "object" ? valeurs : {};
+    const F = formulaireCategorie(champs);
+    const de = (cle) => F.champs.find((c) => c.cle === cle) || null;
+    const out = {};
+    const gardes = [], refuses = [];
+    const texte3 = (cle, k) => {
+      if (!estPlein(v2[k])) return;
+      const c = de(cle);
+      if (!c) {
+        gardes.push(cle);
+        return;
+      }
+      if (dedans(c.options, v2[k])) out[k] = String(v2[k]).trim();
+      else refuses.push(cle);
+    };
+    texte3("marque", "marque");
+    texte3("etat", "etat");
+    texte3("taille", "taille");
+    texte3("matiere", "matiere");
+    if (estPlein(v2.couleurs)) {
+      const c = de("couleur");
+      const l = listeTextes(v2.couleurs).slice(0, 2);
+      if (!c) gardes.push("couleur");
+      else if (l.every((x) => dedans(c.options, x))) out.couleurs = l;
+      else refuses.push("couleur");
+    }
+    if (estPlein(v2.mesures)) {
+      if (!F.mesures.length) gardes.push("mesures");
+      else {
+        const m = {};
+        let faux = false;
+        for (const k of ["longueur", "largeur"]) {
+          if (!estPlein(v2.mesures[k])) continue;
+          if (!F.mesures.includes(k)) continue;
+          const n = mesureLue(v2.mesures[k]);
+          if (n == null) faux = true;
+          else m[k] = n;
+        }
+        if (faux) refuses.push("mesures");
+        if (Object.keys(m).length) out.mesures = m;
+      }
+    }
+    for (const [code, ids] of Object.entries(v2.attributs && typeof v2.attributs === "object" ? v2.attributs : {})) {
+      if (!Array.isArray(ids) || !ids.length) continue;
+      const c = de("attr:" + code);
+      if (!c) {
+        gardes.push("attr:" + code);
+        continue;
+      }
+      const bons = ids.map(Number).filter((x) => c.options.some((o) => Number(o.id) === x)).slice(0, c.max);
+      if (bons.length) out.attributs = { ...out.attributs || {}, [code]: bons };
+      else refuses.push("attr:" + code);
+    }
+    return { valeurs: out, gardes, refuses };
+  }
+  function manqueCategorie(valeurs, champs) {
+    if (!Array.isArray(champs)) return null;
+    const p = valeursQuiPartent(valeurs, champs).valeurs;
+    const a = (cle) => cle === "couleur" ? p.couleurs : cle === "mesures" ? p.mesures : cle.startsWith("attr:") ? (p.attributs || {})[cle.slice(5)] : p[cle];
+    return formulaireCategorie(champs).champs.filter((c) => c.requis && !estPlein(a(c.cle))).map((c) => ({ cle: c.cle, nom: c.nom }));
+  }
+  var mesuresVinted = (mesures) => ({ measurement_length: mesureLue(mesures && mesures.longueur), measurement_width: mesureLue(mesures && mesures.largeur) });
+  function formeMesures(json) {
+    let trouve = null;
+    const forme = (x, n) => n > 3 ? "…" : Array.isArray(x) ? [x.length ? forme(x[0], n + 1) : null] : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).slice(0, 20).map((k) => [k, k === "code" && typeof x[k] === "string" ? x[k].slice(0, 40) : forme(x[k], n + 1)])) : x === null ? "null" : typeof x;
+    const voir = (o, n) => {
+      if (trouve || !o || typeof o !== "object" || n > 8) return;
+      if (!Array.isArray(o) && (estMesure(o.code) || Object.keys(o).some((k) => /measurement/i.test(k)))) {
+        trouve = forme(o, 0);
+        return;
+      }
+      for (const x of Object.values(o)) voir(x, n + 1);
+    };
+    voir(json, 0);
+    return trouve;
+  }
+
+  // <stdin>
   init_catalogueVinted();
 
   // src/i18n/reecritureTitreConsigne.js
@@ -65794,6 +65793,10 @@ ${[...new Set(reste)].join("\n")}`;
     }[String(etat || "")] || "";
   }
 
+  // src/robotVoix.js
+  var RC_VOIX = { ventes: ["nouv", "finie", "annulee"], achats: ["relais", "annulee"], offres: ["nouv"], annonces: [], messages: [], aimes: ["nouv"] };
+  var rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
+
   // src/robotChangements.js
   var RC_SORTES = ["ventes", "achats", "annonces", "offres", "messages", "aimes"];
   var RC_GESTES = ["nouv", "relais", "finie", "annulee", "pause", "ligne", "reservee", "prix", "etat"];
@@ -65829,8 +65832,6 @@ ${[...new Set(reste)].join("\n")}`;
     return Number.isFinite(n) && n > 0 && maintenant - n < RC_NEUF_MS && n - maintenant < 36e5;
   };
   var rcVivante = (sorte, etat) => !((sorte === "ventes" || sorte === "achats") && ["annulee", "litige"].includes(rcEtape(etat)));
-  var RC_VOIX = { ventes: ["nouv", "finie", "annulee"], achats: ["relais", "annulee"], offres: ["nouv"], annonces: [], messages: [], aimes: ["nouv"] };
-  var rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
   var RE_ID = /^[\w:.@+-]{1,120}$/;
   function rcTexteDonnee(x, max = 60) {
     if (x == null || typeof x === "object") return null;
@@ -68430,6 +68431,7 @@ ${[...new Set(reste)].join("\n")}`;
   var MOIS = [["janvier", "january", "enero", "gennaio", "januar", "janv", "jan"], ["fevrier", "february", "febrero", "febbraio", "februar", "fev", "feb"], ["mars", "march", "marzo", "marz", "maerz"], ["avril", "april", "abril", "aprile", "avr"], ["mai", "may", "mayo", "maggio"], ["juin", "june", "junio", "giugno", "juni"], ["juillet", "july", "julio", "luglio", "juli", "juil"], ["aout", "august", "agosto", "aug"], ["septembre", "september", "septiembre", "settembre", "sept"], ["octobre", "october", "octubre", "ottobre", "oktober", "oct", "okt"], ["novembre", "november", "noviembre", "nov"], ["decembre", "december", "diciembre", "dicembre", "dezember", "dec", "dez"]];
   var JOURS = [["dimanche", "sunday", "domingo", "domenica", "sonntag"], ["lundi", "monday", "lunes", "lunedi", "montag"], ["mardi", "tuesday", "martes", "martedi", "dienstag"], ["mercredi", "wednesday", "miercoles", "mercoledi", "mittwoch"], ["jeudi", "thursday", "jueves", "giovedi", "donnerstag"], ["vendredi", "friday", "viernes", "venerdi", "freitag"], ["samedi", "saturday", "sabado", "sabato", "samstag"]];
   var JOUR_MS2 = 864e5;
+  var jourEcrit = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
   function dateDite(texte3, at) {
     if (!(Number(at) > 0)) return null;
     const base = new Date(Number(at)).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -68443,7 +68445,7 @@ ${[...new Set(reste)].join("\n")}`;
         douteux = true;
         return;
       }
-      vues.add(d.toISOString().slice(0, 10));
+      vues.add(jourEcrit(d));
     };
     const sansAn = (m, j) => poser(Date.UTC(an, m, j) >= B ? an : an + 1, m, j);
     const jour = (x) => {
@@ -68474,7 +68476,7 @@ ${[...new Set(reste)].join("\n")}`;
       if (js.length !== 1) return null;
       const n = (js[0] - new Date(B).getUTCDay() + 7) % 7;
       if (!n) return null;
-      return new Date(B + n * JOUR_MS2).toISOString().slice(0, 10);
+      return jourEcrit(new Date(B + n * JOUR_MS2));
     }
     return vues.size === 1 && !douteux ? [...vues][0] : null;
   }
@@ -70646,7 +70648,7 @@ async function compteUniqueOnglets(site) {
     return { ok: true, compte: [...vus][0], tabId };
   }
   let tabs = [];
-  try { tabs = await chrome.tabs.query({ url: ['https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = []; }
+  try { tabs = await chrome.tabs.query({ url: ['https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = []; }   /* les onglets Vestiaire de ce Chrome */
   if (!tabs.length) return { ok: false, code: 'vc-absent', raison: 'ouvre vestiairecollective.com dans ce Chrome, connecté sur ton compte, puis réessaie — rien n’est parti' };
   const vus = new Set();
   for (const t of tabs) { const c = await compteVcOnglet(t.id); if (c) vus.add(c); }
@@ -71575,7 +71577,7 @@ async function poserPauseVc(statut, retryAfter = null) {
 }
 async function ongletVestiaire(compteFil) {
   let tabs = [];
-  try { tabs = await chrome.tabs.query({ url: ['https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = []; }
+  try { tabs = await chrome.tabs.query({ url: ['https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = []; }   /* les onglets Vestiaire de ce Chrome */
   if (!tabs.length) return { ok: false, code: 'vc-absent', raison: "ouvre vestiairecollective.com dans ce Chrome (connecté sur ton compte), puis réessaie — l'envoi part de cet onglet" };
   const avec = [];
   for (const t of tabs) avec.push({ t, compte: await compteVcOnglet(t.id) });

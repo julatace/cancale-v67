@@ -141,22 +141,13 @@ var __VRM_VRAC_IA = (() => {
     }
   });
 
-  // src/publier/champsCategorie.js
-  var CHAMPS_BASE, MESURES;
-  var init_champsCategorie = __esm({
-    "src/publier/champsCategorie.js"() {
-      init_catalogueVinted();
-      CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
-      MESURES = Object.freeze({ measurement_length: "longueur", measurement_width: "largeur" });
-    }
-  });
-
   // src/publier/catalogueVinted.js
-  var CODES_FICHE;
+  var CODES_FICHE, CHAMPS_BASE, MESURES;
   var init_catalogueVinted = __esm({
     "src/publier/catalogueVinted.js"() {
-      init_champsCategorie();
       CODES_FICHE = Object.freeze({ size: "taille", status: "etat", condition: "etat", color: "couleur", brand: "marque", material: "matiere" });
+      CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
+      MESURES = Object.freeze({ measurement_length: "longueur", measurement_width: "largeur" });
     }
   });
 
@@ -1555,8 +1546,8 @@ var __VRM_VRAC_IA = (() => {
   init_defauts();
   init_exemplesVendus();
   var CHAMPS_IA = Object.freeze(["marque", "modele", "taille", "etat", "couleur", "matiere", "categorie", "description", "defauts", "details"]);
-  async function lectureImage({ w } = {}) {
-    const api = apiModele(w);
+  async function lectureImage({ w, api: apiDonnee = null } = {}) {
+    const api = apiDonnee || apiModele(w);
     if (!api || typeof api.availability !== "function") return false;
     try {
       const a = await api.availability({ expectedInputs: [{ type: "text" }, { type: "image" }] });
@@ -1675,6 +1666,9 @@ var __VRM_VRAC_IA = (() => {
       fermerSession(session);
     }
   }
+
+  // src/serie/vrac/iaExtension.js
+  init_iaNavigateur();
 
   // src/publier/iaPublier.js
   init_consignesModele();
@@ -2111,8 +2105,8 @@ var __VRM_VRAC_IA = (() => {
       desc = r.descriptionIA;
       defauts = ia.defautsVus || [];
     } else {
-      const A = api || globalThis.LanguageModel;
-      if (!await lectureImage({ w: { LanguageModel: A } })) return { ok: false, code: "image" };
+      const A = api || apiModele(globalThis);
+      if (!A || !await lectureImage({ api: A })) return { ok: false, code: "image" };
       const r = await remplirFiche({ images: l.slice(0, 3), api: A, imageIci: true });
       if (!r || !r.ok || !r.image) return { ok: false, code: "muette" };
       ia = r.fiche;

@@ -10,6 +10,7 @@
 //   cases ; puis la date et le montant de CET aperçu ; C2 montant changé ⇒ redemandé ; D1 rien ne déborde, cibles ≥ 44 px (le rond compris).
 //    node scripts/bancs/ext-offres-cartes.cjs [dossier de captures]    TUTO=<vrm-tuto.js> : le vrai tuto ; W=1440 : une largeur
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'), os = require('os'); const { chromium } = require('playwright');
 const RACINE = path.join(__dirname, '..', '..'), EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const vraiTuto = process.env.TUTO || (fs.existsSync(path.join(EXT, 'vrm-tuto.js')) ? path.join(EXT, 'vrm-tuto.js') : '');

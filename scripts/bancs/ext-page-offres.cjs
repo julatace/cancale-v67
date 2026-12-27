@@ -1,6 +1,7 @@
 // LA PAGE « OFFRES » DU PANNEAU (26 déc.) — le VRAI panneau, répondu par le VRAI background.js (`_page-offres-fond.cjs`) : ce que la page montre et ce
 // qu'elle écrit est ce que le fond juge. Données inventées. node scripts/bancs/ext-page-offres.cjs [dossier de captures]   (chromium)
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
 const { fondOffres, ecrit, UID } = require('../_page-offres-fond.cjs');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');

@@ -24,7 +24,7 @@ function roNormalise(demande, actuelle, maintenant, par) {
   let bas = prend('bas', a2.bas);
   if (pct != null && regleGeneralePct({ v: 1, pct }) == null) return { ok: false, code: 'bornes', raison: 'Accepter : un nombre de 30 à 100 %.' };
   if (bas != null && !(Number.isInteger(bas) && bas >= RO_BAS_BORNES[0] && bas <= RO_BAS_BORNES[1])) return { ok: false, code: 'bornes', raison: 'Le bas : un nombre de 10 à 99 %.' };
-  if (bas != null && pct != null && bas >= pct) { if (Object.prototype.hasOwnProperty.call(d, 'bas') && bas > pct) return { ok: false, code: 'ordre', raison: 'Le bas doit être sous le seuil d’acceptation.' }; bas = null; }
+  if (bas != null && pct != null && bas >= pct) { if (Object.prototype.hasOwnProperty.call(d, 'bas') && bas > pct) return { ok: false, code: 'ordre', raison: `Le bas : maximum ${pct - 1} %.` }; bas = null; }
   if (sous !== 'laisser' && sous !== 'refuser') return { ok: false, code: 'forme', raison: 'Laisser ou refuser.' };
   const choix = d.choix === 'regle' || d.choix === 'mini' ? d.choix : pct != null ? 'regle' : 'mini';
   return { ok: true, valeur: { v: 1, choix, pct: pct == null ? null : pct, bas: bas == null ? null : bas, sous, at: Number(maintenant) || 0, par: par === 'app' ? 'app' : 'extension' } };

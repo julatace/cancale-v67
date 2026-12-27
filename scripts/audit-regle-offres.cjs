@@ -8,7 +8,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), { pathToFileURL } = require('url');
 const { fondOffres, conversation, messageOffre, ecrit, UID } = require('./_page-offres-fond.cjs');
 const RACINE = path.join(__dirname, '..'), BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
-const BLOCS = [['regle-offres-reglage', 'src/regleOffresReglage.js'], ['regle-offres', 'src/regleOffres.js']];
+const BLOCS = [['regle-offres-reglage', 'src/regleOffresReglage.js'], ['regle-offres-mots', 'src/ia/consignesOffres.js'], ['regle-offres', 'src/regleOffres.js']];
 const bloc = (t, n) => { const a = t.indexOf(`// <${n}>\n`), b = t.indexOf(`// </${n}>`, a); return a < 0 || b < 0 ? null : t.slice(a, b); };
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 if (process.argv.includes('--recopie')) {

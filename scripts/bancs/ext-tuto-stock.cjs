@@ -3,6 +3,7 @@
 //   A le tuto seul, à trois tailles d'hôte, 5 langues, titre très long, photo haute, carrée ou absente ; B le vrai panneau (vue-ext) :
 //   la case « N° » d'un article ouvre l'offre avec CET article (Starter), et n'existe pas quand l'offre donne les numéros (Pro).
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => { try { return fs.readFileSync(path.join(EXT, f), 'utf8'); } catch (_) { return ''; } };
 const DOS = process.argv[2] || ''; if (DOS) fs.mkdirSync(DOS, { recursive: true });

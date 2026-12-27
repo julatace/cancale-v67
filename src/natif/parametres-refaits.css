@@ -5,7 +5,7 @@
    Téléphone : l'état en trois cases, puis des listes courtes, marges 16. Les phrases sont derrière le « ? » de la page.
    Couche `vrm-ordi` : la première nommée (index.html), ses `!important` passent avant v3, v4 et l'ancien. */
 :root { --pr-carte: #FFFFFF; --pr-bord: #DCDCE0; --pr-trait: #E9E9EC; --pr-appui: #F4F4F5; --pr-encre: #111113; --pr-second: #55585E; }
-:root[data-theme="dark"] { --pr-carte: #0E0E10; --pr-bord: #26262A; --pr-trait: #1C1C20; --pr-appui: #161618; --pr-encre: #F4F4F5; --pr-second: #A9ABB1; }
+:root[data-theme="dark"] { --pr-carte: #121214; --pr-bord: #26262A; --pr-trait: #1C1C20; --pr-appui: #161618; --pr-encre: #F4F4F5; --pr-second: #A9ABB1; }
 @layer vrm-ordi {
 /* ── LES ÉTATS : une rangée de cases dans UN cadre, un filet entre deux ── */
 .vrm-set .pr-etats { box-sizing: border-box; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 0 16px !important; border: 1px solid var(--pr-bord); border-radius: 10px; background: var(--pr-carte); overflow: hidden; }
@@ -58,7 +58,7 @@
   html body .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: 220px minmax(0, 1fr) !important; column-gap: 32px !important; }
   html body .vrm-main .vrm-set > .vrm-pm-bureau[data-pm-bureau-panneau]:not([data-pm-bureau-panneau="abonnement"]) { grid-template-columns: 220px minmax(0, 1fr) !important; gap: 32px !important; }
   /* sans alerte en tête, la page commence à la hauteur de la recherche */
-  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""]:not(:has(> .vrm-pm-alerte-liste)) .vrm-pm-contenu { grid-row: 2 / span 3 !important; margin-top: 18px !important; padding-top: 0 !important; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""]:not([data-vrm-d111]) .vrm-pm-contenu { grid-row: 2 / span 3 !important; margin-top: 18px !important; padding-top: 0 !important; }
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { padding-top: 0 !important; }
   :root:root:root body .vrm-set .pr-etat-val { font-size: 25px !important; line-height: 31px !important; }
   :root:root:root body .vrm-set .pr-etat-val.is-texte { font-size: 19px !important; }
@@ -154,6 +154,6 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 @layer vrm-ordi { @media (min-width: 1024px) {
   /* « Comptes et sites » : les cadres des connexions et ceux des réglages dans la MÊME colonne, 16 entre deux, aucun trou */
   html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) { columns: 2; column-gap: 16px; }
-  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) > .pr-tete { column-span: all; }
-  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) :is(.pmc-connexions, .cxt, .pr-groupes) { display: contents !important; columns: auto !important; margin: 0 !important; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] > .pr-tete { column-span: all; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] :is(.pmc-connexions, .cxt, .pr-groupes) { display: contents !important; columns: auto !important; margin: 0 !important; }
 } }
