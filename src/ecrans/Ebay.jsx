@@ -1179,6 +1179,7 @@ function ApercuArticleEbay({ photo, numero = null, titre, prix, detail }) {
 function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = null, onBrouillon, ventes = null, enLigne, vendusVinted, comptesPub = [], compteDefaut = 'principal', onCompte, commandes, planchers = null }) {
   const C = EBAY_SKIN;   // peau eBay : tout ce formulaire est au look de l'appli eBay (§ ci-dessus)
   const [ouvert, setOuvert] = React.useState(false);
+  const ordiPub = Natif.useOrdinateur();
   // ── SUR QUEL COMPTE eBAY (9 octobre) ── pré-choisi sur le compte affiché (un
   // seul choisi en haut), sinon le dernier utilisé. Le choix n'apparaît qu'à
   // partir de deux comptes reliés ; la confirmation NOMME le compte.
@@ -1994,7 +1995,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       let sc = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
       if (sc) sc.scrollTo({ top: sc.scrollTop + ecart, behavior: 'auto' }); else window.scrollBy(0, ecart); } catch (_) {} };
     setTimeout(recale, 800); setTimeout(recale, 1600); })); } catch (_) {} };
-  if (!ouvert) return (
+  const entreeVendre = (
     // (6 nov.) UNE entrée pour vendre sur eBay : elle remplace le gros bouton
     // « Vendre un article sur eBay » ET l'entrée « Publier une annonce Vinted sur
     // eBay » (qui menait au même formulaire, `DEMANDE_EBAY_PAIRE`). Le choix de
@@ -2007,7 +2008,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       </button>
     </div>
   );
-  return (
+  if (!ouvert) return entreeVendre;
+  const formulaire = (
     <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''}>
       <div className="ebf-tete">
         <div className="ebf-tete-textes">
@@ -2318,6 +2320,10 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       {guidePremiere && <FenetreGuideeEbay id="premiere" Feuille={SheetShell} C={C} onClose={() => guidePremiere(false)} action={<Bouton variante="primaire" data-ebay-guide-continuer="" onClick={() => guidePremiere(true)}>{tr('ebay.guide.continuer')}</Bouton>}/>}
     </div>
   );
+  if (ordiPub) return formulaire;
+  // (27 déc., capture iPhone de Julien : « il s'ouvre DANS la liste, encadré, tout en bas, et reste ouvert ») Au téléphone, une vraie page :
+  // « ‹ », glisser du bord ou retour ⇒ SES annonces, l'entrée restée à sa place dessous. Le même formulaire, les mêmes gestes.
+  return <>{entreeVendre}<Natif.PagePoussee ouverte v4 titre={tr('plateformes.vendreEbay')} onRetour={() => setOuvert(false)} attrs={{ 'data-ebay-vendre-page': '' }}>{formulaire}</Natif.PagePoussee></>;
 }
 // ⟦← App.jsx #21⟧
 // (17 oct.) UNE PAIRE, UNE PROPOSITION — Julien : « une paire est deux fois

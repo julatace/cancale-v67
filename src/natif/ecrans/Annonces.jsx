@@ -847,7 +847,10 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   ];
   // (19 déc., onglets-sites — audit de design §1.6) Au téléphone, UNE ligne : la puce des sites (« Tous ⌄ » ouvre leur feuille) en tête
   // des statuts ; la rangée des sites au-dessus disparaît (src/natif/FiltrePlateformes.jsx `fusion`).
-  const fusionSites = !ordinateur && !A && barreSites && (!formeStatuts() || formeStatuts() === 'b') ? React.cloneElement(barreSites, { fusion: true }) : null;
+  // (27 déc., capture de Julien : « Vinted ⌄ » poussait « Toutes » hors de l'écran) Dans l'ESPACE d'un site, la puce du site ne dit rien de plus :
+  // elle se tait (CLAUDE.md §3, 24 déc.) ; ses comptes et les autres sites restent dans « Filtrer ».
+  const dansEspace = !!(lireEspacePage().espace && lireEspacePage().espace.site);
+  const fusionSites = !ordinateur && !A && barreSites && !dansEspace && (!formeStatuts() || formeStatuts() === 'b') ? React.cloneElement(barreSites, { fusion: true }) : null;
   const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-attente-tot="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
     {/* (19 déc.) B = les pilules d'Annonces telles quelles (déjà UNE ligne, chaque statut avec son nombre, la case du nombre
         tenue pendant la lecture : bancs annonces-finition P1/P2) ; A et C restent essayables ici. */}
@@ -932,7 +935,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           liste lue ou non : créer n'agit pas sur la liste (la règle « aucun bouton au-dessus d'un squelette » vise les gestes SUR
           la liste), et sa place tenue dès le début, rien ne saute à l'arrivée de la liste. */}
       {onPublier && !A ? <div className="n-af-creer" data-af-creer=""><Bouton variante={jamaisLu ? 'teinte' : 'plein'} large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
-      {barreSites && !A && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
+      {barreSites && !A && !fusionSites && !dansEspace ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {jamaisLu ? null : teteV4}
       {!enPrio ? parMailHaut : null}
       {/* (17 déc., ci-vrai-design D3) « À régler » publié pour Annonces (src/designV2/ARegler.jsx), quel que soit le filtre. */}

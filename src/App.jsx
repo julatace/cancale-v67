@@ -39531,7 +39531,7 @@ function AppCoeur() {
             l'écran ; le ⋯ réglages/comptes peut rester ») LA TÊTE D'UN ESPACE (téléphone) : « ‹ » (Retour à Ma journée) + « ⋯ » seuls ;
             filet de 2 px de sa couleur. Le titre (= l'onglet en cours) est le grand titre de la coque juste dessous (TeteNative). À
             l'ordinateur, la colonne porte le retour (LateraleNative). */}
-        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={retourNiveau1}
+        {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} onRetour={tab === 'annonces' && annoncesAncien && !vueSite ? () => { setAnnoncesAncien(null); setPlatSub(null); } : retourNiveau1}
           onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
             place de la tête de l'espace est TENUE — quand l'espace arrive, l'écran ne saute pas (onglets-v3 V1). (26 déc., Julien : « les
@@ -40013,7 +40013,8 @@ function AppCoeur() {
             </>
           : <>
               {/* (13 déc., revue navigation n° 7) L'écran d'un site demandé exprès porte déjà « Tous les sites » (`vueSite`) : pas de « ‹ Annonces » en double. */}
-              {annoncesAncien && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
+              {/* (27 déc., capture de Julien : « Annonces » deux fois) Au téléphone, le « ‹ » de la tête ramène à la liste : pas de second « ‹ Annonces ». */}
+              {annoncesAncien && (ordi || !espace) && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
