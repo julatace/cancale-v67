@@ -590,6 +590,7 @@
   .vrm-main .n-v4a-vue > * { order: 0; width: 100% !important; box-sizing: border-box !important; }
   .vrm-main .n-v4a-vue > .n-v4a-choix { width: auto !important; }
   .vrm-main .n-v4a-vue > .n-v4a-gx.is-bas { order: 1; margin: 0 0 16px !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-gx.is-bas:empty { min-height: var(--gx-place, 0px) !important; }
   .vrm-main .n-v4a-vue > .n-v4a-haut { order: 2; grid-template-rows: auto auto auto 1fr auto !important; }
   .vrm-main .n-v4a-haut .n-v4a-b-graphe { grid-row: 2 / 5 !important; }
   .vrm-main .n-v4a-haut .n-v4a-b-sorties { grid-column: 2 !important; grid-row: 3 !important; }
