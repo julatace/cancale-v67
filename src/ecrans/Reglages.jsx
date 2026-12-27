@@ -4940,8 +4940,13 @@ function MonAbonnement() {
     try {
       const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(siteDe(offre) ? { plateforme: siteDe(offre) } : {}) }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j && j.ok) { const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); } }
-      else setMsg((j && j.message) || tr('offres20.essai.erreur'));
+      if (r.ok && j && j.ok) {
+        // (27 déc.) L'écran se redessine avec la nouvelle offre (à 9,99 € il revient à la liste des Paramètres) : sans ce mot,
+        // rien ne disait que l'essai avait commencé.
+        const fin = j.essaiServeur && j.essaiServeur.fin;
+        if (fin) toast(tr('offres20.essai.enCours', { date: dateLisible(fin) }));
+        const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); }
+      } else setMsg((j && j.message) || tr('offres20.essai.erreur'));
     } catch (_) { setMsg(tr('offres20.essai.erreur')); }
     setOccupe('');
   };
