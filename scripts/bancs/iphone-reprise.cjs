@@ -59,6 +59,7 @@
 'use strict';
 process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 require('./_porte-banc.cjs');
+const { jugerColonneOrdi } = require('./_colonne-ordi.cjs');
 const path = require('path');
 const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { chromium } = PW;
@@ -667,19 +668,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // Aide), Paramètres = la carte du compte au pied. Exige, sur les ids (`data-n-entree`, jamais un libellé) : la tête =
           // les cinq onglets, dans l'ordre ; au moins deux groupes titrés, titres lisibles en colonne large ; AUCUNE entrée par
           // plateforme ; aucune entrée en double.
-          // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») La TÊTE de la colonne = les onglets du NIVEAU 1 (Ma journée · les sites · Stock ·
-          // Argent), les sites en `n1-<site>` ; les écrans mélangés (Annonces, Ventes, Achats) ne sont PLUS au niveau 1 (banc
-          // navigation-sites C1). Une entrée par plateforme BRUTE (plat_, vinted$…) reste interdite ; `n1-<site>` et `espace-<site>` sont
-          // la forme VOULUE des sites. On exige : tête = Ma journée, puis des sites (`n1-<site>`), puis Stock et Argent ; des groupes titrés.
-          const PLATEFORMES = /^(plat_|vinted$|leboncoin$|ebay$|vestiaire$|lbc$|vc$)/;
-          const toutes = r ? r.groupes.flatMap((g) => g.entrees) : [];
-          const tete = r && r.groupes[0] ? r.groupes[0].entrees : [];
-          const teteOk = tete[0] === 'journee' && tete[tete.length - 2] === 'garage' && tete[tete.length - 1] === 'compta'
-            && tete.slice(1, -2).every((id) => /^n1-/.test(id)) && tete.includes('n1-vinted') && tete.length >= 4;
-          dit(!!r && r.groupes.length > 0 && teteOk
-            && r.groupes.filter((g) => g.titre).length >= 2 && (r.reduite || r.largeur < 120 || r.groupes.filter((g) => g.titre).every((g) => g.titreVu))
-            && !toutes.some((id) => PLATEFORMES.test(id)) && new Set(toutes).size === toutes.length,
-          `O ${qui} : en tête Ma journée · les sites (n1-<site>) · Stock · Argent (niveau 1), puis des groupes titrés (titres lisibles), aucune entrée par plateforme brute ni en double`, JSON.stringify(r && { groupes: r.groupes, largeur: r.largeur }));
+          // ⚠️⚠️ (26 déc., maquette VALIDÉE par Julien) La colonne à GROUPES : Général · un groupe par site (ses onglets) · Outils — la règle
+          // et ses décisions : _colonne-ordi.cjs. Remplace les sites en `n1-<site>` en tête (23 déc.) ; la lisibilité des titres reste jugée ici.
+          const sitesCol = r && r.groupes.some((g) => g.entrees.some((x) => /^esp-ebay-/.test(x))) ? ['vinted', 'ebay'] : ['vinted'];
+          const juge = jugerColonneOrdi(r && r.groupes.map((g) => ({ titre: g.titre, ids: g.entrees })), sitesCol);
+          dit(!!r && juge.ok && (r.reduite || r.largeur < 120 || r.groupes.every((g) => g.titreVu)),
+          `O ${qui} : Général, puis Vinted avec SES onglets, puis des groupes titrés (titres lisibles), aucune entrée par plateforme brute ni en double (maquette du 26 déc.)`, juge.pourquoi + ' — ' + JSON.stringify(r && { groupes: r.groupes, largeur: r.largeur }));
           await ctx.close();
         });
       }
