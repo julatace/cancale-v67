@@ -40602,7 +40602,7 @@ async function favorisAutoCarte(msg, sender) {
   const g = await apiFavorisCarte(String(uid), null);
   if (!g.ok || !g.json || !g.json.vue) return { ok: false, code: 'lecture', raison: 'VRM n’a pas répondu : rien n’a changé.' };
   const a = g.json.vue.auto && g.json.vue.auto.reglages ? g.json.vue.auto.reglages : {};
-  const voulu = Object.assign({}, a, msg.reglages && typeof msg.reglages === 'object' ? msg.reglages : {}, { actif: msg.actif === true });
+  const voulu = Object.assign({}, a, msg.reglages && typeof msg.reglages === 'object' ? msg.reglages : {}, { actif: typeof msg.actif === 'boolean' ? msg.actif : a.actif === true });   // 5.812 : un simple réglage (« L'IA écrit » / « Mon message ») n'allume ni n'éteint rien
   let v; try { v = GARDES_APP.validerAutoFavoris(voulu); } catch (e) { return { ok: false, code: 'regle', raison: String(e && e.message || 'réglages refusés').slice(0, 300) }; }
   if (v.actif && a.actif !== true && msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Allumer ».' };
   const w = await apiFavorisCarte(String(uid), 'auto_regler', { reglages: v, confirme: msg.confirme === true });
@@ -58663,17 +58663,21 @@ function filPanneauDe(brut, opp) {
 }
 // (revue du 22 déc.) LA FORME d'un fil, la même qu'il vienne de la capture en base ou d'une relecture depuis l'onglet : un
 // constructeur pur. `lot` : le drapeau de la TRANSACTION (`is_bundle`), jamais déduit des mots.
+// 5.812 (27 déc., revue) UNE conversation a deux noms chez Vinted (son n° et son uuid) : la boîte peut passer de l'un à l'autre d'une visite à la
+//   suivante. Tout « déjà répondu » se cherche sous SES deux noms (lus dans son fil), jamais sous un seul : jamais deux réponses à la même question.
+const aliasConv = (...v) => [...new Set(v.map((x) => String(x == null ? '' : x).toLowerCase()).filter((x) => estIdConv(x)))];
+const clesConv = (cle, f) => { const c = String(cle), i = c.indexOf(':'), r = i < 0 ? '' : c.slice(i); return [...new Set([c, ...((f && f.alias) || []).map((a) => a + r)])]; };
 function filDeLignes(conv, r) {
   const opp = r.opp != null && r.opp !== '' ? Number(r.opp) : null;
   const brut = Array.isArray(r.msgs) ? r.msgs : [];
   const messages = brut.filter((m) => m && m.entity_type === 'message' && m.entity && typeof m.entity.body === 'string')
     .map((m) => ({ deMoi: opp > 0 && m.entity.user_id != null ? Number(m.entity.user_id) !== opp : null, texte: String(m.entity.body).slice(0, 1000), at: Number(m.created_at_ts) > 0 ? Number(m.created_at_ts) * 1000 : null }));
-  return { conv: String(conv), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', lot: r.lot === true || r.lot === 'true', note: naNote({ rep: r.rep, n: r.rc }), cap: r.cap || null, messages, brut, fil: filPanneauDe(brut, opp) };
+  return { conv: String(conv), alias: aliasConv(conv, r.cid, r.uu), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', lot: r.lot === true || r.lot === 'true', note: naNote({ rep: r.rep, n: r.rc }), cap: r.cap || null, messages, brut, fil: filPanneauDe(brut, opp) };
 }
 function filDeConversation(c, conv, cap) {
-  if (!c || String(c.id) !== String(conv)) return null;
+  if (!c || (String(c.id) !== String(conv) && String(c.uuid || '').toLowerCase() !== String(conv).toLowerCase())) return null;   // 5.812 : son n° OU son uuid
   const t = c.transaction || {}, o = c.opposite_user || {};
-  return filDeLignes(conv, { cap, opp: o.id, login: o.login, it: t.item_id, ti: t.item_title, tx: t.id, lot: t.is_bundle, rep: o.feedback_reputation, rc: o.review_count, msgs: c.messages });
+  return filDeLignes(conv, { cap, cid: c.id, uu: c.uuid, opp: o.id, login: o.login, it: t.item_id, ti: t.item_title, tx: t.id, lot: t.is_bundle, rep: o.feedback_reputation, rc: o.review_count, msgs: c.messages });
 }
 // 5.806 (<fil-messagerie-regle>) : le fil rangé ; pas rangé, ou la boîte dit un message plus récent ⇒ lu chez Vinted maintenant (un fil que SA page
 //   ouvre dans le panneau), une lecture au plus par message nouveau.
@@ -58712,7 +58716,7 @@ async function filVintedFrais(uid, conv) {
 async function filVintedRange(uid, conv) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !estIdConv(conv)) return null;
   const parU = RE_UUID_BOITE.test(String(conv)), ou = parU ? `id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=eq.${String(conv).toLowerCase()}` : `id=eq.harvest_${uid}_conv_${conv}`;   // 5.807 (<conv-id-regle>)
-  const rows = await sbGet(`app_data?${ou}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages`);
+  const rows = await sbGet(`app_data?${ou}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,uu:data->payload->conversation->>uuid,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages`);
   if (!Array.isArray(rows) || !rows[0] || (!parU && String(rows[0].cid || '') !== String(conv))) return null;
   return filDeLignes(conv, rows[0]);
 }
@@ -59317,8 +59321,9 @@ async function agentTick(uid) {
           photos: it && Array.isArray(it.photos) ? it.photos.length : null, repondues: rep, heure: heureParisAgent(maintenant), sur: (t) => !MESSAGE_SUR.risquesMessage(String(t || ''), 'vinted').length });
         if (dec.geste === 'rien' || dec.geste === 'attendre' || !dec.cle) continue;
         const id = 'm:' + dec.cle;
-        if (connus.has(id)) continue;
-        rep.add(dec.cle);
+        const cles = clesConv(dec.cle, f);
+        if (cles.some((k) => connus.has('m:' + k) || rep.has(k))) continue;   // 5.812 : sous ses deux noms
+        cles.forEach((k) => rep.add(k));
         nouvelles.push({ id, at: maintenant, sorte: 'message', conv, cle: dec.cle, item: f.item, geste: dec.geste, raison: dec.raison || dec.cat, cat: dec.cat || '', texte: dec.texte || '',
           essai, etat: dec.geste === 'a_toi' ? 'a_toi' : essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) });
       }
@@ -59366,7 +59371,9 @@ async function agentTick(uid) {
       }
     } else {
       // Le fil RELU : l'acheteur n'a rien écrit d'autre depuis la décision, et le dernier message est toujours le sien.
-      const f = await filVintedRange(String(uid), du.conv);
+      // 5.812 : relu PLUS RÉCENT que la décision (comme « Répondre aux acheteurs »), jamais le seul fil rangé — il peut dater d'avant une réponse.
+      const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
+      if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, etat: 'saute', fin: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * 60000 }); return 0; }
       const q = f ? rrQuestionEnAttente(f.messages) : '';
       const der = f && f.messages.length ? f.messages[f.messages.length - 1] : null;
       if (!f || !der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q)) { await agentNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }); return 0; }
@@ -59424,14 +59431,17 @@ function absenceSejourActif(sej, maintenant) {
   return { parti: pa, texte };
 }
 // Une conversation : 'noter' (première vue du séjour) · 'repondre' · 'rien' (+ raison).
-function absenceDecision({ actif, memo, conv, n, dernierDeMoi }) {
+function absenceDecision({ actif, memo, conv, n, dernierDeMoi, dernierAt = null, alias = [] }) {
   if (!actif) return { geste: 'rien', raison: 'pas_parti' };
   const m = memo && memo.sejour === actif.parti ? memo : null;
   if (!m || !m.base) return { geste: 'noter', raison: 'premiere_vue' };
-  if (m.r && m.r[conv]) return { geste: 'rien', raison: 'deja_repondu' };
-  const base = m.c && Number.isFinite(Number(m.c[conv])) ? Number(m.c[conv]) : 0;
+  const noms = [conv, ...alias];
+  if (m.r && noms.some((k) => m.r[k])) return { geste: 'rien', raison: 'deja_repondu' };
+  const base = Math.max(0, ...noms.map((k) => (m.c && Number(m.c[k])) || 0));
   if (!(Number(n) > base)) return { geste: 'rien', raison: 'rien_de_neuf' };
   if (dernierDeMoi !== false) return { geste: 'rien', raison: dernierDeMoi === true ? 'deja_ecrit' : 'pas_su' };
+  // 5.812 (revue) : écrit APRÈS le départ, prouvé par la date de CE message ; avant, ou date pas sue ⇒ rien (un vieux fil lu pour la première fois).
+  if (!(Number(dernierAt) >= Number(actif.parti))) return { geste: 'rien', raison: 'avant_depart' };
   return { geste: 'repondre', raison: 'ecrit_pendant_absence' };
 }
 // </absence-vacances-regle>
@@ -59479,7 +59489,7 @@ async function absenceTick(uid) {
     let due = null;
     for (const f of fils) {
       const der = f.messages.length ? f.messages[f.messages.length - 1] : null;
-      const dec = absenceDecision({ actif, memo, conv: f.conv, n: f.messages.length, dernierDeMoi: der ? der.deMoi : null });
+      const dec = absenceDecision({ actif, memo, conv: f.conv, n: f.messages.length, dernierDeMoi: der ? der.deMoi : null, dernierAt: der ? der.at : null, alias: f.alias });
       if (dec.geste === 'repondre') { due = f; break; }
     }
     if (!due) return 0;
@@ -59849,9 +59859,11 @@ async function raFilFrais(uid, acc, conv, apres) {
   const f = await filVintedRange(String(uid), conv);
   if (f && Date.parse(f.cap || '') > Number(apres)) return f;
   const cl = await compterLecture(String(uid)); if (!cl || !cl.ok) return null;
-  const r = await vintedPage(acc, 'GET', `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000 }).catch(() => null);
-  const c = r && r.ok && r.json && r.json.conversation;
-  if (!c || String(c.id) !== String(conv)) return null;
+  // 5.812 : une conversation nommée par son uuid (nouvelle messagerie) se relit à SON adresse, et se reconnaît à son uuid.
+  const u = RE_UUID_BOITE.test(String(conv)) ? String(conv).toLowerCase() : ((f && f.alias) || []).find((a) => RE_UUID_BOITE.test(a)) || '';
+  const r = await vintedPage(acc, 'GET', (u && adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000 }).catch(() => null);
+  const p = r && r.ok && r.json ? filAncienneForme(r.json) || r.json : null, c = p && p.conversation;
+  if (!c || (String(c.id) !== String(conv) && !(u && String(c.uuid || '').toLowerCase() === u))) return null;
   return filDeConversation(c, conv, new Date().toISOString());
 }
 // (22 déc., Julien) LES MESURES D'UN ARTICLE, données par le vendeur UNE fois : quand l'IA a passé la main pour des mesures
@@ -59975,7 +59987,8 @@ async function raTick(uid) {
       const cx0 = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages });
       ctx.manques = iacManques(rrQuestionEnAttente(f.messages), cx0);
       let plan = raDecider(ctx);
-      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;
+      if (plan.geste === 'rien' || !plan.cle) continue;
+      { const cles = clesConv(plan.cle, f); if (cles.some((k) => connus.has('r:' + k) || repondues.has(k))) continue; cles.forEach((k) => connus.add('r:' + k)); }   // 5.812 : sous ses deux noms
       // 5.783 (`reponsesarticle`) : la question demande un sujet qu'IL a noté pour CET article ⇒ SA réponse, mot pour mot (jamais
       //    l'IA ni un modèle) ; un sujet noté mêlé à un sujet sans réponse ⇒ la conversation est à lui. Annonce plus en ligne ⇒ la
       //    décision d'avant (raDecider) reste.

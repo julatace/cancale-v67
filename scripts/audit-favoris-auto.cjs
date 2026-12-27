@@ -183,7 +183,9 @@ async function scenarios() {
     ]) {
       horloge = T0; const { b, call } = neuf(); b.etat.proprietaire = true; const al = await allumer(call, regl); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]], reglages });
-      const t = await call('auto'), s = t.body.ajoute ? await call('suivant') : null, tr = s && s.body.travail;
+      const t = await call('auto'), s = t.body.ajoute ? await call('suivant') : null;
+      // Le travail d'après lequel l'extension ÉCRIT est celui de `consommer` (27 déc., revue : `messageIa` n'était dit que sur `suivant`, le modèle partait toujours).
+      const c = s && s.body.travail ? await call('consommer', { jeton: s.body.travail.jeton, version: '5.812.0' }) : null, tr = c && c.body.travail;
       dit((al.body.vue?.auto?.reglages?.ia === false) === (regl.ia === false) && t.body.ajoute === attendu.ajoute && (attendu.ajoute ? !!tr && (tr.messageIa === true) === attendu.ia : t.body.etat === attendu.etat && !file(b)?.groupes?.[U]?.jobs?.length),
         `${nom} ⇒ ${attendu.ajoute ? (attendu.ia ? 'l’IA écrit' : 'SON message part tel quel') : 'rien ne part, aucun texte inventé'}`, JSON.stringify({ t: t.body.etat, a: t.body.ajoute, tr: tr && { ia: tr.messageIa, m: tr.message } }));
     }
@@ -420,6 +422,8 @@ async function principal() {
 // ── §6.1 : le code d'AVANT doit être rouge, et chaque mutation aussi ─────────
 const MUTATIONS = [
   ['api/_lib/favoris-auto.js', "...(g.auto.reglages?.ia===false?{sansIa:true}:{}),", '', '« Mon message » oublié (l’IA écrit quand même)'],
+  ['api/_lib/favoris.js', "if(['suivant','consommer'].includes(req.body?.action)&&r.valeur?.travail&&", "if(req.body?.action==='suivant'&&r.valeur?.travail&&", 'l’IA promise, le modèle envoyé'],
+  ['api/_lib/favoris-file.js', "...(j.auto&&j.sansIa?{sansIa:true}:{}),", '', '« Mon message » oublié à l’envoi'],
   ['api/_lib/favoris.js', "const parIa=!sansIa&&", "const parIa=", 'un texte inventé à la place du sien'],
   ['api/_lib/favoris-auto.js', "if(!a?.reglages?.actif)return {etat:'eteint'};", "if(false)return {etat:'eteint'};", 'mode éteint ignoré'],
   ['api/_lib/favoris-auto.js', "if(pause>maintenant)return {etat:'pause',jusqua:pause};", '', 'pause 24 h ignorée'],
@@ -463,6 +467,7 @@ async function prouver() {
     fs.writeFileSync(p, s.replace(avant, apres));
     const r = lancer(dest); const n = (r.sortie.match(/^❌/gm) || []).length;
     console.log((n > 0 ? '✅' : '❌') + ` mutation « ${nom} » : ${n} rouge(s)`); if (!n) rouge++;
+    fs.rmSync(dest, { recursive: true, force: true });   // une copie à la fois (disque)
   }
   console.log(rouge ? `\n❌ preuve : ${rouge} échec(s)` : '\n✅ preuve : le code d’avant et chaque mutation sont rouges');
   return rouge;

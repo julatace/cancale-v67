@@ -419,7 +419,7 @@ export async function routeFavoris(req,res){
     // (24 déc., favoris-ia — Julien : « à 19,99 l'IA booste ces messages favoris ; à 9,99 c'est une template ») Le travail dit
     // à l'extension si CE message est écrit par l'IA : `iaPermise` du plan lu par la porte (9,99 €, Gratuit, pas su ⇒ faux : le
     // modèle). Rien d'autre ne change : la file, les plafonds, le rythme, l'offre et les gardes sont ceux d'avant.
-    if(req.body?.action==='suivant'&&r.valeur?.travail&&typeof r.valeur.travail==='object')r.valeur.travail.messageIa=iaPermise(planGeste)&&r.valeur.travail.sansIa!==true;   // (27 déc.) SON choix « Mon message » (envois automatiques)
+    if(['suivant','consommer'].includes(req.body?.action)&&r.valeur?.travail&&typeof r.valeur.travail==='object')r.valeur.travail.messageIa=iaPermise(planGeste)&&r.valeur.travail.sansIa!==true;   // (27 déc.) SON choix « Mon message » ; et sur `consommer` AUSSI : l'extension écrit d'après CE travail-là (avant : le modèle partait toujours)
     const vueR=['suivant','consommer','verifier'].includes(req.body?.action)?r.valeur?.vue:r.valeur;
     return res.status(200).json({ok:true,uid,...(['suivant','consommer','verifier'].includes(req.body?.action)?r.valeur:{vue:r.valeur}),...(pourCarte&&vueR?{carte:resumeFileCarte(vueR,maintenant)}:{}),serveur:maintenant});
   }catch(e){return res.status(e instanceof RefusFavoris?e.status:503).json({message:e instanceof RefusFavoris?e.message:'La file n’a pas pu être confirmée. Actualise avant toute nouvelle action.',...(e instanceof RefusFavoris&&['favoris_preuve_absente','favoris_identite_non_unique'].includes(e.code)?{code:e.code,diagnostic:e.diagnostic}:{})});}

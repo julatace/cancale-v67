@@ -4712,7 +4712,7 @@ function vrmVerifVisible(sel) {
     if (!f) return null;
     const fa = f.auto || null;
     const taux = f.offre && f.offre.mode === 'pct' && Number(f.offre.pct) > 0 ? Number(f.offre.pct) : null;
-    return { on: fa ? fa.actif === true : null, taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi) };
+    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi) };
   }
   // ══ 5.459.1 (Julien, 28 nov. : « je veux un vrai agent autonome qui envoie des messages aux favoris ») — L'AGENT ═══════════
   //  UN interrupteur par compte, éteint tant qu'IL ne l'allume pas (son « Allumer » est l'autorisation) : il dit le message, le
@@ -4731,7 +4731,7 @@ function vrmVerifVisible(sel) {
     // une seconde ligne que le téléphone replie (le message se lit dans « Messages » plus bas, le plancher reste dans « Pourquoi ? »).
     const desc = [r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
     const desc2 = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', TU('afv_plancher')].filter(Boolean).join(' · ');
-    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU(enPro9() ? 'ia9_auto_t' : 'afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
+    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU(enPro9() && r.ia ? 'ia9_auto_t' : 'afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
     let vivant = '';
     if (on) {
@@ -4888,9 +4888,9 @@ function vrmVerifVisible(sel) {
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa11-texte')) return; fa11Texte = c.value; const b = c.closest('.fa11').querySelector('[data-fa11-sauver]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) b.disabled = !fa11Texte.trim() || fa11Texte === String((f && f.textes && f.textes[0]) || ''); }, true);
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa11-mode], [data-fa11-sauver]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
-    const f = (listes && listes.automatisations && listes.automatisations.favoris) || {}, on = !!(f.auto && f.auto.actif);
-    if (b.hasAttribute('data-fa11-mode')) { const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
-      envoyer11({ action: 'favorisAuto', actif: on, reglages: { ia }, ...(on ? { confirme: true } : {}) }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { ia }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
+    const f = (listes && listes.automatisations && listes.automatisations.favoris) || {};
+    if (b.hasAttribute('data-fa11-mode')) { if (!f.auto || typeof f.auto.actif !== 'boolean') return; const ia = b.getAttribute('data-fa11-mode') === 'ia'; if (((f.auto || {}).ia !== false) === ia) return;
+      envoyer11({ action: 'favorisAuto', reglages: { ia } }, (r) => { if (r.ok) f.auto = Object.assign({}, f.auto || {}, r.auto || {}, { ia }); else fa11Dit = r.raison || TU('ra_ko'); }); return; }
     const t = String(fa11Texte || '').trim(); if (!t) return;
     envoyer11({ action: 'reglagesFavoris', message: t, variantes: (Array.isArray(f.textes) ? f.textes : []).slice(1, 5) }, (r) => { if (r.ok) { f.textes = [t, ...(Array.isArray(f.textes) ? f.textes : []).slice(1)]; fa11Texte = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); });
   }, true);
@@ -4905,7 +4905,7 @@ function vrmVerifVisible(sel) {
     const gestes = `<div class="fa11-b">${on ? (ag.pause ? `<button type="button" class="vu-btn" data-ag-reprendre>${esc(TU('afv_reprendre'))}</button>` : `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>`) : ''}${x && enPro9() && (!listes || !listes.automatisations || !listes.automatisations.favoris || !listes.automatisations.favoris.auto || listes.automatisations.favoris.auto.ia !== false) ? `<button type="button" class="vu-btn" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}<button type="button" class="vu-btn" data-fav-ecrire data-onglet-b="automatisations">${esc(TU('fa11_regler'))}</button></div>`;
     // (27 déc., Julien : « ça peut être avec ou sans IA ») SON choix : l'IA écrit chaque message, ou le sien part tel quel. Hors IA (9,99 €) : le sien.
     const fa = (listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto) || {}, avecIa = enPro9() && fa.ia !== false;
-    const seg = enPro9() ? `<div class="vu-seg fa11-seg" role="group" aria-label="${esc(TU('fa11_qui'))}">${[['ia', 'fa11_m_ia'], ['moi', 'fa11_m_moi']].map(([k, t]) => `<button type="button" data-fa11-mode="${k}" aria-pressed="${(k === 'ia') === avecIa}"${fa11Vol ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('')}</div>` : '';
+    const seg = enPro9() ? `<div class="vu-seg fa11-seg" role="group" aria-label="${esc(TU('fa11_qui'))}">${[['ia', 'fa11_m_ia'], ['moi', 'fa11_m_moi']].map(([k, t]) => `<button type="button" data-fa11-mode="${k}" aria-pressed="${(k === 'ia') === avecIa}"${fa11Vol || !(r.auto && typeof r.auto.actif === 'boolean') ? ' disabled' : ''}>${esc(TU(t))}</button>`).join('')}</div>` : '';
     const mien = String((r.textes && r.textes[0]) || ''), brouillon = fa11Texte == null ? mien : fa11Texte;
     const choix = `<div class="fa11-m">${seg}${avecIa ? '' : `<textarea data-fa11-texte rows="3" maxlength="1000" aria-label="${esc(TU('fa11_m_moi'))}" placeholder="${esc(TU('fa11_m_ph'))}">${esc(brouillon)}</textarea><div class="fa11-mb"><small role="status" data-fa11-dit>${esc(fa11Dit || (mien ? '' : TU('fa11_m_vide')))}</small><button type="button" class="vu-btn" data-fa11-sauver${fa11Vol || !brouillon.trim() || brouillon === mien ? ' disabled' : ''}>${esc(TU('fa11_m_sauver'))}</button></div>`}</div>`;
     const jr = (Array.isArray(ag.journal) ? ag.journal : []).slice(0, 6);
@@ -5654,8 +5654,8 @@ function vrmVerifVisible(sel) {
     if (!vinted) { montrer(); return; }
     relire11Vol = true; relire11Dit = ''; rendre();
     const demander = (tout, fin) => { let fini = false; const f = (x) => { if (!fini) { fini = true; fin(x || { ok: false, code: 'erreur' }); } }; setTimeout(() => f({ ok: false, code: 'long' }), tout ? 180000 : 60000); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relireVinted', tout }, (x) => { void chrome.runtime.lastError; f(x); }); } catch (_) { f(null); } };
-    const dire = (x) => { const c = x && x.ok === false ? x.code : ''; relire11Dit = c === 'vinted-pause' || c === 'prudence' ? TU('rl11_pause') : c === 'vinted-absent' ? TU('rl11_absent') : c && c !== 'long' ? TU('rl11_ko') : ''; };
-    demander(false, (x) => { montrer(); if (x && x.ok === false) { relire11Vol = false; dire(x); rendre(); return; }
+    const dire = (x) => { const c = x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|prudence)$/.test(String(x.code)))) ? x.code || 'erreur' : ''; relire11Dit = c === 'vinted-pause' || c === 'prudence' ? TU('rl11_pause') : c === 'vinted-absent' ? TU('rl11_absent') : c && c !== 'long' ? TU('rl11_ko') : ''; };
+    demander(false, (x) => { montrer(); if (x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|pas-lu)$/.test(String(x.code))))) { relire11Vol = false; dire(x.ok === false ? x : { ok: false, code: x.code }); rendre(); return; }
       demander(true, (y) => { relire11Vol = false; dire(y); montrer(); rendre(); }); });
   }
   function plusDeMessages(n) { const v = Math.min(1000, n); if (!(v > msgN)) return; msgN = v; const suite = () => { if (listesEnVol) { setTimeout(suite, 150); return; } chargerListes(true); }; suite(); rendre(); }
@@ -8951,7 +8951,7 @@ function vrmVerifVisible(sel) {
     const AV_APP = { bordereau: 1, msgVente: 1, msgEvaluation: 1, eval5: 1 };
     const avOrdre = ['bordereau', 'msgVente', 'msgEvaluation', 'eval5'].concat(BM_SECTIONS_DE.apresvente.filter((x) => !AV_APP[x]));
     const items = [
-      { id: 'favoris', titre: 'acx_t_favoris', sous: enPro9() ? 'ia9_auto' : 'acx_c_favoris', on: fa ? fa.actif : null },
+      { id: 'favoris', titre: 'acx_t_favoris', sous: enPro9() && !(fa && fa.ia === false) ? 'ia9_auto' : 'acx_c_favoris', on: fa ? fa.actif : null },
       // 5.438 : le lot proposé seul aux favoris, les brouillons préparés seuls (éteints par défaut).
       { id: 'lot', titre: 'acx_t_lot', sous: 'acx_c_lot', on: bmOnItem('lot') },
       { id: 'offres', titre: 'acx_t_offres', sous: 'acx_c_offres', on: o ? o.actif : null },
