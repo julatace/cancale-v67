@@ -93,7 +93,9 @@ async function partieA(nav, { W, sombre }) {
   const debut = poses[0], fin = poses[poses.length - 1];
   dit(debut.length === OUVERTS.length && debut.every((p) => p.o < 0.5), `${T} au départ les marques ne sont pas encore là (elles sortent du robot)`, debut);
   dit(fin.length === OUVERTS.length && fin.every((p) => p.o > 0.99 && (p.t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(p.t))), `${T} à la fin les marques sont posées`, fin);
-  const decale = poses.some((p) => p.length === OUVERTS.length && p[0].o > p[p.length - 1].o + 0.05);
+  // Le décalage est celui du style (90 ms entre deux marques) : deux marques seulement, un instantané peut tomber entre les deux.
+  const retards = await pg.$$eval('[data-pps-site]', (l) => l.map((e) => parseFloat(getComputedStyle(e).animationDelay) || 0));
+  const decale = retards.length === OUVERTS.length && retards.every((d, i) => i === 0 || d > retards[i - 1]);
   dit(decale, `${T} elles arrivent l'une après l'autre (décalage mesuré)`);
   await juger(pg, '[data-pps-accueil]', T, tel);
   // Les deux gestes se touchent vraiment : rien (barre d'onglets, en-tête de l'écran) ne les couvre.

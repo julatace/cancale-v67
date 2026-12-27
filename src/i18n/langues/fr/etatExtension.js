@@ -4,7 +4,7 @@ export default {
   "voy.etat.connecte": "Extension connectée",
   "voy.etat.retard": "Extension à mettre à jour",
   "voy.etat.eteint": "Extension éteinte",
-  "voy.etat.jamais": "Extension pas encore reliée",
+  "voy.etat.jamais": "Extension pas reliée",
   "voy.etat.passu": "Extension : pas su",
   "voy.vu": "vue {quand}",
   "voy.jamaisVue": "jamais vue ici",
