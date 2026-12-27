@@ -4444,7 +4444,7 @@ function AppareilsConnectes() {
       {etat && !etat.erreur && typeof etat.alerteEmail === 'boolean' ? <p className="vrm-sec-sous" data-appareils-alerte={etat.alerteEmail ? 'email' : 'notification'} style={{ whiteSpace: 'normal', margin: '12px 4px 0' }}>{etat.alerteEmail ? tr('confiance.alerte.email') : tr('confiance.alerte.notif')}</p> : null}
       <NavigateursExtension owner={(AUTH.user && AUTH.user.id) || ''} lireTout={lireTout} quand={quandCourt}/>
       <div style={{ marginTop: 12, textAlign: 'center' }}>
-        <button type="button" className="vrm-lien-action" data-deconnexion-partout="" onClick={seDeconnecterPartout} style={{ minHeight: 44, border: 0, background: 'transparent', font: 'inherit', fontSize: 15, padding: '0 12px', cursor: 'pointer' }}>{tr('appareils.partout.bouton')}</button>
+        <BoutonNatif variante="texte" bloc="contenu" className="vrm-lien-action" onClick={seDeconnecterPartout} attrs={{ 'data-deconnexion-partout': '' }}>{tr('appareils.partout.bouton')}</BoutonNatif>
       </div>
     </div>
   );

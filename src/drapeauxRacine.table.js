@@ -131,5 +131,6 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d129", "a": ".vrm-main", "s": ">h1.n-grand-titre" },
  { "m": "d130", "a": ".vq-cases-tel", "s": ">.vq-une-ligne" },
  { "m": "d131", "a": "body", "s": ":is([data-fr-dernier],[data-fr-fait])" },
- { "m": "d132", "a": ".vrm-tache", "s": "[data-msg-kops-ordi] .n-groupe" }
+ { "m": "d132", "a": ".vrm-tache", "s": "[data-msg-kops-ordi] .n-groupe" },
+ { "m": "d133", "a": ".n-feuille.n-feuille", "s": ".n-tuto-seg" }
 ];
