@@ -29,7 +29,7 @@ La file `vrm_aussi_file`, le robot qui demande, la programmation : en place. Mai
 Une extension d'avant ne prend pas une tâche en pause (`attendre` sans accord ni heure).
 
 ## Preuves
-`audit-publications-attente`, `audit-v18-publier` (mutations) ; bancs `publications-attente` (app, `--prouve`) et `publications-attente-ext`.
+`audit-publications-attente`, `audit-v18-publier` (mutations) ; bancs `publications-attente` (app, `--prouve`), `publications-attente-ext` et `publications-entree` (app construite).
 
 ## Limites
 - Leboncoin et Vestiaire sans compte choisi gardent leur règle (le seul compte ouvert). Leur compte ne se change pas dans la liste.
