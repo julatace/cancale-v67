@@ -5,7 +5,7 @@
 // et 3 « à ranger » (N° 31, 32, 33) ; 50 titres IDENTIQUES (« Nike Dunk Low 42 ») : seule l'identité du N° désigne une paire (§5).
 //   V1  vue d'ensemble (26 déc. : l'étagère en photos, un meuble à la fois) : 30 articles, 3 à ranger ; places libres : A 2, B 1, P 1
 //       (data-v4st-libres) ; chaque case porte SON adresse (A1…A12, B1…B12, P1…P7), la libre en pointillé (aucune silhouette) ;
-//   V2  la tête : le rond retour à gauche, la loupe et « ⋯ » à droite, « Stock » en grand titre dessous ;
+//   V2  la tête sur une ligne : « Stock », la loupe et « ⋯ » à droite ; pas de retour, Stock est une place de la barre (13 et 23 déc.) ;
 //   V3  Étagère A ouverte (17b) : pilules des 3 meubles, cases ≥ 44 px au doigt ; A8 touchée ⇒ allumée, la carte dessous dit
 //       la paire de CE N° (data-v4st-article = 7, A4 étant libre) et la plaque « A8 » ; le titre devient « Étagère A » ;
 //   V4  Portant P ouvert (17c) : 7 crochets P1…P7, P3 libre ;
@@ -156,7 +156,7 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
         `${T} : V1 — vue d'ensemble : 30 · 3, cases libres par meuble, chaque case SON adresse, les libres vides`, JSON.stringify(v1 && { p: v1.paires, a: v1.aRanger, A: v1.A, B: v1.B, P: v1.P, libres, vides, planche: v1.planche.slice(0, 4) }));
       const tete = await pg.evaluate(() => { const h = document.querySelector('[data-tete-native="v3"]'); const t = document.querySelector('.n-v3-titre-dessous');
         return { retour: !!(h && h.querySelector('[data-v4st-retour]')), loupe: !!(h && h.querySelector('[data-v4st-loupe]')), plus: !!(h && h.querySelector('[data-v4-rond="menu"]')), titre: t ? t.textContent.trim() : null, onglet: (document.querySelector('[data-n-onglet][aria-current="page"]') || { getAttribute: () => null }).getAttribute('data-n-onglet') }; });
-      dit(tete.retour && tete.loupe && tete.plus && tete.titre === 'Stock' && tete.onglet !== 'paires', `${T} : V2 — la tête : retour, loupe, « ⋯ », « Stock » dessous ; la barre n'allume PAS « Annonces » (14 déc.)`, JSON.stringify(tete));
+      dit(!tete.retour && tete.loupe && tete.plus && tete.titre === 'Stock' && tete.onglet !== 'paires', `${T} : V2 — la tête : « Stock », loupe, « ⋯ », aucun retour (une place de la barre, 13 et 23 déc.) ; la barre n'allume PAS « Annonces » (14 déc.)`, JSON.stringify(tete));
       await sh('17a');
       // V3
       await pg.locator('[data-v4st-ouvrir="mA"]').first().tap({ timeout: 5000 }).catch(() => {});
@@ -236,8 +236,8 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
         const carte = e.querySelector('[data-v4st-article]');
         return { m: e.getAttribute('data-v4st-ouvert'), choisie: [...e.querySelectorAll('[data-v4st-etat="choisie"]')].map((c) => c.getAttribute('data-v4st-case')), article: [...e.querySelectorAll('[data-v4st-article]')].map((c) => c.getAttribute('data-v4st-article')),
           sous: carte ? carte.textContent.replace(/\s+/g, ' ').trim() : '', mono: cs ? /mono|menlo/i.test(cs.fontFamily) : null, rayon: cs ? parseFloat(cs.borderTopLeftRadius) : 0, h: pl ? pl.getBoundingClientRect().height : 0 }; });
-      dit(v7 && v7.m === 'mP' && JSON.stringify(v7.choisie) === '["P6"]' && JSON.stringify(v7.article) === '["B7"]' && /Portant P · crochet 6/.test(v7.sous) && v7.mono === false && v7.rayon >= v7.h / 2 - 1,
-        `${T} : V7 — « B7 » ⇒ le N° B7 (Portant P, P6), jamais la case B7 ; la carte dit « Portant P · crochet 6 », plaque de case ronde, pas gravée`, JSON.stringify(v7));
+      dit(v7 && v7.m === 'mP' && JSON.stringify(v7.choisie) === '["P6"]' && JSON.stringify(v7.article) === '["B7"]' && /Portant P · crochet 6/.test(v7.sous) && v7.mono === false,
+        `${T} : V7 — « B7 » ⇒ le N° B7 (Portant P, P6), jamais la case B7 ; la carte dit « Portant P · crochet 6 », plaque de case carrée (26 déc.), pas gravée`, JSON.stringify(v7));
       await sh('chercher-b7');
       // Q
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));

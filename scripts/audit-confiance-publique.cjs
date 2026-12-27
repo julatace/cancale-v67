@@ -148,7 +148,9 @@ const PREUVES = {
       // (5.410.4) une 2e acceptation : l'offre à ≤ N € du palier, SEULEMENT dans la négociation par paliers allumée par un vrai « oui »
       || ((bg.match(/quoi = 'accept'/g) || []).length === 2 && /else if \(reg\.paliers && reg\.paliers\.actif && o\.tx\) \{[\s\S]{0,2500}?if \(palier && palier\.accepter\) quoi = 'accept';/.test(bg)
         && /function reglagesPaliersExt\(v\) \{[\s\S]{0,1500}?return \{ actif: o\.actif === true,/.test(bg)))
-      && /if \(reg\.actif && isFinite\(min\) && min > 0 && o\.prix >= min\) quoi = 'accept';/.test(bg))), 'G2 l’acceptation auto des offres Vinted n’est allumée que par un vrai « oui » (absent ⇒ éteint)');
+      && (/if \(reg\.actif && isFinite\(min\) && min > 0 && o\.prix >= min\) quoi = 'accept';/.test(bg)
+        // (26 déc.) la décision est celle de <regle-offres> (jugée à l'exécution par audit-regle-offres), toujours sous `reg.actif`
+        || /if \(reg\.actif && \(J\.D\.quoi === 'accept' \|\| J\.D\.quoi === 'reject'\)\) quoi = J\.D\.quoi;/.test(bg)))), 'G2 l’acceptation auto des offres Vinted n’est allumée que par un vrai « oui » (absent ⇒ éteint)');
   // (9 déc., décision de Julien) allumé par défaut ; le serveur relit SON réglage (pas su ⇒ 503, « false » ⇒ 403) avant tout envoi.
   dit(/load\('vrm_ebay_retrait_auto', true\) !== false/.test(lire('src/ecrans/Ebay.jsx')) && /if \(v === undefined\) return \{ status: 503/.test(lire('api/ebay.js')) && /if \(retraitEbayAllume\(v\) === false\) return \{ status: 403/.test(lire('api/ebay.js'))
     && /export function retraitEbayAllume\(v\) \{\s*if \(v === undefined\) return undefined;\s*return String\(v == null \? '' : v\)\.trim\(\) !== 'false';/.test(lire('api/_lib/ebay-pause.js')), 'G3 le retrait eBay automatique : allumé par défaut (9 déc.), SON « false » l’éteint, le serveur relit le réglage (pas su ⇒ rien)');

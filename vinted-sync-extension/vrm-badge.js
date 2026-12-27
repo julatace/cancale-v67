@@ -2985,7 +2985,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .au6-gr { display: none !important; } }
   /* 26 déc. (Julien) : une offre reçue comme dans l'app — le prix en grand, « Accepter » sur toute la largeur, les deux autres à égalité, « Exclure » sous « ⋯ ». */
   .geste6 > .or9.or9.or9 { display: block !important; position: relative !important; padding: 6px 0 4px !important; }
-  .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 28px/34px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .or9.or9 > .or9-i { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 0 44px 0 0 !important; } .or9.or9 > .or9-i > b { font: 600 22px/28px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .or9.or9 > .outils { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 14px 0 0 !important; max-width: 520px; } .or9.or9 > .outils > .vu-btn { width: 100% !important; min-width: 0 !important; margin: 0 !important; justify-content: center !important; }
   .or9.or9 > .outils > :is([data-offre-quoi="accept"], .conf5, .contre6) { grid-column: 1 / -1 !important; order: 0 !important; } .or9.or9 .contre6 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; } .or9.or9 .contre6[hidden] { display: none !important; }
   .or9 .contre6-c, .or9 .contre6-c input { width: 100% !important; box-sizing: border-box !important; } .or9.or9 .contre6 > .vu-btn { width: 100% !important; margin: 0 !important; }
@@ -4804,10 +4804,12 @@ function vrmVerifVisible(sel) {
   const plusF6 = (x, qui) => `<details class="mn6" data-ex6-zone data-fav6-plus="${esc(x.id)}"><summary aria-label="${esc(TU('f6_plus', { qui }))}">${icoAnn6('plus')}</summary><div class="mn6-l">${/^\d{3,15}$/.test(String(x.itemId || '')) ? `<a href="${esc((ORIGINE_ICI || 'https://www.vinted.fr') + '/items/' + x.itemId)}" target="_top" data-fav6-voir="${esc(x.id)}">${esc(TU('f6_voir'))}</a>` : ''}${exclureBouton6('favori', x.id, qui)}</div></details>`;
   let favQuota6 = null;
   const quotaF6Html = () => (!favQuota6 ? '' : `<div class="qo6" data-fav6-quota="${favQuota6.n}"><div class="qo6-c" role="alertdialog" aria-modal="true" aria-label="${esc(TU('f6_q_titre'))}"><b>${esc(TU('f6_q_titre'))}</b><p>${esc(TU('f6_q_texte', { n: favQuota6.n, sur: favQuota6.sur }))}</p><div class="qo6-p"><button type="button" class="vu-btn vu-sec" data-fav6-quota-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-fav6-quota-oui>${esc(TU('f6_q_oui', { n: favQuota6.n }))}</button></div></div></div>`);
+  // « Envoyer » du tableau des favoris : SA confirmation s'ouvre (rien ne part ici).
+  function envoyerFav6() { const p = piedFl(apercuFav); if (!p.k || p.attente) return; favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); }
   function brancherQuotaF6(uid) {
     if (!favQuota6) return;
     const non = carte.querySelector('[data-fav6-quota-non]'); if (non) non.addEventListener('click', () => { favQuota6 = null; rendre(); });
-    const oui = carte.querySelector('[data-fav6-quota-oui]'); if (oui) { oui.addEventListener('click', () => { selFav = new Set(favQuota6.ids); favQuota6 = null; garderSelection(uid); rendre(); const en = carte.querySelector('[data-fav-envoyer]'); if (en) en.click(); }); try { if (!carte.querySelector('.qo6').contains(ombre.activeElement)) oui.focus({ preventScroll: true }); } catch (_) {} }
+    const oui = carte.querySelector('[data-fav6-quota-oui]'); if (oui) { oui.addEventListener('click', () => { selFav = new Set(favQuota6.ids); favQuota6 = null; garderSelection(uid); rendre(); envoyerFav6(); }); try { if (!carte.querySelector('.qo6').contains(ombre.activeElement)) oui.focus({ preventScroll: true }); } catch (_) {} }
   }
   const PERIODES_F6 = [['tout', 0], ['24h', 1], ['3j', 3], ['7j', 7], ['30j', 30]];
   let favPeriode = 'tout';
@@ -5189,7 +5191,7 @@ function vrmVerifVisible(sel) {
       } catch (_) { bt.disabled = false; }
     }));
     racine.querySelectorAll('[data-fav6-un]').forEach((bt) => bt.addEventListener('click', (ev) => { ev.stopPropagation(); const id = bt.getAttribute('data-fav6-un'); selFav = new Set([id]); garderSelection(uid); if (favRefus) favRefus.ids.delete(id); favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); }));   // 5.459.1 : directement « Envoyer » (récapitulatif : offre, message, rythme ; « Retour » pour changer)
-    const env = racine.querySelector('[data-fav-envoyer]'); if (env) env.addEventListener('click', () => { const p = piedFl(apercuFav); if (!p.k || p.attente) return; favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); });
+    const env = racine.querySelector('[data-fav-envoyer]'); if (env) env.addEventListener('click', envoyerFav6);
     if (favFeuille === 'confirmer') brancherEnv(apercuFav);   // 5.419
     { const sb = racine.querySelector('[data-fav6-stats]'); if (sb) sb.addEventListener('click', () => { favFeuille = 'stats'; favGarder = null; favGarderEtat = null; if (!listes || !listes.automatisations) chargerListes(true); lireStatsFav(true); rendre(); }); }
     carte.querySelectorAll('[data-fav-st-jours]').forEach((b) => b.addEventListener('click', () => { favStJours = Number(b.getAttribute('data-fav-st-jours')); favGarder = null; favGarderEtat = null; lireStatsFav(true); rendre(); }));
