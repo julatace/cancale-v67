@@ -10,7 +10,7 @@ async function imageQr(src) {
 }
 // Rend 'partage' | 'copie' | 'annule' | 'echec'. L'image du QR part avec le texte quand le téléphone sait partager un fichier.
 export async function envoyerRetrait({ nom = '', adresse = '', horaires = '', colis = [] } = {}) {
-  const texte = texteEnvoi({ nom, adresse, horaires, colis }, { code: tr('retraits.b.code'), jusqua: tr('gr.jusqua') });
+  const texte = texteEnvoi({ nom, adresse, horaires, colis }, { code: tr('retraits.b.code'), jusqua: tr('gt.jusqua') });
   if (!texte) return 'echec';
   const partage = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   if (partage) {

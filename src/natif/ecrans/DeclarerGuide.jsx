@@ -136,6 +136,7 @@ export default function DeclarerGuide({ D, montant }) {
   const T = D.tableau || null, declares = T ? (D.historique || []).filter((h) => h.ym.slice(0, 4) === String(T.an)).reduce((t, h) => t + Math.round((h.ca || 0) * 100), 0) : 0;
   let n = 0;
   const num = () => { n += 1; return n; };
+  let nManque = 0;   // « Ce qui manque » reste l'étape 2 (la ligne sous le montant y renvoie), même rangée plus bas dans le tableau
   return (
     <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
       <div className="n-dg-tableau gx"><div className="n-dg-cadre is-declarer">
@@ -191,6 +192,7 @@ export default function DeclarerGuide({ D, montant }) {
       </Etape>
 
       {/* 3 · LES COTISATIONS ESTIMÉES */}
+      {(() => { if (manque.length) nManque = num(); return null; })()}
       <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
         <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
           <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
@@ -224,7 +226,7 @@ export default function DeclarerGuide({ D, montant }) {
       {T ? <Seuils T={T} montant={montant}/> : null}
       {/* 2 · CE QUI MANQUE — absente quand rien ne manque. */}
       {manque.length ? (
-        <Etape n={num()} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
+        <Etape n={nManque} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
           <ul className="n-dg-manques">
             {manque.map((m) => (
               <li key={m.cle} className="n-dg-manque" {...(m.attrs || {})}>

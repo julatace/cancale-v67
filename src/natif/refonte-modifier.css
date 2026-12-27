@@ -13,6 +13,7 @@
   .n-feuille.vrm-modif-tiroir .n-feuille-pied > [data-modif-pied] { display: flex !important; justify-content: flex-end !important; gap: 8px !important; align-items: center !important; width: 100% !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied :is(.n-bouton, .n-bouton-bloc) { width: auto !important; margin: 0 !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton { min-width: 104px !important; min-height: 38px !important; height: 38px !important; }
+  .n-feuille.vrm-modif-tiroir :is(.n-feuille-pied, .vrm-modif-tout) .n-bouton-libelle { line-height: normal !important; white-space: nowrap !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton-bloc { display: flex !important; flex-direction: row-reverse !important; align-items: center !important; gap: 12px !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-pied .n-bouton-raison { margin: 0 !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   html[data-vrm-modif] .vrm-main [data-tt-ligne][data-vmo-ouverte] { outline: 2px solid var(--ro-t) !important; outline-offset: -2px !important; border-radius: 10px !important; background: var(--ro-2) !important; }

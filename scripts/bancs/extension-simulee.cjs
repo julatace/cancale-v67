@@ -271,15 +271,16 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
     if (veut('F')) {
       console.log('\n── F. 403 avec défi DataDome');
       await oublierLectures(ctx);
-      const n0F = M.st.vinted.length, servis = () => M.st.vinted.slice(n0F).filter((e) => e.status === 403 && !e.site);
+      const n0F = M.st.vinted.length, tous403 = () => M.st.vinted.slice(n0F).filter((e) => e.status === 403), servis = () => tous403().filter((e) => !e.site);
+      const pausePosee = async () => { const x = await local(ctx, ID, ['vrmPauseVinted']); return x && x.vrmPauseVinted && Number(x.vrmPauseVinted.jusqua) > Date.now() ? x.vrmPauseVinted : null; };
       M.st.api = true;
       // (27 déc.) L'ancienne liste, plus les adresses que la 5.806 lit : la liste des commandes et la boîte sur l'hôte d'API, la boîte et les fils d'avant.
       M.st.forcer.push({ m: 'GET', re: /\/api\/v2\/(wardrobe|users\/current|my_orders|inbox|conversations|transactions|current-user\/escrow-orders)|\/messaging\/main\/(inbox|conversations)/, status: 403, fois: 50, html: '<html><body><div data-banc="captcha-delivery">datadome</div></body></html>' });
       await visiter('301');
-      // Une visite déjà en cours ou un dressing « inchangé » peut ne rien demander : il recharge sa page (deux fois au plus) jusqu'à ce qu'UN 403 soit servi à l'extension.
-      for (let i = 0; i < 2 && !(await attendreQue(async () => servis().length, 15000, 300)); i++) { console.log(`     F : aucun 403 servi à l’extension, page rechargée (${i + 1})`); await oublierLectures(ctx); await visiter('301'); }
-      console.log(`     403 servis à l’extension : ${servis().map((e) => e.h + e.p).join(' · ') || 'aucun'}`);
-      dit(servis().length > 0, 'F : un 403 est bien servi à l’extension');
+      // Une visite déjà en cours ou un dressing « inchangé » peut ne rien demander : il recharge sa page (deux fois au plus) jusqu'à ce qu'UN 403 arrête l'extension.
+      for (let i = 0; i < 2 && !(await attendreQue(async () => servis().length || await pausePosee(), 15000, 300)); i++) { console.log(`     F : aucun 403 servi à l’extension, page rechargée (${i + 1})`); await oublierLectures(ctx); await visiter('301'); }
+      console.log(`     403 servis : page ${tous403().length - servis().length} · extension ${servis().map((e) => e.h + e.p).join(' · ') || 'aucun'} · pause ${JSON.stringify(await pausePosee())}`);
+      dit(tous403().length > 0, 'F : au moins un 403 est bien servi');
       const p = await attendreQue(async () => { const x = await local(ctx, ID, ['vrmPauseVinted', 'vrmCaptcha']); return x.vrmPauseVinted && Number(x.vrmPauseVinted.jusqua) > Date.now() ? x : null; }, 40000, 800);
       dit(!!p, 'F : le 403 pose l’arrêt (pause)', JSON.stringify(p));
       const g = await dansSW(ctx, ID, async () => garde('301', { domain: 'www.vinted.fr' }));

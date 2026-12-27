@@ -153,6 +153,14 @@ const prochainRang = () => {
   if (!lotMinuteur) { const fin = () => { rangLot = 0; lotMinuteur = 0; }; try { lotMinuteur = requestAnimationFrame(fin); } catch (_) { lotMinuteur = setTimeout(fin, 16); } }
   return r;
 };
+// (27 déc., Julien : « au chargement, les boutons ont une place précise ») Les lignes que l'écran montre EN S'OUVRANT ne glissent pas : leur
+// marque apparaît en fondu, à sa place. Le glissement reste pour ce qui arrive ensuite, écran déjà posé.
+const ecransPoses = new Map();
+function seCharge(hote) {
+  let ecran = ''; try { const m = hote.closest('[data-ecran]'); ecran = m ? m.getAttribute('data-ecran') || '' : ''; } catch (_) { /* rien */ }
+  const t = Date.now(); if (!ecransPoses.has(ecran)) ecransPoses.set(ecran, t);
+  return t - ecransPoses.get(ecran) < 2500;
+}
 function arriver(hote, marque, genre, id) {
   const cle = cleArrivee(genre, id);
   if (!cle || !hote) return;
@@ -162,7 +170,7 @@ function arriver(hote, marque, genre, id) {
   if (retenus.has(cle)) return;   // une scène d'arrivée (le bordereau qui vole, src/colis/ArriveeBordereau.jsx) EST son arrivée : jamais deux mouvements
   let visible = false;
   try { const b = hote.getBoundingClientRect(); visible = b.width > 0 && b.bottom > 0 && b.top < (window.innerHeight || 0); } catch (_) { /* rien */ }
-  const plan = planArrivee({ rang: visible ? prochainRang() : 0, reduit: SANS_MOUVEMENT(), visible, deja });
+  const plan = planArrivee({ rang: visible ? prochainRang() : 0, reduit: SANS_MOUVEMENT() || seCharge(hote), visible, deja });
   for (const p of plan) {
     const el = p.cible === 'hote' ? hote : marque;
     if (el && typeof el.animate === 'function') { try { el.animate(p.images, p.options); } catch (_) { /* rien */ } }

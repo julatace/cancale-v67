@@ -11987,7 +11987,7 @@ function vrmVerifVisible(sel) {
     //    demandé ici — la ligne « ouvre une fois Porte-monnaie → Historique » est retirée ;
     //    la recette du relevé s'apprend quand même s'il ouvre cette page de lui-même.
     const progression = (dt && Number(dt.reste) > 0
-      ? `<div class="progres val gris" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : ${Number(dt.reste).toLocaleString('fr-FR')} restante${Number(dt.reste) > 1 ? 's' : ''} · environ ${Number(dt.heures) || 1} h${pq7('<p>L’extension les récupère seule, avec Vinted ouvert sur ce compte.</p>')}</div>` : '');
+      ? `<div class="progres val gris" title="l'extension les récupère, rien à faire" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : ${Number(dt.reste).toLocaleString('fr-FR')} restante${Number(dt.reste) > 1 ? 's' : ''} · environ ${Number(dt.heures) || 1} h${pq7('<p>L’extension les récupère seule, avec Vinted ouvert sur ce compte.</p>')}</div>` : '');
 
     // 5.243 : sur Vestiaire, ce qui est capté, famille par famille.
     if (e.plateforme === 'vestiaire' && e.vcCapte) {
