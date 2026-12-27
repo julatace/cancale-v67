@@ -137,7 +137,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
     const nom = tr('offres.nomCourt.' + cle);
     const paiement = typeof payer === 'function' && prete === cle ? payer(cle) : null;
     return (
-      <article key={cle} className="co-carte o3-offre" data-offre={cle} data-allumee={allumee === cle ? '' : undefined} data-offre-choisie={prete === cle ? '' : undefined} data-paiement-ici={paiement ? '' : undefined} data-bientot={bt ? '' : undefined}
+      <article key={cle} className="co-carte o3-offre" data-offre={cle} data-prix-offre={(c / 100).toFixed(2).replace('.', ',')} data-allumee={allumee === cle ? '' : undefined} data-offre-choisie={prete === cle ? '' : undefined} data-paiement-ici={paiement ? '' : undefined} data-bientot={bt ? '' : undefined}
         data-offre-fermee={fermee && fermee(cle) ? '' : undefined}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSurvol(cle); }} onPointerLeave={() => setSurvol((s) => (s === cle ? '' : s))}
         onFocus={(e) => { try { if (e.target.matches(':focus-visible')) setSurvol(cle); } catch (_) { /* navigateur ancien : rien */ } }} onBlur={() => setSurvol((s) => (s === cle ? '' : s))}
@@ -171,7 +171,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
       {periodeEl === undefined ? <BasculePeriode annuel={annuel} onChange={onAnnuel || setAnnuelIci}/> : periodeEl}
       <div className="co-grille" role="radiogroup" aria-label={tr('co.offres')} data-n={offres.length} ref={grille}>{offres.map(carte)}</div>
       {cacher.includes('gratuit') ? null : (
-        <div className="co-gratuit o3-compacte" data-offre="gratuit">
+        <div className="co-gratuit o3-compacte" data-offre="gratuit" data-prix-offre="0">
           <div className="co-gratuit-t" data-inclus="gratuit">
             <div className="co-gratuit-ligne"><b className="co-gratuit-nom">{tr('offres.nom.gratuit')}</b> <span data-prix="gratuit" data-prix-centimes={0} data-montant="gratuit">{montant(0)}</span>
               {actuelle === 'gratuit' ? <div className="co-lui" data-ton-offre="gratuit" data-offre-actuelle={marque ? undefined : ''}>{typeof marque === 'function' ? marque('gratuit') : tr('co.actuelle')}</div> : null}</div>
