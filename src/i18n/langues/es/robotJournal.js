@@ -149,7 +149,7 @@ export default {
   "rj.ui.pourquoi": "Detalles",
   "rj.ui.journal": "Lo que hizo",
   "rj.ui.vide": "Nada anotado en 48 h",
-  "rj.ui.journal_0": "Registro: no se sabe",
+  "rj.ui.journal_0": "Nada que mostrar por ahora",
   "rj.ui.fois": "×{x}",
   "rj.ui.fermer": "Cerrar",
   "rj.ui.vu": "Visto a las {h}",

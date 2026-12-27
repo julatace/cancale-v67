@@ -1830,3 +1830,11 @@ Preuves : `scripts/audit-v18-panneau.cjs` (exécuté dans Chromium et dans le vm
 - **Pilotage** : `etatMiseAJour` applique `cibleExtension` (recopiée par `recopier-gardes-extension.cjs`) : plus de boucle avec un retour de version.
 - **Poids injecté (4 Mo) laissé** : mesuré, ~110 ms par chargement de page dont vrm-badge 47 et vrm-ui 22 ; les modules qu'on peut différer sans
   refonte (Gestion, Mails) ne pèsent que ~10 ms. Le vrai gain = couper vrm-badge en deux (logo / panneau) et une langue par fichier : un chantier à part.
+- **Le panneau s'ouvre toujours** (photo de Julien : « Vérification… » sans fin, base saturée). Cause : `etatSite` attendait une dizaine de lectures
+  de la base l'une après l'autre, et le toucher attendait la réponse. Maintenant : `panneauGarde` (le dernier état et les dernières listes de CE
+  compte, dans `vrmPanneauGarde`, sans réseau), sinon un état minimal local, sinon le grand panneau en squelette ; `etatSite` a 5 s en tout ;
+  3 s sans réponse ⇒ « VRM ne répond pas · Relancer ». Une réponse incomplète n'efface pas la dernière connue ; les gestes restent jugés par le fond.
+- **« À regarder »** (`vrm-taches.js`) : se pose là où il ne cache aucun bouton, se range en pastille après 8 s, se déplace (`vrmTachesPos`).
+  Message prouvé non parti : `vrmMessagesRejeu` garde son texte 24 h, « Réessayer » retire la ligne AVANT d'envoyer (jamais deux fois) ; un
+  message « incertain » n'y entre jamais.
+- **Robot** : « Rien en cours », « 1 message n'est pas parti · Voir » ; « pas su » ne s'affiche plus dans sa fiche.

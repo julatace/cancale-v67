@@ -149,7 +149,7 @@ export default {
   "rj.ui.pourquoi": "Details",
   "rj.ui.journal": "What it did",
   "rj.ui.vide": "Nothing noted in 48 h",
-  "rj.ui.journal_0": "Log: unknown",
+  "rj.ui.journal_0": "Nothing to show for now",
   "rj.ui.fois": "×{x}",
   "rj.ui.fermer": "Close",
   "rj.ui.vu": "Seen at {h}",
