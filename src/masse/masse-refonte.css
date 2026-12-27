@@ -70,6 +70,7 @@
 :root:root:root .n-feuille[data-se] .ms-pourtous { padding: 12px 14px 14px !important; border: 1px solid var(--ms-f) !important; border-radius: 12px !important; background: var(--ms-1) !important; } :root:root:root .n-feuille[data-se] .ms-pourtous-tete { align-items: center !important; } :root:root:root .n-feuille[data-se] .ms-pourtous-tete small { display: none !important; }
 :root:root:root .n-feuille[data-se] .ms-garde { align-items: center !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi > summary { padding: 0 !important; min-height: 44px !important; border: 0 !important; background: none !important; }
 :root:root:root .n-feuille[data-se] .se-compte-choix { border: 1px solid var(--n-bord-controle) !important; border-radius: 8px !important; background: transparent !important; } :root:root:root .n-feuille[data-se] .se-compte-choix.is-choisi { border-color: var(--ms-vif) !important; color: var(--ms-vif) !important; box-shadow: none !important; }
+:root:root:root .n-feuille[data-se] .n-feuille-pied .n-bouton { min-height: 44px !important; }
 :root:root:root .n-feuille[data-se] .se-art-prix input { min-height: 44px !important; }
 /* Le titre et la description se relisent dans leur proposition, une seule fois. */
 :root:root:root .n-feuille[data-se] [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none !important; }
