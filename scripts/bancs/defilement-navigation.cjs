@@ -45,7 +45,7 @@ const ATTENDU = { journee: 'journee', annonces: 'annonces', garage: 'garage', ac
 const etat = (pg) => pg.evaluate(() => {
   const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]');
   const seg = document.querySelector('[data-plat-sub-actif], .vrm-plat-subnav [aria-pressed="true"], .vrm-plat-subnav [aria-selected="true"]');
-  return { ecran: m ? m.getAttribute('data-ecran') : null, top: m ? Math.round(m.scrollTop) : null, haut: m ? m.scrollHeight - m.clientHeight : 0, actif: a ? a.getAttribute('data-nav-entree') : null, seg: seg ? seg.innerText.trim() : '', url: location.search };
+  return { ecran: m ? m.getAttribute('data-ecran') : null, top: m ? Math.round(m.scrollTop) : null, haut: m ? m.scrollHeight - m.clientHeight : 0, actif: a ? a.getAttribute('data-nav-entree') : null, n1: [...document.querySelectorAll('nav[data-n-onglets] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')).join('|'), seg: seg ? seg.innerText.trim() : '', url: location.search };
 });
 const defiler = (pg, y) => pg.evaluate((y) => { const m = document.querySelector('.vrm-main'); m.scrollTop = Math.min(y, m.scrollHeight - m.clientHeight); return Math.round(m.scrollTop); }, y);
 const attendre = (pg, ms = 1200) => pg.waitForTimeout(ms);
@@ -151,14 +151,17 @@ const segment = async (pg, libelle) => {
         await pg.waitForFunction((a) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') !== a; }, avant.ecran, { timeout: 8000 }).catch(() => {});
         await attendre(pg, 1500);
         // L'onglet allumé suit l'écran (l'espace du site se pose avec lui) : l'état attendu, 8 s au plus — jamais allumé ⇒ rouge (§6.5).
-        await pg.waitForFunction((A) => { const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); const v = m && A[m.getAttribute('data-ecran')]; return !v || (a && a.getAttribute('data-nav-entree') === v); }, ATTENDU, { timeout: 8000 }).catch(() => {});
+        await pg.waitForFunction((A) => { const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); const v = m && A[m.getAttribute('data-ecran')]; if (v && !a && ['ventes', 'messages'].includes(v) && document.querySelector('nav[data-n-onglets] [data-nav-entree="ebay"]')) return true; return !v || (a && a.getAttribute('data-nav-entree') === v); }, ATTENDU, { timeout: 8000 }).catch(() => {});
         const e = await etat(pg);
         if (e.ecran === avant.ecran) { console.log(`   (N3 « ${c.t} » : reste sur ${e.ecran})`); continue; }
         vues++;
         // En haut — ou sur l'élément que la carte vise (« À envoyer » mène à la section des colis, près du haut) ; jamais la
         // position d'une visite d'avant (800 px posés plus haut).
         dit(e.top < 300, `N3 Ma journée → carte « ${c.t} » ouvre ${e.ecran} en haut (ou sur ce qu’elle vise), pas à la position d’avant`, JSON.stringify(e));
-        dit(e.actif === ATTENDU[e.ecran] || !ATTENDU[e.ecran], `N6 carte « ${c.t} » : l’onglet allumé (${e.actif}) est celui de ${e.ecran}`, JSON.stringify(e));
+        // (23 déc., src/navigation/espaces.js `espaceCourant`) Deux sites prouvés : « Toutes les ventes » (tous sites) est un écran du niveau 1 qui
+        // n'est à AUCUN onglet — rien n'est allumé, jamais un mauvais onglet. Tout autre cas : l'onglet de l'écran, allumé.
+        const tousSites = ['ventes', 'messages'].includes(e.ecran) && e.actif === null && /^journee\|vinted\|ebay\|/.test(e.n1);
+        dit(e.actif === ATTENDU[e.ecran] || !ATTENDU[e.ecran] || tousSites, `N6 carte « ${c.t} » : l’onglet allumé (${e.actif}) est celui de ${e.ecran}`, JSON.stringify(e));
       }
       dit(vues >= 1, `N3 au moins une carte de Ma journée mène à un écran (${vues} ; les autres ouvrent une feuille)`);
     });
