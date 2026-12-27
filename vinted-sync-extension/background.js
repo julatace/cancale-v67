@@ -44009,6 +44009,7 @@ async function bilanSemaineCompte(uid, maintenant = Date.now()) {
   return out;
 }
 async function bilanSemaineTick(maintenant = Date.now()) {
+  try { await tiersNotifEnvoyer(maintenant); } catch (_) {}   // 5.817 : des achats nouveaux de Kops / V-Tools, réveil manqué rattrapé
   try { await envoyerGestesAuto(maintenant); } catch (_) {}   // 5.791 : un réveil de « ce que VRM a fait seul » manqué, rattrapé
   const uid = await compteConnecte('www.vinted.fr').catch(() => null);
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'compte' };
@@ -82884,6 +82885,7 @@ async function tiersRangerAchats(code, q) {
       if (typeof rec.etatLuLe === 'string' && Number.isFinite(Date.parse(rec.etatLuLe))) n.etatLuLe = new Date(Date.parse(rec.etatLuLe)).toISOString();
       const k = tiersIds(n).map((x) => parId.get(x)).find(Boolean);
       const fus = k ? tiersFusion(n, o.achats[k]) : n;
+      if (k && o.aDire) o.aDire = o.aDire.filter((x) => x !== k && x !== fus.cle);   // 5.817 : déjà en base ⇒ pas un achat nouveau
       if (k && k !== fus.cle) delete o.achats[k];
       o.achats[fus.cle] = fus; for (const x of tiersIds(fus)) parId.set(x, fus.cle);
     }
@@ -82893,6 +82895,7 @@ async function tiersRangerAchats(code, q) {
     for (const k of TIERS_ECARTS) if (Number.isSafeInteger(eb[k])) o.ecartes[k] = Math.max(o.ecartes[k] || 0, eb[k]);
     for (const x of Array.isArray(l0.i) ? l0.i : []) if (typeof x === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(x) && !o.inconnues.includes(x)) o.inconnues.push(x);
     for (const x of Array.isArray(l0.h) ? l0.h : []) if (typeof x === 'string' && /^[a-z0-9.-]{3,80}$/.test(x) && !o.ailleurs.includes(x)) o.ailleurs.push(x);
+    if (!Object.keys(base).length) o.debut = Date.now();   // 5.817 : rien en base ⇒ la toute première lecture de cet outil
     o.base = true;
   }
   const change = tiersAppliquer(o, q, trace);
@@ -82908,9 +82911,44 @@ async function tiersRangerAchats(code, q) {
   const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
+  if (r !== false && o.aDire && o.aDire.length) { if (!(o.debut && Date.now() - o.debut < TIERS_PREMIERE_MS)) tiersNotifNoter(owner, code, o.aDire).catch(() => {}); o.aDire = []; }
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
+}
+// ══ 5.817 (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS : UNE NOTIFICATION PAR SÉRIE ══════════
+//  Les identités rangées pour la PREMIÈRE fois sont gardées par outil (`aDire`, même si notre base n'a pas répondu), puis, la ligne ÉCRITE et une
+//  minute sans nouvelle identité ⇒ `/api/push { action: 'achats-outil', outil, ids }`. Le serveur relit la ligne, ne dit chaque achat qu'une fois.
+//  Une mise à jour seule n'a pas d'identité neuve : rien. La première lecture de l'outil (TIERS_PREMIERE_MS) ne sonne pas : ce sont ses achats
+//  d'avant, il est devant l'écran. Un réveil manqué est rattrapé au tour du bilan ; la note reste tant que le serveur n'a pas répondu 200.
+const TIERS_NOTIF = 'vrmTiersNotif';   // { [code]: { owner, ids: [], at } }
+const TIERS_NOTIF_CALME_MS = 60000, TIERS_PREMIERE_MS = 45 * 60000;
+let _tiersNotifMinuteur = null, _tiersNotifFil = Promise.resolve();
+function tiersNotifNoter(owner, code, ids) {
+  _tiersNotifFil = _tiersNotifFil.then(async () => {
+    const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}, a = m[code] && m[code].owner === owner ? m[code].ids : [];
+    m[code] = { owner, ids: [...new Set([...a, ...ids])].slice(-500), at: Date.now() };
+    await chrome.storage.local.set({ [TIERS_NOTIF]: m });
+  }).catch(() => {});
+  try { clearTimeout(_tiersNotifMinuteur); _tiersNotifMinuteur = setTimeout(() => { tiersNotifEnvoyer().catch(() => {}); }, TIERS_NOTIF_CALME_MS + 2000); } catch (_) {}
+  return _tiersNotifFil;
+}
+async function tiersNotifEnvoyer(maintenant = Date.now()) {
+  await _tiersNotifFil;
+  const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}; let n = 0;
+  for (const [code, x] of Object.entries(m)) {
+    if (!x || !Array.isArray(x.ids) || !x.ids.length || maintenant - Number(x.at) > 24 * 3600000) { delete m[code]; continue; }
+    if (maintenant - Number(x.at) < TIERS_NOTIF_CALME_MS) continue;
+    try {
+      const s = await loadSession(); if (!s || !s.access_token || String(s.user_id) !== x.owner) continue;   // un autre compte VRM : rien ne part pour lui
+      const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'achats-outil', outil: code, ids: x.ids }), signal: signalDelai(20000) });
+      if (r && r.status === 200) { delete m[code]; n++; }
+    } catch (_) {}
+  }
+  const cur = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {};
+  for (const k of Object.keys(cur)) if (!(k in m) && Number((cur[k] || {}).at) <= maintenant - TIERS_NOTIF_CALME_MS) delete cur[k];
+  await chrome.storage.local.set({ [TIERS_NOTIF]: cur });
+  return n;
 }
 // ══ 5.802 (24 déc., `tierslignes` — Julien, 23 déc. : « un compte Vinted par compte VRM ») <tiers-lignes-regle> ═══════════════
 //  Ce que l'extension lit chez Kops / V-Tools / Souk ne s'écrit PLUS en direct dans la base (`supabaseUpsert`, sous RLS) : il passe
@@ -83056,7 +83094,7 @@ function tiersAppliquer(o, q, trace) {
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
       // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
       if (v === 'nouveau' && trace.ailleurs && tiersIds(neuf).some((x) => trace.ailleurs.has(x))) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
-      else if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
+      else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;

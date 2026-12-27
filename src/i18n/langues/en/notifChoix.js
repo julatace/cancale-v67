@@ -56,6 +56,8 @@ export default {
   "notifChoix.ex.envois.c": "Waiting for your buyer · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted is asking for a check",
   "notifChoix.ex.pannes.c": "mon_compte: do it on vinted.fr, then tap Resume in VRM. …",
+  "notifChoix.ex.achatsoutil.t": "Kops: 8 new purchases added",
+  "notifChoix.ex.achatsoutil.c": "In your purchases, on VRM",
   "notifChoix.ex.favoris.t": "Message sent to lea.exemple",
   "notifChoix.ex.favoris.c": "Denim jacket size M · with offer €25",
   "notifChoix.ex.automatismes.t": "€35 offer accepted",
