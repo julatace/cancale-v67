@@ -4270,6 +4270,8 @@
     mz_a_repub: { fr: "Republiées, 7 jours", en: "Reposted, 7 days", es: "Republicados, 7 días", it: "Ripubblicati, 7 giorni", de: "Neu eingestellt, 7 Tage" },
     mz_a_msg: { fr: "Messages, 7 jours", en: "Messages, 7 days", es: "Mensajes, 7 días", it: "Messaggi, 7 giorni", de: "Nachrichten, 7 Tage" },
     mz_allume: { fr: "Allumé", en: "On", es: "Activado", it: "Attivo", de: "An" },
+    mz_quota_fini: { fr: "Quota atteint", en: "Limit reached", es: "Límite alcanzado", it: "Limite raggiunto", de: "Limit erreicht" },
+    mz_msg_a_ecrire: { fr: "Message à écrire", en: "Message to write", es: "Mensaje por escribir", it: "Messaggio da scrivere", de: "Nachricht schreiben" },
     mz_eteint: { fr: "Éteint", en: "Off", es: "Desactivado", it: "Spento", de: "Aus" },
     mz_avec: { fr: "Avec Pro", en: "With Pro", es: "Con Pro", it: "Con Pro", de: "Mit Pro" },
     mz_o_ia: { fr: "Annonces IA de test ce mois", en: "AI test listings this month", es: "Anuncios IA de prueba este mes", it: "Annunci IA di prova questo mese", de: "KI-Testanzeigen diesen Monat" },
