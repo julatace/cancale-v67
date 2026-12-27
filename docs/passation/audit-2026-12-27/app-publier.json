@@ -1,0 +1,156 @@
+[
+ {
+  "titre": "Photos en double envoyées à eBay (et dans « Enregistrer les photos ») : l'original ET la photo retouchée",
+  "gravite": "bloquant",
+  "scenario": "Il crée un article avec 5 photos par « Nouvel article » ou « Publier en série ». VRM redresse et recadre chaque photo (réglage allumé par défaut), puis range aussi les 5 originaux dans le même dossier. Quand il publie sur eBay, l'annonce part avec 10 photos : chaque vue deux fois, dont la version brute sans filigrane. « Enregistrer les photos » et « Publier à la main » sortent aussi 10 photos. La bande de photos de « Publier sur 2 sites » en montre 10. S'il touche ensuite à une photo dans la fiche, le doublon passe aussi dans la liste envoyée à Vinted.",
+  "ou": "src/enAttente/EnAttente.jsx:1229-1230 et 1250, 1272, 1532 ; src/serie/Serie.jsx:505 ; src/enAttente/sites.js (preparerEbayEnAttente, imgs.slice(0, 12)) ; src/enAttente/SourcesPhotos.jsx (photosDeLArticle) ; src/enAttente/dossierPhotos.js:97-99",
+  "preuve": "Les originaux sont ajoutés par ajouterPhotosDossier avec un id `<fiche>-orig-<k>`. Une recherche de `-orig-` dans src, api et l'extension ne trouve que ces deux écritures : aucun lecteur ne les retire. preparerEbayEnAttente prend `s.photos.map((p) => p.img)` puis `imgs.slice(0, 12)`. Seul photosDepot (src/depot/regles.js:52) suit `depot.photos`. ficheApres réécrit ensuite `depot.photos` avec TOUS les ids du dossier, originaux compris.",
+  "correction": "Ranger les originaux hors du dossier publié (ligne à part), ou filtrer par `fiche.depot.photos` / exclure `-orig-` dans un lecteur unique utilisé par eBay, « Enregistrer », « À la main », SourcesPhotos et PhotosArticle.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "M.garderOriginaux n'existe nulle part dans src : le repli ajouterPhotosDossier range toujours les originaux dans le même dossier studio (page de 20). lireStudio et lireStudioTout ne dédoublonnent que par id, donc '-orig-' passe. preparerEbayEnAttente, enregistrer, ouvrirMain et photosDeLArticle prennent toutes les photos. reglageSerie laisse redresser et recadrer allumés par défaut, et traiterPhoto rend toujours une nouvelle image. Seul photosDepot (Vinted) suit depot.photos, que ficheApres réécrit ensuite avec tous les ids du dossier. Au-delà de 6 photos, la limite de 12 côté eBay coupe une partie des doublons."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Série : « Publier » ne fait rien et le message d'erreur est effacé",
+  "gravite": "bloquant",
+  "scenario": "Il prépare sa série et touche « Publier ». Le N° ne peut pas être réservé : numéros pas encore chargés, app à recharger, ou réglage « Je numérote moi-même » (refus permanent). La roue tourne, puis rien : aucun article créé, aucune phrase. Il retouche, même silence.",
+  "ou": "src/serie/Serie.jsx:498 puis 531-532",
+  "preuve": "Sur refus : `setDit(tr('ea.refus.' + …)); break;`. La fonction continue ; demandes, poses et nEbay sont vides, puis la ligne 532 fait `setDit('' + '' + '' + …)`, donc une chaîne vide qui remplace le refus. Si quelques articles sont passés avant l'échec, il lit seulement « N envoyés », sans savoir que les autres ont été refusés. En mode programmé, la ligne 532 est atteinte aussi quand poses est vide. creerArticleEnAttente rend bien `{ ok:false, raison:'moi'|'numeros'|'version'|'reserves' }` (src/ecrans/GestesDifferes.js:191-196).",
+  "correction": "Garder le refus dans une variable et l'ajouter au message final (« 3 envoyés. Le reste : recharge l'app… ») ; ne jamais écrire un message vide après un toucher sur « Publier ».",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "Sur refus : setDit(refus) puis break. La fonction continue sans retour, demandes et poses sont vides, et le setDit final concatène des chaînes vides (mode programmé compris, car poses.length vaut 0). Aucune garde en amont ne teste la numérotation. creerArticleEnAttente rend bien 'moi', 'numeros', 'version' ou 'reserves'."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Photos ajoutées à un article déjà existant : affichées, puis perdues sans le dire",
+  "gravite": "bloquant",
+  "scenario": "« Nouvel article » → « Déjà photographiés » → il choisit un article, reprend 3 photos de plus, change la couverture, retire une photo floue, allume le détourage, puis « Créer ». VRM dit que c'est fait. L'article garde ses anciennes photos dans l'ancien ordre et les 3 nouvelles sont perdues. Même chose dans « Publier sur 2 sites » : il revient à l'étape Photos et en ajoute, elles s'affichent et sont comptées dans l'aperçu, mais ne partent ni sur Vinted ni sur eBay.",
+  "ou": "src/enAttente/EnAttente.jsx:1156-1166 ; src/publier/PublierDeuxSites.jsx:198, 203-204 et 487",
+  "preuve": "Creer : si `refExistant.current`, seul `modifierArticleEnAttente(f0.id, maj)` est appelé (champs texte), puis `finir(…, true)`, qui efface le brouillon. `refPhotos` n'est jamais écrit, alors que « Prendre », « Choisir », retirer et couverture restent actifs. PublierDeuxSites : `photos` n'est lu pour écrire que dans assurerFiche, qui commence par `if (ficheDe()) return ficheDe();`. Or cette feuille n'est ouverte que depuis un article déjà créé (EnAttente.jsx:1275).",
+  "correction": "Pour un article existant, écrire les ajouts, retraits et l'ordre dans son dossier (reecrireDossier / ajouterPhotosDossier) avant de publier ; dire l'échec si l'écriture rate.",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "La branche refExistant n'appelle que modifierArticleEnAttente avec des champs texte, puis finir() ; ni refPhotos, ni l'ordre, ni les images détourées ne sont écrits. « Prendre » et « Choisir » restent affichés dès qu'il y a des photos. Dans PublierDeuxSites, assurerFiche sort tout de suite si la fiche existe, alors que SourcesPhotos reste actif à l'étape Photos ; Vinted et eBay lisent ensuite le dossier studio inchangé."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Annonce eBay programmée : le champ « Modifier l'heure » se referme tout seul toutes les 6 secondes",
+  "gravite": "important",
+  "scenario": "Il a programmé une annonce eBay et touche « Modifier » pour changer l'heure. Pendant qu'il choisit la date, le champ disparaît et sa saisie est perdue ; il recommence, pareil. Au moment du choix (« Programmer »), le sélecteur de date perd aussi le focus à chaque changement : sur ordinateur il ne peut taper qu'un chiffre à la fois, sur iPhone la roue peut se fermer.",
+  "ou": "src/publier/PublierDeuxSites.jsx:168-171, 335-352 (QuandEbay), 413-445 (SuiviHeureEbay), 330 et 393",
+  "preuve": "QuandEbay et SuiviHeureEbay sont déclarés DANS le composant et rendus en `<SuiviHeureEbay/>` et `<QuandEbay/>` : à chaque rendu du parent, React voit un nouveau type, démonte et remonte. `modif`, `occupe` et `msg` sont des états locaux de SuiviHeureEbay, donc remis à zéro. En suivi, `setInterval(relireFile, 6000)` pose un objet neuf avec setTaches et force ce rendu. Dans QuandEbay, chaque onChange appelle setQuandE du parent, donc démonte l'input en cours de saisie.",
+  "correction": "Sortir ces deux composants au niveau du module (props explicites), ou les appeler comme fonctions de rendu avec leurs états remontés dans le parent.",
+  "verdict": {
+   "i": 3,
+   "verdict": "confirme",
+   "raison": "QuandEbay et SuiviHeureEbay sont des fonctions déclarées dans le composant et rendues comme éléments JSX : leur type change à chaque rendu, donc React les remonte. En suivi, setInterval(relireFile, 6000) pose un nouvel objet et force ce rendu, ce qui efface l'état local modif. Dans QuandEbay, chaque onChange appelle setQuandE du parent et remonte l'input. Seule exception : si la file est illisible (null deux fois de suite), il n'y a pas de rendu."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "« Plusieurs articles ? » efface photos et saisies quand l'offre n'inclut pas la série",
+  "gravite": "important",
+  "scenario": "Un vendeur Gratuit ou Starter prend ses photos dans « Nouvel article », remplit quelques champs, puis touche « Plusieurs articles ? Les trier ». La feuille se ferme, la série s'ouvre et dit seulement « Publier en série est dans l'offre Pro. » Quand il revient à « Nouvel article », ses photos et ses champs ont disparu, brouillon compris.",
+  "ou": "src/enAttente/EnAttente.jsx:704-705, 587 et 1396 ; src/serie/Serie.jsx:538-543",
+  "preuve": "versVrac lance ouvrirSerie puis appelle toujours `vider()`, qui fait `effacerBrouillon()` en mode global. Le bouton est affiché sans vérifier l'offre. Serie teste `offre.ok` (filigraneIci, réservé à l'offre du haut) et ne rend que le message : les fichiers reçus ne sont ni montrés ni gardés. Un échec de l'import est avalé par `.catch(() => {})`, après le même effacement.",
+  "correction": "Vérifier l'offre avant de quitter (bouton éteint avec la raison), et n'effacer le brouillon qu'une fois les photos réellement reçues et gardées par la série.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "Le bouton « Plusieurs articles » dépend seulement de `global`, sans test de l'offre. versVrac appelle ouvrirSerie puis toujours vider(), qui fait effacerBrouillon(). Serie ne rend que le message quand offre.ok est faux (filigrane réservé à Pro) ; les fichiers restent en état React, ne sont écrits nulle part et sont perdus à la fermeture."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Série « Une photo = un article » : VRM écrit « Tout est gardé sur cet appareil » alors que rien n'est gardé",
+  "gravite": "important",
+  "scenario": "Il choisit 20 photos, touche « Une photo = un article », attend l'analyse, saisit ses prix. L'écran affiche « Tout est gardé sur cet appareil ». Il ferme la feuille ou l'iPhone recharge la page : à la réouverture, aucune série à reprendre, tout est à refaire.",
+  "ou": "src/serie/Serie.jsx:117, 296-297, 339-344, 562 et 649",
+  "preuve": "La sauvegarde sort tout de suite si `!refVrac.current`. refVrac ne passe à true que dans reprendreSerie, reprendreNuage et depuisVrac ; le bouton « Une photo = un article » appelle lancer directement. L'état `garde` vaut `{ ou: 'appareil', ecriture: '' }` dès le départ, et la grille affiche donc `pmasse.garde.appareil`. La réouverture change la `key` du composant (App.jsx HoteSerie) et l'état part.",
+  "correction": "Dans ce chemin aussi, garder photos, liens et articles (garderPhoto + garderEtat) et poser refVrac ; démarrer `garde` à « rien » tant qu'aucune écriture n'a répondu.",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "Le bouton « Une photo = un article » appelle lancer directement, sans poser refVrac : l'effet de sauvegarde sort aussitôt. garde vaut { ou:'appareil' } dès le départ et la grille affiche « Tout est gardé sur cet appareil ». La réouverture change la key du composant, donc tout l'état part. La seule autre écriture (ligne 503) n'arrive qu'après la création d'un article, à la publication."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "« Publier sur 2 sites » : la catégorie eBay reste vide ou « pas lue », sans moyen de réessayer",
+  "gravite": "important",
+  "scenario": "Le réseau coupe une seconde pendant la lecture des catégories. L'écran dit « Catégories d'eBay pas lues, réessaie. », mais il n'y a aucun bouton et changer d'étape ne relance rien. Si eBay ne propose aucune catégorie pour son titre, la zone est complètement blanche. Dans les deux cas eBay reste « à compléter » et l'annonce ne peut pas partir.",
+  "ou": "src/publier/PublierDeuxSites.jsx:159-161 et 301-310",
+  "preuve": "L'effet de lecture exige `cats === undefined`. Un échec pose `null` et une réponse vide pose `[]`. Seul un changement du titre eBay remet undefined (lignes 195 et 197). Le rendu de `[]` est un radiogroup vide, sans texte. Le texte p2.catsPasLues demande de réessayer sans bouton. La catégorie est exigée (manque `categorieEbay`).",
+  "correction": "Ajouter « Réessayer » (setCats(undefined)) sur null ; sur une liste vide, dire « eBay ne propose rien pour ce titre » avec une recherche ou « Changer le titre ».",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "L'effet exige cats === undefined. Un échec pose null et une réponse vide pose []. Seul un changement du titre eBay le remet à undefined, et le changement d'étape ne relance rien. Le rendu de [] est un radiogroup vide, celui de null une phrase sans bouton. Contournement non dit à l'écran : modifier le titre, ou fermer et rouvrir la feuille."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Vinted arrêté dans le suivi « 2 sites » : « Rien n'est parti sur Vinted » et aucun bouton",
+  "gravite": "important",
+  "scenario": "L'extension arrête la publication Vinted. Le suivi affiche « Rien n'est parti sur Vinted. L'extension s'est arrêtée. » sans « Réessayer » ni « Corriger ». Seul « Terminé » reste, et rien ne dit où relancer. À l'inverse, quand un bouton « Réessayer » existe (écriture ratée), un nouvel échec ne change rien à l'écran : il appuie, rien ne se passe.",
+  "ou": "src/publier/PublierDeuxSites.jsx:384-407, surtout 404",
+  "preuve": "Une tâche `arrete` donne `etat:'arret'`, que motCote traduit en 'refus'. Les seuls gestes Vinted sont : Réessayer si `p.vintedErr` (posé uniquement quand la mise en file échoue) et Compléter si le plan initial était 'bloque'. Rien pour une tâche arrêtée. Le Réessayer fait `if (r.ok) ecrirePub(…)`, sans branche pour l'échec.",
+  "correction": "Montrer « Réessayer » et « Corriger la fiche » pour une tâche Vinted arrêtée (envoyerVinted accepte déjà une tâche non active), et écrire la raison quand la nouvelle tentative échoue.",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "etatSite rend { etat:'arret', geste:'remettre' } pour une tâche arrêtée, motCote le traduit en 'refus', mais le suivi n'affiche aucun bouton pour ce geste : seulement si p.vintedErr est posé ou si le plan est 'bloque'. Le Réessayer existant n'a aucune branche d'échec. Exception : le code 'brouillon-arret' donne l'état 'geste', lui aussi sans bouton."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "« Photo de l'étiquette » demandée par VRM : la photo prise n'est jamais relue",
+  "gravite": "important",
+  "scenario": "VRM n'est pas sûr de la marque ou de la taille et demande « Prends l'étiquette en photo ». Il touche le bouton, photographie l'étiquette, puis « Continuer ». Marque et taille restent vides, et à l'étape « Où » la même question est toujours là. Son geste n'a servi à rien et VRM ne le dit pas.",
+  "ou": "src/enAttente/EnAttente.jsx:1420, 667-680 et 987",
+  "preuve": "onEtiquette fait seulement `allerA('photos'); prendre();`. ajouter() met la photo au format sans toucher à `an` ni à `auto.question`. continuer() ne lance l'analyse que si `an.etat === 'avant'` ; à ce moment l'état est 'fini'. Aucun autre chemin ne relit une photo ajoutée après l'analyse.",
+  "correction": "Après une photo prise par ce bouton, relire l'étiquette (lireTexteLocal / lecture IA permise), remplir les seuls champs vides et lever la question ; sinon dire « Étiquette pas lue, tape la marque et la taille ».",
+  "verdict": {
+   "i": 8,
+   "verdict": "confirme",
+   "raison": "onEtiquette fait allerA('photos') puis prendre(). ajouter() ne fait que la mise au format. lancerAnalyse n'est appelé que si an.etat === 'avant', ou à la reprise d'un brouillon en cours. L'effet du guide peut lire la dernière photo avec TextDetector, mais il ne pose que refEtiq (un conseil), jamais la marque, la taille ni auto.question."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Série : « Programmer » choisi avec « Plus tard » se termine par « Aucun article prêt. »",
+  "gravite": "important",
+  "scenario": "Pour publier demain, il choisit naturellement « Plus tard » pour tous, puis « Programmer », règle les heures et valide « Programmer (12) ». Réponse : « Aucun article prêt. », alors que l'écran vient de lui en compter 12. Rien n'est programmé.",
+  "ou": "src/serie/Serie.jsx:445, 463-470, 574 et 579-580 ; src/masse/journal.js (envoyables)",
+  "preuve": "Le bouton et le nombre viennent de `compter(articles).pret`, qui ignore la destination. envoyables écarte tout article dont `destinationDe(a, tous) === 'plusTard'`, donc creer et remettre sont vides et la ligne 470 affiche se.rienPret. Même écart de compte pour un article qui a une question ouverte : compté par etatArticle, écarté par etatSerie.",
+  "correction": "Quand il valide un programme, traiter « Plus tard » comme accordé à ces heures ; compter pour le bouton exactement ce que envoyables enverra.",
+  "verdict": {
+   "i": 9,
+   "verdict": "confirme",
+   "raison": "Le bouton « Programmer » et son nombre viennent de compter(articles).pret, sans regarder la destination. envoyables écarte tout article dont destinationDe vaut 'plusTard', même quand un plan est passé. creer, remettre et ebay sont alors vides et l'écran affiche se.rienPret."
+  },
+  "angle": "publier"
+ },
+ {
+  "titre": "Série envoyée sur eBay seulement : elle reste proposée à reprendre indéfiniment",
+  "gravite": "mineur",
+  "scenario": "Il prépare une série pour eBay seul, et tous les brouillons eBay sont créés. Il rouvre « Publier en série » le lendemain : « Reprendre ma série · 30 photos gardées sur cet appareil », sur cet appareil et sur les autres. La série est pourtant finie, et la nouvelle passe derrière une question inutile.",
+  "ou": "src/serie/Serie.jsx:298-300",
+  "preuve": "`const fini = articles.every((x) => x.itemId || x.brouillonId)` : ces deux champs ne viennent que de la file Vinted (suivreFile). Un article eBay porte `ebayBrouillonId` ou `ebayItemId`, jamais regardés ici. effacerBrouillon et viderJournalVrm ne sont donc jamais appelés, et le brouillon est réécrit.",
+  "correction": "Juger « fini » site par site : pour chaque site choisi (sitesDe), sa preuve (itemId/brouillonId pour Vinted, ebayItemId/ebayBrouillonId pour eBay).",
+  "verdict": {
+   "i": 10,
+   "verdict": "confirme",
+   "raison": "`fini` exige itemId ou brouillonId, posés uniquement par suivreFile depuis la tâche Vinted. Un article eBay seul n'a que ebayBrouillonId : le brouillon local et le journal VRM sont réécrits, jamais effacés. Le seul autre effacement est commencerVrac, quand il démarre une nouvelle série."
+  },
+  "angle": "publier"
+ }
+]

@@ -1,0 +1,240 @@
+[
+ {
+  "titre": "iPhone : « Imprimer le bordereau » dans la fiche d'une vente eBay (ou d'un compte Pro) ouvre le PDF DERRIÈRE la fiche : on croit qu'il ne se passe rien",
+  "gravite": "bloquant",
+  "scenario": "Sur iPhone, Ventes → À expédier → toucher une vente eBay dont l'étiquette est arrivée par e-mail (ou une vente Vinted Pro avec facture) → gros bouton « Imprimer le bordereau ». Le bouton tourne puis s'arrête et rien n'apparaît : la feuille « Bordereau prêt » s'est ouverte sous la fiche. On ne la découvre qu'en revenant à la liste. Même effet avec « J'ai le PDF » du menu « ⋯ ».",
+  "ou": "src/impression/couches.js:10 (Z_BORD_PRET = 9200) ; src/natif/natif.css:504 (.n-poussee z-index 18000) et :519 (.n-feuille-couche 19000) ; src/ecrans/Comptabilite.jsx:24738 (eBay), :24793-24799 (Pro)",
+  "preuve": "Pour eBay, gestes.imprimer = imprimerEtiquetteEbay → processBordereau → setBordResult → <BordereauPret z={Z_BORD_PRET}>, soit 9200, porté dans body, alors que la fiche du téléphone est une PagePoussee à 18000. L'événement 'vrm:vn-imprime' qui referme la fiche (Ventes.jsx:721) n'est émis que par imprimerLigne (Comptabilite.jsx:24011), jamais par ces deux chemins. Sur iPhone, ouvrirPdfOnglet rend false : la feuille cachée est le seul résultat. Le même défaut a déjà été corrigé pour la saisie des prix (commentaire Comptabilite.jsx:7133 « elle s'y ouvrait dessous, invisible »).",
+  "correction": "Faire passer l'impression depuis la fiche eBay par imprimerLigne quand la ligne du lot existe (gestes.imprimerLigne est déjà calculé pour elle). Monter Z_BORD_PRET, l'aperçu et la visionneuse au-dessus de 19000 et sous 20000, en gardant leur ordre.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "Dans la fiche du téléphone, une vente eBay appelle imprimerEtiquetteEbay, puis processBordereau et setBordResult. BordereauPret passe z=9200 à SheetShell, porté dans body. La fiche est une .n-poussee à z-index 18000, et l'événement vrm:vn-imprime qui la referme n'est émis que par imprimerLigne. Même chose pour un compte Pro avec facture (printBordAndInvoice), et pour « J'ai le PDF » dans les cas où il finit par processBordereau. Aucune règle CSS ne relève la feuille. gestes.imprimerLigne existe pour eBay, mais la fiche utilise G.imprimer."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "iPhone : dans le « ⋯ » d'une vente, « Relier un achat », « Choisir la vente de ce bordereau », « La fiche de l'article » et la saisie en série s'ouvrent sous la feuille",
+  "gravite": "bloquant",
+  "scenario": "Sur iPhone, ouvrir une vente, toucher « ⋯ », puis « Relier un achat » (ou l'une des trois autres lignes). La feuille « ⋯ » reste à l'écran et rien ne bouge. L'écran demandé est ouvert dessous. Pour « Choisir la vente de ce bordereau », c'est le seul accès au téléphone : même « ⋯ » refermé, la fenêtre reste sous la fiche.",
+  "ou": "src/natif/ecrans/Ventes.jsx:556 (a.ouvrir), :570 (G.relier), :572 (g.fiche), :602 (g.saisieSerie), :690 (Feuille « ⋯ ») ; src/ecrans/Comptabilite.jsx:36381 (zIndex 1300), :35506 (18500), :7136 (18500)",
+  "preuve": "La Feuille « ⋯ » est à 19000 (natif.css:519) et aucune de ces lignes n'appelle setPlus(false). La fenêtre linkPickFor est à zIndex 1300, le choix d'achat (pickerFor) et la saisie en série à 18500, la fiche de l'article est une PagePoussee à 18000. Toutes sont sous 19000, et 1300 est aussi sous la fiche de la vente (18000). La feuille « ⋯ » de la liste, elle, ferme bien avant d'agir (fonction fg, Ventes.jsx:766).",
+  "correction": "Dans DetailVentePlusV4, recevoir un onFermer et l'appeler avant chaque geste qui ouvre un autre écran, comme fg. Monter la fenêtre linkPickFor à 18500.",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "DetailVentePlusV4 ne reçoit aucun moyen de fermer la feuille : a.ouvrir, G.relier, g.fiche et g.saisieSerie partent sans setPlus(false). La Feuille native est à 19000 et ne se ferme pas quand une autre couche s'ouvre. Les cibles sont à 18500 (choix d'achat, saisie en série), 18000 (fiche de l'article) et 1300 (linkPickFor, donc aussi sous la fiche de la vente). Nuance : « Relier un achat » et la saisie en série existent aussi directement sur la fiche, où ils fonctionnent."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "Une étiquette eBay imprimée n'est jamais notée « Imprimé » : elle repart dans tous les lots suivants",
+  "gravite": "important",
+  "scenario": "Le vendeur imprime 3 bordereaux dont 1 eBay. Les Vinted passent « Imprimé » et se décochent. L'eBay garde « Imprimer », reste cochée, et le bouton dit encore « Imprimer 1 bordereau ». Au prochain lot, la même étiquette ressort : papier gâché et risque de coller deux fois la même étiquette. Cela dure jusqu'à ce qu'eBay dise la commande expédiée.",
+  "ou": "src/lotSelection.js:56-64 (branche 'eb') ; src/ecrans/Comptabilite.jsx:23766-23777 (marquerImprimes) ; src/ventes/modeleVentes.js etatBordereau",
+  "preuve": "ligneLotAutre renvoie toujours imprime: null pour eBay, et cochesParDefaut coche toute ligne avec PDF et sans imprime. marquerImprimes n'écrit que pour 'vinted', 'vestiaire' et les retours : aucun cas 'ebay'. La rangée eBay est autreSite: true, donc etatBordereau rend null et la touche ne peut jamais afficher « Imprimé ». Aucune clé d'impression eBay n'existe dans src/.",
+  "correction": "Créer une carte synchronisée (par exemple vrm_ebay_imprimes, par n° de commande), l'écrire dans marquerImprimes et après imprimerEtiquetteEbay, la lire dans ligneLotAutre et rangsEnvoyerBruts (imprime, autreSite: false quand l'étiquette est rangée).",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "ligneLotAutre fixe imprime:null pour eBay. cochesParDefaut recoche donc toute ligne qui a un PDF. marquerImprimes ne traite que vinted, vestiaire et les retours, et rien dans src/ ne mémorise une impression eBay. etatBordereau rend null pour eBay (autreSite: true) : la touche reste « Imprimer ». L'étiquette repart d'office au lot suivant tant que la commande est à expédier."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "iPhone : annuler la feuille de partage marque quand même le bordereau « Imprimé » et le sort du lot",
+  "gravite": "important",
+  "scenario": "Sur iPhone, toucher « Imprimer » sur une vente, puis fermer la feuille de partage sans imprimer (erreur, imprimante éteinte, appel). La ligne affiche « ✓ Imprimé », sa case se décoche, et « Imprimer N bordereaux » ne la compte plus. Le colis peut être oublié. Pour une rangée seule, aucune question « Tout est sorti ? » n'est posée.",
+  "ou": "src/ecrans/Comptabilite.jsx:2801-2818 (ouvrirPdfLot), :23778-23786 (montrerApres), :23952-23957 (ouvrirApres)",
+  "preuve": "ouvrirPdfLot fait navigator.share(...).catch(() => {}) et rend 'partage' aussitôt, sans regarder si le partage a abouti ; l'annulation (AbortError) est avalée. montrerApres appelle marquerImprimes(res) dès que la voie n'est pas 'bouton', puis s'arrête si garder.seule. Quand l'aide « Recto verso » s'affiche d'abord, la voie est rendue avant même que le partage soit lancé. ouvrirApres marque « imprimé » même si la fenêtre a été bloquée (voie 'bouton').",
+  "correction": "Attendre la promesse de navigator.share et ne marquer qu'en cas de succès. Sur AbortError, laisser « à imprimer ». Dans ouvrirApres, ne marquer que si la voie n'est pas 'bouton'.",
+  "verdict": {
+   "i": 3,
+   "verdict": "confirme",
+   "raison": "ouvrirPdfLot avale le rejet de navigator.share (.catch vide) et rend 'partage' aussitôt. montrerApres marque alors imprimé et, pour une rangée seule, s'arrête sans question. Avec l'aide recto verso, la voie est rendue avant même l'ouverture du partage. ouvrirApres marque quelle que soit la voie. La case se décoche ensuite (cochesParDefaut exclut imprime). La vente reste visible dans « À expédier », marquée « Imprimé »."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "Le bouton « Imprimer » d'une rangée ne vérifie pas si la vente vient d'être annulée, alors que l'impression groupée le fait",
+  "gravite": "important",
+  "scenario": "L'acheteur annule pendant que Ventes est ouvert. « Imprimer N bordereaux » relit la base, retire cette vente et dit « N°124 a été annulée depuis : retirée du PDF ». Le bouton « Imprimer » à côté de l'article, ou celui de la fiche, imprime l'étiquette de la vente annulée sans un mot, et le colis part pour rien.",
+  "ou": "src/ecrans/Comptabilite.jsx:24005-24024 (imprimerLigne), à comparer à :23807-23829 (lancerImpression)",
+  "preuve": "requetesRelecture et verdictRelecture (src/relectureImpression.js) ne sont appelés que dans lancerImpression. imprimerLigne contrôle seulement partisVinted (déjà parti) et les N° ; elle ouvre directement le PDF préparé (pret), sans lire l'état de la transaction, la liste ou l'e-mail d'annulation.",
+  "correction": "Relire l'état des ventes du lot par défaut en tâche de fond quand les PDF sont préparés (à côté de verifierVersionNumerotation) et refuser dans imprimerLigne une vente revenue, avec le même message. Sur le chemin d'attente, faire la relecture avant d'ouvrir.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "requetesRelecture et verdictRelecture ne sont appelés que dans lancerImpression. imprimerLigne, attendrePuisOuvrir et fabriqueLigne ne vérifient que partisVinted (preuves de départ, pas d'annulation), les numéros et la signature du colis. Une vente annulée en base mais pas encore relue par l'écran s'imprime donc sans avertissement. Nuance : la fenêtre se limite au délai avant que l'écran relise ses ventes."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "« Autres en cours » : des ventes qu'on touche et rien ne s'ouvre, parfois sous « Rien à envoyer »",
+  "gravite": "important",
+  "scenario": "Ventes → À expédier ou En route montre le groupe « Autres en cours · 3 » (ventes payées, à vérifier, livrées). Toucher une ligne ne fait rien : pas de fiche, pas de lien, pas d'explication, même pour celles marquées « à vérifier ». Si ce sont les seules ventes, la case dit « À expédier 3 », l'écran affiche « Rien à envoyer », puis la liste des 3 juste dessous.",
+  "ou": "src/natif/ecrans/Ventes.jsx:917-925 (groupeAutres), :902 (nExpedierV), bloc `!E.rangs.length ? … v2v.vide.envoyer` de la branche téléphone puis groupeAutres(false)",
+  "preuve": "Les LigneListe de groupeAutres n'ont pas de onClick, et LigneListe rend alors un simple <div> (src/natif/v3.jsx:209 : Corps = onClick ? 'button' : 'div'). nExpedierV ajoute (nAutresV − nAutresRoute) au nombre de la case, alors que l'état vide ne regarde que E.rangs.length. Dans « Toutes », les mêmes ventes s'ouvrent (ouvrirToutes, src/ecrans/VentesToutes.jsx).",
+  "correction": "Donner à chaque ligne le même geste que « Toutes » (fiche par l'identité site:n°). Ne pas afficher « Rien à envoyer » ni « Aucun colis en route » quand autresV n'est pas vide.",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "Les LigneListe de groupeAutres n'ont ni onClick ni attributs de fiche : elles sont rendues en simple div. nExpedierV compte ces ventes, alors que l'état vide « Rien à envoyer » ne teste que E.rangs.length (et nEmailSites). groupeAutres(false) est rendu juste après. Dans « Toutes », les mêmes ventes s'ouvrent par ouvrirToutes."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "Fiche d'une vente eBay : ni date de vente, ni acheteur, alors que les deux sont lus",
+  "gravite": "important",
+  "scenario": "Sur iPhone, ouvrir une vente eBay à expédier ou en route : l'en-tête dit seulement « Vendue », sans date, et il n'y a pas de ligne « Acheteur ». Les écrans eBay de l'app affichent pourtant le pseudo et la date de la même commande. Impossible de vérifier à qui on envoie.",
+  "ou": "src/ecrans/Comptabilite.jsx:24732-24733 (À expédier, eBay), :24957-24960 (En route) ; src/natif/ecrans/Ventes.jsx:625 et :652",
+  "preuve": "Dans rangsEnvoyerBruts, le bloc `e.__autre === 'eb'` ne passe ni vendueLe ni acheteur, contrairement à Vestiaire. Dans rangsRouteNatif, vendueLe vaut `o && o.date` et acheteur `pseudoAcheteur(o)`, où o est la vente Vinted, donc null pour eBay. La fiche calcule quand = dateCourteV4(r.vendueLe), qui donne '' et le titre « Vendue » seul. Les données existent : x.ordre.creationDate (déjà utilisé pour trier) et o.buyer.username (affiché dans src/ecrans/Ebay.jsx:2841).",
+  "correction": "Passer vendueLe = ordre.creationDate et acheteur = ordre.buyer.username dans les deux constructions, et la date équivalente pour Vestiaire et Leboncoin dans « En route ».",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "Dans rangsEnvoyerBruts, le bloc eBay ne passe ni vendueLe ni acheteur, et detailEbayNatif ne donne pas de quand. Dans rangsRouteNatif, vendueLe et acheteur viennent de x.o, absent des éléments eBay de listeEnvoyes. La fiche affiche donc « Vendue » sans date et sans rangée Acheteur. Pourtant creationDate et buyer.username sont lus et affichés dans Ebay.jsx."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "Le bouton « Messages » de la fiche d'une vente ouvre la boîte entière, pas la conversation de cet acheteur",
+  "gravite": "important",
+  "scenario": "Un vendeur ouvre la vente N°124, touche la bulle « Messages » en haut pour écrire à l'acheteur et arrive sur la liste de toutes les conversations. Il doit retrouver la bonne à la main, avec le risque de répondre à la mauvaise personne. Revenir à la vente demande de tout refaire.",
+  "ou": "src/natif/ecrans/Ventes.jsx:641",
+  "preuve": "Le geste envoie `vrm:aller` avec detail 'messages' (setTab simple, App.jsx:35084). La rangée porte pourtant r.conv (n° de conversation de cette vente) et r.compteCle, et l'app sait ouvrir une conversation précise par lien (`cible=conv&conv=…&compte=…`, src/cibleNotif.js:67-74, traité par goto).",
+  "correction": "Quand r.conv existe, envoyer `?tab=messages&cible=conv&conv={r.conv}&compte={uid}`. Sinon, ne pas montrer le bouton, ou dire que la conversation n'est pas connue.",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "Le bouton envoie vrm:aller avec 'messages', et onAller fait alors un simple setTab, sans cible. La rangée porte r.conv et compteCle pour Vinted, et goto sait traiter cible=conv&conv=…&compte=…. Aucune autre voie ne transmet la conversation. La boîte s'ouvre donc sur la liste générale."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "« En route » : une vente Vestiaire ou Leboncoin affiche « Montant pas encore lu » alors que « Toutes » affiche son prix",
+  "gravite": "important",
+  "scenario": "Une vente Vestiaire montre 180,50 € dans « À expédier » et dans « Toutes ». Dès qu'elle est partie, sa ligne sous « En route » n'a plus de prix et sa fiche dit « Montant pas encore lu ». Un même article a donc deux réponses selon l'onglet. Filtrée par compte, elle disparaît aussi d'« En route ».",
+  "ou": "src/ecrans/Comptabilite.jsx:24948 (prix) et :24951 (compteCle) dans rangsRouteNatif",
+  "preuve": "`const prix = x.site === 'vinted' … : x.site === 'ebay' ? prixVenteEbay(x.ordre) : ''` : les deux autres sites reçoivent toujours ''. compteCle est vide pour eux aussi, donc filtrerComptes les retire. Côté « À expédier », les mêmes ventes utilisent montantRecuVc(v) et o.price / 100 (lignes 24705 et 24730).",
+  "correction": "Dans rangsRouteNatif, reprendre les mêmes lectures : montantRecuVc(x.v) pour Vestiaire, x.lo.price / 100 pour Leboncoin, avec identiteCompteVente pour le compte et la date de vente lue.",
+  "verdict": {
+   "i": 8,
+   "verdict": "confirme",
+   "raison": "Dans rangsRouteNatif, prix vaut '' et compteCle vaut '' pour tout site autre que vinted ou ebay, alors que listeEnvoyes y met bien des ventes vestiaire et leboncoin. La fiche dit alors « Montant pas encore lu » et filtrerComptes retire ces ventes. Côté « À expédier », montantRecuVc, o.price / 100 et identiteCompteVente sont utilisés. Portée limitée aux anciens abonnés : ces deux sites sont fermés aux nouveaux."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "iPhone : toucher « Imprimer » sur une 2e vente pendant que la 1re se prépare fait tourner le bouton puis rien",
+  "gravite": "mineur",
+  "scenario": "Sur iPhone, toucher « Imprimer » sur une vente dont le PDF n'est pas encore prêt, puis aussitôt sur une autre. Le 2e bouton tourne jusqu'à 30 secondes ou s'arrête quand le premier finit. Le 2e bordereau n'est jamais imprimé et aucun message ne le dit. Même silence pendant les 4 secondes au plus de relecture d'un lot. Fermer la question du papier laisse aussi le bouton tourner.",
+  "ou": "src/ecrans/Comptabilite.jsx:24006 et :24010 ; src/impression/occuper.js:14-23 ; src/App.jsx:16404-16408",
+  "preuve": "`if (imprBusy) { libererOngletPdf(); return 'occupe'; }` : aucun toast. Le bouton porte data-imprime, donc l'écouteur global le fige au toucher (figerBouton, délai de 30 s). libererOngletPdf ne le libère que si une visionneuse est en préparation, ce qui n'arrive jamais sur iPhone : reserverOngletPdf sort dès estIOS().",
+  "correction": "Sur 'occupe', libérer les boutons et dire « Un bordereau se prépare, réessaie dans un instant », ou mettre la demande en file. Sur 'papier', appeler libererBoutonsImprime().",
+  "verdict": {
+   "i": 9,
+   "verdict": "confirme",
+   "raison": "imprimerLigne rend 'occupe' sans message quand imprBusy est posé. L'écouteur global a déjà figé le bouton, qui n'est pas désactivé. Sur iPhone, reserverOngletPdf sort aussitôt : _visionneuse est vide et libererOngletPdf ne libère rien. Le bouton tourne jusqu'à la fin du premier ou 30 s, et la demande est perdue. La voie 'papier' ne libère pas non plus le bouton."
+  },
+  "angle": "ventes"
+ },
+ {
+  "titre": "« Trajet » (À retirer) : page blanche, la question de position reste cachée derrière",
+  "gravite": "important",
+  "scenario": "iPhone (Safari ou app installée) ou ordinateur, Achats › À retirer, au moins 2 points de retrait, position jamais demandée. Il touche « Trajet » : un onglet vide passe devant. VRM demande la position depuis sa propre page, désormais cachée : l'autorisation n'est pas visible, ou pas traitée tant qu'il ne revient pas. Il regarde une page blanche jusqu'à 7 s, sans un mot, puis Maps s'ouvre avec un ordre calculé sans sa position. L'échec n'est pas mémorisé : même attente au toucher suivant. Non essayé sur appareil ; l'ordre des appels est certain.",
+  "ou": "src/colis/envoyerRetrait.js:27-41 (ouvrirTrajet, maPosition) ; appelé par src/natif/ecrans/CarteRetraitsOrdi.jsx:71",
+  "preuve": "`w = window.open('', '_blank')` est appelé AVANT `await maPosition()`. `maPosition` lance `getCurrentPosition` avec `setTimeout(() => f(null), 7000)`. Rien n'est écrit dans la fenêtre ouverte (aucun document.write « Préparation… »). `POS` n'est rempli que si une position arrive (`if (p) POS = …`), donc un refus ou un délai fait tout recommencer.",
+  "correction": "Si `positionConnue()` existe : ouvrir Maps tout de suite. Sinon, obtenir la position dans VRM d'abord (bouton « Je cherche ta position… »), puis montrer un vrai lien « Ouvrir le trajet » à toucher. À défaut, ouvrir immédiatement le trajet sans position, sans fenêtre vide.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "envoyerRetrait.js:36-37 : window.open('') précède `await maPosition()`, aucun texte n'est écrit dans l'onglet, et l'échec n'est pas gardé dans POS. Aucune garde ni attente dans CarteRetraitsOrdi.jsx:71. Nuance : une position déjà refusée répond tout de suite ; l'attente de 6-7 s vaut pour une permission jamais demandée ou une position lente. Rendu réel sur iPhone non essayé."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "« Enregistrer les photos » sur iPhone : le menu de partage arrive trop tard, puis VRM dit « photos prêtes » ou « Téléchargées »",
+  "gravite": "important",
+  "scenario": "iPhone, article préparé avec 6 à 14 photos et le filigrane allumé. Il touche « Enregistrer dans la galerie » (atelier), « Enregistrer » (Pas encore en ligne) ou « Enregistrer les N photos » (publier à la main). VRM relit la marque de chaque photo, et refait celles qui manquent, avant d'ouvrir le partage : cela peut prendre plusieurs secondes et le toucher n'est plus valable pour Safari. Le partage est refusé. VRM lance alors N téléchargements d'affilée : au mieux dans Fichiers, pas dans Photos, et Safari peut en bloquer une partie. L'écran affiche quand même un succès. Moins de photos, ou filigrane éteint : le partage peut passer.",
+  "ou": "src/enAttente/photos.js:172-194 ; src/sortieMarquee.js (boucle `for (const img of liste)`) ; appels : src/atelier/Atelier.jsx:774-783, src/enAttente/EnAttente.jsx:1248-1256 et 1532-1535, src/publier/PublierMain.jsx:23-27",
+  "preuve": "`sortirPhotosMarquees` attend `f(numero, imgs)` (lecture puis marque, photo par photo), puis `sortirPhotos` refait un `await fetch(imgs[i])` par photo, et seulement ensuite `navigator.share`. Le `catch` ne distingue que AbortError : un NotAllowedError tombe dans la boucle `a.download` et rend 'telecharge', traité comme une réussite. L'atelier Republier a déjà corrigé ce même problème (src/ecrans/Republier.jsx:2337 : « Sur iPhone le geste est presque toujours passé… on DIT Prêtes · touche Enregistrer dans Photos »), pas ces trois écrans.",
+  "correction": "Reprendre la règle de Republier : préparer les fichiers d'avance (ou au premier toucher), puis afficher « Prêtes · Enregistrer dans Photos » et appeler `navigator.share` dès le second toucher. Sur NotAllowedError, revenir à ce bouton au lieu de télécharger en rafale.",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "sortirPhotosMarquees relit chaque photo une par une (et refait la marque si elle manque), puis refait un fetch par photo avant navigator.share. Une erreur autre qu'AbortError tombe dans la boucle de téléchargements et rend 'telecharge', que les trois écrans affichent comme une réussite. Republier.jsx:2337 documente et évite ce même problème. Nuance : si le filigrane est éteint ou hors offre, ou s'il y a peu de photos, le partage peut passer."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "« Voir » le certificat : rien ne s'ouvre sur iPhone, deux onglets sur ordinateur",
+  "gravite": "important",
+  "scenario": "Fiche d'un article avec un certificat d'authenticité rangé. iPhone : il touche « Voir », le bouton passe en attente pendant la lecture, puis plus rien quand la base met plus que l'instant toléré par Safari : l'ouverture est bloquée, sans message. Ordinateur : le même bouton ouvre le certificat dans deux onglets à la fois.",
+  "ou": "src/AtelierPaire.jsx:149-156 (CertificatPaire.voir)",
+  "preuve": "L'ouverture suit `const c = await contenu()` (lecture en base), donc hors du toucher sur Safari. `const w = window.open(u, '_blank', 'noopener'); if (!w) { … a.target='_blank'; a.click(); }` : avec 'noopener', `window.open` rend TOUJOURS null, même quand l'onglet s'est ouvert ; le lien de secours part donc à chaque fois. Aucun `setMot(...)` n'est posé si les deux ouvertures sont bloquées.",
+  "correction": "Image : ouvrir la visionneuse de VRM (`ouvrirVisionneuse`, comme src/FactureAchat.jsx:49). PDF : la visionneuse sur ordinateur ; sur iPhone, afficher un vrai lien « Ouvrir » une fois le fichier lu. Ne jamais juger `window.open` sur sa valeur de retour avec 'noopener'.",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "AtelierPaire.jsx:149-156 : ouverture après `await contenu()`, donc hors du toucher si la base est lente, et aucun setMot si elle est bloquée. Avec 'noopener', window.open rend toujours null, donc le lien de secours part à chaque fois. Nuance : sur ordinateur, le 2e onglet peut être arrêté par le bloqueur de fenêtres, car le premier a déjà consommé le geste ; les deux onglets ne sont pas garantis."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "Tri « Le plus proche » : au bout de 5 minutes la liste perd son ordre, le menu dit toujours « Le plus proche »",
+  "gravite": "mineur",
+  "scenario": "Il trie ses points de retrait par proximité, part en tournée et rouvre l'écran 6 minutes plus tard. Les points reviennent dans l'ordre d'avant, alors que « Le plus proche » est encore choisi. Il suit un ordre qui n'est pas celui affiché.",
+  "ou": "src/natif/ecrans/AchatsV3.jsx:604 ; src/colis/envoyerRetrait.js:26",
+  "preuve": "`positionConnue()` rend null après 300000 ms. Le rendu fait `const ici = positionConnue(); … km: distanceKm(ici, …)` : tous les km deviennent null et `trierRetraits` (src/colis/gestesRetrait.js) garde alors l'ordre d'entrée. L'état `triR` reste à 'proche' et rien ne redemande la position.",
+  "correction": "Quand `triR === 'proche'` et que la position a expiré : la redemander au retour sur l'écran. Si elle manque, garder la dernière avec son heure, ou revenir au tri « Dernier jour » en le disant.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "positionConnue() rend null après 5 min ; au rendu suivant tous les km sont null et trierRetraits garde l'ordre d'entrée, alors que triR reste 'proche' et que rien ne redemande la position. Vrai tant que l'écran reste monté. Nuance : aucun libellé « Le plus proche » n'est affiché au téléphone (libTri n'est lu nulle part ailleurs) ; l'ordre change donc en silence, sans contredire un menu visible. Mineur."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "Studio photo sur iPhone : impossible d'ajouter une photo déjà prise",
+  "gravite": "mineur",
+  "scenario": "Il a photographié l'article hier avec l'appareil photo de l'iPhone. Dans Studio photo il choisit l'article : le seul bouton est « Ouvrir la caméra », qui ouvre directement l'appareil photo. Aucun accès à la photothèque : il doit reprendre toutes ses photos.",
+  "ou": "src/StudioPhoto.jsx:127-130 et 289-295",
+  "preuve": "`if (cameraNative()) { fichierRef.current.click(); return; }` sort avant tout `setMode('fichier')`, donc le bouton « Prendre ou choisir une photo » n'est jamais montré sur téléphone. Le seul champ de l'écran est `<input type=\"file\" accept=\"image/*\" capture=\"environment\">` : sur iPhone, `capture` impose l'appareil photo. L'autre studio a deux entrées, appareil et galerie (src/atelier/Studio.jsx:198 et 203).",
+  "correction": "Ajouter à côté un bouton « Galerie » avec un second champ sans `capture` (et `multiple`).",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "Sur iPhone, cameraNative() est vrai : ouvrirCamera clique le champ et sort avant tout setMode('fichier'). Le seul champ de StudioPhoto.jsx porte capture=\"environment\", donc aucun accès à la photothèque. L'écran est toujours ouvert depuis la fiche, la séance photo et les outils d'Annonces (App.jsx:7782, Comptabilite.jsx:31673 et 36752). L'autre studio a une entrée galerie, mais pas celui-ci."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "Étiquettes : « N étiquettes envoyées à l'imprimante » s'affiche avant toute impression, même si elle échoue ou s'il annule",
+  "gravite": "mineur",
+  "scenario": "Stock, il choisit d'imprimer ses étiquettes. Le message de réussite apparaît aussitôt. Si la fenêtre d'impression ne s'ouvre pas, ou s'il touche Annuler, VRM a déjà dit que c'était envoyé et il cherche ses étiquettes.",
+  "ou": "src/etiquetage/impression.js:31-46 ; src/ecrans/Stock.jsx:2032 ; texte `sm.imprime` dans src/i18n/langues/fr/stockEtiquetage.js:21",
+  "preuve": "`imprimerEtiquettes` rend `true` juste après `document.body.appendChild(f)`. L'impression n'est demandée que plus tard, dans `f.onload`, dont l'erreur est avalée (`catch (_) {}`). L'appelant fait `if (imprimerEtiquettes(…)) toast(tr('sm.imprime', …))`. Le geste en série (src/stockV2/StockV2.jsx:1043) compte lui aussi les articles comme faits sans lire le résultat.",
+  "correction": "Rendre une promesse résolue après l'appel réel à `print()`, et `false` sur erreur. Écrire « Fenêtre d'impression ouverte · N étiquettes » plutôt que « envoyées à l'imprimante », et proposer « Ouvrir les étiquettes » si l'appel échoue.",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "imprimerEtiquettes rend true juste après appendChild ; print() ne part que dans onload et son erreur est avalée. Stock.jsx:2032 affiche aussitôt « N étiquettes envoyées à l'imprimante », et StockV2.jsx:1043 compte les articles comme faits sans lire le résultat. Annuler ou échouer laisse donc un message faux. Mineur."
+  },
+  "angle": "safari"
+ },
+ {
+  "titre": "Exports PDF, CSV et ZIP : le fichier est effacé 1 à 4 secondes après le toucher, trop court pour Safari",
+  "gravite": "mineur",
+  "scenario": "iPhone, export de compta, reçu, relevé eBay ou sauvegarde. Safari demande « Voulez-vous télécharger… ? ». S'il lit la question et répond après quelques secondes, le fichier temporaire peut déjà être supprimé : téléchargement en échec ou vide, sans message de VRM. Risque connu de Safari, non reproduit ici.",
+  "ou": "src/App.jsx:29922-29927 (telechargerFichier, 4 s) ; src/ebay/ImpayesFraisEbay.jsx:75 (1 s) ; src/ebay/EbayComplet.jsx:101 (2 s) ; src/ecrans/Compta.jsx:1602 (2 s) et 5803 (3 s) ; src/ecrans/Comptabilite.jsx:21694, 21749, 21870, 21911, 21937, 24202 ; src/operations/Operations.jsx:93-94 (1 s)",
+  "preuve": "`setTimeout(() => URL.revokeObjectURL(url), 1000…4000)` après chaque `a.click()`. Le code connaît le danger : src/App.jsx, sauvegarde, « un fichier de 12 Mo révoqué aussitôt peut ne jamais se télécharger (Safari) », mais garde 4 s. D'autres écrans gardent 60 s (src/FacturePro.jsx `telecharger`, src/FactureAutres.jsx).",
+  "correction": "Une seule fonction de téléchargement pour toute l'app, avec un délai d'au moins 60 s avant `revokeObjectURL`.",
+  "verdict": {
+   "i": 8,
+   "verdict": "incertain",
+   "raison": "Les délais de 1 à 4 s sont bien dans le code (App.jsx:29926, ImpayesFraisEbay.jsx:75, EbayComplet.jsx:101, Compta.jsx:1602 et 5803…). Mais rien ne prouve l'échec : le navigateur peut avoir déjà pris le contenu du blob au moment du clic, avant la question de Safari. Le constat dit lui-même « non reproduit ». À essayer sur un iPhone ; allonger le délai reste sans risque."
+  },
+  "angle": "safari"
+ }
+]
