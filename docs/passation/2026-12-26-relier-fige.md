@@ -44,7 +44,7 @@ Pertes POSSIBLES trouvées à la lecture et reproduites par l'audit (aucune n'av
   annonces ou deux bonnes ventes ⇒ aucune choisie. Le lien va sur la vente qui remplace une vente annulée.
 - Un lien PERDU (la clé n'existe plus ; un « Délier » la laisse à `null`) revient après deux lectures de la base à une minute d'écart ;
   jamais par-dessus une saisie, jamais sur une fiche qui n'existe pas.
-- `supabase/migrations/081-liens-figes.sql` : BROUILLON (pas appliquée) — la base remet ce qu'une copie partielle retirerait.
+- `supabase/brouillons/082-liens-figes.sql` : BROUILLON (pas appliquée) — la base remet ce qu'une copie partielle retirerait.
 - Limite : la photo est figée par son adresse, pas par ses octets. Si Vinted la retire, la vignette manque (le reste tient).
 
 ## 3. Simple
