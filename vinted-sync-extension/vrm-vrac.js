@@ -25,14 +25,20 @@
   .vc9-b { display: flex; flex-wrap: wrap; gap: 8px; } .vc9 .vc9-bt { min-height: 44px; padding: 0 14px; border: 1px solid var(--fo-f2); border-radius: 6px; background: transparent; color: var(--n-encre); font: 500 13.5px/20px var(--n-police, system-ui); cursor: pointer; } .vc9 .vc9-bt:hover { background: var(--fo-2); } .vc9 .vc9-bt:disabled { opacity: .45; cursor: default; } .vc9 .vc9-pl { background: var(--n-encre); border-color: var(--n-encre); color: var(--n-fond); font-weight: 600; } .vc9 .vc9-pl:hover { background: var(--n-encre); }
   .vc9-d { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; } .vc9-c { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--fo-f); border-radius: 8px; overflow: hidden; position: sticky; top: 8px; max-height: calc(100vh - 220px); overflow-y: auto; } .vc9-c button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--fo-f); background: transparent; color: var(--n-encre); text-align: left; font: 500 13.5px/18px var(--n-police, system-ui); cursor: pointer; } .vc9-c li:last-child button { border-bottom: 0; } .vc9-c button:hover { background: var(--fo-2); } .vc9-c button[aria-current="true"] { box-shadow: inset 3px 0 0 var(--vif); background: var(--fo-2); } .vc9-c img { flex: none; width: 40px; height: 48px; object-fit: cover; border-radius: 4px; background: var(--fo-2); } .vc9-c span { min-width: 0; display: flex; flex-direction: column; } .vc9-c span b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .vc9-c small { color: var(--n-encre-2); font: 400 12.5px/17px var(--n-police, system-ui); } .vc9-c small[data-pret] { color: var(--vif); }
   .vc9-f { position: sticky; bottom: -24px; margin-bottom: -24px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0 36px; background: var(--n-fond); border-top: 1px solid var(--fo-f); } .vc9-f > span { flex: 1 1 200px; min-width: 0; color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
-  @media (max-width: 760px) { .vc9-d { grid-template-columns: 1fr; } .vc9-c { position: static; max-height: 240px; } .vc9-l { grid-template-columns: 1fr; } }`;
+  .et9 { border: 1px solid var(--fo-f); border-radius: 8px; padding: 12px; display: grid; grid-template-columns: minmax(150px, 1fr) auto; align-items: center; gap: 10px 14px; } .et9-t b { display: block; font: 600 14px/20px var(--n-police, system-ui); } .et9-t small { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
+  .et9-s { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--fo-f2); border-radius: 6px; overflow: hidden; } .et9-s button { min-height: 44px; min-width: 92px; padding: 0 12px; border: 0; border-left: 1px solid var(--fo-f); background: transparent; color: var(--n-encre-2); font: 500 13.5px/20px var(--n-police, system-ui); cursor: pointer; } .et9-s button:first-child { border-left: 0; } .et9-s button[aria-checked="true"] { background: var(--fo-2); color: var(--n-encre); font-weight: 600; box-shadow: inset 0 -2px 0 var(--n-encre); } .et9-s button:focus-visible, .et9-e button:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+  .et9-e { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; } .et9-e button { min-height: 44px; padding: 6px 10px; border: 1px solid var(--fo-f); border-radius: 6px; background: transparent; color: var(--n-encre); font: 500 13px/18px var(--n-police, system-ui); cursor: pointer; } .et9-e button[aria-checked="true"] { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); font-weight: 600; }
+  .et9-g { grid-column: 1 / -1; justify-self: start; min-height: 44px; margin: -6px 0 -8px; padding: 0; border: 0; background: none; color: var(--n-encre); font: 600 13px/18px var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .et9-g:disabled { color: var(--n-encre-2); text-decoration: none; cursor: default; }
+  .et9-a { display: grid; gap: 12px; margin-bottom: 12px; } .et9-a:empty { display: none; }
+  .et9-r { color: var(--n-encre-2); font: 500 13px/18px var(--n-police, system-ui); } .et9-d { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; } .et9-d img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; } .et9-d > span { flex: 1 1 180px; min-width: 0; } .et9-d small { display: block; color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
+  @media (max-width: 760px) { .et9 { grid-template-columns: 1fr; } .et9-s button { min-width: 0; } .vc9-d { grid-template-columns: 1fr; } .vc9-c { position: static; max-height: 240px; } .vc9-l { grid-template-columns: 1fr; } }`;
   const VIDE = { titre: '', description: '', categorie: '', catalogId: '', marque: '', taille: '', etat: '', couleurs: [], matieres: [], colis: '', prix: '', mesuresCm: {}, choixVinted: { attributs: {} }, verifier: [], ia: '' };
   const alea = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
 
   function creer({ demander, rendre, compte, offre }) {
     const dem = (m, cb) => demander(Object.assign({ from: 'vrm-badge' }, m), cb);
     let etat = undefined, lot = null, photos = [], vig = {}, groupes = [], fiches = {}, etape = 'photos', choisie = null, ici = '', champs = {}, depot = null;
-    let lecture = null, dit = null, iaTous = null, confirme = '', envoi = false, minuterie = 0, tmRang = 0, vuManque = false, oublier = false;
+    let lecture = null, dit = null, iaTous = null, confirme = '', envoi = false, minuterie = 0, tmRang = 0, vuManque = false, oublier = false, etatDef = null, etatLot = null, etatGarde = '';
     const art = (cle) => fiches[cle] || (fiches[cle] = Object.assign({}, VIDE, { choixVinted: { attributs: {} } }));
     const idDe = (g) => { if (!g.aid) { const f = groupesAid[g.cle] || (groupesAid[g.cle] = 'vx' + alea()); g.aid = f; } return g.aid; }; let groupesAid = {};
     const pids = (g) => [g.principale, ...g.photos.filter((x) => x !== g.principale)].map((i) => photos[i] && photos[i].id).filter(Boolean);
@@ -43,7 +49,7 @@
       if (etat !== undefined) return; etat = null;
       dem({ action: 'vracEtat' }, (r) => {
         if (!r || !r.ok) { etat = r && r.code === 'pas-connecte' ? 'pas-connecte' : 'pas-su'; rendre(); return; }
-        etat = 'ok'; lot = r.lot; depot = r.depot; reprendre(); rendre(); if (depot && depot.etat === 'cours') suivre();
+        etat = 'ok'; etatDef = r.etatIA || null; lot = r.lot; etatLot = (lot && lot.etatIA) || null; depot = r.depot; reprendre(); rendre(); if (depot && depot.etat === 'cours') suivre();
       });
     }
     function reprendre() {
@@ -59,7 +65,7 @@
     function ranger(valide) {
       clearTimeout(tmRang);
       const l = groupes.map((g) => { const id = idDe(g), f = art(id); return Object.assign({}, f, { id, photos: pids(g), verifier: [...(f.verifier || []), ...(g.doute ? ['groupe'] : [])] }); });
-      const m = { action: 'vracRanger', articles: l, cote: mises().map((i) => photos[i].id) }; if (valide !== undefined) m.valide = valide;
+      const m = { action: 'vracRanger', articles: l, cote: mises().map((i) => photos[i].id), etatIA: etatLot }; if (valide !== undefined) m.valide = valide;
       const partir = (fin) => dem(m, (r) => { if (!r || !r.ok) { dit = { t: T('vc9_pas_garde'), fort: true }; rendre(); } if (typeof fin === 'function') fin(!!(r && r.ok)); });
       if (valide !== undefined) partir(); else tmRang = setTimeout(partir, 500);
       return partir;
@@ -89,7 +95,7 @@
     const cleChamps = (f) => f.catalogId || f.categorie;
     function chargerChamps(f, lire) { const k = cleChamps(f); if (!k || (champs[k] && !lire) ) return; champs[k] = { etat: 'lecture', champs: champs[k] ? champs[k].champs : null }; dem({ action: 'vracChamps', catalogId: f.catalogId, categorie: f.categorie, lire: true }, (r) => { champs[k] = r && r.champs ? { etat: 'lu', champs: r.champs } : { etat: 'pas-lu', champs: null }; if (r && r.cat && !f.catalogId && cleChamps(f) === k) { f.catalogId = r.cat; champs[r.cat] = champs[k]; ranger(); } rendre(); }); }
     const schema = (f) => (champs[cleChamps(f)] || {}).champs || null;
-    const form = F.creer({ demander, rendre: () => rendre(), surChange: (v, k) => { if (k === 'relire-champs') { chargerChamps(v, true); rendre(); return; } if (k === 'categorie') chargerChamps(v, false); confirme = ''; ranger(); if (k !== 'titre' && k !== 'description' && k !== 'prix' && k !== 'marque' && k !== 'mesures' && k !== 'taille') return; pied(); } });
+    const form = F.creer({ demander, rendre: () => rendre(), surChange: (v, k) => { if (k === 'relire-champs') { chargerChamps(v, true); rendre(); return; } if (k === 'etat') delete v.etatDe; if (k === 'categorie') chargerChamps(v, false); confirme = ''; ranger(); if (k !== 'titre' && k !== 'description' && k !== 'prix' && k !== 'marque' && k !== 'mesures' && k !== 'taille') return; pied(); } });
     const manqueDe = (g) => F.manque(art(idDe(g)), schema(art(idDe(g))), g.photos.length);
     const prets = () => envoyables().filter((g) => !manqueDe(g).length);
     let racine = null; function pied() { try { const e = racine && racine.querySelector('[data-vc9-pied]'); if (e) { e.outerHTML = piedHtml(); lierPied(racine); } const l = racine && racine.querySelector(`[data-vc9-art="${ici}"] small`), g = groupes.find((x) => idDe(x) === ici); if (l && g) { const m = manqueDe(g); l.textContent = m.length ? T('vc9_manque', { l: m.slice(0, 2).map((x) => x.nom).join(', ') + (m.length > 2 ? '…' : '') }) : T('vc9_pret'); l.toggleAttribute('data-pret', !m.length); } } catch (_) {} }
@@ -97,28 +103,54 @@
       const f = art(id); clearTimeout(tmRang);
       ranger()((ok) => { if (!ok) { fin('stockage'); return; } dem({ action: 'vracIa', id }, (r) => {
         if (!r || !r.ok) { if (r && r.code === 'ia-muette') f.ia = 'refusee'; fin(r ? r.code : 'pas-su', r); return; }
-        const c = r.champs || {}, sur = r.sur || {}, vides = (k) => (Array.isArray(f[k]) ? !f[k].length : !String(f[k] || '').trim());
+        const etatVide = !f.etat, c = r.champs || {}, sur = r.sur || {}, vides = (k) => (Array.isArray(f[k]) ? !f[k].length : !String(f[k] || '').trim());
         for (const k of ['titre', 'description', 'categorie', 'marque', 'taille', 'etat', 'couleurs', 'matieres']) if (c[k] && vides(k)) { f[k] = c[k]; if (k === 'categorie') f.catalogId = c.catalogId || ''; if (k === 'marque' && c.choixVinted && c.choixVinted.brand_id) Object.assign(f.choixVinted, { brand_id: c.choixVinted.brand_id, brand: c.choixVinted.brand }); if (!sur[k]) f.verifier = [...new Set([...(f.verifier || []), k === 'couleurs' ? 'couleur' : k === 'matieres' ? 'matiere' : k])]; }
         for (const [k, l] of Object.entries((c.choixVinted && c.choixVinted.attributs) || {})) if (!(f.choixVinted.attributs[k] || []).length) { f.choixVinted.attributs[k] = l; f.verifier = [...new Set([...f.verifier, 'attr:' + k])]; }
-        f.ia = 'faite'; chargerChamps(f, false); ranger(); fin('', r);
+        f.defautsVus = r.defautsVus || []; f.etatLu = r.etatLu || ''; if (etatVide && f.etat) f.etatDe = 'vrm'; f.ia = 'faite'; suivreEtat(f); chargerChamps(f, false); ranger(); fin('', r);
       }); });
     }
     function direIa(code, r) { const q = r && Number.isInteger(r.utilise) && Number.isInteger(r.total) ? ' ' + T('vc9_ia_compte', { u: r.utilise, t: r.total }) : ''; const k = { '': 'vc9_ia_ok', epuise: 'vc9_ia_epuise', 'hors-offre': 'vc9_ia_hors', chrome: 'vc9_ia_chrome', 'trop-vite': 'vc9_ia_vite', 'ia-muette': 'vc9_ia_muette' }[code] || 'vc9_ia_pas_su'; dit = { t: T(k) + (code === 'epuise' ? '' : q), fort: !!code, offre: code === 'epuise' || code === 'hors-offre', k: code || 'ok' }; }
     function iaTout() { const l = envoyables().filter((g) => !art(idDe(g)).ia); if (!l.length || iaTous) return; iaTous = { fait: 0, total: l.length, stop: false }; dit = null; rendre();
       const suite = (i, dernier) => { if (i >= l.length || iaTous.stop) { iaTous = null; direIa('', dernier); rendre(); return; } remplir(idDe(l[i]), (code, r) => { if (!iaTous) return; if (code && code !== 'ia-muette') { iaTous = null; direIa(code, r); rendre(); return; } iaTous.fait++; rendre(); suite(i + 1, r || dernier); }); }; suite(0, null); }
+    // ── (5.817) L'état : c'est LUI qui décide, avant l'analyse ; changé après, l'état posé par VRM suit (SA saisie jamais) ──
+    const etatIA = (f) => R.etatIAPour(f && f.etatIA, etatLot, etatDef);
+    function suivreEtat(f) {
+      if (partie(f)) return; const v = f.verifier || [];
+      if (!f.etat && f.ia !== 'faite' && etatIA(f).mode !== 'toujours') return;   // rien lu encore : l'IA le proposera
+      const r = R.etatApresChoix({ etat: f.etat, marque: f.etatDe === 'vrm' ? (v.includes('etat') ? 'verifier' : 'sur') : null, lu: f.etatLu || '', defautsVus: defautsDe(f), etatIA: etatIA(f) });
+      if (r && r.etat) { f.etat = r.etat; f.etatDe = 'vrm'; f.verifier = v.filter((k) => k !== 'etat').concat(r.marque === 'verifier' ? ['etat'] : []); }
+      if (etatIA(f).mode !== 'toujours' && f.ia !== 'faite' && f.etatDe === 'vrm' && !f.etatLu) { f.etat = ''; delete f.etatDe; f.verifier = v.filter((k) => k !== 'etat'); }   // pas encore lu : la place revient à l'IA
+    }
+    // Les défauts vus, la photo par son RANG d'aujourd'hui (une photo retirée ⇒ le défaut ne se montre plus).
+    const defautsDe = (f) => { const g = groupes.find((x) => fiches[idDe(x)] === f), l = g ? pids(g) : []; return (f.defautsVus || []).map((d) => Object.assign({}, d, { photo: l.indexOf(d.pid) })).filter((d) => d.photo >= 0); };
+    function choisirEtat(ou, v) { etatGarde = ''; if (ou === 'article') { const f = art(ici); f.etatIA = v; suivreEtat(f); } else { etatLot = v; for (const g of groupes) suivreEtat(art(idDe(g))); } if (photos.length) ranger(); rendre(); }
+    function choixEtat(ou) {
+      const v = etatIA(ou === 'article' ? art(ici) : null), nom = T(ou === 'article' ? 'et9_article' : 'et9_lot'), differe = ou !== 'article' && etatDef && !R.memeEtatIA(v, etatDef);
+      return `<section class="et9" data-et9="${ou}" data-et9-mode="${v.mode}" aria-label="${esc(nom)}"><div class="et9-t"><b>${esc(nom)}</b><small role="status">${esc(T('et9_d_' + v.mode))}</small></div>
+        <div class="et9-s" role="radiogroup" aria-label="${esc(nom)}">${R.MODES_ETAT.map((m) => `<button type="button" role="radio" aria-checked="${v.mode === m}" data-et9-m="${m}">${esc(T('et9_' + m))}</button>`).join('')}</div>
+        ${v.mode === 'toujours' ? `<div class="et9-e" role="radiogroup" aria-label="${esc(T('et9_lequel'))}">${R.ETATS_CHOISIS.map((e, i) => `<button type="button" role="radio" aria-checked="${v.etat === e}" data-et9-e="${i}">${esc(T('et9_e' + i))}</button>`).join('')}</div>` : ''}${differe || (etatGarde && ou !== 'article') ? `<button type="button" class="et9-g" data-et9-garder="${etatGarde || 'pret'}"${etatGarde === 'cours' || etatGarde === 'ok' ? ' disabled' : ''}>${esc(T(etatGarde === 'ok' ? 'et9_garde' : etatGarde === 'ko' ? 'et9_ko' : 'et9_garder'))}</button>` : ''}${ou === 'article' ? `<button type="button" class="et9-g" data-et9-comme>${esc(T('et9_comme'))}</button>` : ''}</section>`;
+    }
+    function defautsHtml(f) {
+      const l = defautsDe(f), v = etatIA(f);
+      if (v.mode === 'toujours') { const n = R.photosARegarder(l); return n.length ? `<p class="et9-r" data-et9-regarder="${n.join(',')}">${esc(T('et9_regarder', { n: n.join(', ') }))}</p>` : ''; }
+      const a = l.filter((d) => d.statut === 'propose'); if (!a.length) return '';
+      return `<section class="vc9-a" data-et9-defauts="${a.length}"><div class="vc9-ah"><b>${esc(T('et9_vus'))}</b><small>${esc(T('fo9_verifier'))}</small></div>${a.map((d) => `<div class="et9-d" data-et9-defaut="${esc(d.id)}">${vig[d.pid] ? `<img src="${esc(vig[d.pid])}" alt="">` : ''}<span>${esc(d.phrase)}<small>${esc(T('fo9_photo_n', { n: d.photo + 1 }))}</small></span><button type="button" class="vc9-bt" data-et9-ecrire="${esc(d.id)}">${esc(T('et9_ecrire'))}</button><button type="button" class="vc9-bt" data-et9-ignorer="${esc(d.id)}">${esc(T('et9_ignorer'))}</button></div>`).join('')}</section>`;
+    }
+    // SON toucher sur un défaut vu : écrit dans l'annonce, ou ignoré (il ne compte plus pour l'état).
+    function trancherDefaut(id, statut) { const f = art(ici), d = (f.defautsVus || []).find((x) => x.id === id); if (!d) return; d.statut = statut; if (statut === 'garde') f.description = (String(f.description || '').trim() + '\n\n' + d.phrase + '.').trim(); suivreEtat(f); ranger(); rendre(); }
     // ── 4. Publier ──
     function publier(mode) {
       if (envoi) return; const l = prets().slice(0, 20).map(idDe); if (!l.length) return; envoi = true; rendre(); clearTimeout(tmRang);
       ranger()((ok) => { if (!ok) { envoi = false; rendre(); return; } dem({ action: 'vracPublier', ids: l, mode, confirme: true }, (r) => { envoi = false; confirme = ''; if (r && r.ok) { depot = r.lot; dit = null; suivre(); } else dit = { t: (r && (r.raison || (r.pas && r.pas[0] && r.pas[0].raison))) || T('vc9_ko'), fort: true }; rendre(); }); });
     }
-    function suivre() { clearInterval(minuterie); minuterie = setInterval(() => dem({ action: 'vracEtat' }, (r) => { if (!r || !r.ok) return; const av = JSON.stringify(depot); depot = r.depot; for (const a of (r.lot && r.lot.articles) || []) if (a.parti && fiches[a.id]) fiches[a.id].parti = a.parti; if (!depot || depot.etat !== 'cours') clearInterval(minuterie); if (JSON.stringify(depot) !== av) rendre(); }), 4000); }
+    function suivre() { clearInterval(minuterie); minuterie = setInterval(() => dem({ action: 'vracEtat', suivi: true }, (r) => { if (!r || !r.ok) return; const av = JSON.stringify(depot); depot = r.depot; for (const a of (r.lot && r.lot.articles) || []) if (a.parti && fiches[a.id]) fiches[a.id].parti = a.parti; if (!depot || depot.etat !== 'cours') clearInterval(minuterie); if (JSON.stringify(depot) !== av) rendre(); }), 4000); }
 
     // ── La vue ──
     const etapesHtml = () => `<nav class="vc9-e" aria-label="${esc(T('vc9_titre'))}">${[['photos', 'vc9_e1', true], ['tri', 'vc9_e2', photos.length > 0], ['fiches', 'vc9_e3', photos.length > 0 && R.peutValider(groupes).ok]].map(([k, t, ok]) => `<button type="button" data-vc9-etape="${k}"${etape === k ? ' aria-current="step"' : ''}${ok && !lecture ? '' : ' disabled'}>${esc(T(t))}</button>`).join('')}</nav>`;
     const ditHtml = () => (dit ? `<div class="vc9-m" role="status" data-vc9-dit="${esc(dit.k || '')}"${dit.fort ? ' data-ton="fort"' : ''}><span>${esc(dit.t)}</span>${dit.offre ? `<button type="button" class="vc9-bt" data-offres-ouvrir="">${esc(T('vc9_offre'))}</button>` : ''}</div>` : '');
     function zone() {
       const L = lecture;
-      return `<label class="vc9-z" data-vc9-zone><input type="file" accept="image/*" multiple data-vc9-fichiers${L ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5.5"/><circle cx="15.5" cy="9" r="1.4"/></svg>${L ? `<b role="status" data-vc9-lecture="${L.fait}/${L.total}">${esc(T('vc9_lit', { a: L.fait, b: L.total }))}</b><div class="vc9-bar" style="width:min(320px,80%)"><i style="width:${Math.round(L.fait / L.total * 100)}%"></i></div>` : `<b>${esc(T('vc9_depose'))}</b><small>${esc(T('vc9_depose_s', { n: 150 }))}</small><span class="vc9-bt vc9-pl" style="display:inline-flex;align-items:center">${esc(T(photos.length ? 'vc9_ajouter' : 'vc9_choisir'))}</span>`}</label><p class="fo9-p">${esc(T('vc9_astuce'))}</p>`;
+      return `<label class="vc9-z" data-vc9-zone><input type="file" accept="image/*" multiple data-vc9-fichiers${L ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5.5"/><circle cx="15.5" cy="9" r="1.4"/></svg>${L ? `<b role="status" data-vc9-lecture="${L.fait}/${L.total}">${esc(T('vc9_lit', { a: L.fait, b: L.total }))}</b><div class="vc9-bar" style="width:min(320px,80%)"><i style="width:${Math.round(L.fait / L.total * 100)}%"></i></div>` : `<b>${esc(T('vc9_depose'))}</b><small>${esc(T('vc9_depose_s', { n: 150 }))}</small><span class="vc9-bt vc9-pl" style="display:inline-flex;align-items:center">${esc(T(photos.length ? 'vc9_ajouter' : 'vc9_choisir'))}</span>`}</label>${choixEtat('lot')}<p class="fo9-p">${esc(T('vc9_astuce'))}</p>`;
     }
     const photoTri = (i, g, k) => { const p = photos[i]; return `<li data-vc9-li="${i}"><button type="button" draggable="true" data-vc9-photo="${i}" aria-pressed="${choisie === i}" aria-label="${esc(T('fo9_photo_n', { n: k + 1 }))}">${vig[p.id] ? `<img src="${esc(vig[p.id])}" alt="">` : ''}${g && g.principale === i ? `<span class="vc9-cv">${esc(T('fo9_couverture'))}</span>` : ''}</button></li>`; };
     function tri() {
@@ -147,8 +179,9 @@
       if (!groupes.some((g) => idDe(g) === ici)) ici = groupes.length ? idDe(groupes[0]) : ''; const g = groupes.find((x) => idDe(x) === ici); if (!g) return '';
       const f = art(ici); if (f.categorie) chargerChamps(f, false); const c = champs[cleChamps(f)] || {}, part = partie(f), aFaire = envoyables().filter((x) => !art(idDe(x)).ia).length;
       return `<div class="vc9-h"><h2>${esc(T(groupes.length === 1 ? 'vc9_fiches1' : 'vc9_fiches', { n: groupes.length }))}</h2><span class="vc9-s" role="status">${esc(iaTous ? T('vc9_ia_cours', { a: Math.min(iaTous.total, iaTous.fait + 1), b: iaTous.total }) : T('vc9_fiches_s'))}</span>${iaTous ? `<button type="button" class="vc9-bt" data-vc9-ia-stop>${esc(T('vc9_arreter'))}</button>` : `<button type="button" class="vc9-bt" data-vc9-ia-tout${aFaire ? '' : ' disabled'}>${esc(T('vc9_ia_tout'))}</button>`}</div>
+        ${choixEtat('lot')}
         <div class="vc9-d"><ul class="vc9-c">${groupes.map((x, n) => { const id = idDe(x), e = etatArticle(x), p = photos[x.principale]; return `<li><button type="button" data-vc9-art="${id}" aria-current="${id === ici}">${p && vig[p.id] ? `<img src="${esc(vig[p.id])}" alt="">` : '<img alt="">'}<span><b>${esc(art(id).titre || T('vc9_article', { n: n + 1 }))}</b><small${e.pret ? ' data-pret' : ''}>${esc(e.t)}</small></span></button></li>`; }).join('')}</ul>
-        <div>${part ? `<p class="vc9-m" role="status">${esc(etatArticle(g).t)}</p>` : `<div class="vc9-b" style="margin-bottom:12px"><button type="button" class="vc9-bt" data-vc9-ia${iaTous || f.ia === 'cours' ? ' disabled' : ''}>${esc(T(f.ia === 'cours' ? 'vc9_ia_un' : 'vc9_ia'))}</button></div>`}${form.html(f, { photos: pids(g).map((id) => ({ id, src: vig[id] || '' })), champs: c.champs || null, etatChamps: c.etat || '', occupe: part, retirer: g.photos.length > 1 ? 'oui' : '', montrerManque: vuManque })}</div></div>${piedHtml()}`;
+        <div>${part ? `<p class="vc9-m" role="status">${esc(etatArticle(g).t)}</p>` : `<div class="vc9-b" style="margin-bottom:12px"><button type="button" class="vc9-bt" data-vc9-ia${iaTous || f.ia === 'cours' ? ' disabled' : ''}>${esc(T(f.ia === 'cours' ? 'vc9_ia_un' : 'vc9_ia'))}</button>${f.etatIA ? '' : `<button type="button" class="vc9-bt" data-et9-ouvrir>${esc(T('et9_article'))}</button>`}</div><div class="et9-a">${f.etatIA ? choixEtat('article') : ''}${defautsHtml(f)}</div>`}${form.html(f, { photos: pids(g).map((id) => ({ id, src: vig[id] || '' })), champs: c.champs || null, etatChamps: c.etat || '', occupe: part, retirer: g.photos.length > 1 ? 'oui' : '', montrerManque: vuManque })}</div></div>${piedHtml()}`;
     }
     function html() {
       charger();
@@ -184,6 +217,12 @@
       on('[data-vc9-valider]', () => { if (!R.peutValider(groupes).ok) return; etape = 'fiches'; choisie = null; ranger(true); rendre(); });
       on('[data-vc9-oublier]', () => { oublier = true; rendre(); }); on('[data-vc9-oublier-non]', () => { oublier = false; rendre(); }); on('[data-vc9-oublier-oui]', () => dem({ action: 'vracOublier', confirme: true }, (r) => { oublier = false; if (r && r.ok) { etat = undefined; dit = null; vig = {}; } else dit = { t: T(r && r.code === 'en-cours' ? 'vc9_cours_oublier' : 'vc9_ko'), fort: true }; rendre(); }));
       on('[data-vc9-art]', (b) => { ici = b.getAttribute('data-vc9-art'); form.fermer(); vuManque = true; rendre(); });
+      on('[data-et9-m]', (b) => { const ou = b.closest('[data-et9]').getAttribute('data-et9'); choisirEtat(ou, Object.assign({}, etatIA(ou === 'article' ? art(ici) : null), { mode: b.getAttribute('data-et9-m') })); });
+      on('[data-et9-e]', (b) => choisirEtat(b.closest('[data-et9]').getAttribute('data-et9'), { mode: 'toujours', etat: R.ETATS_CHOISIS[Number(b.getAttribute('data-et9-e'))] }));
+      on('.et9 [role="radiogroup"]', (z, e) => { const p = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!p) return; e.preventDefault(); const l = [...z.children], i = l.findIndex((x) => x.getAttribute('aria-checked') === 'true'); l[(i + p + l.length) % l.length].click(); }, 'keydown');
+      on('[data-et9-ouvrir]', () => choisirEtat('article', etatIA(null))); on('[data-et9-comme]', () => { const f = art(ici); delete f.etatIA; suivreEtat(f); ranger(); rendre(); });
+      on('[data-et9-garder]', () => { const v = etatIA(null); etatGarde = 'cours'; rendre(); dem({ action: 'vracEtatIa', etatIA: v }, (r) => { etatGarde = r && r.ok ? 'ok' : 'ko'; if (r && r.ok) etatDef = v; rendre(); }); });
+      on('[data-et9-ecrire]', (b) => trancherDefaut(b.getAttribute('data-et9-ecrire'), 'garde')); on('[data-et9-ignorer]', (b) => trancherDefaut(b.getAttribute('data-et9-ignorer'), 'retire'));
       on('[data-vc9-ia-tout]', iaTout); on('[data-vc9-ia-stop]', (b) => { if (iaTous) iaTous.stop = true; b.disabled = true; });
       on('[data-vc9-ia]', () => { const id = ici, f = art(id); f.ia = 'cours'; dit = null; rendre(); remplir(id, (code, r) => { if (f.ia === 'cours') f.ia = ''; direIa(code, r); rendre(); }); });
       lierPied(Z);

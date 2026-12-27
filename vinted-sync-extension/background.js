@@ -40104,6 +40104,23 @@ async function vracLu() {
 async function vracPoser(lot) { try { await chrome.storage.local.set({ [VRAC_LOT]: lot }); return true; } catch (_) { return false; } }
 const vracTexte = (v, n) => String(v == null ? '' : v).replace(/\r/g, '').slice(0, n);
 const vracIds = (l) => (Array.isArray(l) ? l : []).map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 10);
+// ── 5.817 (`etatchoisi`, Julien, 27 déc. : « choisir AVANT si l'IA doit être critique sur l'état ou non ») ─────────────────────
+//    SON choix, une valeur fermée (src/publier/etatChoisi.js) : par défaut dans la ligne `vrm_etat_ia` (la MÊME que l'app, jamais
+//    `main`), puis celui du lot, puis celui d'un article. Illisible ⇒ « Normal », la règle d'avant.
+const ETAT_IA_LIGNE = 'vrm_etat_ia', ETAT_IA_MODES = ['normal', 'critique', 'toujours'], ETAT_IA_ETATS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant'];
+const etatIaPropre = (v) => (v && typeof v === 'object' && ETAT_IA_MODES.includes(v.mode) ? { mode: v.mode, etat: ETAT_IA_ETATS.includes(v.etat) ? v.etat : 'Très bon état' } : null);
+async function etatIaDefaut() {
+  let r; try { r = await sbGet(`app_data?id=eq.${ETAT_IA_LIGNE}&select=mode:data->>mode,etat:data->>etat`); } catch (_) { r = null; }
+  return Array.isArray(r) ? etatIaPropre(r[0]) || { mode: 'normal', etat: 'Très bon état' } : null;   // null : pas su
+}
+async function vracEtatIa(msg) {
+  const v = etatIaPropre(msg && msg.etatIA); if (!v) return { ok: false, code: 'choix' };
+  const w = await modifierLigneCas(ETAT_IA_LIGNE, (d) => Object.assign({}, d || {}, { v: 1 }, v, { at: new Date().toISOString() }));
+  return w === true ? { ok: true, etatIA: v } : { ok: false, code: 'ecriture' };
+}
+// Les défauts VUS par l'IA sur un article : un type fermé, la PHOTO (son identifiant), SON choix (garder / ignorer). Jamais publiés.
+const vracDefauts = (l, pids) => (Array.isArray(l) ? l : []).filter((d) => d && /^(?:tache|trou|dechirure|semelle-usee|decoloration|accroc|usure|rayure|trace|bouloches)$/.test(String(d.type)) && pids.has(String(d.pid))).slice(0, 4)
+  .map((d) => ({ id: vracTexte(d.id, 60), type: String(d.type), phrase: vracTexte(d.phrase, 90), pid: String(d.pid), statut: ['garde', 'retire'].includes(d.statut) ? d.statut : 'propose' }));
 // Une fiche venue du panneau, liste blanche : jamais un champ de plus.
 function vracFiche(x, pids) {
   const f = x && typeof x === 'object' ? x : {}; const id = String(f.id || ''); if (!RE_VRAC_AID.test(id)) return null;
@@ -40120,14 +40137,15 @@ function vracFiche(x, pids) {
   o.choixVinted = { ...(Number(c.brand_id) > 0 ? { brand_id: Number(c.brand_id), brand: vracTexte(c.brand, 80) } : {}), attributs: a };
   o.verifier = (Array.isArray(f.verifier) ? f.verifier : []).filter((k) => /^[a-zA-Z:_]{2,40}$/.test(String(k))).slice(0, 20);
   o.ia = ['faite', 'refusee', ''].includes(f.ia) ? f.ia : '';
+  { const e = etatIaPropre(f.etatIA); if (e) o.etatIA = e; const d = vracDefauts(f.defautsVus, pids); if (d.length) o.defautsVus = d; if (ETAT_IA_ETATS.includes(f.etatLu)) o.etatLu = f.etatLu; if (f.etatDe === 'vrm') o.etatDe = 'vrm'; }
   o.photos = [...new Set((Array.isArray(f.photos) ? f.photos : []).map(String).filter((q) => pids.has(q)))];
   return o;
 }
-async function vracEtat() {
+async function vracEtat(msg) {
   const r = await vracLu(); if (!r) return { ok: false, code: 'stockage' };
   if (!r.owner) return { ok: false, code: 'pas-connecte' };
-  const d = await depotEtat();
-  return { ok: true, lot: r.lot, depot: d, max: VRAC_MAX, parLot: DEPOT_MAX };
+  const [d, e] = await Promise.all([depotEtat(), msg && msg.suivi === true ? null : etatIaDefaut()]);
+  return { ok: true, etatIA: e, lot: r.lot, depot: d, max: VRAC_MAX, parLot: DEPOT_MAX };
 }
 // Une photo (JPEG déjà réduit par la page), avec sa vignette. Une à la fois ; au plus 150.
 async function vracPhoto(msg) {
@@ -40161,6 +40179,7 @@ async function vracRanger(msg) {
       lot.articles = l;
     }
     if (Array.isArray(msg.cote)) lot.cote = msg.cote.map(String).filter((p) => pids.has(p));
+    if (msg.etatIA !== undefined) { const e = etatIaPropre(msg.etatIA); if (e) lot.etatIA = e; else delete lot.etatIA; }
     if (msg.valide === true) lot.valide = true; else if (msg.valide === false) lot.valide = false;
     return (await vracPoser(lot)) ? { ok: true } : { ok: false, code: 'stockage' };
   });
@@ -40239,11 +40258,14 @@ async function vracIa(msg) {
     }
     try { await chargerCataloguesPlateformes(); } catch (_) {}
     const l = await vracListes();
-    const out = await fiaAvecDelai(raHorsEcran({ quoi: 'vrac-remplir', moteur, images, brouillon: id, catalogue: _catVinted || null, marques: l.marques, couleurs: l.couleurs }), 110000);
+    const etatIA = etatIaPropre(a.etatIA) || etatIaPropre(r.lot.etatIA) || (await etatIaDefaut()) || { mode: 'normal', etat: 'Très bon état' };
+    const out = await fiaAvecDelai(raHorsEcran({ quoi: 'vrac-remplir', etatIA, moteur, images, brouillon: id, catalogue: _catVinted || null, marques: l.marques, couleurs: l.couleurs }), 110000);
     if (!out || out.ok !== true || !out.champs) { const c = out && out.code; noterDiag('vrac_ia_' + (c || 'muette')); return { ok: false, code: c === 'epuise' || c === 'hors-offre' ? c : 'ia-muette', ...(place ? { utilise: place.utilise, total: place.total } : {}) }; }
     noterDiag('vrac_ia_ok');
     if (moteur === 'chrome') iaDeposer({ sorte: 'annonce', article, sortie: JSON.stringify(out.champs), titre: String(out.champs.titre || ''), images: images.length });
-    return { ok: true, champs: out.champs, sur: out.sur || {}, utilise: place ? place.utilise : out.utilise, total: place ? place.total : out.total };
+    // La photo vue par l'IA ⇒ SON identifiant (l'ordre peut changer ensuite).
+    const defautsVus = vracDefauts((Array.isArray(out.defautsVus) ? out.defautsVus : []).map((d) => Object.assign({}, d, { pid: pids[Number(d && d.photo)] || '' })), new Set(pids));
+    return { ok: true, champs: out.champs, sur: out.sur || {}, defautsVus, etatLu: ETAT_IA_ETATS.includes(out.etatLu) ? out.etatLu : '', utilise: place ? place.utilise : out.utilise, total: place ? place.total : out.total };
   } finally { _vracIaEnVol = false; }
 }
 // Le N° de chaque article qui n'en a pas : la voie du N° « à côté de Publier » (comparer-et-échanger, jamais un N° déjà montré).
@@ -40324,7 +40346,7 @@ async function vracApresDepot(id, x) {
   await unVrac(async () => { const r = await vracLu(); if (!r || !r.lot) return; const a = r.lot.articles.find((y) => y.id === id); if (!a) return; a.parti = { at: Date.now(), draftId: String((x && x.draftId) || ''), enLigne: !!(x && x.enLigne) }; await vracPoser(r.lot); if (a.parti.enLigne) { try { await chrome.storage.local.remove(a.photos.map((p) => VRAC_PH + p)); } catch (_) {} } });
 }
 // </vrac-ext-regle>
-const GESTES_VRAC = Object.freeze({ vracEtat: () => vracEtat(), vracPhoto: (m) => vracPhoto(m), vracVignettes: (m) => vracVignettes(m), vracRanger: (m) => vracRanger(m), vracOublier: (m) => vracOublier(m), vracChamps: (m, s) => vracChamps(m, s), vracChercher: (m) => vracChercher(m),
+const GESTES_VRAC = Object.freeze({ vracEtat: (m) => vracEtat(m), vracEtatIa: (m) => vracEtatIa(m), vracPhoto: (m) => vracPhoto(m), vracVignettes: (m) => vracVignettes(m), vracRanger: (m) => vracRanger(m), vracOublier: (m) => vracOublier(m), vracChamps: (m, s) => vracChamps(m, s), vracChercher: (m) => vracChercher(m),
   vracIa: (m) => vracIa(m), vracPublier: (m, s) => vracPublier(m, s), parrainageEtat: () => parrainageExt(), parrainageChoix: (m) => parrainageChoix(m), repubTexteApercu: (m, s) => repubTexteApercu(m, s),
   mailsLire: (m) => mailsLire(m), mailsOuvrir: (m) => mailsOuvrir(m), mailsLus: (m) => mailsLus(m), mailsAdresse: () => mailsAdresse() });
 // ══ (26 déc.) RÉÉCRIRE LE TITRE ET LA DESCRIPTION À LA REPUBLICATION <repub-texte-regle> ════════════════════════════════════════

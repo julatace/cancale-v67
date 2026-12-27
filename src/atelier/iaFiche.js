@@ -15,7 +15,7 @@ import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } fro
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
 import { DETAILS_VUS } from '../publier/annonceVinted.js';
-import { TYPES_NETS, defautsProposes } from '../publier/defauts.js';
+import { defautsProposes, typesDefaut } from '../publier/defauts.js';
 import { neutraliserExemple } from '../publier/exemplesVendus.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
@@ -64,13 +64,18 @@ export async function lectureImage({ w, api: apiDonnee = null } = {}) {
 
 // (22 déc.) Les défauts VUS, structurés : un type NET, la photo (index) où il se voit, sa zone, la confiance — filtrés ensuite par
 // src/publier/defauts.js (seuil, type, photo) ; le champ texte « defauts » n'est plus jamais posé seul.
-const SCHEMA = {
+const schemaFiche = (mode) => ({
   type: 'object',
   properties: { ...Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
-    defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...TYPES_NETS] }, phrase: { type: 'string' }, confiance: { type: 'number' }, photo: { type: 'integer' },
+    defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...typesDefaut(mode)] }, phrase: { type: 'string' }, confiance: { type: 'number' }, photo: { type: 'integer' },
       zone: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } }, required: ['type', 'phrase', 'confiance', 'photo'] } } },
   required: CHAMPS_IA,
-};
+});
+// (27 déc.) SON choix sur l'état (src/publier/etatChoisi.js) : quelques mots de plus, placés APRÈS la règle — jamais un appel de plus.
+const CONSIGNE_ETAT = Object.freeze({
+  critique: ' The seller asks you to be STRICT on condition: also list every VISIBLE lighter flaw (usure, rayure, trace, bouloches) in "defautsVus", only if you really see it; set "etat" accordingly.',
+  toujours: ' The seller already chose the condition: leave "etat" empty and never comment on the condition.',
+});
 // (22 déc., train ext 11) LA CONSIGNE EST EN ANGLAIS (langue d'entrée documentée de la Prompt API de Chrome) ; les listes
 // d'états et de matières restent des DONNÉES en français, recopiées telles quelles (revérifiées plus bas : hors liste ⇒ vide) ;
 // le texte pour le vendeur (description) est demandé EN FRANÇAIS.
@@ -109,7 +114,7 @@ export function tailleLue(brut) {
 
 // La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille qui n'est pas une forme LUE (`tailleLue`) ou un état hors liste
 // tombe en « vide, pas sûr » ; une valeur vide n'est jamais « sûre ».
-export function validerFiche(o, nPhotos = 1) {
+export function validerFiche(o, nPhotos = 1, mode = 'normal') {
   const out = {};
   for (const k of CHAMPS_IA) {
     const x = o && typeof o[k] === 'object' && o[k] ? o[k] : {};
@@ -124,15 +129,15 @@ export function validerFiche(o, nPhotos = 1) {
     out[k] = { valeur: v, sur };
   }
   out.defauts = { valeur: '', sur: false };   // (22 déc.) jamais un défaut en texte libre
-  out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos);
+  out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos, mode);
   return out;
 }
 
 // Rend { ok: true, fiche, image: bool } ou { ok: false, raison }.
 // `texte` : ce qu'il a écrit ou dicté ; `images` : [Blob] (lues seulement si l'entrée image existe ici).
 // `api`, `imageIci` : ceux du moteur choisi (src/publier/moteurIA.js) ; sans eux, l'IA de Chrome d'ici.
-export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null } = {}) {
-  const CONSIGNE = consigneAvec(exemples);
+export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null, etatMode = 'normal' } = {}) {
+  const CONSIGNE = consigneAvec(exemples) + (CONSIGNE_ETAT[etatMode] || ''), SCHEMA = schemaFiche(etatMode);
   const image = images.length ? (imageIci == null ? await lectureImage({ w }) : !!imageIci) : false;
   const api = apiDonnee || apiModele(w); if (!api) return { ok: false, raison: 'absente' };
   let session = null;
@@ -153,6 +158,6 @@ export async function remplirFiche({ texte = '', images = [], surProgres = null,
       r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA);
     }
     if (!r.ok) return { ok: false, raison: r.raison };
-    return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0), image };
+    return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0, etatMode), image };
   } finally { fermerSession(session); }
 }

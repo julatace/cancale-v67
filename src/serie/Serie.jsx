@@ -40,6 +40,10 @@ import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix
 import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
 import { ORDRE_FONDS } from './serie.js';
 import { apercuFond } from './traitement.js';
+import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
+import { etatIAPour, etatApresChoix } from '../publier/etatChoisi.js';
+import { CarteDefauts } from '../publier/AnnonceAutonome.jsx';
+import { deciderDefaut, defautsEnAttente } from '../publier/defauts.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
@@ -69,6 +73,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   React.useEffect(() => { if (A) return undefined; let vivant = true; import('../App.jsx').then((m) => { if (vivant) setA(m); }, () => { if (vivant) setA({}); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const M = React.useMemo(() => ({ ...(A || {}), ...(M0 || {}) }), [A, M0]);
   const offre = filigraneIci();
+  // (27 déc., Julien : « choisir AVANT si l'IA doit être critique sur l'état ») le choix de CE lot, sinon le défaut rangé ; un
+  // article relu peut avoir le sien (`a.etatIA`). Lu à l'analyse de CHAQUE article ; changé après, l'état suit sans nouvel appel.
+  const etatDefaut = useEtatIA(M);
+  const [etatLot, setEtatLot] = React.useState(null);
+  const refEtatIA = React.useRef(null); refEtatIA.current = { lot: etatLot, defaut: etatDefaut.valeur };
+  const etatIADe = (x) => etatIAPour(x && x.etatIA, refEtatIA.current.lot, refEtatIA.current.defaut);
   const [vue, setVue] = React.useState('photos');          // 'photos' · 'grille' · 'article'
   const [photos, setPhotos] = React.useState([]);          // { cle, src, vig, etat, img, vigImg, lumiere, fond, avert }
   const [liens, setLiens] = React.useState([]);
@@ -277,7 +287,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // Ses saisies (prix, titres, envois) suivent dans le brouillon ; tout envoyé ⇒ le brouillon s'efface.
   // (24 déc., publier-masse) …et le JOURNAL dans VRM (src/masse/garde.js) : identité, fiche, N°, destination, accord du prix, suivi de
   // la file. « Tout est gardé » n'est dit qu'APRÈS la réponse de l'écriture ; tout EN LIGNE (prouvé) ⇒ effacé.
-  const articleGarde = (x) => ({ id: x.id, champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', ficheId: x.ficheId || '', itemId: x.itemId || '', brouillonId: x.brouillonId || '', lien: x.lien || '',
+  const articleGarde = (x) => ({ ...(x.etatIA ? { etatIA: x.etatIA } : {}), ...(x.defautsVus && x.defautsVus.length ? { defautsVus: x.defautsVus } : {}), ...(x.etatLu ? { etatLu: x.etatLu } : {}), id: x.id, champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', ficheId: x.ficheId || '', itemId: x.itemId || '', brouillonId: x.brouillonId || '', lien: x.lien || '',
     destination: x.destination || '', sites: Array.isArray(x.sites) ? x.sites : null, ebayBrouillonId: x.ebayBrouillonId || '', ebayItemId: x.ebayItemId || '', prixPar: x.prixPar || '', prixAccord: x.prixAccord || null, prixRaison: x.prixRaison || '', suivi: x.suivi || null, fond: x.fond || '', descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '', question: x.question || null, maj: x.maj || 0 });
   const journalCourant = () => ({ id: refJournal.current.id, creeAt: refJournal.current.creeAt, maj: Date.now(), compte, tous, sitesTous, groupesValides: true,
     photos: Object.fromEntries(refPhotos.current.map((p) => [p.cle, refRefs.current[p.cle] ? { ref: refRefs.current[p.cle] } : {}])),
@@ -361,7 +371,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       if (sv && sv.champs && Object.keys(sv.champs).length) { changerArt(ia, { ...sv, phase: undefined }); plans.push({ id: ia, plan: null }); await rendre(); continue; }
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
-      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M }); } catch (_) { an = null; }
+      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M, etatIA: etatIADe(refArts.current[ia]) }); } catch (_) { an = null; }
       plans.push({ id: ia, plan: an && an.plan ? an.plan : null });
       // (24 déc., publier-masse) SES MODÈLES D'ANNONCE en premier (src/masse/modelesAnnonce.js) : le titre et la description suivent le
       // modèle de la catégorie — l'IA de Chrome le suit (même contrôle, rien d'inventé), sinon les règles le remplissent. Puis le PRIX
@@ -379,7 +389,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const e = typeof M.prixIA === 'function' ? await M.prixIA(ch) : await PI.prixIAIci({ M, article: { marque: ch.marque, modele: ch.modele, taille: ch.taille, etat: ch.etat, categorie: ch.categorie, defauts: ch.defauts }, brouillon: arts[ia].id });
         const est = e && e.estimation;
         if (est && Number(est.prix) > 0) { ch.prix = String(est.prix); mq.prix = 'verifier'; prixPar = 'ia'; prixRaison = String(est.raison || '').slice(0, 120); } } } catch (_) {}
-      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: ch, marques: mq, descPar, prixPar, prixRaison, marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
+      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: ch, marques: mq, descPar, prixPar, prixRaison, marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '', defautsVus: (an && an.defautsVus) || [], etatLu: (an && an.etatLu) || '' }));
+      changerArt(ia, suivreEtat);   // son choix a pu changer pendant la lecture
       await rendre();
     }
     try { const { bilanSerie } = await import('../publier/autonomie.js'); const b = bilanSerie(plans);
@@ -388,6 +399,27 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) new Notification('VRM', { body: txt, tag: 'vrm-serie' }); } catch (_) {} } } catch (_) {}
     setProg((p) => (p ? { ...p, fini: true } : p));
   };
+
+  // (27 déc.) L'état d'un article suit SON choix ; ce qu'il a posé lui-même ne bouge pas ; la description rebâtie si c'est VRM qui l'écrit.
+  function suivreEtat(o) {
+    if (!o || o.phase || o.envoye || o.ficheId) return o;
+    const e = etatIADe(o), toujours = e.mode === 'toujours';
+    const question = o.question && o.question.type === 'defaut' && (toujours || !defautsEnAttente(o.defautsVus).length) ? null : o.question || null;
+    const r = etatApresChoix({ etat: o.champs && o.champs.etat, marque: o.marques && o.marques.etat, lu: o.etatLu || '', defautsVus: o.defautsVus || [], defauts: (o.champs && o.champs.defauts) || '', etatIA: e });
+    const n = question === (o.question || null) ? o : { ...o, question };
+    return r ? suivre(n, { ...n.champs, etat: r.etat }, { ...n.marques, etat: r.marque }) : n;
+  }
+  const choisirLot = (v) => { setEtatLot(v); refEtatIA.current = { ...refEtatIA.current, lot: v }; const l = refArts.current.map(suivreEtat); refArts.current = l; setArticles(l); };
+  const choisirArticle = (v) => changerArt(ici, (o) => suivreEtat({ ...o, etatIA: v, maj: Date.now() }));
+  // SON toucher sur un défaut VU : gardé, il entre dans l'annonce ; retiré, il ne compte plus.
+  const deciderUnDefaut = (idD, statut) => changerArt(ici, (o) => {
+    const d = (o.defautsVus || []).find((x) => x.id === idD); if (!d) return o;
+    const defautsVus = deciderDefaut(o.defautsVus, idD, statut); let champs = o.champs;
+    if (statut === 'garde') { const deja = String(champs.defauts || '').trim().replace(/[.\s]+$/, ''); champs = { ...champs, defauts: deja ? deja + '. ' + d.phrase : d.phrase, ...(o.edite.description ? {} : { description: '' }) }; }
+    const n = { ...o, defautsVus, champs, maj: Date.now(), ...(statut === 'garde' && !o.edite.description ? { descPar: 'regles' } : {}) };
+    return suivreEtat(statut === 'garde' ? suivre(n, champs, n.marques) : n);
+  });
+  const choixEtat = (attrs) => <ChoixEtatIA titre={tr('etatia.lot')} valeur={etatIADe(null)} onChange={choisirLot} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={attrs}/>;
 
   // ── 3. RELIRE UN ARTICLE (les champs de « Nouvel article ») ──
   const a = ici >= 0 ? articles[ici] : null;
@@ -555,6 +587,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' || vue === 'vrac' || vue === 'grille' || vue === 'file' ? <div className="ms-haut"><Frise ici={etapeIci} n={nFrise}/></div> : null}
+      {vue === 'vrac' && vrac ? <div className="se-etat-vrac">{choixEtat({ 'data-se-etat-ia': 'vrac' })}</div> : null}
       {vue === 'vrac' && vrac ? <Vrac key={vrac.reprise ? 'reprise' : 'neuf'} fichiers={vrac.fichiers || null} reprise={vrac.reprise || null} onValider={depuisVrac} onPied={setPiedVrac}
         juge={async () => { if (typeof M.jugeVrac === 'function') return M.jugeVrac(); const J = await import('./vrac/verifierIA.js'); return (await J.iaImagesIci()) ? J.ouvrirJuge() : null; }}/> : null}
       {vue === 'photos' && choixNouvelles ? (<div className="se-corps" data-se-choix-brouillon="">
@@ -600,6 +633,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         </ol>
         {nPhotos ? null : <p className="se-note" data-se-astuce="">{tr('se.vrac.astuce')}</p>}
         {nPhotos ? <FondPropre reglage={reglage} onChange={setReglage}/> : null}
+        {nPhotos ? choixEtat({ 'data-se-etat-ia': 'photos' }) : null}
         {nPhotos ? <p className="se-note">{tr('se.local')}</p> : null}
       </div>) : null}
 
@@ -616,6 +650,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <Destination valeur={tous} onChange={(k) => setTous(k)}/>
           {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesTous} deux={deuxOuverts} onChange={setSitesTous}/> : null}
         </div>
+        {choixEtat({ 'data-se-etat-ia': 'grille' })}
         <section className={'ms-studio' + (fondOuvert ? ' is-ouvert' : ' is-plie')} data-ms-studio="tous" aria-label={tr('pmasse.studio.titre')}>
           <button type="button" className="ms-studio-tete ms-studio-bascule" aria-expanded={fondOuvert} onClick={() => setFondOuvert((x) => !x)} data-ms-studio-ouvrir="">
             <span className="ms-studio-pastille" aria-hidden="true">{reglage.fondPropre ? <img src={apercuFond(reglage.fond, 0.04)} alt=""/> : <Glyphe nom="image" taille={16}/>}</span>
@@ -678,6 +713,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           {a.champs.description && !a.edite.description ? (a.marques.description === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterDesc} data-se-accepter="description"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterDesc')}</span></button>
             : <p className="se-accepte" data-se-accepte="description"><Glyphe nom="check" taille={14}/><span>{tr('se.descAcceptee')}</span></p>) : null}
         </div>
+        {a.etatIA ? <ChoixEtatIA titre={tr('etatia.article')} valeur={a.etatIA} onChange={choisirArticle} onComme={() => choisirArticle(null)} attrs={{ 'data-se-etat-ia': 'article' }}/>
+          : <button type="button" className="se-accepter" onClick={() => choisirArticle(etatIADe(null))} data-se-etat-ouvrir=""><Glyphe nom="spark" taille={16}/><span>{tr('etatia.article')}</span></button>}
+        <RepereDefaut defautsVus={a.defautsVus} etatIA={etatIADe(a)}/>
+        {etatIADe(a).mode === 'toujours' ? null : <CarteDefauts defauts={a.defautsVus || []} photos={a.photos.map((ip) => photos[ip] && (photos[ip].vig || photos[ip].src))} onDecider={deciderUnDefaut}/>}
         <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
         {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}

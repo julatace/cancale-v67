@@ -23,7 +23,9 @@ var __VRM_VRAC_REGLES = (() => {
   var stdin_exports = {};
   __export(stdin_exports, {
     COTE_EMPREINTE: () => COTE_EMPREINTE,
+    ETATS_CHOISIS: () => ETATS_CHOISIS,
     MAX_PHOTOS_ARTICLE: () => MAX_PHOTOS_ARTICLE,
+    MODES_ETAT: () => MODES_ETAT,
     OCTETS_EXIF: () => OCTETS_EXIF,
     choisirPrincipale: () => choisirPrincipale,
     confirmerGroupe: () => confirmerGroupe,
@@ -31,12 +33,17 @@ var __VRM_VRAC_REGLES = (() => {
     deplacerPhoto: () => deplacerPhoto,
     douteux: () => douteux,
     empreinte: () => empreinte,
+    etatApresChoix: () => etatApresChoix,
+    etatIAPour: () => etatIAPour,
     formulaireCategorie: () => formulaireCategorie,
     fusionnerAvecPrecedent: () => fusionnerAvecPrecedent,
     heureExif: () => heureExif,
+    lireEtatIA: () => lireEtatIA,
     manqueCategorie: () => manqueCategorie,
+    memeEtatIA: () => memeEtatIA,
     mesureLue: () => mesureLue,
     peutValider: () => peutValider,
+    photosARegarder: () => photosARegarder,
     placerPhoto: () => placerPhoto,
     proposerGroupes: () => proposerGroupes,
     retirerPhoto: () => retirerPhoto,
@@ -85,8 +92,8 @@ var __VRM_VRAC_REGLES = (() => {
       B.push(rgba[i + 2]);
     }
     const med2 = (l) => {
-      const s = l.slice().sort((a, b) => a - b);
-      return s[s.length >> 1] || 0;
+      const s2 = l.slice().sort((a, b) => a - b);
+      return s2[s2.length >> 1] || 0;
     };
     const fond = [med2(R), med2(Gr), med2(B)];
     const hist = new Float32Array(NB);
@@ -99,10 +106,10 @@ var __VRM_VRAC_REGLES = (() => {
       sL2 += L * L;
       tot++;
       if (Math.abs(r - fond[0]) + Math.abs(g - fond[1]) + Math.abs(b - fond[2]) < 60) continue;
-      const [hh, s, v] = rgbVersHsv(r, g, b);
+      const [hh, s2, v] = rgbVersHsv(r, g, b);
       let k;
-      if (s < 0.18 || v < 0.12) k = NB_TEINTES * 2 + Math.min(3, Math.floor(v * 4));
-      else k = Math.min(NB_TEINTES - 1, Math.floor(hh * NB_TEINTES)) * 2 + (s > 0.55 ? 1 : 0);
+      if (s2 < 0.18 || v < 0.12) k = NB_TEINTES * 2 + Math.min(3, Math.floor(v * 4));
+      else k = Math.min(NB_TEINTES - 1, Math.floor(hh * NB_TEINTES)) * 2 + (s2 > 0.55 ? 1 : 0);
       hist[k]++;
       n++;
     }
@@ -125,14 +132,14 @@ var __VRM_VRAC_REGLES = (() => {
   var distanceHash = (a, b) => a && b ? (bits(a[0] ^ b[0]) + bits(a[1] ^ b[1])) / 64 : 1;
   function distanceCouleurs(a, b) {
     if (!a || !b) return 1;
-    let s = 0, sa = 0, sb = 0;
+    let s2 = 0, sa = 0, sb = 0;
     for (let k = 0; k < a.length; k++) {
-      s += Math.sqrt(a[k] * b[k]);
+      s2 += Math.sqrt(a[k] * b[k]);
       sa += a[k];
       sb += b[k];
     }
     if (!(sa > 0) || !(sb > 0)) return 1;
-    return Math.max(0, Math.min(1, 1 - s));
+    return Math.max(0, Math.min(1, 1 - s2));
   }
   function distanceVisuelle(e1, e2) {
     if (!e1 || !e2) return null;
@@ -146,8 +153,8 @@ var __VRM_VRAC_REGLES = (() => {
   var SIGNAUX = Object.freeze(["separateur", "heure", "visuel"]);
   var sig = (x) => 1 / (1 + Math.exp(-x));
   var med = (l) => {
-    const s = l.slice().sort((a, b) => a - b);
-    return s.length ? s[s.length >> 1] : 0;
+    const s2 = l.slice().sort((a, b) => a - b);
+    return s2.length ? s2[s2.length >> 1] : 0;
   };
   function seuilOtsu(vals) {
     const v = vals.filter(Number.isFinite);
@@ -199,8 +206,8 @@ var __VRM_VRAC_REGLES = (() => {
     const ordre = ordre1.filter((i) => !intercalaires.includes(i));
     const apresInter = /* @__PURE__ */ new Set();
     for (let k = 0; k < ordre1.length; k++) if (intercalaires.includes(ordre1[k])) {
-      const s = ordre1.slice(k + 1).find((i) => !intercalaires.includes(i));
-      if (s != null) apresInter.add(s);
+      const s2 = ordre1.slice(k + 1).find((i) => !intercalaires.includes(i));
+      if (s2 != null) apresInter.add(s2);
     }
     const moyenne = (ids) => {
       const l = ids.map((i) => photos[i].emp && photos[i].emp.hist).filter(Boolean);
@@ -249,17 +256,17 @@ var __VRM_VRAC_REGLES = (() => {
       let force = "";
       if (on("separateur") && b.sep && b.sep.numero) force = "marque";
       else if (apresInter.has(p.apres)) force = "intercalaire";
-      let s = sT != null && sV != null ? 0.7 * sT + 0.3 * sV : sT != null ? sT : sV != null ? sV : 0;
-      if (force) s = 1;
+      let s2 = sT != null && sV != null ? 0.7 * sT + 0.3 * sV : sT != null ? sT : sV != null ? sV : 0;
+      if (force) s2 = 1;
       let doute = false, raison = "";
       if (!force && separe) {
-        if (s >= 0.85) {
+        if (s2 >= 0.85) {
           doute = true;
           raison = "sans-separateur";
         }
-        s = Math.min(s, 0.49);
+        s2 = Math.min(s2, 0.49);
       } else if (!force) {
-        if (s > 0.4 && s < 0.6) {
+        if (s2 > 0.4 && s2 < 0.6) {
           doute = true;
           raison = "proche";
         } else if (sT != null && sV != null && sT - sV > DESACCORD && p.dt < 2.5 * seuilT) {
@@ -273,7 +280,7 @@ var __VRM_VRAC_REGLES = (() => {
           raison = "aucun-signal";
         }
       }
-      return { ...p, sT, sV, s: Math.round(s * 1e3) / 1e3, force, doute, raison };
+      return { ...p, sT, sV, s: Math.round(s2 * 1e3) / 1e3, force, doute, raison };
     });
     return { ordre, intercalaires, frontieres: out, heureSure: heure, separe, seuils: { heure: seuilT, visuel: seuilV } };
   }
@@ -379,20 +386,20 @@ var __VRM_VRAC_REGLES = (() => {
   // src/serie/vrac/exif.js
   var OCTETS_EXIF = 262144;
   function lireAscii(v, off, n) {
-    let s = "";
+    let s2 = "";
     for (let k = 0; k < n && off + k < v.byteLength; k++) {
       const c = v.getUint8(off + k);
       if (!c) break;
-      s += String.fromCharCode(c);
+      s2 += String.fromCharCode(c);
     }
-    return s;
+    return s2;
   }
   function dateExifVersMs(txt, fractions = "", decalage = "") {
     const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(txt || "").trim());
     if (!m) return null;
-    const [an, mo, j, h, mi, s] = m.slice(1).map(Number);
-    if (an < 1990 || mo < 1 || mo > 12 || j < 1 || j > 31 || h > 23 || mi > 59 || s > 60) return null;
-    let ms = Date.UTC(an, mo - 1, j, h, mi, s);
+    const [an, mo, j, h, mi, s2] = m.slice(1).map(Number);
+    if (an < 1990 || mo < 1 || mo > 12 || j < 1 || j > 31 || h > 23 || mi > 59 || s2 > 60) return null;
+    let ms = Date.UTC(an, mo - 1, j, h, mi, s2);
     const f = /^\d{1,3}/.exec(String(fractions || "").trim());
     if (f) ms += Math.round(Number("0." + f[0]) * 1e3);
     const d = /^([+-])(\d{2}):(\d{2})$/.exec(String(decalage || "").trim());
@@ -448,7 +455,7 @@ var __VRM_VRAC_REGLES = (() => {
   }
 
   // src/publier/catalogueVinted.js
-  var normVinted = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+  var normVinted = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   var CODES_FICHE = Object.freeze({ size: "taille", status: "etat", condition: "etat", color: "couleur", brand: "marque", material: "matiere" });
   var CHAMPS_BASE = Object.freeze(["marque", "etat", "couleur"]);
   var RE_MESURE = /^measurements?(_|$)/;
@@ -489,6 +496,77 @@ var __VRM_VRAC_REGLES = (() => {
       out.splice(i < 0 ? out.length : i + 1, 0, vide("couleur"));
     }
     return { lu: true, mesures: mes, champs: out };
+  }
+
+  // src/depot/regles.js
+  var COLIS_DEPOT = Object.freeze({ petit: 1, moyen: 2, grand: 3 });
+  var ETATS_DEPOT = Object.freeze(["Neuf avec étiquette", "Neuf sans étiquette", "Très bon état", "Bon état", "Satisfaisant"]);
+  var CHAMPS_DEPOT = Object.freeze(["photos", "titre", "description", "categorie", "marque", "taille", "etat", "couleurs", "colis", "prix"]);
+  var VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
+
+  // src/publier/defauts.js
+  var SEUIL_DEFAUT = 0.8;
+  var TYPES_NETS = Object.freeze(["tache", "trou", "dechirure", "semelle-usee", "decoloration", "accroc"]);
+  var SEUIL_CRITIQUE = 0.5;
+  var TYPES_CRITIQUES = Object.freeze([...TYPES_NETS, "usure", "rayure", "trace", "bouloches"]);
+  var norm = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+  var MOTS_DEFAUT = Object.freeze({
+    fr: ["defaut", "defauts", "imperfection", "tache", "taches", "tachee", "trou", "trous", "troue", "dechir", "accroc", "usure", "use", "usee", "uses", "usees", "abim", "rayure", "raye", "decolor", "delave", "jauni", "bouloch", "craquel", "fissur", "decoll", "trace", "traces", "marque d'usage", "signes d'usage", "voir photo", "voir les photos", "voir photos", "petit souci", "leger souci"],
+    en: ["flaw", "flaws", "defect", "defects", "imperfection", "stain", "stains", "stained", "hole", "holes", "tear", "torn", "rip", "ripped", "snag", "wear", "worn", "scuff", "scuffs", "scratch", "scratches", "fading", "faded", "discolor", "yellowing", "pilling", "crack", "peeling", "mark", "marks", "signs of use", "see photo", "see pictures", "see pics"],
+    es: ["defecto", "defectos", "imperfeccion", "mancha", "manchas", "manchado", "agujero", "agujeros", "roto", "rotura", "desgarr", "enganchon", "desgaste", "desgastado", "gastado", "rozadura", "rayado", "descolor", "desteñido", "destenido", "amarillent", "bolitas", "grieta", "despegad", "marcas de uso", "signos de uso", "ver fotos", "ver foto"],
+    it: ["difetto", "difetti", "imperfezion", "macchia", "macchie", "macchiato", "buco", "buchi", "strappo", "strappat", "usura", "usurat", "consumat", "graffi", "graffio", "scolorit", "sbiadit", "ingiallit", "pallini", "crepa", "scollat", "segni di usura", "segni d'uso", "vedi foto", "guarda le foto"],
+    de: ["fehler", "mangel", "maengel", "makel", "fleck", "flecken", "loch", "loecher", "riss", "gerissen", "zieher", "abnutzung", "abgenutzt", "getragen", "kratzer", "verblasst", "verfaerbt", "vergilbt", "pilling", "knoetchen", "bruch", "abgeloest", "gebrauchsspuren", "tragespuren", "siehe foto", "siehe fotos", "siehe bilder"]
+  });
+  var TOUS = [...new Set(Object.values(MOTS_DEFAUT).flat().map(norm))];
+
+  // src/publier/etatTolerant.js
+  var ETAT_PAR_DEFAUT = "Très bon état";
+  var BAS = Object.freeze(["Bon état", "Satisfaisant"]);
+  var s = (v) => String(v == null ? "" : v).trim();
+  var norm2 = (v) => s(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function defautProuve({ defautsVus = [], defauts = "", critique = false } = {}) {
+    if (s(defauts)) return true;
+    return (Array.isArray(defautsVus) ? defautsVus : []).some((d) => d && (critique ? TYPES_CRITIQUES : TYPES_NETS).includes(d.type) && d.statut !== "retire" && (d.confiance != null ? Number(d.confiance) >= (critique ? SEUIL_CRITIQUE : SEUIL_DEFAUT) : d.statut === "propose" || d.statut === "garde"));
+  }
+  function etatTolerant({ propose = "", defautsVus = [], defauts = "", choisi = "", etatIA = null } = {}) {
+    if (s(choisi)) return { valeur: s(choisi), sur: true, par: "saisi", raison: "choisi" };
+    if (etatIA && etatIA.mode === "toujours" && s(etatIA.etat)) return { valeur: s(etatIA.etat), sur: true, par: "choix", raison: "toujours" };
+    const critique = !!etatIA && etatIA.mode === "critique";
+    const p = s(propose);
+    if (defautProuve({ defautsVus, defauts, critique })) {
+      const bas = BAS.find((e) => norm2(e) === norm2(p));
+      return { valeur: bas || "Bon état", sur: false, par: "regles", raison: "defaut" };
+    }
+    if (norm2(p) === norm2("Neuf sans étiquette")) return { valeur: "Neuf sans étiquette", sur: false, par: "ia", raison: "lu" };
+    if (critique && p) {
+      const lu = [ETAT_PAR_DEFAUT, ...BAS].find((e) => norm2(e) === norm2(p));
+      if (lu) return { valeur: lu, sur: false, par: "ia", raison: "critique" };
+    }
+    return { valeur: ETAT_PAR_DEFAUT, sur: true, par: "regles", raison: p && norm2(p) !== norm2(ETAT_PAR_DEFAUT) ? "tolerant" : "defaut" };
+  }
+
+  // src/publier/etatChoisi.js
+  var MODES_ETAT = Object.freeze(["normal", "critique", "toujours"]);
+  var ETATS_CHOISIS = ETATS_DEPOT;
+  var ETAT_IA_DEFAUT = Object.freeze({ mode: "normal", etat: ETAT_PAR_DEFAUT });
+  function lireEtatIA(v) {
+    const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    return { mode: MODES_ETAT.includes(o.mode) ? o.mode : "normal", etat: ETATS_CHOISIS.includes(o.etat) ? o.etat : ETAT_PAR_DEFAUT };
+  }
+  var memeEtatIA = (a, b) => {
+    const x = lireEtatIA(a), y = lireEtatIA(b);
+    return x.mode === y.mode && (x.mode !== "toujours" || x.etat === y.etat);
+  };
+  var etatIAPour = (article, lot, defaut) => lireEtatIA(article || lot || defaut);
+  function photosARegarder(defautsVus) {
+    const l = (Array.isArray(defautsVus) ? defautsVus : []).filter((d) => d && TYPES_NETS.includes(d.type) && d.statut !== "retire" && Number.isInteger(d.photo) && d.photo >= 0 && (d.confiance == null || Number(d.confiance) >= SEUIL_DEFAUT));
+    return [...new Set(l.map((d) => d.photo + 1))].sort((a, b) => a - b);
+  }
+  function etatApresChoix({ etat = "", marque = null, lu = "", defautsVus = [], defauts = "", etatIA } = {}) {
+    if (String(etat || "").trim() && !marque) return null;
+    const e = etatTolerant({ propose: lu, defautsVus, defauts, etatIA: lireEtatIA(etatIA) });
+    const m = e.sur ? "sur" : "verifier";
+    return e.valeur === etat && m === marque ? null : { etat: e.valeur, marque: m };
   }
 
   // src/publier/champsCategorie.js
