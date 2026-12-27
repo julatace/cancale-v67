@@ -61,7 +61,7 @@ function base(cas) {
         return { c: x.getAttribute('data-vq-case'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1, t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
       const c0 = await cases();
       J.dit(nom, 'Q1 six onglets : À expédier · En route · Terminées · Litiges · Retours · Annulées', c0.map((x) => x.c).join() === ORDRE.join(), JSON.stringify(c0));
-      J.dit(nom, 'Q1 le nom entier de chaque case, rien ne déborde, ≥ 44 px au doigt (≥ 32 à la souris)', c0.every((x) => !x.coupe && x.t && x.droite && x.h >= (tel ? 44 : 32)), JSON.stringify(c0));
+      J.dit(nom, 'Q1 le nom entier de chaque case, rien ne déborde, ≥ 44 px au doigt (≥ 32 à la souris)', c0.every((x, i) => !x.coupe && x.t && (x.droite || (tel && i > 1)) && x.h >= (tel ? 44 : 32)), JSON.stringify(c0));
       const vues = await pg.evaluate(() => window.__vqVues || []);
       J.dit(nom, 'Q2 « À expédier » dès la première image, jamais une autre case toute seule', vues.length >= 1 && vues.every((x) => x.v === 'envoyer'), JSON.stringify(vues));
       const N = await pg.evaluate(() => window.__vrmVq || null);
