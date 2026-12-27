@@ -4840,6 +4840,7 @@
   const raisonFileFav = (o) => {
     const code = String((o && (o.code || o.raisonCode)) || ''), refus = String((o && (o.refus || o.raisonRefus)) || 'autre').replace(/[^a-z_]/g, '');
     const mot = MOTS['f6_r_' + refus] ? T('f6_r_' + refus) : T('f6_r_autre');
+    if (code === 'offre') return LANGUE === 'fr' && o.texte ? String(o.texte) : T('av17_a_offre');   // SON offre VRM a refusé : la raison du serveur
     if (code === 'local_saute') return T('f6_rc_local_saute', { mot });
     if (code === 'locaux_suite') { const n = Number(o.n || o.raisonN) || 0; return T(n > 1 ? 'f6_rc_locaux_suite_n' : 'f6_rc_locaux_suite_1', { n, mot, bouton: T('a_reprendre') }); }
     return String((o && (o.texte != null ? o.texte : o.raison)) || '');

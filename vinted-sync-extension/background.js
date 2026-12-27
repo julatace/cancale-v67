@@ -36360,7 +36360,7 @@ async function favorisCarte(msg, sender) {
     }
     const v = g.json.vue, lot = (v.jobs || []).filter((j) => j && j.notificationId && (v.lot == null || j.lot === v.lot));
     const sel = lot.map((j) => String(j.notificationId)).slice(-FAVORIS_CARTE_MAX * 2);
-    const st = { v: 1, uid: o.uid, dom: o.dom, actif: true, debut: Date.now(), total: lot.length, file: g.json.carte || null, attente: null, prochain: null, fin: null, items: avant && avant.uid === o.uid && Array.isArray(avant.items) ? avant.items : [], sel, jobs: jobsDuLot(v, sel), ...(avant && avant.uid === o.uid ? { ...(typeof avant.texteEnvoi === 'string' ? { texteEnvoi: avant.texteEnvoi } : {}), ...(avant.textesPar && typeof avant.textesPar === 'object' ? { textesPar: avant.textesPar } : {}), ...(Array.isArray(avant.ecartes) ? { ecartes: avant.ecartes } : {}) } : {}), travail: ot && ot.tabId != null ? ot.tabId : null };
+    const st = { v: 1, uid: o.uid, dom: o.dom, actif: true, debut: Date.now(), total: lot.length, file: g.json.carte || null, attente: null, prochain: null, fin: null, items: avant && avant.uid === o.uid && Array.isArray(avant.items) ? avant.items : [], sel, jobs: jobsDuLot(v, sel), ...(avant && avant.uid === o.uid ? { ...(typeof avant.texteEnvoi === 'string' ? { texteEnvoi: avant.texteEnvoi } : {}), ...(avant.textesPar && typeof avant.textesPar === 'object' ? { textesPar: avant.textesPar } : {}), ...(Array.isArray(avant.ecartes) ? { ecartes: avant.ecartes } : {}), ...(avant.sansOffre === true ? { sansOffre: true } : {}) } : {}), travail: ot && ot.tabId != null ? ot.tabId : null };
     await poserEtatFavorisCarte(st);
     logActivity('▶️ Messages aux favoris : la file restée chez VRM est reprise depuis ce navigateur.');
     planifierFavorisCarte(0);
