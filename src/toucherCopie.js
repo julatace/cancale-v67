@@ -10,9 +10,9 @@
 //
 //  LE MÊME BOUTON (§5, jamais une ressemblance) : même balise, mêmes repères `data-*` et même nom, dans la même rangée (l'ancêtre
 //  qui porte un identifiant). Zéro ou deux candidats ⇒ rien n'est touché. Un geste qui engage (supprimer, envoyer, accepter,
-//  payer, publier…) n'est JAMAIS refait : l'écran vrai s'ouvre, et c'est lui qui touche. Passé 8 s, ou s'il change d'écran, oublié.
+//  payer, publier…) n'est JAMAIS refait : l'écran vrai s'ouvre, et c'est lui qui touche. Passé 15 s, s'il touche ailleurs ou change d'écran : oublié.
 // ════════════════════════════════════════════════════════════════════════════
-export const VIE_TOUCHER_MS = 8000;
+export const VIE_TOUCHER_MS = 15000;
 const TOUCHABLE = 'button, a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="menuitem"]';
 // Dans les cinq langues, et par le repère des boutons rouges. Mieux vaut un toucher à refaire qu'un geste de trop.
 export const RE_ENGAGE = /supprim|envo[iy]|accept|refus|pa[iy]e|publi|republi|retir|annul|imprim|masqu|delet|remov|send|decline|\bpay|publish|print|hide|cancel|elimin|borrar|enviar|acepta|rechaz|pagar|imprim|ocult|invia|accett|rifiut|paga|stamp|nascond|lösch|entfern|senden|annehm|ablehn|zahl|veröff|druck|ausblend|storn/i;
@@ -79,7 +79,7 @@ export function toucherSurCopie(ev) {
 }
 function poserDoigt(e) {
   doigt = null; if (e.isPrimary === false) return;
-  const v = viser(e.target, e.clientX, e.clientY); if (!v) return;
+  const v = viser(e.target, e.clientX, e.clientY); if (!v) { oublier(); return; }   // il touche ailleurs : l'ancien toucher ne compte plus
   if (v.vu) v.sig = signature(v.vu, v.contenu); doigt = v;
 }
 let pose = false;
