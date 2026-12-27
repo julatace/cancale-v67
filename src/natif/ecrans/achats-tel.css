@@ -66,6 +66,8 @@
 
 /* (27 déc.) À valider, Retours et litiges : où il en est et sa date limite, puis le geste utile. */
 .apt-retour-etape { margin: 0; padding: 10px 14px; border-top: 1px solid var(--apt-filet); font: 400 14px/20px var(--n-police); color: var(--apt-gris); overflow-wrap: anywhere; }
+.apt-colis .av3-reach { display: block; font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
+.apt-numeros { border-top: 0; padding: 4px var(--apt-marge); }
 .apt-retour-etape.est-presse { color: var(--apt-encre); font-weight: 600; }
 .apt-retour-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
 /* Le détail d'un retour dans sa feuille : ses boutons passent à la ligne, jamais un mot coupé. */

@@ -5974,7 +5974,9 @@ const scoreLigneRetrait = (t) => (codeRetrait(t.code) ? 4 : 0) + (cleanLieu(t.li
 // comble rien (son code n'ouvre rien au nouveau point, son drapeau « consigne » ferait dire « l'écran du casier » à une
 // agence) ; elle ne reste que comme `ancienLieu` (« Réacheminé · était à … »). Sans date des deux côtés : pas su ⇒ la règle
 // d'avant (le plus complet), rien n'est deviné.
-const fusionLignesMemeSuivi = (m, s) => {
+// (27 déc., le colis de Cancale : « pas de code de retrait, rien du tout ») `ici(ligne)` : le transporteur, lu par le n° de CETTE ligne, le dit disponible À SON point.
+// Une seule des deux lignes l'a ⇒ c'est elle, même si l'e-mail de Vinted est plus récent : il répète le point choisi à la commande, le colis a été dérouté depuis.
+const fusionLignesMemeSuivi = (m, s, { ici = null } = {}) => {
   const quand = (x) => Date.parse(x.emailAt || x.receivedAt || '') || 0;
   // (les audits extraient cette fonction seule : ses aides vivent dedans)
   const cpsLieuLigne = (x) => [...new Set(String((x && x.lieu) || '').match(/\b\d{5}\b/g) || [])];
@@ -5983,8 +5985,9 @@ const fusionLignesMemeSuivi = (m, s) => {
   // Le n° de TRANSACTION que porte l'une ou l'autre moitié (une identité : le lien de SA commande dans l'e-mail de Vinted) :
   // la ligne réunie le garde — un seul, jamais deux (désaccord ⇒ aucun).
   const txs = [...new Set([m.transaction, s.transaction].map((v) => String(v == null ? '' : v).trim()).filter(Boolean))];
-  if (pointsDifferentsLignes(m, s) && quand(m) && quand(s) && quand(m) !== quand(s)) {
-    const [n, v] = quand(m) > quand(s) ? [m, s] : [s, m];          // n : la plus récente (le point où le colis attend) ; v : l'ancienne
+  const surs = typeof ici === 'function' ? [m, s].filter(ici) : [];
+  if (pointsDifferentsLignes(m, s) && (surs.length === 1 || (quand(m) && quand(s) && quand(m) !== quand(s)))) {
+    const [n, v] = surs.length === 1 ? (surs[0] === m ? [m, s] : [s, m]) : quand(m) > quand(s) ? [m, s] : [s, m];          // n : la plus récente (le point où le colis attend) ; v : l'ancienne
     const convsR = [...new Set([m.conv, s.conv].map((x) => String(x || '').trim()).filter(Boolean))];
     const cleDeR = (x) => (Array.isArray(x.clesMoities) && x.clesMoities.length ? x.clesMoities : [typeof colisKey === 'function' ? colisKey(x) : '']);
     const clesR = [...new Set([...cleDeR(m), ...cleDeR(s)].filter(Boolean))];
@@ -10096,7 +10099,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (27 déc., audit) …jusqu'à l'heure de CETTE lecture : un colis du même point fini APRÈS elle peut être le sien (« à vérifier »).
       const finApresLecture = (w, c) => { const uid = c && c._acc ? String(c._acc.vinted_user_id) : ''; const lu = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN; if (!(lu > 0)) return false;
         const f = finDatee([suiviDeLigne(w)], { tpm, lignes: trackingRetrait, estSortant: estSortantL }); const at = f && f.at != null ? f.at : Date.parse((collected && collected.has(colisKey(w)) && collectedAt[colisKey(w)]) || ''); return Number.isFinite(at) && at > lu; };
-      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore, finApresLecture, vintedFige, memeReseau });
+      const nuLieu = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const ici = (t) => { const k = suiviDeLigne(t), tr = k && tpm ? tpm.get(k) : null; if (!tr || tr.etat !== 'disponible' || !t.lieu) return false;
+        const l = ` ${nuLieu(t.lieu)} `, v = nuLieu(tr.lieuVille); return (/^\d{5}$/.test(String(tr.lieuCp || '')) && l.includes(` ${tr.lieuCp} `)) || (!!v && l.includes(` ${v} `)); };
+      const fusionDuPoint = (m, s) => fusionLignesMemeSuivi(m, s, { ici });
+      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionDuPoint, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore, finApresLecture, vintedFige, memeReseau });
       r.liste.forEach((t, i) => { if (r.commandes[i]) cmdParColis.set(colisKey(t), r.commandes[i]); });
       // (9 nov., 17 h 24) « Compté avec » : la moitié et SON témoin (le colis compté) — une ligne tranchée.
       r.doutes.forEach((t, i) => { const w = r.doutesTemoins && r.doutesTemoins[i]; aVerifier.push({ kind: 'email', t, e: { etat: 'doute_meme_relais', avecSuivi: w ? suiviDeLigne(w) : '', avecCarrier: (w && w.carrier) || '' }, o: (r.doutesCommandes && r.doutesCommandes[i]) || null }); });
