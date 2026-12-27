@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Il segno invisibile, mostrato sulla tua foto", "Prima, dopo e la prova che viene riletto."],
     de: ["Die unsichtbare Markierung auf deinem Foto", "Vorher, nachher und der Beweis, dass sie lesbar ist."],
   },
+  'extension-simple': {
+    en: ['The extension, easier to understand', '“Search” finds everything; “?” explains the page.'],
+    es: ['La extensión, más fácil de entender', '«Buscar» lo encuentra todo; «?» explica la página.'],
+    it: ['L’estensione, più facile da capire', '«Cerca» trova tutto; «?» spiega la pagina.'],
+    de: ['Die Erweiterung, leichter zu verstehen', '„Suchen“ findet alles; „?“ erklärt die Seite.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
