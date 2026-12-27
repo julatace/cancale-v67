@@ -15,7 +15,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.resolve(__dirname, '..');
-const LUS = ['src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx', 'src/toucherCopie.js', 'src/AttenteEcran.jsx', 'src/main.jsx'];
+const LUS = ['src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx', 'src/toucherCopie.js', 'src/AttenteEcran.jsx', 'src/main.jsx', 'src/ecrans/VentesToutes.jsx', 'src/natif/ecrans/RetoursVentes.jsx', 'src/litiges/LitigesSite.jsx', 'src/litiges/montresVentes.js'];
 const sansCom = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
 async function controler(T) {
@@ -66,6 +66,9 @@ async function controler(T) {
   dit(K && K.memeBouton(K.signature(el('À répondre 7', { 'data-v': 'rep' }), null), doc([el('À répondre 13', { 'data-v': 'rep' }), el('Non lues 13', { 'data-v': 'rep2' })])) !== null, 'T3 un nombre qui a changé n’empêche pas de reconnaître le bouton');
   dit(K && ['Supprimer', 'Envoyer', 'Accepter l’offre', 'Publier', 'Imprimer 2 bordereaux', 'Delete', 'Löschen', 'Rifiuta'].every((t) => K.engage(el(t))) && !K.engage(el('À retirer 3', { 'aria-pressed': 'false' })) && !['Terminées 12', 'Filtres', 'Stock', 'En route'].some((t) => K.engage(el(t))), 'T4 un geste qui engage n’est jamais refait tout seul ; une navigation, oui');
   dit(/import '\.\/toucherCopie\.js'/.test(S['src/main.jsx']) && /touchee > 0 && hotePlein && \(tout \|\| touchee > 1\)/.test(S['src/AttenteEcran.jsx']) && Number((/PLAFOND_TOUCHEE_MS = (\d+)/.exec(S['src/AttenteEcran.jsx']) || [])[1]) <= 5000, 'T5 la copie touchée cède la place à l’écran vrai (5 s au plus)');
+  // ── R ── Ventes : un retour, un litige = UNE carte, par n° de transaction.
+  dit(/l\.site === 'vinted' && dejaHaut\.has\(String\(l\.id\)\)/.test(S['src/ecrans/VentesToutes.jsx']) && /usePublierMontrees\(ouvert && [^\n]*\.map\(\(r\) => r\.tx\)/.test(S['src/natif/ecrans/RetoursVentes.jsx']) && /usePublierMontrees\(sens === 'vente' && ouvert && [^\n]*identite\.sorte === 'transaction'/.test(S['src/litiges/LitigesSite.jsx']), 'R1 une vente déjà montrée par sa carte de retour ou de litige n’a pas une seconde rangée (n° de transaction)');
+  dit(!/titre/.test(S['src/litiges/montresVentes.js']) && /par\.delete\(id\)/.test(S['src/litiges/montresVentes.js']), 'R2 jamais par titre ; la carte repliée rend sa rangée');
   // ── M ──
   const v4 = S['src/natif/v4.css'];
   dit(/\[data-ecran="journee"\]\s*\{\s*--n-gouttiere:\s*22px/.test(v4) && /\.n-v4-col\s*\{[^}]*padding:\s*0 var\(--n-gouttiere, 16px\)/.test(v4) && /\.n-v3-pilules\s*\{\s*padding:\s*0 var\(--n-gouttiere, 16px\)/.test(v4), 'M1 une seule gouttière (16) ; Aujourd’hui garde la sienne (22)');
@@ -91,6 +94,8 @@ const MUT = [
   ['src/toucherCopie.js', 'RE_ENGAGE.test(nomDe(e))', 'false'],
   ['src/AttenteEcran.jsx', '(touchee > 0 && hotePlein && (tout || touchee > 1)) || ', ''],
   ['src/main.jsx', "import './toucherCopie.js';", ''],
+  ['src/ecrans/VentesToutes.jsx', 'dejaHaut.has(String(l.id))', 'dejaHaut.has(String(l.titre))'],
+  ['src/litiges/montresVentes.js', 'par.delete(id);', ''],
   ['src/messages/messages-21dec.css', 'align-self: flex-start !important', 'align-self: center !important'],
   ['src/natif/CompteV4.jsx', 'horsPhoto={taille <= 22}', ''],
   ['src/natif/v4.css', '.n-v4-col { display: block !important; padding: 0 var(--n-gouttiere, 16px)', '.n-v4-col { display: block !important; padding: 0 22px'],

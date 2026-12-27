@@ -234,7 +234,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .n-groupe-tete[data-n-grand] .n-groupe-titre { font: var(--n-t-section); text-transform: none; letter-spacing: var(--n-ap-section); color: var(--n-encre); white-space: normal; }
-  .n-groupe-n { margin-inline-start: -4px; }
+  .n-groupe-n { margin-inline-start: 0; }
   .n-groupe-n::before { content: "· "; }
   .n-groupe-action { flex: 0 0 auto; margin: -13px -8px -13px 0; }
   .n-groupe-repli {

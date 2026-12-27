@@ -189,8 +189,9 @@
   /* (27 déc.) « Mes envois » touchait les deux bords ; les cartes de retour et de litige à la même marge, au même coin et au même filet que les ventes. */
   .vrm-main[data-ecran="ventes"] .vrm-envs { margin-inline: 16px !important; }
   .vrm-main[data-ecran="ventes"] .n-page-contenu .vrm-envs .vrm-envs { margin-inline: 0 !important; }
-  .vrm-main[data-ecran="ventes"] :is([data-lsi], [data-vr-groupe], [data-vr-retours]).n-groupe { margin: 0 16px 16px !important; padding: 0 !important; }
+  .vrm-main[data-ecran="ventes"] :is([data-lsi], [data-vr-groupe], [data-vr-retours]).n-groupe { margin: 0 0 16px !important; padding: 0 !important; }
   .vrm-main[data-ecran="ventes"] :is([data-lsi], [data-vr-groupe], [data-vr-retours]) .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="ventes"] [data-vr-groupe] :is(.n-rangee, .n-rangee-corps, .n-bouton) { background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] :is([data-lsi], [data-vr-groupe], [data-vr-retours]) .n-groupe-tete { padding-inline: 0 !important; }
   /* (27 déc., lot v18-iphone) VENTES : « Autres en cours » dans UN cadre à filets (les rangées se touchaient, coins ronds contre coins ronds, photo collée
      au bord) ; « Coût d'achat » à la même marge et à la même forme, son titre sur deux lignes plutôt que coupé. */
