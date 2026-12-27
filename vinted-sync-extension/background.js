@@ -7216,7 +7216,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-restriction' && msg.action === 'vu') { restrictionVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.553
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingPlus') { dressingPlus(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.410.4
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingAction') { dressingAction(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'analyseFavoris') { (async () => { const o = ongletCarte(sender); const u = o ? await compteConnecte('www.vinted.fr') : null; return u ? Object.assign({ ok: true }, await analyseFavorisCarte(String(u))) : { ok: false, code: 'onglet' }; })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'analyseFavoris') { (async () => { const o = ongletCarte(sender); const u = o ? await compteConnecte(domOnglet(sender)) : null; return u ? Object.assign({ ok: true }, await analyseFavorisCarte(String(u))) : { ok: false, code: 'onglet' }; })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.429 (`depotprepare`) : les brouillons préparés — la liste (lecture), « Déposer » (SON toucher, confirmé), « Arrêter ».
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotFiches') { depotFichesCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotLancer') { depotLancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -13530,7 +13530,7 @@ async function empreintesImagesPourApp(msg) {
 async function empreintesUnTour() {
   const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
   if (!tabs || !tabs.length) return 0;                // pas d'onglet Vinted : on ne touche à rien
-  const uid = await activeUidForDomain('www.vinted.fr');
+  const uid = await compteConnecte('www.vinted.fr');
   if (!uid) return 0;
   if (await pauseVinted()) return 0;
   const st = await chrome.storage.local.get([ACTIVITE_VINTED, EMPREINTES_DERNIERE, EMPREINTES_FREIN, EMPREINTES_MEMO]);
@@ -15582,7 +15582,7 @@ async function marquesUnTour({ nouvelles = false } = {}) {
   const ongletsV = nouvelles ? [] : await chrome.tabs.query({ url: ONGLETS_VINTED });
   if (ongletsV && ongletsV.length && !freine('vinted') && !(await pauseVinted())) {
     const calme = t - Number(st[ACTIVITE_VINTED] || 0);
-    if (!(calme >= 0 && calme < PHOTOS_CALME_MS)) uidVinted = await activeUidForDomain('www.vinted.fr');
+    if (!(calme >= 0 && calme < PHOTOS_CALME_MS)) uidVinted = await compteConnecte('www.vinted.fr');
   }
   const comptesN = nouvelles && !freine('vinted') ? new Set((await getStoredAccounts()).map((a) => String(a && a.vinted_user_id || '')).filter((u) => /^\d{1,15}$/.test(u))) : new Set();
   const ouverts = new Map();
@@ -16387,7 +16387,7 @@ async function verifFineUnTour() {
   if (heure.length >= VERIF_FINE_MAX_HEURE) { noterDiag('verif_fine_plafond'); return 0; }
   const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
   if (!tabs || !tabs.length) return 0;                // la photo Vinted se lit onglet vinted.fr ouvert, comme l'empreinte
-  const uid = await activeUidForDomain('www.vinted.fr');
+  const uid = await compteConnecte('www.vinted.fr');
   if (!uid) return 0;
   if (await pauseVinted()) return 0;
   const fv = Number(st[EMPREINTES_FREIN] || 0);
@@ -22054,7 +22054,7 @@ async function noteEtiquetteSue(uid, opp, brut, R0) {
 async function noteAcheteurCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
   const f = await filVintedRange(String(uid), String((msg && msg.conv) || ''));
   if (!f || !f.opp) return { ok: true, note: naEtiquette(null, naReglage(null)) };
@@ -27021,7 +27021,7 @@ async function repubLaisses(uid) { try { const o = (await chrome.storage.local.g
 async function repubLaisser(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = await compteConnecte('www.vinted.fr'), id = String((msg && msg.id) || '');
+  const uid = await compteConnecte(domOnglet(sender)), id = String((msg && msg.id) || '');
   if (!/^\d{1,20}$/.test(String(uid || '')) || !/^\d{4,15}$/.test(id)) return { ok: false, code: 'invalide' };
   try { const t = (await chrome.storage.local.get(REPUB_LAISSE_CLE))[REPUB_LAISSE_CLE]; const all = t && typeof t === 'object' ? t : {}; const m = all[uid] && typeof all[uid] === 'object' ? all[uid] : {}; m[id] = Date.now();
     const ks = Object.keys(m); if (ks.length > 300) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 300).forEach((k) => delete m[k]);
@@ -30454,7 +30454,7 @@ const ficheSansCorps = (x) => { const o = Object.assign({}, x); delete o.fiche; 
 async function depotFichesCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   const l = await fichesDepotLues();
   if (l === null) return { ok: false, code: 'lecture', raison: 'Tes fiches préparées n’ont pas pu être lues : rien n’est proposé plutôt qu’une liste fausse.', lot: await depotEtat() };
   return { ok: true, uid: /^\d{1,20}$/.test(String(uid || '')) ? String(uid) : '', fiches: l.filter((x) => x.prepare && !RE_VRAC_AID.test(x.id)).map(ficheSansCorps), aPreparer: l.filter((x) => !x.prepare && !x.depose).length, lot: await depotEtat() };
@@ -30468,7 +30468,7 @@ async function depotLancer(msg, sender) {
   const cur = await depotEtat();
   if (cur && cur.etat === 'cours') return { ok: false, code: 'en-cours', raison: 'Un dépôt tourne déjà : attends la fin ou arrête-le.' };
   { const at = await atelierEtat(); if (at && at.etat === 'cours') return { ok: false, code: 'atelier', raison: 'Une republication tourne dans l’onglet de travail : attends sa fin (un formulaire à la fois).' }; }
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^[\w-]{1,40}$/.test(x)))];
   if (!ids.length) return { ok: false, code: 'vide', raison: 'Aucune fiche choisie.' };
@@ -30778,7 +30778,7 @@ async function depotPublierUn(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Publier ».' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const cur = await depotEtat();
   if (cur && cur.etat === 'cours') return { ok: false, code: 'en-cours', raison: 'Un dépôt tourne : attends sa fin (un formulaire à la fois).' };
@@ -31299,11 +31299,19 @@ async function compteConnecte(domain) {
 // sinon le pays de l'onglet Vinted ouvert (vinted.be, vinted.es…), sinon www.vinted.fr.
 async function domaineCompteOnglet() {
   try {
-    const tabs = await chrome.tabs.query({ url: VINTED_DOMAINS.map((x) => `https://${x}/*`) });
-    if ((tabs || []).some((t) => { try { return new URL(t.url).host === 'www.vinted.fr'; } catch (_) { return false; } })) return 'www.vinted.fr';
+    const tabs = (await chrome.tabs.query({ url: VINTED_DOMAINS.map((x) => `https://${x}/*`) })) || [];
+    const hotes = [...new Set(tabs.map((t) => { try { return new URL(t.url).host; } catch (_) { return ''; } }))].filter((h) => VINTED_DOMAINS.includes(h));
+    if (hotes.includes('www.vinted.fr')) {
+      // (27 déc.) Un onglet vinted.fr où PERSONNE n'est connecté (un lien ouvert par erreur) ne cache plus le compte de vinted.be, vinted.es…
+      if (hotes.length > 1 && !(await activeAccountId('www.vinted.fr'))) for (const h of hotes) if (h !== 'www.vinted.fr' && await activeAccountId(h)) return h;
+      return 'www.vinted.fr';
+    }
   } catch (_) { return 'www.vinted.fr'; }
   return domaineVintedOuvert();
 }
+// Le pays Vinted de l'ONGLET qui demande : le compte est celui de CETTE page, jamais celui d'un autre onglet Vinted ouvert à côté
+// (un compte sur vinted.fr et un autre sur vinted.be dans le même navigateur). Pas un onglet Vinted ⇒ www.vinted.fr, comme avant.
+function domOnglet(sender) { try { const h = new URL(sender.tab.url).host; if (VINTED_DOMAINS.includes(h)) return h; } catch (_) {} return 'www.vinted.fr'; }
 
 // `plafond` : la part des 50 actions que CE geste a le droit d'atteindre (les
 // bordereaux commandés par l'app s'arrêtent avant la réserve des gestes sur
@@ -34475,7 +34483,7 @@ async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur
 //   faits, la même règle, le même moteur que l'envoi). RIEN n'est envoyé ; IA muette ⇒ dit, jamais un faux texte.
 async function exempleFavoriIa(msg, sender) {
   const o = ongletCarte(sender); if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = String((await compteConnecte('www.vinted.fr')) || ''), item = String((msg && msg.itemId) || ''); if (!/^\d{1,20}$/.test(uid) || !/^\d{3,20}$/.test(item)) return { ok: false, code: 'entree' };
+  const uid = String((await compteConnecte(domOnglet(sender))) || ''), item = String((msg && msg.itemId) || ''); if (!/^\d{1,20}$/.test(uid) || !/^\d{3,20}$/.test(item)) return { ok: false, code: 'entree' };
   if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre' };
   const f = await ficheAnnonceFavori(uid, item), fav = { pseudo: String((msg && msg.pseudo) || '').slice(0, 40), article: f.titre || '', prix: null, marque: f.marque, taille: f.taille, etat: f.etat || '' };
   if (!fav.article) return { ok: false, code: 'article' };
@@ -37445,7 +37453,7 @@ async function prixPartoutSites(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet du site.' };
   const site = plateformeDe(o.url) === 'leboncoin' ? 'leboncoin' : plateformeDe(o.url) === 'vestiaire' ? 'vestiaire' : 'vinted';
-  const uid = site === 'vinted' ? await compteConnecte('www.vinted.fr') : '';
+  const uid = site === 'vinted' ? await compteConnecte(domOnglet(sender)) : '';
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{3,15}$/.test(x)))].slice(0, PRIX_CARTE_MAX);
   const out = {};
   let plusPct = 10;
@@ -37466,7 +37474,7 @@ async function changerPrixCarte(msg, sender) {
   if (!items.length) return { ok: false, code: 'vide', raison: 'Aucune annonce choisie.' };
   const moi = await relaisSessionOwner();
   if (!moi) return { ok: false, code: 'session', raison: 'Connecte d’abord l’extension à VRM.' };
-  const uid = site === 'vinted' ? await compteConnecte('www.vinted.fr') : '';
+  const uid = site === 'vinted' ? await compteConnecte(domOnglet(sender)) : '';
   if (site === 'vinted' && !/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
   if (!m) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’est parti.' };
@@ -37551,7 +37559,7 @@ const RAISON_VERIF_DELAI = "pas vérifiée à temps : Vinted n'a pas répondu as
 async function atelierVerifier(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu.' };
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR_MAX);
   const tous = [...new Set((Array.isArray(msg.tous) ? msg.tous : ids).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR_MAX);
@@ -37605,7 +37613,7 @@ async function atelierLancer(msg, sender) {
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Lancer ».' };
   const cur = await atelierEtat();
   if (cur && cur.etat === 'cours') return { ok: false, code: 'en-cours', raison: 'Un atelier tourne déjà : attends la fin ou arrête-le.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const prep = await atelierPreparer(msg, uid);
   if (!prep.ok) return prep;
@@ -37899,7 +37907,7 @@ async function repubReprendrePanneau(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Reprendre ».' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const id = String((msg && msg.id) || '');
   const l = await repubsAFinir(String(uid));
@@ -38035,7 +38043,7 @@ async function atelierProgrammer(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est programmé sans ta confirmation.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est programmé.' };
   const at = Math.round(Number(msg.at));
   const now = Date.now();
@@ -38249,7 +38257,7 @@ async function offreCarteChiffres(uid, item, numeros) {
 async function offreCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const quoi = String(msg && msg.quoi || '');
   if (!['accept', 'reject', 'contre'].includes(quoi)) return { ok: false, code: 'action', raison: 'Geste inconnu.' };
@@ -38318,7 +38326,7 @@ async function publierCarte(msg, sender) {
   if (site !== 'leboncoin' && site !== 'vestiaire') return { ok: false, code: 'site', raison: 'Site inconnu.' };
   const id = String(msg && msg.id || '');
   if (!/^\d{4,15}$/.test(id)) return { ok: false, code: 'annonce', raison: 'Annonce inconnue.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vrm_agent_publier', 'vrm_correspondances']); } catch (_) { m = null; }
   if (!m) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’est parti.' };
   const fiche0 = (m.vinted_annonce_numeros || {})[id] || {};
@@ -38718,7 +38726,7 @@ const AUSSI_RAISONS = {
 async function publierAussiApercu(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : [msg && msg.id]).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, AUSSI_ARTICLES_MAX);
   if (!ids.length) return { ok: false, code: 'annonce', raison: 'Annonce inconnue.' };
@@ -39943,7 +39951,7 @@ async function vracPublier(msg, sender) {
   if (prTelephone()) return { ok: false, code: 'telephone' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Publier », puis confirme.' };
   const o = ongletCarte(sender); if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr'); if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
+  const uid = await compteConnecte(domOnglet(sender)); if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => RE_VRAC_AID.test(x)))].slice(0, DEPOT_MAX); if (!ids.length) return { ok: false, code: 'vide' };
   const e = await depotEtat(); if (e && e.etat === 'cours') return { ok: false, code: 'en-cours', raison: 'Un dépôt tourne déjà : attends la fin ou arrête-le.' };
   const r = await vracLu(); if (!r || !r.lot) return { ok: false, code: 'stockage' };
@@ -40391,7 +40399,7 @@ function aussiVcPublie(msg, sender) {
 async function reglagesFavorisCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!uid || !/^\d{1,20}$/.test(String(uid))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’a changé.' };
   const id = `vrm_favoris_reglages_${uid}`;
   let refus = null;
@@ -40495,7 +40503,7 @@ async function favorisPersoCarte(msg, sender) {
       apercu: msg.favori ? fpApercu(reg, anc, msg.favori, msg.offre, false, null) : null,
       apercuLot: msg.favori ? fpApercu(reg, anc, msg.favori, msg.offre, true, null) : null };
   }
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!uid || !/^\d{1,20}$/.test(String(uid))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’a changé.' };
   // 5.420 (`favorisreponses`) : les ventes obtenues par les messages aux favoris, sur 7 / 30 / 90 j, PAR COMPTE de ce
   //    navigateur — la règle <favoris-ventes-regle> (la même que l'app). Ventes : celles PROUVÉES des annonces contactées
@@ -40611,7 +40619,7 @@ async function favorisPersoCarte(msg, sender) {
 async function favorisAutoCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!uid || !/^\d{1,20}$/.test(String(uid))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’a changé.' };
   const g = await apiFavorisCarte(String(uid), null);
   if (!g.ok || !g.json || !g.json.vue) return { ok: false, code: 'lecture', raison: 'VRM n’a pas répondu : rien n’a changé.' };
@@ -40985,7 +40993,7 @@ async function progVerifReprendre(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme d’abord.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   let tout = {}; try { tout = (await chrome.storage.local.get(PROG_VERIF))[PROG_VERIF] || {}; } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   const k = String(msg.id || ''), e = tout[k];
   if (!e || !e.verif || !e.p) return { ok: false, code: 'rien', raison: 'La programmation n’est pas en pause.' };
@@ -43003,7 +43011,7 @@ async function ecrireLigneObservation() {
   if (!s || !ev.length) return { ok: false, code: 'vide' };
   const moi = await idNavigateur();
   if (!moi) return { ok: false, code: 'navigateur' };
-  let uid = s.uid; if (!uid) { try { uid = await activeAccountId('www.vinted.fr'); } catch (_) { uid = null; } }
+  let uid = s.uid; if (!uid) { try { uid = await compteConnecte('www.vinted.fr'); } catch (_) { uid = null; } }
   const compte = /^\d{1,20}$/.test(String(uid || '')) ? String(uid) : 'inconnu';
   const id = `${OBS_LIGNE}${compte}_${moi}`;
   const e2 = ev.map((x) => entreeObservation(x, x && x.o)).filter(Boolean);
@@ -45862,7 +45870,7 @@ async function bordereauxUnPdf(msg, sender) {
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
   if (pose && pdfs.length) {
-    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte('www.vinted.fr') || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
+    let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
     if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
   } else if (!ctx) r.etiquettePasLue = true;
   if (!pdfs.length) return Object.assign({}, r, { assembler: false });
@@ -45936,7 +45944,7 @@ async function etiquetteBordereauCarte(msg, sender) {
   }
   const rep = { ok: true, choix: ctx.choix, mots: ctx.mots, vu: ctx.vu, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue, bornes: { min: GARDES_APP.MOTS_SKU.min, max: GARDES_APP.MOTS_SKU.max }, apercu: null };
   if (msg.quoi !== 'apercu') return rep;
-  const u = String(await compteConnecte('www.vinted.fr') || '');
+  const u = String(await compteConnecte(domOnglet(sender)) || '');
   let tx = /^\d{1,20}$/.test(String(msg.tx || '')) ? String(msg.tx) : '';
   if (!tx) { const l = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=o0:data->payload->my_orders->0->>transaction_id`); tx = l && l[0] && /^\d{1,20}$/.test(String(l[0].o0 || '')) ? String(l[0].o0) : ''; }
   const a = tx ? await annoncesDesVentes(u, [tx], ctx.fiches) : null, x = a && a[tx];
@@ -47132,8 +47140,9 @@ async function accueilResteVinted(uid) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return [];
   const ids = Object.values(ACCUEIL_TYPES_VINTED).map((ty) => `harvest_${uid}_${ty}`);
   const rows = await avecDelai(sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt`), 2500, null).catch(() => null);
+  const dom = await domaineCompteOnglet();   // les pages du pays où il est connecté (vinted.be, vinted.es…)
   return Object.keys(ACCUEIL_TYPES_VINTED).map((f) => {
-    const url = 'https://www.vinted.fr' + ACCUEIL_PAGES_VINTED[f].replace('{uid}', String(uid));
+    const url = `https://${dom}` + ACCUEIL_PAGES_VINTED[f].replace('{uid}', String(uid));
     if (!Array.isArray(rows)) return { site: 'vinted', famille: f, etat: null, lu: null, url };
     const r = rows.find((x) => String(x.id) === `harvest_${uid}_${ACCUEIL_TYPES_VINTED[f]}`);
     const lu = r ? Date.parse(String(r.c || '')) || null : null;
@@ -48392,7 +48401,7 @@ async function retourDeReponse(nom, msg, r, sender) {
     return reussiteRetour(d.action, { site });
   }
   // L'ÉCHEC : le constat d'après, par action (relecture dans le budget, ou l'étape datée).
-  const uid = site === 'vinted' ? await avecDelai(compteConnecte('www.vinted.fr'), 1500, null).catch(() => null) : null;
+  const uid = site === 'vinted' ? await avecDelai(compteConnecte(domOnglet(sender)), 1500, null).catch(() => null) : null;
   const ctx = { code, site };
   if (d.action === 'republier' && d.ids && /^\d{4,15}$/.test(d.ids[0] || '') && uid) Object.assign(ctx, await constatRepublication(uid, d.ids[0]));
   else if (d.action === 'republier' && d.file) ctx.envoye = CODES_AVANT_ENVOI.includes(code) ? false : undefined;
@@ -57571,7 +57580,7 @@ async function appelExclusApi(corps) {
 async function exclureMembrePanneau(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est enregistré.' };
   const portee = msg && msg.portee === 'compte' ? String(uid) : msg && msg.portee === 'tous' ? '' : null;
   if (portee === null) return { ok: false, code: 'portee', raison: 'Choisis : sur tous tes comptes, ou sur ce compte.' };
@@ -58770,7 +58779,7 @@ async function rrReglageLu() {
 async function filVintedCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
   let f = null; try { f = await filVintedFrais(String(uid), String((msg && msg.conv) || '')); } catch (_) { f = null; }
   if (!f) return { ok: true, messages: null };
@@ -69429,7 +69438,7 @@ async function reglageAutoCarte(msg, sender) {
   if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
   const apres = await lireMain([cle]);
   const relu = apres && JSON.stringify(apres[cle]) === JSON.stringify(n.valeur);
-  try { const uid = await compteConnecte('www.vinted.fr'); if (uid) noterJournal(String(uid), 'reglage_auto', { k: cle }); } catch (_) {}
+  try { const uid = await compteConnecte(domOnglet(sender)); if (uid) noterJournal(String(uid), 'reglage_auto', { k: cle }); } catch (_) {}
   try { const st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; st.lu = 0; await chrome.storage.local.set({ [EVEIL_CLE]: st }); eveilTick().catch(() => {}); } catch (_) {}   // 5.437 : l'éveil suit tout de suite
   // (26 déc.) une valeur DATÉE (la règle des offres) : la page dit si elle venait d'être changée ailleurs — le dernier choix gagne.
   return { ok: true, relu: relu === true, valeur: n.valeur, avantAt: Number(avant[cle] && avant[cle].at) || null, avantPar: (avant[cle] && avant[cle].par) || null };
@@ -69488,7 +69497,7 @@ async function prixMiniCarte(msg, sender) {
     const relu = await prixMiniPoseLu().catch(() => null);
     const L = pmLigne(relu);
     const tous = aPoser.every((a) => { const e = a.num ? L.parNum[cleNum(a.num)] : L.parItem[a.item]; return e && (a.min === null ? e.min === null : Math.abs(Number(e.min) - pmMontant(a.min)) < 0.005); });
-    try { const uid = await compteConnecte('www.vinted.fr'); if (uid) noterJournal(String(uid), 'prix_mini_pose', { n: aPoser.length }); } catch (_) {}
+    try { const uid = await compteConnecte(domOnglet(sender)); if (uid) noterJournal(String(uid), 'prix_mini_pose', { n: aPoser.length }); } catch (_) {}
     void valeur;
     return { ok: true, poses: aPoser.length, relu: tous };
   }
@@ -69700,7 +69709,7 @@ async function sauvegardeReglagesCarte(msg, sender) {
   if (!o) return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet du site.' };
   const quoi = String((msg && msg.quoi) || '');
   const maintenant = Date.now();
-  const uid0 = await compteConnecte('www.vinted.fr').catch(() => null);
+  const uid0 = await compteConnecte(domOnglet(sender)).catch(() => null);
   const uidOnglet = uid0 && /^\d{1,20}$/.test(String(uid0)) ? String(uid0) : '';
   if (quoi === 'exporter') {
     const r = await srExporter(uidOnglet, maintenant);
@@ -74137,7 +74146,7 @@ async function offreAcheteurCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
-  const uid = await compteConnecte('www.vinted.fr');
+  const uid = await compteConnecte(domOnglet(sender));
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const conv = String(msg.conv || '');
   const pc = centimesPoses(msg.prix);
@@ -78943,7 +78952,7 @@ async function contactsFavoris(uid) {
 async function dressingPlus(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
-  const uid = await compteConnecte('www.vinted.fr').catch(() => null);
+  const uid = await compteConnecte(domOnglet(sender)).catch(() => null);
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte' };
   const page = String(msg && msg.membre || '');
   if (page !== String(uid)) return { ok: true, actif: false, raison: 'autre-profil' };   // le dressing d'un AUTRE : rien
@@ -78967,7 +78976,7 @@ async function dressingPlus(msg, sender) {
 async function dressingAction(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Depuis l’onglet vinted.fr seulement.' };
-  const uid = await compteConnecte('www.vinted.fr').catch(() => null);
+  const uid = await compteConnecte(domOnglet(sender)).catch(() => null);
   if (!/^\d{1,20}$/.test(String(uid || '')) || String(msg && msg.membre || '') !== String(uid)) return { ok: false, code: 'compte', raison: 'Ce dressing n’est pas celui du compte connecté : rien n’est parti.' };
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))];
   if (msg.quoi === 'republier') return atelierLancer({ ids, confirme: msg.confirme === true, espacement: { mode: 'aleatoire', min: 2, max: 6 } }, sender);
