@@ -10604,7 +10604,7 @@ function vrmVerifVisible(sel) {
   const OFFRES_PAYABLES8 = ['extension', 'pro', 'illimite'];
   function fermerOffres8() {
     of8Ouverte = false; of8Choix = null; of8Chg = null;
-    if (of8Tuto) { try { if (typeof vrmTuto !== 'undefined') vrmTuto.arreter(); } catch (_) {} of8Tuto = null; }
+    if (of8Tuto) { try { if (globalThis.vrmTuto) globalThis.vrmTuto.arreter(); } catch (_) {} of8Tuto = null; }
     of8Sujet = ''; of8Article = null;
     if (of8 && of8.retour) { try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retourVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
     poserFeuilleOffres8();
@@ -10857,7 +10857,7 @@ function vrmVerifVisible(sel) {
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);
-        else { of8Tuto = place; let su = false; try { su = typeof vrmTuto !== 'undefined' && vrmTuto.sait(of8Sujet) && vrmTuto.monter(place, of8Sujet, of8Article || ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.photo && y.titre) || null) !== false; } catch (_) { su = false; } if (!su) place.hidden = true; }
+        else { of8Tuto = place; let su = false; try { su = globalThis.vrmTuto && globalThis.vrmTuto.sait(of8Sujet) && globalThis.vrmTuto.monter(place, of8Sujet, of8Article || ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.photo && y.titre) || null) !== false; } catch (_) { su = false; } if (!su) place.hidden = true; }
       }
       v.scrollTop = haut;
       const ci = v.querySelector('[data-of8-code]'); if (ci) { ci.value = code; if (foc) ci.focus({ preventScroll: true }); }

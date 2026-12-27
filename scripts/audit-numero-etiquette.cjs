@@ -221,7 +221,7 @@ const PIEGES = [
       dit(o3 && !('numEcrit' in o3), 'description absente ⇒ aucune lecture (pas su ≠ rien)');
     }
     const BG = sansCommentaires(BGt);
-    dit(/numEcrit: lectureNumeroDescription\(bodyTxt\)/.test(BG) && /body: bodyTxt\.slice\(0, 400\)/.test(BG), 'Leboncoin : la description ENTIÈRE est lue avant d’en ranger 400 caractères');
+    dit(/numEcrit: lectureNumeroDescription\(bodyTxt\)/.test(BGt) && /body: bodyTxt\.slice\(0, 400\)/.test(BGt), 'Leboncoin : la description ENTIÈRE est lue avant d’en ranger 400 caractères');
     const iResa = BG.indexOf('async function reserverNumeroPourOnglet'), resa = iResa > 0 ? BG.slice(iResa, BG.indexOf('prochainNumeroDe(main, r)', iResa)) : '';
     dit(/if \(numeroEcritAllume\(main\)\) \{[^}]*return \{ ok: false/.test(resa), 'extension : « je l’écris » allumé ⇒ aucun N° réservé à côté de « Publier »');
     const man = JSON.parse(lire('vinted-sync-extension/manifest.json') || '{}');
