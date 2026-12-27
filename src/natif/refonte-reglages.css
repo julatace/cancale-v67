@@ -81,12 +81,12 @@
   /* A5 · SheetShell (`.vrm-fs`) : la même fenêtre */
   .vrm-fs-cadre { align-items: center !important; justify-content: center !important; }
   .vrm-fs .vrm-fs-poignee-zone { display: none !important; }
-  .vrm-fs .vrm-fs-tete { box-sizing: border-box !important; display: flex !important; align-items: center !important; min-height: 58px !important; margin: 0 !important; padding: 8px 12px 8px 20px !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
+  .vrm-fs .vrm-fs-tete { box-sizing: border-box !important; display: flex !important; align-items: center !important; min-height: 58px !important; margin: 0 !important; padding: 8px 20px !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .vrm-fs .vrm-fs-tete-texte { flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; padding: 0 !important; margin: 0 !important; }
   .vrm-fs .vrm-fs-titre { margin: 0 !important; text-align: left !important; font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
   .vrm-fs .vrm-fs-sous-titre { margin: 0 !important; text-align: left !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-fs .vrm-fs-croix { position: static !important; flex: none !important; display: grid !important; place-items: center !important; width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
-  .vrm-fs .vrm-fs-croix-rond { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-fs .vrm-fs-croix-rond { width: 36px !important; height: 36px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--ro-t2) !important; }
   .vrm-fs .vrm-fs-croix:hover { background: var(--ro-2) !important; }
   .vrm-fs .vrm-fs-corps { padding: 18px 20px 20px !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }
   .vrm-fs.vrm-fp-fs .vrm-fs-corps { padding: 0 !important; }
@@ -112,6 +112,13 @@
   /* A8 · LES CHAMPS */
   :is(.n-feuille, .vrm-fs, .n-poussee, .vrm-ui-feuille, .v2-feuille, .vrm-ao-feuille, .vrm-cm-feuille, .gp-feuille) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea):not(.n-recherche-champ, [class*="recherche"] input, [data-aide-champ]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font-size: 13.5px !important; }
   :is(.n-feuille, .vrm-fs, .n-poussee) :is(input, select, textarea):focus { border-color: var(--ro-t3) !important; }
+  /* (27 déc.) le champ d'une feuille simple (mot de passe, code) : un fond, aucune bordure ; touché, le fond se marque */
+  .vrm-fs.vrm-fs .vrm-fs-champ.vrm-fs-champ.vrm-fs-champ:not(#_) { border: 0 !important; background: var(--ro-2) !important; }
+  .vrm-fs.vrm-fs .vrm-fs-champ.vrm-fs-champ.vrm-fs-champ:not(#_):focus { background: var(--ro-3) !important; }
+  /* (27 déc.) le tuto des e-mails et la carte des registres : cibles de 44 */
+  .n-feuille.n-feuille:has(.n-tuto-seg) .n-feuille-croix.n-feuille-croix { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; }
+  .n-feuille.n-feuille:has(.n-tuto-seg) .n-bouton[data-tuto-passer] { height: 44px !important; min-height: 44px !important; }
+  .vrm-main.vrm-main.vrm-main [data-registres] :is(button, select):not(#_) { height: auto !important; min-height: 44px !important; }
   :is(.n-feuille, .vrm-fs, .n-poussee) .n-recherche { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   :is(.n-feuille, .n-poussee) .n-recherche-champ { background: transparent !important; border: 0 !important; font: 400 13.5px/20px var(--n-police) !important; }
 

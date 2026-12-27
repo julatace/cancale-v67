@@ -151,7 +151,7 @@ function RangeeConnexion({ id, x, verrou, s, renduVerrou }) {
       fin={geste ? <span className={'cxt-geste' + (geste === 'gerer' ? '' : ' is-fort')} data-cxt-geste={geste}>{tr(MOT_GESTE[geste])}<Glyphe nom="chevron" taille={14}/></span> : undefined}
       onClick={geste ? () => jouer(id, geste, s) : undefined}
       className={'cxt-rangee' + (estompe ? ' is-estompe' : '') + (BRILLE.includes(x.etat) ? ' is-brille' : '')}
-      attrs={{ 'data-cxt-id': id, 'data-cxt-etat': x.etat, 'data-cxt-verrou': verrou || '', 'aria-label': `${nomDe(id)} — ${ligneDe(id, x, verrou, s)}` }}/>
+      attrs={{ 'data-cxt-id': id, 'data-cxt-etat': x.etat, 'data-cxt-verrou': verrou || ''}}/>
   );
 }
 
