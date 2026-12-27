@@ -360,6 +360,9 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         const pr = await geste('parametres', tap('[data-nav-entree="settings"]'), { quoi: 'les sections des Paramètres', f: () => document.querySelectorAll('[data-categorie-ouvrir]').length > 2 });
         const sections = pr.ok ? await pg.evaluate(() => [...document.querySelectorAll('[data-categorie-ouvrir]')].map((x) => x.getAttribute('data-categorie-ouvrir'))) : [];
         note(`Paramètres : ${sections.length} sections (${sections.join(', ')})`);
+        // (27 déc.) Un cadre CACHÉ (« Nouveaux comptes » du propriétaire) chargeait une deuxième VRM dont les entrées d'historique prenaient le « retour ».
+        const caches = await pg.evaluate(() => [...document.querySelectorAll('iframe[src]')].filter((f) => !f.getClientRects().length).map((f) => f.getAttribute('src').slice(0, 60)));
+        dit(!caches.length, 'parametres : aucun cadre caché ne charge une page (P4)', caches.join(', '));
         for (const s of sections) {
           const r = await geste(`parametres-${s}`, tap(`[data-categorie-ouvrir="${s}"]`), change);
           if (r.ok) { await basDePage(`parametres-${s}`); await retour(`parametres-${s}-retour`, null, null); }

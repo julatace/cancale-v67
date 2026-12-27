@@ -13,6 +13,7 @@
 //  onglets » ; « pour revenir […] une petite flèche en haut à gauche » — CLAUDE.md §3 « Onglets de site ») La barre a DEUX niveaux :
 //   J1  niveau 1 = Aujourd'hui · Vinted · Stock · Argent (Vinted seul site prouvé ici), chacun visible ;
 //       toucher « Vinted » REMPLACE la barre par la sienne : Annonces · Ventes · Achats · Messages · Favoris ;
+//   J5  « ‹ » puis « Vinted » dans la foulée (moins de 350 ms) ⇒ on reste dans Vinted ;
 //   J2  ouverture sans rien de repris ⇒ Ma journée ; puis, au DOIGT (touchscreen.tap au centre
 //       de l'onglet, jamais un clic de souris), depuis Ma journée : Stock et Argent ⇒ LEUR écran ; Vinted puis chacun de ses
 //       onglets ⇒ SON écran, lui seul allumé ; retour à Ma journée par l'onglet (niveau 1) ou par « ‹ » (depuis Vinted), la
@@ -129,6 +130,14 @@ async function parcours(pg, qui) {
     const retour = await arrive(pg, 'journee') && await barreEst(pg, BARRE);
     dit(retour && !!(r && r.sous && r.w >= 44 && r.h >= 44), `J2 ${qui} : « ‹ » (≥ 44 px, sous le doigt) ⇒ Ma journée et la barre du niveau 1 (depuis ${id})`, JSON.stringify({ e: await ecran(pg), barre: await barreIds(pg), r }));
   }
+  // J5 · (27 déc.) « ‹ » puis « Vinted » aussitôt : le dernier toucher gagne (le secours du retour, 350 ms après, ramenait à Aujourd'hui).
+  await depuisJournee(); await toucherOnglet(pg, 'vinted'); await barreEst(pg, VINTED); await pg.waitForTimeout(600);
+  await toucherRetour(pg);
+  await pg.waitForFunction(() => { const v = document.querySelector('[data-n-onglets] > .n-onglet[data-nav-entree="vinted"]'); if (!v || !v.getClientRects().length) return false; return true; }, null, { polling: 'raf', timeout: 5000 }).catch(() => {});
+  await toucherOnglet(pg, 'vinted');
+  await pg.waitForTimeout(1200);
+  dit(JSON.stringify(await barreIds(pg)) === JSON.stringify(VINTED), `J5 ${qui} : « ‹ » puis « Vinted » aussitôt ⇒ la barre de Vinted reste`, JSON.stringify(await barreIds(pg)));
+  await toucherRetour(pg); await arrive(pg, 'journee');
 }
 
 (async () => {

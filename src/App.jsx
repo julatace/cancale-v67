@@ -5520,6 +5520,14 @@ function sheetTexte(q, defaut) {
 // entrée est retirée (history.back) — ou remplacée par le nouvel écran si la
 // fermeture a changé d'écran (sinon le retour défairait cette navigation).
 // Une feuille qui refuse de se fermer (envoi en cours) retrouve son entrée.
+// (27 déc.) Le SECOURS d'un « ‹ » (le retour du navigateur n'a pas mené où il dit) attend 350 ms. Un toucher posé entre-temps gagne :
+// « ‹ » puis « Vinted » aussitôt ouvrait Vinted… et le secours ramenait à Aujourd'hui (banc barre-depuis-journee, WebKit).
+function secoursDuRetour(secours) {
+  let touche = false;
+  const vu = () => { touche = true; };
+  window.addEventListener('pointerdown', vu, true); window.addEventListener('keydown', vu, true);
+  setTimeout(() => { window.removeEventListener('pointerdown', vu, true); window.removeEventListener('keydown', vu, true); if (!touche) secours(); }, 350);
+}
 const _feuillesOuvertes = [];
 let _idFeuille = 0;
 // Qui veut savoir qu'une feuille est ouverte (23 oct.) : les messages (Toaster)
@@ -19981,7 +19989,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const allerMenu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
   const retourMenu = () => {
     if (precedent.current.avant === 'menu' && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const s = window.history.state || {}; if (s.vrmTab !== 'menu') allerMenu(); }); return; } catch (_) {}
     }
     allerMenu();
   };
@@ -20026,7 +20034,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     // L'écran a été EMPILÉ (hors de la barre : src/navHistorique.js) ⇒ le retour du système ; sinon (remplacé) ⇒ l'écran d'avant.
     const empile = !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsBarreN1().includes(groupeBarre(tab, BAR_GROUPE));
     if (avantV4 && empile && window.history.state && window.history.state.vrmTab === tab) {
-      try { window.history.back(); setTimeout(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }, 350); return; } catch (_) {}
+      try { window.history.back(); secoursDuRetour(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }); return; } catch (_) {}
     }
     revenirSurOnglet(); if (setTab) setTab(origineV4);
   };
@@ -34735,7 +34743,7 @@ function AppCoeur() {
     setPlusEspOuvert(false);
     const st = (typeof window !== 'undefined' && window.history.state) || {};
     const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); setTab(dernierN1Ref.current || 'journee'); };
-    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } setTimeout(() => { if (espaceRef.current) versN1(); }, 350); return; }
+    if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } secoursDuRetour(() => { if (espaceRef.current) versN1(); }); return; }
     versN1();
   };
   NAV_ESPACE.plus = () => setPlusEspOuvert(true);
