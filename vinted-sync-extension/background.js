@@ -30108,7 +30108,20 @@ async function masquerParRequete(acc, id, voulu, num = '') {
   return { status: w.status, ok: true, viaPage: true, vu: relu === voulu, json: relu === null ? {} : { item: { id: Number(id), is_hidden: relu } } };
 }
 // </masquer-requete-regle>
+// 5.818 (27 déc., Julien : « quand j'ai cliqué sur le lien, ça a bien mis sur la conversation ») : Vinted renvoie lui-même l'ancien n° vers la
+//    page de son uuid. Rien n'est parti et la page est arrivée sur un uuid ⇒ UNE lecture de CE fil ; il ne sert que si Vinted dit que c'est
+//    CETTE conversation (`core_id_deprecated` = le n° demandé) : retenu, et le geste part une fois, par la requête. Sinon rien, comme avant.
 async function interfaceVinted(acc, geste, d, opts = {}) {
+  const r = await interfaceVintedUne(acc, geste, d, opts), c = d && d.conv != null ? String(d.conv) : '';
+  const u = r && r.rienParti && !r.ok && r.sansPage === 'identite' ? String(r.pageUuid || '') : '';
+  if (!RE_UUID_CONV.test(u) || !/^[1-9]\d{0,19}$/.test(c) || !['message', 'offre', 'repondreOffre'].includes(geste) || (d && d.favori)) return r;
+  const adr = adresseMessagerieVinted((acc && acc.domain) || 'www.vinted.fr', u), l = adr ? await vintedPage(acc, 'GET', adr, null, { timeoutMs: 12000, travail: false }).catch(() => null) : null;
+  const f = l && l.ok && l.json ? convMessagerieLue(l.json, u) : null;
+  if (!f || String(f.core_id_deprecated) !== c) { noterDiag('uuid_fil_page_pas_prouve'); return r; }
+  await majFils(String(acc.vinted_user_id), (t) => { t[c] = Object.assign(t[c] || { a: 0 }, { u }); }); noterDiag('uuid_fil_par_page');
+  return interfaceVintedUne(acc, geste, { ...d, route: u }, opts);
+}
+async function interfaceVintedUne(acc, geste, d, opts = {}) {
   filsPartageOublier();   // un geste dans une conversation : plus aucune lecture d'avant ne sert
   // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
   //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
@@ -30165,7 +30178,8 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     let chemin = ''; try { chemin = new URL(String((await chrome.tabs.get(tab)).url || '')).pathname; } catch (_) { chemin = ''; }
     // 5.476 : `recharger` (une lecture) ⇒ la page est rouverte même si elle est déjà montrée (la page relit d'elle-même).
     if (!g.re(x).test(chemin) || (x.lecture === true && x.recharger === true)) {
-      if (!(await naviguerTravail(tab, `https://${domaine}${g.route(x)}`, (g.reApres || g.re)(x)))) { noterDiag('interface_navigation_ratee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', raison: PHRASE_IDENTITE }; }
+      if (!(await naviguerTravail(tab, `https://${domaine}${g.route(x)}`, (g.reApres || g.re)(x)))) { noterDiag('interface_navigation_ratee'); let pageUuid = ''; try { const mU = /^\/inbox\/([0-9a-f-]{36})\/?$/i.exec(new URL(String((await chrome.tabs.get(tab)).url || '')).pathname); pageUuid = mU && RE_UUID_CONV.test(mU[1].toLowerCase()) ? mU[1].toLowerCase() : ''; } catch (_) {}
+        return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', raison: PHRASE_IDENTITE, pageUuid }; }
       await wait(900 + Math.round(Math.random() * 1600));   // la page de Vinted finit de se montrer
     } else if (ot.cree) await wait(1500 + Math.round(Math.random() * 1500));
     // Le compte de l'onglet, revérifié JUSTE avant le geste (il a pu basculer pendant la navigation).
