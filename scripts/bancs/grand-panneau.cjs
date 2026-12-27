@@ -97,6 +97,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'carteListes') rep = Object.assign(copie(L), msg.tous ? { autres: [{ id: '222', nom: 'atelier_paires', lectureSeule: true, annonces: { n: 2, liste: [{ titre: 'Nike Dunk Low Panda 44', prix: 78 }, { titre: 'Asics Gel-Kayano 14 argent 43', prix: 104 }] }, ventes: { n: 1, liste: [{ titre: 'Adidas Samba OG noires 40', prix: 76, etat: 'en_route' }] } }] } : {});
           // 5.478 : TOUS ses comptes (lecture), pour le choix du compte.
           else if (msg.action === 'comptesPanneau') rep = { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_sophie' }, { site: 'vinted', id: '222', nom: 'atelier_paires' }, { site: 'vestiaire', id: 'vc:9001', nom: 'sophie.vc' }, { site: 'leboncoin', id: 'lbc-account:77', nom: 'Sophie Pro' }, { site: 'ebay', id: 'sophie_ebay', nom: 'sophie_ebay' }] };
+          else if (msg.action === 'offresCompte' && msg.quoi === 'risques-lire') rep = { ok: true, accepte: true };   // (27 déc.) le risque déjà accepté
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = msg.confirme === true ? { ok: true } : { ok: false };

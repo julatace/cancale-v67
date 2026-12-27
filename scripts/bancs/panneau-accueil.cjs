@@ -375,7 +375,7 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await clic(t.pg, '[data-of8-payer]');
         let env1 = (await env(t.pg, 'offresCompte')).filter((m) => m.quoi === 'payer');
         dit(env1.length === 0, `${T} offres : rien n’est envoyé sans les cases`);
-        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const s of ['[data-of8-cgv]', '[data-of8-acces]']) { const c = r.querySelector(s); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });
+        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const s of ['[data-of8-cgv]', '[data-of8-acces]', '[data-of8-risques]']) { const c = r.querySelector(s); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });
         await t.pg.waitForTimeout(150);
         await cap(t.pg, N('offres-payer'));
         await clic(t.pg, '[data-of8-payer]');

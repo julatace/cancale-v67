@@ -39,7 +39,7 @@ const MUT = {
   sansFiche: ["const fiche = fiches[id] && typeof fiches[id] === 'object' ? fiches[id] : {};", 'const fiche = fiches[id]; if (!fiche) continue;'],
   prixMain: ['depuis: Math.max(mise, derniere, change), regle, plancher: plancherBaisse(fiche', 'depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche'],
   tour: ["'discretion', 'tour', 'prudence'", "'discretion', 'prudence'", (s) => s.replace("|| (r.rienParti === true && Number(r.attendreMs) > 0 && !PRIX_ATT_ARRETS.test(code))", '')],
-  accord: ['return choixDuVendeur(o && o[ACCORD_JETONS], await vendeurCourant());', 'const a0 = o && o[ACCORD_JETONS]; return a0 ? a0.choix : null;'],
+  accord: ['const a = uid ? choixJetons(comptes[uid]) : null; return a ? a.choix : null;', 'const a = Object.values(comptes)[0]; return a ? a.choix : null;'],
   choix: ['return choixDuVendeur(m && m[String(uid)], await vendeurCourant());', 'const c0 = m && m[String(uid)]; return c0 ? c0.choix : null;'],
   capteJournal: ['e: garde.filter((e) => !e.o || e.o === vendeur).map(', 'e: garde.map('],
   robotJournal: ['      await chrome.storage.local.remove(JOURNAUX_VENDEUR);', ''],
