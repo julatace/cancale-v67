@@ -445,7 +445,8 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // du versement), jamais celles VENDUES dans la période. Publication sans `versees` ⇒ « — » (pas su), jamais le jour de la vente.
     if (id === 'finalisees') {
       if (!pub.versees || typeof pub.versees !== 'object') return vide('publication', { p });
-      const RV = regles.beneficeDesJours(pub.versees, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));
+      // (27 déc.) À l'année : + les finalisées sûres de l'année dont le mois n'est pas connu (`sansMois`) — la base du plafond micro.
+      const RV = regles.beneficeDesJours(pub.versees, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a), p === 'annee' && pub.sansMois ? pub.sansMois[String(new Date(B.de).getFullYear())] : null);
       return { valeur: RV.n, partiel: false, manque: [], hors: '', p, raison: '' };
     }
     const R = regles.beneficeDesJours(pub.jours, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));

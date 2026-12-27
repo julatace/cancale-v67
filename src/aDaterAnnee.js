@@ -19,13 +19,37 @@
 
 const anneeDe = (t) => new Date(t).getFullYear();
 
-// L'année PROUVÉE du versement d'une vente finalisée sans date de versement :
-// celle de sa vente si elle est aussi celle de la lecture, sinon `null`.
+// ⚠️ (27 déc., Julien : « aucune rigueur dans les calculs, le plafond de la micro 9 % ») UNE ANNÉE PASSÉE. MESURÉ sur 504 ventes
+//    dont on lit les deux dates : l'argent arrive 9 jours après la vente (médiane), 30 jours pour 99 % d'elles, 34 jours au plus.
+//    Vendue au moins `MARGE_VERSEMENT_J` jours avant le 31 décembre et finalisée ⇒ versée la même année. Vendue après (mi-novembre
+//    à fin décembre) ⇒ l'une ou l'autre année : « à dater », comptée dans AUCUNE des deux, et dite.
+export const MARGE_VERSEMENT_J = 45;
+
+// L'année SÛRE du versement d'une vente finalisée sans date de versement, sinon `null`.
 export const anneeSureDeVente = (tsVente, tsLecture) => {
   const v = Number(tsVente), l = Number(tsLecture);
   if (!(v > 0) || !(l > 0) || v > l) return null;
   const y = anneeDe(v);
-  return y === anneeDe(l) ? y : null;
+  return y === anneeDe(l) || new Date(y + 1, 0, 1).getTime() - v >= MARGE_VERSEMENT_J * 86400000 ? y : null;
+};
+// La même question pour une ligne « à dater » de `ventesDeclarables`, avec la preuve d'une lecture faite pendant l'année finie.
+export const anneeVersee = (l, { prouve = null, maintenant = Date.now() } = {}) => {
+  const y = anneeSureDeVente(tsVenteADater(l), maintenant);
+  return y != null ? y : prouveeParLecture(l, prouve);
+};
+// TOUTES les ventes à dater, réparties une seule fois :
+//   · `sures[AAAA]` : comptées dans l'année AAAA (la base du plafond micro, de la TVA, de DAC7, des cotisations et du reste) ;
+//   · `peut[AAAA]`  : elles PEUVENT être de AAAA (vendues en AAAA ou l'année d'avant, pas sûres) : jamais comptées, dites ;
+//   · `sansDate`    : date de vente illisible (peut être de n'importe quelle année).
+export const repartirADater = (aDater, { prouve = null, maintenant = Date.now() } = {}) => {
+  const sur = [], doute = {}, Y = anneeDe(maintenant); let sansDate = 0;
+  for (const l of (aDater || [])) {
+    if (!l || !Number.isFinite(caLigneADater(l))) continue;
+    const t = tsVenteADater(l); if (t == null) { sansDate += 1; continue; }
+    if (anneeVersee(l, { prouve, maintenant }) != null) { sur.push(l); continue; }
+    for (const y of [anneeDe(t), anneeDe(t) + 1]) if (y <= Y) (doute[y] || (doute[y] = [])).push(l);
+  }
+  return { sures: aDaterParAnnee(sur).annees, peut: Object.fromEntries(Object.entries(doute).map(([y, L]) => { const q = { n: 0, ca: 0, par: {} }; for (const l of L) { const v = caLigneADater(l), p = q.par[l.plateforme] || (q.par[l.plateforme] = { n: 0, ca: 0 }); q.n += 1; q.ca += v; p.n += 1; p.ca += v; } q.ca = r2(q.ca); for (const p of Object.values(q.par)) p.ca = r2(p.ca); return [y, q]; })), sansDate };
 };
 
 // La date de VENTE d'une ligne « à dater » de `ventesDeclarables` (Vinted :
@@ -37,6 +61,8 @@ export const tsVenteADater = (l) => {
 };
 
 const r2 = (x) => Math.round(x * 100) / 100;
+// Le montant d'une ligne « à dater » : le PRIX DE VENTE (`ca`, avant les frais du site) quand il existe, comme dans les mois.
+const caLigneADater = (l) => { const v = l && l.ca != null ? l.ca : l && l.eur; return v == null ? NaN : Number(v); };
 
 // Ce que la publication (`vinted_urssaf_mois.aDater`) ajoute : les ventes à dater
 // réparties par ANNÉE DE VENTE (`annees[AAAA] = { n, ca, par: { plateforme: { n, ca } } }`),
@@ -45,16 +71,16 @@ export const aDaterParAnnee = (aDater) => {
   const annees = {};
   let de = null, a = null, sansDate = 0;
   for (const l of (aDater || [])) {
-    if (!l || !Number.isFinite(Number(l.eur))) continue;
+    const v = caLigneADater(l); if (!l || !Number.isFinite(v)) continue;
     const t = tsVenteADater(l);
     if (t == null) { sansDate += 1; continue; }
     if (de == null || t < de) de = t;
     if (a == null || t > a) a = t;
     const y = String(anneeDe(t));
     const q = annees[y] || (annees[y] = { n: 0, ca: 0, par: {} });
-    q.n += 1; q.ca += Number(l.eur);
+    q.n += 1; q.ca += v;
     const p = q.par[l.plateforme] || (q.par[l.plateforme] = { n: 0, ca: 0 });
-    p.n += 1; p.ca += Number(l.eur);
+    p.n += 1; p.ca += v;
   }
   for (const q of Object.values(annees)) { q.ca = r2(q.ca); for (const p of Object.values(q.par)) p.ca = r2(p.ca); }
   return { annees, de, a, sansDate };

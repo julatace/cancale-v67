@@ -433,7 +433,7 @@ import { favorisSansVente, seuilFavorisValide, gestesDormeuse, cartePairesQuiDor
 // ⟦← App.jsx #34⟧
 import { tsLigne, ecranEnApercu } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
 import { raisonsADater, venteDatees, sourcesDeVersement } from "../versementRaisons.js";   // (11 nov., lot DJ7) pourquoi sans date, et le geste
-import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater, suiviAnnee, preuvesAnnees, prouveeParLecture } from '../aDaterAnnee.js';
+import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater, suiviAnnee, preuvesAnnees, repartirADater, anneeVersee } from '../aDaterAnnee.js';
 import { estimationParMois, dateesParAnnee } from '../estimationVersement.js';   // (13 déc.) l'estimation par année de vente
 // (11 nov., lot agent2-veille) La veille : le relevé des chiffres (src/veilleLigne.js) et le contrôle de nuit.
 import { plus30De } from '../controleNuit.js';
@@ -12307,7 +12307,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       { const R = aDaterParAnnee(aDater); ad.annees = R.annees; if (R.de != null) { ad.de = R.de; ad.a = R.a; } }
       // (27 déc., chiffres) Le 1er janvier n'efface pas la preuve de l'année finie : le suivi de l'année en cours, et la part prouvée des années passées.
       ad.suivi = suiviAnnee((ventesComptees || []).filter((o) => o && !o._venteEmail && !venteOffDeclareOf(o)), { finie: venteFinalisee, perdue: (o) => o.transaction_user_status === 'failed', uidDe: (o) => o._acc && o._acc.vinted_user_id });
-      { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)); if (pv) { ad.prouve = pv; ad.sures = aDaterParAnnee(aDater.filter((l) => prouveeParLecture(l, pv) != null)).annees; } }
+      { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)); if (pv) ad.prouve = pv;
+        // (27 déc., Julien : « plus pointu ») Chaque vente à dater dans UNE année sûre, ou « peut être de » : la seule base de l'année.
+        const R2 = repartirADater(aDater, { prouve: pv }); ad.sures = R2.sures; ad.peut = R2.peut; ad.sansDateVente = R2.sansDate; }
       // (11 nov., lot agent2-veille) Celles vendues il y a plus de 30 jours : le contrôle de nuit (src/controleNuit.js) les compte.
       ad.plus30 = plus30De(aDater, tsVenteADater);
       // (22 nov., chasse P1-4) Par MOIS DE VENTE (« AAAA-MM » → nombre) : Argent → Mois dit « au moins · N à dater » sur
@@ -18065,6 +18067,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // « Ventes finalisées en décembre » et le bénéfice du mois d'Argent. Dates de versement illisibles (`null`) ⇒ rien
         // de daté (pas de `versees` publié : « pas su », jamais la date de vente à la place).
         versement: versements && typeof versements === 'object' ? (o) => (o && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : '') : null,
+        // (27 déc.) L'année sûre d'une finalisée sans date de versement : la même règle que la ligne URSSAF (src/aDaterAnnee.js).
+        anneeDe: (() => { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)), m = Date.now(); return (l) => anneeVersee(l, { prouve: pv, maintenant: m }); })(),
         ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
       // (14 déc.) Les dates de versement encore EN LECTURE : on attend (sinon `versees` disparaîtrait un instant de la ligne).
       if (versements === undefined) return;
@@ -18075,8 +18079,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
       // (14 déc.) v4 : + `versees` / `comptesVersees` / `versesADater` (au jour du VERSEMENT ; absents = dates de versement pas sues).
-      const memeVers = !!avant && JSON.stringify(avant.versees || null) === JSON.stringify(pubJ.versees || null) && JSON.stringify(avant.comptesVersees || null) === JSON.stringify(pubJ.comptesVersees || null) && (avant.versesADater ?? null) === (pubJ.versesADater ?? null);
-      if (!(avant && Number(avant.v) === 4 && memeVers && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 4, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, ...(pubJ.versees ? { versees: pubJ.versees, comptesVersees: pubJ.comptesVersees || null, versesADater: pubJ.versesADater } : {}), horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
+      const memeVers = !!avant && JSON.stringify(avant.versees || null) === JSON.stringify(pubJ.versees || null) && JSON.stringify(avant.comptesVersees || null) === JSON.stringify(pubJ.comptesVersees || null) && (avant.versesADater ?? null) === (pubJ.versesADater ?? null) && JSON.stringify(avant.sansMois || null) === JSON.stringify(pubJ.sansMois || null);
+      if (!(avant && Number(avant.v) === 4 && memeVers && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 4, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, ...(pubJ.versees ? { versees: pubJ.versees, comptesVersees: pubJ.comptesVersees || null, versesADater: pubJ.versesADater, ...(pubJ.sansMois ? { sansMois: pubJ.sansMois, comptesSansMois: pubJ.comptesSansMois || null } : {}) } : {}), horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
       // même prix d'achat que les jours ci-dessus (finalisées, hors masquées,
@@ -26960,7 +26964,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (6 nov.) + ses ventes à dater VENDUES cette année : versées cette année (src/aDaterAnnee.js,
         // la règle de Compta) ; seules les autres laissent « au moins ».
         const adSurAn = declarables && Array.isArray(declarables.aDater) ? declarables.aDater.filter((l) => l && String(anneeSureDeVente(tsVenteADater(l), Date.now())) === anIci) : [];
-        const caAnnee = declarables ? declarables.lignes.reduce((x, l) => (l && String(l.ym || '').startsWith(anIci)) ? x + l.eur : x, 0) + adSurAn.reduce((x, l) => x + l.eur, 0) : null;
+        const caAnnee = declarables ? declarables.lignes.reduce((x, l) => (l && String(l.ym || '').startsWith(anIci)) ? x + caLigne(l) : x, 0) + adSurAn.reduce((x, l) => x + caLigne(l), 0) : null;
         const adVinted = declarables ? declarables.aDater.filter(l => l.plateforme === 'Vinted').length : 0;
         // (30 oct.) Des ventes finalisées sans date de versement ne sont dans aucun mois :
         // « Reçu » et le CA de l'année sont alors des MINIMUMS — la couverture se dit à côté (§5).

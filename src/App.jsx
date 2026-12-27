@@ -11604,8 +11604,10 @@ const couvertureBenefice = (r) => ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', '
   .map((p) => `${p === 'Ailleurs' ? tr('compta.couvertureAilleurs') : p} ${r.par[p].nCout}/${r.par[p].n}`).join(' · ');
 // Cumul des jours publiés compris dans [de, a[ (dates locales, AAAA-MM-JJ) :
 // la même borne que `dansPeriode` de l'écran Ventes (jour local entier).
-const beneficeDesJours = (jours, de, a) => {
+// `enPlus` : un tableau de plus (les ventes sûres de l'année sans mois, `sansMois` de la publication), cumulé par la même règle.
+const beneficeDesJours = (jours, de, a, enPlus = null) => {
   const acc = beneficeVide();
+  if (enPlus) cumulerBenefice(acc, enPlus);
   const k0 = jourClef(de), k1 = jourClef(a);
   for (const [k, b] of Object.entries(jours || {})) if (k >= k0 && k < k1) cumulerBenefice(acc, b);
   return resumeBenefice(acc);
@@ -29940,7 +29942,9 @@ const pctFr = (n) => `${String(n).replace('.', ',')}\u00a0%`;
 // vente. Une publication sans `versees` (d'avant le 14 déc., ou dates de versement illisibles) ⇒ `null` : « pas su », jamais
 // la date de vente à la place (§5). Les ventes finalisées sans date de versement ne sont dans aucun mois (`versesADater`).
 const joursAuVersement = (pub) => (pub && pub.versees && typeof pub.versees === 'object' && !Array.isArray(pub.versees)
-  ? { jours: pub.versees, comptes: pub.comptesVersees && typeof pub.comptesVersees === 'object' ? pub.comptesVersees : null, v: pub.v } : null);
+  ? { jours: pub.versees, comptes: pub.comptesVersees && typeof pub.comptesVersees === 'object' ? pub.comptesVersees : null, v: pub.v,
+    // (27 déc.) La part de l'année sans mois : versees(AAAA) + sansMois[AAAA] = les ventes de l'année du plafond micro.
+    sansMois: pub.sansMois && typeof pub.sansMois === 'object' ? pub.sansMois : null, comptesSansMois: pub.comptesSansMois && typeof pub.comptesSansMois === 'object' ? pub.comptesSansMois : null } : null);
 const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   const pub = joursAuVersement(pubBrut);
   if (!pub || !moisCouvertParPublication(ym)) return null;
@@ -29949,7 +29953,7 @@ const beneficeDuMoisPub = ({ pub: pubBrut, compta, ligneUrssaf, regime }, ym, ju
 // (26 déc., Déclarer comme la Comptabilité de l'extension) La MÊME règle, sur l'année civile en cours : « Ce qu'il te reste ».
 const beneficeAnneePub = ({ pub: pubBrut, compta, ligneUrssaf, regime }) => {
   const pub = joursAuVersement(pubBrut);
-  return !pub ? null : beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'annee', maintenant: Date.now(), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) });
+  return !pub ? null : beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, sansMois: pub.sansMois, comptesSansMois: pub.comptesSansMois, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'annee', maintenant: Date.now(), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -30350,13 +30354,15 @@ const caBeneficeDuMois = (m, toutes) => {
 // (21 nov., lot journee-stats — Julien : « bénéfice dans Ma journée, brut et net du mois, et d'aujourd'hui ») `periode`
 // 'jour' : minuit → minuit, la MÊME règle (frais de vente, URSSAF de ces ventes) SANS les dépenses — elles se notent au
 // mois et ne se partagent pas entre les jours (`chargesAuMois: true`, l'écran le dit) ; jamais une dépense devinée.
-const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null }) => {
+const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null, sansMois = null, comptesSansMois = null }) => {
   const auJour = periode === 'jour';
   const de = auJour ? (() => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d; })() : debutPeriode(maintenant, periode);
   const a = auJour ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1) : decalerPeriode(de, periode, 1);
   // La publication est au JOUR : la coupe garde le jour entier où elle tombe.
   const finJ = jusqua != null ? (() => { const d = new Date(jusqua); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d; })() : null;
-  const v = beneficeDesJours(jours, de, finJ && finJ < a ? finJ : a);
+  // (27 déc., Julien : « UNE base par année ») À l'année : + ses ventes sûres dont le mois n'est pas connu (jamais dans un mois).
+  const anP = periode === 'annee' && jusqua == null ? String(de.getFullYear()) : '';
+  const v = beneficeDesJours(jours, de, finJ && finJ < a ? finJ : a, (anP && sansMois && sansMois[anP]) || null);
   // Les mois de la période, jusqu'au mois en cours (une charge à venir n'est pas une charge).
   const yms = [];
   for (let d = new Date(de); d < a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) yms.push(ymCourant(d.getTime()));
@@ -30403,6 +30409,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   const parCompte = (!comptes || typeof comptes !== 'object' || auJour || jusqua != null || !(periode === 'mois' || periode === 'annee')) ? null : (() => {
     const accs = {};
     for (const ym of yms) for (const [cle, t] of Object.entries(comptes[ym] || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
+    for (const [cle, t] of Object.entries((anP && comptesSansMois && comptesSansMois[anP]) || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
     return Object.entries(accs).map(([cle, acc]) => {
       const r = resumeBenefice(acc), i = cle.indexOf('|');
       const cot = !urssaf ? 0 : aPayerUrssaf(r.caCouvert, taux);
@@ -30419,7 +30426,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
 // bénéfice de PLUSIEURS périodes à la fois (une case au mois, le grand à l'année),
 // par les mêmes entrées et la même `beneficePeriode`.
 // (14 déc.) Au jour du VERSEMENT (`joursAuVersement`, au-dessus) : la publication sans `versees` ⇒ `null` (pas su).
-const beneficeDe = ({ pub: pubBrut, compta, ligneUrssaf, regime }, periode) => { const pub = joursAuVersement(pubBrut); return pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null; };
+const beneficeDe = ({ pub: pubBrut, compta, ligneUrssaf, regime }, periode) => { const pub = joursAuVersement(pubBrut); return pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, sansMois: pub.sansMois, comptesSansMois: pub.comptesSansMois, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null; };
 function useBeneficeCalcul(compta, periode) {
   const [pub, pret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const ligneUrssaf = useLigneUrssaf();

@@ -77,21 +77,25 @@ export const aDaterSurDansAnnee = (ligne, annee) => {
 
 export const caAnnee = (ligne, annee) => {
   if (!ligne || !Array.isArray(ligne.mois)) return null;
-  let ca = 0, mois = 0, illisibles = 0;
+  let ca = 0, mois = 0, illisibles = 0, n = 0;
   for (const m of ligne.mois) {
     if (!m || typeof m.ym !== 'string' || m.ym.slice(0, 4) !== String(annee)) continue;
     const v = valeurSue(m.ca);
     if (v == null) { illisibles += 1; continue; }   // (11 nov.) compté et DIT, plus sauté en silence
-    ca += v; mois += 1;
+    ca += v; mois += 1; n += Number(m.n) || 0;
   }
+  const date = { n, ca: r2(ca) };
   const sur = aDaterSurDansAnnee(ligne, annee);
-  if (sur) ca += sur.ca;
+  if (sur) { ca += sur.ca; n += sur.n; }
   const raisons = [];
   const src = ligne.sources || {};
   const pasSu = Object.keys(src).filter((k) => src[k] === 'pasSu');
   if (pasSu.length) raisons.push(`${pasSu.join(' et ')} pas lu${pasSu.length > 1 ? 's' : ''}`);
   if (illisibles) raisons.push(`${illisibles} mois au chiffre illisible`);
-  const nAdReste = (ligne.aDater ? Number(ligne.aDater.n) || 0 : 0) - (sur ? sur.n : 0);
+  // (27 déc.) Seulement celles qui PEUVENT être de CETTE année (`peut`, src/aDaterAnnee.js) : une vente de 2023 sans date ne rend
+  // pas 2026 incomplète. Publication d'avant `peut` : toutes celles qui ne sont pas sûres, comme avant.
+  const ad = ligne.aDater || null, doute = ad && ad.peut && typeof ad.peut === 'object' ? ad.peut[String(annee)] || { n: 0, ca: 0 } : null;
+  const nAdReste = doute ? (Number(doute.n) || 0) + (Number(ad.sansDateVente) || 0) : (ad ? Number(ad.n) || 0 : 0) - (sur ? sur.n : 0);
   if (nAdReste > 0) raisons.push(`${nAdReste} vente${nAdReste > 1 ? 's' : ''} sans date de réception`);
   // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas (prix
   // Vinted pas lu, montant Vestiaire pas sûr…) : publiées à part par l'écran
@@ -101,7 +105,17 @@ export const caAnnee = (ligne, annee) => {
   // (1er déc., cloture-simple) Les MÊMES manques, en nombres (l'écran les dit dans la langue, à côté du chiffre) :
   // aucun calcul neuf, ce sont les valeurs qui font les phrases ci-dessus.
   const manques = { pasLus: pasSu, illisibles, sansDate: Math.max(0, nAdReste), nonComptees: nc > 0 ? nc : 0 };
-  return { ca: r2(ca), mois, partiel: raisons.length > 0, raisons, manques, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null };
+  // `n` : les ventes de l'année ; `date` : celles au mois connu ; `aDaterSur` : sûres dans l'année, sans mois. date + aDaterSur = l'année, au centime.
+  return { ca: r2(ca), n, mois, date, partiel: raisons.length > 0, raisons, manques, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null, peut: nAdReste > 0 ? { n: nAdReste, ca: doute ? r2(Number(doute.ca) || 0) : null } : null };
+};
+// LES COTISATIONS DE L'ANNÉE, sur la MÊME base que `caAnnee` : chaque mois à son taux, les ventes sans mois au taux de fin d'année.
+// `taux(ym)` : la règle de l'app (`tauxUrssaf`) ; `payer(ca, taux)` : `aPayerUrssaf`. `base` = `caAnnee().ca`, au centime (audité).
+export const cotisationsAnnee = ({ ligne, annee, taux, payer }) => {
+  const A = caAnnee(ligne, annee); if (!A) return null;
+  let base = 0, total = 0; const parMois = {};
+  for (const m of ligne.mois) { if (!m || String(m.ym).slice(0, 4) !== String(annee)) continue; const v = valeurSue(m.ca), c = v == null ? null : payer(v, taux(m.ym)); if (c == null) { if (v != null) return null; continue; } base += v; total += c; parMois[m.ym] = c; }
+  const ad = A.aDaterSur ? payer(A.aDaterSur.ca, taux(`${annee}-12`)) : 0; if (ad == null) return null;
+  return { base: r2(base + (A.aDaterSur ? A.aDaterSur.ca : 0)), total: r2(total + ad), aDater: r2(ad), parMois };
 };
 
 // ── L'ANNÉE DE CRÉATION : LE PRORATA DES SEUILS (24 déc. 2026, compta-juste, proposition 155) ──────────────

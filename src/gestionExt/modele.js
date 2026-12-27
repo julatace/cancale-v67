@@ -9,7 +9,7 @@
 import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
 import { precomptePour, lireReleve } from '../urssafPrecompte.js';
-import { jaugeSeuils, caAnnee } from '../microEntreprise.js';
+import { jaugeSeuils, caAnnee, cotisationsAnnee } from '../microEntreprise.js';
 import { dac7ParPlateforme, DAC7 } from '../seuilsAnnee.js';
 import { ligneDatesVersement } from '../versementRaisons.js';
 import { poserFraisHorsVente } from '../ebay/fraisHorsVente.js';
@@ -41,15 +41,21 @@ export function preparer({ main, pub, ext } = {}) {
 const ligneDe = (m) => (m.vinted_urssaf_mois && Array.isArray(m.vinted_urssaf_mois.mois) ? m.vinted_urssaf_mois : null);
 const benefDe = (m) => (m.vrm_benefice_jours && m.vrm_benefice_jours.jours ? m.vrm_benefice_jours : null);
 
-// LA CASCADE : ce qui est reçu, puis ce qui en part, jusqu'à ce qui reste. Une seule source : `beneficePeriode` (« Ton bénéfice »).
-// La somme des lignes = `reste`, au centime. Les ventes au prix d'achat inconnu sortent en une ligne (jamais comptées à 0 €).
-export function cascadeDe(B) {
-  if (!B || !(B.n > 0 || B.charges > 0)) return null;
+// CE QU'IL RESTE (27 déc., Julien : « aucune rigueur dans les calculs ») : UNE base, celle du « Reçu » de la page (`base` : { ca, n,
+// cotis }, l'année de `caAnnee` ou le mois publié). Un prix d'achat manquant n'est PAS une dépense : tant qu'il en manque, `reste` est
+// null (« pas encore calculable ») et `sur` dit le bénéfice des seules ventes au prix connu (leur nombre à côté) — la règle existante
+// `beneficePeriode` (vente − achat − frais − cotisations de CES ventes, moins les dépenses). Tout connu ⇒ reste = reçu − achats − frais
+// − dépenses − cotisations, au centime.
+export function cascadeDe(B, base = null) {
+  if (!B || !(B.n > 0 || B.charges > 0 || (base && base.n > 0))) return null;
   const c = (x) => Math.round(Number(x) * 100);
-  const sans = B.n - B.nCout, net = B.netFinal != null ? B.netFinal : B.netConnu;
-  const cot = B.sansCotis ? 0 : B.netFinal != null ? B.cotis : (net == null ? null : (c(B.net) - c(B.charges) - c(net)) / 100);
+  const recu = base && base.ca != null ? base.ca : B.ca, n = base && base.n != null ? base.n : B.n, manque = Math.max(0, n - B.nCout);
   const frais = B.net == null || B.nCout === 0 ? null : (c(B.caCouvert) - c(B.cout) - c(B.net)) / 100;
-  return { recu: B.ca, n: B.n, sansPrix: sans > 0 ? { n: sans, ca: (c(B.ca) - c(B.caCouvert)) / 100 } : null, achats: B.nCout ? B.cout : null, frais, charges: B.charges, cotisations: B.sansCotis ? null : cot, sansCotis: !!B.sansCotis, reste: net, complet: B.netFinal != null, connus: B.nCout, raison: net == null ? B.raison : '', fraisInconnus: Number(B.fraisInconnus) || 0 };
+  const cotis = B.sansCotis ? null : base ? (base.cotis == null ? null : base.cotis) : B.cotis;
+  const complet = manque === 0 && B.nCout > 0 && B.net != null && (B.sansCotis || cotis != null);
+  const reste = complet ? (c(recu) - c(B.cout) - c(frais || 0) - c(B.charges) - c(cotis || 0)) / 100 : null;
+  return { recu, n, manque, achats: B.nCout ? B.cout : null, frais, charges: B.charges, cotisations: cotis, sansCotis: !!B.sansCotis, reste, complet, connus: B.nCout,
+    sur: B.netConnu == null ? null : { n: B.nCout, v: B.netConnu }, raison: complet ? '' : manque ? 'achats' : B.net == null ? 'frais' : 'cotisations', fraisInconnus: Number(B.fraisInconnus) || 0 };
 }
 
 export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = null } = {}) {
@@ -72,19 +78,23 @@ export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = 
   const B = benefDe(m), enCours = an === now.getFullYear();
   const pubV = joursAuVersement(B);
   const bAn = !pubV ? null : enCours ? beneficeDe({ pub: B, compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, 'annee')
-    : beneficePeriode({ jours: pubV.jours, comptes: pubV.comptes, compta: m.vrm_compta || null, ligneUrssaf: ligne, taux: tauxUrssaf(`${an}-12`), periode: 'annee', maintenant: fin23(an), toutes: Number(pubV.v) >= 2, urssaf: micro });
+    : beneficePeriode({ jours: pubV.jours, comptes: pubV.comptes, sansMois: pubV.sansMois, compta: m.vrm_compta || null, ligneUrssaf: ligne, taux: tauxUrssaf(`${an}-12`), periode: 'annee', maintenant: fin23(an), toutes: Number(pubV.v) >= 2, urssaf: micro });
   const J = regime === 'micro' ? jaugeSeuils({ ligne, now, activite: m.vrm_micro_options && m.vrm_micro_options.activite === 'services' ? 'services' : 'vente', debut: m.vrm_debut_activite || null }) : null;
   const D = dac7ParPlateforme({ ligne, annee: now.getFullYear() });
   const cadences = ligneDatesVersement(ad ? { ...ad, total: ad.datees && Number.isInteger(ad.datees.n) ? ad.datees.n + Number(ad.n) : undefined } : null);
+  // LES COTISATIONS DE L'ANNÉE, sur la base du « Reçu » : les mois à leur taux, les ventes sans mois au taux de fin d'année.
+  const cot = micro ? cotisationsAnnee({ ligne, annee: an, taux: tauxUrssaf, payer: aPayerUrssaf }) : null;
   // LES DÉPENSES DE L'ANNÉE PAR TYPE : les morceaux de `comptaChargesAnnee`, dont la somme est la ligne « Dépenses » de la cascade.
   const ch = m.vrm_compta && an <= now.getFullYear() ? comptaChargesAnnee(m.vrm_compta, an, maintenant) : null, dep = new Map(), aj = (k, v) => { if (v > 0) dep.set(k, Math.round(((dep.get(k) || 0) + v) * 100) / 100); };
   if (ch) { for (const x of ch.depLignes) aj('=' + (String(x.cat || '').trim() || '?'), Number(x.montant) || 0); aj('packs', ch.packTotal); aj('abos', ch.aboTotal); aj('fixes', ch.fixesTotal); aj('ebay', ch.ebayTotal); }
   const at = ligne ? (typeof ligne.at === 'number' ? ligne.at : Date.parse(ligne.at || '') || null) : null;
   return { lu: !!ligne, at, annee: an, annees: ligne ? [...new Set([now.getFullYear(), ...ligne.mois.map((x) => Number(String(x && x.ym).slice(0, 4)))])].filter((y) => y > 2000).sort((a, b) => b - a) : [now.getFullYear()],
     regime, rythme, micro, taux: micro ? tauxUrssaf() : null, prevision: prev, suivi, mois: mois(an), avant: ligne && ligne.mois.some((x) => x && String(x.ym).startsWith(String(an - 1))) ? mois(an - 1) : null,
-    total: tot, totalAvant: totAvant && totAvant.mois ? totAvant : null, cascade: cascadeDe(bAn), cascadeRaison: !B ? 'publication' : !pubV ? 'versements' : '',
+    total: tot, totalAvant: totAvant && totAvant.mois ? totAvant : null, cotis: cot, cascade: cascadeDe(bAn, tot ? { ca: tot.ca, n: tot.n, cotis: cot ? cot.total : null } : null), cascadeRaison: !B ? 'publication' : !pubV ? 'versements' : '',
     depenses: ch ? { total: Math.round(ch.total * 100) / 100, L: [...dep].map(([k, v]) => ({ k, v })).sort((x, y) => y.v - x.v) } : null,
-    seuils: J, dac7: D ? { ventes: DAC7.ventes, centimes: DAC7.centimes, L: D.plateformes } : null, aDater: ad && Number(ad.n) > 0 ? { n: Number(ad.n), ca: nombre(ad.ca), ligne: cadences } : null };
+    seuils: J, dac7: D ? { ventes: DAC7.ventes, centimes: DAC7.centimes, L: D.plateformes } : null, aDater: ad && Number(ad.n) > 0 ? { n: Number(ad.n), ca: nombre(ad.ca), ligne: cadences } : null,
+    // Les ventes de l'année sans mois connu (comptées dans l'année) et celles qui peuvent être de cette année (jamais comptées).
+    sansMois: tot && tot.aDaterSur ? tot.aDaterSur : null, peut: tot && tot.peut ? tot.peut : null };
 }
 
 // UN MOIS : ses ventes (la ligne `vrm_gestion`, les lignes mêmes de `ventesDeclarables`), sa cascade, ses cotisations.
@@ -94,7 +104,7 @@ export function modeleMois({ main, pub, ext, ym, maintenant = Date.now() } = {})
   const B = benefDe(m) ? beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null) : null;
   const d = m.vrm_urssaf_declare && moisDeclare(m.vrm_urssaf_declare, ym) ? m.vrm_urssaf_declare[ym] : null;
   const somme = livre ? livre.total : null;
-  return { ym, ca: x ? nombre(x.ca) : null, n: x ? Number(x.n) || 0 : null, cotis: urssafConcerne(regime) && x && nombre(x.ca) != null ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null, cascade: cascadeDe(B),
+  return { ym, ca: x ? nombre(x.ca) : null, n: x ? Number(x.n) || 0 : null, cotis: urssafConcerne(regime) && x && nombre(x.ca) != null ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null, cascade: cascadeDe(B, x && nombre(x.ca) != null ? { ca: nombre(x.ca), n: Number(x.n) || 0, cotis: urssafConcerne(regime) ? aPayerUrssaf(nombre(x.ca), tauxUrssaf(ym)) : null } : null),
     declare: d ? { ca: d.ca, montant: d.montant == null ? null : d.montant, at: d.at || null } : null,
     ventes: livre ? donneesExportComptable({ ...entreeExport(m, pub, ligne, regime, livre, ym, maintenant), periode: ym }).ventes : null, somme,
     // Le détail et le total publié parlent-ils des mêmes ventes ? Sinon rien n'est noté « déclaré » depuis le panneau.

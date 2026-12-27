@@ -57,7 +57,7 @@ import { trOu } from './i18n/index.js';   // (19 déc., clic partout) les noms p
 export { DAC7, PLATEFORMES };
 // Le versement suit la vente de près (au plus 25 jours mesurés le 6 oct.) : la
 // même borne que la carte « Ce que Vinted transmet » (App.jsx) — l'audit l'exige.
-export const VERSEMENT_MAX_J = 45;
+export const VERSEMENT_MAX_J = 45;   // = MARGE_VERSEMENT_J (src/aDaterAnnee.js), 34 jours au plus mesurés le 27 déc.
 export const SANS_COMPTE = '';
 const JOUR = 86400e3;
 
