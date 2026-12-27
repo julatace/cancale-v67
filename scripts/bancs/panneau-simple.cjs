@@ -121,10 +121,10 @@ const ECRANS = [
         const me = await sr(t, MESURE);
         if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}.png`) });
         if (c.nom === 'vinted-accueil') {
-          const att = ['accueil', 'favoris', 'annonces', 'ventes', 'achats', 'messages'];
+          const att = ['accueil', 'annonces', 'ventes', 'achats', 'messages', 'automatisations'];   // 5.817 : Favoris et les offres sont DANS Messages ; Automatisations juste dessous (demande du 27 déc.)
           if (MOB) me.nav = me.navTout;
-          dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === att.length, 'N1 · Vinted : six onglets, Achats compris (+ Paramètres)', me.nav);
-          dit(!me.nav.some((k) => ['automatisations', 'file', 'sante'].includes(k)), 'N1 · ni « Automatisations », ni « File d’actions », ni « Santé » dans la barre', me.nav);
+          dit(att.filter((k) => !MOB || k !== 'automatisations').every((k) => me.nav.includes(k)) && !me.nav.includes('favoris') && !me.nav.includes('offres'), 'N1 · Vinted : Messages porte les offres et les favoris ; Automatisations dessous', me.nav);
+          dit(!me.nav.some((k) => ['file', 'sante'].includes(k)), 'N1 · ni « File d’actions », ni « Santé » dans la barre', me.nav);
         }
         if (c.url) {
           dit(!(MOB ? me.navTout : me.nav).some((k) => ['annonces', 'ventes', 'messages'].includes(k)), `N2 · ${c.nom} : aucun onglet sans liste lue`, me.nav);
