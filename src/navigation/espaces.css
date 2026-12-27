@@ -96,7 +96,7 @@
    titre de 22, icônes nues (celles de l'ordinateur), cibles de 44. Rien n'est retiré : la tête de l'espace est posée SUR celle du titre.
    Couche `vrm-ordi` (la première nommée) : ses `!important` passent avant ceux de v4.css. */
 @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
-  html:root:root:root[data-theme="dark"] { --ro-page: #0A0A0B; --ro-1: #121214; --ro-2: #1A1A1D; --ro-3: #232327; --ro-filet: #222226; --ro-filet-2: #303036; --ro-t: #F4F4F5; --ro-t2: #A6A6AF; --ro-t3: #8E8E96; --ro-sur: #0A0A0B; }
+  html:root:root:root[data-theme="dark"] { --ro-page: #0B0B0D; --ro-1: #121214; --ro-2: #1A1A1D; --ro-3: #232327; --ro-filet: #222226; --ro-filet-2: #303036; --ro-t: #F4F4F5; --ro-t2: #A6A6AF; --ro-t3: #8E8E96; --ro-sur: #0A0A0B; }
   html:root:root:root:not([data-theme="dark"]) { --ro-page: #FAFAFA; --ro-1: #FFFFFF; --ro-2: #F0F0F2; --ro-3: #E4E4E7; --ro-filet: #E2E2E6; --ro-filet-2: #D0D0D6; --ro-t: #131316; --ro-t2: #55555E; --ro-t3: #6A6A73; --ro-sur: #FFFFFF; }
 }
 @layer vrm-ordi {
