@@ -501,6 +501,8 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
               <div data-cv-schema={FV ? 'lu' : champsCat && champsCat.jamais ? 'jamais' : champsCat === null ? 'pas-su' : ''} data-cv-codes={FV && champsCat ? champsCat.champs.map((c) => c.code).join(',') : ''} style={{ display: 'contents' }}>
               {noteChamps()}
               {/* (26 déc.) DANS L'ORDRE DE VINTED, et seulement SES champs ; pas encore lus ⇒ marque, état, couleur (jamais une liste devinée). */}
+              {/* Champs pas encore lus : SA taille reste saisissable (son texte, ses tailles récentes), comme avant — rien n'est deviné. */}
+              {!FV ? ligneTaille() : null}
               {formulaireCategorie(FV ? champsCat.champs : null).champs.map((c) => (
                 <React.Fragment key={c.cle}>{c.cle === 'taille' ? ligneTaille()
                   : c.cle === 'etat' ? lignePuces('etat', tr('atv.champ.etat'), c.options.length ? c.options.map((o) => o.t) : ETATS_DEPOT.slice())

@@ -77,7 +77,7 @@ export default {
   "vitrine.lancement": "−10% for life · only {n} spots left",
   "vitrine.formule": "Billing",
   "op.cgv.gratuit": "the Free plan and its quotas",
-  "op.prix.extension": "Extension price €{p} / month",
+  "op.prix.extension": "Starter price €{p} / month",
   "forfait.titre": "Choose your {mot}",
   "forfait.mot": "plan",
   "forfait.sousTitre": "Change or cancel any time, no commitment.",

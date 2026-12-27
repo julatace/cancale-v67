@@ -922,6 +922,7 @@ const AccueilComptesReliesParesseux = lazySur(() => import('./CompteRelie.jsx').
 const DemandeFacturesPorteParesseuse = lazySur(() => import('./facturePro/DemandeFacturesPorte.jsx'));
 // (11 déc., lot decisions-expliquees) « VRM a décidé » : chaque décision automatique dite une fois (src/decisions/DecisionsPorte.jsx).
 const DecisionsPorteParesseuse = lazySur(() => import('./decisions/DecisionsPorte.jsx'));
+poserMurGraphes(() => import('./graphes/Graphes.jsx'));   // (26 déc.) le mur de graphiques, à la demande (src/graphes/Porte.jsx)
 // ⟦→ ecrans/Plateformes.jsx #5⟧
 // ⟦→ ecrans/Comptabilite.jsx #43⟧
 // (15 nov.) Scanner pour retrouver : le code-barres d'un colis ⇒ SA vente, SON achat, SON retour (à la demande).
@@ -1569,6 +1570,7 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 // (15 nov.) Le lien d'un PARTENAIRE (`/p/LEO`) : gardé, présenté une fois (src/partenaires/lien.js).
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
+import { poserMurGraphes } from "./graphes/chargerMur.js";   // (27 déc.) où est le mur de graphiques
 import { capterLienGroupe, groupeEnAttente } from "./communaute/lienGroupe.js";   // (26 déc.) le lien d'un groupe, avec le parrainage de son créateur
 import { CLE_ACCUEIL_COMMUNAUTE, COMPTES_DEPUIS as COMMUNAUTE_DEPUIS, etapeAMontrer as etapeCommunauteDue, marquerVue as marquerCommunauteVue } from "./communaute/accueilCommunaute.js";
 import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
@@ -17555,6 +17557,9 @@ const ICON_PATHS = {
   livre: <><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></>,
   entrer: <><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  // (27 déc.) une icône par rangée de Paramètres : l'entraide (trois têtes) et « Réglages <site> » (une fenêtre et son curseur).
+  communaute: <><circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0M5.2 11.6a2.2 2.2 0 1 1 1.1-4M18.8 11.6a2.2 2.2 0 1 0-1.1-4M2.5 17.4a4 4 0 0 1 2.2-3.3M21.5 17.4a4 4 0 0 0-2.2-3.3"/></>,
+  reglagesSite: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M7 14.5h4.2M15.4 14.5H17"/><circle cx="13.3" cy="14.5" r="2.1"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
   apercuNotif: <><rect width="14" height="20" x="5" y="2" rx="2"/><rect width="10" height="4" x="7" y="6" rx="1.5"/><path d="M9 13h6"/><path d="M12 18h.01"/></>,   // (21 déc.) Réglages → « Tes notifications » : un écran verrouillé et sa bulle
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
@@ -19804,7 +19809,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
       const cur = espSite === site; const ouvert = cur || (plis[site] === undefined ? i === 0 : !plis[site]);
       return { titre: tr('onglets.site.' + site), cle: 'site-' + site, site, pli: { ouvert, basculer: () => poserPlis((v) => { const n = { ...v, [site]: ouvert }; try { localStorage.setItem('vrm_lat_plis', JSON.stringify(n)); } catch (_) {} return n; }) },
         entrees: ongletsEspace(site).map((o) => ({ cle: 'esp-' + site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, nouveaux: o.id === 'messages' && messagesLu && messagesLu.nouveaux ? messagesLu.nouveaux : <DiodeEspace site={site} onglet={o.id} place="lat"/>, ...(o.id === 'messages' && messagesLu ? { pastille: messagesLu.pastille, libellePastille: messagesLu.libellePastille } : {}),
-          onChoisir: () => { revenirSurOnglet(); allerEspace(site, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': site } })) };
+          onChoisir: () => { revenirSurOnglet(); allerEspace(site, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': site, ...(site === 'vinted' ? { 'data-n-entree': o.id } : {}) } })) };
     });
     // Le « Plus » de chaque site (Comptes, Performances) : dans son groupe, sauf ses réglages (Paramètres → le site, dans le menu du compte).
     parSite.forEach((g) => (PLUS_ESPACE[g.site] || []).filter((o) => o.id === 'performances').forEach((o) => g.entrees.push({ cle: 'esp-' + g.site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(g.site, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': g.site } })));
@@ -34924,9 +34929,10 @@ function AppCoeur() {
       if(t==='settings'&&section==='appareils'){ DEMANDE_APPAREIL.session=sessionValide(p.get('session')); DEMANDE_REGLAGE_SOUS.id='appareils'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (13 nov., lot 55) La notification d'une demande d'aide : Réglages → Aide → « Demandes d'aide » (propriétaire).
       // (11 nov., lot centre-aide) « M'y emmener » d'une fiche d'aide : le panneau de Réglages nommé (liste fermée, src/aideFiches.js).
-      { const rg=p.get('reglage')||(vue==='abonnement'?'abonnement':'');   // (26 déc.) les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres
-        if(t==='settings'&&rg==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
-        if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
+      // (26 déc.) Les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres.
+      if(t==='settings'&&vue==='abonnement'&&!p.get('reglage')) p.set('reglage', 'abonnement');
+      if(t==='settings'&&p.get('reglage')==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
+      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */
@@ -38516,7 +38522,7 @@ function AppCoeur() {
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
-            : <><VentesToutes sites={impose ? SEUL_SITE[impose] : sitesPresents} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
+            : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}

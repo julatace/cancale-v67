@@ -3015,7 +3015,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand].carte[data-grand] .num5 i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--n-encre-2); opacity: 1; } .carte[data-grand] :is(a, button).num5 { cursor: pointer; } .carte[data-grand].carte[data-grand] :is(a, button).num5:hover { border-color: var(--vif, #5EC8CF); }
   .carte[data-grand] .grille5 li:has(.num5) { grid-template-rows: 48px auto; } .carte[data-grand] .grille5 .num5 { align-self: center; }
   .f5 .num5 { align-self: flex-start; }
-  @media (pointer: coarse) { .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
+  @media (pointer: coarse) { .carte[data-grand].carte[data-grand] :is(.num5, .pl9) { min-height: 44px; } }
   @media (max-width: 760px) { .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(0, 1fr) 44px; } .tr6 > .case9 { grid-column: 2 / 4; grid-row: 2; justify-self: end; align-self: end; padding: 0 12px 8px 0; } .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
   .oa9 { display: flex; gap: 22px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); } .oa9 button { appearance: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .oa9 button[aria-pressed="true"] { color: var(--vif, #5EC8CF); border-bottom-color: var(--vif, #5EC8CF); } .oa9 b { margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .carte[data-grand] .ac9-p > .vb9.vb9 { padding: 0 0 4px !important; margin: 0 !important; } .carte[data-grand] .vx6 .panneau:has(> .ac9-p) { padding-top: 14px; }
@@ -10239,7 +10239,7 @@ function vrmVerifVisible(sel) {
   const montrer9 = (k, e) => (NAV9[k] ? (k === 'aide' || !e || e.plateforme === 'vinted') && !LISTES && pageMontree6(NAV9[k].base, e) : pageMontree6(k, e));
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${['activite', 'emails', 'annonces', 'bordereaux', 'achats', 'retirer', 'offres'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${['activite', 'emails', 'annonces', 'bordereaux'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}${montrer9('achats', e) ? nav('achats', 'tel7') : ''}${['retirer', 'offres'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}
         ${pageMontree6('stock', e) ? `<div class="grp6" data-grp6-gestion>${esc(TU('pg9_gestion'))}</div>${GESTION9.map((k) => nav(k)).join('')}` : ''}
         <div class="bas6">${pageMontree6('moncompte', e) ? `<div class="grp6">${esc(TU('pg9_compte'))}</div>` : ''}${['moncompte', 'abonnement', 'parrainage'].map((k) => pageMontree6(k, e) ? nav(k) : '').join('')}${nav('parametres')}${LISTES ? '' : nav('aide')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
@@ -10604,7 +10604,7 @@ function vrmVerifVisible(sel) {
   const OFFRES_PAYABLES8 = ['extension', 'pro', 'illimite'];
   function fermerOffres8() {
     of8Ouverte = false; of8Choix = null; of8Chg = null;
-    if (of8Tuto) { try { if (typeof vrmTuto !== 'undefined') vrmTuto.arreter(); } catch (_) {} of8Tuto = null; }
+    if (of8Tuto) { try { if (globalThis.vrmTuto) globalThis.vrmTuto.arreter(); } catch (_) {} of8Tuto = null; }
     of8Sujet = ''; of8Article = null;
     if (of8 && of8.retour) { try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retourVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
     poserFeuilleOffres8();
@@ -10857,7 +10857,7 @@ function vrmVerifVisible(sel) {
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);
-        else { of8Tuto = place; let su = false; try { su = typeof vrmTuto !== 'undefined' && vrmTuto.sait(of8Sujet) && vrmTuto.monter(place, of8Sujet, of8Article || ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.photo && y.titre) || null) !== false; } catch (_) { su = false; } if (!su) place.hidden = true; }
+        else { of8Tuto = place; let su = false; try { su = globalThis.vrmTuto && globalThis.vrmTuto.sait(of8Sujet) && globalThis.vrmTuto.monter(place, of8Sujet, of8Article || ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.photo && y.titre) || null) !== false; } catch (_) { su = false; } if (!su) place.hidden = true; }
       }
       v.scrollTop = haut;
       const ci = v.querySelector('[data-of8-code]'); if (ci) { ci.value = code; if (foc) ci.focus({ preventScroll: true }); }
@@ -11100,7 +11100,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM" data-defil="colonne">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b>${badgePlan9()}</div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}${['activite', 'emails'].map((k) => pageMontree6(k, e) ? nav(k, 'ordi7') : '').join('')}
-        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'offres', 'favoris'].map((k) => montrer9(k, e) ? nav(k, ['ventes', 'messages', 'favoris'].includes(k) ? '' : 'ordi7') : '').join('')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'ventes', 'bordereaux'].map((k) => montrer9(k, e) ? nav(k, ['ventes', 'messages', 'favoris'].includes(k) ? '' : 'ordi7') : '').join('')}${montrer9('achats', e) ? nav('achats', 'ordi7') : ''}${['retirer', 'messages', 'offres', 'favoris'].map((k) => montrer9(k, e) ? nav(k, ['ventes', 'messages', 'favoris'].includes(k) ? '' : 'ordi7') : '').join('')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
@@ -11987,7 +11987,7 @@ function vrmVerifVisible(sel) {
     //    demandé ici — la ligne « ouvre une fois Porte-monnaie → Historique » est retirée ;
     //    la recette du relevé s'apprend quand même s'il ouvre cette page de lui-même.
     const progression = (dt && Number(dt.reste) > 0
-      ? `<div class="progres val gris" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : l'extension les récupère · ${Number(dt.reste).toLocaleString('fr-FR')} restantes · environ ${Number(dt.heures) || 1} h avec Vinted ouvert sur ce compte</div>` : '');
+      ? `<div class="progres val gris" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : ${Number(dt.reste).toLocaleString('fr-FR')} restante${Number(dt.reste) > 1 ? 's' : ''} · environ ${Number(dt.heures) || 1} h${pq7('<p>L’extension les récupère seule, avec Vinted ouvert sur ce compte.</p>')}</div>` : '');
 
     // 5.243 : sur Vestiaire, ce qui est capté, famille par famille.
     if (e.plateforme === 'vestiaire' && e.vcCapte) {

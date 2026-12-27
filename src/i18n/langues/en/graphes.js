@@ -81,7 +81,6 @@ export default {
   "gx.agrandir": "Enlarge: {n}",
   "gx.categorie.aide": "The category read on the Vinted listing.",
   "gx.categorie.rien": "No category read for these sales.",
-  "gx.f.chaussures": "Shoes",
   "gx.f.vetements": "Clothes",
   "gx.f.sacs": "Bags",
   "gx.f.lunettes": "Glasses",

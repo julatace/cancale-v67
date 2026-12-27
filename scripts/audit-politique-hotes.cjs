@@ -190,6 +190,15 @@ const COUPLES = {
   'src/App.jsx|cdn.jsdelivr.net': ['politique', 'pdfjs'],
   'src/studioPhoto.js|cdn.jsdelivr.net': ['politique', 'ort'],
   'src/communaute/Communaute.jsx|api-adresse.data.gouv.fr': ['politique', 'ville'],
+  // (27 déc., refonte) Les adresses neuves de la refonte, vérifiées une à une : aucune n'est appelée par VRM, sauf la recherche de ville (le même
+  // appel qu'avant, sorti de Communaute.jsx : seul le NOM tapé part, jamais une position ; déjà dans la politique).
+  'src/communaute/choixVille.js|api-adresse.data.gouv.fr': ['politique', 'ville'],
+  'src/Accueil.jsx|vrm.center': ['vrm', 'VRM lui-même (le nom de l’adresse écrit dans la fenêtre dessinée de l’accueil, jamais appelé)'],
+  'src/agir/ModifierTiroir.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir » : la page de modification de SON annonce, sur SON toucher (26 déc., modifier)'],
+  'src/colis/gestesRetrait.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » : Google Maps vers les points de retrait choisis (nom et adresse des points relais seulement), sur SON toucher'],
+  'src/messages/FavorisTableau.jsx|www.vinted.fr': ['lien', LIEN + ' — « Voir l’annonce » d’un favori, sur SON toucher'],
+  'src/natif/CartePoints.jsx|www.openstreetmap.org': ['lien', 'lien de l’attribution de la carte (© OpenStreetMap), sur SON toucher'],
+  'src/relierMaBoite.js|mail.google.com': ['lien', LIEN + ' — les filtres de SA boîte Gmail (le tuto « Relier ma boîte »), sur SON toucher'],
   'src/fondCarte.js|tiles.openfreemap.org': ['politique', 'fond'],
   'src/communaute/avatarDiscord.js|cdn.discordapp.com': ['politique', 'avatar'],
   'src/App.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],

@@ -8,6 +8,7 @@ export default {
   "etiq.case.titre": "Titolo",
   "etiq.rien": "Nient’altro che «Creato da vrm.center».",
   "etiq.regle": "Dov’è il tuo riferimento?",
+  "etiq.regle.autres": "Altre regole",
   "etiq.regle.titre": "Fine del titolo",
   "etiq.regle.description": "Fine della descrizione",
   "etiq.regle.prefixe": "Dopo un prefisso",

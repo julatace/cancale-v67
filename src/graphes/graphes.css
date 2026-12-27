@@ -208,9 +208,9 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 /* Statistiques : le mur, puis ses deux portes (Mes chiffres, le détail). */
 .vrm-stats-mur { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; margin-top: 14px; }
 .vrm-stats-portes { display: grid; gap: 10px; }
-html body .vrm-stats-porte { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border: 1px solid var(--gx-bord); border-radius: 10px; color: var(--gx-encre); font: 600 15px/20px var(--n-police); cursor: pointer; }
-html body .vrm-stats-porte:active { border-color: var(--vrm-vif); color: var(--vrm-vif); }
-html body .vrm-stats-porte:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
+html body button.vrm-stats-porte.vrm-stats-porte { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 18px; border: 1px solid var(--gx-bord); border-radius: 10px; color: var(--gx-encre); font: 600 15px/20px var(--n-police); cursor: pointer; }
+html body button.vrm-stats-porte.vrm-stats-porte:active { transform: none; border-color: var(--vrm-vif); color: var(--vrm-vif); }
+html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: none; border-radius: 10px; outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
 .vrm-stats-porte i { font: 500 20px/20px var(--n-police); color: var(--gx-second); }
 @media (min-width: 900px) { .vrm-stats-portes { grid-template-columns: 1fr 1fr; } }
 

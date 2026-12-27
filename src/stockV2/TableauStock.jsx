@@ -37,7 +37,7 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
           <h2 className="ro-c-nom">{tr('ro.stock.libres')}</h2>
           <p className="ro-val">{nombre(Math.max(0, places - pleines))}<small>/ {nombre(places)}</small></p>
           <div className="ro-barres">
-            {meubles.map((m) => <button key={m.id} type="button" className="ro-barre" onClick={() => ouvrirMeuble(m.id)} data-ro-meuble={m.id} data-v4st-titre={m.id} data-v4st-libres={String(Math.max(0, m.t - m.n))} aria-label={tr('ro.stock.graphe', { nom: m.nom, n: nombre(m.n) + ' / ' + nombre(m.t) })}>
+            {meubles.map((m) => <button key={m.id} type="button" className="ro-barre" onClick={() => ouvrirMeuble(m.id)} data-ro-meuble={m.id} data-v4st-titre={m.id} data-v4st-libres={String(Math.max(0, m.t - m.n))} aria-label={tr('v4st.ouvrir', { nom: m.nom }) + ' · ' + nombre(m.n) + ' / ' + nombre(m.t)}>
               <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(m.n, m.t) }}/></span><b>{nombre(m.n)}<small>/{nombre(m.t)}</small></b></button>)}
           </div>
         </section>) : null}

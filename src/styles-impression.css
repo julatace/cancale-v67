@@ -113,3 +113,11 @@
 :root[data-theme="dark"] .vrm-etiq .vrm-etiq-tuile:is([aria-pressed="true"], [aria-checked="true"]) > .vrm-etiq-diode { background: #FFFFFF;
   box-shadow: 0 0 0 1.5px rgba(255,255,255,.14), 0 0 5px rgba(255,255,255,.55); }
 @media (prefers-reduced-motion: reduce) { .vrm-etiq .vrm-etiq-tuile { transition: none; } }
+
+/* (27 déc.) Dans la refonte, les mêmes tuiles : rayon 10, un filet, UNE diode si posé ; posé = un peu plus clair que les autres. */
+@layer vrm-ordi {
+  :root:root:root:root body .vrm-etiq .vrm-etiq-tuile { border-radius: 10px !important; background: #F1F1F3 !important; box-shadow: none !important; }
+  :root:root:root:root body .vrm-etiq .vrm-etiq-tuile:is([aria-pressed="true"], [aria-checked="true"]) { background: #FFFFFF !important; border-color: #6A6A73 !important; }
+  :root:root:root:root[data-theme="dark"] body .vrm-etiq .vrm-etiq-tuile { background: transparent !important; }
+  :root:root:root:root[data-theme="dark"] body .vrm-etiq .vrm-etiq-tuile:is([aria-pressed="true"], [aria-checked="true"]) { background: #212125 !important; border-color: #8E8E96 !important; }
+}

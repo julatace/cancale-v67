@@ -76,7 +76,7 @@ export default {
   "accueil.fin": "Morgen früh weißt du, was zu versenden, abzuholen und zu melden ist.",
   "accueil.hautDePage": "VRM — Seitenanfang",
   "accueil.hero.sous": "Deine Vinted-Verkäufe an einem Ort: Pakete, Nummern und Buchhaltung jeden Morgen bereit. Leboncoin, eBay und Vestiaire kommen bald.",
-  "accueil.hero.sous@ebayOuvert": "Deine Verkäufe auf Vinted oder eBay an einem Ort: Pakete, Nummern und Buchhaltung jeden Morgen bereit. Beide zusammen mit Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.hero.sous@ebayOuvert": "Deine Verkäufe auf Vinted oder eBay an einem Ort: Pakete, Nummern und Buchhaltung jeden Morgen bereit. Beide zusammen mit Elite. Leboncoin und Vestiaire kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.titre": "Verkaufe. VRM erledigt den Rest.",
   "accueil.journee.titre": "Alles nach einem Verkauf, geordnet.",
   "accueil.moment.colis.alt": "Abzuholende Pakete in VRM: der Paketshop, Codes 582 913 und K48 291. Beispieldaten.",
@@ -214,7 +214,8 @@ export default {
   "accueil.fondateur.titre": "Von einem Wiederverkäufer, für Wiederverkäufer.",
   "accueil.fondateur.texte": "VRM entstand bei einem Wiederverkäufer auf Vinted, müde von Tabellen und Paketen zum Prüfen. Er nutzt es jeden Tag.",
   "accueil.faq.ordinateur.q": "Brauche ich einen Computer?",
-  "accueil.faq.ordinateur.r": "Ja, für Vinted: Deine Automatisierungen laufen, wenn dein Computer an und Vinted geöffnet ist. eBay läuft ohne.",
+  "accueil.faq.ordinateur.r": "Ja, für Vinted: Deine Automatisierungen laufen, wenn dein Computer an und Vinted geöffnet ist. eBay (bald) läuft ohne.",
+  "accueil.faq.ordinateur.r@ebayOuvert": "Ja, für Vinted: Deine Automatisierungen laufen, wenn dein Computer an und Vinted geöffnet ist. eBay läuft ohne.",
   "accueil.faq.prix.q": "Was kostet es?",
   "accueil.faq.prix.solo": "Solo: ",
   "accueil.faq.prix.pro": "Pro: ",
@@ -335,12 +336,12 @@ export default {
   "accueil.offre.illimite.court": "Vinted und eBay zusammen, bald, ganz VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted und eBay zusammen, ganz VRM.",
   "accueil.offre.gratuit.phrase": "1 Vinted-Konto, 5 Neueinstellungen und 10 Nachrichten an Favoriten pro Monat. Deine aktuellen Anzeigen, gelesen beim Öffnen von VRM.",
-  "accueil.offre.extension.phrase": "Vinted oder eBay, nach Wahl, bis zu 5 Konten: deine Verkäufe, Käufe, Nachrichten, Favoriten und Nachrichten an Vinted-Favoriten, Pakete, Etiketten und Abholcodes, die Vinted-Automatisierungen ohne Limit (auf eBay geschieht alles von Hand), 10 von der KI geschriebene Anzeigen pro Monat zum Testen. Deine eigene Nummer auf den Etiketten. Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, Statistiken, CRM und der Rest der KI: ab 19,99 €.",
+  "accueil.offre.extension.phrase": "Vinted oder eBay, nach Wahl (eBay bald), bis zu 5 Konten: deine Verkäufe, Käufe, Nachrichten, Favoriten und Nachrichten an Vinted-Favoriten, Pakete, Etiketten und Abholcodes, die Vinted-Automatisierungen ohne Limit (auf eBay geschieht alles von Hand), 10 von der KI geschriebene Anzeigen pro Monat zum Testen. Deine eigene Nummer auf den Etiketten. Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, Statistiken, CRM und der Rest der KI: ab 19,99 €.",
   "accueil.offre.extension.phrase@ebayOuvert": "Vinted oder eBay, nach Wahl, bis zu 5 Konten: deine Verkäufe, Käufe, Nachrichten, Favoriten und Nachrichten an Vinted-Favoriten, Pakete, Etiketten und Abholcodes, die Vinted-Automatisierungen ohne Limit (auf eBay geschieht alles von Hand), 10 von der KI geschriebene Anzeigen pro Monat zum Testen. Deine eigene Nummer auf den Etiketten. Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, Statistiken, CRM und der Rest der KI: ab 19,99 €.",
   "accueil.offre.solo.phrase": "Eine Plattform deiner Wahl, alle deine Konten: ganz VRM, unbegrenzt, Buchhaltung inklusive.",
-  "accueil.offre.pro.phrase": "Vinted oder eBay nach Wahl, unbegrenzte Konten: ganz VRM — Lager und VRM-Nummerierung, verknüpfte Käufe und Gewinn, Buchhaltung, Statistiken, Profile der eBay-Käufer, Lesen deines Kauf-Bots und KI.",
+  "accueil.offre.pro.phrase": "Vinted oder eBay nach Wahl (eBay bald), unbegrenzte Konten: ganz VRM — Lager und VRM-Nummerierung, verknüpfte Käufe und Gewinn, Buchhaltung, Statistiken, Profile der eBay-Käufer, Lesen deines Kauf-Bots und KI.",
   "accueil.offre.pro.phrase@ebayOuvert": "Vinted oder eBay nach Wahl, unbegrenzte Konten: ganz VRM — Lager und VRM-Nummerierung, verknüpfte Käufe und Gewinn, Buchhaltung, Statistiken, Profile der eBay-Käufer, Lesen deines Kauf-Bots und KI.",
-  "accueil.offre.illimite.phrase": "Vinted und eBay zusammen: ganz VRM, KI inklusive, unbegrenzte Konten.",
+  "accueil.offre.illimite.phrase": "Vinted und eBay zusammen, bald: ganz VRM, KI inklusive, unbegrenzte Konten.",
   "accueil.offre.illimite.phrase@ebayOuvert": "Vinted und eBay zusammen: ganz VRM, KI inklusive, unbegrenzte Konten.",
   "offres.nom.extension": "Starter",
   "offres.nom.pro": "Pro",
@@ -365,7 +366,7 @@ export default {
   "offres.inclus.messagesColis": "Vinted: Nachrichten, Favoriten, Pakete, Abholcodes",
   "offres.inclus.toutVrmUne": "Ganz VRM, auf einer Plattform",
   "offres.inclus.iaComprise": "KI: Anzeigen und Antworten, in Chrome (Computer)",
-  "offres.inclus.deuxPlateformes": "Vinted und eBay zusammen",
+  "offres.inclus.deuxPlateformes": "Vinted und eBay (bald) zusammen",
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted und eBay zusammen",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Plattformen",
   "offres.cmp.unePlateforme": "Vinted oder eBay (bald)",
@@ -388,10 +389,10 @@ export default {
   "offres.inclus.extensionTout": "Alle Automatisierungen, unbegrenzt",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Für Vinted-Wiederverkäufer: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin, eBay und Vestiaire kommen bald.",
-  "accueil.meta.description@ebayOuvert": "Für Wiederverkäufer auf Vinted oder eBay: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Beide Seiten zusammen mit Elite.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Für Wiederverkäufer auf Vinted oder eBay: Pakete und Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin und Vestiaire kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Was ist VRM?",
   "accueil.faq.quoi.r1": "VRM ist das Verwaltungstool für Vinted-Wiederverkäufer: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung an einem Ort. Leboncoin, eBay und Vestiaire Collective kommen bald.",
-  "accueil.faq.quoi.r1@ebayOuvert": "VRM ist das Verwaltungswerkzeug für Wiederverkäufer auf Vinted oder eBay: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung, an einem Ort.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM ist das Verwaltungswerkzeug für Wiederverkäufer auf Vinted oder eBay: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung, an einem Ort. Leboncoin und Vestiaire Collective kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Es öffnet sich im Browser, auf Computer und Handy. Eine Erweiterung verbindet deine Konten von deinem Computer aus.",
   "accueil.faq.prix.r1": "Vier Angebote: {nomGratuit} (0 €), {nomExt} ({ext} pro Monat oder {extAn} pro Jahr), {nomPro} ({pro} pro Monat oder {proAn} pro Jahr) und {nomIll} ({ill} pro Monat).",
   "accueil.faq.prix.r2": { one: "{n} kostenloser Tag bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App.", other: "{n} kostenlose Tage bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App." },
@@ -425,7 +426,8 @@ export default {
   "offres.inclus.bordereaux": "Etiketten bei jedem Verkauf erstellt",
   "offres.inclus.compta": "Echter Gewinn, Steuerzahlen, Rechnungen, Analysen",
   "offres.inclus.bots": "Einkäufe aus deinem Kauf-Bot gelesen",
-  "offres.inclus.crm": "Ein Profil pro eBay-Käufer",
+  "offres.inclus.crm": "Ein Profil pro eBay-Käufer (bald)",
+  "offres.inclus.crm@ebayOuvert": "Ein Profil pro eBay-Käufer",
   "offres.inclus.retirerPartout": "Hier verkauft, anderswo verborgen oder entfernt",
   // ── (23 déc., accueil-parcours) démonstration, étapes, confiance, fin d’essai
   "accueil.nav.demo": "Demo",
