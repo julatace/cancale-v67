@@ -45,6 +45,7 @@ import React from 'react';
 import { noterSuspens } from './journalSuspens.js';
 import { espaceDe } from './design/espace.js';
 import { CLES_MEMOIRES_PARESSEUSES } from './envoiParesseux.js';
+import { estPublication } from './clesPublications.js';
 import { createPortal } from 'react-dom';
 
 // ⚠️ Pas Annonces (mesuré le 8 nov., CPU ×4) : sa grille rattachée d'un bloc (style et mise
@@ -82,6 +83,10 @@ export const SIGNAUX_RATTRAPES = ['vrm:ext', 'vrm:transp-maj', 'vrm:suivis-relir
 // écoute (src/vu/Nouveaute.jsx) ; aucun chiffre d'un écran n'en vient.
 export const CLES_MEMOIRES = CLES_MEMOIRES_PARESSEUSES;
 const memoire = (k) => CLES_MEMOIRES.includes(k);
+// Les écrans gardés montés : une PUBLICATION (src/clesPublications.js) changée pendant qu'ils sont cachés les fait redessiner une fois à leur
+// retour (`surPublication`), jamais remonter.
+const VIVANTS = new Set();
+const publier = () => { for (const v of VIVANTS) if (!v.actif) for (const fn of v.publications) v.manques.set(fn, { e: null, f: fn }); };
 
 // ── La génération des données : tout ce qui rend un écran caché périmé ──────
 // Deux compteurs : `generation` (tout ce qui a bougé — l'histoire des N°, src/histoireGardee.js) et `remontage` (ce qu'un écran gardé
@@ -97,9 +102,9 @@ function poserEcoutes() {
   poses = true;
   // (22 nov.) `__vrmPerimes` (diagnostic, bornée à 40) : la clé qui a rendu les écrans gardés périmés — banc fluidite-generale.
   const noter = (k) => { try { const L = window.__vrmPerimes || (window.__vrmPerimes = []); L.push(String(k || '?')); if (L.length > 40) L.shift(); } catch (_) {} };
-  window.addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; if (d && d.k && memoire(d.k)) return; if (d && d.leger === true) { signaler(); return; } if (!d || !d.k || d.distant || !CLES_NEUTRES.includes(d.k)) { noter(d && d.k); perimer(); } });
+  window.addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; if (d && d.k && memoire(d.k)) return; if (d && d.leger === true) { signaler(); return; } if (d && d.k && estPublication(d.k)) { signaler(); publier(); return; } if (!d || !d.k || d.distant || !CLES_NEUTRES.includes(d.k)) { noter(d && d.k); perimer(); } });
   // Le nuage relu : ses clés arrivent aussi une par une (`vrm:save`, `distant`) ; seules des mémoires ont bougé ⇒ rien à refaire.
-  window.addEventListener('vrm:nuage-relu', (e) => { const l = e && e.detail && e.detail.cles; if (Array.isArray(l) && l.length && l.every(memoire)) return; noter('vrm:nuage-relu'); perimer(); });
+  window.addEventListener('vrm:nuage-relu', (e) => { const l = e && e.detail && e.detail.cles; if (Array.isArray(l) && l.length && l.every((k) => memoire(k) || estPublication(k))) return; noter('vrm:nuage-relu'); perimer(); });
   window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj') signaler(); });
   for (const n of SIGNAUX) window.addEventListener(n, () => { if (SIGNAUX_RATTRAPES.includes(n)) { signaler(); return; } noter(n); perimer(); });
   let cacheA = 0;
@@ -244,6 +249,7 @@ function Vivant({ tab = '', actif, hote, evincer, fiche = null, children }) {
   if (!vivant.current) {
     const retours = new Set(), vieux = new Set();
     vivant.current = { actif, retours, manques: new Map(), rejoue: false, surRetour(fn) { retours.add(fn); return () => retours.delete(fn); },
+      publications: new Set(), surPublication(fn) { const v = this; v.publications.add(fn); return () => v.publications.delete(fn); },
       quitteA: 0, surVieux(fn) { vieux.add(fn); return () => vieux.delete(fn); }, vieux };
   }
   if (fiche) fiche.vivant = vivant.current;   // la coque compte ce qu'il a manqué
@@ -317,6 +323,7 @@ function Attacheur({ actif, hote, conteneur, vivant, setFige, gel, dejaMontre, e
       vivant.quitteA = 0; rejouerManques(vivant); }
     dejaMontre.current = true;
   }, [actif, vivant, dejaMontre]);
+  React.useEffect(() => { VIVANTS.add(vivant); return () => { VIVANTS.delete(vivant); }; }, [vivant]);
   React.useLayoutEffect(() => () => { if (conteneur.parentNode) conteneur.parentNode.removeChild(conteneur); }, [conteneur]);
   return null;
 }
