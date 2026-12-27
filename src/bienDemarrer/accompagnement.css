@@ -45,3 +45,13 @@
     .acc-scene-actions { display: none; }
   }
 }
+
+/* (27 déc.) Dans le style de la nouvelle application, comme src/design/debut.css (gardé ici : cette feuille-ci part avec l'app). */
+@layer vrm-ordi {
+  html:root:root body .acc-scene-cadre { border: 1px solid var(--n-bord) !important; border-radius: 10px !important; background: var(--n-fond) !important; color: var(--n-encre-2) !important; }
+  html:root:root body .acc-titre { font: 600 18px/24px var(--n-police) !important; color: var(--n-encre) !important; }
+  html:root:root body .acc-phrase, html:root:root body .acc-marche { font: 400 14px/20px var(--n-police) !important; }
+  html:root:root body .acc-marche-n { flex-basis: 24px !important; height: 24px !important; border-radius: 6px !important; border-color: var(--n-bord) !important; background: transparent !important; }
+  html:root:root body .bd-fini-coche { border-radius: 8px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
+  html:root:root body [data-ux-bd-neuf] .n-rangee-coche { color: var(--vrm-vif) !important; animation-duration: 260ms !important; animation-timing-function: cubic-bezier(.2, .7, .2, 1) !important; }
+}

@@ -5,7 +5,7 @@ import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
-import { exempleActif } from './modeExemple.js';
+import { exempleActif, bacASableAnim } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
 // (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
@@ -214,6 +214,7 @@ if (typeof window !== 'undefined') {
 // EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
 // (27 déc.) Celle de la refonte (refonte-large.css, huit feuilles en une) part avec elle : l'écran ne change plus de dessin après coup.
 const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return Promise.all([import('./natif/v4-ordinateur.css').catch(() => null), import('./natif/refonte-large.css').catch(() => null)]); } catch (_) {} return null; };
+const ScenesAnim = lazySur(() => Promise.all([import('./admin/animations/Scenes.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
@@ -373,7 +374,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && !bacASableAnim() && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -384,6 +385,7 @@ function Racine() {
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []);
+  if (bacASableAnim()) return <React.Suspense fallback={null}><ScenesAnim id={bacASableAnim()} /></React.Suspense>;
   if (comptableDemande) return <React.Suspense fallback={null}><VueComptable /></React.Suspense>;
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;

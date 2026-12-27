@@ -12,6 +12,7 @@ import { MQ_ORDINATEUR } from './coque.js';
 import { createPortal } from 'react-dom';
 import { etapesPour, etapeMontrable, elementVisible, elementPresent, placerBulle } from './visiteBulles.js';
 import { tr } from './i18n/index.js';
+import './design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const telephoneMaintenant = () => { try { return !window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return true; } };
 

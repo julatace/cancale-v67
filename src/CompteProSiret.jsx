@@ -16,6 +16,7 @@ import React from 'react';
 import { tr, date as dateFmt, heure as heureFmt } from './i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Champ, TuileRadio } from './natif/index.js';
 import './compte-pro-siret.css';
+import './design/debut.css';   // (27 déc.) le style commun des moments du début
 import {
   siretSaisi, revueRegistre, ecritureCestMoi, toutRenseigner, comptesProAFeliciter,
   CLE_BRAVO_LIGNE, bravoAMontrer, proDejaDit, etatFerme, etatFait, CLE_BRAVO_ATTENTE, attenteValide, etatDepuisAttente,

@@ -39,6 +39,7 @@ import {
   Bouton, SheetShell, PhotoVinted, enTeteSession, load, save,
 } from './App.jsx';
 import './styles-compte-relie.css';
+import './design/debut.css';   // (27 déc.) le style commun des moments du début
 import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';
 import { publierSitesRelies } from './accueilSites.js';   // (17 déc.) « Accueil personnalisé »   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
 
