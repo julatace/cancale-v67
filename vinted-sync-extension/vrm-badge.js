@@ -11929,7 +11929,7 @@ function vrmVerifVisible(sel) {
     const nomSite = (e && NOM_SITE[e.plateforme]) || 'ce site';
     let panneau;
     if (ongletListe === 'accueil' && !LISTES && carte.hasAttribute('data-grand')) panneau = accueilHtml(e);
-    else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
+    else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:0 8px"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
     else if (ongletListe === 'activite') panneau = activiteHtml9(e);
     else if (ongletListe === 'cloud') panneau = ongAnnonces9() + (cloudVue9() ? cloudVue9().html() : '');
     else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">— ${esc(TU('sa_pas_su'))}</div>`;

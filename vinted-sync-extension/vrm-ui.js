@@ -1006,7 +1006,7 @@
     vc9_apercu: { fr: "Aperçu", en: "Preview", es: "Vista previa", it: "Anteprima", de: "Vorschau" },
     vc9_reste_t: { fr: "Reste à remplir", en: "Still to fill in", es: "Falta por rellenar", it: "Da compilare", de: "Noch auszufüllen" },
     vc9_ia_t: { fr: "L’IA remplit tes fiches", en: "AI fills in your listings", es: "La IA rellena tus fichas", it: "L’IA compila le tue schede", de: "Die KI füllt deine Anzeigen" },
-    vc9_ia_s: { fr: "Elle remplit les champs vides, jamais le prix.", en: "It fills empty fields, never the price.", es: "Rellena los campos vacíos, nunca el precio.", it: "Compila i campi vuoti, mai il prezzo.", de: "Sie füllt leere Felder, nie den Preis." },
+    vc9_ia_s: { fr: "Les champs vides, jamais le prix.", en: "Empty fields, never the price.", es: "Los campos vacíos, nunca el precio.", it: "I campi vuoti, mai il prezzo.", de: "Leere Felder, nie den Preis." },
     vc9_ia_faits: { fr: "Remplies : {n}", en: "Filled in: {n}", es: "Rellenas: {n}", it: "Compilate: {n}", de: "Ausgefüllt: {n}" },
     vc9_ia_voir: { fr: "À vérifier : {n}", en: "To check: {n}", es: "Por revisar: {n}", it: "Da verificare: {n}", de: "Zu prüfen: {n}" },
     vc9_ia_a_mis: { fr: "L’IA a rempli :", en: "The AI filled in:", es: "La IA rellenó:", it: "L’IA ha compilato:", de: "Die KI hat ausgefüllt:" },
