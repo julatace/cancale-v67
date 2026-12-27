@@ -126,6 +126,10 @@ export function hoteMontrable(el) {
 const PLAFOND_HOTE_VIDE_MS = 12000;
 // (27 déc., audit F2) Base injoignable : rien n'arrivera, la coque dit la panne — ce qui attend s'efface après ce temps, jamais 12 s de blocs gris.
 const PLAFOND_HOTE_VIDE_PANNE_MS = 1500;
+// (27 déc., vitesse — film d'Achats sur les vraies données, téléphone lent) La copie (codes, colis) était remplacée au plafond par des BLOCS GRIS, le vrai
+// contenu venant bien après : une liste lisible s'effaçait pour rien. Derrière une copie, au plafond, l'écran vrai qui n'a encore que des os dans son
+// premier écran attend encore ; la copie dit « Mise à jour… ». Borné : au-delà, il s'ouvre comme avant.
+export const PLAFOND_OS_COPIE_MS = 30000;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -301,18 +305,18 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     if (ouvert || peint || !enfants || !tout) return undefined;
     const el = hoteVrai.current;
     if (!el || typeof MutationObserver === 'undefined') { setPeint(true); return undefined; }
-    let fini = false, image = 0, obs = null, auPlafond = false, borneVide = 0;
+    let fini = false, image = 0, obs = null, auPlafond = false, osPermis = !avecInstantane, borneVide = 0, borneOs = 0;
     const conclure = () => { if (fini) return; fini = true; setPeint(true); };
-    const voir = () => { image = 0; if (!fini && hoteMontrable(el) && (auPlafond || (!retenuParLecture() && !attenteDansPremierEcran(el) && !photosRetiennent(el)))) conclure(); };
+    const voir = () => { image = 0; if (!fini && hoteMontrable(el) && ((auPlafond && (osPermis || !attenteDansPremierEcran(el))) || (!retenuParLecture() && !attenteDansPremierEcran(el) && !photosRetiennent(el)))) conclure(); };
     const revoirPhotos = setTimeout(() => voir(), PLAFOND_PHOTOS_MS + 30);
     const bientot = () => { if (!image && !fini) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } };
     revoirPeint.current = bientot;
     try { obs = new MutationObserver(bientot); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
     try { el.addEventListener('load', bientot, true); el.addEventListener('error', bientot, true); } catch (_) {}
     // Au plafond, l'écran s'ouvre avec ce qu'il a — s'il a quelque chose ; sinon ce qui est montré (os, copie) reste, borné.
-    const plafondPeint = setTimeout(() => { auPlafond = true; borneVide = setTimeout(conclure, PLAFOND_HOTE_VIDE_MS); voir(); }, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
+    const plafondPeint = setTimeout(() => { auPlafond = true; if (osPermis) borneVide = setTimeout(conclure, PLAFOND_HOTE_VIDE_MS); else borneOs = setTimeout(conclure, PLAFOND_OS_COPIE_MS); voir(); }, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
     voir();
-    return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(borneVide); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
+    return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(borneVide); clearTimeout(borneOs); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).
@@ -328,11 +332,12 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useEffect(() => {
     if (ouvert || hotePlein || !(plafond || baseKO) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
     const el = hoteVrai.current;
-    if (!el || typeof MutationObserver === 'undefined' || hoteMontrable(el)) { setHotePlein(true); return undefined; }
+    const pret = () => hoteMontrable(el) && (!avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
+    if (!el || typeof MutationObserver === 'undefined' || pret()) { setHotePlein(true); return undefined; }
     let obs = null, image = 0;
-    const voir = () => { image = 0; if (hoteMontrable(el)) setHotePlein(true); };
+    const voir = () => { image = 0; if (pret()) setHotePlein(true); };
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true, characterData: true }); } catch (_) {}
-    const borne = setTimeout(() => setHotePlein(true), baseKO ? PLAFOND_HOTE_VIDE_PANNE_MS : PLAFOND_HOTE_VIDE_MS);
+    const borne = setTimeout(() => setHotePlein(true), baseKO ? PLAFOND_HOTE_VIDE_PANNE_MS : avecInstantaneRef.current ? PLAFOND_OS_COPIE_MS : PLAFOND_HOTE_VIDE_MS);
     return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
   }, [ouvert, hotePlein, plafond, baseKO, enfants]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
