@@ -265,7 +265,7 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
 .apt-pile .apt-retrait { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .apt-retrait > .apt-colis-photo { width: auto; height: auto; aspect-ratio: 1; border-radius: 0; }
 .apt-case-logo { width: 100%; height: 100%; display: grid; place-items: center; }
-.apt-cote { display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 6px 8px 8px; gap: 4px; container-type: inline-size; }
+.apt-cote { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 6px 8px 8px; gap: 4px; container-type: inline-size; }
 .apt-retrait:has(> .apt-colis-bas) { --apt-textes: 1; --apt-textes-droite: 6px; }
 .apt-retrait > .apt-colis-textes { grid-column: var(--apt-textes, 1 / -1); padding: 10px var(--apt-textes-droite, 12px) 10px 12px; }
 .apt-retrait > .apt-colis-bas { grid-column: 2; padding: 10px 8px; justify-content: flex-start; }
@@ -278,6 +278,8 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 .apt-pas-recu .av3-qr-ou { display: block; text-align: center; }
 .apt-attente-point { padding-top: 12px; }
 .apt-attente-tete { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 30px; }
+.apt-point > .apt-point-tete > .apt-point-gestes { grid-column: 3 / -1; justify-self: end; }
+.apt-point-sous { align-items: center; }
 /* LA PILE (src/natif/ecrans/PilePoint.jsx) : le bord de 2 cartes au plus sous celle du dessus ; déroulée, un défilement qui s'arrête sur chaque carte. */
 .apt-empile { padding-bottom: 12px; min-width: 0; }
 .apt-empile-boite { position: relative; display: grid; min-width: 0; }
@@ -315,4 +317,8 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-cote-lieu { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; min-height: 44px !important; padding: 8px 6px !important; text-align: center !important; font: 400 13px/17px var(--n-police) !important; color: var(--apt-gris) !important; border: 1px solid var(--apt-filet, color-mix(in srgb, var(--apt-encre) 12%, transparent)) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-cote-lieu > b { font: 600 14px/18px var(--n-police) !important; color: var(--apt-encre) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-glisse-clavier { position: absolute !important; right: 10px !important; bottom: 10px !important; z-index: 3 !important; }
+}
+/* ⚠️ Le titre couvre toute la carte (`.apt-ouvrir::after`) : ce qui a SON geste passe au-dessus, sinon le doigt ouvrait l'achat au lieu du code ou du QR. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 :is(.apt-relier, .apt-retire-btn, .apt-date-pourquoi) { position: relative !important; z-index: 2 !important; }
 }
