@@ -11355,9 +11355,11 @@ function renouvelerSessionPage(qui) {
   if (_sessionRenouvP) return _sessionRenouvP;
   _sessionRenouvP = (async () => {
     if (!CAP.scripting || !chrome.tabs || typeof chrome.tabs.create !== 'function') return false;
-    const domaine = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr';
+    let domaine = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr';
     const uid = await uidDeQui(qui).catch(() => null);
     if (!uid || !/^\d{1,20}$/.test(String(uid))) return false;
+    // Son compte est ouvert sur un AUTRE pays de Vinted (vinted.com) : c'est cette session-là qu'on renouvelle.
+    { const pgS = await pageVintedPour({ vinted_user_id: uid, domain: domaine }).catch(() => null); if (pgS && pgS.hote) domaine = pgS.hote; }
     const avant = await getCookie(domaine, 'access_token_web').catch(() => null);
     if (!avant || compteDuJeton(avant) !== String(uid)) return false;   // un autre compte (ou aucun) dans ce Chrome : rien
     if (await pauseVinted()) return false;
@@ -25820,6 +25822,13 @@ function ongletDuDomaine(t, domaine) {
   if (!ongletEstVinted(t) || t.status !== 'complete') return false;
   try { return hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(domaine); } catch (_) { return false; }
 }
+// 5.817 (Julien, 27 déc. : « ça lit pas les derniers favoris ») : son onglet est sur vinted.com, son compte rangé sur vinted.fr — la cloche et
+//    les messages partaient vers `api.vinted.fr` depuis une page vinted.com (refusé par le navigateur, rien de lu, rien de dit). L'adresse
+//    prend le pays de LA PAGE d'où elle part (même compte, prouvé par `pageVintedPour`) ; toute autre adresse est rendue telle quelle.
+function adresseDeLaPage(adresse, hote) {
+  const h = /^www\.(vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr))$/.exec(String(hote || ''));
+  return h ? String(adresse || '').replace(/^https:\/\/(api|www)\.vinted\.[a-z]{2,3}\//, (_, a) => `https://${a}.${h[1]}/`) : adresse;
+}
 async function pageVintedPour(acc) {
   if (!CAP.scripting || CAP_MAIN_REFUSE) return { refus: 'navigateur' };
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
@@ -25831,7 +25840,7 @@ async function pageVintedPour(acc) {
   if (!tab && acc && acc.vinted_user_id != null) for (const t of tabs || []) {
     let h = ''; try { h = new URL(String(t.url || '')).hostname; } catch (_) { h = ''; }
     if (!h || !ongletDuDomaine(t, h)) continue;
-    if (String((await activeUidForDomain(h).catch(() => null)) || '') === String(acc.vinted_user_id)) { noterDiag('page_autre_domaine'); return { tabId: t.id }; }
+    if (String((await activeUidForDomain(h).catch(() => null)) || '') === String(acc.vinted_user_id)) { noterDiag('page_autre_domaine'); return { tabId: t.id, hote: h }; }
   }
   if (!tab || tab.id == null) return { refus: 'onglet' };
   const actif = await compteConnecte(domaine);
@@ -25968,7 +25977,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
           let json = null; try { json = brut ? JSON.parse(brut) : null; } catch (_) {}
           return { status: r.status, ok: r.ok, json, origine, entetes: ent, texte: json == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine }; }
-      }, [String(method || 'POST').toUpperCase(), endpoint, body == null ? null : body, lastCsrfByDomain[domain] || '', Number(options.timeoutMs) || 60000]);
+      }, [String(method || 'POST').toUpperCase(), adresseDeLaPage(endpoint, pg.hote), body == null ? null : body, lastCsrfByDomain[domain] || '', Number(options.timeoutMs) || 60000]);
       const o = res && res[0] && res[0].result;
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null };
       let hote = ''; try { hote = new URL(String(o.origine || '')).hostname; } catch (_) {}
@@ -26171,7 +26180,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
             x.send(json == null ? null : JSON.stringify(json));
           } catch (_) { finir({ status: 0, ok: false, json: null, origine, source, reseau: true, envoyes, anon: !!anon, differe }); }
         });
-      }, [String(adresse), corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 30000, methodeE]);
+      }, [adresseDeLaPage(String(adresse), pg.hote), corps, lastCsrfByDomain[pg.hote || acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 30000, methodeE]);
       const o = res && res[0] && res[0].result;
       // Aucune réponse lue : la requête a PU partir ⇒ « incertain », jamais « rien n'est parti ».
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };
@@ -62444,10 +62453,11 @@ ${desc}`);
       return RACINES.has(k) ? mots2.some((w) => w.startsWith(k)) : mots2.includes(k);
     });
   }
-  var TYPES_NETS, norm3, MOTS_DEFAUT, TOUS, RACINES;
+  var TYPES_NETS, TYPES_CRITIQUES, norm3, MOTS_DEFAUT, TOUS, RACINES;
   var init_defauts = __esm({
     "src/publier/defauts.js"() {
       TYPES_NETS = Object.freeze(["tache", "trou", "dechirure", "semelle-usee", "decoloration", "accroc"]);
+      TYPES_CRITIQUES = Object.freeze([...TYPES_NETS, "usure", "rayure", "trace", "bouloches"]);
       norm3 = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
       MOTS_DEFAUT = Object.freeze({
         fr: ["defaut", "defauts", "imperfection", "tache", "taches", "tachee", "trou", "trous", "troue", "dechir", "accroc", "usure", "use", "usee", "uses", "usees", "abim", "rayure", "raye", "decolor", "delave", "jauni", "bouloch", "craquel", "fissur", "decoll", "trace", "traces", "marque d'usage", "signes d'usage", "voir photo", "voir les photos", "voir photos", "petit souci", "leger souci"],
