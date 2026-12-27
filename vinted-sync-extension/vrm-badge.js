@@ -3088,6 +3088,7 @@ function vrmVerifVisible(sel) {
   .vx6 .side6 { scrollbar-width: thin; scrollbar-color: var(--ro-3, transparent) transparent; } .side6 .nav6, .side6 .grp6, .side6 .marque6 { flex: none; }
   .nav6 .cad9 { flex: none; margin-left: auto; color: var(--n-encre-2); } .nav6 .n9 { flex: none; margin-left: auto; min-width: 20px; padding: 0 6px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 5px; font: 600 12px/18px var(--n-police); text-align: center; color: var(--n-encre); } .nav6 .n9 + .nv8n { margin-left: 4px; }
   .vx6[data-reduit] .nav6 :is(.cad9, .n9) { display: none; }
+  @media (max-width: 760px) { .side6 > .nav6 { position: relative; } .side6 > .nav6 .n9 { position: absolute; top: 4px; left: calc(50% + 8px); margin: 0; min-width: 16px; padding: 0 4px; font-size: 11px; line-height: 16px; background: var(--ro-1, var(--n-carte, #0B0B0D)); } }   /* (27 déc.) au téléphone, le nombre sur l'icône : rien ne se décale */
   @media (max-width: 760px) { .vx6[data-plus] .plus6g { max-height: calc(100dvh - 130px); overflow-y: auto; } .vx6[data-plus] .plus6g > :not(.bas6) { flex: none; } .vx6[data-plus] .plus6g .grp6 { display: block !important; padding: 14px 12px 4px; } }
   /* LA CASE « N° VRM » de chaque article : toujours là, encadrée ; vide = ce que l'offre au-dessus attribue seule. */
   .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(220px, 1fr) 88px minmax(0, max-content) 44px; }

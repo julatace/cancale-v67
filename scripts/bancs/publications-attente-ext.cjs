@@ -80,7 +80,7 @@ const agir = async (pg, sel, code = 'el.click()') => { const r = await pg.evalua
       dit(J()['vinted:33'].pause === true && /En pause/.test(((e.lignes.find((l) => l.cle === 'vinted:33')) || {}).t), `${nom} · A2 pause : dite, écrite`, J()['vinted:33']);
       await agir(t.pg, '[data-fa-plus="vinted:32"]'); await agir(t.pg, '[data-fa-heure]', "const d = new Date(Date.now() + 5 * 3600000); const p = (x) => String(x).padStart(2, '0'); el.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); el.dispatchEvent(new Event('input', { bubbles: true }))");
       await agir(t.pg, '[data-fa-geste="heure"]'); e = await attendre(t.pg, (x) => x.lignes.some((l) => l.etat === 'heure'));
-      dit(J()['vinted:32'].prog && J()['vinted:32'].prog.a > Date.now() + 4 * 3600000 && /Part à/.test((e.lignes.find((l) => l.cle === 'vinted:32') || {}).t), `${nom} · A2 l’heure : « Part à … »`, J()['vinted:32']);
+      dit(J()['vinted:32'].prog && J()['vinted:32'].prog.a > Date.now() + 4 * 3600000 && /\| Part /.test((e.lignes.find((l) => l.cle === 'vinted:32') || {}).t), `${nom} · A2 l’heure : « Part à … »`, J()['vinted:32']);
       await photo('4-apres');
       await agir(t.pg, '[data-fa-select]'); for (const n of ['35', '36']) await agir(t.pg, `[data-fa-coche="vinted:${n}"]`);
       e = await attendre(t.pg, (x) => x.gestes.length > 0); await photo('5-selection');

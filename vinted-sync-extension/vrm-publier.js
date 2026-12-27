@@ -153,6 +153,7 @@
     fa_e_accord: { fr: "Prêt : à toi de dire « Publier »", en: "Ready: tap “Publish”", es: "Listo: toca «Publicar»", it: "Pronto: tocca «Pubblica»", de: "Bereit: tippe „Veröffentlichen“" },
     fa_e_part: { fr: "Part bientôt", en: "Going out soon", es: "Sale pronto", it: "Parte a breve", de: "Geht gleich raus" },
     fa_e_heure: { fr: "Part à {h}", en: "Goes out at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht raus um {h}" },
+    fa_e_jour: { fr: "Part {h}", en: "Goes out {h}", es: "Sale {h}", it: "Parte {h}", de: "Geht raus {h}" },
     fa_e_plage: { fr: "Heure passée : choisis-en une autre", en: "Time passed: choose another", es: "Hora pasada: elige otra", it: "Ora passata: scegline un’altra", de: "Zeit vorbei: wähle eine andere" },
     fa_e_pause: { fr: "En pause", en: "Paused", es: "En pausa", it: "In pausa", de: "Pausiert" },
     fa_e_compte: { fr: "Choisis le compte", en: "Choose the account", es: "Elige la cuenta", it: "Scegli l’account", de: "Konto wählen" },
@@ -289,6 +290,11 @@
   .fa-pan label { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--vu-muet); }
   .fa-pan select, .fa-pan input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid var(--vu-filet); border-radius: 8px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; padding: 8px 10px; }
   .fa-pan select:focus-visible, .fa-pan input:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
+  .carte .fa .fa-pan select.fa-ch.fa-ch, .carte .fa .fa-pan input.fa-ch.fa-ch { border: 1px solid var(--vu-filet) !important; border-radius: 8px !important; background-color: transparent !important; min-height: 44px; padding: 8px 10px !important; color-scheme: light dark; }
+  .carte .fa .vu-btn.vu-sec.vu-sec { border: 1px solid var(--vu-filet) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .carte .fa .vu-btn.vu-plein.vu-plein { border-radius: 8px !important; }
+  @media (max-width: 760px) { .fa[data-fa="ferme"] .fa-ici b { flex: 1 1 100%; } .carte .fa[data-fa="ferme"] .fa-ici .vu-btn.vu-btn { flex: 1 1 0; } }
+  .fa-r > .fa-prix:last-child { padding-right: 10px; }
   .fa-pan .pb-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
   @media (prefers-reduced-motion: reduce) { .pb-bilan, .pb-frise li i { animation: none !important; } }`;
 
@@ -312,7 +318,7 @@
     function etatFile(x) {
       const e = x.etat || {}, c = e.code;
       if (c === 'attend') return x.nom ? T('fa_e_attend', { c: x.nom }) : T('fa_e_attendSite', { s: nomSite(x.site) });
-      if (c === 'heure') return T('fa_e_heure', { h: heureDe(e.a) });
+      if (c === 'heure') return T(new Date(e.a).toDateString() === new Date().toDateString() ? 'fa_e_heure' : 'fa_e_jour', { h: heureDe(e.a) });
       if (c === 'completer') return T('fa_e_completer', { l: MOTS['m_' + e.champ] ? T('m_' + e.champ) : e.champ });
       if (c === 'arret') return T('fa_e_arret') + (LANGUE === 'fr' && e.raison ? ' : ' + e.raison : '');   // la raison du fond est en français
       if (c === 'pas-su') return T('fa_e_pas-su', { s: nomSite(x.site) });
@@ -326,8 +332,8 @@
       const memes = l.length && l.every((y) => y.compte === l[0].compte) ? l[0].compte : '';
       const b = (g, t, cls = 'vu-sec', off = false) => `<button type="button" class="vu-btn ${cls}" data-fa-geste="${g}"${off || fileOccupe ? ' disabled' : ''}>${esc(t)}</button>`;
       return `<div class="fa-pan" data-fa-pan="${esc(cles.join(' '))}">`
-        + (peut('compte') && vinted && Array.isArray(file.comptes) ? `<label><span>${esc(T('fa_g_compte'))}</span><select data-fa-compte aria-label="${esc(T('fa_g_compte'))}"${fileOccupe ? ' disabled' : ''}>${memes && file.comptes.some((c) => c.uid === memes) ? '' : `<option value="">${esc(T('fa_choisir'))}</option>`}${file.comptes.map((c) => `<option value="${esc(c.uid)}"${c.uid === memes ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label>` : '')
-        + (peut('heure') ? `<label><span>${esc(T('fa_g_heure'))}</span><input type="datetime-local" data-fa-heure value="${fileHeure || champHeure(un && un.a > Date.now() ? un.a : Date.now() + 3600000)}" aria-label="${esc(T('fa_g_heure'))}"></label>` : '')
+        + (peut('compte') && vinted && Array.isArray(file.comptes) ? `<label><span>${esc(T('fa_g_compte'))}</span><select class="fa-ch" data-fa-compte aria-label="${esc(T('fa_g_compte'))}"${fileOccupe ? ' disabled' : ''}>${memes && file.comptes.some((c) => c.uid === memes) ? '' : `<option value="">${esc(T('fa_choisir'))}</option>`}${file.comptes.map((c) => `<option value="${esc(c.uid)}"${c.uid === memes ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label>` : '')
+        + (peut('heure') ? `<label><span>${esc(T('fa_g_heure'))}</span><input class="fa-ch" type="datetime-local" data-fa-heure value="${fileHeure || champHeure(un && un.a > Date.now() ? un.a : Date.now() + 3600000)}" aria-label="${esc(T('fa_g_heure'))}"></label>` : '')
         + '<div class="pb-btns">' + (peut('heure') ? b('heure', T('fa_g_programmer')) : '') + (l.some((y) => y.gestes.includes('ouverture')) && peut('heure') ? b('ouverture', T('fa_g_ouverture')) : '')
         + (peut('maintenant') && !file.telephone ? b('maintenant', T('fa_g_maintenant')) : '')
         + (peut('pause') ? b('pause', T('fa_g_pause')) : peut('reprendre') ? b('reprendre', T('fa_g_reprendre')) : '')
