@@ -122,7 +122,7 @@ const MUTATIONS = [
   ['un « déjà vu » rangé', D + 'EcranAnimations.jsx', (t) => t + "\nlocalStorage.setItem('vrm_vu', '1');"],
   ['un cadre ordinaire', D + 'EcranAnimations.jsx', (t) => t.replace('name={NOM_CADRE_BAC}', 'name="cadre"')],
   ['le stockage réel dans le bac', 'src/modeExemple.js', (t) => t.replace("get: () => lsMem", "get: () => lsReel")],
-  ['le réseau réel dans le bac', 'src/modeExemple.js', (t) => t.replace("if (methode !== 'GET' && methode !== 'HEAD') { ETAT.refusees++;", "if (false) { ETAT.refusees++;")],
+  ['le réseau réel dans le bac', 'src/modeExemple.js', (t) => t.replace('win.fetch = async (entree', 'win.fetchFaux = async (entree')],
   ['une langue oubliée', 'src/i18n/langues/de/animations.js', (t) => t.replace(/\n {2}"anim\.q\.bilan-minute".*/, '')],
   ['le mouvement réduit muet', D + 'EcranAnimations.jsx', (t) => t.replace(/data-anim-reduit/g, 'data-x')],
   ['l’onglet chargé avec l’app', 'src/admin/EcranAdministration.jsx', (t) => t.replace("lazySur(() => import('./animations/EcranAnimations.jsx'))", 'null')],

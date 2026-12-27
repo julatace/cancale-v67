@@ -200,6 +200,7 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   // (11 nov.) Les captures de la page d'accueil posent un catalogue mélangé.
   // (14 nov.) `origine` : les photos d'exemple sont servies par `public/exemple/` (même origine, CSP).
   let origine = ''; try { origine = String(win.location.origin || ''); } catch (_) {}
+  // (27 déc.) Une animation sur la base d'exemple : le vendeur n'est pas un nouveau du jour (sinon chaque feuille d'accueil s'ouvre par-dessus).
   // (15 nov.) Le bac à sable : une base VIDE, celle d'un compte qui vient d'être créé.
   const t0 = Date.now(), catalogue = win.__vrmExempleCatalogue;
   ETAT = { actif: true, ssReel, sansCompte, bac, uid: bac && !bac.exemple ? UID_BAC : UID_EXEMPLE, email: bac && !bac.exemple ? EMAIL_BAC : EMAIL_EXEMPLE, base: { lignes: [] }, comptes: { lignes: [] }, autres: {}, surPlace: 0, ecritures: 0, refusees: 0, coupes: 0, servirTable: null, pret: null };
@@ -218,7 +219,7 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   // 1. LE STOCKAGE : en mémoire. La session de l'exemple n'existe que là.
   const depart = {};
   for (const k of AFFICHAGE) { try { const v = lsReel.getItem(k); if (v != null) depart[k] = v; } catch (_) {} }
-  const sess = { access_token: 'exemple', refresh_token: 'exemple', totp: [], expires_at: Date.now() + 12 * 3600e3, user: { id: ETAT.uid, email: ETAT.email, totp: [], created_at: new Date(Date.now() - 60000).toISOString() } };
+  const sess = { access_token: 'exemple', refresh_token: 'exemple', totp: [], expires_at: Date.now() + 12 * 3600e3, user: { id: ETAT.uid, email: ETAT.email, totp: [], created_at: new Date(Date.now() - (bac && bac.exemple ? 90 * 86400000 : 60000)).toISOString() } };
   if (!bac) Object.assign(depart, {
     vrm_session: JSON.stringify(sess), vrm_local_owner: UID_EXEMPLE, schema_cloisonne: '1',
     vrm_bienvenue_vue: JSON.stringify({ at: 'exemple' }), vrm_visite_vue: JSON.stringify({ at: 'exemple' }),
@@ -259,6 +260,8 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
     try { u = new URL(url, win.location.href); } catch (_) {}
     if (u && u.host === HOTE_BASE) { ETAT.surPlace++; return repondreBase(u.pathname, u.pathname + u.search, methode, entetes, corps); }
     if (u && u.origin === win.location.origin && u.pathname.startsWith('/api/')) { ETAT.surPlace++; return repondreApi(u, methode); }
+    // (27 déc.) Une animation jouée seule ne demande rien à personne : ni lecture ailleurs (cartes, adresses), ni écriture.
+    if (ETAT.bac && ETAT.bac.anim && u && u.origin !== win.location.origin && /^https?:$/.test(u.protocol)) { ETAT.refusees++; return reponse(503, {}); }
     if (methode !== 'GET' && methode !== 'HEAD') { ETAT.refusees++; return reponse(409, { ok: false, erreur: 'exemple' }); }
     if (!fetchReel) return reponse(503, { ok: false });
     return fetchReel(entree, init);

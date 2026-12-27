@@ -60,6 +60,8 @@
   html:root:root body .dm-phrase { font: 400 15px/22px var(--n-police) !important; color: var(--db-second) !important; }
   html:root:root body .dm .n-groupe > .n-groupe-carte { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
   html:root:root body .dm .dm-pied { background: var(--db-fond) !important; border-top: 1px solid var(--db-trait) !important; }
+  html:root:root body .dm .dm-pied .n-bouton.n-bouton { width: 100% !important; min-height: 48px !important; height: auto !important; padding-block: 0 !important; }
+  html:root:root body .dm .dm-pied .dm-colonne { gap: 8px !important; }
   html:root:root body .dm-num { width: 24px !important; height: 24px !important; border: 1px solid var(--db-bord) !important; border-radius: 6px !important; color: var(--db-encre) !important; font-weight: 600 !important; }
   html:root:root body .dm .dm-coche { border-radius: 6px !important; }
   html:root:root body .dm .dm-coche[data-dm-coche="1"] { background: var(--db-vif) !important; border-color: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; }
@@ -90,6 +92,8 @@
     html:root:root body :is(.n-ca-t0, .n-ca-t1, .n-ca-t2) { transition: opacity 220ms ease 120ms, transform 260ms var(--db-courbe) 120ms !important; }
   }
   html:root:root body .vrm-cr-avatar.is-grand { width: 64px !important; height: 64px !important; border-radius: 10px !important; border: 1px solid var(--db-bord) !important; box-shadow: none !important; font: 600 24px/1 var(--n-police) !important; background: var(--db-creux) !important; }
+  html:root:root body .vrm-cr-avatars { height: 64px !important; line-height: 0 !important; }
+  html:root:root body .vrm-cr-avatar-pos + .vrm-cr-avatar-pos { margin-left: 8px !important; }
   html:root:root body .vrm-cr-avatar.is-grand img { border-radius: 9px !important; }
   html:root:root body .vrm-cr-badge { width: 24px !important; height: 24px !important; right: -8px !important; bottom: -8px !important; border-radius: 6px !important; background: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; box-shadow: 0 0 0 3px var(--db-carte) !important; }
   html:root:root body .vrm-cr-titre { font: 600 20px/26px var(--n-police) !important; letter-spacing: -.015em !important; }
@@ -114,7 +118,7 @@
   html:root:root body .vrm-cps-tuile[aria-checked="true"] { border-color: var(--db-vif) !important; color: var(--db-vif) !important; box-shadow: none !important; }
 
   /* ── 7 · Le bilan en une minute, le premier colis, les notifications ── */
-  html:root:root body :is(.vrm-an, .vrm-an-voile, .an-sc-centre) { --an-fond: var(--db-fond); --an-carte: var(--db-carte); --an-encre: var(--db-encre); --an-gris: var(--db-second); --an-filet: var(--db-bord); --an-accent: var(--db-encre); --an-teinte: transparent; --an-ombre: none; --an-lumiere: none; font-family: var(--n-police) !important; }
+  html:root:root body :is(.vrm-an, .vrm-an-voile) { --an-fond: var(--db-fond); --an-carte: var(--db-carte); --an-encre: var(--db-encre); --an-gris: var(--db-second); --an-filet: var(--db-bord); --an-accent: var(--db-encre); --an-teinte: transparent; --an-ombre: none; --an-lumiere: none; font-family: var(--n-police) !important; }
   html:root:root body .vrm-an-bilan { background: var(--db-fond) !important; }
   html:root:root body .vrm-an-lumiere { display: none !important; }
   html:root:root body .vrm-an-points span, html:root:root body .vrm-an-colis-barre span { height: 2px !important; border-radius: 0 !important; }
@@ -132,7 +136,6 @@
   html:root:root body .vrm-an-pastille { border: 1px solid var(--db-bord) !important; border-radius: 8px !important; background: transparent !important; color: var(--db-encre) !important; }
   html:root:root body .vrm-an-pastille-grande { border-radius: 10px !important; }
   html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; background: var(--db-carte) !important; background-image: none !important; box-shadow: none !important; }
-  html:root:root body .vrm-an-feuille.an-sc-pose { border-bottom: 1px solid var(--db-bord) !important; border-radius: 12px !important; }
   @media (min-width: 768px) { html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; } }
   html:root:root body .vrm-an-h2 { font: 600 20px/26px var(--n-police) !important; letter-spacing: -.015em !important; }
   html:root:root body :is(.vrm-an-texte, .vrm-an-note, .vrm-an-notifs-res) { font: 400 15px/22px var(--n-police) !important; }

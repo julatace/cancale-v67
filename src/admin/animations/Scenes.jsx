@@ -6,14 +6,19 @@
 //   · 'ext'  : le fichier de l'extension tel quel, avec un faux `chrome` (rien ne sort).
 // `finir()` prévient l'onglet que l'animation est terminée (« Rejouer », ou la suivante).
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, ajouterSourceApp } from '../../i18n/index.js';
+import frApp from '../../i18n/langues/fr.js';   // tout le français : une scène se joue sans App.jsx, qui le pose d'habitude
 import { useLangue } from '../../i18n/react.js';
 import { lazySur } from '../../chargementSur.js';
 import { animationDe } from './catalogue.js';
 import './scenes.css';
 
+ajouterSourceApp(frApp);
 const App = lazySur(() => import('../../App.jsx'));
-const paresseux = (f) => lazySur(f);
+// Un moment de l'app se joue avec TOUTES ses feuilles de style (App.jsx les pose) : le même dessin que pour l'utilisateur. La page
+// publique, elle, n'a jamais l'app : `vitrine`.
+const paresseux = (f) => lazySur(() => Promise.all([f(), import('../../App.jsx')]).then(([m]) => m));
+const vitrine = (f) => lazySur(f);
 const rien = () => {};
 // Les trois titres d'exemple, à tour de rôle.
 const article = (i) => [tr('anim.ex.article1'), tr('anim.ex.article2'), tr('anim.ex.article3')][(i - 1) % 3];
@@ -23,15 +28,15 @@ const PHOTO = '/exemple/nike-air-max-90-blanche-400.webp', PHOTO_B = '/exemple/a
 const memoire = () => { const m = new Map(); return { load: (k, d) => (m.has(k) ? m.get(k) : d), save: (k, v, f) => { m.set(k, v); if (typeof f === 'function') f(true); } }; };
 const depsPro = () => ({ ...memoire(), isCloudReady: () => true, estRelie: () => false, typesVinted: async () => ({ 111: 'pro' }), typesEbay: async () => null,
   lireFiche: async () => ({ nom: tr('anim.ex.entreprise'), siret: '00000000000000' }), lireRegistreNuage: async () => null, logins: async () => ({ 'vinted:111': tr('anim.ex.compte') }),
-  lireReglage: async () => ({}), ecrireReglage: async () => false, chercherEntreprise: async () => null, pays: () => 'FR', urssafIci: () => true, questionPosee: () => false, noterQuestion: rien, ouvrirFactures: rien });
+  lireReglage: async () => ({}), ecrireReglage: async () => false, chercherEntreprise: async () => null, pays: () => 'FR', urssafIci: () => true, paysComptes: () => ({ 'vinted:111': 'FR' }), questionPosee: () => false, noterQuestion: rien, ouvrirFactures: rien });
 
 // Un composant dont le fichier exporte plusieurs choses.
-const Film = paresseux(() => import('../../accueil/FilmVente.jsx'));
-const Demonstration = paresseux(() => import('../../accueil/Demonstration.jsx'));
-const Simulations = paresseux(() => import('../../accueil/Simulations.jsx'));
+const Film = vitrine(() => import('../../accueil/FilmVente.jsx'));
+const Demonstration = vitrine(() => import('../../accueil/Demonstration.jsx'));
+const Simulations = vitrine(() => import('../../accueil/Simulations.jsx'));
 const CodeEmail = paresseux(() => import('../../codeEmail/CodeEmail.jsx'));
 const AccueilSites = paresseux(() => import('../../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.AccueilSites })));
-const LigneFete = paresseux(() => import('../../parcoursEssai/PremiersGestes.jsx').then((m) => ({ default: m.LigneFete })));
+const LigneFete = paresseux(() => import('../../premiersPas/PremiersPas.jsx').then(() => import('../../parcoursEssai/PremiersGestes.jsx')).then((m) => ({ default: m.LigneFete })));
 const CarteCompteAjoute = paresseux(() => import('../../compteAjoute/CompteAjoute.jsx').then((m) => ({ default: m.CarteCompteAjoute })));
 const FeuilleComptePro = paresseux(() => import('../../CompteProSiret.jsx').then((m) => ({ default: m.FeuilleComptePro })));
 const MomentPro = paresseux(() => import('../../vu/MomentPro.jsx'));
@@ -90,7 +95,7 @@ function Vente() {
   return <Fond enfant={rangs ? <VenteLue rangs={rangs}/> : null}/>;
 }
 function Passage() {
-  React.useEffect(() => { import('../../abonnement/etatAbonnement.js').then((m) => m.publierAbonnement({ ok: true, plan: 'pro', actif: true, droits: { calculs: true }, passageCalculs: { id: 'exemple-0001', de: 'extension', vers: 'pro', le: new Date().toISOString() } })).catch(rien); }, []);
+  React.useEffect(() => { import('../../abonnement/etatAbonnement.js').then((m) => m.publierAbonnement({ ok: true, plan: 'pro', actif: true, droits: { calculs: true }, passageCalculs: { id: 'p1766800000000', de: 'extension', vers: 'pro', le: new Date().toISOString() } })).catch(rien); }, []);
   return <PassageCalculs lire={(k) => ({ vrm_stats_ventes: { l: Array.from({ length: 48 }, () => ({})) }, vinted_urssaf_mois: { mois: [1, 2, 3, 4, 5, 6] } }[k] || null)}/>;
 }
 
@@ -159,16 +164,16 @@ export const SCENES = {
   'code-email': (f) => <div className="an-sc-centre"><CodeEmail email="exemple@exemple.fr" onValider={async () => { f(); return { ok: true }; }} onRenvoyer={async () => ({ ok: true })} onLien={rien} onColler={async () => ''} onRetour={f} onModifier={f}/></div>,
   ouverture: () => null,   // le vrai écran d'ouverture (index.html), laissé à l'écran (src/modeExemple.js le cache pour les autres)
   'robot-bienvenue': (f) => <AccueilSites prenom={tr('anim.ex.prenom')} onChoisir={f} onPasser={f}/>,
-  'fete-geste': () => <div className="vrm-main an-sc-marge"><LigneFete cle="annonce" onVue={rien}/></div>,
+  'fete-geste': () => <div className="vrm-main an-sc-marge"><LigneFete cle="benefice" onVue={rien}/></div>,
   'bien-demarrer': () => <div className="vrm-main an-sc-marge"><BienDemarrer/></div>,
   'compte-ajoute': (f) => <><Fond/><div className="n-ca-zone"><CarteCompteAjoute onFin={f} groupe={{ total: 1, montres: [{ cle: 'vinted:111', id: '111', site: 'vinted', source: 'vinted', nom: tr('anim.ex.compte'), photoUrl: '', photoOk: false }] }}/></div></>,
   'compte-pro': (f) => <><Fond/><FeuilleComptePro compte={{ uid: '111', login: tr('anim.ex.compte'), siretLu: null, noms: [] }} deps={depsPro()} onFermer={f} onFait={rien}/></>,
   'compte-pro-relie': () => <><Fond/><MomentPro deps={depsPro()}/></>,
   nouveau: () => <div className="vrm-main"><RangeesNouveau/></div>,
-  notifications: (f) => <div className="an-sc-centre"><div className="vrm-an-feuille an-sc-pose"><QuestionNotifs mode="demander" moment="colis-suivi" deps={memoire()} onFini={f}/></div></div>,
+  notifications: (f) => <><Fond/><div className="vrm-an-voile"><div className="vrm-an-feuille" role="dialog" aria-modal="true"><span className="vrm-an-poignee" aria-hidden="true"/><QuestionNotifs mode="demander" moment="colis-suivi" deps={memoire()} onFini={f}/></div></div></>,
   filigrane: (f) => <><Fond/><div className="rc-hote an-sc-dessus"><Explication onFin={f}/></div></>,
   'relier-emails': (f) => <TutoBoite ouverte onFermer={f} messagerie="gmail" adresse="exemple@vrm.center"/>,
-  'studio-photo': (f) => <StudioTuto reglage={null} famille="vetements" onFini={f} onFermer={f}/>,
+  'studio-photo': (f) => <div className="an-sc-marge"><StudioTuto reglage={null} famille="vetements" onFini={f} onFermer={f}/></div>,
   iphone: (f) => <div className="vrm-main an-sc-marge"><GuideIphone onFermer={f}/></div>,
   'vente-fete': (f) => <><Fond/><FeteRobot n={1} cles={['exemple']} reduit={reduit()} onFin={f}/></>,
   'vente-lue': () => <Vente/>,
