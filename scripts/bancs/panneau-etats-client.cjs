@@ -34,7 +34,7 @@ let ko = 0; const dit = (c, m, d) => { console.log((c ? '  ✅ ' : '  ❌ ') + m
     await p('ventes'); dit(/Aucune vente/.test(await l('[data-ventes="0"]')), 'compte neuf lu : « Aucune vente », pas « pas encore lue »', await l('[data-ventes="0"]'));
     await p('messages'); dit(/Aucune conversation/.test(await l('[data-messages="0"]')), 'compte neuf lu : « Aucune conversation »', await l('[data-messages="0"]'));
     await p('annonces'); dit(/sur ce compte/.test(await l('[data-annonces-filtre="0"]')), 'compte neuf lu : aucune annonce « sur ce compte », pas « pour ce filtre »', await l('[data-annonces-filtre="0"]')); });
-  await jouer({ connecte: '555', lignes: { main: {} } }, 'gratuit', false, async (l, p) => {
+  await jouer({ connecte: '555', lignes: { main: {} } }, 'gratuit', false, async (l, p) => { dit(/première fois/.test(await l('[data-etat-panneau="neuf"]')), 'compte pas encore lu : la première lecture est dite', await l());
     await p('annonces'); dit(/pas encore lues/.test(await l('[data-annonces-filtre="0"]')) && !/0/.test(await l('[data-ann-n]')), 'compte pas encore lu : jamais « 0 article »', await l('[data-ann-n]')); });
   await jouer({ lignes: { main: { vinted_offres_auto: true } } }, 'gratuit', true, async (l) => { const x = await l('[data-mz-auto="offres"]'); dit(/Quota atteint/.test(x), 'quota fini : l’automatisation allumée dit « Quota atteint », pas « Allumé »', x); });
   await nav.close(); console.log(ko ? `\n${ko} contrôle(s) en échec` : '\nLe panneau dit vrai chez un nouveau client.'); process.exit(ko ? 1 : 0);

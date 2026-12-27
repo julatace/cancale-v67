@@ -11850,6 +11850,8 @@ function vrmVerifVisible(sel) {
     if (arret && !e.toutArrete) return bande(arret.quoi, et.t, arret.quoi === 'captcha' ? TU('eb_verif_d') : '');
     if (r.etat === 'pause') return bande('pause', r.texte, TU('eb_pause_d'));
     if (listes && listes.ok && listes.plateforme === 'vinted' && listes.compte && listes.annonces === null && listes.ventes === null) return bande('base', TU('eb_base_t'), TU('eb_base_d'));
+    // Compte tout neuf dans VRM : des tirets partout, sans dire que la lecture arrive.
+    if (listes && listes.ok && listes.plateforme === 'vinted' && listes.compte && ['annonces', 'ventes', 'messages'].every((k) => listes[k] && !listes[k].lu)) return bande('neuf', TU('eb_neuf_t'), TU('eb_neuf_d'));
     return '';
   }
   // 5.376 : ce qui est capté et ce qui manque pour CE compte et CE site — une phrase, un geste.
