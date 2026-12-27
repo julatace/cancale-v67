@@ -656,7 +656,7 @@
     md_c_inconnu: { fr: "ouvre l’annonce et tes messages Vinted.", en: "open the listing and your Vinted messages.", es: "abre el anuncio y tus mensajes de Vinted.", it: "apri l’annuncio e i tuoi messaggi Vinted.", de: "öffne den Artikel und deine Vinted-Nachrichten." },
     sa_titre: { fr: "Santé", en: "Health", es: "Salud", it: "Salute", de: "Zustand" },
     sa_lecture: { fr: "Lecture…", en: "Reading…", es: "Leyendo…", it: "Lettura…", de: "Wird gelesen…" },
-    sa_pas_su: { fr: "pas su : état des comptes pas lu.", en: "unknown: account state not read.", es: "desconocido: estado de las cuentas no leído.", it: "non noto: stato degli account non letto.", de: "unbekannt: Kontostatus nicht gelesen." },
+    sa_pas_su: { fr: "Pas encore lu. Recharge la page.", en: "Not read yet. Reload the page.", es: "Aún no leído. Recarga la página.", it: "Non ancora letto. Ricarica la pagina.", de: "Noch nicht gelesen. Lade die Seite neu." },
     sa_aucun: { fr: "Aucun compte Vinted relié dans ce navigateur.", en: "No Vinted account linked in this browser.", es: "Ninguna cuenta de Vinted vinculada en este navegador.", it: "Nessun account Vinted collegato in questo browser.", de: "Kein Vinted-Konto in diesem Browser verbunden." },
     sa_ici: { fr: "· ouvert ici", en: "· open here", es: "· abierta aquí", it: "· aperto qui", de: "· hier geöffnet" },
     sa_e_bon: { fr: "Bon", en: "Good", es: "Bien", it: "Buono", de: "Gut" },

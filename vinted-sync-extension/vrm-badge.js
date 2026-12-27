@@ -4916,7 +4916,7 @@ function vrmVerifVisible(sel) {
     const seg = `<div class="vu-seg seg6" role="group" aria-label="${esc(TU('e10_periode'))}">${[7, 30, 90].map((j) => `<button type="button" data-fav-st-jours="${j}" aria-pressed="${favStJours === j}">${esc(TU('e10_jours', { n: j }))}</button>`).join('')}</div>`;
     const tete = `<div class="fl-r-t">${esc(TU('e10_stats_titre'))}</div>${seg}`;
     if (favSt == null) return `<section class="fav st10" data-fav-stats="lecture">${tete}<p class="note5" role="status">${esc(TU('sa_lecture'))}</p></section>`;
-    if (!favSt.ok) return `<section class="fav st10" data-fav-stats="pas-su">${tete}<p class="note5">— ${esc(TU('sa_pas_su'))}</p></section>`;
+    if (!favSt.ok) return `<section class="fav st10" data-fav-stats="pas-su">${tete}<p class="note5">${esc(TU('sa_pas_su'))}</p></section>`;
     const pc = (v) => (v == null ? '—' : v + ' %');
     const ent = (o, k) => `<div class="tr6 st10-l" data-fav-st-ligne="${esc(k)}"><span class="ti">${esc(k)}</span>${['contactes', 'reponses', 'offresAcceptees', 'ventes'].map((c) => `<span data-col="${c}" data-n="${o[c]}"><i class="lc5">${esc(TU('e10_c_' + c))}</i>${nbFr(o[c])}</span>`).join('')}</div>`;
     const T = favSt.total || {};
@@ -10260,7 +10260,7 @@ function vrmVerifVisible(sel) {
   function santeHtml0() {
     lireSante(false);
     if (santeV == null) return `<div class="sa10" data-sante="lecture"><p class="note5" role="status">${esc(TU('sa_lecture'))}</p></div>`;
-    if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
+    if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">${esc(TU('sa_pas_su'))}</p></div>`;
     const cs = Array.isArray(santeV.comptes) ? santeV.comptes : [];
     if (!cs.length) return `<div class="sa10" data-sante="vide"><p class="note5">${esc(TU('sa_aucun'))}</p></div>`;
     const nb = (v) => (v == null ? '—' : nbFr(v));
@@ -10436,7 +10436,7 @@ function vrmVerifVisible(sel) {
   function fileHtml() {
     lireFile6(false);
     if (fileV == null) return `<div class="q7" data-q7-page="lecture"><p class="note5" role="status">${esc(TU('q7_lecture'))}</p></div>`;
-    if (fileV.pasSu) return `<div class="q7" data-q7-page="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
+    if (fileV.pasSu) return `<div class="q7" data-q7-page="pas-su"><p class="note5" style="padding:0 16px">${esc(TU('sa_pas_su'))}</p></div>`;
     const f = fileV, L = Array.isArray(f.lignes) ? f.lignes : [];
     // Les bornes du déplacement : on ne monte pas au-dessus d'une action en cours, chaque source reste dans sa famille.
     const premier = L.findIndex((l) => l.etat !== 'cours');
@@ -12329,7 +12329,7 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
     else if (ongletListe === 'activite') panneau = activiteHtml9(e);
     else if (ongletListe === 'cloud') panneau = ongAnnonces9() + (cloudVue9() ? cloudVue9().html() : '');
-    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">— ${esc(TU('sa_pas_su'))}</div>`;
+    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">${esc(TU('sa_pas_su'))}</div>`;
     else if (PAGES9.includes(ongletListe)) panneau = page9(ongletListe, e);
     else if (ongletListe === 'regleoffres') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-retour17>‹ ${esc(TU('c_automatisations'))}</button></div>` + (offresVue9() ? offresVue9().html() : '');
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';
