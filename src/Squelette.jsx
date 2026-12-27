@@ -54,13 +54,6 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 // prennent la place des os, rien ne glisse. `data-sq-repere` : le nom du bloc (banc reperes-fixes).
 // [repère, haut, gauche, largeur, hauteur, rayon]
 const V4 = {
-  compta: { h: 820, blocs: [
-    // la rangée Mois · Année · Déclarer : UN os (la largeur de chaque pilule suit sa police — WebKit la mesure plus large)
-    ['segment', 44, 22, 236, 30, 15],
-    ['lab', 111, 22, 120, 13, 6], ['gros', 143, 22, 170, 52, 12], ['sous', 213, 22, 140, 14, 7],
-    ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
-    ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
-  ] },
   journee: { h: 850, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
     ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 22, 346, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
@@ -83,11 +76,11 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // matin d'une mise en ligne, le service worker servait celui de la veille ; public/sw.js le relit maintenant). Le secours était une liste
 // posée tout en haut, là où l'écran montre déjà ses vrais onglets. Ses rangées commencent maintenant SOUS les parties fixes de l'écran
 // (places de `formes`, scripts/audit-demarrage-titres.cjs) : des cartes grises, aucun bouton, rien sous un onglet (banc attente-fixe, `version`).
-const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82] };   // [haut, pas, hauteur]
+const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
 const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS_FIXE.ventes; return <div aria-hidden="true" data-sq-secours="" style={{ position: 'relative', height: 700 }}>
   {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
 </div>; };
-const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages']);
+const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages', 'compta', 'emails']);
 const formeSite = (ecran) => {
   let html = '';
   try {
@@ -147,14 +140,14 @@ export const FORMES = {
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
   // (30 nov., chargements) Les écrans de « Plus » chargés à la demande avaient pour attente un texte (« Lecture en cours… »)
   // qui s'effaçait d'un coup : ils ont leur forme, comme les onglets.
-  emails: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
+  emails: ({ ordi } = {}) => !ordi ? formeSite('emails') : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   extension: () => <><Attente forme="affiche"/><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   connexions: () => <><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   adistance: () => <><Attente forme="rangees" n={5} vignette={44} titre/></>,
   communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
   // (17 déc., finitions) Paramètres au téléphone : sa forme v4 (à l'ordinateur, deux colonnes : les rangées, comme avant).
   settings: ({ ordi } = {}) => (ordi ? FORME_GENERIQUE() : formeV4(V4.settings)),
-  compta: ({ ordi } = {}) => (!ordi ? formeV4(V4.compta) : <>
+  compta: ({ ordi } = {}) => (!ordi ? formeSite('compta') : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={5} titre/>

@@ -48,11 +48,11 @@ const ECRANS = {
   ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: { y: 28, c: 1180 } },
   achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: { y: 23.5, c: 880 } },
   annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: { y: 28, c: 1180 } },
-  compta: { k: 'nav.compta', a: 1, b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
+  compta: { k: 'nav.compta', a: 1, b: ['message', 'plus', 'grille'], u: 1, o: { y: 27.5, c: 880 } },
   messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: { y: 28, c: 1180 } },
   favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], e: ['points'], o: { y: 28, c: 1180 } },
-  emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
-  garage: { k: 'nav.garage', d: 68, b: ['loupe', 'plus'], o: { y: 28, c: 880 } },
+  emails: { k: 'nav.emails', d: 70, b: ['points'], u: 1, o: null },
+  garage: { k: 'nav.garage', b: ['loupe', 'plus'], u: 1, o: { y: 28, c: 880 } },
 };
 // Les traceIcones des ronds de la tête v3 (src/natif/v3.jsx TRACES_V3). La barre du bas, elle, n'est redessinée que d'après SA copie
 // notée (src/barreDessin.js) : aucune icône de barre écrite ici.
@@ -181,6 +181,18 @@ function formes() {
     s += '<div class="fe-c fe-fond" style="top:161px;height:640px"></div>';
     return s + liste(V, [[161, 82], [243, 83], [326, 83], [409, 83], [492, 83], [575, 83]], function (y0, h) { var m = y0 + h / 2; return bloc('fe-nu', 'mrangee', { top: y0, height: h }) + os('', 29, m - 22, 44, 44, 8) + os('', 85, m - 19, 130, 12, 4) + os('', 85, m + 6, 190, 11, 4) + '<i style="' + px({ right: 29, top: m - 23, width: 46, height: 46, 'border-radius': 6 }) + '"></i>'; });
   };
+  // (27 déc.) Argent et E-mails : leur place relevée sur l'écran refait (la rangée des vues, le graphique, la liste des chiffres ; les familles,
+  // les codes). Aucun nom : l'écran vrai porte les siens, à la même place.
+  F.compta = function () {
+    var s = os('segment', 22, 16, 326, 36, 8) + bloc('fe-c', '', { top: 74, height: 358 }) + os('', 33, 100, 60, 12, 5) + os('', 33, 132, 130, 34, 8) + os('', 33, 186, 324, 208, 8) + bloc('fe-c', '', { top: 446, height: 360 }) + os('', 33, 460, 50, 11, 5);
+    for (var y = 481; y < 760; y += 52) s += '<div class="fe-nu" style="top:' + y + 'px;height:52px"></div>' + os('', 33, y + 20, 90, 12, 5) + '<i style="' + px({ right: 33, top: y + 20, width: 60, height: 12, 'border-radius': 5 }) + '"></i>';
+    return s;
+  };
+  F.emails = function () {
+    var s = os('', 16, 4, 107, 44, 8) + os('', 131, 4, 99, 44, 8) + os('', 238, 4, 91, 44, 8) + os('', 16, 68, 130, 14, 5) + bloc('fe-c', '', { top: 96, height: 620 });
+    for (var y = 96; y < 660; y += 133) s += (y > 96 ? '<div class="fe-nu" style="top:' + y + 'px;height:132px"></div>' : '') + os('', 31, y + 24, 30, 30, 8) + os('', 75, y + 22, 230, 13, 5) + os('', 75, y + 46, 130, 11, 5) + os('', 89, y + 77, 78, 44, 8);
+    return s;
+  };
   // Favoris : ce qui suit dépend de l'extension (branchée ou pas) — le fond gris seulement, aucun bouton promis.
   F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
   return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
@@ -235,7 +247,7 @@ function corps() {
       } catch (e) {}
     }
     // (26 déc., refonte du téléphone) UNE ligne de 60 px pour les écrans d'un site (src/navigation/espaces.css) : « ‹ », titre, « ? », icônes.
-    var une = !!(E.e && (esp || tab !== 'achats'));
+    var une = !!(E.u || (E.e && (esp || tab !== 'achats')));   // (27 déc.) `u` : Argent, Stock, E-mails portent leur titre sur une ligne aussi
     var html = '';
     if (esp) html += '<span class="bs-egauche" data-sq-repere="espretour"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bs-edroite" data-sq-repere="espplus">' + '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' + '</span><span class="bs-efilet" data-bs-site="' + (esp === '?' ? '' : esp) + '"></span>';
     var rond = function (pos, nom) { return '<span class="bs-rond" data-sq-repere="rond" style="' + pos + '">' + (une ? svg(nom === 'plus' ? 'points' : nom, nom === 'retour' ? 15 : 20, 1.5) : nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
@@ -257,7 +269,7 @@ function corps() {
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
     if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
     // La forme de l'écran (`formes`, la même que le squelette de l'app) à la place de la liste générique.
-    var fe = E.e ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
+    var fe = E.e || E.u ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
     if (boite) { var fb = document.createElement('div'); fb.className = 'bs-fe'; fb.innerHTML = fe; boite.appendChild(fb); h.setAttribute('data-vrm-boot-fe', ''); }
     // La barre d'onglets (24 déc., navigation « comme Boursorama ») : SÛRE seulement d'après la copie que l'app a notée, et pour SES
     // barres du téléphone d'aujourd'hui (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES` ; la même lecture que

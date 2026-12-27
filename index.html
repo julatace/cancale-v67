@@ -678,12 +678,12 @@
       .vrm-boot-sq .bs-v4-retraits{display:none;position:absolute;top:24px;left:22px;width:346px;height:72px;border-radius:22px;background:var(--bs-os)}
       html[data-vrm-boot-retraits] .vrm-boot-sq .bs-v4-retraits{display:block}
       html[data-vrm-boot-retraits] .vrm-boot-sq .bs-v4-jour > i{transform:translateY(84px)}
-      html[data-vrm-boot-forme="journee"] .vrm-boot-sq .bs-v4-jour,html[data-vrm-boot-forme="compta"] .vrm-boot-sq .bs-v4-compta{display:block}
+      html[data-vrm-boot-forme="journee"] .vrm-boot-sq .bs-v4-jour,html[data-vrm-boot-forme="compta"]:not([data-vrm-boot-fe]) .vrm-boot-sq .bs-v4-compta{display:block}
       /* (26 déc., Julien : « Au chargement, c'est pas possible, les boutons ont une place précise ») LES ÉCRANS D'UN SITE (Annonces, Ventes,
          Achats, Messages, Favoris) : leur forme est écrite par public/demarrage-titres.js (`formes`, une source, la même que le squelette
          de l'app) — les vrais boutons, les vrais noms, les nombres et les lignes gris ; ici ses styles, relevés sur l'écran vrai à 390
          (banc squelette-a-sa-place). Au-dessus du titre, la tête de l'espace (« ‹ … ⋯ », 60 px, src/navigation/espaces.css). */
-      html[data-vrm-boot-fe] .vrm-boot-sq .bs-liste,html[data-vrm-boot-tab] .vrm-boot-sq .bs-liste{display:none !important}
+      html[data-vrm-boot-fe] .vrm-boot-sq .bs-liste,html[data-vrm-boot-tab] .vrm-boot-sq .bs-liste,html[data-vrm-boot-fe] .vrm-boot-sq .bs-v4-compta{display:none !important}
       /* (26 déc., refonte du téléphone) la tête d'un écran de site : UNE ligne de 60 px (la flèche, le titre, « ? », les icônes nues) */
       html[data-vrm-boot-une] .vrm-boot-sq .bs-haut{height:60px;padding:0}
       html[data-vrm-boot-une] .vrm-boot-sq .bs-ecran > .bs-titre{display:none !important}
