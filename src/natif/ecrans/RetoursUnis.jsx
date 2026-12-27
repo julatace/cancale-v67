@@ -10,7 +10,8 @@ import { Feuille } from '../Feuille.jsx';
 import { PhotoCarre } from './AchatsTel.jsx';
 import { quandRelatif } from '../RangeeArticle.jsx';
 import { attendVendeur } from '../../achats/retoursUnis.js';
-const Detail = React.lazy(() => import('./RetoursDetail.jsx'));
+import { lazySur } from '../../chargementSur.js';
+const Detail = lazySur(() => import('./RetoursDetail.jsx'));
 
 const jourLong = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export function texteEtape(e) {

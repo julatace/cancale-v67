@@ -78,6 +78,7 @@ export const animationDe = (id) => ANIMATIONS.find((a) => a.id === id) || null;
 export const suiteDuDebut = () => ANIMATIONS.filter((a) => a.groupe === 'debut' && seJoue(a));
 // Les fichiers animés du début qui n'ont PAS leur ligne, et pourquoi (l'audit refuse un fichier muet).
 export const HORS_CATALOGUE = Object.freeze({
+  'src/reconnu/Decouverte.jsx': 'la feuille ouverte par la ligne « filigrane » du début : son avant / après se joue sur SA photo, pas une animation du parcours',
   'src/accueil/TempsGagne.jsx': 'un calculateur : rien ne bouge',
   'src/accueil/ConsentementMesure.jsx': 'une question fixe : rien ne bouge',
   'src/vu/LienEntreprise.jsx': 'un réglage : rien ne bouge',
