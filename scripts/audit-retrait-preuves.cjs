@@ -241,7 +241,7 @@ function cablage(dit) {
   dit(tfb.length > 0 && !/normTitle/.test(tfb) && /achatParConversation|parConv/.test(tfb), 'D5 l\'écran Achats relie un colis à SA commande par identité, jamais par le titre');
   const eq = app.slice(app.indexOf('function ColisEquipe('), app.indexOf('function ColisEquipe(') + 6000);
   dit(!/needs_action/.test(eq.slice(eq.indexOf('const achats = d.achats'), eq.indexOf('const achats = d.achats') + 300)), 'D6 équipe : `needs_action` n\'est pas « à retirer » (« Commande livrée ! » le porte)');
-  const ea = app.slice(app.indexOf('function etapeAchat('), app.indexOf('function etapeAchat(') + 2500);
+  const ea = app.slice(app.indexOf('function etapeAchat('), app.indexOf('\n}\n', app.indexOf('function etapeAchat(')));
   dit(/fini = false/.test(ea) && ea.indexOf('commande\\s+livr') > 0 && ea.indexOf('commande\\s+livr') < ea.indexOf("label: 'À retirer'"), 'D7 étape d\'un achat : « Commande livrée » et « fini » passent AVANT « À retirer »');
   const cr = sansCommentaires(lire('src/CarteRelais.jsx'));
   dit(/RANG_SECTION/.test(cr) && /principale/.test(cr), 'D8 Colis → À retirer : un point, une carte (la section de son colis le plus pressé)');

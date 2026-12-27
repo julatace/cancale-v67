@@ -22378,6 +22378,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       repartis: site === 'vinted' && annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' && retourDuCompte({ tx: l.tx })) : [],
       gestes: { lireFil: async (uid, conv) => { const c = await fetchHarvestConversation(uid, conv); const f = c && (c.conversation || c); return (f && f.messages) || null; }, imprimer: imprimerRetourAchat, preparer: preparerRetourPdf, depose: basculerRetourDepose, regle: marquerRetourRegle } };
   };
+  // Hors de la vitrine (le tableau détaillé, Colis) : les cartes de retour (« Imprimer », « Déposé ») puis celles sans nouvelles, la même source.
+  const retoursOnglet = ({ sansAchatsSeuls = true, sansAnciens = true } = {}) => <>
+    <RetoursAchatBloc r={retoursAchatVus} filtrer={cartesDuCompte} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
+    <RetoursAVerifier perimes={cartesDuCompte(retoursClasses.perimes)} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
+  </>;
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
   const blocLitigesSites = (sens, siteMontre, laCase = '') => {
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
@@ -31239,6 +31244,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/>}
                 onRemettre={(l) => { if (l && l.o) remettreAchat(l.o); }}
                 cochesSeuls={(pickupUnion.cochesSeuls || []).map((t) => ({ cle: 'k:' + colisKey(t), titre: t.artTitle || '', transp: carrierKey(t.carrier), lieu: cleanLieu(t.lieu).nom || '', code: codeRetrait(t.code) || '', suivi: normaliserSuivi(t.suivi) || '', ms: Date.parse(collectedAt[colisKey(t)] || '') || null, remettre: () => unmarkCollected(t) }))}
+                numerosALire={suivisVinted ? [...new Set(vintedToPickup.filter((o) => o._acc && !suivisAchat(o, indexSuivisAchats).length && !(suivisVinted[`${o._acc.vinted_user_id}:${o.transaction_id}`] || {}).ligne).map((o) => accNameOf(o._acc)))].filter(Boolean) : []}
                 limites={aVerifierRes ? new Map(aVerifierRes.liste.map((x) => [String(x.tx), x.limite])) : null} PhotoFiche={PhotoVinted}/></>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}

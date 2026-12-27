@@ -319,6 +319,7 @@ export default {
   "ru.vendeur": "The seller must reply",
   "ru.sansBordereau": "no label yet",
   "ru.imprimerAvant": "Label to print, drop off before {d}",
+  "ru.lireNumeros": "Open Vinted on {compte}: VRM reads the tracking number.",
   "ru.demander": "Label to request",
   "ru.deposerAvant": "Drop off before {d}",
   "ru.delaiPasse": "Deadline passed on {d}",

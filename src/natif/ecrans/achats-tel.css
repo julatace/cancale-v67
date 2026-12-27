@@ -68,6 +68,9 @@
 .apt-retour-etape { margin: 0; padding: 10px 14px; border-top: 1px solid var(--apt-filet); font: 400 14px/20px var(--n-police); color: var(--apt-gris); overflow-wrap: anywhere; }
 .apt-retour-etape.est-presse { color: var(--apt-encre); font-weight: 600; }
 .apt-retour-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
+/* Le détail d'un retour dans sa feuille : ses boutons passent à la ligne, jamais un mot coupé. */
+[data-ru-feuille] .vrm-rt-actions { flex-wrap: wrap !important; gap: 8px !important; }
+[data-ru-feuille] .vrm-rt-actions > * { flex: 1 1 auto !important; min-width: max-content !important; }
 .apt-retour-gestes > * { flex: 1 1 0; min-width: max-content; }
 
 /* À retirer : le code énorme, le QR à côté, la date limite, « Retiré ». */
@@ -344,10 +347,12 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)) !important; }
   /* (27 déc., Julien) Huit cases sur UNE ligne : quatre et un bout de la suivante se voient, le reste défile au doigt (les Filtres ne bougent pas). */
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: 84px !important; overflow-x: auto !important; overscroll-behavior-x: contain !important; scroll-snap-type: x proximity !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(84px, max-content) !important; overflow-x: auto !important; overscroll-behavior-x: contain !important; scroll-snap-type: x proximity !important; scrollbar-width: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets > * { scroll-snap-align: start !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets::-webkit-scrollbar { display: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce { flex-direction: column !important; gap: 0 !important; height: 52px !important; min-height: 52px !important; padding: 0 2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce { flex-direction: column !important; gap: 0 !important; height: 52px !important; min-height: 52px !important; padding: 0 6px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel > .apt-barre + .apt-liste { margin-top: 12px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel > .n-v4-col + .apt-liste { margin-top: 8px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-lib { font: 500 12.5px/17px var(--n-police) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-n { font: 650 15px/19px var(--n-police) !important; min-height: 19px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre > .apt-filtres { height: 52px !important; min-height: 52px !important; }

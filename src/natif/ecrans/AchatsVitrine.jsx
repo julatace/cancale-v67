@@ -100,7 +100,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // (27 déc.) `limites` : Map n° de transaction → jusqu'à quand signaler un problème (ms, src/achatsAVerifier.js) ; `PhotoFiche` : la photo des cartes complètes.
   limites = null, PhotoFiche = null,
   // (27 déc.) « Remettre à retirer » : `onRemettre(ligne)` ; `cochesSeuls` : les colis marqués « Retiré » qu'aucun achat ne porte ({ …, remettre }).
-  onRemettre = null, cochesSeuls = [] }) {
+  onRemettre = null, cochesSeuls = [], numerosALire = [] }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -231,7 +231,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} entetesEmail={(aides && aides.entetes) || null} pointsVinted={(aides && aides.pointsVinted) || null} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} retirerTous={aides && aides.retirerTous ? (l) => aides.retirerTous(l.map((c) => c.x)) : null} attente={attendTout && !posee}
-      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges} cochesSeuls={cochesSeuls} limites={limites} PhotoFiche={PhotoFiche} Icon={Icon}/>
+      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges} cochesSeuls={cochesSeuls} numerosALire={numerosALire} limites={limites} PhotoFiche={PhotoFiche} Icon={Icon}/>
     {feuilleGuichet}
   </>);
 }

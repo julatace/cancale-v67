@@ -319,6 +319,7 @@ export default {
   "ru.vendeur": "Der Verkäufer muss antworten",
   "ru.sansBordereau": "noch kein Etikett",
   "ru.imprimerAvant": "Etikett drucken, abgeben bis {d}",
+  "ru.lireNumeros": "Öffne Vinted mit {compte}: VRM liest die Sendungsnummer.",
   "ru.demander": "Etikett anfordern",
   "ru.deposerAvant": "Abgeben bis {d}",
   "ru.delaiPasse": "Frist abgelaufen am {d}",

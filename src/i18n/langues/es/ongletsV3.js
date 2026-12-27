@@ -319,6 +319,7 @@ export default {
   "ru.vendeur": "El vendedor debe responder",
   "ru.sansBordereau": "aún sin etiqueta",
   "ru.imprimerAvant": "Etiqueta por imprimir, entregar antes del {d}",
+  "ru.lireNumeros": "Abre Vinted con {compte}: VRM lee el número de seguimiento.",
   "ru.demander": "Etiqueta por pedir",
   "ru.deposerAvant": "Entregar antes del {d}",
   "ru.delaiPasse": "Plazo vencido el {d}",

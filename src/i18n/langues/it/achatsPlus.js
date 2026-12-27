@@ -1,7 +1,7 @@
 // it · achats-plus (29 nov.) : achats à vérifier avant la date limite (Achats), justificatifs d'achat du mois (Argent).
 export default {
   "ap.verif.titre": "Da controllare entro la scadenza",
-  "ap.verif.avant": "Entro il {date}",
+  "ap.verif.avant": "Da convalidare entro il {date}",
   "ap.verif.pied": "Consegnato: Vinted lascia 48 h per segnalare un problema, poi conferma da sé.",
   "ap.verif.signaler": "Segnala un problema",
   "ap.verif.ouvrir": "Apri su Vinted",

@@ -319,6 +319,7 @@ export default {
   "ru.vendeur": "Le vendeur doit répondre",
   "ru.sansBordereau": "pas encore de bordereau",
   "ru.imprimerAvant": "Bordereau à imprimer, à déposer avant le {d}",
+  "ru.lireNumeros": "Ouvre Vinted sur {compte} : VRM lit le n° de suivi.",
   "ru.demander": "Bordereau à demander",
   "ru.deposerAvant": "À déposer avant le {d}",
   "ru.delaiPasse": "Date limite passée le {d}",
