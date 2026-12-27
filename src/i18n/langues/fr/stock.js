@@ -111,7 +111,7 @@ export default {
   "stock.gardeesChezToi": "Gardées chez toi",
   "stock.horsLigneRepublier": "Hors ligne · à republier",
   "stock.republier": "Republier ›",
-  "stock.aucuneAnnonceLue2": "Aucune annonce lue pour l’instant — une lecture manque (voir plus haut).",
+  "stock.aucuneAnnonceLue2": "Aucune annonce lue pour l’instant : recharge la page.",
   "stock.aucuneAnnonceLigne2": "Aucune annonce en ligne en ce moment : dès qu’une annonce est en ligne, elle arrive ici, prête à ranger.",
   "stock.remiseDansSera": "N°{num} remise dans {itemName} · {nom}. Elle ne sera plus sortie toute seule.",
   "stock.toucheCasePoses": "N°{num} : {raison}. Touche la case où tu la poses.",

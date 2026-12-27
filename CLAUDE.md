@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **27 déc. · CGV 13, risque accepté, marque invisible expliquée** : 3e case au paiement (serveur) et avant le 1er automatisme ; accord Vinted par compte VRM · `2026-12-27-legal-risques.md`.
 - **27 déc. soir · Extension 5.817.0** (`2026-12-27-rigueur-5807.md`) : ⚠️ session Vinted expirée (401) ⇒ renouvelée par un onglet de VRM, le favori revient (`audit-session-renouvelee`) ; vitesse : détails gardés sur l'appareil (`lireDetailsTxn`) ; Messages réunis, cases d'Achats ; favoris « vous », SON offre en % ; ⚠️ payant FERMÉ tant qu'il ne tranche pas · geste : installer 5.817.0.
 - **27 déc. · Audit très critique (Julien)** : ~50 défauts corrigés, 5.813.0 ; ⚠️ compte Pro : détail pas lu ⇒ vente COMPTÉE au prix de la liste, « à vérifier » (remplace le 11 nov.) ; « En ligne » sans les masquées ; bordereaux de RETOUR dans l'extension  · `2026-12-27-rigueur-5807.md`.

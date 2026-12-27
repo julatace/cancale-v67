@@ -12,6 +12,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Pastille, Bouton, Feuille } from '../natif/index.js';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { Pourquoi } from '../natif/Actions.jsx';
 import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, load, save, appelEbay, corpsCompteEbay, useComptesAutresSites, lireBaseRelue, Icon, fetchVintedConversations } from '../App.jsx';
 import { agirMaintenant, envoyerGeste, usePeutAgir, useSuiviCommande } from '../agir/porte.js';
@@ -325,6 +326,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
               data-vacp-message="" style={{ width: '100%', resize: 'vertical', minHeight: 72, font: 'inherit', background: 'transparent', border: 0, color: 'inherit' }}/>
           </label>
         </Groupe>
+        <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="absence" actif={B.repondre !== false}/></div></Groupe>
         <Groupe titre={tr('vacp.absence.titre')} pied={tr('vacp.absence.pied')} attrs={{ 'data-vacp-absence': '' }}>
           <Rangee titre={tr('vacp.absence.repondre')} sousTitre={tr('vacp.absence.repondre.sous')} sousLignes={2}
             interrupteur={{ actif: B.repondre !== false, onChange: (oui) => poserB({ repondre: oui }), attrs: { 'data-vacp-repondre': '', 'aria-label': tr('vacp.absence.repondre') } }}/>

@@ -2179,7 +2179,7 @@ import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueComp
 import { useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
 import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-contact) le scanner se tait sans aucun compte
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
-import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
+import { fusionnerLigne, cederAuServeur, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
 import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
 import ChaineLien from "./relier/ChaineLien.jsx";
@@ -7023,6 +7023,8 @@ if (typeof window !== 'undefined') {
   // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ ce minuteur se tait : la veille voit `main` changer (quoi
   // `nuage`) et c'est SON signal qui relit (ci-dessous). Veille muette ⇒ la sonde de 60 s reprend seule.
   setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  // (27 déc.) Le serveur vient de donner des N° (l'extension le dit) : la ligne est relue, les écrans les montrent sans rechargement.
+  window.addEventListener('vrm:ext', (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'numeros') { rythme().noter('nuage'); relireNuage({ force: true }); } });
   window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // (9 déc., tirer pour actualiser — src/TirerActualiser.jsx) Le geste relance la MÊME lecture (version scalaire de `main`, la ligne
@@ -15413,6 +15415,8 @@ const fusionNumerosAuChargement = (k, nuage, local) => {
     }
     if (k === 'vinted_annonce_numeros') {
       if (!nuage || typeof nuage !== 'object' || Array.isArray(nuage) || !local || typeof local !== 'object' || Array.isArray(local)) return { val: nuage, ajoute: 0 };
+      // (27 déc.) Un N° donné au même moment par le serveur : l'appareil cède (src/fusionNuage.js).
+      if (typeof cederAuServeur === 'function') local = cederAuServeur({}, local, nuage, cleNum);
       const out = { ...nuage }; let ajoute = 0;
       const repris = new Set(Object.values(nuage).map((e) => e && e.repriseDe).filter(Boolean).map(String));
       for (const [id, e] of Object.entries(local)) {
@@ -18097,7 +18101,7 @@ function titreEcran(tab) {
   if (tab === 'semaine') return tr('ecran.semaine');
   if (tab === 'menu') return nomDuMenu();
   if (tab === 'connexions') return tr('cnx.titre');
-  if (tab === 'ia') return tr('iaJ.titre');   // (27 déc.) tout ce que l'IA a fait
+  if (tab === 'ia') return tr('iaC.nom');   // (27 déc.) tout ce que l'IA a fait
   if (tab === 'premierspas') return tr('pp.titre');
   if (tab === 'administration') return tr('adm.titre');   // (22 déc., admin-visible)
   if (tab === 'messites') return tr('ms.titre');   // (17 déc., brancher-sites)   // (15 déc., premier-jour)   // (24 nov.) Paramètres → Connexions de l'extension
@@ -20359,7 +20363,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const administration = proprio === true ? { cle: 'administration', libelle: tr(ordi ? 'adm.titre' : 'adm.menu'),   /* une tuile du téléphone : un mot court, sans coupure */ icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
     onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
-  const journalIa = { cle: 'ia', libelle: tr(ordi ? 'iaJ.titre' : 'iaJ.court'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
   // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
   const publications = { cle: 'publications', libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
@@ -40119,7 +40123,7 @@ function AppCoeur() {
         {/* (21 nov., onglets-menu) L'écran « Menu » : la 5ᵉ place de la barre du bas (téléphone). */}
         {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
-        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA/></Suspense></GardeEcran>}
+        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA load={load} comptes={vintedAccounts} labels={accountLabels} lireFavorisAuto={lireFavorisAutoCompte} onRegler={() => setTab('automatisations')}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='messites'&&<GardeEcran nom="messites"><Suspense fallback={<Squelette ecran="extension"/>}><EcranMesSites comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='administration'&&<GardeEcran nom="administration"><Suspense fallback={<Squelette ecran="extension"/>}><EcranAdministration/></Suspense></GardeEcran>}

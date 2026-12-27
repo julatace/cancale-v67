@@ -111,7 +111,7 @@ export default {
   "stock.gardeesChezToi": "Bei dir aufbewahrt",
   "stock.horsLigneRepublier": "Offline · neu einzustellen",
   "stock.republier": "Neu einstellen ›",
-  "stock.aucuneAnnonceLue2": "Noch keine Anzeige gelesen — ein Lesevorgang fehlt (siehe oben).",
+  "stock.aucuneAnnonceLue2": "Noch keine Anzeige gelesen: lade die Seite neu.",
   "stock.aucuneAnnonceLigne2": "Gerade keine Anzeige online: Sobald eine online ist, erscheint sie hier, bereit zum Einlagern.",
   "stock.remiseDansSera": "Nr. {num} zurück in {itemName} · {nom}. Wird nicht mehr von selbst herausgenommen.",
   "stock.toucheCasePoses": "Nr. {num}: {raison}. Tippe auf das Fach, wo du es hinlegst.",

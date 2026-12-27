@@ -16,6 +16,7 @@
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
 import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import React from 'react';
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc.) « Créer une nouvelle annonce » avec les photos prises
@@ -487,6 +488,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
                   <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('atv.ia.ph')} aria-label={tr('atv.ia.ph')} data-atv-ia-texte=""/>
                   <Pilule onClick={lancerIA} desactive={ia.travail} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-remplir': '' }}>{tr('atv.ia.remplir')}</Pilule>
                 </div>
+                <IaClair lieu="annonce"/>
                 {ia.dit ? <p className="atv-dit" role="status">{ia.dit}</p> : null}
               </div>) : ordinateur && ia.etat === 'absente' && iaHorsOffreIci() ? (
               <div className="atv-ia" data-atv-ia="hors-offre"><BoutonIaHorsOffre ecran="atelier"/></div>) : null}

@@ -111,7 +111,7 @@ export default {
   "stock.gardeesChezToi": "Tenuti da te",
   "stock.horsLigneRepublier": "Offline · da ripubblicare",
   "stock.republier": "Ripubblica ›",
-  "stock.aucuneAnnonceLue2": "Ancora nessun annuncio letto — manca una lettura (vedi sopra).",
+  "stock.aucuneAnnonceLue2": "Nessun annuncio letto per ora: ricarica la pagina.",
   "stock.aucuneAnnonceLigne2": "Nessun annuncio online ora: appena uno è online, arriva qui, pronto da sistemare.",
   "stock.remiseDansSera": "N°{num} rimesso in {itemName} · {nom}. Non verrà più tolto da solo.",
   "stock.toucheCasePoses": "N°{num}: {raison}. Tocca il posto dove lo metti.",
