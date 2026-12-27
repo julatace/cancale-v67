@@ -681,7 +681,7 @@
     rp19_reparation: { fr: "Lecture en réparation…", en: "Reading being repaired…", es: "Lectura en reparación…", it: "Lettura in riparazione…", de: "Lesen wird repariert…" },
     // (26 déc.) « Publier » (photos en vrac), le formulaire d'une annonce, « Parrainage », réécrire à la republication.
     v6_publier: { fr: "Publier", en: "Publish", es: "Publicar", it: "Pubblica", de: "Veröffentlichen" },
-    pg9_activite: { fr: "Activité", en: "Activity", es: "Actividad", it: "Attività", de: "Aktivität" },
+    pg9_activite: { fr: "L’IA", en: "AI", es: "La IA", it: "L’IA", de: "KI" },
     pg9_emails: { fr: "E-mails", en: "Emails", es: "Correos", it: "E-mail", de: "E-Mails" },
     pg9_republier: { fr: "Republier", en: "Relist", es: "Volver a publicar", it: "Ripubblica", de: "Neu einstellen" },
     pg9_bordereaux: { fr: "Bordereaux", en: "Labels", es: "Etiquetas", it: "Etichette", de: "Versandetiketten" },
@@ -1745,6 +1745,152 @@
     ac9_recu_imprimer: { fr: "Imprimer ou enregistrer en PDF", en: "Print or save as PDF", es: "Imprimir o guardar en PDF", it: "Stampa o salva in PDF", de: "Drucken oder als PDF speichern" },
     ac9_recu_ko: { fr: "Reçu pas lu, réessaie", en: "Receipt not read, try again", es: "Recibo no leído, reintenta", it: "Ricevuta non letta, riprova", de: "Beleg nicht gelesen, nochmal" },
     ac9_recu_pied: { fr: "Repris de l’e-mail de Vinted. Ce n’est pas la facture de Vinted.", en: "Taken from Vinted’s e-mail. This is not Vinted’s invoice.", es: "Tomado del correo de Vinted. No es la factura de Vinted.", it: "Preso dall’e-mail di Vinted. Non è la fattura di Vinted.", de: "Aus der E-Mail von Vinted. Dies ist nicht die Rechnung von Vinted." },
+    // <ia-clair-mots> — COPIE de src/i18n/langues/*/iaClair.js (node scripts/audit-v18-ia-clair.cjs --recopie). Ne pas modifier ici.
+    iac_nom: { fr: "L’IA", en: "AI", es: "La IA", it: "L’IA", de: "Die KI" },
+    iac_ouvrir: { fr: "Ouvrir", en: "Open", es: "Abrir", it: "Apri", de: "Öffnen" },
+    iac_lire: { fr: "Lire", en: "Read", es: "Leer", it: "Leggi", de: "Lesen" },
+    iac_pourquoi: { fr: "Pourquoi ?", en: "Why?", es: "¿Por qué?", it: "Perché?", de: "Warum?" },
+    iac_mode_seule: { fr: "Envoie seule", en: "Sends by itself", es: "Envía sola", it: "Invia da sola", de: "Sendet allein" },
+    iac_mode_publie: { fr: "Publie seule", en: "Publishes by itself", es: "Publica sola", it: "Pubblica da sola", de: "Veröffentlicht allein" },
+    iac_mode_propose: { fr: "Propose seulement", en: "Suggests only", es: "Solo propone", it: "Propone soltanto", de: "Schlägt nur vor" },
+    iac_mode_essai: { fr: "Essai, rien ne part", en: "Trial, nothing is sent", es: "Prueba, no se envía nada", it: "Prova, non parte nulla", de: "Test, nichts wird gesendet" },
+    iac_mode_eteinte: { fr: "Éteinte", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
+    iac_moteur_chrome: { fr: "IA de Google Chrome · gratuite", en: "Google Chrome’s AI · free", es: "IA de Google Chrome · gratis", it: "IA di Google Chrome · gratuita", de: "KI von Google Chrome · kostenlos" },
+    iac_moteur_chromeN: { fr: "IA de Google Chrome · incluse, {u} sur {t} ce mois-ci", en: "Google Chrome’s AI · included, {u} of {t} this month", es: "IA de Google Chrome · incluida, {u} de {t} este mes", it: "IA di Google Chrome · inclusa, {u} su {t} questo mese", de: "KI von Google Chrome · inklusive, {u} von {t} diesen Monat" },
+    iac_moteur_vrm: { fr: "IA de VRM · incluse", en: "VRM’s AI · included", es: "IA de VRM · incluida", it: "IA di VRM · inclusa", de: "KI von VRM · inklusive" },
+    iac_moteur_vrmN: { fr: "IA de VRM · incluse, {u} sur {t} ce mois-ci", en: "VRM’s AI · included, {u} of {t} this month", es: "IA de VRM · incluida, {u} de {t} este mes", it: "IA di VRM · inclusa, {u} su {t} questo mese", de: "KI von VRM · inklusive, {u} von {t} diesen Monat" },
+    iac_moteur_finies: { fr: "Limite du mois atteinte : {u} sur {t}", en: "Monthly limit reached: {u} of {t}", es: "Límite del mes alcanzado: {u} de {t}", it: "Limite del mese raggiunto: {u} su {t}", de: "Monatslimit erreicht: {u} von {t}" },
+    iac_moteur_absente: { fr: "Aucune IA prête ici", en: "No AI ready here", es: "Ninguna IA lista aquí", it: "Nessuna IA pronta qui", de: "Hier ist keine KI bereit" },
+    iac_moteur_hors: { fr: "Pas dans ton offre", en: "Not in your plan", es: "No está en tu oferta", it: "Non è nella tua offerta", de: "Nicht in deinem Angebot" },
+    iac_moteur_passu: { fr: "Quelle IA : pas encore lu", en: "Which AI: not read yet", es: "Qué IA: aún no leído", it: "Quale IA: non ancora letto", de: "Welche KI: noch nicht gelesen" },
+    iac_moteur_sans: { fr: "Sans IA · ton texte, mot pour mot", en: "No AI · your text, word for word", es: "Sin IA · tu texto, palabra por palabra", it: "Senza IA · il tuo testo, parola per parola", de: "Ohne KI · dein Text, Wort für Wort" },
+    iac_l_reponses_fera: { fr: "Elle répond aux questions de tes acheteurs.", en: "It answers your buyers’ questions.", es: "Responde a las preguntas de tus compradores.", it: "Risponde alle domande dei tuoi acquirenti.", de: "Sie beantwortet die Fragen deiner Käufer." },
+    iac_l_reponses_jamais: { fr: "Jamais sous ton prix minimum.", en: "Never below your minimum price.", es: "Nunca por debajo de tu precio mínimo.", it: "Mai sotto il tuo prezzo minimo.", de: "Nie unter deinem Mindestpreis." },
+    iac_l_reponses_pq: { fr: "Elle lit la question et ton annonce, écrit, puis attend 3 à 20 minutes au hasard. Une information absente, un prix sans minimum, un lot, un litige : elle te laisse la main. Tu peux annuler ou refaire avant le départ.", en: "It reads the question and your listing, writes, then waits a random 3 to 20 minutes. Missing information, a price without a minimum, a bundle, a dispute: it leaves it to you. You can cancel or redo before it goes out.", es: "Lee la pregunta y tu anuncio, escribe y espera de 3 a 20 minutos al azar. Si falta un dato, un precio mínimo, o es un lote o un litigio, te lo deja a ti. Puedes anular o rehacer antes de que salga.", it: "Legge la domanda e il tuo annuncio, scrive, poi aspetta da 3 a 20 minuti a caso. Se manca un dato o un prezzo minimo, o se è un lotto o una controversia, lascia a te. Puoi annullare o rifare prima che parta.", de: "Sie liest die Frage und deine Anzeige, schreibt und wartet dann zufällig 3 bis 20 Minuten. Fehlt eine Angabe oder ein Mindestpreis, geht es um ein Paket oder einen Streit, überlässt sie es dir. Vor dem Senden kannst du abbrechen oder neu schreiben lassen." },
+    iac_l_offres_fera: { fr: "VRM calcule le prix, elle écrit le message.", en: "VRM works out the price, it writes the message.", es: "VRM calcula el precio, ella escribe el mensaje.", it: "VRM calcola il prezzo, lei scrive il messaggio.", de: "VRM rechnet den Preis aus, sie schreibt die Nachricht." },
+    iac_l_offres_jamais: { fr: "Jamais sous ton prix minimum.", en: "Never below your minimum price.", es: "Nunca por debajo de tu precio mínimo.", it: "Mai sotto il tuo prezzo minimo.", de: "Nie unter deinem Mindestpreis." },
+    iac_l_offres_pq: { fr: "Le prix vient de ta règle, jamais de l’IA. Elle ne parle ni de ton minimum, ni des autres acheteurs. Son texte n’est pas sûr ? Ton message part à la place.", en: "The price comes from your rule, never from the AI. It never mentions your minimum or other buyers. If its text isn’t safe, your message is sent instead.", es: "El precio viene de tu regla, nunca de la IA. No habla de tu mínimo ni de otros compradores. Si su texto no es seguro, sale tu mensaje.", it: "Il prezzo viene dalla tua regola, mai dall’IA. Non parla del tuo minimo né di altri acquirenti. Se il suo testo non è sicuro, parte il tuo messaggio.", de: "Der Preis kommt aus deiner Regel, nie von der KI. Sie erwähnt weder dein Minimum noch andere Käufer. Ist ihr Text nicht sicher, geht deine Nachricht raus." },
+    iac_l_favoris_fera: { fr: "Elle écrit à qui met en favori.", en: "It writes to people who favourite.", es: "Escribe a quien añade a favoritos.", it: "Scrive a chi aggiunge ai preferiti.", de: "Sie schreibt allen, die favorisieren." },
+    iac_l_favoris_jamais: { fr: "Jamais deux fois à la même personne.", en: "Never twice to the same person.", es: "Nunca dos veces a la misma persona.", it: "Mai due volte alla stessa persona.", de: "Nie zweimal an dieselbe Person." },
+    iac_l_favoris_pq: { fr: "Le message part au rythme que tu as choisi, jamais à quelqu’un avec qui tu parles déjà.", en: "The message goes out at the pace you chose, never to someone you already talk to.", es: "El mensaje sale al ritmo que elegiste, nunca a alguien con quien ya hablas.", it: "Il messaggio parte al ritmo che hai scelto, mai a chi sta già parlando con te.", de: "Die Nachricht geht in deinem Tempo raus, nie an jemanden, mit dem du schon schreibst." },
+    iac_l_relances_fera: { fr: "Elle relance une offre acceptée, pas payée.", en: "It follows up an accepted, unpaid offer.", es: "Recuerda una oferta aceptada y no pagada.", it: "Ricorda un’offerta accettata e non pagata.", de: "Sie erinnert an ein angenommenes, unbezahltes Angebot." },
+    iac_l_relances_jamais: { fr: "Jamais un délai d’envoi promis.", en: "Never a promised shipping date.", es: "Nunca promete un plazo de envío.", it: "Mai una data di spedizione promessa.", de: "Nie ein versprochener Versandtermin." },
+    iac_l_relances_pq: { fr: "Elle écrit seulement si « L’IA répond à tes messages » est allumée. Sinon, ton texte part.", en: "It writes only if “AI answers your messages” is on. Otherwise your text is sent.", es: "Solo escribe si «La IA responde a tus mensajes» está encendida. Si no, sale tu texto.", it: "Scrive solo se «L’IA risponde ai tuoi messaggi» è accesa. Altrimenti parte il tuo testo.", de: "Sie schreibt nur, wenn „Die KI beantwortet deine Nachrichten“ an ist. Sonst geht dein Text raus." },
+    iac_l_absence_fera: { fr: "Ta réponse d’absence, une fois par conversation.", en: "Your away reply, once per conversation.", es: "Tu respuesta de ausencia, una vez por conversación.", it: "La tua risposta di assenza, una volta per conversazione.", de: "Deine Abwesenheitsantwort, einmal pro Gespräch." },
+    iac_l_absence_jamais: { fr: "Jamais un mot ajouté.", en: "Never a word added.", es: "Nunca añade una palabra.", it: "Mai una parola in più.", de: "Nie ein Wort dazu." },
+    iac_l_absence_pq: { fr: "Elle part seulement pendant tes vacances, à qui t’écrit après ton départ.", en: "It is sent only during your holiday, to people who write after you leave.", es: "Solo sale durante tus vacaciones, a quien te escribe después de irte.", it: "Parte solo durante le tue vacanze, a chi ti scrive dopo la partenza.", de: "Sie geht nur während deines Urlaubs raus, an alle, die nach deiner Abreise schreiben." },
+    iac_l_proposer_fera: { fr: "Elle écrit une réponse dans la case.", en: "It writes a reply in the box.", es: "Escribe una respuesta en el cuadro.", it: "Scrive una risposta nella casella.", de: "Sie schreibt eine Antwort ins Feld." },
+    iac_l_proposer_jamais: { fr: "Rien ne part sans « Envoyer ».", en: "Nothing goes out without “Send”.", es: "Nada sale sin «Enviar».", it: "Nulla parte senza «Invia».", de: "Nichts geht ohne „Senden“ raus." },
+    iac_l_proposer_pq: { fr: "Elle lit cette conversation et l’annonce. Tu corriges, tu refais ou tu effaces.", en: "It reads this conversation and the listing. You edit, redo or delete.", es: "Lee esta conversación y el anuncio. Tú corriges, rehaces o borras.", it: "Legge questa conversazione e l’annuncio. Tu correggi, rifai o cancelli.", de: "Sie liest dieses Gespräch und die Anzeige. Du änderst, lässt neu schreiben oder löschst." },
+    iac_l_annonce_fera: { fr: "Elle regarde tes photos et remplit la fiche.", en: "It looks at your photos and fills in the form.", es: "Mira tus fotos y rellena la ficha.", it: "Guarda le tue foto e compila la scheda.", de: "Sie sieht deine Fotos an und füllt das Formular aus." },
+    iac_l_annonce_jamais: { fr: "Jamais ce que tu as déjà écrit.", en: "Never what you already wrote.", es: "Nunca lo que ya has escrito.", it: "Mai ciò che hai già scritto.", de: "Nie, was du schon geschrieben hast." },
+    iac_l_annonce_pq: { fr: "Elle remplit seulement les cases vides et marque « À vérifier » ce qui n’est pas sûr. Relis avant de publier.", en: "It fills in only empty fields and marks anything unsure “To check”. Read it again before publishing.", es: "Solo rellena los campos vacíos y marca «Por verificar» lo que no es seguro. Relee antes de publicar.", it: "Compila solo i campi vuoti e segna «Da verificare» ciò che non è sicuro. Rileggi prima di pubblicare.", de: "Sie füllt nur leere Felder aus und markiert Unsicheres mit „Zu prüfen“. Lies vor dem Veröffentlichen alles noch einmal." },
+    iac_l_texte_fera: { fr: "Elle écrit le titre et la description vides.", en: "It writes the empty title and description.", es: "Escribe el título y la descripción vacíos.", it: "Scrive titolo e descrizione se sono vuoti.", de: "Sie schreibt den leeren Titel und die leere Beschreibung." },
+    iac_l_texte_jamais: { fr: "Jamais ce que tu as déjà écrit.", en: "Never what you already wrote.", es: "Nunca lo que ya has escrito.", it: "Mai ciò che hai già scritto.", de: "Nie, was du schon geschrieben hast." },
+    iac_l_texte_pq: { fr: "Elle part des informations de ta fiche, rien d’autre. Relis avant de publier.", en: "It uses only the information in your form. Read it over before publishing.", es: "Usa solo los datos de tu ficha. Relee antes de publicar.", it: "Usa solo i dati della tua scheda. Rileggi prima di pubblicare.", de: "Sie nutzt nur die Angaben deines Formulars. Lies vor dem Veröffentlichen nach." },
+    iac_l_vrac_fera: { fr: "Elle regarde tes photos et remplit chaque fiche.", en: "It looks at your photos and fills in each form.", es: "Mira tus fotos y rellena cada ficha.", it: "Guarda le tue foto e compila ogni scheda.", de: "Sie sieht deine Fotos an und füllt jedes Formular aus." },
+    iac_l_vrac_jamais: { fr: "Jamais le prix, ni ce que tu as écrit.", en: "Never the price, nor what you wrote.", es: "Nunca el precio ni lo que has escrito.", it: "Mai il prezzo, né ciò che hai scritto.", de: "Nie den Preis oder was du geschrieben hast." },
+    iac_l_vrac_pq: { fr: "Elle remplit seulement les cases vides, un article après l’autre. Rien n’est publié : c’est toi qui envoies.", en: "It fills in only empty fields, one item after another. Nothing is published: you send it.", es: "Solo rellena los campos vacíos, artículo por artículo. No se publica nada: lo envías tú.", it: "Compila solo i campi vuoti, un articolo dopo l’altro. Nulla viene pubblicato: invii tu.", de: "Sie füllt nur leere Felder aus, einen Artikel nach dem anderen. Nichts wird veröffentlicht: Du sendest." },
+    iac_l_prix_fera: { fr: "Elle estime un prix et dit pourquoi.", en: "It estimates a price and says why.", es: "Estima un precio y dice por qué.", it: "Stima un prezzo e dice perché.", de: "Sie schätzt einen Preis und sagt warum." },
+    iac_l_prix_jamais: { fr: "Jamais sous ton prix minimum.", en: "Never below your minimum price.", es: "Nunca por debajo de tu precio mínimo.", it: "Mai sotto il tuo prezzo minimo.", de: "Nie unter deinem Mindestpreis." },
+    iac_l_prix_pq: { fr: "Tes ventes comptent d’abord. L’IA estime seulement quand tu n’as rien vendu de comparable.", en: "Your sales come first. The AI only estimates when you have sold nothing comparable.", es: "Primero cuentan tus ventas. La IA solo estima cuando no has vendido nada comparable.", it: "Prima contano le tue vendite. L’IA stima solo quando non hai venduto nulla di simile.", de: "Deine Verkäufe zählen zuerst. Die KI schätzt nur, wenn du nichts Vergleichbares verkauft hast." },
+    iac_l_reecriture_fera: { fr: "Elle réécrit le titre et la description.", en: "It rewrites the title and description.", es: "Reescribe el título y la descripción.", it: "Riscrive il titolo e la descrizione.", de: "Sie schreibt Titel und Beschreibung neu." },
+    iac_l_reecriture_jamais: { fr: "Ton ancien texte reste si tu préfères.", en: "Your old text stays if you prefer.", es: "Tu texto anterior se queda si lo prefieres.", it: "Il tuo vecchio testo resta se preferisci.", de: "Dein alter Text bleibt, wenn du willst." },
+    iac_l_reecriture_pq: { fr: "Tu vois l’ancien et le nouveau côte à côte. Un détail inventé est refusé, l’ancien texte part.", en: "You see the old and the new side by side. A made-up detail is refused and the old text is used.", es: "Ves el antiguo y el nuevo lado a lado. Un detalle inventado se rechaza y sale el texto anterior.", it: "Vedi il vecchio e il nuovo fianco a fianco. Un dettaglio inventato viene rifiutato e parte il vecchio testo.", de: "Du siehst alt und neu nebeneinander. Ein erfundenes Detail wird abgelehnt, dann gilt der alte Text." },
+    iac_l_email_fera: { fr: "Elle lit l’e-mail quand VRM ne comprend pas.", en: "It reads the email when VRM can’t.", es: "Lee el correo cuando VRM no lo entiende.", it: "Legge l’e-mail quando VRM non la capisce.", de: "Sie liest die E-Mail, wenn VRM sie nicht versteht." },
+    iac_l_email_jamais: { fr: "Jamais un e-mail écrit ou envoyé.", en: "Never writes or sends an email.", es: "Nunca escribe ni envía un correo.", it: "Mai un’e-mail scritta o inviata.", de: "Nie eine E-Mail geschrieben oder gesendet." },
+    iac_l_email_pq: { fr: "Elle cherche un code de retrait, un lieu, une date limite. Rien de plus.", en: "It looks for a pickup code, a place, a deadline. Nothing more.", es: "Busca un código de recogida, un lugar, una fecha límite. Nada más.", it: "Cerca un codice di ritiro, un luogo, una scadenza. Nient’altro.", de: "Sie sucht einen Abholcode, einen Ort, eine Frist. Mehr nicht." },
+    iac_v_faits: { fr: "Fait aujourd’hui", en: "Done today", es: "Hecho hoy", it: "Fatto oggi", de: "Heute erledigt" },
+    iac_v_prevus: { fr: "Va partir", en: "Going out", es: "Va a salir", it: "Sta per partire", de: "Geht raus" },
+    iac_v_atoi: { fr: "T’attend", en: "Waiting for you", es: "Te espera", it: "Ti aspetta", de: "Wartet auf dich" },
+    iac_v_reste: { fr: "Reste ce mois-ci", en: "Left this month", es: "Queda este mes", it: "Resta questo mese", de: "Übrig diesen Monat" },
+    iac_v_sanslimite: { fr: "Gratuite", en: "Free", es: "Gratis", it: "Gratuita", de: "Kostenlos" },
+    iac_v_q_reponses: { fr: "réponses sur {t}", en: "replies of {t}", es: "respuestas de {t}", it: "risposte su {t}", de: "Antworten von {t}" },
+    iac_v_q_annonces: { fr: "annonces sur {t}", en: "listings of {t}", es: "anuncios de {t}", it: "annunci su {t}", de: "Anzeigen von {t}" },
+    iac_v_rienprevu: { fr: "Rien ne part pour l’instant.", en: "Nothing is going out right now.", es: "Nada sale por ahora.", it: "Per ora non parte nulla.", de: "Gerade geht nichts raus." },
+    iac_v_rienatoi: { fr: "Rien ne t’attend.", en: "Nothing is waiting for you.", es: "Nada te espera.", it: "Nulla ti aspetta.", de: "Nichts wartet auf dich." },
+    iac_v_passu: { fr: "Pas lu pour l’instant.", en: "Not read yet.", es: "Aún no leído.", it: "Non ancora letto.", de: "Noch nicht gelesen." },
+    iac_v_comptes: { fr: "Tes autres comptes", en: "Your other accounts", es: "Tus otras cuentas", it: "I tuoi altri account", de: "Deine anderen Konten" },
+    iac_v_comptes_note: { fr: "Pour changer, ouvre Vinted sur ce compte.", en: "To change it, open Vinted on that account.", es: "Para cambiarlo, abre Vinted en esa cuenta.", it: "Per cambiare, apri Vinted con quell’account.", de: "Zum Ändern Vinted mit diesem Konto öffnen." },
+    iac_v_comptes_app: { fr: "Allumée ou éteinte, par compte", en: "On or off, per account", es: "Encendida o apagada, por cuenta", it: "Accesa o spenta, per account", de: "An oder aus, pro Konto" },
+    iac_v_regler: { fr: "Régler", en: "Set up", es: "Ajustar", it: "Imposta", de: "Einstellen" },
+    iac_v_on: { fr: "Allumée", en: "On", es: "Encendida", it: "Accesa", de: "An" },
+    iac_v_off: { fr: "Éteinte", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
+    iac_v_toutoff: { fr: "Tout est éteint", en: "Everything is off", es: "Todo está apagado", it: "È tutto spento", de: "Alles ist aus" },
+    iac_v_q_fav: { fr: "Favoris", en: "Favourites", es: "Favoritos", it: "Preferiti", de: "Favoriten" },
+    iac_v_q_rep: { fr: "Messages", en: "Messages", es: "Mensajes", it: "Messaggi", de: "Nachrichten" },
+    iac_v_q_off: { fr: "Offres", en: "Offers", es: "Ofertas", it: "Offerte", de: "Angebote" },
+    iac_v_part: { fr: "Part à {h}", en: "Goes out at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht um {h} raus" },
+    iac_v_reprend: { fr: "Attend, reprend à {h}", en: "Waiting, resumes at {h}", es: "Espera, sigue a las {h}", it: "Aspetta, riprende alle {h}", de: "Wartet, weiter um {h}" },
+    iac_v_part_vite: { fr: "Part dans un instant", en: "Goes out shortly", es: "Sale en un momento", it: "Parte tra poco", de: "Geht gleich raus" },
+    iac_v_article: { fr: "Ouvrir l’annonce", en: "Open the listing", es: "Abrir el anuncio", it: "Apri l’annuncio", de: "Anzeige öffnen" },
+    iac_v_conv: { fr: "Ouvrir la conversation", en: "Open the conversation", es: "Abrir la conversación", it: "Apri la conversazione", de: "Gespräch öffnen" },
+    iac_refaire: { fr: "Refaire ce texte", en: "Rewrite this text", es: "Rehacer este texto", it: "Rifai questo testo", de: "Diesen Text neu schreiben" },
+    iac_refaire_vol: { fr: "Elle réécrit…", en: "Rewriting…", es: "Reescribiendo…", it: "Sta riscrivendo…", de: "Wird neu geschrieben…" },
+    iac_refaire_fait: { fr: "Texte refait.", en: "Text rewritten.", es: "Texto rehecho.", it: "Testo rifatto.", de: "Text neu geschrieben." },
+    iac_refaire_ko: { fr: "Pas refait : ton texte est resté.", en: "Not rewritten: your text is unchanged.", es: "No se rehízo: tu texto sigue igual.", it: "Non rifatto: il tuo testo è rimasto.", de: "Nicht neu geschrieben: Dein Text ist geblieben." },
+    iac_refaire_prevu: { fr: "Elle réécrit. Le nouveau texte arrive ici.", en: "Rewriting. The new text will appear here.", es: "Reescribiendo. El nuevo texto llega aquí.", it: "Sta riscrivendo. Il nuovo testo arriva qui.", de: "Wird neu geschrieben. Der neue Text erscheint hier." },
+    iac_modifier: { fr: "Modifier", en: "Edit", es: "Modificar", it: "Modifica", de: "Ändern" },
+    iac_modifier_note: { fr: "Le départ est annulé. Corrige, puis envoie.", en: "Sending is cancelled. Edit, then send.", es: "El envío está anulado. Corrige y envía.", it: "L’invio è annullato. Correggi, poi invia.", de: "Das Senden ist abgebrochen. Ändern, dann senden." },
+    iac_annuler: { fr: "Annuler", en: "Cancel", es: "Anular", it: "Annulla", de: "Abbrechen" },
+    iac_ecrit: { fr: "Rempli par l’IA : {l}", en: "Filled in by the AI: {l}", es: "Rellenado por la IA: {l}", it: "Compilato dall’IA: {l}", de: "Von der KI ausgefüllt: {l}" },
+    iac_ecrit_rien: { fr: "L’IA n’a rien rempli.", en: "The AI filled in nothing.", es: "La IA no rellenó nada.", it: "L’IA non ha compilato nulla.", de: "Die KI hat nichts ausgefüllt." },
+    iac_ecrit_relis: { fr: "Relis, rien n’est publié.", en: "Read it over, nothing is published.", es: "Relee, no se ha publicado nada.", it: "Rileggi, nulla è pubblicato.", de: "Lies nach, nichts ist veröffentlicht." },
+    iac_pose: { fr: "Écrit par l’IA. Rien n’est parti.", en: "Written by the AI. Nothing was sent.", es: "Escrito por la IA. No se envió nada.", it: "Scritto dall’IA. Nulla è partito.", de: "Von der KI geschrieben. Nichts wurde gesendet." },
+    iac_a_titre: { fr: "Avant d’allumer", en: "Before you turn it on", es: "Antes de encender", it: "Prima di accendere", de: "Vor dem Einschalten" },
+    iac_a_etape: { fr: "Étape {n} sur 3", en: "Step {n} of 3", es: "Paso {n} de 3", it: "Passo {n} di 3", de: "Schritt {n} von 3" },
+    iac_a_1: { fr: "Voici ce qu’elle dirait", en: "Here is what it would say", es: "Esto es lo que diría", it: "Ecco cosa direbbe", de: "Das würde sie sagen" },
+    iac_a_2: { fr: "Ce qu’elle ne fera jamais", en: "What it will never do", es: "Lo que nunca hará", it: "Cosa non farà mai", de: "Was sie nie tun wird" },
+    iac_a_3: { fr: "Elle répondra seule", en: "It will answer by itself", es: "Responderá sola", it: "Risponderà da sola", de: "Sie antwortet allein" },
+    iac_a_lecture: { fr: "Elle écrit un exemple…", en: "Writing an example…", es: "Escribiendo un ejemplo…", it: "Sta scrivendo un esempio…", de: "Schreibt ein Beispiel…" },
+    iac_a_vraie: { fr: "Question reçue de {q}", en: "Question received from {q}", es: "Pregunta recibida de {q}", it: "Domanda ricevuta da {q}", de: "Frage von {q}" },
+    iac_a_exemple: { fr: "Question d’exemple, sur ton annonce", en: "Example question, about your listing", es: "Pregunta de ejemplo, sobre tu anuncio", it: "Domanda di esempio, sul tuo annuncio", de: "Beispielfrage zu deiner Anzeige" },
+    iac_a_rien: { fr: "Rien n’est envoyé.", en: "Nothing is sent.", es: "No se envía nada.", it: "Nulla viene inviato.", de: "Es wird nichts gesendet." },
+    iac_a_atoi: { fr: "Ici, elle te laisserait répondre.", en: "Here, it would let you answer.", es: "Aquí te dejaría responder.", it: "Qui lascerebbe rispondere te.", de: "Hier würde sie dich antworten lassen." },
+    iac_a_ko: { fr: "Pas d’exemple pour l’instant. Réessaie.", en: "No example right now. Try again.", es: "Sin ejemplo por ahora. Reintenta.", it: "Nessun esempio per ora. Riprova.", de: "Gerade kein Beispiel. Erneut versuchen." },
+    iac_a_q: { fr: "Bonjour, elle est toujours disponible ?", en: "Hello, is it still available?", es: "Hola, ¿sigue disponible?", it: "Ciao, è ancora disponibile?", de: "Hallo, ist es noch da?" },
+    iac_a_n1: { fr: "Descendre sous ton prix minimum", en: "Go below your minimum price", es: "Bajar de tu precio mínimo", it: "Scendere sotto il tuo prezzo minimo", de: "Unter deinen Mindestpreis gehen" },
+    iac_a_n2: { fr: "Inventer une taille ou un état", en: "Make up a size or condition", es: "Inventar una talla o un estado", it: "Inventare una taglia o uno stato", de: "Eine Größe oder einen Zustand erfinden" },
+    iac_a_n3: { fr: "Promettre une date d’envoi", en: "Promise a shipping date", es: "Prometer una fecha de envío", it: "Promettere una data di spedizione", de: "Ein Versanddatum versprechen" },
+    iac_a_n4: { fr: "Régler un litige à ta place", en: "Settle a dispute for you", es: "Resolver un litigio por ti", it: "Risolvere una controversia per te", de: "Einen Streit für dich klären" },
+    iac_a_s1: { fr: "Elle attend 3 à 20 minutes avant chaque envoi.", en: "It waits 3 to 20 minutes before each send.", es: "Espera de 3 a 20 minutos antes de cada envío.", it: "Aspetta da 3 a 20 minuti prima di ogni invio.", de: "Sie wartet vor jedem Senden 3 bis 20 Minuten." },
+    iac_a_s2: { fr: "Tu peux annuler, corriger ou refaire avant.", en: "You can cancel, edit or redo before that.", es: "Antes puedes anular, corregir o rehacer.", it: "Prima puoi annullare, correggere o rifare.", de: "Davor kannst du abbrechen, ändern oder neu schreiben lassen." },
+    iac_a_s3: { fr: "Tout reste noté dans « L’IA ».", en: "Everything stays listed under “AI”.", es: "Todo queda anotado en «La IA».", it: "Tutto resta annotato in «L’IA».", de: "Alles bleibt unter „KI“ notiert." },
+    iac_a_suite: { fr: "Suivant", en: "Next", es: "Siguiente", it: "Avanti", de: "Weiter" },
+    iac_a_retour: { fr: "Retour", en: "Back", es: "Atrás", it: "Indietro", de: "Zurück" },
+    iac_a_allumer: { fr: "Oui, allumer", en: "Yes, turn it on", es: "Sí, encender", it: "Sì, accendi", de: "Ja, einschalten" },
+    iac_a_plustard: { fr: "Plus tard", en: "Later", es: "Más tarde", it: "Più tardi", de: "Später" },
+    iac_r_manque: { fr: "Une information manque dans ton annonce.", en: "Something is missing from your listing.", es: "Falta un dato en tu anuncio.", it: "Manca un’informazione nel tuo annuncio.", de: "In deiner Anzeige fehlt eine Angabe." },
+    iac_r_manque_f: { fr: "Réponds, puis complète l’annonce.", en: "Reply, then complete the listing.", es: "Responde y completa el anuncio.", it: "Rispondi, poi completa l’annuncio.", de: "Antworte und ergänze dann die Anzeige." },
+    iac_r_sansmini: { fr: "Cet article n’a pas de prix minimum.", en: "This item has no minimum price.", es: "Este artículo no tiene precio mínimo.", it: "Questo articolo non ha un prezzo minimo.", de: "Dieser Artikel hat keinen Mindestpreis." },
+    iac_r_sansmini_f: { fr: "Pose un prix minimum, elle négociera.", en: "Set a minimum price and it will negotiate.", es: "Pon un precio mínimo y negociará.", it: "Imposta un prezzo minimo e negozierà.", de: "Lege einen Mindestpreis fest, dann verhandelt sie." },
+    iac_r_prix: { fr: "Le prix demandé est trop bas.", en: "The price asked is too low.", es: "El precio pedido es demasiado bajo.", it: "Il prezzo richiesto è troppo basso.", de: "Der gewünschte Preis ist zu niedrig." },
+    iac_r_prix_f: { fr: "À toi d’accepter ou de refuser.", en: "It’s up to you to accept or refuse.", es: "Tú decides si aceptas o rechazas.", it: "Decidi tu se accettare o rifiutare.", de: "Du entscheidest: annehmen oder ablehnen." },
+    iac_r_passur: { fr: "Son texte n’était pas assez sûr.", en: "Its text was not safe enough.", es: "Su texto no era lo bastante seguro.", it: "Il suo testo non era abbastanza sicuro.", de: "Ihr Text war nicht sicher genug." },
+    iac_r_passur_f: { fr: "Réponds avec tes mots.", en: "Reply in your own words.", es: "Responde con tus palabras.", it: "Rispondi con parole tue.", de: "Antworte mit deinen Worten." },
+    iac_r_iaabsente: { fr: "Aucune IA n’a répondu à temps.", en: "No AI answered in time.", es: "Ninguna IA respondió a tiempo.", it: "Nessuna IA ha risposto in tempo.", de: "Keine KI hat rechtzeitig geantwortet." },
+    iac_r_iaabsente_f: { fr: "Réponds toi-même cette fois.", en: "Reply yourself this time.", es: "Responde tú esta vez.", it: "Questa volta rispondi tu.", de: "Antworte dieses Mal selbst." },
+    iac_r_quota: { fr: "La limite du mois est atteinte.", en: "The monthly limit is reached.", es: "Se alcanzó el límite del mes.", it: "Il limite del mese è raggiunto.", de: "Das Monatslimit ist erreicht." },
+    iac_r_quota_f: { fr: "Réponds toi-même jusqu’au mois prochain.", en: "Reply yourself until next month.", es: "Responde tú hasta el mes que viene.", it: "Rispondi tu fino al mese prossimo.", de: "Antworte bis nächsten Monat selbst." },
+    iac_r_troptard: { fr: "Elle n’a pas pu l’envoyer à temps.", en: "It could not send it in time.", es: "No pudo enviarlo a tiempo.", it: "Non è riuscita a inviarlo in tempo.", de: "Sie konnte es nicht rechtzeitig senden." },
+    iac_r_troptard_f: { fr: "Ouvre la conversation et réponds.", en: "Open the conversation and reply.", es: "Abre la conversación y responde.", it: "Apri la conversazione e rispondi.", de: "Öffne das Gespräch und antworte." },
+    iac_r_eviter: { fr: "Tu as choisi d’éviter cet acheteur.", en: "You chose to avoid this buyer.", es: "Elegiste evitar a este comprador.", it: "Hai scelto di evitare questo acquirente.", de: "Du willst diesen Käufer meiden." },
+    iac_r_eviter_f: { fr: "Réponds seulement si tu veux.", en: "Reply only if you want to.", es: "Responde solo si quieres.", it: "Rispondi solo se vuoi.", de: "Antworte nur, wenn du willst." },
+    iac_r_dispo: { fr: "Pas sûre que l’article soit encore en vente.", en: "Not sure the item is still for sale.", es: "No es seguro que el artículo siga en venta.", it: "Non è sicuro che l’articolo sia ancora in vendita.", de: "Nicht sicher, ob der Artikel noch zu haben ist." },
+    iac_r_dispo_f: { fr: "Vérifie l’annonce, puis réponds.", en: "Check the listing, then reply.", es: "Comprueba el anuncio y responde.", it: "Controlla l’annuncio, poi rispondi.", de: "Prüfe die Anzeige und antworte dann." },
+    iac_r_lot: { fr: "On te demande un lot.", en: "They want a bundle.", es: "Te piden un lote.", it: "Ti chiedono un lotto.", de: "Jemand möchte ein Paket." },
+    iac_r_lot_f: { fr: "À toi de fixer le prix.", en: "You set the price.", es: "Tú pones el precio.", it: "Il prezzo lo decidi tu.", de: "Den Preis legst du fest." },
+    iac_r_refus: { fr: "Vinted a refusé l’envoi.", en: "Vinted refused to send it.", es: "Vinted rechazó el envío.", it: "Vinted ha rifiutato l’invio.", de: "Vinted hat das Senden abgelehnt." },
+    iac_r_refus_f: { fr: "Ouvre la conversation sur Vinted.", en: "Open the conversation on Vinted.", es: "Abre la conversación en Vinted.", it: "Apri la conversazione su Vinted.", de: "Öffne das Gespräch auf Vinted." },
+    iac_r_incertain: { fr: "Envoi interrompu, peut-être parti.", en: "Sending was cut off, it may have gone.", es: "Envío interrumpido, quizá salió.", it: "Invio interrotto, forse è partito.", de: "Senden unterbrochen, vielleicht doch raus." },
+    iac_r_incertain_f: { fr: "Regarde sur Vinted avant de réécrire.", en: "Check on Vinted before writing again.", es: "Mira en Vinted antes de reescribir.", it: "Guarda su Vinted prima di riscrivere.", de: "Sieh auf Vinted nach, bevor du neu schreibst." },
+    iac_r_autre: { fr: "Elle a préféré te laisser répondre.", en: "It chose to let you reply.", es: "Prefirió dejarte responder.", it: "Ha preferito lasciar rispondere te.", de: "Sie lässt dich lieber selbst antworten." },
+    iac_r_autre_f: { fr: "Ouvre la conversation et réponds.", en: "Open the conversation and reply.", es: "Abre la conversación y responde.", it: "Apri la conversazione e rispondi.", de: "Öffne das Gespräch und antworte." },
+    iac_r_risque: { fr: "Un sujet délicat : elle ne répond pas.", en: "A sensitive topic: it doesn’t answer.", es: "Un tema delicado: no responde.", it: "Un argomento delicato: non risponde.", de: "Ein heikles Thema: Sie antwortet nicht." },
+    iac_r_risque_f: { fr: "Lis le message, puis réponds.", en: "Read the message, then reply.", es: "Lee el mensaje y responde.", it: "Leggi il messaggio, poi rispondi.", de: "Lies die Nachricht und antworte." },
+    iac_r_rate: { fr: "L’IA n’a pas répondu.", en: "The AI did not answer.", es: "La IA no respondió.", it: "L’IA non ha risposto.", de: "Die KI hat nicht geantwortet." },
+    iac_r_rate_f: { fr: "Rien n’est parti. Réessaie plus tard.", en: "Nothing was sent. Try again later.", es: "No se envió nada. Reintenta más tarde.", it: "Nulla è partito. Riprova più tardi.", de: "Nichts wurde gesendet. Später erneut versuchen." },
+    // </ia-clair-mots>
     // 5.808 (`iajournal`) — le journal de l'IA (les mêmes mots que l'app, src/i18n/langues/*/iaJournal.js)
     ij_titre: { fr: "Ce que l’IA a fait", en: "What the AI did", es: "Lo que hizo la IA", it: "Cosa ha fatto l’IA", de: "Was die KI getan hat" },
     ij_court: { fr: "L’IA", en: "AI", es: "La IA", it: "L’IA", de: "KI" },
@@ -6091,5 +6237,80 @@
   }
   // </aide-extension-donnees>
   const aideExt = () => { const t = AIDE_EXT.textes[LANGUE] || AIDE_EXT.textes.fr; return { delai: AIDE_EXT.delai, discord: AIDE_EXT.discord, t, entrees: AIDE_EXT.questions.map((id) => ({ id, q: t[id + '.q'] || '', r: t[id + '.r'] || '' })), chercher: aideChercher }; };
-  globalThis.VRM_UI = Object.freeze({ aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // ══ 5.818 (`iaclair`, 27 déc., Julien : « on ne sait pas trop ce que l'IA fait… tout doit être parfaitement accompagné ») — L'IA, DITE PARTOUT PAREIL ══
+  // Une bande, la même partout où l'IA écrit : elle ENVOIE seule ou PROPOSE, ce qu'elle fait, ce qu'elle ne fera jamais, QUELLE IA et ce qui est utilisé
+  // ce mois-ci ; le reste sous « Pourquoi ? ». Les règles et les mots sont ceux de l'app (src/ia/iaClair.js, src/i18n/langues/*/iaClair.js) :
+  // node scripts/audit-v18-ia-clair.cjs --recopie.
+  // <ia-clair-regle>
+  // `compte` : le compteur que cet endroit use ('reponses' | 'annonces' | '' = aucun) ; `seule` : elle peut envoyer sans lui.
+  const LIEUX_IA = Object.freeze({
+    reponses: { compte: 'reponses', seule: true }, offres: { compte: 'reponses', seule: true }, favoris: { compte: 'reponses', seule: true }, relances: { compte: 'reponses', seule: true },
+    absence: { compte: '', seule: true }, proposer: { compte: 'reponses', seule: false }, annonce: { compte: 'annonces', seule: false }, texte: { compte: 'annonces', seule: false }, vrac: { compte: 'annonces', seule: false },
+    prix: { compte: 'annonces', seule: false }, reecriture: { compte: 'annonces', seule: false }, email: { compte: '', seule: false } });
+  // Ce qui se passe quand elle a fini d'écrire : elle envoie (une annonce : elle est publiée), elle propose, elle essaie (rien ne part), ou elle est éteinte.
+  const modeIa = (lieu, { actif = null, essai = false, seule = null } = {}) => (actif === false ? 'eteinte' : essai ? 'essai' : (seule === null ? !!(LIEUX_IA[lieu] || {}).seule : seule) ? ((LIEUX_IA[lieu] || {}).compte === 'annonces' ? 'publie' : 'seule') : 'propose');
+  // QUELLE IA, dans l'ordre du vrai choix (Chrome prêt ⇒ Chrome ; sinon celle de VRM ; sinon aucune). `chrome` : 'disponible' = prête sur cet
+  // appareil. `etat` : la réponse du serveur ({ actif, branche, offertes, illimite, reponses, annonces }) ; null = pas lue. `hors` : pas dans
+  // son offre. Rend { k, u, t } : k = la phrase (`iaC.moteur.<k>`), u = déjà faites ce mois-ci, t = le total. Pas su ⇒ 'passu', jamais « gratuite ».
+  function moteurIa({ lieu = '', chrome = '', etat = null, hors = false } = {}) {
+    const c = (LIEUX_IA[lieu] || {}).compte, q = etat && typeof etat === 'object' && c ? etat[c] : null;
+    const su = !!q && Number.isInteger(q.utilise) && Number.isInteger(q.total) && q.total > 0, u = su ? Math.min(q.utilise, q.total) : null, t = su ? q.total : null;
+    if (lieu === 'absence') return { k: 'sans', u: null, t: null };
+    if (hors) return { k: 'hors', u: null, t: null };
+    const pret = chrome === 'disponible' || chrome === 'pret' || chrome === 'available';
+    if (etat && etat.offertes === true) return !su ? { k: 'passu', u, t } : u >= t ? { k: 'finies', u, t } : { k: pret ? 'chromeN' : etat.actif === true && etat.branche === true ? 'vrmN' : 'absente', u, t };
+    if (pret) return { k: 'chrome', u: null, t: null };
+    if (!etat) return { k: 'passu', u: null, t: null };
+    if (etat.actif !== true || etat.branche !== true) return { k: 'absente', u: null, t: null };
+    if (etat.illimite === true) return { k: 'vrm', u: null, t: null };
+    return !su ? { k: 'passu', u, t } : { k: u >= t ? 'finies' : 'vrmN', u, t };
+  }
+  // Ce qui reste ce mois-ci, par compteur : [{ quoi, u, t, reste }] ; null = pas su ; [] = rien de compté (l'IA de Chrome, sans compteur).
+  function resteIa(etat) {
+    if (!etat || etat.ok === false) return null; if (etat.illimite === true) return [];
+    return ['reponses', 'annonces'].map((k) => ({ quoi: k, u: etat[k] && etat[k].utilise, t: etat[k] && etat[k].total })).filter((x) => Number.isInteger(x.u) && Number.isInteger(x.t) && x.t > 0).map((x) => ({ quoi: x.quoi, u: Math.min(x.u, x.t), t: x.t, reste: Math.max(0, x.t - x.u) }));
+  }
+  // Les décisions de l'IA qui répond (journal du fond), rangées : ce qui va partir, et ce qui l'attend, lui. Un essai n'est ni l'un ni l'autre.
+  function rangerDecisionsIa(l, maintenant, joursMax = 2) {
+    const d = (Array.isArray(l) ? l : []).filter((x) => x && !x.essai), jeune = (x) => Number(x.at) > maintenant - joursMax * 864e5;
+    return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || x.etat === 'envol') && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
+      atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
+  }
+  // POURQUOI elle t'a laissé la main, ou n'a rien écrit : un code du fond ⇒ une phrase (`iaC.r.<k>`) et quoi faire. Inconnu ⇒ 'autre'.
+  function raisonIa(x) {
+    const r = String((x && (x.raison || x.attend || x.fin)) || ''), m = String((x && x.manque) || '');
+    if (x && x.etat === 'incertain') return 'incertain'; if (m || /^(info_absente|info_manquante|photos|authenticite|mesures)$/.test(r)) return 'manque';
+    if (/^risque_/.test(r)) return 'risque'; if (/^filtre_|texte_interdit|ia_forme/.test(r)) return 'passur'; if (/^(sans_plancher|prix_inconnu|plancher_inconnu)$/.test(r)) return 'sansmini';
+    if (/^(paliers_epuises|dernier_prix_dit|sous_plancher|deux_refus|tours|sous_bas|proposition_pas_confirmee)$/.test(r)) return 'prix'; if (/^(ia_absente|ia_injoignable)$/.test(r)) return 'iaabsente'; if (r === 'ia_quota') return 'quota';
+    if (/^(fil_pas_relu|garde|trop_vieux|plafond|jour|type|rodage)$/.test(r)) return 'troptard'; if (/^eviter_/.test(r)) return 'eviter'; if (r === 'dispo_pas_prouvee' || r === 'annonce_pas_lue') return 'dispo';
+    if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
+  }
+  // </ia-clair-regle>
+
+
+
+
+
+
+
+  const iaPqOuverts = new Set(), iaT = (k, v) => T('iac_' + String(k).replace(/\./g, '_'), v), I_ETOILE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM18.500 16.500v4M16.500 18.500h4"/></svg>';
+  const I_REFAIRE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.300-5.600M20 4v5h-5"/></svg>';
+  const iaMoteurDit = (m) => (m ? iaT('moteur.' + m.k, { u: m.u, t: m.t }) : '');
+  // `mode` : modeIa(...) ; `moteur` : moteurIa(...) ; `sans` : ne redit pas ce que l'écran montre déjà juste au-dessus ('fera') ; `suite` : du HTML posé à droite.
+  function iaBande({ lieu, mode, moteur = null, sans = '', suite = '' }) {
+    if (!LIEUX_IA[lieu]) return ''; const o = iaPqOuverts.has(lieu), id = 'iac-' + lieu;
+    return `<div class="iac" data-iac="${lieu}" data-iac-mode="${mode}" data-iac-moteur="${moteur ? moteur.k : ''}"><div class="iac-l"><em class="iac-m" data-m="${mode}">${esc(iaT('mode.' + mode))}</em>${sans === 'fera' ? '' : `<b>${I_ETOILE}${esc(iaT('l.' + lieu + '.fera'))}</b>`}<span>${esc(iaT('l.' + lieu + '.jamais'))}</span>${moteur ? `<small>${esc(iaMoteurDit(moteur))}</small>` : ''}<button type="button" class="iac-pq" data-iac-pq="${lieu}" aria-expanded="${o}" aria-controls="${id}">${esc(iaT('pourquoi'))}</button>${suite}</div><p id="${id}" class="iac-p"${o ? '' : ' hidden'}>${esc(iaT('l.' + lieu + '.pq'))}</p></div>`;
+  }
+  const iaPqBasculer = (lieu) => { if (iaPqOuverts.has(lieu)) iaPqOuverts.delete(lieu); else iaPqOuverts.add(lieu); };
+  // La flèche qui refait CE texte seul, partout la même (44 px, nommée).
+  const iaRefaire = (attrs, vol) => `<button type="button" class="iac-r" ${attrs}${vol ? ' data-vol disabled aria-busy="true"' : ''} title="${esc(iaT(vol ? 'refaire.vol' : 'refaire'))}" aria-label="${esc(iaT(vol ? 'refaire.vol' : 'refaire'))}">${I_REFAIRE}</button>`;
+  const CSS_IA = `
+  .iac{--iac-f:color-mix(in srgb,var(--n-encre) 12%,transparent);--iac-t:#5BC6CC;font:400 13.5px/19px var(--n-police,system-ui);color:var(--n-encre)} :host([data-theme="clair"]) :is(.iac,.iac-r,.iac-v){--iac-t:#0B7A80} @media (prefers-color-scheme:light){:host([data-theme="auto"]) :is(.iac,.iac-r,.iac-v){--iac-t:#0B7A80}}
+  .iac-l{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;min-height:44px}.iac-l b{display:inline-flex;align-items:center;gap:7px;font-weight:600}.iac-l b svg{flex:none;color:var(--iac-t)}.iac-l span{color:var(--n-encre)}.iac-l small{font:400 13px/19px var(--n-police,system-ui);color:var(--n-encre-2)}
+  .iac-m{flex:none;padding:2px 8px;border:1px solid var(--iac-f);border-radius:6px;font:600 12.5px/18px var(--n-police,system-ui);font-style:normal;color:var(--n-encre)}.iac-m[data-m="seule"]{border-color:color-mix(in srgb,var(--iac-t) 55%,transparent);color:var(--iac-t)}.iac-m[data-m="eteinte"]{color:var(--n-encre-2)}
+  .iac .iac-pq{appearance:none;min-height:44px;margin:0;padding:0 2px;border:0;background:transparent;color:var(--n-encre-2);font:500 13px/19px var(--n-police,system-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.iac .iac-pq:hover{color:var(--n-encre)}.iac-p{margin:0 0 10px;max-width:76ch;color:var(--n-encre-2)}.iac-p[hidden]{display:none}
+  .iac-r{--iac-t:#5BC6CC;appearance:none;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--n-encre) 14%,transparent);border-radius:8px;background:transparent;color:var(--n-encre);cursor:pointer}.iac-r:hover{color:var(--iac-t)}.iac-r:disabled{cursor:default;color:var(--n-encre-2)}.iac-r[data-vol] svg{animation:iac-tour 900ms linear infinite}@keyframes iac-tour{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.iac-r[data-vol] svg{animation:none}}
+  :is(.iac,.iac-v) button:focus-visible,.iac-r:focus-visible{outline:2px solid var(--iac-t);outline-offset:1px}`;
+  const iaClair = Object.freeze({ LIEUX: LIEUX_IA, T: iaT, mode: modeIa, moteur: moteurIa, reste: resteIa, ranger: rangerDecisionsIa, raison: raisonIa, moteurDit: iaMoteurDit, bande: iaBande, pq: iaPqBasculer, refaire: iaRefaire, CSS: CSS_IA, ETOILE: I_ETOILE });
+  globalThis.VRM_UI = Object.freeze({ iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
