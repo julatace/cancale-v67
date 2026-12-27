@@ -255,6 +255,7 @@ import ecran_ebayImpayesFrais from './fr/ebayImpayesFrais.js';   // (9 déc., eb
 import ecran_ebayPub from './fr/ebayPub.js';
 import ecran_ebayComplet from './fr/ebayComplet.js';   // (22 déc., lot ebay-complet) eBay → Stock et outils
 import ecran_ebayPublier from './fr/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayTelephone from './fr/ebayTelephone.js';   // (27 déc.) les onglets eBay au téléphone
 import ecran_ebayToutVrm from './fr/ebayToutVrm.js';   // (11 déc., ebay-tout-dans-vrm)   // (9 déc., ebay-impayes-frais)
 import ecran_serie_selection from './fr/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './fr/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -2790,6 +2791,7 @@ export default {
   ...ecran_ebayMarketing,
   ...ecran_textes_audit_17dec,
   ...ecran_ebayImpayesFrais,
+  ...ecran_ebayTelephone,
   ...ecran_ebayToutVrm,
   ...ecran_ebayPub,
   ...ecran_ebayComplet,

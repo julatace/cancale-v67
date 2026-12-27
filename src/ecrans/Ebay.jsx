@@ -140,6 +140,8 @@ import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau 
 import { aspectsDepuisFiche } from '../ebay/vintedVersEbay.js';   // (23 déc., ebay-innov) remplir depuis la fiche, en un toucher
 import { QualiteFormulaire } from '../ebay/QualiteAnnonce.jsx';   // (23 déc., ebay-innov) la qualité de l'annonce avant de publier
 import { iaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc., ebay-innov) les aides à la publication dès 19,99 €
+import { AttenteLignes } from '../ebay/AttenteEbay.jsx';   // (27 déc.) des rangées à la taille des vraies pendant la lecture
+import { useLiaison, texteLiaison } from '../LiaisonEntree.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';
 import { retourModif, DELAI_ANNULER_MS } from '../ebay/annulerModif.js';   // (23 déc., lot ebay-bases) « Annuler » 10 s après un prix / stock changé   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
@@ -3285,7 +3287,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
             <span className="vrm-eb-titre">{motsInsecables(it.title || tr('ebm.sansTitreParen'))}</span>
             <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
               {numero ? <Numero n={numero} taille="petit" /> : null}
-              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : '', obs ? tr('ebe.a.obs', { n: obs }) : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
+              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : ''].filter(Boolean).join(' · ')}{obs ? <><span className="ebt-obs-mots">{' · ' + tr('ebe.a.obs', { n: obs })}</span><span className="ebt-obs" hidden aria-hidden="true"><Icon name="eye" size={14}/>{obs}</span></> : null}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
             </span>
           </span>
         </button>
@@ -4936,10 +4938,16 @@ const DEMANDE_EBAY_BROUILLON = { id: null, at: 0 };
 
 // (10 déc., onglet eBay) `partie` : '' (tout, comme avant) · 'enligne' (la liste seule) · 'brouillons' (brouillons, planificateur,
 // programmées) · 'terminees' (les annonces terminées sans vente, à recréer). `pilules` : la rangée de l'onglet, posée en tête.
-function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null, tete = null }) {
+function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null, tete = null, relier = null, resume = null }) {
   const E = EBAY_SKIN;
   // (26 déc., refonte de l'ordinateur) La liste en TABLEAU ou en GRILLE, comme Annonces · Vinted (son choix, gardé sur cet appareil).
   const ordiAnn = Natif.useOrdinateur() && !partie;
+  // (27 déc., Julien, son onglet Annonces : « À faire · 1 », « Importer », « 36 ventes pas encore reliées » et quatre boutons AVANT la
+  // première annonce) AU TÉLÉPHONE : la recherche, « Vendre sur eBay » et « Importer », puis UNE rangée de cases dont la première est
+  // « À faire · N » ; sa feuille porte chaque bloc d'avant et son geste, tel quel. Une vente en double (à retirer) reste en haut.
+  const telAnn = !ordiAnn && !partie && !tete;
+  const liaisonAnn = useLiaison(telAnn && !!relier);
+  const tLiaisonAnn = telAnn && relier ? texteLiaison(liaisonAnn, 'eBay') : null;
   const [vueAnn, setVueAnnBrut] = React.useState(() => { try { return localStorage.getItem('vrm_ebay_ann_vue') === 'grille' ? 'grille' : 'liste'; } catch (_) { return 'liste'; } });
   const setVueAnn = (v) => { setVueAnnBrut(v); try { localStorage.setItem('vrm_ebay_ann_vue', v); } catch (_) {} };
   // (23 déc., ebay-complet) Les annonces « Prévues » (Nouvel article → Programmer) : relues à l'ouverture, puis toutes les 5 min.
@@ -5946,12 +5954,35 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   })();
   // (9 déc.) L'entrée « Importer mes annonces Vinted » (compte eBay relié seulement) et sa feuille.
   const importer = connected === true ? (<>
-    <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} />
+    {telAnn ? null : <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} />}
     {importOuvert && <FeuilleImportVinted analyse={analyseImport} creer={creerBrouillonImport}
       onFermer={() => { setImportOuvert(false); apresImport(); }} onVoirBrouillons={voirBrouillons} SheetShell={SheetShell} Icon={Icon} />}
   </>) : null;
+  // (27 déc.) LA BARRE de l'écran : la même pendant la lecture, sur une liste vide et sur la liste (rien ne bouge quand elle arrive).
+  const barreAnn = (pretes, geste = false) => (
+      <BarreOutils className="vrm-ebay-recherche-ligne vrm-pf-barre-ebay" valeur={q} onChange={setQ} placeholder={tr(telAnn ? 'etel.chercher' : 'plateformes.ebay.chercher')} label={tr('td.chercherAnnonceEbay')} champAttrs={{ 'data-ebay-recherche': '' }}>
+        {partie ? null : <MicDictee titre={tr('achats.chercherVoixNumero')} onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>}
+        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). (10 déc.) Dans l'onglet eBay : le « + » de
+            la tête publie, les réglages sont en bas de la liste (« Réglages eBay ») — aucun bouton carré dans la barre. */}
+        {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label={tr('plateformes.reglagesEbay')} title={tr('plateformes.reglagesEbay')} data-ebay-reglages-ouvrir="" data-geste={geste ? '1' : undefined} disabled={!pretes} onClick={() => setReglagesEbay('liste')}>
+          <Icon name="gear" size={20}/>
+        </button>}
+        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
+            l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
+        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" disabled={!pretes} onClick={() => setTitresOuvert(true)}>
+          <Icon name="pencil" size={20}/>
+        </button>}
+        {partie ? null : publier}
+        {telAnn && connected === true ? <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} court /> : null}
+        {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
+          {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
+        </span> : null}
+      </BarreOutils>
+  );
+  const outilsTel = (dessous) => <div className="vrm-ebay-outils vrm-pf-collant" data-pf-outils="ebay" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '0 0 10px' }}>{barreAnn(false)}{dessous}</div>;
   if (!baseKO && (partie === 'brouillons' || partie === 'terminees')) return wrap(<>{pilules}{partie === 'brouillons' ? <>{publier}{importer}</> : null}{outilsSuite(pasSu)}</>);
   if (baseKO) return wrap(<>{head()}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('ebx.lireDonneesPerduReessaie')}</div></>);
+  if (telAnn && items === undefined) return wrap(<>{head()}{outilsTel(<div className="ebt-vues"><i className="ebt-os ebt-sq-case" aria-hidden="true"/><i className="ebt-os ebt-sq-case" aria-hidden="true"/></div>)}{importer}<AttenteLignes n={7} forme="annonce"/></>);
   if (items === undefined) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('fpx.lectureEnCours')}</div></>);
   if (items === null) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>{tr('ebx.lireAnnoncesEbayReessaie')}</div></>);
   // Les annonces du compte affiché (ou de tous) — l'union reste derrière pour
@@ -5960,6 +5991,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ⚠️ Une paire VENDUE sur eBay sort de cette liste (l'annonce est terminée) :
   //    c'est justement quand il n'en reste aucune que « retire-la de Vinted »
   //    compte le plus. Les alertes passent donc AVANT ce cas.
+  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{ligneComptesIllisibles}
+    <p className="ebt-vide" data-ebay-annonces-vide="">{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}</p>
+    {connected === true ? null : <Bouton variante="primaire" data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton>}
+    {relier}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}{resume}</>);
   if (!itemsVue.length) return wrap(<>{head(0)}{publier}{alertes}{importer}{ligneComptesIllisibles}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}{connected === true ? null : <div style={{ marginTop: 8 }}><Bouton variante="primaire"  data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton></div>}</div></>);
   // ── 4. L'OFFRE AUX OBSERVATEURS et les annonces pas reliées : une phrase
   //    chacune, au-dessus de la liste ; sur la carte, seulement le bouton ou la
@@ -6223,8 +6258,9 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         ce qu'il faut faire, puis pourquoi, en petit. */
   /* (14 nov., refonte visible — AJOUT 3) La carte « À faire sur eBay » (quatre lignes AVANT la liste) devient
         UNE ligne « • À faire · N › » ; sa feuille garde chaque ligne et son geste (filtrer, aller au bloc). */
+  const nAFaireTel = telAnn ? conseils.length + (tLiaisonAnn ? (tLiaisonAnn.n ? 1 : 0) + (tLiaisonAnn.nContra ? 1 : 0) : 0) + (ligneSansPreuve ? 1 : 0) + (lignePasSu ? 1 : 0) : 0;
   const aFaireEbay = (
-    <AFaireSite site="ebay" n={conseils.length}>
+    <AFaireSite site="ebay" n={telAnn ? nAFaireTel : conseils.length}>
     {conseils.length > 0 && (
       <div className="vrm-eb-afaire" data-ebay-conseils={conseils.length}>
         <div className="vrm-eb-afaire-titre">{tr('ebx.faireEbay')}</div>
@@ -6245,36 +6281,21 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         })}
       </div>
     )}
+    {telAnn ? <>{relier}{ligneSansPreuve}{lignePasSu}</> : null}
     </AFaireSite>
   );
   return wrap(<>
     {head(itemsVue.length, <>{aFaireEbay}{importer}</>)}
-    {tete ? null : aFaireEbay}
+    {tete || telAnn ? null : aFaireEbay}
     {alertes}
     {tete ? null : importer}
     {ligneComptesIllisibles}
-    {lignePasSu}
-    {ligneSansPreuve}
+    {telAnn ? null : lignePasSu}
+    {telAnn ? null : ligneSansPreuve}
     <div className="vrm-ebay-outils vrm-pf-collant" data-pf-outils="ebay" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '0 0 10px' }}>
       {/* (14 nov., refonte visible) UNE barre (src/ui/BarreOutils) : le champ, le micro, « Vendre sur eBay » (sa porte
           devenue un « + » ; ouverte, la feuille de vente se déplie sous la barre) et les réglages de l'écran. */}
-      <BarreOutils className="vrm-ebay-recherche-ligne vrm-pf-barre-ebay" valeur={q} onChange={setQ} placeholder={tr('plateformes.ebay.chercher')} label={tr('td.chercherAnnonceEbay')} champAttrs={{ 'data-ebay-recherche': '' }}>
-        {partie ? null : <MicDictee titre={tr('achats.chercherVoixNumero')} onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>}
-        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). (10 déc.) Dans l'onglet eBay : le « + » de
-            la tête publie, les réglages sont en bas de la liste (« Réglages eBay ») — aucun bouton carré dans la barre. */}
-        {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label={tr('plateformes.reglagesEbay')} title={tr('plateformes.reglagesEbay')} data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
-          <Icon name="gear" size={20}/>
-        </button>}
-        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
-            l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
-        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" onClick={() => setTitresOuvert(true)}>
-          <Icon name="pencil" size={20}/>
-        </button>}
-        {partie ? null : publier}
-        {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
-          {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
-        </span> : null}
-      </BarreOutils>
+      {barreAnn(true, gesteRegle)}
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
       <ChiffreConseil cle="ebay.aRelier" valeur={setRelierAnn.size}/>
       {chipsAnn.length > 1 && partie ? (
@@ -6282,11 +6303,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         <Natif.RangeePilules defile libelle={tr('ta17.d.filtrerEbay')} attrs={{ 'data-ebe-filtres': filtreAnn }}>
           {chipsAnn.map(([k, label, n]) => <Natif.Pilule key={k} actif={filtreAnn === k} n={n} onClick={() => setFiltreAnn(k)} attrs={{ 'data-ebay-filtre': k }}>{label}</Natif.Pilule>)}
         </Natif.RangeePilules>
-      ) : chipsAnn.length > 1 && (
+      ) : (telAnn || chipsAnn.length > 1) && (() => {
         // (14 nov.) Les petites capsules communes des listes (src/ui/Filtres) ; mêmes `data-ebay-filtre`.
-        <Filtres label={tr('td.filtrerAnnoncesEbay')} valeur={filtreAnn} onChange={setFiltreAnn}
-          options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>
-      )}
+        const cases = <Filtres label={tr('td.filtrerAnnoncesEbay')} valeur={filtreAnn} onChange={setFiltreAnn}
+          options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>;
+        return telAnn ? <div className="ebt-vues" data-ebt-vues={nAFaireTel}>{aFaireEbay}{cases}</div> : cases;
+      })()}
     </div>
     <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" data-ebay-vue-liste={ordiAnn ? vueAnn : undefined} style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
       {ordiAnn && annVus.length ? <div className="ro-eba-tete" aria-hidden="true"><span/><span>{tr('ebe.col.article')}</span><span>{tr('ebe.col.etat')}</span><span>{tr('verre2.eb.obs')}</span><span>{tr('verre2.eb.prix')}</span><span/></div> : null}
@@ -6347,6 +6369,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       </div>
     )}
       {outilsSuite(bloqueCommun === 'pas-su' ? [...pasSu, ...pasSuVentes] : pasSu)}
+      {telAnn ? resume : null}
     </div>
     {/* ── Réglages eBay (6 nov., v36-visuel — Julien : « catastrophique, on dirait du
         travail bâclé ») ── Ce qui était « Réglages & sécurité de cet écran » (une carte

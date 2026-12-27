@@ -10,7 +10,7 @@ export default {
   "ss.ret.annulations": "Annulations",
   "ss.ret.retours": "Retours",
   "ss.ret.passu": "Pas pu les lire : réessaie dans un moment.",
-  "ss.ret.aucune": "Aucune demande de retour ni d’annulation en cours.",
+  "ss.ret.aucune": "Aucun retour ni annulation en cours.",
   "ss.ret.annul.titre": "Annulation demandée · commande {id}",
   "ss.ret.acheteur": "Acheteur : {nom}",
   "ss.ret.aRembourser": "{montant} à rembourser",

@@ -855,7 +855,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const fp = { eff: effP, filtre: filtreP, garder, barre, caches, phrase: phraseP, texte: texteP, retours: avecRetoursP, texteComptes: comptesP.length ? texteFiltre([], comptesP, optionsComptes(Array.isArray(baseP) ? baseP : [])) : '',
     // Filtré sans la fonction du lot restreint : le plein se tait (jamais imprimer un colis caché par le filtre).
     plein: filtreP ? (parmi ? parmi.plein : { ...E.plein, n: 0, occupe: false, dispo: false }) : null, imprimer: parmi ? parmi.imprimer : null };
-  const nEnvP = filtreP ? eRangsP.length : m.nEnv;
+  // (27 déc.) Dans l'espace d'un autre site que Vinted, le nombre publié peut manquer (lecture de Vinted) alors que SA liste est lue :
+  // « À envoyer · — » au-dessus de quatre colis. Le nombre est alors celui des rangées montrées.
+  const nEnvP = filtreP ? eRangsP.length : m.nEnv != null ? m.nEnv : autreSite && E.lu ? eRangsP.length : null;
   const nRouteP = filtreP ? (rRangsP ? rRangsP.length : undefined) : m.nRoute;
   // ── (10 déc. après-midi — Julien : « Pareil pour les ventes : ventes annulées, en cours, litige, retour. Du coup, retour va avec
   // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et

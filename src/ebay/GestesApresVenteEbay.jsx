@@ -13,6 +13,7 @@
 import React, { useEffect, useState } from 'react';
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
+import { useLectureEbay } from './AttenteEbay.jsx';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 
 const corpsCompte = (compte) => (compte && compte !== 'principal' ? { compte } : {});
@@ -44,15 +45,19 @@ const texteIssue = (x, fait) => (!x ? '' : x.etat === 'fait' ? fait : x.etat ===
 export function ReclamationsEbay({ compte = 'principal', headers, confirm, relire = 0, actualiserIci = true }) {
   const [l, setL] = useState(undefined), [raison, setRaison] = useState('');
   const { etats, occupe, agir } = useGeste(compte, headers, confirm);
+  // (27 déc.) Relire garde ce qui est lu à l'écran (le groupe disparaissait puis revenait, tout glissait dessous).
+  const [lecture, setLecture] = useState(true);
+  useLectureEbay('reclamations', lecture);
   const charger = async () => {
-    setL(undefined);
+    setLecture(true);
     try { const j = await appelerEbay('reclamations', corpsCompte(compte), headers); setL(Array.isArray(j.reclamations) ? j.reclamations : null); setRaison(''); }
     catch (e) { setL(null); setRaison(issueDe(e)); }
+    finally { setLecture(false); }
   };
   useEffect(() => { charger(); }, [compte, relire]);
   if (Array.isArray(l) && !l.length) return null;
   return (
-    <Groupe titre={tr('etv.rec.titre')} action={actualiserIci ? <Bouton variante="texte" onClick={charger} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton> : null}
+    <Groupe titre={tr('etv.rec.titre')} action={actualiserIci ? <Bouton variante="texte" onClick={charger} chargement={lecture}>{tr('etv.actualiser')}</Bouton> : null}
       attrs={{ 'data-etv-reclamations': l === undefined ? 'en-cours' : l === null ? 'pas-su' : String(l.length) }}>
       {l === undefined && <Rangee titre={tr('etv.lecture')}/>}
       {l === null && <Rangee titre={tr('etv.rec.passu')} sousTitre={raison} sousLignes={2} attrs={{ 'data-pas-su': 'reclamations' }}/>}
