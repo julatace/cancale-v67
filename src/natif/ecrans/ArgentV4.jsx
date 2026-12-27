@@ -7,6 +7,7 @@
 //  derrière le « ⋯ » du haut ou une rangée qui ouvre sa page.
 // ════════════════════════════════════════════════════════════════════════════
 import { voirFeuille } from '../../reprise/feuilles.js';   // (27 déc.) la vue reprise, dès la première image
+import { QuatreCarres, BarresVenduRecu } from '../../argent/QuatreCarres.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais une attente sans fin
@@ -114,10 +115,14 @@ const PERIODE_TOUT = { type: 'tout' };
 // Un nombre n'est écrit qu'UNE fois : les ventes = le total du graphique, le bénéfice = le héros.
 // `V` : { mode, periode (libellé), choix, heros, recu, graphe, R, sorties, aVenir, annulees }.
 const eurSigne = (x, montant) => (x == null || !Number.isFinite(Number(x)) ? null : (Number(x) < 0 && Math.round(Math.abs(Number(x)) * 100) ? '−' : '') + montant(Math.abs(Number(x))));
+const courtEur = (v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString(locale()) + ' k€' : Math.round(v).toLocaleString(locale()) + ' €');
+const moisLettre = (ym, m = 'short') => { try { return new Date(ym + '-15T12:00:00').toLocaleDateString(locale(), { month: m }).replace('.', ''); } catch (_) { return ym; } };
+const jourLettre = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return j; } };
 export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., etats-erreur — audit F2, design réel) Base injoignable : le bénéfice et le graphique ne viendront pas. « — » et
   // la raison (sous « Pourquoi ? »), jamais un squelette pour toujours sous le bloc de panne.
   const baseKO = useBaseKO();
+  const [plusGx, setPlusGx] = React.useState(false);
   const [suiteGx, setSuiteGx] = React.useState(null);   // la grille des graphiques, sous les chiffres du mois
   const H = V ? (V.heros === undefined && baseKO ? { valeur: null, raison: 'base' } : V.heros) : undefined;
   const lu = H !== undefined;
@@ -192,16 +197,17 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (14 déc., chiffres-coherents — revue du coordinateur) Reçu = vendu : UN nombre écrit, pas deux. La rangée « Reçu » s'efface ;
   // le grand total du graphique est LE chiffre, la comparaison au mois d'avant (celle du reçu) passe sur sa ligne, et le panneau
   // garde ses repères (`data-arg-panneau="recu"`, montant, écart) sur une marque cachée — §7 : un nombre ne s'écrit qu'une fois.
-  const recuFondu = (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
+  const Q4 = V && Array.isArray(V.quatre) ? V.quatre : null;   // (27 déc.) les quatre carrés portent Vendu et Reçu : plus de rangée, plus de fusion
+  const recuFondu = !Q4 && (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
   const vsFondu = recuFondu && R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', R.vs.bon && 'n-v4-bon')} data-signe={R.vs.bon ? '+' : undefined} data-arg-vs-fondu="">{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
   // (intégration) Avec « Vendu en … » en tête de liste, seule la rangée « Reçu » s'efface ; la rangée du vendu reste.
   const recuLigneR = recuLigne.find((l) => l.cle === 'recu') || null;
   // (17 déc., bancs réparés — décision du coordinateur) « Vendu en … » = « Ventes finalisées en … » (rien en cours, rien de partiel, aucune
   // couverture) : le graphique écrit déjà ce nombre ⇒ la rangée du vendu s'efface (§7 : un nombre ne s'écrit qu'une fois), ses repères
   // (`data-arg-vendu`, ventes, en cours) passent sur le bloc du graphique, qui écrit ce même nombre.
-  const venduFondu = !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
+  const venduFondu = !Q4 && !!(VD && VD.valeur != null && !VD.partiel && !(VD.enCours > 0) && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100));
   const recuLigneV = recuLigne.find((l) => l.cle === 'vendu') || null;
-  const recuVisible = recuLigne.filter((l) => !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
+  const recuVisible = recuLigne.filter((l) => !(Q4 && (l.cle === 'recu' || l.cle === 'vendu')) && !(recuFondu && l.cle === 'recu') && !(venduFondu && l.cle === 'vendu'));
   // (26 déc.) « Vendu depuis le début », en dernière rangée ; le même nombre que « Vendu en … » (un vendeur de l'année) ne s'écrit pas deux fois.
   const TT = V && V.tout ? V.tout : null;
   if (TT && !(VD && VD.valeur != null && Math.round(VD.valeur * 100) === Math.round(TT.valeur * 100))) {
@@ -230,7 +236,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
+      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
+      {Q4 && V.jours ? <BarresVenduRecu J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
@@ -262,7 +269,10 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
-      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
+      {/* (27 déc.) Les autres graphiques : rangés derrière « Plus de graphiques », montés seulement quand on les demande (la page s'ouvre plus vite). */}
+      {V && V.gx ? <button type="button" className="q4-plus" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
+      {plusGx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
+      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={plusGx && V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
     </div>
   );
 }

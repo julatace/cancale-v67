@@ -52,6 +52,9 @@ import { comparaisonVendu } from '../comparaisonVendu.js';   // (22 déc., concu
 import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argentGraphes.js';   // (10 déc. après-midi) Argent : le graphique, le bénéfice en tête
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
+import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
+import { heureLue } from '../argent/QuatreCarres.jsx';
+import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
 import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le livre de police
@@ -4621,7 +4624,10 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const passes = moisA.filter((x) => !x.futur), connus = passes.filter((x) => x.v != null);
     const c = connus.reduce((t, x) => t + Math.round(Number(x.v) * 100), 0);
     const partiel = connus.length < passes.length || connus.some((x) => x.partiel);
-    const recu = !connus.length || (partiel && !(c > 0)) ? null : c / 100;
+    // (27 déc., Julien : « UNE base par année ») Le total de l'année = `caAnnee` : les mois connus + les ventes finalisées sûres de l'année
+    // dont le mois n'est pas lu (`sansMois`), la même base que le plafond micro, la TVA, DAC7 et les cotisations.
+    const CA = caAnneeLigne(S.ligneUrssaf, y);
+    const recu = CA && CA.ca > 0 ? CA.ca : !connus.length || (partiel && !(c > 0)) ? null : c / 100;
     // (9 déc., coordinateur) La comparaison AU MÊME POINT de l'année d'avant (src/comparaisonMemePoint.js, mode « annee ») : le reçu
     // du 1er janvier au jour J contre l'année d'avant du 1er janvier au même jour. Le reçu entre deux instants : les MOIS ENTIERS
     // par `recu[ym]` (la ligne publiée), le mois coupé par `recuJours` — et seulement si les jours publiés remontent jusqu'au début
@@ -4655,7 +4661,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // (10 déc., argent-benefice) Des prix d'achat manquent sur l'année : la MÊME règle que Mois — le bénéfice des ventes connues
     // (`netConnu`), et la ligne est la porte de la saisie en série (« N prix manquants », la même source `BA`).
     const manqueA = BA && BA.n > BA.nCout ? BA.n - BA.nCout : 0;
-    return { annee: y, mois: moisA, recu, partiel, vs, lu: S.ligneUrssaf !== undefined,
+    return { annee: y, mois: moisA, recu, sansMois: CA && CA.aDaterSur ? CA.aDaterSur : null, partiel, vs, lu: S.ligneUrssaf !== undefined,
       benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
       beneficeConnu: vbA && vbA.valeur == null && manqueA > 0 && BA.netConnu != null ? BA.netConnu : null,
       prix: manqueA > 0 ? { n: manqueA, sur: BA.n, onClick: versSaisiePrix } : null,
@@ -4782,6 +4788,24 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       return x && x.valeur > 0 ? { valeur: x.valeur, partiel: !!x.partiel, n: nX && nX.valeur != null ? Number(nX.valeur) : null } : null;
     })();
     if (tout) { mois.tout = tout; an.tout = tout; }
+    // (27 déc., Julien : « pas de phrase, dans des carrés ») LES QUATRE CARRÉS et leurs barres : les valeurs ci-dessus, et la liste
+    // exacte de chacune (src/argent/quatre.js). Le porte-monnaie est un état d'aujourd'hui : le même au Mois et à l'Année.
+    { const LP = S.live || null, pcP = LP && Array.isArray(LP.walletParCompte) ? LP.walletParCompte : null, titres = new Map([...achatDe].map(([k, r]) => [k, String(r[7] || '')])), titreDe = (id) => titres.get(String(id)) || '';
+      const sousP = LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) : heureLue(LP.walletAt)].join('') : '';
+      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes), sous: sousP, attrs: { 'data-v2-argent-fait': cle, 'data-v2-argent-valeur': LP && LP[champ] != null ? String(Math.round(LP[champ] * 100)) : '' },
+        liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
+      const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
+      const poser = (V, de, a) => {
+        const vendu = VL ? listeVendu(VL, { de, a }, titreDe) : null, recu = decl ? listeRecu(decl, V.cle, { prouve, titreDe }) : null, vV = V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        V.quatre = [
+          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
+          { cle: 'recu', valeur: V.recu.valeur, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
+          porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')];
+        if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
+        else { const M = Array.from({ length: 12 }, (_, i) => ({ jour: `${yNow}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null })); for (const l of vendu || []) M[Number(moisVente(l.ts).slice(5)) - 1].v += l.c; for (const l of recu || []) if (!l.sansDate && l.ts) M[Number(moisVente(l.ts).slice(5)) - 1].r += l.c; V.jours = vendu ? M : null; }
+      };
+      poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
+      poser(an, new Date(yNow, 0, 1).getTime(), new Date(yNow + 1, 0, 1).getTime()); }
     // (26 déc.) LES GRAPHIQUES : les lignes VENDU telles quelles (`ventesFaites`, la source de `valeurChiffre('vendu')`) ; `undefined` en
     // lecture · `null` pas su. Partiel ⇒ dit sur le graphique, comme sur la rangée.
     const LG = liveStats || liveCoque, gx = { V: S.vendu === undefined ? undefined : S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, partiel: !!(tout && tout.partiel), owner: (AUTH.user && AUTH.user.id) || '', onPrix: versSaisiePrix, onAchats: onNav ? () => onNav('achats') : null, aVenir: LG ? LG.aVenir : undefined, manqueV: (LG && LG.venduManque) || [], nonCompteesV: (LG && LG.venduNonComptees) || [] };

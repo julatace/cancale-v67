@@ -1,0 +1,26 @@
+/* Les quatre carrés (27 déc.) : noir, cadre fin, angles nets ; un mot, un nombre. Deux par deux au téléphone, quatre à l'ordinateur. */
+.q4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.q4 .q4-c { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; min-height: 104px; padding: 14px; text-align: left; border: 1px solid var(--n-filet, rgb(127 127 127 / .22)); border-radius: 8px; background: transparent; color: var(--n-encre); font-family: inherit; cursor: default; }
+.q4 button.q4-c { cursor: pointer; transition: border-color .15s ease; }
+.q4 button.q4-c:hover { border-color: color-mix(in srgb, var(--n-encre) 34%, transparent); }
+.q4 button.q4-c:focus-visible { outline: 2px solid var(--vrm-vif, #5CC8D0); outline-offset: 2px; }
+.q4 .q4-c[data-q4-cle="vendu"] { box-shadow: inset 2px 0 0 var(--vrm-vif, #5CC8D0); }
+.q4-mot { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--n-encre-2); }
+.q4-n { font-size: clamp(19px, 5.4vw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.q4-n small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--n-encre-2); }
+.q4-s { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 760px) { .q4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .q4 .q4-c { min-height: 122px; padding: 16px 18px; } .q4-n { font-size: clamp(20px, 2vw, 28px); } }
+.q4-g { margin: 0 0 20px; padding: 16px; border: 1px solid var(--n-filet, rgb(127 127 127 / .22)); border-radius: 8px; }
+.q4-tete { display: flex; align-items: baseline; gap: 10px; padding: 4px 0 12px; }
+.q4-tete b { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.q4-tete span { font-size: 14px; color: var(--n-encre-2); }
+.q4-l { list-style: none; margin: 0; padding: 0; }
+.q4-l li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--n-filet, rgb(127 127 127 / .22)); }
+.q4-l li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.q4-l li > span b { font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.q4-l small { font-size: 12px; line-height: 17px; color: var(--n-encre-2); }
+.q4-m { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.q4-suite { width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--n-filet, rgb(127 127 127 / .3)); border-radius: 6px; background: transparent; color: var(--n-encre); font: 500 14px/20px inherit; font-size: 14px; cursor: pointer; }
+.q4-dit { margin: 14px 0 0; font-size: 13px; line-height: 19px; color: var(--n-encre-2); }
+.q4-plus { min-height: 44px; margin: 4px 0 20px; padding: 0 16px; border: 1px solid var(--n-filet, rgb(127 127 127 / .3)); border-radius: 6px; background: transparent; color: var(--n-encre); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; }
+.q4-lu { margin: 0 0 8px; min-height: 20px; font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }

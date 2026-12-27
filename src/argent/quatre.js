@@ -1,0 +1,38 @@
+// ── VENDU · REÇU · EN ATTENTE · DISPONIBLE (27 déc. 2026) — module PUR ──────────────────────────────────────────────────
+// Julien : « le chiffre d'affaires par jour, c'est la somme de ce qu'on a vendu, pas l'argent qu'on a reçu ; l'argent reçu, c'est toutes
+// les ventes finalisées ; à côté, le porte-monnaie : le montant en attente et le montant disponible ».
+//   Vendu       les lignes de `ventesFaites` (ventes prouvées, au jour de la VENTE) ;
+//   Reçu        les lignes de `ventesDeclarables` (finalisées, au jour où l'argent est versé) ;
+//   En attente, Disponible   les soldes LUS chez Vinted (`resumePorteMonnaie`, src/porteMonnaie.js) — jamais mêlés aux deux premiers.
+// Ici : LA LISTE derrière un carré. Sa somme EST le carré, au centime (scripts/audit-v18-chiffres.cjs) ; aucune règle neuve.
+import { anneeVersee, tsVenteADater } from '../aDaterAnnee.js';
+import { moisVente, jourVente } from '../ventesJours.js';
+
+const cts = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100));
+export const sommeC = (L) => (Array.isArray(L) ? L.reduce((t, l) => t + (l.c || 0), 0) : null);
+const parDate = (a, b) => (b.ts || 0) - (a.ts || 0) || String(a.id).localeCompare(String(b.id));
+const identite = (l) => (l.plateforme === 'Vinted' && l.tx ? 'vinted:' + l.tx : String(l.tx || ''));
+
+// Les ventes VENDUES entre `de` et `a` (exclu, ms). `lignes` pas lues ⇒ null.
+export function listeVendu(lignes, { de, a }, titreDe = null) {
+  if (!Array.isArray(lignes)) return null;
+  return lignes.filter((l) => l && l.ts >= de && l.ts < a && cts(l.eur) != null).map((l, i) => ({ id: identite(l) || l.plateforme + '|' + l.ts + '|' + i, ts: l.ts, site: l.plateforme, compte: l.compte || '', c: cts(l.eur), titre: l.titre || (titreDe ? titreDe(identite(l)) : '') || '' })).sort(parDate);
+}
+// Les ventes REÇUES : `periode` = 'AAAA-MM' (au mois du versement, `recu[ym]` de la ligne publiée) ou 'AAAA' (`caAnnee` : l'année des
+// mois + les finalisées sûres de l'année sans date de versement). `decl` pas lu ⇒ null.
+export function listeRecu(decl, periode, { prouve = null, maintenant = Date.now(), titreDe = null } = {}) {
+  if (!decl || !Array.isArray(decl.lignes)) return null;
+  const p = String(periode), an = p.length === 4, un = (l, ts, sansDate) => ({ id: String(l.id), ts, site: l.plateforme, compte: (l.o && l.o._acc && l.o._acc.login) || '', c: cts(an && l.ca != null ? l.ca : l.eur), titre: l.titre || (titreDe ? titreDe(String(l.id)) : '') || '', ...(sansDate ? { sansDate: true } : {}) });
+  const L = decl.lignes.filter((l) => l && (an ? String(l.ym || '').slice(0, 4) === p : l.ts && moisVente(l.ts) === p)).map((l) => un(l, l.ts || null, false));
+  if (an) for (const l of decl.aDater || []) if (l && String(anneeVersee(l, { prouve, maintenant })) === p) L.push(un(l, tsVenteADater(l), true));
+  return L.filter((x) => x.c != null).sort(parDate);
+}
+// Les barres « Vendu par jour » et « Reçu par jour » d'un mois : les MÊMES lignes, au jour de Paris. Rien après aujourd'hui.
+export function parJour(vendu, recu, ym, maintenant = Date.now()) {
+  const [y, m] = String(ym).split('-').map(Number), n = new Date(y, m, 0).getDate(), auj = jourVente(maintenant);
+  const J = Array.from({ length: n }, (_, i) => ({ jour: `${ym}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null }));
+  const pose = (L, k) => { for (const l of L || []) { const x = l.ts ? J[Number(jourVente(l.ts).slice(8, 10)) - 1] : null; if (x && jourVente(l.ts).slice(0, 7) === ym) x[k] += l.c; } };
+  if (!Array.isArray(vendu)) return null;
+  pose(vendu, 'v'); if (recu) pose(recu, 'r');
+  return J.map((x) => ({ ...x, futur: x.jour > auj }));
+}
