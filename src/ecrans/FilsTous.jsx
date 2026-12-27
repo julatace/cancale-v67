@@ -20,6 +20,8 @@ import { motsVendeur } from '../profilVendeur.js';
 import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
+import { Vide } from '../natif/Vide.jsx';
+import { useGesteRienLu } from '../rienLu.js';   // (27 déc., v18) aucun message lu : LE geste (ouvrir Vinted, ou brancher l'extension)
 import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : la carte « Relie ton premier compte » parle seule
 import { attrCible } from '../cibleNotif.js';   // (22 nov., ext. 5.435) la loupe mène à CE fil (Vinted, Leboncoin, Vestiaire)
 import { Bouton as BoutonNatif, BoutonIcone } from '../natif/Bouton.jsx';
@@ -329,6 +331,13 @@ const noterChPilules = (vues) => {
   if (JSON.stringify(o) === JSON.stringify(chVus)) return;
   chVus = o; setTimeout(() => { try { localStorage.setItem(CLE_CH_PILULES, JSON.stringify(o)); } catch (_) { /* rien */ } }, 0);
 };
+// (27 déc., v18 — Julien : « plus facile, plus compréhensible ») Aucun message lu : ce qui se passe, une phrase, LE bouton.
+function MessagesPasLus() {
+  const g = useGesteRienLu();
+  return <Vide icone={<Glyphe nom="chat" taille={40}/>} phrase={tr('mclair.videVinted')} detail={tr('mclair.videVintedQuoi')}
+    action={g.cle === 'ebay' ? null : <BoutonNatif variante="teinte" onClick={g.faire} attrs={{ 'data-fils-vide-geste': g.cle }}>{tr(g.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</BoutonNatif>}/>;
+}
+
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', ligneOffre = null }) {
   const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
@@ -548,7 +557,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
         <path d="M86 34h20a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8h-4v10l-12-10H62a8 8 0 0 1-8-8v-4" opacity=".55"/>
         <path d="M22 24h40M22 34h26"/>
       </svg>
-      <b className="n-msg-vide-t">{tr('deb2.msg.vide')}</b>
+      <b className="n-msg-vide-t">{tr(fils.length || chargement ? 'deb2.msg.vide' : 'mclair.videDroite')}</b>
     </div>;
     if (!conv) return <FilFusionne key={choisi.cle} fil={choisi} vintedDe={vintedDe} lireVinted={lireVinted} ebayDe={(e) => (ebayTous && ebayTous.messages ? ebayTous.messages.get(e.compte + ':' + e.conv) : null)} onRepondre={repondre} onFermer={fermer} nomDe={nomDe}
       onDelier={choisi.convs.some((c) => Object.values(relies.liens || {}).some((l) => l && (l.a === c.cle || l.b === c.cle))) ? () => { ecrire(delierFil(relies, choisi.convs.map((c) => c.cle))); setOuvert(''); } : null}/>;
@@ -711,7 +720,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: chPilules()[k] > 0 ? '\u2007'.repeat(Math.min(5, chPilules()[k])) : null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
-            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
+            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : site === 'vinted' ? <div data-fils-vide="vinted"><MessagesPasLus/></div> : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),

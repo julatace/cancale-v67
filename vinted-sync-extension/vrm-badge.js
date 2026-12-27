@@ -10032,8 +10032,8 @@ function vrmVerifVisible(sel) {
   }
   function autresHtml() {
     if (!porteeTous) return '';
-    if (!listes || !Array.isArray(listes.autres)) return '<div class="val gris" role="status">Je lis tes autres comptes…</div>';
-    if (!listes.autres.length) return '<div class="val gris" data-autres="0">Aucun autre compte Vinted relié à VRM.</div>';
+    if (!listes || !Array.isArray(listes.autres)) return `<div class="val gris" role="status">${esc(TU('sx_aut_charge'))}</div>`;
+    if (!listes.autres.length) return `<div class="val gris" data-autres="0">${esc(TU('sx_aut_vide'))}</div>`;
     return `<div class="autres" data-autres="${listes.autres.length}">${listes.autres.map((c) => {
       const a = c.annonces, v = c.ventes;
       const lignes = ongletListe === 'ventes' ? (v ? v.liste.map((x) => `<li class="rang">${vignette('')}<span class="mil"><span class="ti">${esc(x.titre)}</span><span class="me">${esc(ETAT_VENTE[x.etat] || '')}</span></span><span class="px">${esc(eurosL(x.prix))}</span></li>`) : [])

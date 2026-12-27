@@ -3143,6 +3143,8 @@
     sx_fav_ko: { fr: "Tes favoris n’ont pas pu être lus", en: "Your favourites couldn’t be read", es: "No se pudieron leer tus favoritos", it: "Impossibile leggere i tuoi preferiti", de: "Deine Favoriten konnten nicht gelesen werden" },
     sx_ext_ko: { fr: "L’extension n’a pas répondu", en: "The extension didn’t respond", es: "La extensión no respondió", it: "L’estensione non ha risposto", de: "Die Erweiterung hat nicht geantwortet" },
     sx_acc_vendre: { fr: "Publie un article pour lancer tes ventes.", en: "List an item to get sales going.", es: "Publica un artículo para empezar a vender.", it: "Pubblica un articolo per iniziare a vendere.", de: "Stell einen Artikel ein, um zu verkaufen." },
+    sx_aut_charge: { fr: "Je lis tes autres comptes…", en: "Reading your other accounts…", es: "Leo tus otras cuentas…", it: "Leggo gli altri account…", de: "Ich lese deine anderen Konten…" },
+    sx_aut_vide: { fr: "Aucun autre compte Vinted relié à VRM.", en: "No other Vinted account linked to VRM.", es: "Ninguna otra cuenta de Vinted vinculada a VRM.", it: "Nessun altro account Vinted collegato a VRM.", de: "Kein weiteres Vinted-Konto mit VRM verbunden." },
     pp_trois: { fr: "Trois étapes : VRM les coche seul.", en: "Three steps: VRM ticks them itself.", es: "Tres pasos: VRM los marca solo.", it: "Tre passi: VRM li spunta da solo.", de: "Drei Schritte: VRM hakt sie selbst ab." },
     pp_e_lu: { fr: "Laisser VRM lire tes annonces", en: "Let VRM read your listings", es: "Deja que VRM lea tus anuncios", it: "Lascia leggere i tuoi annunci a VRM", de: "VRM deine Anzeigen lesen lassen" },
     pp_faites3: { fr: "Déjà fait : {n} sur 3", en: "Already done: {n} of 3", es: "Ya hecho: {n} de 3", it: "Già fatto: {n} su 3", de: "Schon erledigt: {n} von 3" },
