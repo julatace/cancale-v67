@@ -15,6 +15,8 @@ import './scenes.css';
 const App = lazySur(() => import('../../App.jsx'));
 const paresseux = (f) => lazySur(f);
 const rien = () => {};
+// Les trois titres d'exemple, à tour de rôle.
+const article = (i) => [tr('anim.ex.article1'), tr('anim.ex.article2'), tr('anim.ex.article3')][(i - 1) % 3];
 const PHOTO = '/exemple/nike-air-max-90-blanche-400.webp', PHOTO_B = '/exemple/adidas-samba-og-blanche-400.webp';
 
 // `load` / `save` d'un composant qui les attend : une mémoire d'un instant, jamais le stockage.
@@ -57,12 +59,12 @@ const BienDemarrer = paresseux(() => Promise.all([import('../../bienDemarrer/Bie
 const RangeesNouveau = paresseux(() => Promise.all([import('../../vu/Nouveaute.jsx'), import('../../natif/index.js')]).then(([V, N]) => {
   const m = memoire(); V.brancherNouveautes(m);
   return { default: () => <N.Page titre={tr('anim.ex.ventes')}><N.Groupe>{[1, 2, 3].map((i) => (
-    <N.Rangee key={i} titre={tr('anim.ex.article' + i)} sousTitre={tr('anim.ex.compte')} droite={<b>{[45, 60, 38][i - 1]} €</b>} fin={i < 3 ? <V.MarqueNouveau genre="ventes" id={'ex' + i} t={Date.now() + 5000}/> : undefined}/>))}</N.Groupe></N.Page> };
+    <N.Rangee key={i} titre={article(i)} sousTitre={tr('anim.ex.compte')} droite={<b>{[45, 60, 38][i - 1]} €</b>} fin={i < 3 ? <V.MarqueNouveau genre="ventes" id={'ex' + i} t={Date.now() + 5000}/> : undefined}/>))}</N.Groupe></N.Page> };
 }));
 const NouveauteEntouree = paresseux(() => Promise.all([import('../../SurbrillanceNouveaute.jsx'), import('../../surbrillanceNouveaute.js'), import('../../natif/index.js')]).then(([S, R, N]) => ({
   default: function Entouree() {
     React.useEffect(() => { const t = setTimeout(() => R.demanderSurbrillance({ id: 'exemple', tab: 'exemple', cible: '[data-anim-cible]' }), 500); return () => clearTimeout(t); }, []);
-    return <N.Page titre={tr('anim.ex.ventes')}><N.Groupe>{[1, 2, 3].map((i) => <N.Rangee key={i} titre={tr('anim.ex.article' + i)} sousTitre={tr('anim.ex.compte')} attrs={i === 2 ? { 'data-anim-cible': '' } : null}/>)}</N.Groupe><S.default tab="exemple"/></N.Page>;
+    return <N.Page titre={tr('anim.ex.ventes')}><N.Groupe>{[1, 2, 3].map((i) => <N.Rangee key={i} titre={article(i)} sousTitre={tr('anim.ex.compte')} attrs={i === 2 ? { 'data-anim-cible': '' } : null}/>)}</N.Groupe><S.default tab="exemple"/></N.Page>;
   } })));
 const MonteeSite = paresseux(() => import('../../navigation/MonteeSite.jsx').then((m) => ({ default: function Montee() { React.useEffect(() => { m.ouvrirMonteeSite('ebay'); }, []); return <m.HoteMonteeSite/>; } })));
 // L'île de l'app, puis ce qui la remplit.
@@ -79,7 +81,7 @@ const IleRelies = avecIle(async ({ plus }) => { const m = await import('../../na
 function Fond({ titre = '', enfant = null }) {
   return (
     <div className="vrm-main an-sc-fond"><header className="n-barre-titre an-sc-tete"><h1 className="n-grand-titre">{titre || tr('anim.ex.ventes')}</h1></header>
-      <ul>{[1, 2, 3, 4, 5].map((i) => <li key={i} data-vn-rang={'ex' + i} data-arrivee-id={'ex' + i}><img src={i % 2 ? PHOTO : PHOTO_B} alt=""/><span><b>{tr('anim.ex.article' + (((i - 1) % 3) + 1))}</b><small>{tr('anim.ex.compte')}</small></span><i>{[45, 60, 38, 52, 29][i - 1]} €</i></li>)}</ul>{enfant}</div>);
+      <ul>{[1, 2, 3, 4, 5].map((i) => <li key={i} data-vn-rang={'ex' + i} data-arrivee-id={'ex' + i}><img src={i % 2 ? PHOTO : PHOTO_B} alt=""/><span><b>{article(i)}</b><small>{tr('anim.ex.compte')}</small></span><i>{[45, 60, 38, 52, 29][i - 1]} €</i></li>)}</ul>{enfant}</div>);
 }
 // Une vente « lue à l'instant » : le repère de l'appareil (en mémoire ici) d'abord.
 function Vente() {
@@ -124,7 +126,7 @@ function fauxChrome() {
   return (msg) => { for (const f of ecoutes) f(msg, { id: 'exemple' }); };
 }
 const ACHATS = Array.from({ length: 6 }, (_, i) => ({ tx: String(9100000101 + i), prix: [22, 25, 28, 31, 34, 37][i] }));
-const PageLue = () => <div className="an-sc-page"><h1>{tr('anim.ex.achats')}</h1><table><tbody>{ACHATS.map((x, i) => <tr key={x.tx}><td><img src={i % 2 ? PHOTO : PHOTO_B} alt=""/></td><td><a href={'/purchases/' + x.tx} onClick={(e) => e.preventDefault()}>{tr('anim.ex.article' + ((i % 3) + 1))}</a></td><td>{x.prix} €</td></tr>)}</tbody></table></div>;
+const PageLue = () => <div className="an-sc-page"><h1>{tr('anim.ex.achats')}</h1><table><tbody>{ACHATS.map((x, i) => <tr key={x.tx}><td><img src={i % 2 ? PHOTO : PHOTO_B} alt=""/></td><td><a href={'/purchases/' + x.tx} onClick={(e) => e.preventDefault()}>{article(i + 1)}</a></td><td>{x.prix} €</td></tr>)}</tbody></table></div>;
 function DansExtension({ a, finir }) {
   React.useEffect(() => {
     let mort = false;
