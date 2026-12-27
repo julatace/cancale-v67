@@ -277,7 +277,8 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
 
       // Défilé tout en bas : le dernier contenu touchable reste au-dessus de la barre (P6), puis remonté.
       const basDePage = async (nomEtape) => {
-        await defiler(999999); await pg.waitForTimeout(500); await defiler(999999);
+        // Une liste qui se complète en défilant (Messages, Annonces) : jusqu'au VRAI bas, la position ne bouge plus (12 tours au plus).
+        for (let k = 0, y0 = -1; k < 12; k++) { await defiler(999999); await pg.waitForTimeout(500); const y = await defile(); if (y === y0) break; y0 = y; }
         await pg.evaluate(() => { window.__piBas = true; });
         await geste(`${nomEtape}-bas`, async () => {}, null);
         await pg.evaluate(() => { window.__piBas = false; });
@@ -295,6 +296,8 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       // 1. Ouvrir l'app (le premier écran prêt)
       await geste('ouvrir', async () => {}, surOnglet('journee'), { lent: 8000 });
       await P.pret(pg);
+      // Les sites PROUVÉS entrent dans la barre quand ils sont lus : on l'attend (20 s au plus) — jamais là ⇒ rouge dans le contrôle de la barre.
+      await pg.locator(oSel('vinted')).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
       // 2. Aujourd'hui, jusqu'en bas
       await basDePage('aujourdhui');
       // 3. Chaque onglet du bas (et chaque écran jusqu'en bas)
