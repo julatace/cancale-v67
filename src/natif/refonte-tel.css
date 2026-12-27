@@ -66,6 +66,9 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > * { flex-shrink: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu { flex: 1 1 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu[data-ar-taille] { flex: 0 0 auto !important; max-width: 45% !important; }
+  /* « Filigrane pas encore lu », « N° 216 · ancienne en ligne » : leur ligne, en entier (jamais « Filigrane pas… »). */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta:has(> [data-ar-filigrane]) { flex-wrap: wrap !important; align-content: flex-start !important; row-gap: 2px !important; height: 42px !important; }
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu[data-ar-filigrane] { flex: 1 0 100% !important; }
   /* « Nouveau » : sur la photo — le titre garde toute sa ligne. */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-titre > .vrm-nouveau { position: absolute !important; left: 5px !important; bottom: 5px !important; top: auto !important; z-index: 2 !important; height: 16px !important; margin: 0 !important; padding: 0 5px !important; border-radius: 4px !important; font: 700 10px/16px var(--n-police) !important; letter-spacing: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-ligne-titre > .vrm-nouveau { position: absolute !important; left: 6px !important; bottom: 6px !important; top: auto !important; z-index: 2 !important; height: 18px !important; margin: 0 !important; padding: 0 6px !important; border-radius: 4px !important; font: 700 11px/18px var(--n-police) !important; letter-spacing: 0 !important; }

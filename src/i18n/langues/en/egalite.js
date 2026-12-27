@@ -9,7 +9,7 @@ export default {
   "egalite.aRelier": "to link",
   "egalite.achatRelie": "purchase linked",
   "egalite.sansTitre": "Untitled listing",
-  "egalite.filigranePasLu": "Watermark not read",
+  "egalite.filigranePasLu": "Watermark not read yet",
   "egalite.filigraneAncienne": "No. {n} · old one still live",
   "egalite.filigraneReconnu": "No. {n} recognised",
   "egalite.taille": "Size {t}",
