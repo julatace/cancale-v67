@@ -55641,6 +55641,39 @@ function ordreVersementsUtiles(liste, t0 = Date.now()) {
 //  lu en anglais) et n'étaient jamais mises dans la file. Annulée, remboursée, suspendue l'emporte toujours. Même règle : `estFinalisee`.
 const venteFinalisee = (o) => { if (!o || /annul|cancel|refus|rembours|refund|retour|return|suspen|[ée]chou|failed/i.test(String(o.status || ''))) return false;
   const m = String(o.transaction_user_status || ''); return m ? m === 'completed' : /finalis/i.test(String(o.status || '')); };
+// LA PREMIÈRE FOIS OÙ CHAQUE VENTE A ÉTÉ VUE FINALISÉE — la borne haute du versement (src/versementPeriode.js). ⚠️ Elle se FIGE : la liste est
+//  relue sans cesse et son heure avance ; sans cette ligne, la première lecture de janvier ferait perdre la preuve « payée en 2026 » à toutes les
+//  ventes de l'année. Une ligne légère par compte, `harvest_{uid}_versement_vues` : { vues: { [instant de la liste]: [n° de transaction] } } —
+//  des n° et des instants, rien d'autre. La plus ANCIENNE vue gagne toujours ; comparer-et-échanger (`modifierLigneCas`) ; lecture ratée ⇒ rien
+//  d'écrit ; aucune requête vers Vinted. Réécrite seulement quand une vente s'ajoute (`vrmVersementVues`, signature).
+const VERSEMENT_VUES = 'vrmVersementVues';
+function fusionVues(rangees, txs, cap) {
+  const par = new Map();
+  for (const [t, l] of Object.entries(rangees && typeof rangees === 'object' ? rangees : {})) if (Number.isFinite(Date.parse(t)) && Array.isArray(l)) for (const x of l) {
+    const a = par.get(String(x)); if (a === undefined || Date.parse(t) < Date.parse(a)) par.set(String(x), t); }
+  let neuf = false;
+  for (const x of txs) { const a = par.get(x); if (a === undefined || Date.parse(cap) < Date.parse(a)) { par.set(x, cap); neuf = true; } }
+  if (!neuf) return null;
+  const vues = {}; for (const [x, t] of par) (vues[t] || (vues[t] = [])).push(x);
+  return vues;
+}
+async function figerVuesFinalisees(uid, finalisees, cap) {
+  try {
+    const t = Date.parse(String(cap || ''));
+    if (!/^[1-9]\d{0,19}$/.test(String(uid || '')) || !Number.isFinite(t) || t > Date.now() + 120000) return false;
+    const txs = [...new Set(finalisees.map((o) => String(o.transaction_id)).filter((x) => /^\d{1,20}$/.test(x)))].sort();
+    if (!txs.length) return false;
+    let h = 0; for (const x of txs.join()) h = (h * 31 + x.charCodeAt(0)) | 0;
+    const sig = `${txs.length}:${h}`, memo = (await chrome.storage.local.get(VERSEMENT_VUES))[VERSEMENT_VUES] || {};
+    if (memo[String(uid)] === sig) return false;
+    const id = `harvest_${uid}_versement_vues`, iso = new Date(t).toISOString();
+    if (!(await retirerFluxHorsOffre([{ id }])).length) return false;                          // hors de son offre : jamais envoyé (5.796)
+    const w = await modifierLigneCas(id, (d) => { const vues = fusionVues(d && d.vues, txs, iso); return vues ? { type: 'versement_vues', v: 1, uid: String(uid), capturedAt: new Date().toISOString(), vues } : undefined; });
+    if (w === null) { noterDiag('versement_vues_pas_ecrit'); return false; }
+    memo[String(uid)] = sig; await chrome.storage.local.set({ [VERSEMENT_VUES]: memo });
+    return w;
+  } catch (_) { return false; }
+}
 // LE VRAI RYTHME : les dates écrites par heure où un passage a eu lieu (7 jours, chrome.storage.local, §4.9). Moins de 3 heures vues ⇒ null
 //  (« pas su »), jamais une durée inventée.
 const VERSEMENT_RYTHME = 'vrmVersementRythme', VERSEMENT_RYTHME_MS = 7 * 86400000, VERSEMENT_RYTHME_MIN_H = 3;
@@ -55811,6 +55844,7 @@ async function capterDatesVersementUn(uid, opts) {
     if (!Array.isArray(rows)) return 0;                                   // pas su
     const ventes = (rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [];
     const finalisees = ordreVersementsUtiles(ventes.filter(o => o && o.transaction_id != null && venteFinalisee(o)));
+    await figerVuesFinalisees(uid, finalisees, rows[0] && rows[0].cap);
     const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`);
     if (det === null) return 0;                                           // pas su
     // 5.478 : les détails que la liste contredit, les retours en cours, les 230 périmés — relus d'abord.

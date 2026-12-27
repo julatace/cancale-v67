@@ -27,13 +27,33 @@ export function estFinalisee(o) {
 
 // La fenêtre du versement, en jours de Paris : { de, a, lu } · `null` = pas su.
 //   versement : date LUE (gagne toujours, la fenêtre est ce jour-là) ; vente : date de vente ;
-//   vueA : l'instant où la liste QUI PORTE « finalisée » a été lue (`data.capturedAt` de SA ligne `harvest_{uid}_orders_sold`).
+//   vueA : l'instant où la liste QUI PORTE « finalisée » a été lue — `vueLaPlusAncienne(vues, tx, cap)` ci-dessous.
 export function fenetreVersement({ versement, vente, vueA } = {}) {
   const lu = versement ? jourParis(versement) : null;
   if (lu) return { de: lu, a: lu, lu: true };
   const de = jourParis(vente), a = jourParis(vueA);
   if (!de || !a || de > a) return null;
   return { de, a, lu: false };
+}
+
+// La PREMIÈRE vue « finalisée » de chaque vente, figée par l'extension (`harvest_{uid}_versement_vues`) : { [instant]: [tx] } ⇒ Map tx → instant.
+// Sans elle, la première relecture de janvier ferait perdre « payée en 2026 » à toute l'année. rows : [{ v: data->vues }] · `null` = pas su.
+export const VERSEMENT_VUES_SELECT = 'id=like.harvest_%25_versement_vues&select=id,v:data->vues';
+export function vuesFinalisees(rows) {
+  if (!Array.isArray(rows)) return null;
+  const m = new Map();
+  for (const r of rows) for (const [t, l] of Object.entries((r && r.v) || {})) {
+    if (!Number.isFinite(Date.parse(t)) || !Array.isArray(l)) continue;
+    for (const x of l) { const a = m.get(String(x)); if (a === undefined || Date.parse(t) < Date.parse(a)) m.set(String(x), t); }
+  }
+  return m;
+}
+// vues (Map ou null) ; cap : `data.capturedAt` de la ligne `harvest_{uid}_orders_sold` qui porte la vente « finalisée ». La plus ancienne gagne.
+export function vueLaPlusAncienne(vues, tx, cap) {
+  const a = vues instanceof Map ? vues.get(String(tx)) : undefined;
+  const ta = Date.parse(String(a || '')), tc = Date.parse(String(cap || ''));
+  if (!Number.isFinite(ta)) return Number.isFinite(tc) ? cap : null;
+  return Number.isFinite(tc) && tc < ta ? cap : a;
 }
 
 // Les bornes (jours compris) de « 2026 », « 2026-T1 » ou « 2026-03 ». `null` = période illisible.

@@ -28,6 +28,9 @@ const MUTATIONS = {
   'plafond-monte': [[BG, 'const VERSEMENT_MAX_HEURE = 20; ', 'const VERSEMENT_MAX_HEURE = 40; '], [BG, 'const LECTURES_MAX_HEURE = 20;', 'const LECTURES_MAX_HEURE = 40;']],
   'rythme-invente': [[BG, 'v.length >= VERSEMENT_RYTHME_MIN_H && som > 0 ?', 'som > 0 ?']],
   'mois-muets': [[BG, 'if (!datees.has(String(o.transaction_id))) q[1]++;', '']],
+  'vues-avancent': [[BG, 'if (a === undefined || Date.parse(cap) < Date.parse(a)) { par.set(x, cap); neuf = true; }', 'par.set(x, cap); neuf = true;']],
+  'vues-pas-figees': [[BG, '    await figerVuesFinalisees(uid, finalisees, rows[0] && rows[0].cap);', '']],
+  'vue-recente-gagne': [[VP, 'tc < ta ? cap : a', 'tc > ta ? cap : a']],
   'duree-supposee': [[DE, 'Math.ceil(n / h) : null', 'Math.ceil(n / h) : Math.ceil(n / 18)']],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS, ['vinted-sync-extension']); return; }
@@ -92,6 +95,27 @@ const EN = 'Order completed successfully. The buyer accepted the item.', FR = "C
     dit(await res(1885) === 10 && await res(3) === 3 && await res(0) === 0, 'E7 un rattrapage noté garde 10 places devant les photos ; fini ⇒ aucune', [await res(1885), await res(3), await res(0)]);
     const h = Math.floor(Date.now() / 3600000), g = faireFond({ src: SRC, lignes: {}, connecte: UID, store: { vrmVersementRythme: { [UID]: { [h - 1]: 4, [h - 2]: 8, [h - 400]: 90 } } } });
     dit(await g.ctx.rythmeVersements(UID, 6) === 6 && await g.ctx.rythmeVersements('222', 6) === null, 'E8 le rythme : dates par heure vue, sur 7 jours, par compte');
+  });
+  await essaie('F', async () => {
+    const id = `harvest_${UID}_versement_vues`, L = lignesDe([v(9301, '2026-03-01T10:00:00Z'), v(9302, '2026-04-01T10:00:00Z')]), cle = `harvest_${UID}_orders_sold`;
+    const vieux = new Date(Date.now() - 40 * J).toISOString(), recent = new Date(Date.now() - J).toISOString();
+    L[cle].capturedAt = vieux;
+    const f = faireFond({ src: SRC, lignes: L, vinted: repond, connecte: UID, store: rien() }); f.ctx.__vrmPausesVues = [];
+    await f.ctx.capterDatesVersement(UID);
+    const un = JSON.stringify((f.lignes[id] || {}).vues);
+    f.lignes[cle].capturedAt = recent; f.lignes[cle].payload.my_orders.push(v(9303, '2026-05-01T10:00:00Z', EN));
+    await f.ctx.capterDatesVersement(UID);
+    const d = (f.lignes[id] || {}).vues || {};
+    dit(un === JSON.stringify({ [vieux]: ['9301', '9302'] }) && JSON.stringify(d[vieux]) === JSON.stringify(['9301', '9302']) && JSON.stringify(d[recent]) === JSON.stringify(['9303']), 'F1 la première vue « finalisée » est figée : une relecture plus tard ne l’avance jamais', { un, d });
+    const avant = JSON.stringify(f.lignes[id]); await f.ctx.capterDatesVersement(UID);
+    dit(JSON.stringify(f.lignes[id]) === avant && !/Article|Commande|Order/.test(avant), 'F2 rien de neuf ⇒ rien de réécrit ; ni titre ni texte');
+    const g = faireFond({ src: SRC, lignes: { [id]: { rev: 1, vues: { [vieux]: ['9301'] } } }, connecte: UID }); const sg = g.ctx.sbGet;
+    g.ctx.sbGet = async (q) => (String(q).includes('versement_vues') ? null : sg(q));
+    const w = await g.ctx.figerVuesFinalisees(UID, [{ transaction_id: 9999 }], recent);
+    dit(w === false && JSON.stringify(g.lignes[id].vues) === JSON.stringify({ [vieux]: ['9301'] }) && !g.store.vrmVersementVues, 'F3 lecture ratée ⇒ rien d’écrit, rien de noté fait');
+    const M = await import(pathToFileURL(path.join(R, VP)).href), m = M.vuesFinalisees([{ v: { '2026-12-27T20:00:00Z': ['1'], '2027-01-02T20:00:00Z': ['1', '2'] } }]);
+    const dans = (tx) => M.dansPeriode(M.fenetreVersement({ vente: '2026-03-01T10:00:00Z', vueA: M.vueLaPlusAncienne(m, tx, '2027-01-05T10:00:00Z') }), '2026');
+    dit(dans('1') === 'dedans' && dans('2') === 'pas-su' && dans('3') === 'pas-su' && M.vuesFinalisees(null) === null && M.vueLaPlusAncienne(null, '1', '2026-12-01T00:00:00Z') === '2026-12-01T00:00:00Z', 'F4 en janvier, une vente vue finalisée en décembre reste prouvée dans son année');
   });
   await essaie('A', async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v18-rel-')), p = path.join(d, 'd.mjs');
