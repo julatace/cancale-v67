@@ -414,12 +414,13 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const visibles = etatsF.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel');
   const sansCompteVinted = etats.some((e) => e[0] === 'vinted' && e[1] === 'jamais');
   // Aucun compte Vinted et aucune vente : l'état vide dit déjà ce geste — le repli ne le redit pas.
-  // (26 déc.) Un site fermé (« Arrive bientôt ») et jamais lu : rien à en dire.
-  const jamais = etatsF.filter((e) => e[1] === 'jamais' && !PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]) && !(e[0] === 'vinted' && lignes.length === 0));
+  // (26 déc.) Un site encore fermé (« Arrive bientôt ») et jamais lu n'a pas la tête de l'écran : sa ligne repliée passe SOUS la liste.
+  const jamais = etatsF.filter((e) => e[1] === 'jamais' && !(e[0] === 'vinted' && lignes.length === 0));
   const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   const listeNoms = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
   // (26 nov., bancs natifs) Les sites JAMAIS lus (« rien lu » ne vaut pas « rien », §5), en UNE ligne repliée : la même au
   // téléphone et à l'ordinateur — le tableau de « Terminées » disait « 4 ventes » sans dire que Leboncoin n'avait jamais été lu.
+  const enBas = jamais.length > 0 && jamais.every((e) => PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]));
   const repliJamais = jamais.length > 0 ? (
         <details className="vrm-toutes-repli" data-toutes-repli={jamais.map((e) => e[0]).join(',')}>
           <summary className="vrm-toutes-repli-tete"><span className="vrm-toutes-repli-txt">{listeNoms(jamais.map((e) => NOMS_SITES[e[0]] || e[0]))} : pas encore {jamais.length > 1 ? 'lus' : 'lu'}</span><span className="vrm-toutes-repli-chevron" aria-hidden="true">›</span></summary>
@@ -522,7 +523,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     const etatsT = visibles.length ? visibles.map(([, , txt]) => txt).join(' ') : '';
     return (
       <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
-        {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
+        {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
@@ -532,6 +533,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
           onImprimer={(ls) => { try { window.dispatchEvent(new CustomEvent('vrm:imprimer-choix', { detail: { tx: ls.filter((l) => l.site === 'vinted').map((l) => String(l.id)) } })); } catch (_) {} }}
           onOuvrir={ouvrirToutes}/>
         {cachesSC}
+        {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
         {feuilleEbay}
       </div>
@@ -547,7 +549,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
           {visibles.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: (k === 'pas-su' || k === 'partiel') ? C.warn : C.muted }}>{txt}</div>)}
         </div>
       )}
-      {repliJamais}
+      {enBas ? null : repliJamais}
       {lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
@@ -595,6 +597,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       )}
       {/* (9 nov., Solo par plateforme) Les ventes Leboncoin / eBay / Vestiaire des comptes d'achat, en aperçu. */}
       <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
+      {enBas ? repliJamais : null}
       {feuilleEbay}
     </div>
   );
