@@ -292,6 +292,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(!e.clesBrutes.length && e.debord <= 0, `${nom} aucune clé brute, rien ne déborde`, { c: e.clesBrutes, d: e.debord });
   if (tactile) dit(!(await page.evaluate(CIBLES)).length, `${nom} cibles ≥ 44`, await page.evaluate(CIBLES));
   await photo('5-fini');
+  // (27 déc.) L'APERÇU vivant : à côté du formulaire à l'ordinateur (le titre et la photo de la fiche), absent au téléphone.
+  { const a = await page.evaluate(() => { const c = document.querySelector('[data-na-apercu]'), F = document.querySelector('[data-na-flux]'), r = c && c.getBoundingClientRect(), i = c && c.querySelector('img'); return { vu: !!(r && r.width > 2), aCote: !!(r && F && r.left >= F.getBoundingClientRect().right - 1), titre: c && (c.querySelector('.eapc-apercu-titre') || {}).textContent, saisi: (document.querySelector('[data-na-saisie="titre"]') || {}).value, photo: !!(i && i.naturalWidth), reste: c && c.querySelectorAll('[data-na-reste-champ]').length }; });
+    dit(largeur < 700 ? !a.vu : a.vu && a.aCote && a.titre === a.saisi && a.photo && a.reste > 0, `${nom} A. l'aperçu : ${largeur < 700 ? 'pas au téléphone' : 'à côté, le titre et la photo de la fiche, ce qui reste à remplir'}`, a); }
 
   // F. « Refaire ce champ » : le titre seul, réécrit par VRM sur SON toucher.
   dit(e.refaire.includes('titre'), `${nom} F. « Refaire » proposé sur le titre`, e.refaire);

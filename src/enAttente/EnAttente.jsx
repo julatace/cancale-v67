@@ -1367,6 +1367,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
       pied={boutonSuite}>
+      <div className={'na-deux' + (total || String(v.titre || '').trim() ? ' a-apercu' : '')}>
       <div ref={refDefile} className="na-flux" data-na-flux="">
       <Etapes etape={etape} phrase={phrase} onRetour={retour}/>
       {etape === 'photos' ? (<>
@@ -1442,6 +1443,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         <SuggestionChrome M={M}/>
       </>) : null}
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
+      </div>
+      {/* (27 déc., Julien : « ça doit être une dinguerie ») À L'ORDINATEUR, l'annonce telle que l'acheteur la verra, vivante, et ce qui manque
+          (un toucher mène à l'étape). Au téléphone, l'écran garde ses étapes : cette colonne n'y est pas affichée. */}
+      {total || String(v.titre || '').trim() ? <aside className="na-cote" data-na-apercu="" aria-label={tr('na.apercu')}>
+        <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.apercu')}</p>
+          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={v.titre || ''} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={v.description || ''}/></div>
+        <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.reste')}</p>
+          {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
+            : <p className="na-reste-fini"><Glyphe nom="check" taille={16}/><span>{tr('na.resteFini')}</span></p>}</div>
+      </aside> : null}
       </div>
     </Feuille>
     {/* (24 déc., ia-prix-propose) « Prix : 68 € — Publier à ce prix ? » : juste avant de publier, sur SON « Créer ». */}
