@@ -810,7 +810,7 @@ function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commer
   const itineraire = L.itineraire ? <a className={ordi ? 'sb-touche av3-lieu-itineraire' : 'sb-touche apt-itineraire apt-rond'} title={tr('rle.itineraire')} href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="" data-av-itineraire-sur={L.itineraireSur}>
     {ordi ? <IconeV3 nom="epingle" taille={15}/> : <IcItineraire/>}<span>{tr('rle.itineraire')}</span></a> : null;
   if (!ordi) {
-    const cles = (gp.transporteurs || []).map((t) => t.transp).filter(Boolean);
+    const cles = [...new Set((gp.transporteurs || []).map((t) => cleTransporteur(t.transp) || t.transp).filter(Boolean))];
     const adresse = [L.rue, L.cpVille].filter(Boolean).join(', ');
     return (
       <EntetePoint attrs={gp.inconnu ? { 'data-av-lieu-inconnu': '' } : { 'data-av-lieu': '', 'data-av-lieu-source': L.source || 'aucune', 'data-av-lieu-manque': L.manque.join(' ') || undefined }}
