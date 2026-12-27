@@ -37059,9 +37059,8 @@ let _fileCourante = null;               // l'action en cours DANS ce service wor
 let _fileEcriture = Promise.resolve();  // les écritures de la file, une à la fois (lire-modifier-réécrire)
 let _fileNettoyee = false;
 const _fileReveils = new Set();
-function reveillerFile() {
-  armerMiseEnLigne();   // v18 : la mise en ligne due pendant la pause repart avec la file for (const f of [..._fileReveils]) { try { f(); } catch (_) {} } }
-try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch[FILE_CLE]) reveillerFile(); }); } catch (_) {}
+function reveillerFile() { for (const f of [..._fileReveils]) { try { f(); } catch (_) {} } }
+try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch[FILE_CLE]) { reveillerFile(); const c = ch[FILE_CLE]; if (c.oldValue && c.oldValue.pause && !(c.newValue && c.newValue.pause)) armerMiseEnLigne(); } }); } catch (_) {}
 const fileVide = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [], faites: [] });
 async function lireFileBrute() {
   try { const f = (await chrome.storage.local.get(FILE_CLE))[FILE_CLE]; return f && f.v === 1 && Array.isArray(f.entrees) ? Object.assign(fileVide(), f, { faites: Array.isArray(f.faites) ? f.faites : [] }) : fileVide(); } catch (_) { return null; }
@@ -37940,7 +37939,7 @@ async function leverArretsNouvelEnvoi(nouveau) {
   return { ok: true };
 }
 async function leverPauseFile() {
-  try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.tout) return 'tout'; if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); if (r === 'levee') armerMiseEnLigne(); if (r === 'tout') return { ok: false, code: 'file-pause', raison: PHRASE_PAUSE_TOUT }; return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }   // 23 déc. (`pausetout`) : un « Envoyer » ne lève jamais « Tout mettre en pause »
+  try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.tout) return 'tout'; if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); if (r === 'tout') return { ok: false, code: 'file-pause', raison: PHRASE_PAUSE_TOUT }; return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }   // 23 déc. (`pausetout`) : un « Envoyer » ne lève jamais « Tout mettre en pause »
 }
 async function arreterDepuisEcran(sender) {
   const st = await lireEtatFavorisCarte();
