@@ -27,7 +27,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
     recu(x) {
       const R = x.recu; if (!R || R.valeur === undefined) return lecture('recu', x);
       const P = Array.isArray(R.points) ? R.points : [], jour = x.P.type === 'mois', nom = (p) => (jour ? dateLoc(new Date(p.cle + 'T12:00'), { weekday: 'short', day: 'numeric', month: 'short' }) : maj(dateLoc(new Date(p.cle + '-15T12:00'), { month: 'long' })));
-      if (R.valeur == null && !P.some((p) => p.c)) return passu('recu', x);
+      if (!P.some((p) => p.c) && !R.valeur) return passu('recu', x);   // rien reçu dans la période : « — », jamais un graphique de zéros
       const mx = Math.max(0, ...P.map((p) => p.c)), i = mx > 0 ? P.findIndex((p) => p.c === mx) : -1;
       return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'barres', v: P.map((p) => p.c), i },
         table: { tetes: [tr('gx.t.quand'), tr('gx.n.recu'), tr('gx.t.ventes')], lignes: P.filter((p) => p.n).reverse().map((p) => ({ k: p.cle, c: [nom(p), mC(p.c), nombre(p.n)] })) },
@@ -35,7 +35,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
     },
     avenir(x) {
       const A = x.aVenir, T = aVenirPour(A || null, {}); if (A && A.enCours) return lecture('avenir', x);
-      if (!A || T.valeur == null) return passu('avenir', x, tr('gx.avenir.passu'));
+      if (!A || T.valeur == null) return passu('avenir', x, tr('gx.avenir.passu')); if (!T.n && !T.valeur) return passu('avenir', x);
       const E = ETAPES.map((k) => ({ k, g: (A.parEtape || []).find((g) => g.etape === k) })).filter((e) => e.g), F = friseAVenir(A, x.now), total = E.reduce((s, e) => s + e.g.eur, 0) || 1;
       const semaines = F && F.datees ? [['semaine', F.semaine], ['suivante', F.suivante], ['plusTard', F.plusTard], ['sansDate', F.sansDate]].filter(([, g]) => g.n) : [];
       const L = (semaines.length ? semaines.map(([k, g]) => ({ k, nom: tr('gx.s.' + k), g })) : E.map((e) => ({ k: e.k, nom: tr('gx.e.' + e.k), g: e.g })));
@@ -47,7 +47,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const P = previsionMois({ vendu: x.V, manque: x.manqueV, nonComptees: x.nonCompteesV, maintenant: x.now });
       if (P.etat !== 'ok') return passu('finMois', x, tr('gx.fin.passu'));
       const C = K.cumul(x.V, { type: 'mois', annee: new Date(x.now).getFullYear(), mois: new Date(x.now).getMonth() }, x.now), o = x.objectif && x.objectif.type === 'ca' ? Math.round(x.objectif.valeur * 100) : null;
-      return lu('finMois', { nom: nomDe('finMois', x), val: `≈ ${mC(P.centre)}`, couv: `${court(P.bas / 100)} – ${court(P.haut / 100)}`, aide: [tr('gx.fin.aide'), P.partiel ? tr('gx.partiel') : ''], mini: { t: 'jauge', v: (C.total.c || 0) / (Math.max(o || 0, P.centre) || 1) },
+      return lu('finMois', { nom: nomDe('finMois', x), val: mC(P.centre), couv: `${court(P.bas / 100)} – ${court(P.haut / 100)}`, aide: [tr('gx.fin.aide'), P.partiel ? tr('gx.partiel') : ''], mini: { t: 'jauge', v: (C.total.c || 0) / (Math.max(o || 0, P.centre) || 1) },
         table: { tetes: [tr('gx.n.finMois'), tr('gx.t.vendu')], lignes: [['deja', C.total.c], ['bas', P.bas], ['centre', P.centre], ['haut', P.haut], ...(o ? [['objectif', o]] : [])].map(([k, c]) => ({ k, c: [tr('gx.fin.' + k), mC(c)] })) },
         corps: (h) => <Projection h={h} pts={C.pts} jours={P.joursMois} bas={P.bas} haut={P.haut} centre={P.centre} objectif={o} court={court} montant={mC} noms={{ deja: tr('gx.fin.deja'), centre: tr('gx.fin.centre'), objectif: tr('gx.fin.objectif'), jour: (j) => dateLoc(new Date(new Date(x.now).getFullYear(), new Date(x.now).getMonth(), j), { day: 'numeric', month: 'short' }) }}/> });
     },
@@ -100,7 +100,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const G = gestesVrmEntre(x.journal, x.b.de, x.b.a); if (!G) return passu('vrm', x, tr('gx.vrm.passu')); if (!G.length) return passu('vrm', x, tr('gx.vrm.rien'));
       const L = FAMILLES_VRM.map(([k, T]) => ({ k, n: G.filter((e) => T.includes(e.type)).length })).filter((q) => q.n).sort((p, q) => q.n - p.n), s = G.reduce((t, e) => t + (secondesGeste(e.type) || 0), 0), min = Math.round(s / 60);
       const duree = min >= 60 ? `${nombre(Math.floor(min / 60))} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}` : `${nombre(min)} min`;
-      return lu('vrm', { nom: nomDe('vrm', x), val: nombre(G.length), couv: lie(tr('gx.vrm.gestes'), min ? `≈ ${duree}` : '', x.prixAbo || ''), aide: [tr('gx.vrm.aide')], mini: { t: 'barres', v: L.map((q) => q.n), i: 0 },
+      return lu('vrm', { nom: nomDe('vrm', x), val: nombre(G.length), couv: lie(tr('gx.vrm.gestes'), min ? duree : '', x.prixAbo || ''), aide: [tr('gx.vrm.aide')], mini: { t: 'barres', v: L.map((q) => q.n), i: 0 },
         corps: () => <Barres aria={tr('gx.n.vrm')} attrs={{ 'data-gx-vrm': String(G.length) }} L={L.map((q) => ({ k: q.k, nom: tr('gx.v.' + q.k), v: q.n, ecrit: nombre(q.n) }))}/> });
     },
   };

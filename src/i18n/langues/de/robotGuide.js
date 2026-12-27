@@ -62,7 +62,7 @@ export default {
   "rg.colis-garde.p": "Vor {j} Tagen angekommen. Kein Abholpunkt behält ein Paket länger als {max} Tage: es wurde wohl abgeholt oder zurückgeschickt.",
   "rg.colis-garde.g": "Prüfen",
   "rg.lecture-arretee.t0": "Zum Ansehen",
-  "rg.lecture-arretee.t1": {"one": "Vinted wird seit {j} Tag nicht mehr gelesen.", "other": "Vinted wird seit {j} Tagen nicht mehr gelesen."},
+  "rg.lecture-arretee.t1": {"one": "Vinted wird seit {n} Tag nicht mehr gelesen.", "other": "Vinted wird seit {n} Tagen nicht mehr gelesen."},
   "rg.lecture-arretee.p": "Keines deiner Konten wurde neu gelesen. Öffne vinted.fr im Browser mit der Erweiterung: Sie macht allein weiter.",
   "rg.lecture-arretee.g": "Meine Konten",
   "rg.achats-vieux.t0": "Ansehen",

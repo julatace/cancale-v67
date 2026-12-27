@@ -1,8 +1,0 @@
-
-── annuaire · 1440s
-  (feuille ordinateur pas chargée)
-  ❌ 1440s annuaire — page.waitForSelector: Target page, context or browser has been closed 
-❌ browser.newContext: Target page, context or browser has been closed
-    at async ouvrir (/tmp/claude-0/s/642017485708/scratchpad/ro-communaute/scripts/bancs/communaute-26dec.cjs:93:15)
-    at async Object.annuaire (/tmp/claude-0/s/642017485708/scratchpad/ro-communaute/scripts/bancs/communaute-26dec.cjs:228:9)
-    at async /tmp/claude-0/s/642017485708/scratchpad/ro-communaute/scripts/bancs/communaute-26dec.cjs:335:87

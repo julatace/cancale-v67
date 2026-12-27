@@ -62,7 +62,7 @@ export default {
   "rg.colis-garde.p": "It arrived {j} days ago. No point keeps a parcel longer than {max} days: it was most likely collected or sent back.",
   "rg.colis-garde.g": "Check",
   "rg.lecture-arretee.t0": "Worth a look",
-  "rg.lecture-arretee.t1": {"one": "Vinted hasn’t been read for {j} day.", "other": "Vinted hasn’t been read for {j} days."},
+  "rg.lecture-arretee.t1": {"one": "Vinted hasn’t been read for {n} day.", "other": "Vinted hasn’t been read for {n} days."},
   "rg.lecture-arretee.p": "None of your accounts has been read again. Open vinted.fr in the browser with the extension: it resumes by itself.",
   "rg.lecture-arretee.g": "My accounts",
   "rg.achats-vieux.t0": "Worth a look",

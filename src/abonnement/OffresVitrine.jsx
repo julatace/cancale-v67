@@ -9,6 +9,7 @@ import { iaEnLigneDuPlan } from '../../api/_lib/plan-regle.js';
 import { annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, cleNomOffre } from './offresInclus.js';
 import CartesOffres from './CartesOffres.jsx';
+import { VersionsSite } from './VersionsSite.jsx';
 import { useEtatOffres } from './mentionPro.js';
 import { negoParIa } from './lignesCartes.js';
 import './choixForfait.css';
@@ -60,7 +61,8 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
     <div className="vrm-plan-zone" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (x && x.plan === 'gratuit' ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined}>
       <CartesOffres x={x} choix={plan ? vue : choix} onChoix={plan ? setVue : onChoix} actuelle={plan} geste={geste} titre={false} bas={false} periodeEl={null} essai={!!(x && x.essaiDispo)}
         annuel={formule === 'annuel'} annuelPossible={(c) => !!annuelDe(x, c)} prixSien={plan && sienCentimes != null ? { cle: plan, centimes: sienCentimes } : null}
-        cacher={['gratuit']} fermee={(c) => !ouverte(c)} site={site} onSite={plan ? null : onSite}/>
+        cacher={['gratuit']} fermee={(c) => !ouverte(c)}
+        versions={(cle, nom) => <VersionsSite offre={cle} court nom={nom} valeur={site} onChange={!plan && typeof onSite === 'function' ? (s) => { onSite(s); if (choix !== cle && onChoix) onChoix(cle); } : null}/>}/>
       {dessus && ouverte(dessus) ? (
         <div className="vf-monter" data-gain-montee={dessus}>
           <h3>{tr('co.gagnes', { nom: tr(cleNomOffre(dessus)) })}</h3>

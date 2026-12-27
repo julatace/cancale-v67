@@ -28,8 +28,8 @@
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(b, span, small) { font: inherit !important; }
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
   @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
-  .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 260px) !important; }
-  @media (min-width: 1760px) { .vrm-main .vrm-barre-haut:has(.n-msg-statut-pastille) ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
+  .vrm-main .vrm-barre-haut[data-vrm-d114] ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 260px) !important; }
+  @media (min-width: 1760px) { .vrm-main .vrm-barre-haut[data-vrm-d114] ~ .vrm-attente .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 450px) !important; } }
 
   .vrm-main .vrm-message-workspace { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; height: calc(100dvh - 60px) !important; min-height: 0 !important; max-height: none !important; display: flex !important; grid-template-columns: none !important; gap: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main .vrm-message-workspace > .vrm-inbox-column { flex: 0 0 380px !important; width: 380px !important; max-width: none !important; min-width: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-right: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -40,7 +40,7 @@
   .vrm-main .vrm-ms-tete-liste { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px !important; align-items: center !important; padding: 12px 16px 10px !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .vrm-main .vrm-ms-tete-liste > * { grid-column: 1 / -1; margin: 0 !important; }
   .vrm-main .vrm-ms-tete-liste > .vrm-ms-msg-outils { grid-column: 1 !important; grid-row: 1 !important; padding: 0 !important; background: transparent !important; border: 0 !important; min-width: 0 !important; }
-  .vrm-main .vrm-ms-tete-liste:not(:has(> .n-msg-filtres)) > .vrm-ms-msg-outils { grid-column: 1 / -1 !important; }
+  .vrm-main .vrm-ms-tete-liste:not([data-vrm-d115]) > .vrm-ms-msg-outils { grid-column: 1 / -1 !important; }
   .vrm-main .vrm-ms-tete-liste > .n-msg-filtres { grid-column: 2 !important; grid-row: 1 !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
   .vrm-main .vrm-ms-tete-liste > .n-msg-filtres .n-bouton { width: 36px !important; min-width: 36px !important; padding: 0 !important; justify-content: center !important; }
   .vrm-main .vrm-ms-tete-liste > .n-msg-filtres .n-bouton-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
@@ -454,7 +454,7 @@
   .n-feuille .n-feuille-corps { padding: 18px 20px !important; }
   .n-feuille .n-feuille-pied { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; gap: 8px !important; padding: 12px 20px !important; border-top: 1px solid var(--ro-filet) !important; background: transparent !important; }
   .n-feuille .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
-  .n-feuille .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; border-radius: 8px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .n-feuille .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; border-radius: 12px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .n-feuille .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone) { color: inherit !important; font: inherit !important; }
   .n-feuille :is(textarea, input[type="text"], input[type="number"], input[type="search"], input[type="email"], input[type="time"], input[type="date"], input:not([type]), select) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
   .n-feuille select option { background: var(--ro-menu); color: var(--ro-t); }
@@ -568,7 +568,7 @@
   .n-feuille.n-feuille.n-feuille .vrm-agir-feuille-p { margin: 0 0 10px !important; padding: 0 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-feuille.n-feuille.n-feuille .vrm-agir-feuille-p b { font-weight: 600 !important; color: var(--ro-t) !important; }
 
-  .vrm-main.vrm-main.vrm-main .vrm-tache:has([data-msg-kops-ordi] *) .vrm-message-workspace { height: calc(var(--vrm-msg-h, calc(100dvh - 76px)) + 16px) !important; }
+  .vrm-main.vrm-main .vrm-tache[data-vrm-d132]:not(._) .vrm-message-workspace { height: calc(var(--vrm-msg-h, calc(100dvh - 76px)) + 16px) !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-contre-saisie { flex-direction: row !important; align-items: center !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-contre-champ { max-height: 36px !important; width: auto !important; }
   .vrm-main.vrm-main.vrm-main section[data-messagerie-site="ebay"] .vrm-seg-btn::before, .vrm-main.vrm-main.vrm-main section[data-messagerie-site="ebay"] .vrm-seg-btn::after { display: none !important; }

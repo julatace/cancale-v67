@@ -8,7 +8,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root[data-theme="dark"], html:root:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
-    --ro-page: #0A0A0B; --ro-1: #101012; --ro-2: #17171A; --ro-3: #212125; --ro-filet: #1E1E22; --ro-filet-2: #2C2C32; --ro-t: #F4F4F5; --ro-t2: #A6A6AF; --ro-t3: #8E8E96; --ro-sur: #0A0A0B; --ro-menu: #131316;
+    --ro-page: #0B0B0D; --ro-1: #101012; --ro-2: #17171A; --ro-3: #212125; --ro-filet: #1E1E22; --ro-filet-2: #2C2C32; --ro-t: #F4F4F5; --ro-t2: #A6A6AF; --ro-t3: #8E8E96; --ro-sur: #0A0A0B; --ro-menu: #131316;
   }
   html:root:root:root:not([data-theme="dark"]) {
     --ro-page: #FAFAFA; --ro-1: #F4F4F5; --ro-2: #EDEDEF; --ro-3: #E4E4E7; --ro-filet: #E7E7EA; --ro-filet-2: #D4D4D9; --ro-t: #131316; --ro-t2: #55555E; --ro-t3: #6A6A73; --ro-sur: #FFFFFF; --ro-menu: #FFFFFF;
@@ -75,7 +75,7 @@
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton):hover { background: var(--ro-2) !important; }
   .vrm-main .n-ad-puce > .n-ad-puce-pilule { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font: inherit !important; }
   .vrm-main :is(.n-tt-bouton[aria-expanded="true"], .n-tt-bouton[aria-pressed="true"], .n-v3-pilule[aria-pressed="true"]) { background: var(--ro-3) !important; border-color: var(--ro-filet-2) !important; }
-  .vrm-main .n-bouton[data-n-variante="plein"], .vrm-main .n-af-publier-tete { border-radius: 8px !important; border: 1px solid var(--ro-t) !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .n-bouton[data-n-variante="plein"], .vrm-main .n-af-publier-tete { border-radius: 12px !important; border: 1px solid var(--ro-t) !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .vrm-main .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone), .vrm-main .n-af-publier-tete > span { color: inherit !important; font: inherit !important; }
   .vrm-main .n-bouton .n-bouton-libelle { font: inherit !important; }
   .vrm-main :is(.n-bouton-icone-seule, .n-tb-rond, .sb-rond, .vrm-aide-bouton) { border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
@@ -127,7 +127,10 @@
   :is(.n-tt-menu, .n-tt-panneau, .n-lat-menu, .n-menu, .vrm-menu-flottant) { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .6) !important; padding: 5px !important; }
 
   @media (hover: hover) and (pointer: fine) {
-    .n-laterale .n-laterale-entree { min-height: 31px !important; height: 31px !important; }
+    .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }
+    /* Deux gestes se visent sur 44 px (bancs ce-matin, lbc-boite) ; leur dessin reste celui des boutons voisins (36) : le fond s'arrête au cadre. */
+    .vrm-main .n-bouton:is([data-colis-barre-btn="imprimer"], [data-lbc-boite-ouvrir]) { height: 44px !important; min-height: 44px !important; margin-block: -4px !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; box-shadow: none !important; }
+    .n-laterale .n-laterale-entree[data-fgs-menu] { min-height: 44px !important; height: 44px !important; }
     .n-laterale .n-laterale-pli { min-height: 32px !important; }
     .n-laterale .n-laterale-creer { min-height: 36px !important; height: 36px !important; }
     .n-laterale :is(.n-laterale-plus, .n-laterale-reduire) { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; }

@@ -61,8 +61,7 @@ export const rcRecent = (t, maintenant) => { const n = Number(t); return Number.
 // Une commande qui n'en est plus une (annulée, remboursée, litige) n'est jamais annoncée comme neuve.
 export const rcVivante = (sorte, etat) => !((sorte === 'ventes' || sorte === 'achats') && ['annulee', 'litige'].includes(rcEtape(etat)));
 // Ce que le robot dit À VOIX HAUTE ; le reste (prix, pause, étapes d'un colis…) est noté dans son journal, à sa demande.
-const RC_VOIX = { ventes: ['nouv', 'finie', 'annulee'], achats: ['relais', 'annulee'], offres: ['nouv'], annonces: [], messages: [], aimes: ['nouv'] };
-export const rcAVoix = (ph) => !!ph && (RC_VOIX[ph.s] || []).includes(ph.g);
+export { rcAVoix } from './robotVoix.js';   // ce qui se DIT : à part, la coque le lit au démarrage sans les phrases `rj.*`
 const RE_ID = /^[\w:.@+-]{1,120}$/;
 // Un texte de donnée (titre, taille, statut) remis propre : sans caractère de contrôle, espaces resserrés, borné.
 export function rcTexteDonnee(x, max = 60) {

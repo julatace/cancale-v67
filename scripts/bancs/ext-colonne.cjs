@@ -6,6 +6,7 @@
 //   · la case de chaque article (liste, grille, fiche) : un cadenas, touchable, en Starter, le numéro ou le geste de l'app en Pro.
 //  node scripts/bancs/ext-colonne.cjs    PLANS=extension,pro,passu,tel    --prouve : chaque mutation ⇒ rouge
 'use strict';
+require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8'), existe = (f) => fs.existsSync(path.join(EXT, f));
 const MUTATIONS = {
