@@ -22139,10 +22139,27 @@ async function offresEnAttente(uid) {
   const r = await p; if (r.rate || (M.gen || 0) !== gen) { if (M.memo === e) M.memo = null; }
   return copie(r);
 }
+// (27 déc., <base-douce-regle>) TOUTES les conversations et tous leurs messages repartaient à chaque passage : la plus lourde des lectures. Les
+// VERSIONS d'abord (`meta`, rien à décompresser) ; seules les conversations dont `capturedAt` ou `rev` a bougé se relisent. Une conversation sans
+// version lisible se relit toujours ; sans aucun message d'offre, elle est gardée sans ses messages. Une part ratée ⇒ null (« pas su »), rien rangé.
+const SEL_CONV_OFFRE = 'id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count';
+const FILS_LOT = 40, FILS_TOUT_DES = 120;
+let _filsOffres = null;   // { cle, m: Map(id → { v, r }) }
+async function filsPourOffres(uid) {
+  const s = await loadSession().catch(() => null), cle = `${(s && s.user_id) || ''}|${uid}`, alleger = (r) => (/offer/i.test(JSON.stringify(r.msgs || [])) ? r : Object.assign({}, r, { msgs: [] }));
+  const c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
+  const q = `app_data?id=like.harvest_${uid}_conv_*`, vers = await sbGetTout(`${q}&select=id,cap:meta->>capturedAt,rev:meta->>rev`); if (!Array.isArray(vers)) return null;
+  const neufs = vers.filter((x) => { const k = c && c.get(x.id); return !k || !v(x) || k.v !== v(x); }).map((x) => x.id), lus = new Map();
+  if (neufs.length > FILS_TOUT_DES) { const l = await sbGetTout(`${q}&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
+  else for (let i = 0; i < neufs.length; i += FILS_LOT) { const l = await sbGet(`app_data?id=in.(${neufs.slice(i, i + FILS_LOT).join(',')})&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
+  const m = new Map(); for (const x of vers) { const r = lus.get(x.id) || (c && c.get(x.id) && c.get(x.id).r); if (r) m.set(x.id, { v: v(x), r }); }
+  _filsOffres = { cle, m };
+  return [...m.values()].map((x) => x.r);
+}
 async function offresEnAttenteLues(uid) {
   const out = [];
   try {
-    const lues = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&select=id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`); if (!Array.isArray(lues)) out.rate = true;   // base muette : jamais gardé 20 s
+    const lues = await filsPourOffres(uid); if (!Array.isArray(lues)) out.rate = true;   // base muette : jamais gardé 20 s
     const rows = (lues || [])
       .map((r) => ({ cap: r.cap, upd: r.upd, cid: r.cid, opp: r.opp, descr: r.descr, it: r.it, login: typeof r.login === 'string' ? r.login : '', ti: typeof r.ti === 'string' ? r.ti : '', msgs: Array.isArray(r.msgs) ? r.msgs : [], rep: r.rep, rc: r.rc }));
     rows.sort((a, b) => (Date.parse(b.cap || '') || 0) - (Date.parse(a.cap || '') || 0));
@@ -34362,7 +34379,7 @@ async function prixMiniAnnonce(itemId) {
 }
 // 5.437 : la clé `vrm_prix_mini` de la ligne des réglages, projetée (lecture ratée ⇒ null : seul le prix mini de la fiche compte).
 async function prixMiniPoseLu() {
-  let l; try { l = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`); } catch (_) { l = null; }
+  let l; try { l = await avecVersionLigne(REGLAGES_AUTO_ID, 'pm', () => sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`)); } catch (_) { l = null; }
   return Array.isArray(l) && l[0] && l[0].pm ? l[0].pm : null;
 }
 // <favoris-perso-regle>
@@ -46441,7 +46458,7 @@ async function autoFavorisLu(u) {
 }
 async function automatisationsCarte(u, owner) {
   const of = await offreAutoReglages().catch(() => null);
-  const rg = await sbGet(`app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi,s:data->style`);
+  const rg = await lireAffiche(sbGet, `app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi,s:data->style`);
   const auto = await autoFavorisLu(u);
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
   return {
@@ -46465,7 +46482,7 @@ async function automatisationsCarte(u, owner) {
   };
 }
 async function notificationsCarte(u) {
-  const rows = await sbGet('app_data?id=like.capte_journal_*&select=e:data->e');
+  const rows = await lireAffiche(sbGet, 'app_data?id=like.capte_journal_*&select=e:data->e');
   if (!Array.isArray(rows)) return null;
   const lim = Date.now() - 7 * 864e5, vus = new Map();
   for (const r of rows) for (const x of Array.isArray(r && r.e) ? r.e : []) {
@@ -47841,6 +47858,10 @@ async function qualitePhotosPanneau(msg) {
   return { ok: true, n: srcs.length, aRevoir: a.aRevoir, mesurees: a.mesurees, pasSu: a.pasSu, seuilPetite: 600 };
 }
 
+// (27 déc., <base-douce-regle>) Ce que le panneau MONTRE à côté de ses listes (états, bordereaux, noms) : la même lecture sert une minute ; une
+// écriture d'ici qui la touche l'oublie. Les listes elles-mêmes (ventes, boîte) se relisent dès que leur version bouge. Affichage seulement.
+const AFFICHE_MS = 60000;
+const lireAffiche = (lire, q) => sbGetGarde(q, AFFICHE_MS, false, () => lire(q));
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -47858,7 +47879,7 @@ async function carteListes(msg, sender) {
   const nom = (await loginDe(u, { attendreMs: 300 }).catch(() => '')) || (await loginVu(u)) || '';
   // ── annonces
   const d = await donneesInfosPage(u);
-  const cap = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
+  const cap = await lireAffiche(sbGet, `app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
   let annonces = null;
   if (d && cap !== null) {
     const capL = cap && cap[0] ? Date.parse(cap[0].cap || '') : NaN;
@@ -47967,7 +47988,7 @@ async function carteListes(msg, sender) {
   let ventes = null;
   const lv = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', VENTES_PART)}`);
   if (lv && lv[0]) Object.assign(lv[0], await ventesSuite(u, lv[0].cap, lv[0].n).catch(() => ({})));
-  const bords = lv === null ? null : await sbGetTout(`app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
+  const bords = lv === null ? null : await lireAffiche(sbGetTout, `app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
   if (lv !== null && bords !== null) {
     const r0 = (lv && lv[0]) || null;
     const avecPdf = new Set((bords || []).map((b) => String((b && b.tx) || '')).filter(Boolean));
@@ -47990,7 +48011,7 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => sbGet(`app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`)))).flatMap((x) => (Array.isArray(x) ? x : []));
       const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap }]));
       const capL = ventes.lu || 0, mt = Date.now();
       for (const x of lignes) {
@@ -48007,7 +48028,7 @@ async function carteListes(msg, sender) {
     try {
       const txs = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       if (txs.length) {
-        const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
+        const bs = await lireAffiche(sbGetTout, `app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
         // 5.410.2 (Julien : « quand j'ai fait une vente, on doit pouvoir imprimer le bordereau, avoir le livreur ») :
         // le n° de suivi et la date limite LUS dans l'e-mail du bordereau de CETTE vente (par son n° de transaction,
         // et du compte de l'onglet quand l'e-mail le dit) ; jamais devinés. Le PDF : `bordereauCarte`.
@@ -48017,13 +48038,13 @@ async function carteListes(msg, sender) {
           const sv = String(b.suivi || '').replace(/[^\w-]/g, '').slice(0, 40); if (sv && !x.suivi) x.suivi = sv;
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
-        const avecPdfMail = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
+        const avecPdfMail = await lireAffiche(sbGetTout, `app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
         for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u)) { x._pdf = true; if (x.etat === 'a_expedier') x.bordereau = true; } }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
         if (parSuivi.size) {
           const ksS = [...parSuivi.keys()], lotsS = []; for (let i = 0; i < ksS.length; i += 100) lotsS.push(ksS.slice(i, i + 100));
-          const ts = (await Promise.all(lotsS.map((l) => sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${l.join(',')})&select=suivi:meta->>suivi,carrier:meta->>carrier`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+          const ts = (await Promise.all(lotsS.map((l) => lireAffiche(sbGet, `app_data?id=like.email_track_*&meta->>suivi=in.(${l.join(',')})&select=suivi:meta->>suivi,carrier:meta->>carrier`)))).flatMap((x) => (Array.isArray(x) ? x : []));
           const parTx = new Map();
           for (const t of Array.isArray(ts) ? ts : []) { const c = String((t && t.carrier) || ''); const tx = parSuivi.get(String((t && t.suivi) || '')); if (tx && TRANSPORTEURS_CARTE[c] && !parTx.has(tx)) parTx.set(tx, c); }
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
@@ -48043,7 +48064,7 @@ async function carteListes(msg, sender) {
           // 5.584 (9 déc., « colis Colissimo déposé, encore à déposer ») + le n° relu dans le texte de SON e-mail de bordereau
           //    (`vrm_bord_transporteurs.parTx[tx].s`, la passe du matin : api/_lib/transporteur-anciens.js) — la même fusion
           //    que l'app (`transporteurRelu`) : seulement pour un bordereau sans AUCUN n°, jamais à la place d'un n° rangé.
-          let eti = null, relu = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
+          let eti = null, relu = null; try { const er = await lireAffiche(sbGet, 'app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
           const formeRelue = (v) => { const s0 = String(v || '').trim(); return /^\d{8}$/.test(s0) || /^[5-9][A-Z]\d{11}$/.test(s0) || /^[A-Z]{2}[A-Z0-9]{6,}$/.test(s0) ? s0 : ''; };
           const svDe = new Map();
           for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s) || nSv(formeRelue(relu && relu[x.tx] && relu[x.tx].s)); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
@@ -48051,8 +48072,8 @@ async function carteListes(msg, sender) {
           const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
           if (ks.length) {
             const [dps, ems] = await Promise.all([
-              sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
-              sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
+              lireAffiche(sbGet, `app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
+              lireAffiche(sbGet, `app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
             const pris = new Map();
             for (const d0 of [...(Array.isArray(dps) ? dps : []), ...(Array.isArray(ems) ? ems : [])]) { const k = nSv(d0 && d0.suivi), at = Date.parse((d0 && d0.at) || ''); if (k && Number.isFinite(at) && !pris.has(k)) pris.set(k, { at, carrier: String((d0 && d0.carrier) || '') }); }
             for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
@@ -48088,7 +48109,7 @@ async function carteListes(msg, sender) {
       const opps = new Map(cs.map((x) => [String(x.id), x.opposite_user && /^\d{1,20}$/.test(String(x.opposite_user.id || '')) ? String(x.opposite_user.id) : '']));
       const ids = messages.liste.map((x) => x.conv), brutes = {};
       const lotsN = []; for (let k = 0; k < ids.length; k += 40) lotsN.push(ids.slice(k, k + 40));
-      for (const rs of await Promise.all(lotsN.map((lotN) => sbGet(`app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt,ti:data->payload->conversation->transaction->>item_title,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url`)))) {
+      for (const rs of await Promise.all(lotsN.map((lotN) => lireAffiche(sbGet, `app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt,ti:data->payload->conversation->transaction->>item_title,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url`)))) {
         for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; { const x = messages.liste.find((y) => y.conv === String(r.cid)); if (x) { if (typeof r.ti === 'string' && r.ti) x.article = r.ti.slice(0, 120); if (/^buyer$/i.test(String(r.cote || ''))) x.achat = true; if (!x.photo && /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || ''))) x.photo = String(r.ph); } } if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
       }
       for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null, await rnote()).catch(() => null); } }
@@ -71333,7 +71354,7 @@ async function lireMain(cles) {
   const avecPm = cles.includes('vinted_annonce_numeros');
   if (!cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) && !avecPm) return m;
   // 5.437 : la projection de la ligne — ses réglages si demandés, et le prix mini posé à la publication (`vrm_prix_mini`).
-  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
+  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await avecVersionLigne(REGLAGES_AUTO_ID, 'pm', () => sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`));
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
   if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = planchersSansFiche(pmSuperposer(out.vinted_annonce_numeros, pm, cleNum), pm); }
