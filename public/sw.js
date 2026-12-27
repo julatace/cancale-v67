@@ -48,6 +48,9 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   // la coquille : la page les remplit et les vide (déconnexion), la mise à jour les garde.
   await Promise.all(keys.filter(k => k !== CACHE && k !== CACHE_QR && !k.startsWith('vrm-hl-')).map(k => caches.delete(k)));
   await clients.claim();
+  // (27 déc.) Les scripts de démarrage gardés par la version d'AVANT de ce fichier : relus une fois, derrière (jamais attendu ici :
+  // tant que l'activation dure, le navigateur retient les demandes de la page ; réseau absent ⇒ gardés).
+  relireDemarrageGardes().catch(() => {});
 })()));
 
 self.addEventListener('message', event => {
@@ -204,6 +207,18 @@ async function relireCoquille(req, cache) {
 const RE_DEMARRAGE = /^\/demarrage-[a-z-]{1,24}\.js$/;
 function nomsDemarrage(html) {
   return [...new Set((String(html).match(/\/demarrage-[a-z-]{1,24}\.js/g) || []))].filter((n) => RE_DEMARRAGE.test(n)).slice(0, 6);
+}
+async function relireDemarrageGardes() {
+  const cache = await caches.open(CACHE);
+  for (const r of await cache.keys()) {
+    const p = new URL(r.url).pathname; if (!RE_DEMARRAGE.test(p)) continue;
+    const res = await fetch(p, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+    if (res && res.status === 200 && res.type === 'basic') await ranger(cache, p, res);
+  }
+}
+const DEMARRAGE_AU_RESEAU = new Set();
+async function relireDemarrage(cache) {
+  try { for (const r of await cache.keys()) { const p = new URL(r.url).pathname; if (RE_DEMARRAGE.test(p)) DEMARRAGE_AU_RESEAU.add(p); } } catch (_) {}
 }
 // (14 nov.) Le réchauffage des morceaux (un par un, jusqu'à 160) attend que l'ouverture soit passée :
 // lancé tout de suite, il prenait le réseau aux lectures du démarrage (mesuré : chaque ouverture en
@@ -662,6 +677,11 @@ self.addEventListener('fetch', event => {
       try {
         const fresh = await fetch(req);
         if (fresh.ok) {
+          // (27 déc., capture de Julien : le squelette de Ventes PAR-DESSUS ses onglets, le matin d'une mise en ligne) La coquille
+          // vient du réseau : ses scripts de démarrage AUSSI. Ceux de la réserve sont ceux de la version d'avant (même nom, autre
+          // contenu) : la nouvelle app se dessinait sur la forme d'attente de l'ancienne. Notés AVANT de rendre la page : la règle
+          // 2 bis les demande au réseau d'abord, une fois (la réserve ne sert que si le réseau manque).
+          await relireDemarrage(cache);
           ranger(cache, '/', fresh.clone()).catch(() => {});
           event.waitUntil(purgerAncienneVersion(fresh.clone()).then(() => rechaufferPlusTard(cache)).catch(() => {}));
         }
@@ -702,12 +722,14 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(url.pathname);
-      if (hit) { const copie = await copieSure(hit); if (copie) return copie; }
+      const auReseau = DEMARRAGE_AU_RESEAU.delete(url.pathname);   // la coquille vient d'arriver du réseau : son script aussi
+      if (hit && !auReseau) { const copie = await copieSure(hit); if (copie) return copie; }
       try {
-        const res = await fetch(req);
+        const res = await fetch(auReseau ? new Request(url.pathname, { cache: 'no-cache', credentials: 'same-origin' }) : req);
         if (res && res.status === 200 && res.type === 'basic' && !url.search) ranger(cache, url.pathname, res.clone()).catch(() => {});
-        return res;
-      } catch (_) { return Response.error(); }
+        if (res && res.ok) return res;
+        return (await copieSure(hit)) || res;
+      } catch (_) { return (await copieSure(hit)) || Response.error(); }
     })());
     return;
   }

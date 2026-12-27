@@ -239,6 +239,9 @@ export function prendreFeuille(nom, accepte) {
   pris.add(nom);
   return x;
 }
+// (27 déc., « tu dois être fixe ») La feuille à rouvrir, REGARDÉE sans la prendre : une vue (« Année » d'Argent) se dessine choisie dès la
+// première image, au lieu de « Mois » puis « Année » quand le nuage a répondu. La reprise, elle, passe toujours par `prendreFeuille`.
+export function voirFeuille(nom) { const x = pris.has(nom) ? null : instantane()[nom]; return (x && x.p) || null; }
 // L'étape notée pour CETTE identité (une fois par chargement, après `prendreFeuille`).
 export function prendreEtape(nom, p) {
   if (!pris.has(nom)) return null;

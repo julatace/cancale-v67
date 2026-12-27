@@ -23,8 +23,23 @@ const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...re
 // (8 déc., v3 validée par Julien) `forme` : 'capsule' (défaut : le segmenté de la v3, rond cerclé, l'actif plein d'encre) ou
 // 'pilules' (une rangée de pilules qui défile, comme les filtres de Ventes et Jour / Mois d'Aujourd'hui dans la v3). src/natif/v3.css.
 export const ATTENTE_SEGMENTE_MS = 20000;   // (8 déc.) rien n'est bloqué (le rail est là, invisible) : une lecture lente (téléphone chargé) ne fait plus sauter les libellés
+// (27 déc., Julien : « tu dois être fixe ») LA PLACE D'UN NOMBRE QUI SE LIT ENCORE. `retenir` sur un choix : sa case tient le nombre de chiffres vu
+// la dernière fois sur cet appareil tant que `pret` est faux (2 si jamais vu ; aucune place si c'était zéro) — un « 48 » qui arrive ne pousse
+// plus les pilules suivantes. Le même souvenir que StatutsChoix (`vrm_stc_chiffres`, par groupe et par choix), lu une fois au montage.
+const CLE_CH = 'vrm_stc_chiffres';
+const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+const texteCompte = (n) => (n ? String(typeof n === 'number' ? nombre(n) : n) : '');
 export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule', enAttente = false }) {
   const ref = React.useRef(null);
+  const retient = options.some((o) => o.retenir);
+  const [chVus] = React.useState(() => (retient ? lireCh()[libelle] || {} : {}));
+  const lus = retient ? options.filter((o) => o.retenir && o.pret).map((o) => o.cle + ':' + texteCompte(o.n).length).join(',') : '';
+  React.useEffect(() => {
+    if (!lus) return;
+    const tout = lireCh(), g = { ...(tout[libelle] || {}) }; for (const x of lus.split(',')) { const k = x.lastIndexOf(':'); g[x.slice(0, k)] = Number(x.slice(k + 1)); }
+    const j = JSON.stringify({ ...tout, [libelle]: g }); try { if (j !== localStorage.getItem(CLE_CH)) localStorage.setItem(CLE_CH, j); } catch (_) {}
+  }, [libelle, lus]);
+  const placeRetenue = (o) => (o.retenir && !o.pret && !o.n ? (Number.isFinite(chVus[o.cle]) ? Math.min(6, chVus[o.cle]) : 2) : 0);
   const [assezAttendu, setAssezAttendu] = React.useState(false);
   React.useEffect(() => { if (!enAttente || assezAttendu) return undefined; const t = setTimeout(() => setAssezAttendu(true), ATTENTE_SEGMENTE_MS); return () => clearTimeout(t); }, [enAttente, assezAttendu]);
   const cache = !!enAttente && !assezAttendu;
@@ -92,6 +107,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           {/* (9 déc., v4 « tailles fixes ») `place` : la case du nombre est TOUJOURS là (3 chiffres réservés), vide tant qu'il n'est pas su ou nul —
               la pilule a la même largeur du premier rendu à la fin (banc onglets-v3 V1). */}
           {o.n ? <>{' '}<span className={o.place ? 'n-segmente-n n-segmente-n-place' : 'n-segmente-n'}>{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></>
+            : placeRetenue(o) ? <>{' '}<span className="n-segmente-n" data-n-seg-place="" aria-hidden="true" style={{ display: 'inline-block', minWidth: placeRetenue(o) + 'ch' }}/></>
             : o.place ? <>{' '}<span className="n-segmente-n n-segmente-n-place" aria-hidden="true"/></> : null}
         </button>
       ))}

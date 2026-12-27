@@ -54,13 +54,6 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 // prennent la place des os, rien ne glisse. `data-sq-repere` : le nom du bloc (banc reperes-fixes).
 // [repère, haut, gauche, largeur, hauteur, rayon]
 const V4 = {
-  compta: { h: 820, blocs: [
-    // la rangée Mois · Année · Déclarer : UN os (la largeur de chaque pilule suit sa police — WebKit la mesure plus large)
-    ['segment', 44, 22, 236, 30, 15],
-    ['lab', 111, 22, 120, 13, 6], ['gros', 143, 22, 170, 52, 12], ['sous', 213, 22, 140, 14, 7],
-    ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
-    ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
-  ] },
   journee: { h: 850, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
     ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 22, 346, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
@@ -78,8 +71,16 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // (Annonces, Ventes, Achats, Messages, Favoris) : leur forme n'est plus une seconde table ici. C'est CELLE d'avant l'app, au pixel près —
 // `window.__vrmFormeEcran` (public/demarrage-titres.js, fabriqué par scripts/audit-demarrage-titres.cjs `formes`, styles `.fe` dans
 // index.html) : les vrais boutons, les vrais noms, les nombres et les lignes gris. Une seule source ⇒ rien ne bouge entre l'écran de
-// démarrage, le squelette et l'écran vrai (banc squelette-a-sa-place, ± 4 px). Script absent ⇒ des rangées, comme un écran sans forme.
-const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages']);
+// démarrage, le squelette et l'écran vrai (banc squelette-a-sa-place, ± 4 px). Script absent ⇒ `secoursSite`.
+// (27 déc., capture de Julien : Ventes → « Terminées », le squelette PAR-DESSUS les onglets) Le script qui donne la forme peut manquer (le
+// matin d'une mise en ligne, le service worker servait celui de la veille ; public/sw.js le relit maintenant). Le secours était une liste
+// posée tout en haut, là où l'écran montre déjà ses vrais onglets. Ses rangées commencent maintenant SOUS les parties fixes de l'écran
+// (places de `formes`, scripts/audit-demarrage-titres.cjs) : des cartes grises, aucun bouton, rien sous un onglet (banc attente-fixe, `version`).
+const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
+const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS_FIXE.ventes; return <div aria-hidden="true" data-sq-secours="" style={{ position: 'relative', height: 700 }}>
+  {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
+</div>; };
+const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages', 'compta', 'emails']);
 const formeSite = (ecran) => {
   let html = '';
   try {
@@ -88,16 +89,22 @@ const formeSite = (ecran) => {
     html = window.__vrmFormeEcran ? window.__vrmFormeEcran(cle, esp ? esp.site : (document.documentElement.getAttribute('data-vrm-espace') === 'attente' || document.documentElement.getAttribute('data-vrm-boot-espace') === 'attente') ? 'vinted' : '') : '';
   } catch (_) { html = ''; }
   // Messages et Favoris (leur grand titre sous la barre) : la page commence 4 px plus bas que leur contenu vrai.
-  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
+  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : secoursSite(ecran);
 };
 // (27 déc.) LA SUITE de la même forme (titres et rangées seulement), dans l'écran déjà posé dont la liste se lit encore : exactement à la
 // place des rangées de l'écran de démarrage — avant, une dalle arrondie d'un autre dessin les remplaçait, puis les cartes vraies.
 export function AttenteSuite({ ecran, secours = null }) {
   const ref = React.useRef(null);
   React.useLayoutEffect(() => {
-    const e = ref.current, main = e && e.closest('.vrm-main'), t = main && main.querySelector('.n-barre-titre.n-v3-tete'); if (!t) return;
-    const y = (t.closest('.n-v3-bloc') || t).getBoundingClientRect().bottom + 4 - main.scrollTop;
-    e.style.marginTop = Math.round(y - e.getBoundingClientRect().top) + 'px';
+    const e = ref.current, main = e && e.closest('.vrm-main'), t = main && main.querySelector('.n-barre-titre.n-v3-tete'); if (!t) return undefined;
+    // (27 déc.) Tenue à sa place tant qu'elle est là : une ligne qui part au-dessus d'elle (l'état d'une lecture) la laissait 100 px trop bas.
+    let marge = 0, image = 0; e.style.overflowAnchor = 'none';   // le navigateur ne « rattrape » pas la marge en faisant défiler la page
+    const caler = () => {
+      const r = e.getBoundingClientRect(); const y = (t.closest('.n-v3-bloc') || t).getBoundingClientRect().bottom + 4 - main.scrollTop, d = Math.round(y - r.top);
+      if (r.width && !main.scrollTop && !window.scrollY && Math.abs(d) >= 1) { marge += d; e.style.marginTop = marge + 'px'; }
+      image = requestAnimationFrame(caler);
+    };
+    caler(); return () => cancelAnimationFrame(image);
   }, []);
   const forme = formeSite(ecran);
   return forme.type === 'div' ? <div ref={ref} className="fe-suite" data-attente-suite={ecran}>{forme}</div> : secours || forme;
@@ -139,14 +146,14 @@ export const FORMES = {
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
   // (30 nov., chargements) Les écrans de « Plus » chargés à la demande avaient pour attente un texte (« Lecture en cours… »)
   // qui s'effaçait d'un coup : ils ont leur forme, comme les onglets.
-  emails: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
+  emails: ({ ordi } = {}) => !ordi ? formeSite('emails') : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   extension: () => <><Attente forme="affiche"/><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   connexions: () => <><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   adistance: () => <><Attente forme="rangees" n={5} vignette={44} titre/></>,
   communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
   // (17 déc., finitions) Paramètres au téléphone : sa forme v4 (à l'ordinateur, deux colonnes : les rangées, comme avant).
   settings: ({ ordi } = {}) => (ordi ? FORME_GENERIQUE() : formeV4(V4.settings)),
-  compta: ({ ordi } = {}) => (!ordi ? formeV4(V4.compta) : <>
+  compta: ({ ordi } = {}) => (!ordi ? formeSite('compta') : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={5} titre/>

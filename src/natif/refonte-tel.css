@@ -22,7 +22,7 @@
 
   /* La liste qui se lit encore : les rangées du démarrage seules (les boutons vrais sont déjà là). */
   .fe-suite { pointer-events: none !important; }
-  .fe-suite :is(.fe-l, .fe-t, .fe-plein) { display: none !important; }
+  .fe-suite :is(.fe-l, .fe-t, .fe-plein, .fe-al) { display: none !important; }
 
   /* ═══ 2 · ANNONCES ═══ */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-eg-ecran] .n-page-recherche { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
@@ -50,6 +50,13 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-af-barre .n-af-ligne-tri { flex: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; height: 44px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-af-barre .n-af-tri { height: 44px !important; padding: 0 !important; gap: 4px !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ro-t2) !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-af-barre .n-af-tri-t { font: 500 13px/18px var(--n-police) !important; color: inherit !important; }
+
+  /* (27 déc.) L'attente des articles : la même carte que l'article et que la forme du démarrage (la photo au bord), jamais un troisième dessin. */
+  .vrm-main[data-ecran="annonces"] .n-v4a-liste .n-ar-os { box-sizing: border-box !important; height: 68px !important; margin: 4px 0 !important; padding: 0 14px 0 0 !important; gap: 12px !important; overflow: hidden !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .vrm-main[data-ecran="annonces"] .n-v4a-liste .n-ar-os .n-ar-os-photo { width: 68px !important; height: 66px !important; margin: 0 !important; border-radius: 0 !important; }
+  .vrm-main[data-ecran="annonces"] .n-v4a-liste .n-ar-os .n-ar-os-texte { gap: 12px !important; }
+  .vrm-main[data-ecran="annonces"] .n-v4a-liste .n-ar-os .n-ar-os-texte > .n-os { width: 140px !important; height: 12px !important; border-radius: 4px !important; }
+  .vrm-main[data-ecran="annonces"] .n-v4a-liste .n-ar-os .n-ar-os-texte > .n-os[data-court] { width: 100px !important; }
 
   /* La liste : une carte encadrée par article, la photo carrée au bord de la carte, la case N° toujours là. */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-v4a-liste { margin: 0 16px !important; padding: 0 !important; width: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; }

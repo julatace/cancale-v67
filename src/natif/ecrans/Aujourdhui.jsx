@@ -1120,7 +1120,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '', 'data-v4-manque': manqueV || undefined }}/>
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
-          {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
+          {/* (27 déc., « tu dois être fixe ») sa place est tenue pendant la lecture quand elle était là la dernière fois : arrivée après, elle
+              poussait la courbe, le geste et les cases de 42 px. */}
+          <PlaceGardee cle="journee-manque" pret={nbV != null} rayon={8}>{manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}</PlaceGardee>
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
           <LigneAEnvoyer pub={pubEnvoyer}/>

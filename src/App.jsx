@@ -34593,7 +34593,7 @@ function AppCoeur() {
     // L'écran posé (la place de ses premières rangées, src/attente/formesVues.js), au repos : jamais sur le chemin d'un toucher.
     const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
     return () => id.forEach(clearTimeout);
-  }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.

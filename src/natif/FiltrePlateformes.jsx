@@ -338,7 +338,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     const aComptes = !sansComptes && ((comptes || []).length > 1 || (indice != null && indice > 1) || (indice == null && pasLue));
     // (27 déc., Julien : « rien ne doit bouger au chargement ») Posée une fois, la puce garde sa place jusqu'à la prochaine ouverture : elle
     // ne part plus sous les yeux quand la lecture dit « un seul compte » (toute la ligne reculait de 80 px).
-    if (!aComptes && vusSites.length <= 1 && !FUSION_POSEE.has(ecran)) return null;
+    // La forme d'avant l'app (public/demarrage-titres.js) l'a montrée (« pas encore su ») ⇒ elle est posée, elle aussi.
+    const montree = (() => { try { return window.__vrmPuceSites === true; } catch (_) { return false; } })();
+    if (!aComptes && vusSites.length <= 1 && !montree && !FUSION_POSEE.has(ecran)) return null;
     FUSION_POSEE.add(ecran);
     const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
     const filtre = choixSites.length > 0 || choixComptes.length > 0;

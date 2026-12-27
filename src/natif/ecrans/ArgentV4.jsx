@@ -6,6 +6,7 @@
 //  `null` pas su (« — », §5) · la valeur lue. Rien de ce qui existait ne disparaît : ce qui n'a pas de place sur la maquette est
 //  derrière le « ⋯ » du haut ou une rangée qui ouvre sa page.
 // ════════════════════════════════════════════════════════════════════════════
+import { voirFeuille } from '../../reprise/feuilles.js';   // (27 déc.) la vue reprise, dès la première image
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais une attente sans fin
@@ -272,8 +273,12 @@ export function VueArgentV4({ V, montant, avant = null }) {
 let VUE_ARGENT = 'mois';
 const EV_VUE = 'vrm:arg-v4-vue';
 export const poserVueArgentV4 = (v) => { VUE_ARGENT = v === 'annee' || v === 'tout' ? v : 'mois'; try { window.dispatchEvent(new CustomEvent(EV_VUE, { detail: VUE_ARGENT })); } catch (_) {} };
+let vueReprise = false;
 export function useVueArgentV4() {
-  const [v, setV] = React.useState(VUE_ARGENT);
+  const [v, setV] = React.useState(() => {
+    if (!vueReprise) { vueReprise = true; const f = voirFeuille('argent-vue'); if (f && VUE_ARGENT === 'mois' && (f.v === 'annee' || f.v === 'tout')) VUE_ARGENT = f.v; }
+    return VUE_ARGENT;
+  });
   React.useEffect(() => { const f = () => setV(VUE_ARGENT); window.addEventListener(EV_VUE, f); f(); return () => window.removeEventListener(EV_VUE, f); }, []);
   return [v, poserVueArgentV4];
 }
