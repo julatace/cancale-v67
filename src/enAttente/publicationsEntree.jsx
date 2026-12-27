@@ -7,6 +7,7 @@ import { tr } from '../i18n/index.js';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
 import { Glyphe } from '../natif/icones.jsx';
+import './publicationsEntree.css';
 
 export const EVT_PUBLICATIONS = 'vrm:publications';
 export function ouvrirPublications() { try { window.dispatchEvent(new Event(EVT_PUBLICATIONS)); } catch (_) {} }
@@ -35,6 +36,10 @@ export function useNbPublications() {
     return () => { abonnes.delete(setN); clearTimeout(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
   }, []);
   return n;
+}
+// Après « Préparer » : où retrouver ce qui attend, d'un toucher (l'écran courant se ferme d'abord).
+export function VoirPublications({ avant = null }) {
+  return <button type="button" className="pubf-voir" onClick={() => { if (avant) avant(); setTimeout(ouvrirPublications, avant ? 280 : 0); }} data-pub-voir=""><Glyphe nom="send" taille={16}/><span>{tr('pubf.voir')}</span></button>;
 }
 // En tête d'Annonces : seulement quand quelque chose attend (vide, elle se tait : la liste reste au Menu).
 export function RangeePublications() {

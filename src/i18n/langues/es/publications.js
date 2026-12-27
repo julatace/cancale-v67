@@ -50,7 +50,7 @@ export default {
   "pubf.court": "Publicaciones",
   "pubf.e.attend": "Espera la cuenta {c}",
   "pubf.e.attendSite": "Espera {s}",
-  "pubf.e.accord": "Cuenta abierta: toca «Publicar»",
+  "pubf.e.accord": "Listo para publicar",
   "pubf.e.part": "Sale pronto",
   "pubf.e.heure": "Sale a las {h}",
   "pubf.e.jour": "Sale {h}",

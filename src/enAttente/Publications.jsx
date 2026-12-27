@@ -24,6 +24,7 @@ import { lireReglagesPublier, changerReglagePublier, CLE_PUBLIER_REGLAGES } from
 import { agirMaintenant } from '../agir/porte.js';
 import { ouvrirAtelierVente } from '../atelier/ouvrir.js';
 import { ouvrirPreparerPhotos } from './preparer.js';
+import { mouvementReduit } from '../natif/outils.js';
 import './publications.css';
 
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
@@ -53,15 +54,17 @@ function Gestes({ lignes, comptes, occupe, onGeste, onPrix, onModifier, bouger }
   const vinted = l.every((x) => x.site === 'vinted');
   const [h, setH] = React.useState(() => champHeure(un && un.job && un.job.prog && un.job.prog.a > Date.now() ? un.job.prog.a : Date.now() + 3600000));
   const [prix, setPrix] = React.useState(un && un.prix ? String(un.prix).replace('.', ',') : '');
+  const ref = React.useRef(null);
+  React.useEffect(() => { try { ref.current.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }, []);   // les gestes d'une rangée du bas ne s'ouvrent pas hors de l'écran
   const b = (g, icone, t, f, off = false) => <button key={g} type="button" className="pubf-b" disabled={!!occupe || off} onClick={f} data-pub-geste={g}>{icone ? <Glyphe nom={icone} taille={16}/> : null}<span>{t}</span></button>;
   return (
-    <div className="pubf-pan" data-pub-pan={l.map((x) => x.cle).join(' ')}>
+    <div className="pubf-pan" ref={ref} data-pub-pan={l.map((x) => x.cle).join(' ')}>
       {vinted && peut('compte') ? <label className="pubf-champ"><span>{tr('pubf.compte')}</span>
         <select value={memes} disabled={!!occupe || !comptes} onChange={(e) => e.target.value && onGeste('compte', { compte: e.target.value })} data-pub-compte="">
           {comptes && comptes.some((c) => c.uid === memes) ? null : <option value={memes}>{tr(comptes ? 'pubf.choisir' : 'pubf.comptesPasLus')}</option>}
           {(comptes || []).map((c) => <option key={c.uid} value={c.uid}>{c.nom}</option>)}
         </select></label> : null}
-      {peut('heure') ? <div className="pubf-champ"><span>{tr('pubf.heure')}</span><div className="pubf-duo">
+      {peut('heure') ? <div className="pubf-champ is-heure"><span>{tr('pubf.heure')}</span><div className="pubf-duo">
         <input type="datetime-local" value={h} onChange={(e) => setH(e.target.value)} aria-label={tr('pubf.heure')} data-pub-heure=""/>
         {b('heure', '', tr('pubf.valider'), () => onGeste('heure', { a: new Date(h).getTime() }))}</div></div> : null}
       {un && onPrix ? <div className="pubf-champ"><span>{tr('pubf.prix')}</span><div className="pubf-duo">

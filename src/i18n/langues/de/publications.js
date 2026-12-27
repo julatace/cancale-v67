@@ -50,7 +50,7 @@ export default {
   "pubf.court": "Wartend",
   "pubf.e.attend": "Wartet auf Konto {c}",
   "pubf.e.attendSite": "Wartet auf {s}",
-  "pubf.e.accord": "Konto offen: tippe „Veröffentlichen“",
+  "pubf.e.accord": "Bereit zum Veröffentlichen",
   "pubf.e.part": "Geht gleich raus",
   "pubf.e.heure": "Geht raus um {h}",
   "pubf.e.jour": "Geht raus {h}",

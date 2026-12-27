@@ -3588,6 +3588,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
     de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
   },
+  'publications-attente': {
+    en: ['Scheduled listings, account by account', 'Change account, time, price; nothing goes out elsewhere.'],
+    es: ['Publicaciones en espera, cuenta por cuenta', 'Cambia cuenta, hora, precio; nada sale en otra.'],
+    it: ['Pubblicazioni in attesa, account per account', 'Cambia account, ora, prezzo; nulla parte altrove.'],
+    de: ['Wartende Veröffentlichungen, Konto für Konto', 'Ändere Konto, Uhrzeit, Preis; nichts geht woanders raus.'],
+  },
   'stock-a-ranger': {
     en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
     es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],

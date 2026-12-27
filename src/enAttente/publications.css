@@ -1,14 +1,15 @@
 /* « Publications en attente » (27 déc.) — des cadres carrés (1 px, rayon 8), un par compte ; jetons --n-* seulement. Teal : « ouvert » seul. */
 @layer vrm-natif {
 .pubf { display: flex; flex-direction: column; gap: 12px; padding: 4px var(--n-marge) calc(24px + env(safe-area-inset-bottom, 0px)); }
+.pubf *, .pubf { box-sizing: border-box; }
 .pubf ul { list-style: none; margin: 0; padding: 0; }
 .pubf-cadre { border: 1px solid var(--n-bord); border-radius: 8px; background: var(--n-carte); overflow: hidden; }
 .pubf-reglage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; font-size: 14px; }
 .pubf-reglage > b { flex: 1 1 160px; font-weight: 600; }
 .pubf-reglage > :last-child { flex: 1 1 260px; }
-.pubf-choix { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--n-bord-controle); border-radius: 8px; overflow: hidden; }
+.pubf-choix { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--n-bord); border-radius: 8px; overflow: hidden; }
 .pubf-choix button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--n-encre-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pubf-choix button + button { border-left: 1px solid var(--n-bord-controle); }
+.pubf-choix button + button { border-left: 1px solid var(--n-bord); }
 .pubf-choix button[aria-checked="true"] { background: var(--n-gris-fond); color: var(--n-texte); box-shadow: inset 0 -2px 0 var(--n-teal); }
 .pubf-choix button:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
 .pubf-tete { display: flex; align-items: center; gap: 8px; min-height: 44px; }
@@ -37,11 +38,14 @@ div.pubf-r { cursor: default; }
 .pubf-l.is-fini .pubf-ph { opacity: .7; }
 .pubf-pan { display: flex; flex-direction: column; gap: 10px; padding: 6px 14px 14px; }
 .pubf-champ { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; color: var(--n-encre-2); }
+@media (max-width: 480px) { .pubf-champ.is-heure { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.pubf-boutons:empty { display: none; }
+:root[data-theme="dark"] .pubf-pan :is(select, input) { color-scheme: dark; }
 .pubf-duo { display: flex; gap: 8px; min-width: 0; }
-.pubf-pan select, .pubf-pan input { flex: 1; width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--n-bord-controle); border-radius: 8px; background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 16px; }
+.pubf-pan select, .pubf-pan input { flex: 1; width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--n-bord); border-radius: 8px; background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 16px; }
 .pubf-pan :is(select, input):focus-visible, .pubf-b:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
 .pubf-boutons { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
-.pubf-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--n-bord-controle); border-radius: 8px; background: none; color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pubf-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--n-bord); border-radius: 8px; background: none; color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pubf-b:disabled { opacity: .45; cursor: default; }
 .pubf-b:active:not(:disabled) { background: var(--n-gris-fond); }
 .pubf-vide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--n-encre-2); }

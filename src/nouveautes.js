@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'publications-attente', date: '2026-12-27', titre: 'Publications en attente, compte par compte', phrase: 'Change le compte, l’heure, le prix ; rien ne part ailleurs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'], cible: '[data-pub-menu]' },
   { id: 'favoris-barre', date: '2026-12-27', titre: 'Favoris automatiques : où ça en est', phrase: 'Envoyés, à venir, écartés ; ou pourquoi c’est arrêté.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'kops-prix-annulees', date: '2026-12-27', titre: 'Kops : les prix et les annulées, lus seuls', phrase: 'Ouvre Kops, n’importe quelle page : tes achats suivent.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favori-parti-notif', date: '2026-12-27', titre: 'Favoris : une notification à chaque message parti', phrase: 'La personne, l’article et l’offre. Se coupe dans Notifications.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },

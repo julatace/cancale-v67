@@ -50,7 +50,7 @@ export default {
   "pubf.court": "Scheduled",
   "pubf.e.attend": "Waiting for account {c}",
   "pubf.e.attendSite": "Waiting for {s}",
-  "pubf.e.accord": "Account open: tap “Publish”",
+  "pubf.e.accord": "Ready to publish",
   "pubf.e.part": "Going out soon",
   "pubf.e.heure": "Goes out at {h}",
   "pubf.e.jour": "Goes out {h}",
