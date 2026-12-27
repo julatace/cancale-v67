@@ -382,7 +382,8 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 1. LES SIX NOMBRES
     const K = d.nombres, B0 = (d.chiffres || {}).benefice;
-    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${k === 'v6_non_lus' && K.nonLusAuMoins && n != null ? nb(n) + '+' : nb(n)}</b></button>`;
+    const VERS = { v6_ventes_jour: 'ventes:tous', v6_a_expedier: 'ventes:a_expedier', v6_non_lus: 'messages:nonlu', retirer: 'achats:retirer', v6_en_vente: 'annonces:en_vente' };   // (v18) le nombre ouvre SA liste, filtrée
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${k === 'v6_non_lus' && K.nonLusAuMoins && n != null ? nb(n) + '+' : nb(n)}</b></button>`;
     const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
@@ -395,16 +396,16 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // 3. À FAIRE MAINTENANT
     const F = d.afaire;
     const geste = (k, ico, titre, sous, bouton) => `<li data-mz-faire="${k}">${ico}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${bouton}</li>`;
-    const voir = (p) => `<button type="button" class="vu-btn" data-onglet-b="${p}">${T('voir')}</button>`;
+    const voir = (p, vers) => `<button type="button" class="vu-btn" data-onglet-b="${p}"${vers ? ` data-vers12="${vers}"` : ''}>${T('voir')}</button>`;
     const lignes = [
       F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc((F.lot || F.prets.slice(0, 10)).join(','))}"${H.enVol ? ' disabled' : ''}>${F.prets.length > 10 ? T('imprimer_n', { n: (F.lot || F.prets.slice(0, 10)).length }) : T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
-      F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes')) : '',
+      F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes', 'ventes:sans_bord')) : '',
       F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir(globalThis.VRM_OFFRES ? 'offres' : 'messages')) : '',
-      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: K.nonLusAuMoins ? F.nonLus + '+' : F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
-      F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats')) : '',
+      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: K.nonLusAuMoins ? F.nonLus + '+' : F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages', 'messages:nonlu')) : '',
+      F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats', 'achats:retirer')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
-    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `<p class="mz-vide">${F.su ? I.fait + T('rien_a_faire') : '— ' + T('pas_lu')}</p>`) + (H.etatImpression || '');
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `<p class="mz-vide">${F.su ? I.fait + T('rien_a_faire') : '— ' + T('pas_lu')}</p>${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};
@@ -441,7 +442,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const avec = d.pro || !E ? '' : `<section class="mz-c mz-12 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li><button type="button" data-offres-ouvrir="pro" data-offres-sujet="${{ benefice: 'comptabilite', stock: 'stock', achats: 'stock', acheteurs: 'historique' }[k]}" data-mz-avec-case="${k}">${ico}<span class="mz-vr">${I.verrou}</span><b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></button></li>`).join('')}</ul></section>`;
     return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'starter' : 'autre'}">
       ${H.avis || ''}
-      ${nombres}
+      ${nombres}${H.ia || ''}
       ${carreau('mz-8', T('t_ventes'), choix, graphe)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
       ${pro}${avec}
@@ -483,7 +484,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-b em{font:600 12px/18px var(--n-police,system-ui);font-style:normal;align-self:end}.mz-b i{grid-row:2;align-self:end;width:100%;max-width:44px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--mz-a) 45%,transparent)}
 .mz-b em{grid-row:1}.mz-b small{grid-row:3;align-self:end;font:400 12px/16px var(--n-police,system-ui);color:var(--n-encre-2);white-space:nowrap}
 .mz-b[data-auj] i,.mz-b:hover i{background:var(--mz-a)}.mz-b[data-auj] small{color:var(--n-encre);font-weight:600}
-.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
+.mz-lance{display:grid;justify-items:start;gap:12px;padding:0 16px 18px}.mz-lance p{margin:0;color:var(--n-encre-2)}.mz-lance .vu-btn{min-height:44px;width:auto!important}.mz-vide{margin:0;padding:22px 16px;color:var(--n-encre-2);display:flex;align-items:center;gap:8px}
 .mz ul{list-style:none;margin:0;padding:0}
 .mz-f{flex:1;display:flex;flex-direction:column}
 .mz-f li{flex:1 1 0;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 16px}.mz-f li+li,.mz-v li+li,.mz-o li+li{border-top:1px solid var(--mz-f2)}

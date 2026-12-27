@@ -45,6 +45,7 @@ import ecran_pilotage from './it/pilotage.js';   // (18 déc.) « Pilotage » : 
 import ecran_adminTechnique from './it/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './it/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './it/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
+import ecran_risques_filigrane from './it/risquesFiligrane.js';   // (27 déc.) le risque des plateformes, la découverte du filigrane
 import ecran_scanner_colis from './it/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
 import ecran_ticket_prix_achat from './it/ticketPrixAchat.js';   // (22 déc., ticket-achat) « Photo du ticket » ⇒ prix d'achat proposés
 import ecran_ordreSites from './it/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
@@ -63,6 +64,7 @@ import ecran_ext_pratique from './it/extPratique.js';   // (23 déc., ext. 5.775
 import reponses_ia from './it/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ia_en_ligne from './it/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
 import ia_journal from './it/iaJournal.js';   // (27 déc.)
+import ia_clair from './it/iaClair.js';   // (27 déc.)
 import ebay_publier_ia from './it/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './it/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './it/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
@@ -144,6 +146,7 @@ import ecran_pauseVacances from './it/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './it/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './it/serie.js';
+import ecran_publications from './it/publications.js';
 import ecran_masse from './it/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './it/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
@@ -2680,6 +2683,9 @@ export default {
   "rp.manque.plafond-passu": "Azioni dell’ora non lette — non è partito nulla.",
   "rp.manque.jour": "Restano solo {n} ripubblicazioni oggi su questo account — scegline meno.",
   "rp.manque.jour-passu": "Ripubblicazioni del giorno non contate — non è partito nulla.",
+  "rp.manque.partielle": "{n} ripubblicati, il resto aspetta.",
+  "rp.manque.arret": "La serie si è fermata a metà.",
+  "rp.carte.partielle": "Fermata a metà · {quand}",
   "rp.manque.occupe": "Un altro lavoro era in corso in VRM — riprogramma.",
   "rp.manque.ferme": "VRM non era aperto con vinted.fr su questo account all’ora prevista.",
   "rp.manque.vide": "Nessuno degli annunci scelti è ancora online.",
@@ -2733,6 +2739,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_publications,
   ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
@@ -2992,7 +2999,7 @@ export default {
   ...ecran_automatismes_clairs,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne, ...ia_journal,
+  ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
@@ -3034,7 +3041,7 @@ export default {
   ...ecran_stock_a_ranger,
   ...ecran_pays_22dec,
   ...ecran_fisc_23dec,
-  ...ecran_scanner_filigrane,
+  ...ecran_scanner_filigrane, ...ecran_risques_filigrane,
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,
@@ -3047,7 +3054,7 @@ export default {
   ...ecran_stats_sites,
   ...gardes_automatismes,
   ...reponses_ia,
-  ...ia_en_ligne, ...ia_journal,
+  ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,

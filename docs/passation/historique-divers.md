@@ -4772,3 +4772,7 @@ Une ligne par chantier.
 
 ### Déplacé de CLAUDE.md §9 (27 déc. soir)
 - **26 déc. · Qui a le droit à quoi** : matrice jouée et figée (`audit-acces-matrice`), 7 défauts corrigés (site eBay, webhook) · `2026-12-26-acces-matrice.md`.
+- **26 déc. · E-mails reliés et triés dès 9,99 €** (app et onglet de l'extension), sans N° VRM ; Gmail relié par FILTRE par défaut · `2026-12-26-emails-starter.md` · geste : filmer le tuto.
+
+## Déplacé de CLAUDE.md §9 le 27 déc.
+- **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.

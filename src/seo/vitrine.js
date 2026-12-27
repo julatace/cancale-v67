@@ -198,7 +198,7 @@ ${liens(l, t, '/vrm-ou-autre-outil')}`;
 }
 
 // ── Le kit créateur public ──────────────────────────────────────────────────
-export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'vtr.kc.logo'], ['/vrm-icon-v5-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
+export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'vtr.kc.logo'], ['/vrm-icon-v6-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
 export function pageKit(l) {
   const t = tDe(l);
   const code = t('vtr.kc.code');

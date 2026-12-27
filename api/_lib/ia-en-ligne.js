@@ -143,7 +143,7 @@ export function iaOuverteDe(verdicts, modele) {
 //    Le texte rendu est VÉRIFIÉ par le client (`validerMessageFavoriIa` : aucun nombre hors de la taille, aucun prix, aucun
 //    lien) avant de partir ; refusé ⇒ le modèle part.
 export const IA_CONSIGNES_HORS_BANC = Object.freeze({ favori: CONSIGNE_FAVORI + FIN_CONSIGNE,
-  favori_lot: CONSIGNE_FAVORI_LOT + FIN_CONSIGNE });   // (27 déc. soir) une vingtaine de messages en UNE demande, réutilisés à l'envoi
+  favori_lot: CONSIGNE_FAVORI_LOT + FIN_CONSIGNE });   // (27 déc. soir) trente messages en UNE demande (une 2e au plus pour compléter), réutilisés à l'envoi
 const consigneDe = (sorte) => (Object.prototype.hasOwnProperty.call(IA_CONSIGNES, sorte) ? IA_CONSIGNES[sorte]
   : (Object.prototype.hasOwnProperty.call(IA_CONSIGNES_HORS_BANC, sorte) ? IA_CONSIGNES_HORS_BANC[sorte] : null));
 const PAS_PRETE = { ok: false, raison: 'pas-prete', message: 'L’IA en ligne n’est pas encore ouverte. L’IA de Chrome reste là.' };
@@ -420,6 +420,13 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     if (abC === undefined) return repondre(res, 503, PAS_SU);
     const droitsC = droitsIa({ abonnement: abC, maintenant });
     if (iaPermise(droitsC.plan)) return repondre(res, 200, { ok: true, credit: false, compte: false });   // 19,99 € et plus : Chrome sans compteur
+    // (27 déc.) L'IA de Chrome est dans l'OFFRE (19,99 € et plus), pas seulement dans un abonnement déjà payé : essai, impayé toléré et
+    // propriétaire l'ont dans l'app et pour les réponses (`iaDansOffre`) ⇒ ici aussi. Elle tourne sur l'appareil, sans coût.
+    if (typeof deps.planDe === 'function') {
+      const eff = await deps.planDe(u.id, req);
+      if (eff === undefined) { if (!droitsC.offertes) return repondre(res, 503, PAS_SU); }
+      else if (eff.libre === true || iaPermise(eff.plan)) return repondre(res, 200, { ok: true, credit: false, compte: false });
+    }
     if (!droitsC.offertes) return repondre(res, 403, { ok: false, raison: 'hors-offre', message: HORS_OFFRE_CHROME });
     if (!iaOfferteUsage(droitsC.plan, sorteC)) return repondre(res, 403, { ok: false, raison: 'usage-hors-offre', message: HORS_OFFRE_CHROME });
     { const f = prendreDebit('ia-en-ligne', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS }); }

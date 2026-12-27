@@ -11,9 +11,9 @@
    "/exemple/adidas-handball-spezial-noire-400.webp",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png",
-   "/vrm-logo-v5-192.png",
-   "/vrm-logo-v5-96.png"
+   "/vrm-icon-v6-192.png",
+   "/vrm-logo-v6-192.png",
+   "/vrm-logo-v6-96.png"
   ]
  },
  "bureau-sombre.webp": {
@@ -29,9 +29,9 @@
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-air-max-90-blanche-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png",
-   "/vrm-logo-v5-192.png",
-   "/vrm-logo-v5-96.png"
+   "/vrm-icon-v6-192.png",
+   "/vrm-logo-v6-192.png",
+   "/vrm-logo-v6-96.png"
   ]
  },
  "compta-clair.webp": {
@@ -46,7 +46,7 @@
    "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/nike-air-max-ltd-2-grise-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "compta-sombre.webp": {
@@ -61,7 +61,7 @@
    "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/nike-air-max-ltd-2-grise-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "comptes-clair.webp": {
@@ -81,7 +81,7 @@
    "/exemple/nike-air-tailwind-grise-bleue-400.webp",
    "/exemple/nike-dunk-low-noire-blanche-400.webp",
    "/exemple/puma-suede-noire-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "comptes-sombre.webp": {
@@ -101,7 +101,7 @@
    "/exemple/nike-air-tailwind-grise-bleue-400.webp",
    "/exemple/nike-dunk-low-noire-blanche-400.webp",
    "/exemple/puma-suede-noire-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "expedier-clair.webp": {
@@ -116,7 +116,7 @@
    "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/nike-air-max-ltd-2-grise-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "expedier-sombre.webp": {
@@ -131,7 +131,7 @@
    "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/nike-air-max-ltd-2-grise-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "journee-clair.webp": {
@@ -145,7 +145,7 @@
    "/brands/vinted.svg",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "journee-sombre.webp": {
@@ -159,7 +159,7 @@
    "/brands/vinted.svg",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "numeros-clair.webp": {
@@ -173,7 +173,7 @@
    "/exemple/new-balance-574-grise-400.webp",
    "/exemple/nike-air-force-1-blanche-400.webp",
    "/exemple/nike-dunk-low-noire-blanche-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  },
  "numeros-sombre.webp": {
@@ -187,7 +187,7 @@
    "/exemple/new-balance-574-grise-400.webp",
    "/exemple/nike-air-force-1-blanche-400.webp",
    "/exemple/nike-dunk-low-noire-blanche-400.webp",
-   "/vrm-icon-v5-192.png"
+   "/vrm-icon-v6-192.png"
   ]
  }
 }

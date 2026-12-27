@@ -626,7 +626,11 @@ export function periodeQuota(action, maintenant = Date.now()) {
 const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });
 // (21 déc.) `kops` : lire Kops (une source, aucune action) — Tout VRM seul (`droitsDuPlan(plan).kops`).
 // (21 déc. soir) `filigrane` : lire / poser la marque de VRM (ancienne annonce reconnue, N° suivi) — Tout VRM seul.
-export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane', 'plateforme', 'negocier']);
+export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane', 'plateforme', 'negocier',
+  // (27 déc.) Les sortes que l'extension demande aussi, et que la route refusait (400) même à un abonné : `message` (réponse, relance,
+  // absence automatiques), `modif_annonce` (SON « Enregistrer »), `masquer` (vendue ailleurs), `depot`, `evaluation`.
+  // `scripts/audit-v18-annonces.cjs` relève chaque sorte de l'extension et l'exige ici.
+  'message', 'modif_annonce', 'masquer', 'depot', 'evaluation']);
 // (21 déc.) Au Gratuit, la sorte `offre` ne vaut que pour l'acceptation automatique : `cle` « accepte:<tx> » ⇒ quota
 // `offre` (2 par jour) ; « refuse:<tx> » (le refus sous SON seuil, du même réglage) ⇒ permis sans décompte ; une
 // vérification sans clé (le moteur regarde s'il peut agir) ⇒ le quota vérifié ; tout autre geste d'offre (contre-offre
@@ -655,7 +659,7 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
     // (23 déc., arbitrage n° 2) Au Gratuit, les gestes FAITS À LA MAIN (son clic : répondre, accepter, contre-offrir…) sont permis,
     // sans quota ; seules les automatisations sont fermées (republier, favoris, offres auto : leurs quotas ; le reste : 'plan').
-    if (sorte === 'clic') return Object.freeze({ ok: true, quota: null, raison: null });
+    if (sorte === 'clic' || sorte === 'modif_annonce') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
     // automatique) et relier un achat : jamais au Gratuit.
     if (sorte === 'offre') {
@@ -790,7 +794,7 @@ export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
 // (22 déc., coût — Julien) annonce : UNE requête (tout en JSON), une 2e seulement si un champ obligatoire manque ET qu'il la demande.
 // La descente de catégorie (sorte « categorie », hors de l'annonce en une requête : la catégorie d'un AUTRE site, cran par cran)
 // garde son propre plafond par génération : 6 crans au plus (une descente Vinted a au plus 6 crans), comptée en annonce.
-export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4, favori: 1, favori_lot: 1 });   // (24 déc.) prix : UNE demande par génération
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4, favori: 1, favori_lot: 2 });   // (24 déc.) prix : UNE demande par génération ; (27 déc.) favori_lot : une 2e, pour compléter à 30, dans le même crédit
 export const IA_DEMANDES_PAR_MINUTE = 20;
 // Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
 // et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.
@@ -806,7 +810,7 @@ export const IA_BORNES = Object.freeze({
   sortieAnnonce: 2048, sortieReponse: 400, delaiMs: 25000,
   sortiePrix: 160, textePrix: 1600,   // (24 déc., lot ia-prix-propose) le prix : sortie de 160 jetons, demande de 1 600 caractères au plus
   sortieFavori: 120,   // (24 déc., favoris-ia) un message à un favori : 1 ou 2 phrases (src/favorisIa.js `FAVORI_IA.sortieJetons`)
-  sortieFavoriLot: 2048,   // (27 déc.) une vingtaine de messages d'un coup (src/favorisIa.js `FAVORI_LOT.sortieJetons`)
+  sortieFavoriLot: 4096,   // (27 déc.) trente messages d'un coup (src/favorisIa.js `FAVORI_LOT.sortieJetons`)
   jetonsParImage: 1290,   // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
 });
 

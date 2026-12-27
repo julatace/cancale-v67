@@ -625,10 +625,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu-u { font: 600 24px/28px var(--n-police) !important; color: var(--n-v3-gris) !important; margin-left: 6px !important; }
 
   /* « En attente de publication » : la ligne d'alerte de la v3 (rayon 14, filet 1 px, 11 × 14), pas une carte. */
-  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] { margin: 0 16px 12px !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] > .n-groupe-carte { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; border-radius: 14px !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-corps { min-height: 44px !important; padding: 11px 14px !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-titre { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe:is([data-ea-dossier], [data-pub-entree]) { margin: 0 16px 12px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe:is([data-ea-dossier], [data-pub-entree]) > .n-groupe-carte { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; border-radius: 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe:is([data-ea-dossier], [data-pub-entree]) .n-rangee-corps { min-height: 44px !important; padding: 11px 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe:is([data-ea-dossier], [data-pub-entree]) .n-rangee-titre { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] > .n-eg-outils:empty { display: none !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
     top: calc(55px + env(safe-area-inset-top, 0px)) !important; padding: 14px 20px 8px !important; background: var(--n-v3-fond) !important; flex-wrap: wrap !important; }

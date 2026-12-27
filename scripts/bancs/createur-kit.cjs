@@ -224,7 +224,7 @@ async function paiement(nav, largeur, sombre, cas) {
   dit(valeur === cas.code && etat === cas.etat && cas.phrase.test(phrase), `P2 ${cas.nom} (${s}) tapé en minuscules ⇒ ${cas.code}, le serveur dit : « ${phrase} »`, `etat=${etat} valeur=${valeur}`);
   if (cas.nom === 'créateur') await capture(pg, `paiement-code-${s}`, false);
   // Cocher les deux cases, puis « S'abonner ».
-  for (const sel of ['[data-case-cgv] input', '[data-case-acces-immediat] input']) await pg.check(`${carte} ${sel}`);
+  for (const sel of ['[data-case-cgv] input', '[data-case-acces-immediat] input', '[data-case-risques] input']) await pg.check(`${carte} ${sel}`);
   const avant = appels.length, aboAvant = lecturesAbo;
   await pg.click(`${carte} [data-sabonner]`);
   await pg.waitForTimeout(1500);

@@ -1,4 +1,6 @@
 import './_lib/sans-bruit.js';
+import { routeNumeroter } from './_lib/numeroter-serveur.js';   // (27 déc.) le N° dès la capture
+import { routeRisques, metaRisques, preuveRisques } from './_lib/risques.js';   // (27 déc.) le risque lié aux plateformes, accepté par une case à part
 import { etatChiffrement } from './_lib/ebay-jeton-chiffre.js';   // (24 déc., n° 71) l'état du chiffrement du jeton eBay
 import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
@@ -917,6 +919,8 @@ export function preuveConsentement(session) {
     langue: ['fr', 'en', 'es', 'it', 'de'].includes(m.cgv_langue) ? m.cgv_langue : (['fr', 'en', 'es', 'it', 'de'].includes(o.locale) ? o.locale : null),
     le: iso(m.cgv_acceptees_le) || cree,
     acces_immediat_le: iso(m.acces_immediat_demande_le),
+    // (27 déc.) SON acceptation du risque lié aux plateformes (case à part, api/_lib/risques.js) ; absente ⇒ null, jamais devinée.
+    risques: preuveRisques(m),
     paye_le: cree,
   };
 }
@@ -933,6 +937,20 @@ async function rangerPreuveConsentement(owner, preuve) {
   } catch (_) { console.warn('[stripe] preuve du consentement non rangée en base (réseau) — elle reste chez Stripe.'); return false; }
 }
 
+// (27 déc.) Une lecture de service (`undefined` = pas su) et l'écriture d'UNE ligne `app_data` d'un vendeur (true · false).
+async function lireServiceJson(chemin) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S) return undefined;
+  try { const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: sbCle(S), signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : undefined; } catch (_) { return undefined; }
+}
+async function ecrireLigneVendeur(owner, id, data) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S || !owner) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ owner, id, data, updated_at: new Date().toISOString() }]), signal: AbortSignal.timeout(8000) });
+    return r.ok;
+  } catch (_) { return false; }
+}
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -1383,7 +1401,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-27.12';   // (27 déc., version 12, audit serveur) l'IA en ligne : messages aux favoris et prix dits, avec ce qui est envoyé ; aucun prix, aucune durée ne change. (26 déc., version 11, claude/ro-offres) les NOMS des offres : Starter (9,99 €), Pro (19,99 €), Elite (24,99 €) ; 10 annonces IA de test par mois à 9,99 € (décisions de Julien). Les acceptations d’avant gardent leur version : rien n’y est réécrit.   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
+const CGV_VERSION = '2026-12-27.13';   // (27 déc., version 13) article 9 « Les risques liés aux plateformes », accepté par une case à part au paiement ; aucun prix, aucune durée ne change.   // (27 déc., version 12, audit serveur) l'IA en ligne : messages aux favoris et prix dits, avec ce qui est envoyé ; aucun prix, aucune durée ne change. (26 déc., version 11, claude/ro-offres) les NOMS des offres : Starter (9,99 €), Pro (19,99 €), Elite (24,99 €) ; 10 annonces IA de test par mois à 9,99 € (décisions de Julien). Les acceptations d’avant gardent leur version : rien n’y est réécrit.   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 // ⚠️⚠️ (24 déc., claude/retractation-24dec — Julien : « on ne fait pas de remboursement ; on peut juste résilier, et il
 //    s'arrête à la fin de la période » ; « tu fais comme eux ») LA CASE PORTE TROIS ÉLÉMENTS, chacun exigé par
@@ -1461,6 +1479,11 @@ async function checkout(req, res) {
   //    des 14 jours, ce qu'un abonnement mensuel n'est pas, et l'article 5 des
   //    CGV garde ce droit) : il reste, au prorata de la période écoulée.
   if (corps.accesImmediat !== true) return repondre(res, 400, { erreur: 'acces-immediat', message: "Coche « Je demande l'accès immédiat » avant de payer." });
+  // (27 déc., Julien : « quand elle prend le paiement, elle accepte bien de prendre les risques ») LE RISQUE LIÉ AUX PLATEFORMES :
+  // une case à elle, non précochée, exigée ICI (article 9 des CGV). `undefined` : un écran d'avant cette case ⇒ on dit le geste.
+  if (corps.risques !== true) return repondre(res, 400, { erreur: 'risques', message: corps.risques === undefined
+    ? (/^(chrome|moz)-extension:\/\//.test(String((req.headers && req.headers.origin) || '')) ? "Mets l'extension VRM à jour, ou abonne-toi sur vrm.center : rien n'a été prélevé." : "Recharge VRM pour voir la nouvelle case, puis paie : rien n'a été prélevé.")
+    : "Coche la case sur le risque pour tes comptes de vente avant de payer." });
   const accepteLe = new Date().toISOString();
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
@@ -1542,12 +1565,12 @@ async function checkout(req, res) {
     cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
     client_reference_id: u.id,
     // (24 déc., retractation) La preuve du consentement : version des CGV, date, LANGUE de la case et identifiant de SON texte.
-    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE },
+    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }) },
     subscription_data: {
       // (23 déc., prix gelé) `vrm_plan` : l'offre achetée, rangée sur l'abonnement. Si Julien change un jour le prix d'une offre
       // (clé de recherche transférée au nouveau prix), l'ancien prix perd sa clé : le plan se relit d'ici
       // (planDeLAbonnement), l'abonné garde SON prix ET son offre (audit-pause-abonnement, Z).
-      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE,
+      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }),
         vrm_plan: veutExt ? PLAN_EXTENSION : (veutIll ? PLAN_ILLIMITE : PLAN_PRO),
         ...(plateformeSolo ? { [META_PLATEFORME]: plateformeSolo } : {}),
         ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
@@ -3501,6 +3524,8 @@ export default async function handler(req, res) {
   if (mode === 'automatismes') return m === 'POST' ? routeAutomatismes(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les réglages des automatismes, Gratuit et Extension
   // (23 déc., « À distance » à 9,99 €) la prise et l'issue d'une commande à distance, comparer-et-échanger (Gratuit refusé, dit)
   if (mode === 'commande-etat') return m === 'POST' ? routeCommandeEtat(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (27 déc., Julien : « des annonces captées qui n'ont pas de numéro ») le N° donné dès la capture, app fermée (api/_lib/numeroter-serveur.js)
+  if (mode === 'numeroter') return m === 'POST' ? routeNumeroter(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'lignes-tiers') return m === 'POST' ? routeLignesTiers(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });   // (24 déc., compte-unique-tiers) les lignes lues chez un outil tiers, confrontées au registre des comptes Vinted
   if (mode === 'lecture-ponctuelle') return m === 'POST' ? routeLecturePonctuelle(req, res, { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (22 déc.) la fenêtre de lecture du Gratuit, sa dernière utilisation
@@ -3516,6 +3541,8 @@ export default async function handler(req, res) {
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
   if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (27 déc.) L'acceptation du risque lié aux plateformes, au premier automatisme allumé (api/_lib/risques.js).
+  if (mode === 'risques') return (m === 'GET' || m === 'POST') ? routeRisques(req, res, m === 'POST' ? await lireCorpsJson(req) : null, { utilisateurDe, repondre, lireJson: lireServiceJson, ecrire: ecrireLigneVendeur }) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   // (26 déc., art. L221-21) La rétractation en ligne d'un consommateur, 14 jours ; le remboursement reste le geste du propriétaire.
   if (mode === 'retractation') return (m === 'GET' || m === 'POST') ? routeRetractation(req, res, m === 'POST' ? await lireCorpsJson(req) : null, depsRetractation({ utilisateurDe, accesDe, ligneDe, stripeApi, ecrireStatut, ligneDeLAbonnement,

@@ -351,5 +351,5 @@
 .sm-assistant-detail { font-size: 13px; color: var(--n-encre-2, #555); line-height: 1.35; }
 .sm-piece { grid-column: 1 / -1; margin: 12px 4px 0; font-size: 20px; font-weight: 700; color: var(--n-encre, #000); }
 .sm-tuile-porte { margin-left: 8px; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); border: 1px solid var(--n-vert-bord, #C3EAD2); vertical-align: middle; }
-.sm-vide-gestes { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.sm-vide-gestes { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; }
 }

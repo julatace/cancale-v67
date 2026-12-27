@@ -347,7 +347,7 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
             let parEcran = false;
             const ch2 = await pg.$(`[data-forfait-choisir="${of.plan}"]`); if (ch2) { await ch2.click().catch(() => {}); await pause(800); }
             if (of.site) { const v = pg.locator(`[data-offre="${of.plan}"] [data-version-offre="${of.plan}:${of.site}"]`).first(); if (await v.count() && (await v.getAttribute('data-coche')) == null) { await v.click().catch(() => {}); await pause(500); } }
-            const cases = pg.locator(`[data-offre="${of.plan}"] [data-case-cgv] input, [data-offre="${of.plan}"] [data-case-acces-immediat] input`);
+            const cases = pg.locator(`[data-offre="${of.plan}"] [data-case-cgv] input, [data-offre="${of.plan}"] [data-case-acces-immediat] input, [data-offre="${of.plan}"] [data-case-risques] input`);
             const nCases = await cases.count();
             if (nCases >= 2) {
               if (tel) { const hc = await pg.$$eval(`[data-offre="${of.plan}"] [data-case-cgv], [data-offre="${of.plan}"] [data-case-acces-immediat]`, (l) => l.map((e) => Math.round(e.getBoundingClientRect().height))); note(of.id, 'paiement', vue, hc.every((h) => h >= 44), 'les deux cases des CGV ≥ 44 px au doigt', hc); }

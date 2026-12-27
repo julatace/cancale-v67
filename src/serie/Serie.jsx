@@ -13,6 +13,7 @@
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
@@ -25,6 +26,7 @@ import { analyserArticle, moteurAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
+import { VoirPublications } from '../enAttente/publicationsEntree.jsx';   // (27 déc.) « Voir la liste »
 import { ProgrammerVue, FileProgrammee } from './Programmer.jsx';   // (22 déc., publication-programmee)
 import { progDemande, tachesProgrammees } from './programme.js';
 import { cleNum } from '../ebay/skuLot.js';   // (22 déc., train ext 11) l'identité d'un N° (§5 : « 007 » = « 7 », B007 = B7)
@@ -467,7 +469,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setEnvoi(true); setDit('');
     try {
       const { lireFileAussi, mettreEnFileAussi } = await import('../enAttente/fileAussiApp.js');
-      const { FA_MAX } = await import('../enAttente/fileAussi.js');
+      const { faPlace } = await import('../enAttente/fileAussi.js');
       const { demandesFile, modeCompte } = await import('../atelier/publier.js');
       const jobs = await lireFileAussi(M);
       // (24 déc., publier-masse) LE JOURNAL décide (src/masse/journal.js `envoyables`) : les prêts au prix ACCORDÉ, jamais un
@@ -477,7 +479,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const ev = envoyables(arts, jobs, { etatDe: etatSerie, tous, cleNum: cleNum, sitesTous, programme: !!pl });
       if (ev.raison === 'file-pas-lue') { setDit(tr('se.filePasLue')); return; }
       if (ev.prixAttente.length) { setFeuillePrix({ ids: ev.prixAttente.map((x) => x.id), pl }); return; }   // « Publier à ces prix ? » d'abord
-      const place = Math.max(0, FA_MAX - Object.keys(jobs || {}).length);
+      const place = faPlace({ jobs: jobs || {} });   // (27 déc.) ce qui attend compte, jamais les publications finies
       const remettre = ev.remettre.slice(0, place);
       const creer = ev.creer.slice(0, Math.max(0, place - remettre.length));
       const restent = ev.creer.length - creer.length;
@@ -584,6 +586,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr('pmasse.fermer')}</Bouton></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    {bilan.enFile > 0 && !enCours ? <VoirPublications avant={onFermer}/> : null}
     <div className="se-pied-duo">
       {nProgrammables && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(nProgrammables) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
       <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!(aEnvoyer + aRemettre) || enCours} raison={tr(enCours ? 'se.attendre' : tous === 'plusTard' ? 'pmasse.dest.plusTard' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(aEnvoyer + aRemettre) }}>{tr(tous === 'brouillon' ? 'pmasse.publier.brouillon' : 'pmasse.publier.ligne', { n: aEnvoyer + aRemettre })}</Bouton>
@@ -594,6 +597,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       onClick={() => plan && toutPublier({ ...plan, id: 'p' + Date.now().toString(36) })} attrs={{ 'data-se-programmer-ok': plan ? String(plan.heures.length) : '0' }}>{tr('se.prog.valider', { n: nProgrammables })}</Bouton></>;
   else if (vue === 'file') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    <VoirPublications avant={onFermer}/>
     {articles.length ? <Bouton variante="teinte" large icone={<Glyphe nom="grid" taille={18}/>} onClick={() => { setDit(''); setVue('grille'); }} attrs={{ 'data-se-file-retour': '' }}>{tr('se.retour')}</Bouton> : null}</>;
   else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
 
@@ -718,7 +722,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
-          : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
+          : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
           {a.champs.titre && !a.edite.titre ? (a.marques.titre === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterTitre} data-se-accepter="titre"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterTitre')}</span></button>

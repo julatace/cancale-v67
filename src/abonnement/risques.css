@@ -1,0 +1,8 @@
+/* (27 déc.) La case « j'accepte ce risque » et sa feuille : encadrée, sobre, l'encre ; la case cochée en teal. */
+.vrm-risque { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.45; color: var(--n-encre); cursor: pointer; }
+.vrm-risque input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--n-teal, #2DD4BF); }
+.vrm-risque a { color: var(--n-encre) !important; text-decoration: underline; text-underline-offset: 3px; }
+.vrm-risque-cadre { padding: 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 12px; font-size: 15px; }
+.vrm-risque-note { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--n-encre-2); }
+.vrm-risque-pied { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; width: 100%; }
+@media (max-width: 1023px) { .vrm-risque-cadre, .vrm-risque-note { margin-left: 16px; margin-right: 16px; } }

@@ -101,7 +101,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
     return 'attente';
   }
   const r = registre && typeof registre === 'object' ? registre[rpCle(item.site, item.id)] : null;
-  if (r && r.etat === 'retiree') return 'retiree';
+  // (27 déc.) Relue EN LIGNE plus d'une heure après le retrait (réactivée à la main) : elle n'est plus retirée.
+  if (r && r.etat === 'retiree' && !(item.enLigne === true && Number(r.retireeLe) > 0 && Number(item.lu) > Number(r.retireeLe) + 3600000)) return 'retiree';
   if (item.enLigne === false) return 'hors-ligne';
   // eBay (9 déc.) : le journal de VRM dit « en pause » ou « terminée » ⇒ fait ; sinon le retrait automatique de VRM s'en charge
   // (allumé par défaut, toute vente prouvée : Vinted, Leboncoin, Vestiaire).

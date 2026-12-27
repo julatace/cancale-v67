@@ -140,9 +140,12 @@ function prRetirer(ligne, ficheId, entreeRepliee) {
 // ── LE ROBOT DEMANDE ────────────────────────────────────────────────────────────────────────────────────────────────
 // Une tâche enregistrée « pour plus tard » qui attend SON « Publier » au robot.
 // (22 déc., publication-programmee) Une tâche PROGRAMMÉE (`prog`) attend SON heure, pas l'accord du robot : jamais demandée ici.
-const prAttend = (j) => !!(j && j.etat === 'attente' && j.attendre === true && !j.prog && !(Number(j.confirme) > 0));
+// (27 déc., publications) EN PAUSE (SON toucher) : ni demandée, ni prise.
+const prAttend = (j) => !!(j && j.etat === 'attente' && j.attendre === true && j.pause !== true && !j.prog && !(Number(j.confirme) > 0));
 const compteDe = (v) => s(v).replace(/^lbc-account:/i, '');
-const pourCompte = (j, compte) => !s(j.compte) || (!!s(compte) && compteDe(j.compte) === compteDe(compte));
+// (27 déc., publications — Julien : « il ne faut pas que ça parte sur le compte connecté dans le navigateur ») Une tâche Vinted sans
+// compte n'est proposée à AUCUN compte ouvert : il choisit d'abord. Leboncoin et Vestiaire gardent leur règle (un seul compte ouvert).
+const pourCompte = (j, compte) => (s(j.compte) ? !!s(compte) && compteDe(j.compte) === compteDe(compte) : j.site !== 'vinted');
 // Les tâches prêtes à publier qui attendent SON accord sur CE site, pour CE compte (le plus ancien d'abord).
 function prPretsPour(jobs, site, compte) {
   const J = jobs && typeof jobs === 'object' ? jobs : {};

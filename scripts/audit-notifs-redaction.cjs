@@ -61,7 +61,7 @@ if (process.argv.includes('--mutations')) {
       for (const x of ['api', 'src', 'package.json']) fs.cpSync(path.join(R, x), path.join(t, x), { recursive: true });
       fs.symlinkSync(NM, path.join(t, 'node_modules'), 'dir');
       fs.mkdirSync(path.join(t, 'public'), { recursive: true });
-      for (const f of ['sw.js', 'vrm-icon-v5-192.png', 'vrm-badge-96.png']) fs.copyFileSync(path.join(R, 'public', f), path.join(t, 'public', f));
+      for (const f of ['sw.js', 'vrm-icon-v6-192.png', 'vrm-badge-96.png']) fs.copyFileSync(path.join(R, 'public', f), path.join(t, 'public', f));
       const p = path.join(t, fic); const src = fs.readFileSync(p, 'utf8');
       if (!src.includes(avant)) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${fic}`); rouges = -999; continue; }
       fs.writeFileSync(p, src.replace(avant, apres));
@@ -171,7 +171,7 @@ function serviceWorker() {
   const SW = serviceWorker();
   const auTelephone = async (p, nom, url) => {
     const m = await SW.montrer(p);
-    dit(m.titre === p.title && m.o.body === p.body && m.o.tag === (p.tagGroupe || p.tag) && m.o.icon === '/vrm-icon-v5-192.png' && m.o.badge === '/vrm-badge-96.png', `${nom} : le service worker montre ce titre, ce corps, cette étiquette, l’icône et le badge VRM`, JSON.stringify({ t: m.titre, o: { body: m.o.body, tag: m.o.tag } }));
+    dit(m.titre === p.title && m.o.body === p.body && m.o.tag === (p.tagGroupe || p.tag) && m.o.icon === '/vrm-icon-v6-192.png' && m.o.badge === '/vrm-badge-96.png', `${nom} : le service worker montre ce titre, ce corps, cette étiquette, l’icône et le badge VRM`, JSON.stringify({ t: m.titre, o: { body: m.o.body, tag: m.o.tag } }));
     if (url) dit(String(m.ouvre || '').split('&notif=')[0] === url, `${nom} : toucher ⇒ ${url}`, m.ouvre);
     return m;
   };
@@ -289,7 +289,7 @@ function serviceWorker() {
 
   // ── 6. L'icône et le badge ──────────────────────────────────────────────
   await essaie('6 icône', async () => {
-    const ic = fs.readFileSync(path.join(R, 'public', 'vrm-icon-v5-192.png'));
+    const ic = fs.readFileSync(path.join(R, 'public', 'vrm-icon-v6-192.png'));
     const ba = fs.readFileSync(path.join(R, 'public', 'vrm-badge-96.png'));
     dit(ic.length < 50e3 && ic.readUInt32BE(16) === 192, '6 l’icône VRM : 192 px, légère (< 50 Ko)', `${ic.length} o`);
     dit(ba.length < 10e3 && ba.readUInt32BE(16) === 96 && ba[25] === 6, '6 le badge : 96 px, monochrome sur transparent (RGBA), < 10 Ko', `${ba.length} o, type ${ba[25]}`);

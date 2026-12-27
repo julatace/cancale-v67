@@ -56,6 +56,10 @@ export default {
   "fp.tt.pasSu": "Preferiti non letti.",
   // (8 déc., ext. 5.580 `modelestirage`) ses modèles de messages dans l'app
   "fpm.ouvrir": "Messaggi",
+  "fpm.lot.titre": "I tuoi messaggi scritti dall’IA: {n}",
+  "fpm.lot.note": "Partono per primi. Modificali nell’estensione.",
+  "fpm.lot.article": "Vestito nero",
+  "fpm.lot.pasSu": "Messaggi dell’IA non letti per ora.",
   "fpm.compteur": {"one": "{n} messaggio", "other": "{n} messaggi"},
   "fpm.hasard": "A caso",
   "fpm.ia": "Scritto dall’IA per ogni preferito",
