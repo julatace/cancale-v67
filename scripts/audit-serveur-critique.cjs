@@ -207,12 +207,13 @@ const reponseGoogle = (texte, fin = 'STOP') => async () => rep({ candidates: [{ 
     const M = await imp('api/_lib/ia-en-ligne.js'); const net = (h) => h.replace(/<[^>]*>/g, '');
     const cgv = net((lire('public/legal/cgv.html').split('id="ia-en-ligne"')[1] || '').split('</p>')[0]), brut = lire('public/legal/confidentialite.html'), conf = net((brut.split('id="ia-en-ligne"')[1] || '').split('</p>')[0]);
     const rang = net((brut.split('<tr>').find((x) => /API Gemini, niveau payant/.test(x) && /IA en ligne des offres/.test(x)) || ''));
-    const MOTS = { annonce: /rédiger une annonce/, categorie: /rédiger une annonce/, prix: /prix/, reponse: /réponse à un acheteur/, favori: /messages aux favoris/ };
+    const MOTS = { annonce: /rédiger une annonce/, categorie: /rédiger une annonce/, prix: /prix/, reponse: /réponse à un acheteur/, favori: /messages aux favoris/, favori_lot: /messages aux favoris/ };
     const manque = Object.keys(M.SORTE_COMPTEE).filter((k) => !MOTS[k] || ![cgv, conf, rang].every((t) => MOTS[k].test(t)));
     dit(manque.length === 0, 'S7 CGV et confidentialité nomment CHAQUE usage que la route accepte', manque);
     dit([cgv, rang].every((t) => /la marque, la taille et l’état de l’article/.test(t) && /trois de tes propres messages/.test(t) && /huit de tes ventes/.test(t)), 'S7 ce qui est envoyé pour un favori et pour un prix est dit (CGV, sous-traitants)');
     dit(/message aux favoris écrit par l’IA en ligne compte comme une réponse/.test(cgv) === (M.SORTE_COMPTEE.favori === 'reponse') && /estimation de prix, comme une demande d’annonce/.test(cgv) === (M.SORTE_COMPTEE.prix === 'annonce'), 'S7 les CGV disent ce qu’un favori et un prix décomptent, comme le serveur');
     dit(!/trois choses, et à rien d’autre/.test(conf) && !/dans aucun journal/.test(rang) && /journal de l’IA/.test(rang), 'S7 plus de « trois choses » ni de « aucun journal » (il y a le journal de l’IA)');
+    dit(/série de messages préparée d’un coup compte comme une seule réponse/.test(cgv) === (M.SORTE_COMPTEE.favori_lot === 'reponse'), 'S7 les CGV disent ce qu’une série de messages décompte');
     const v = (/CGV_VERSION = '(\d{4})-(\d\d)-(\d\d)\.(\d+)'/.exec(lire('api/compte.js')) || []);
     dit(v[4] && lire('public/legal/cgv.html').includes(`(version ${v[4]})`), 'S7 la version des CGV acceptée au paiement est celle de la page', v[0]);
   });
