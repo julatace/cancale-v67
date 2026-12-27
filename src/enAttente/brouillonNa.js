@@ -24,7 +24,7 @@ export function ecrireBrouillon(b) {
   return x;
 }
 export function effacerBrouillon() {
-  memoire = null; photosMemoire = null;
+  memoire = null; photosMemoire = null; rangees.clear();
   try { localStorage.removeItem(CLE_BROUILLON_NA); } catch (_) {}
   ouvrir().then((db) => { if (!db) return; try { db.transaction(MAGASIN, 'readwrite').objectStore(MAGASIN).delete('photos'); } catch (_) {} }).catch(() => {});
 }
@@ -41,14 +41,34 @@ function ouvrir() {
     } catch (_) { ok(null); }
   });
 }
+// (27 déc., capture de Julien : la photo principale en carré gris vide) LA CAUSE : Safari rend bien, à la relecture, la LIGNE d'IndexedDB,
+// mais un fichier de la photothèque n'y était qu'un RENVOI vers un fichier temporaire que l'iPhone a vidé — le Blob existe, ses octets
+// ne se lisent plus. On range donc les OCTETS (`octets`, `type`), et une photo relue n'est rendue que si elle se LIT vraiment.
+const octetsDe = async (b) => { try { const o = await b.arrayBuffer(); return o && o.byteLength ? o : null; } catch (_) { return null; } };
+const rangees = new Map();   // cle ⇒ { cle, octets, type } : une photo déjà lue n'est pas relue à chaque changement d'ordre
+export async function photosLisibles(liste) {
+  const l = [];
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (!x || !x.cle) continue;
+    if (x.octets && x.octets.byteLength) { l.push({ cle: x.cle, blob: new Blob([x.octets], { type: x.type || 'image/jpeg' }) }); continue; }
+    if (x.blob instanceof Blob && x.blob.size && await octetsDe(x.blob)) l.push({ cle: x.cle, blob: x.blob });   // un brouillon d'avant
+  }
+  return l;
+}
 // `photos` : [{ cle, source: Blob }] dans l'ordre (la principale d'abord).
 export async function garderPhotos(photos) {
-  const l = (Array.isArray(photos) ? photos : []).filter((p) => p && p.cle && p.source instanceof Blob).map((p) => ({ cle: p.cle, blob: p.source }));
-  photosMemoire = l;
+  const vues = (Array.isArray(photos) ? photos : []).filter((p) => p && p.cle && p.source instanceof Blob);
+  photosMemoire = vues.map((p) => ({ cle: p.cle, blob: p.source }));
+  const l = [];
+  for (const p of vues) { let r = rangees.get(p.cle); if (!r) { const o = await octetsDe(p.source); if (!o) continue; r = { cle: p.cle, octets: o, type: p.source.type || 'image/jpeg' }; rangees.set(p.cle, r); } l.push(r); }
+  for (const k of rangees.keys()) if (!l.some((x) => x.cle === k)) rangees.delete(k);
   const db = await ouvrir(); if (!db) return false;
   return new Promise((ok) => { try { const t = db.transaction(MAGASIN, 'readwrite'); t.objectStore(MAGASIN).put(l, 'photos'); t.oncomplete = () => ok(true); t.onerror = () => ok(false); } catch (_) { ok(false); } });
 }
 export async function lirePhotos() {
+  return photosLisibles(await lignesPhotos());
+}
+async function lignesPhotos() {
   const db = await ouvrir(); if (!db) return photosMemoire || [];
   return new Promise((ok) => { try { const r = db.transaction(MAGASIN, 'readonly').objectStore(MAGASIN).get('photos'); r.onsuccess = () => ok(Array.isArray(r.result) ? r.result : photosMemoire || []); r.onerror = () => ok(photosMemoire || []); } catch (_) { ok(photosMemoire || []); } });
 }

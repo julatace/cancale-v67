@@ -401,9 +401,6 @@
   .n-feuille .na-champ-lib { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-feuille .na-case { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; }
   .n-feuille .na-case[aria-checked="true"] { border-color: var(--ro-t) !important; background: var(--ro-2) !important; }
-  .n-feuille .na-galerie { display: flex !important; justify-content: flex-start !important; }
-  .n-feuille .na-galerie.is-seule .na-galerie-p { width: 220px !important; height: 220px !important; border-radius: 10px !important; overflow: hidden !important; }
-  .n-feuille .na-galerie.is-seule .na-galerie-p img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
   .n-feuille .na-sites .atv-ligne { border-color: var(--ro-filet) !important; }
   .n-feuille .na-sites .atv-ligne b, .n-feuille .na-achat b, .n-feuille :is(.vrm-pap, .se-carte) b { font: 500 13.5px/19px var(--n-police) !important; }
   .n-feuille .fs-titre { font: 600 14px/20px var(--n-police) !important; }
