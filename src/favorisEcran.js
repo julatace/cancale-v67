@@ -16,6 +16,7 @@
 //   · l'annonce se reconnaît par l'identifiant du lien (/items/<id>), jamais par
 //     le texte de la notification ni par ressemblance (§5).
 import {ageFavori} from './favorisVinted.js';
+import {favoriRejouable} from './favorisProgression.js';
 import { motsNavigateur } from './navigateurExtension.js';
 import { tr, localeCourante } from './i18n/index.js';
 // (5 nov.) Le navigateur d'ICI, nommé seulement s'il est su (jamais « Chrome » sur Orion).
@@ -113,6 +114,15 @@ export const RAISONS_ECRAN={
   offre_prix_inconnu:{texte:'prix de l’annonce illisible'},
   offre_incertaine:{texte:'Vinted n’a pas répondu clairement à l’offre',geste:'Regarde la conversation sur Vinted avant de renvoyer.'},
   offre_pas_suivie:{texte:'message parti, l’offre n’a pas suivi',geste:'Fais l’offre à la main dans la conversation sur Vinted.'},
+  offre_sans_plancher:{get texte(){return tr('fav.etat.sansMini.texte');},get geste(){return tr('fav.etat.sansMini.geste');}},
+  sous_mini:{get texte(){return tr('fav.etat.sousMini');}},
+  filtre:{get texte(){return tr('fav.etat.filtre');}},
+  exclu:{get texte(){return tr('fav.etat.exclu');}},
+  indisponible:{get texte(){return tr('fav.etat.indisponible');}},
+  vrm_muet:{get texte(){return tr('fav.etat.vrmMuet');}},
+  conversation_refusee:{get texte(){return tr('fav.etat.convRefusee');}},
+  acheteur_a_repondu:{get texte(){return tr('fav.etat.repondu');}},
+  offre_sans_message:{get texte(){return tr('fav.etat.offreSansMessage.texte');},get geste(){return tr('fav.etat.offreSansMessage.geste');}},
   offre_annonce_demande:{texte:'ton message annonce l’offre, il partirait avant elle',geste:'Ajoute dans Réglages une version qui ne parle pas de l’offre.'},
   ouverture:{texte:'Vinted n’a pas confirmé l’ouverture de la conversation',geste:'Regarde la conversation sur Vinted avant de renvoyer.'},
   limite_heure:{texte:'limite d’actions de l’heure atteinte',geste:'Tu pourras les renvoyer dans une heure.'},
@@ -148,6 +158,7 @@ const CODE_RAISON={
   quota_extension:'limite_heure',pause_vinted:'vinted_frein',tout_arrete:'tout_arrete',trop_tard:'interrompu',vinted_frein:'vinted_frein',vinted_robot:'vinted_robot',vinted_refus:'vinted_refus',vrm_attend:'vrm_attend',
   historique_non_verifie:'historique',favori_trop_ancien:'trop_ancien',notification_pas_trouvee:'notif_pas_trouvee',ecran_inactif:'ecran_quitte',onglet_vinted:'onglet_vinted',
   compte_vinted_absent:'compte_vinted_absent',compte_vinted_different:'compte_vinted_different',
+  offre_sans_plancher:'offre_sans_plancher',offre_sous_plancher:'sous_mini',sous_prix_mini:'sous_mini',offre_garde_prix:'sous_mini',filtre:'filtre',exclu:'exclu',annonce_indisponible:'indisponible',exclusion_pas_sue:'vrm_muet',vrm_muet:'vrm_muet',conversation_refusee:'conversation_refusee',acheteur_a_repondu:'acheteur_a_repondu',
   extension_indisponible:'extension',session_extension:'session_extension',autorisation_expiree:'arrete',
 };
 // Réponses incertaines de Vinted : à vérifier, jamais « pas envoyé ».
@@ -163,7 +174,8 @@ const INCERTAINES=['reponse_inconnue','incertain'];
 // parti (`ecrits` absent, files d'avant la 5.309) reste « pas envoyé » à l'écran — pas su ne vaut pas « à envoyer ».
 // 5.459.1 (revue 2, défaut 4) : un refus où NI l'offre NI le message ne sont partis (`aucunEnvoi`, dit par l'extension, gardé par
 //    le serveur) ne bloque pas non plus : le favori est à nouveau envoyable, la raison de la dernière tentative dite (`dernier`).
-export const jobBloqueFavori=x=>!!x&&x.etat!=='annule'&&!(x.etat==='refuse'&&(x.raison==='vinted_robot'||x.ecrits===0||x.aucunEnvoi===true));
+// (27 déc., audit) `favoriRejouable` (src/favorisProgression.js) : la même règle que la file — un favori sauté sans que rien parte n'est pas « contacté ».
+export const jobBloqueFavori=x=>!!x&&!favoriRejouable(x)&&!(x.etat==='refuse'&&x.ecrits===0);
 export function etatFavori({job=null,journal=[],vendue=false}={}){
   const j0=Array.isArray(journal)?journal[0]||null:null;
   const envoiJournal=Array.isArray(journal)?journal.find(x=>x?.etat==='envoye'):null;
@@ -179,10 +191,11 @@ export function etatFavori({job=null,journal=[],vendue=false}={}){
   // (21 nov., ext. 5.410.8) LA MÊME règle que la file du serveur (`connus` de api/_lib/favoris-file.js, `jobBloqueFavori`) :
   // un job ANNULÉ (une ancienne file arrêtée avant son tour) ou REFUSÉ sans rien d'écrit chez Vinted (ou par le faux
   // anti-robot) ne bloque pas ce favori — il est à nouveau « à envoyer », comme le serveur l'accepte au lancement.
-  if(job&&job.etat==='refuse'&&job.aucunEnvoi===true)return {code:'a_envoyer',dernier:CODE_RAISON[job.raison]||String(job.raison||'interrompu')};
+  if(job&&job.etat==='refuse'&&job.offreFaite===true)return {code:'a_envoyer',dernier:'offre_sans_message'};
+  if(job&&(job.etat==='ignore'&&favoriRejouable(job)||job.etat==='refuse'&&job.aucunEnvoi===true))return {code:'a_envoyer',dernier:CODE_RAISON[job.raison]||String(job.raison||'interrompu')};
   if(job&&!jobBloqueFavori(job))job=null;
   if(job){
-    if(job.etat==='ignore')return {code:'pas_envoye',raison:CODE_RAISON[job.raison]==='trop_ancien'?'trop_ancien':'conversation'};
+    if(job.etat==='ignore')return {code:'pas_envoye',raison:CODE_RAISON[job.raison]||'conversation'};   // (27 déc.) SA raison ; sans raison notée (vieilles files) : la conversation
     if(job.etat==='annule')return {code:'pas_envoye',raison:'annule'};
     if(job.etat==='verifie')return {code:'pas_envoye',raison:'verifie'};
     return {code:'pas_envoye',raison:CODE_RAISON[job.raison]||'interrompu'};
@@ -301,6 +314,7 @@ const PUCE_RAISON={
   vendue:'Vendu / réservé',reservee:'Vendu / réservé',en_pause:'Vendu / réservé',fermee:'Vendu / réservé',annonce_absente:'Vendu / réservé',annonce_indisponible:'Vendu / réservé',article_vendu:'Vendu / réservé',
   limite_heure:'En attente',quota_extension:'En attente',notification_pas_trouvee:'En attente',fil_non_relu:'En attente',pause_vinted:'Refusé par Vinted',
 };
+Object.assign(PUCE_RAISON,{indisponible:'Vendu / réservé',vrm_muet:'En attente',conversation_refusee:'Refusé par Vinted'});
 export function puceRaison(raison){return REFUS_VINTED.has(raison)?'Refusé par Vinted':PUCE_RAISON[raison]||'Pas encore contacté';}
 // L'état d'une PERSONNE, en mots (feuille de détail d'un article).
 export function texteEtatPersonne(p){

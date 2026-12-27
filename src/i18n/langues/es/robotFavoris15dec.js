@@ -27,6 +27,7 @@ export default {
   "robotfav.arret_precieux": "Parado: Vinted restringe esta cuenta. No sale nada mientras dure.",
   "robotfav.arret_onglet": "En espera: deja una pestaña de vinted.fr abierta con esta cuenta.",
   "robotfav.arret_geste": "Parado: te espera una acción en el panel de VRM → Favoritos.",
+  "robotfav.arret_offre": "Parado: límite de tu plan alcanzado.",
   "robotfav.arret_eteint": "Parado: envío automático desactivado.",
   "robotfav.titre": "Envío automático",
   "robotfav.eteint": "Desactivado",

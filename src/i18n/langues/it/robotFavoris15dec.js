@@ -27,6 +27,7 @@ export default {
   "robotfav.arret_precieux": "Fermo: Vinted limita questo account. Non parte nulla nel frattempo.",
   "robotfav.arret_onglet": "In attesa: tieni aperta una scheda vinted.fr su questo account.",
   "robotfav.arret_geste": "Fermo: ti aspetta un’azione nel pannello VRM → Preferiti.",
+  "robotfav.arret_offre": "Fermo: limite del tuo piano raggiunto.",
   "robotfav.arret_eteint": "Fermo: invio automatico spento.",
   "robotfav.titre": "Invio automatico",
   "robotfav.eteint": "Spento",

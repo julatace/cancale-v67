@@ -50,7 +50,7 @@ const MUTATIONS = {
   relecture: { f: 'bg', de: "      const fil = await relireOffre(acc, o);", vers: "      const fil = { etat: 'attend' };" },
   annonce: { f: 'bg', de: "function annonceIndisponible(it, suppIds, id) {", vers: "function annonceIndisponible(it, suppIds, id) { return '';" },
   texte: { f: 'bg', de: "function texteJamaisRepete(texte, pseudo, recents, hasard) {", vers: "function texteJamaisRepete(texte, pseudo, recents, hasard) { return String(texte == null ? '' : texte);" },
-  dedoublon: { f: 'srv', de: "filter(x=>x.etat!=='annule'&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0&&x.raison!=='vinted_robot'))", vers: "filter(x=>!['annule','refuse'].includes(x.etat))" },
+  dedoublon: { f: 'srv', de: "filter(x=>!favoriRejouable(x)&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0))", vers: "filter(x=>!['annule','refuse'].includes(x.etat))" },
   minute: { f: 'srv', de: "if(b===a)return a*60000+1000+Math.floor((h/4294967296)*29)*1000;", vers: "if(b===a)return a*60000;" },
 };
 function copieServeur(dir, depuisGit) {
@@ -130,7 +130,8 @@ const puts = (j) => j.vinted.filter((v) => v.methode === 'PUT' && /\/offer_reque
 // Les favoris : le faux Vinted des favoris (audit-favoris-vintex) + le faux serveur VRM.
 function monterFavori({ txItem = null, listings = null, message = 'Bonjour !', pourcentage = 10, store = {}, login = undefined } = {}) {
   const conv = { id: 301, opposite_user: { id: 201, ...(login ? { login } : {}) }, transaction: { id: 5001, item_id: 101 }, allow_reply: true, messages: [] };
-  const lignes = {};
+  // (27 déc.) l'offre de 10 % exige un prix mini posé (décision du 23 déc.), jugé AVANT toute requête : l'article en porte un.
+  const lignes = { main: { vinted_annonce_numeros: { 101: { numero: '7', min: '20' } } } };
   if (listings) lignes[`harvest_${UID}_listings`] = { capturedAt: nowISO(), payload: { items: listings } };
   const f = faireFond({ src: SRC, lignes, connecte: UID, store,
     vinted: (e) => {

@@ -2,9 +2,9 @@
 // recipients from native captures before passing targets here. No network IO
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
-import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
+import {favoriRejouable,RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
 import {avanceJour} from '../../src/favorisAvance.js';
-import {parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
+import {AUTO_SAUTS_PASSAGERS,AUTO_SAUT_PASSAGER_MS,parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
 // Tirage du temps avant le message suivant, entre le minimum et le maximum
@@ -29,7 +29,7 @@ export const QUOTA_ATTENTES_MAX=12;
 export const NOTIF_ATTENTE_MS=3*60000;
 // 5.459.1 : ce qui ARRÊTE une file (son geste, ou la vérification de Vinted) ; ce qui la fait ATTENDRE (rien d'écrit, le favori repart).
 export const ARRETS_FILE=Object.freeze(['tout_arrete','vinted_robot','texte_refuse','texte_interdit']);   // un texte que Vinted refuse : chaque favori suivant le serait aussi (après son offre) ⇒ arrêt, le geste dit
-export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard','vrm_attend']);
+export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard','vrm_attend','exclusion_pas_sue','vrm_muet']);
 export const ATTENTE_FILE_MS=60000;
 export const NOTIF_ATTENTES_MAX=1;
 export function delaiFavori(min,max,jeton){
@@ -91,9 +91,9 @@ export function etatTraite(j,maintenant){
   const vieux=maintenant-(Number(j?.traiteLe||j?.envoyeLe)||maintenant)>TRAITES_AGE_MS;
   switch(j?.etat){
     case 'annule':return 'x';
-    case 'envoye':return 'e';case 'ignore':return 'i';case 'verifie':return 'v';
+    case 'envoye':return 'e';case 'ignore':return favoriRejouable(j)?'x':'i';case 'verifie':return 'v';
     case 'incertain':return vieux?'q':null;
-    case 'refuse':return j.aucunEnvoi!==true&&Number.isInteger(j.ecrits)&&j.ecrits>0&&j.raison!=='vinted_robot'?'r':vieux?'z':null;
+    case 'refuse':return !favoriRejouable(j)&&Number.isInteger(j.ecrits)&&j.ecrits>0?'r':vieux?'z':null;
     default:return null;
   }
 }
@@ -115,7 +115,7 @@ const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(N
 export function vueFile(d,owner){
   const g=d?.groupes?.[owner];
   const auto=vueAuto(d,g);
-  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',...(g.raisonCode?{raisonCode:g.raisonCode,...(g.raisonRefus?{raisonRefus:g.raisonRefus}:{}),...(g.raisonN?{raisonN:g.raisonN}:{})}:{}),lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause,aucunEnvoi})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(aucunEnvoi===true&&etat==='refuse'?{aucunEnvoi:true}:{}),...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})})).concat(vueTraites(g))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
+  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',...(g.raisonCode?{raisonCode:g.raisonCode,...(g.raisonRefus?{raisonRefus:g.raisonRefus}:{}),...(g.raisonN?{raisonN:g.raisonN}:{})}:{}),lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause,aucunEnvoi,offreFaite})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(aucunEnvoi===true&&etat==='refuse'?{aucunEnvoi:true}:{}),...(offreFaite===true&&etat==='refuse'?{offreFaite:true}:{}),...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})})).concat(vueTraites(g))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
 }
 // L'offre jointe (29 oct.) : {mode:'pct'|'euros'|'prix', valeur, arrondi}, ou rien.
 const offreValide=o=>o==null||(o&&typeof o==='object'&&['pct','euros','prix'].includes(o.mode)&&typeof o.valeur==='number'&&o.valeur>0&&o.valeur<=99999&&(o.mode!=='pct'||Number.isInteger(o.valeur)&&o.valeur<=99)&&typeof o.arrondi==='boolean');
@@ -143,6 +143,8 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   if(!Number.isSafeInteger(maintenant)||maintenant<0)throw new RefusFavoris('Horloge indisponible.',503);
   for(const t of targets)if(!t||!entier(t.itemId)||!entier(t.recipientId)||typeof t.notificationId!=='string'||!t.notificationId||t.notificationId.length>160||typeof t.initiator!=='string'||!t.initiator||t.initiator.length>80)throw new RefusFavoris('Le destinataire du favori n’est pas confirmé.');
   const g=d.groupes[owner]||{jobs:[],active:false,prochain:0};
+  // (27 déc., audit) Des favoris AJOUTÉS à une série en cours sont de CETTE série (son numéro) : les premiers restent dans le suivi, le total, le bilan.
+  if(g.active&&g.lot&&g.jobs.some(j=>j.lot===g.lot&&!j.auto&&['attente','reserve'].includes(j.etat)))lot=g.lot;
   // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :
   //    une file restée active (un Chrome fermé, un envoi d'avant) ou un envoi « à vérifier » ne REFUSE plus un nouvel envoi. Le
   //    nouveau lot remplace ce qui attendait encore (« annulé », donc à nouveau proposable) — sauf `ajouter` : l'extension MÈNE
@@ -157,7 +159,7 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   // partie chez Vinted (`ecrits` ≥ 1 : la conversation ouverte, l'offre faite) reste CONNU :
   // une nouvelle file ne le recontacte jamais (avant : « refusé » le rendait à nouveau
   // sélectionnable, et seule la relecture du fil chez Vinted le protégeait).
-  const connus=new Set(Object.values({...d.groupes,[owner]:g}).flatMap(x=>x.jobs).filter(x=>x.etat!=='annule'&&!(x.etat==='refuse'&&x.aucunEnvoi===true)&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0&&x.raison!=='vinted_robot')).map(x=>x.itemId+':'+x.recipientId));
+  const connus=new Set(Object.values({...d.groupes,[owner]:g}).flatMap(x=>x.jobs).filter(x=>!favoriRejouable(x)&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0)).map(x=>x.itemId+':'+x.recipientId));
   for(const x of Object.values(d.groupes))for(const [id,v] of traitesDe(x))if(v[1]!=='z')connus.add(id);   // (27 déc., revue) les archivés sont connus comme les autres
   // (21 nov.) Exception : un refus « vinted_robot » (le faux anti-robot corrigé en 5.410.5/5.410.6 : la conversation ouverte,
   // AUCUN message parti) ne bloque plus ce favori pour toujours — sa nouvelle file lui écrit dans la conversation déjà ouverte.
@@ -236,7 +238,10 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   const t=d.tentatives.filter(x=>x>maintenant-3600000);
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(maintenant<prochain)return {valeur:{vue:{...vueFile(d,owner),prochain}}};
-  const j=g.jobs.find(x=>x.etat==='attente');
+  // (27 déc., audit) Un favori automatique RETENU (« Pause » de l'agent ; son offre faite, la pause de Vinted en cours) ne barre pas la route aux favoris qu'IL a choisis.
+  const horsAuto=g.auto?.reglages?.actif===true&&((d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant));
+  const retenu=x=>x.auto&&(!!g.auto?.pauseAgent||x.offreFaite===true&&horsAuto);
+  const j=g.jobs.find(x=>x.etat==='attente'&&!retenu(x))||g.jobs.find(x=>x.etat==='attente');
   if(!j){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   // 5.459.1 (revue 2, défaut 2) : « Pause » de l'agent (tenue chez VRM) : un favori AUTOMATIQUE en file ATTEND — ni réservé, ni
   //    annulé ; « Reprendre » le libère.
@@ -244,6 +249,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   // (2 nov., mode auto) Un message AUTOMATIQUE ne part que si le mode est encore
   // allumé, sans pause, dans ses horaires : sinon il est annulé (rien n'est parti,
   // le favori pourra être repris plus tard par le mode auto).
+  // (27 déc., audit) L'offre est faite, il ne manque que le message : il ATTEND la fin de la pause, il n'est pas abandonné.
+  if(j.auto&&j.offreFaite&&horsAuto)return {valeur:{vue:vueFile(d,owner)}};
   if(j.auto&&(g.auto?.reglages?.actif!==true||(d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant))){
     j.etat='annule';j.raison='auto_suspendu';j.traiteLe=maintenant;
     if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
@@ -261,7 +268,7 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
 }
 // (27 déc.) L'identité d'un envoi pour la notification : UNE par favori et par tentative conclue ; jamais l'article ni l'acheteur en clair.
 const envoiConfirme=(j,at)=>({id:j.id,notificationId:j.notificationId,itemId:j.itemId,auto:!!j.auto,at});
-export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null,aucunEnvoi=false}){
+export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null,aucunEnvoi=false,offreFaite=false}){
   d=initialiserFile(d);const e=d.enCours,g=d.groupes[owner];
   if(!e||e.owner!==owner||e.jeton!==jeton)return {valeur:vueFile(d,owner)};
   const j=g.jobs.find(x=>x.id===e.id);
@@ -276,7 +283,10 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
     d.tentatives=d.tentatives.filter(t=>t!==e.at);g.prochain=e.prochainAvant||0;d.prochainGlobal=e.globalAvant||0;
   }else{d.tentatives=d.tentatives.map(t=>t===e.at?fin:t);g.prochain=Math.max(g.prochain||0,fin+(Number.isSafeInteger(e.delai)?e.delai:j.intervalleMinutes*60000));d.prochainGlobal=g.prochain;}
   const raisons=['acheteur_a_repondu','article_vendu','ecran_inactif','compte_vinted_absent','quota_extension','pause_vinted','conversation_deja_contactee','historique_non_verifie','identite_non_confirmee','autorisation_expiree','compte_vinted_different','extension_indisponible','session_extension','vinted_refus','vrm_attend','creation_non_confirmee','reponse_inconnue','onglet_vinted','offre_refusee','offre_prix_inconnu','offre_sans_plancher','offre_incertaine','offre_apres_message','offre_annonce_demande','conversation_existante','vinted_frein','vinted_robot','tout_arrete','trop_tard','annonce_indisponible','texte_interdit','texte_refuse','offre_sous_plancher','conversation_refusee','telephone_a_verifier','element_introuvable','favori_trop_ancien','notification_pas_trouvee','fil_non_relu','destinataire_different','article_different','variable_manquante','lot_propose','lot_deja','lot_pas_su'];
-  if(raisons.includes(raison))j.raison=raison;
+  if(raisons.includes(raison)||RAISONS_FAVORIS[raison])j.raison=raison;
+  // (27 déc., audit) L'offre est faite, le message n'est pas parti : ce favori repart pour son MESSAGE seul (l'extension ne refait jamais l'offre).
+  if(resultat==='refuse'&&offreFaite===true)j.offreFaite=true;else if(resultat!=='refuse')delete j.offreFaite;
+  const attendMessage=resultat==='refuse'&&offreFaite===true&&ATTENTES_FILE.includes(raison)&&(Number(j.reessais)||0)<3;
   j.etat=resultat;d.enCours=null;delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;
   // (22 nov.) L'étape et la classe de la cause, rangées sur la ligne (liste blanche : des noms de code, jamais un texte).
   if(typeof etape==='string'&&ETAPE_ACCUSE.test(etape))j.etape=etape;else delete j.etape;
@@ -288,7 +298,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   if(Number.isInteger(ecrits)&&ecrits>=0&&ecrits<=3)j.ecrits=ecrits;
   // (27 déc., Julien : « ils n'ont plus l'air de partir ») Un refus où RIEN n'est parti (0 écriture dite) rend sa place au quota du mode auto :
   // deux sessions expirées comptaient comme deux messages (8 envoyés, « limite du jour » atteinte). Réponse perdue ou inconnue : jamais rendue.
-  if(j.auto&&resultat==='refuse'&&j.ecrits===0&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
+  if(j.auto&&(['refuse','ignore'].includes(resultat)&&j.ecrits===0||attendMessage)&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
   // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
   //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
   //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).
@@ -305,7 +315,10 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
     // plus AUTO_ESSAIS fois en tout ; ensuite le favori est laissé de côté, dit.
     // (14 déc.) Un refus PASSAGER (onglet, compte, session, autorisation, plafond), rien d'écrit, est toujours repris : il n'use
     // aucun essai (le favori reste borné par ses 72 h).
-    const reprise=resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
+    const passager=resultat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison);
+    // Relu plus tard, jamais en boucle : ce favori laisse passer les autres (45 min).
+    if(passager)g.auto.ecartes={...(g.auto.ecartes||{}),[j.id]:{raison:j.raison,at:fin,jusqua:fin+AUTO_SAUT_PASSAGER_MS}};
+    const reprise=attendMessage||resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
     const epuise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&!reprise;
     g.auto.journal=[{at:fin,notificationId:j.notificationId,itemId:j.itemId,...(nom?{nom}:{}),etat:resultat,raison:resultat==='envoye'?(raison==='lot_propose'?'lot_propose':'envoye'):epuise?'essais_epuises':(raison||resultat),...(reprise?{reprise:true}:{})},...(g.auto.journal||[])].slice(0,200);
     // Un refus qu'un geste de Julien réglerait : VRM le lui DEMANDE (une fois).
@@ -320,7 +333,10 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // s'il en reste d'autres, la file CONTINUE (au plus 2 refus de texte par lot, puis elle s'arrête et le dit).
   const attendNotif=!j.auto&&resultat==='refuse'&&j.raison==='notification_pas_trouvee'&&j.ecrits===0&&(Number(j.attentesNotif)||0)<NOTIF_ATTENTES_MAX;
   const autreVersion=!j.auto&&resultat==='refuse'&&j.raison==='texte_refuse'&&Array.isArray(j.variantes)&&j.variantes.length>0&&(Number(g.refusTexte)||0)<2;
-  if(attendNotif){j.etat='attente';delete j.raison;delete j.traiteLe;j.attentesNotif=(Number(j.attentesNotif)||0)+1;
+  if(attendMessage){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;g.active=true;g.prochain=Math.max(g.prochain||0,fin+ATTENTE_FILE_MS);d.prochainGlobal=g.prochain;g.raison='L’offre est faite, le message attend : il part tout seul dans un instant.';}
+  // (27 déc., audit) Un favori AUTOMATIQUE refusé n'arrête jamais les favoris qu'IL vient de choisir (sauf « Tout arrêter » et la vérification).
+  else if(j.auto&&!['envoye','ignore'].includes(resultat)&&!ARRETS_FILE.includes(raison)&&g.jobs.some(x=>x.etat==='attente')){g.raison='Un favori automatique n’est pas parti : VRM continue avec les suivants.';}
+  else if(attendNotif){j.etat='attente';delete j.raison;delete j.traiteLe;j.attentesNotif=(Number(j.attentesNotif)||0)+1;
     // Les AUTRES favoris passent d'abord (ce favori repart en fin de file) ; seul, il attend NOTIF_ATTENTE_MS.
     if(g.jobs.some(x=>x!==j&&x.etat==='attente')){g.jobs.splice(g.jobs.indexOf(j),1);g.jobs.push(j);}else{g.prochain=Math.max(g.prochain||0,fin+NOTIF_ATTENTE_MS);d.prochainGlobal=g.prochain;}
     g.raison='Notification d’un favori en recherche : rien n’est parti pour lui, VRM le réessaie seul après les autres.';}
