@@ -189,7 +189,7 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-brouillon { display: flex !important; justify-content: flex-end !important; }
   }
   @media (prefers-reduced-motion: no-preference) { html:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-touche, .ebf-puce, .ebf-lien, .ebf-ligne):active { opacity: .7 !important; } }
+  /* (27 déc., capture de Julien) Au téléphone, « Vendre sur eBay » est une PAGE (plus un cadre au bas de la liste) : un seul titre, bord à bord. */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf :is(.ebf-tete-titre, .ebf-fermer) { display: none !important; }
 }
-/* (27 déc., capture de Julien) Au téléphone, « Vendre sur eBay » est une PAGE (plus un cadre au bas de la liste) : plus de 2e titre, bord à bord. */
-html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
-html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf > .ebf-tete { display: none !important; }

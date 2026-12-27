@@ -1,6 +1,8 @@
 /* « PUBLIER EN MASSE » AU NIVEAU DES PAGES ACHATS ET MESSAGES (27 déc., Julien : « c'est pas comme le reste de l'application »)
    Une ligne d'étapes soulignée, des cartes encadrées d'un filet (rayon 12), le teal en touche, la liste d'abord, un seul plein au pied.
    Présentation seule : aucune règle, aucun attribut lu par un banc ne change. Couleurs : jetons --n-* ; --ms-vif = le teal du « Nouveau ». */
+/* Couche `vrm-ordi`, la plus forte : un « !important » hors couche y perdrait. */
+@layer vrm-ordi {
 :root:root:root .n-feuille[data-se] { --ms-vif: var(--n-teal, #0B7A82); --ms-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --ms-1: color-mix(in srgb, var(--n-encre) 3%, transparent); --ms-2: color-mix(in srgb, var(--n-encre) 7%, transparent); }
 
 /* ── Les étapes ── */
@@ -72,3 +74,4 @@
   .se-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--n-marge); } .se-cote > * { grid-column: 1 / -1; margin-inline: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { .se-refaire .n-glyphe { animation: none !important; } }
+}

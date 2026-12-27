@@ -19,8 +19,10 @@ const GEO = () => {
   const T = []; for (const e of M.querySelectorAll('*')) { if (!vis(e)) continue; for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const x = document.createRange(); x.selectNodeContents(n); const r = x.getBoundingClientRect(); if (r.width > 4 && r.left < innerWidth - 2) T.push({ t: n.textContent.trim().slice(0, 24), l: r.left, r: r.right, h: r.top, b: r.bottom, e }); } }
   const fixe = (e) => { for (let p = e; p && p !== M; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
   const over = []; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.e.contains(b.e) || b.e.contains(a.e) || fixe(a.e) !== fixe(b.e)) continue; const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.h, b.h); if (w > 4 && h > 6) over.push(a.t + ' / ' + b.t); }
-  const lignes = T.map((x) => [x.h, x.b]).concat([...M.querySelectorAll('button, input, img')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })).sort((a, b) => a[0] - b[0]);
-  let bas = null, trou = 0; for (const [h, b] of lignes) { if (h > innerHeight * 0.75) break; if (bas != null) trou = Math.max(trou, Math.round(h - bas)); bas = bas == null ? b : Math.max(bas, b); }
+  const lignes = T.map((x) => [x.h, x.b]).concat([...M.querySelectorAll('button, input, img, svg')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })).sort((a, b) => a[0] - b[0]);
+  // Jusqu'à la liste (ou son état vide, qui respire exprès).
+  const debut = Math.min(innerHeight * 0.75, ...[...M.querySelectorAll('.n-vide, [data-eg-liste], .n-v4a-liste, [data-ebay-annonce]')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().top));
+  let bas = null, trou = 0; for (const [h, b] of lignes) { if (h > debut + 1) break; if (bas != null) trou = Math.max(trou, Math.round(h - bas)); bas = bas == null ? b : Math.max(bas, b); }
   const titres = T.filter((x) => /^‹?\s*(Annonces)$/.test(x.t) && x.h < innerHeight * 0.4).length;
   const statuts = [...M.querySelectorAll('[data-eg-segment]')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().right));
   return { over: over.slice(0, 5), trou, titres, statuts, large: innerWidth };
@@ -34,8 +36,8 @@ const GEO = () => {
   dit(ok, 'l’écran eBay s’ouvre depuis Annonces'); await pg.waitForSelector('[data-poster="ebay"]', { timeout: 60000 }); await pg.waitForTimeout(1500); await cap('2-ebay'); await juge('eBay');
   const y0 = await pg.evaluate(() => { const e = document.querySelector('[data-ebay-annonce]'); return e && Math.round(e.getBoundingClientRect().top); });
   await pg.evaluate(() => document.querySelector('[data-poster="ebay"]').click()); await pg.waitForSelector('.ebf', { timeout: 60000 }); await pg.waitForTimeout(900); await cap('3-vendre');
-  const v = await pg.evaluate(() => { const p = document.querySelector('[data-ebay-vendre-page]'), r = p && p.getBoundingClientRect(), e = document.querySelector('[data-ebay-annonce]'); return { page: !!(p && p.querySelector('.ebf') && r.width >= innerWidth - 1 && r.height >= innerHeight - 1), dansListe: !!document.querySelector('.vrm-main .ebf'), y: e && Math.round(e.getBoundingClientRect().top) }; });
-  dit(v.page && !v.dansListe && v.y === y0, 'T5 « Vendre sur eBay » : une page plein écran, la liste n’a pas bougé dessous', { ...v, y0 });
+  const v = await pg.evaluate(() => { const p = document.querySelector('[data-ebay-vendre-page]'), r = p && p.getBoundingClientRect(), e = document.querySelector('[data-ebay-annonce]'); return { page: !!(p && p.querySelector('.ebf') && r.width >= innerWidth - 1 && r.height >= innerHeight - 1), dansListe: !!document.querySelector('.vrm-main .ebf'), titres: [...p.querySelectorAll('h1, h2')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().width > 2).length, y: e && Math.round(e.getBoundingClientRect().top) }; });
+  dit(v.page && !v.dansListe && v.titres <= 1 && v.y === y0, 'T5 « Vendre sur eBay » : une page plein écran, un seul titre, la liste n’a pas bougé dessous', { ...v, y0 });
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(900); dit(!(await pg.$('.ebf')), 'T6 « ‹ » : le formulaire se ferme'); await pg.click('[data-esp-retour]'); await pg.waitForTimeout(1500);
   dit(!!(await pg.$('[data-eg-ecran]')), 'T6 « ‹ » : retour à la liste des annonces'); await cap('4-retour'); dit(!erreurs.length, 'aucune erreur de page', erreurs);
   await nav.close(); B.srv.close(); console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ annonces-tel-publier'); process.exit(ko ? 1 : 0);

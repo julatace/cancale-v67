@@ -85,10 +85,12 @@
 .na-deja-vide { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
 @media (prefers-reduced-motion: reduce) { .na-source { animation: none !important; } }
 
+@layer vrm-ordi { @media (min-width: 1024px), (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  :root:root:root:root .n-feuille-couche .n-feuille[data-ea-creer]:has(.na-deux.a-apercu) { width: min(1120px, calc(100vw - 64px)) !important; max-width: none !important; }
+} }
 /* ── (27 déc.) L'aperçu vivant, à côté du formulaire : l'ordinateur seul ─────────────────────── */
 .na-cote { display: none; }
 @media (min-width: 1024px), (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  :root:root:root:root .n-feuille-couche .n-feuille[data-ea-creer]:has(.na-deux.a-apercu) { width: min(1120px, calc(100vw - 64px)) !important; max-width: none !important; }
   .na-deux.a-apercu { display: grid; grid-template-columns: minmax(0, 1fr) 316px; align-items: start; }
   .na-deux.a-apercu > .na-cote { position: sticky; top: 0; display: grid; gap: 14px; padding: 4px var(--n-marge) 24px 0; animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; }
   .na-cote-carte { border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); overflow: hidden; }

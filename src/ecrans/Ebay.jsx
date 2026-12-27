@@ -2323,7 +2323,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   if (ordiPub) return formulaire;
   // (27 déc., capture iPhone de Julien : « il s'ouvre DANS la liste, encadré, tout en bas, et reste ouvert ») Au téléphone, une vraie page :
   // « ‹ », glisser du bord ou retour ⇒ SES annonces, l'entrée restée à sa place dessous. Le même formulaire, les mêmes gestes.
-  return <>{entreeVendre}<Natif.PagePoussee ouverte v4 titre={tr('plateformes.vendreEbay')} onRetour={() => setOuvert(false)} attrs={{ 'data-ebay-vendre-page': '' }}>{formulaire}</Natif.PagePoussee></>;
+  return <>{entreeVendre}<Natif.PagePoussee ouverte titre={tr('plateformes.vendreEbay')} onRetour={() => setOuvert(false)} attrs={{ 'data-ebay-vendre-page': '' }}>{formulaire}</Natif.PagePoussee></>;
 }
 // ⟦← App.jsx #21⟧
 // (17 oct.) UNE PAIRE, UNE PROPOSITION — Julien : « une paire est deux fois
