@@ -441,7 +441,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const avec = d.pro || !E ? '' : `<section class="mz-c mz-12 mz-avec" data-mz-avec><header><h3>${T('avec')}</h3><button type="button" class="vu-btn" data-offres-ouvrir="pro">${T('avec_voir')}</button></header><ul>${[['benefice', I.benefice], ['stock', I.annonce], ['achats', I.achats], ['acheteurs', I.acheteurs]].map(([k, ico]) => `<li><button type="button" data-offres-ouvrir="pro" data-offres-sujet="${{ benefice: 'comptabilite', stock: 'stock', achats: 'stock', acheteurs: 'historique' }[k]}" data-mz-avec-case="${k}">${ico}<span class="mz-vr">${I.verrou}</span><b>${T('avec_' + k)}</b><small>${T('avec_' + k + '_quoi')}</small></button></li>`).join('')}</ul></section>`;
     return `<div class="mz" data-mz data-mz-offre="${d.pro ? 'pro' : E ? 'starter' : 'autre'}">
       ${H.avis || ''}
-      ${nombres}
+      ${nombres}${H.ia || ''}
       ${carreau('mz-8', T('t_ventes'), choix, graphe)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
       ${pro}${avec}

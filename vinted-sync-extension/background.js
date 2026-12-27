@@ -7427,6 +7427,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
     if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer(msg, sender)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'iaVue') { iaVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.818 (`iaclair`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'relireVinted') { relireVinted(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.811
@@ -22392,17 +22393,17 @@ async function arretOffreIA(uid, o, ia, quoi, J, fil0) {
 }
 // LE TEXTE : l'IA (prix déjà décidé, plancher jamais donné), filtré ; tout écart (un autre montant, le plancher, une urgence…) ⇒ secours :
 // SON message prédéfini, sinon une phrase sûre avec le bon prix — et la raison est notée (« réponses de l'IA épuisées »…).
-async function redigerOffreIA(uid, o, ia, quoi, prixC, J, fil0) {
+async function redigerOffreIA(uid, o, ia, quoi, prixC, J, fil0, eviter = '') {   // `eviter` : « Refaire » — ce texte ne revient pas
   const x = await filOffreIA(uid, o, fil0), fil = x.fil || { messages: [], login: o.pseudo };
   const { faits } = raFaitsDe(J.it, ''), montantC = quoi === 'contre' ? prixC : quoi === 'accept' ? Math.round(Number(o.prix) * 100) : null;
   if (!faits.titre && o.article) faits.titre = String(o.article).slice(0, 120);
   const siens = fil.messages.filter((m) => m.deMoi === false).map((m) => m.texte), lu = siens.length ? rrLangue(siens.slice(-3).join(' ')) : null;
   const langue = RAC_LANGUES.includes(lu) ? lu : langueFond(), registre = roRegistre(fil.messages), pseudo = fil.login || o.pseudo || '';
-  const deja = (x.journal || []).filter((e) => e && e.texte).slice(-20).map((e) => e.texte);
+  const deja = (x.journal || []).filter((e) => e && e.texte).slice(-20).map((e) => e.texte).concat(eviter ? [eviter] : []);
   const cx = construireContexte({ annonce: { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: null }, messages: fil.messages });
   let raison = '', texte = null;
   try {
-    const out = await raDemanderIA(roConsigne(langue, registre), roPrompt({ quoi, montantC, contexte: cx.texte, pseudo, deja }), RAC_SCHEMA_REPONSE, langue, String(o.conv || ''));
+    const out = await raDemanderIA(roConsigne(langue, registre), roPrompt({ quoi, montantC, contexte: cx.texte, pseudo, deja }), RAC_SCHEMA_REPONSE, langue, String(o.conv || ''), '', eviter ? { nouvelle: true } : null);
     const t = raTexteIA(out);
     if (!t) raison = _raEnLigne.epuise ? 'quota' : 'ia_absente';
     else { const f = roFiltre(t, { montantC, plancherC: J.S.plancherC, quoi, faits, pseudo }); if (f.ok) texte = t; else raison = 'filtre_' + f.raison; }
@@ -22481,7 +22482,7 @@ async function offresPage(msg, sender) {
     const J = await jugerOffre(uid, x, reg, nego), pal = J.D.quoi === 'contre' ? await palierPourOffre(uid, x, reg, J, IA) : null;
     const q = J.D.quoi === 'contre' && (!pal || pal.accepter) ? (pal ? 'accept' : 'laisser') : J.D.quoi;
     if (q === 'laisser') return { ok: true, geste: q, raison: J.D.raison };
-    const red = await redigerOffreIA(uid, x, IA, q, q === 'contre' ? Math.round(pal.prix * 100) : null, J, null);
+    const red = await redigerOffreIA(uid, x, IA, q, q === 'contre' ? Math.round(pal.prix * 100) : null, J, null, String(msg.eviter || '').slice(0, 500));
     return { ok: true, geste: q, prix: q === 'contre' ? pal.prix : x.prix, texte: red.texte || '', source: red.source, raison: red.raison || '' };
   }
   const d = await donneesInfosPage(uid).catch(() => null);
@@ -40431,7 +40432,7 @@ async function vracIa(msg) {
     try { await chargerCataloguesPlateformes(); } catch (_) {}
     const l = await vracListes();
     const etatIA = etatIaPropre(a.etatIA) || etatIaPropre(r.lot.etatIA) || (await etatIaDefaut()) || { mode: 'normal', etat: 'Très bon état' };
-    const out = await fiaAvecDelai(raHorsEcran({ quoi: 'vrac-remplir', etatIA, moteur, images, brouillon: id, catalogue: _catVinted || null, marques: l.marques, couleurs: l.couleurs }), 110000);
+    const out = await fiaAvecDelai(raHorsEcran({ quoi: 'vrac-remplir', refaire: msg.refaire === true, etatIA, moteur, images, brouillon: id, catalogue: _catVinted || null, marques: l.marques, couleurs: l.couleurs }), 110000);
     if (!out || out.ok !== true || !out.champs) { const c = out && out.code; noterDiag('vrac_ia_' + (c || 'muette')); return { ok: false, code: c === 'epuise' || c === 'hors-offre' ? c : 'ia-muette', ...(place ? { utilise: place.utilise, total: place.total } : {}) }; }
     noterDiag('vrac_ia_ok');
     if (moteur === 'chrome') iaDeposer({ sorte: 'annonce', article, sortie: JSON.stringify(out.champs), titre: String(out.champs.titre || ''), images: images.length });
@@ -40548,7 +40549,7 @@ async function repubTexteApercu(msg, sender) {
     const e = await raAppelEnLigne({ action: 'etat' });
     if (!e || e.ok !== true) return { ok: false, code: 'pas-su', avant };
     if (!(e.actif === true && e.branche === true)) return { ok: false, code: 'chrome', avant };
-    const j = await raAppelEnLigne({ action: 'demande', sorte: 'annonce', article, generation: vracGeneration(), texte: 'Réécris cette annonce sans rien ajouter ni retirer.\n' + donnees, images: [], schema: GARDES_APP.SCHEMA_REECRITURE, contexte: null, memoire: null });
+    const j = await raAppelEnLigne({ action: 'demande', sorte: 'annonce', article, generation: vracGeneration(), texte: 'Réécris cette annonce sans rien ajouter ni retirer.\n' + donnees, images: [], schema: GARDES_APP.SCHEMA_REECRITURE, contexte: null, memoire: null, ...(msg.refaire === true ? { nouvelle: true } : {}) });
     if (j && j.ok === true && typeof j.texte === 'string') { brut = j.texte; place = { utilise: Number.isInteger(j.utilise) ? j.utilise : null, total: Number.isInteger(j.total) ? j.total : null }; }
     else { const p = priaPlace(j && j.ok === true ? null : j); return { ok: false, code: p.code || 'pas-su', avant }; }
   }
@@ -60773,15 +60774,56 @@ async function raEnLigneActive() {
   if (Date.now() - _raEnLigne.at < (_raEnLigne.panne ? 20000 : 10 * 60000)) return _raEnLigne.actif;
   const j = await raAppelEnLigne({ action: 'etat' });
   if (raPanneIA(j)) { _raEnLigne = { at: Date.now(), actif: false, panne: true, epuise: false, reponses: _raEnLigne.reponses || null }; return false; }   // jamais « éteinte » pendant 10 min pour une réponse qui n'est pas venue
-  _raEnLigne = { at: Date.now(), epuise: !!(j && j.ok === true && j.illimite !== true && j.reponses && Number(j.reponses.total) > 0 && Number(j.reponses.utilise) >= Number(j.reponses.total)), reponses: j && j.ok === true && j.reponses ? { utilise: Number(j.reponses.utilise) || 0, total: Number(j.reponses.total) || 0 } : null, actif: !!(j && j.ok === true && j.actif === true && j.branche === true && (j.illimite === true || (j.reponses && Number(j.reponses.utilise) < Number(j.reponses.total)))) };
+  _raEnLigne = { at: Date.now(), epuise: !!(j && j.ok === true && j.illimite !== true && j.reponses && Number(j.reponses.total) > 0 && Number(j.reponses.utilise) >= Number(j.reponses.total)), reponses: j && j.ok === true && j.reponses ? { utilise: Number(j.reponses.utilise) || 0, total: Number(j.reponses.total) || 0 } : null, actif: !!(j && j.ok === true && j.actif === true && j.branche === true && (j.illimite === true || (j.reponses && Number(j.reponses.utilise) < Number(j.reponses.total)))), etat: etatIaVu(j) };
   return _raEnLigne.actif;
+}
+// ══ 5.818 (`iaclair`, 27 déc., Julien : « on ne sait pas trop ce que l'IA fait… il faut vraiment qu'on soit au courant de tout ») ══
+// QUELLE IA travaille et ce qui reste, tels que le SERVEUR et CE Chrome les disent (rien de deviné : pas lu ⇒ null) ; et, par compte, ce qui est
+// allumé (SES réglages dans VRM). Lecture seule, aucune requête à Vinted.
+function etatIaVu(j) {
+  if (!j || j.ok !== true) return null; const n = (c) => (c && Number.isInteger(Number(c.utilise)) && Number(c.total) > 0 ? { utilise: Number(c.utilise), total: Number(c.total) } : null);
+  return { actif: j.actif === true, branche: j.branche === true, offertes: j.offertes === true, illimite: j.illimite === true, reponses: n(j.reponses), annonces: n(j.annonces) };
+}
+const IA_VUE_COMPTES = 12;
+async function iaVue(msg, sender) {
+  const o = await compteVintedDeLOnglet(sender).catch(() => null);
+  const [porte, j, chromeTexte, img] = await Promise.all([iaDansOffre().catch(() => 'pas-su'), raAppelEnLigne({ action: 'etat' }), raEtatIA(langueFond(), { offre: false }).catch(() => 'absente'), raHorsEcran({ quoi: 'vrac-etat' }).catch(() => null)]);
+  const base = { ok: true, uid: o ? String(o.uid) : '', porte, etat: etatIaVu(j), chrome: chromeTexte, chromePhotos: img && img.image === true ? 'disponible' : 'absente', comptes: null };
+  if (!(msg && msg.comptes === true)) return base;
+  const [accts, m] = await Promise.all([getStoredAccounts({ ouNull: true }).catch(() => null), lireMain([BLEAM_CLE, 'vinted_offres_auto', 'vinted_accounts_hidden', 'vinted_accounts_blocked']).catch(() => null)]);
+  if (!Array.isArray(accts) || !m) return base;
+  const off = new Set([...(m.vinted_accounts_hidden || []), ...(m.vinted_accounts_blocked || [])].map(String)), offres = m.vinted_offres_auto === true;
+  const l = accts.map((a) => ({ id: String((a && a.vinted_user_id) || ''), nom: String((a && a.login) || '').slice(0, 60) })).filter((a) => /^\d{1,20}$/.test(a.id) && !off.has(a.id) && a.id !== base.uid).slice(0, IA_VUE_COMPTES);
+  base.comptes = await Promise.all(l.map(async (a) => { const b = bleamDe(m[BLEAM_CLE], a.id), f = await autoFavorisLu(a.id).catch(() => null);
+    return { nom: a.nom || a.id, rep: !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true), off: offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true), fav: f ? f.actif === true && f.ia !== false : null }; }));
+  return base;
+}
+// L'APERÇU AVANT D'ALLUMER : une vraie question reçue (rangée dans VRM), sinon la question d'exemple sur UNE de ses annonces ; la même décision et la
+// même rédaction qu'en vrai (`raDecider`, `raRediger`), RIEN n'est envoyé ni prévu. Pas lu ⇒ dit, jamais inventé.
+let _raApercuAt = 0;
+async function raApercu(uid, R, exemple) {
+  if (Date.now() - _raApercuAt < 5000) return { ok: false, code: 'vite' }; _raApercuAt = Date.now();
+  const [lm, d, reg] = await Promise.all([boiteRangee(uid, 20, true).catch(() => null), donneesInfosPage(String(uid)).catch(() => null), offreAutoReglages().catch(() => null)]);
+  const etats = d ? await etatsAnnonces(String(uid), Date.now()).catch(() => null) : null;
+  if (!d || !d.parId || !etats) return { ok: false, code: 'lecture' };
+  let f = null, it = null, q = '';
+  for (const conv of lm ? lm.convs.slice(0, 20) : []) { const x = await filVintedRange(String(uid), conv).catch(() => null); if (!x || !x.item || x.achat || x.lot || !d.parId[x.item]) continue; const y = rrQuestionEnAttente(x.messages); if (y) { f = x; it = d.parId[x.item]; q = y; break; } }
+  const reel = !!f; if (!f) { it = Object.values(d.parId).find((x) => x && x.id && x.title && etats.de(String(x.id)) === 'en_vente') || null; q = String(exemple || '').slice(0, 200); }
+  if (!it || !q) return { ok: false, code: 'annonce' };
+  const id = String(it.id || (f && f.item) || ''), messages = reel ? f.messages : [{ deMoi: false, texte: q, at: Date.now() }], { faits, signaux } = raFaitsDe(it), langue = langueFond();
+  let plancherC = null; if (reg) { const refs = await prixRefsOuvrir(); plancherC = raPlancher(planchersRef(refs, reg, id, faits.prixC ? faits.prixC / 100 : null).mini, null, null); }   // le même plancher que le moteur
+  const plan = raDecider({ langueUi: langue, langueDetectee: null, mode: 'auto', conv: reel ? f.conv : 'apercu', messages, faits, enLigne: etats.de(id) === 'en_vente', vendue: etats.de(id) === 'vendue', reglage: R, signaux, repondues: new Set(), lot: false, accord: false, plancherC, dejaC: [] });
+  const dit = { ok: true, reel, question: q.slice(0, 300), qui: reel ? f.login : '', titre: faits.titre || '' };
+  if (!plan || ['rien', 'au_vendeur'].includes(plan.geste)) return Object.assign(dit, { atoi: true, raison: String((plan && plan.raison) || ''), manque: String((plan && plan.manque) || '') });
+  const red = await raRediger({ plan, faits, messages, pseudo: reel ? f.login : '', R, deja: [], auto: true, regles: [], article: reel ? f.conv : '' });
+  return red.texte ? Object.assign(dit, { texte: red.texte, source: red.source }) : Object.assign(dit, { atoi: true, raison: red.raison || '' });
 }
 function raGeneration() { const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) { for (let i = 0; i < g.length; i++) g[i] = Math.floor(Math.random() * 256); } return Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''); }
 async function raTourEnLigne(systeme, texte, schema, article, generation = '', dit = null) {
   const gen = generation || raGeneration();   // (27 déc.) la même génération pour UNE réponse (montant relu, puis texte) = UN crédit
   // La consigne est celle du SERVEUR : la nôtre (profil, ton, langue) part comme mémoire du vendeur ; l'article = `conv:<id>`.
   const c = String(article || ''), art = estIdConv(c) ? 'conv:' + c : '';
-  const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: art, generation: gen, texte, images: [], schema: schema || null, contexte: null, memoire: String(systeme || '').slice(0, 2000) });
+  const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: art, generation: gen, texte, images: [], schema: schema || null, contexte: null, memoire: String(systeme || '').slice(0, 2000), ...(dit && dit.nouvelle ? { nouvelle: true } : {}) });
   if (dit) { if (raPanneIA(j)) dit.panne = true; else if (raQuotaIA(j)) dit.quota = true; }
   return j && j.ok === true && typeof j.texte === 'string' ? raLireJson(j.texte) : null;
 }
@@ -61033,6 +61075,7 @@ async function raTick(uid) {
         continue;
       }
       traitees++;
+      if (att && att.avantTexte) deja.push(att.avantTexte);   // 5.818 : « Refaire » — jamais le même texte
       const genIa = raGeneration(), ditIA = {};
       if (plan.montantLu) {
         const lu = await raDemanderIA(raConsigne(R.profil, plan.langue), raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, conv, genIa, ditIA);
@@ -61069,7 +61112,7 @@ async function raTick(uid) {
     // Écrit AVANT tout geste ; une décision déjà notée ailleurs (autre Chrome) n'est pas réécrite.
     // Une décision EN ATTENTE est remplacée seulement si elle attend encore (`attente` → sa décision) : jamais deux décisions pour une question.
     const attenteDe = (e) => enAttente.find((a) => a.id === e.id || a.cle === e.cle || (e.attente && a.id === e.attente)) || null;
-    const poser = (e, plus = {}) => { const a = attenteDe(e); return a ? raNoter(uid, Object.assign({}, e, { essais: 0 }, plus, { id: a.id }), 'attente') : raNoter(uid, Object.assign({ nouveau: true }, e, plus)); };
+    const poser = (e, plus = {}) => { const a = attenteDe(e); return a ? raNoter(uid, Object.assign({}, a.avantTexte && !e.texte ? { texte: a.avantTexte } : {}, e, { essais: 0 }, plus, { id: a.id }), 'attente') : raNoter(uid, Object.assign({ nouveau: true }, e, plus)); };
     for (const a of finies) await raNoter(uid, { id: a.id, etat: 'saute', fin: 'fil_change' }, 'attente');
     for (const [e, a] of attentes) { const ok = a ? await raNoter(uid, { id: a.id, raison: e.raison, essais: e.essais, du: e.du }, 'attente') : await raNoter(uid, Object.assign({ nouveau: true }, e)); if (ok === null) return 0; }
     for (const e of nouvelles) { const ok = await poser(e); if (ok === null) return 0; }
@@ -61191,6 +61234,16 @@ async function raCarte(msg, sender) {
     const ok = await raNoter(o.uid, { id, etat: 'annule', finAt: Date.now() }, 'prevu');
     return ok === true ? { ok: true } : { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
   }
+  // 5.818 (`iaclair`) « Refaire » : CETTE réponse prévue seule. Elle redevient « en attente », reprise tout de suite par le moteur (mêmes règles, même
+  //    filtre, un NOUVEAU délai au hasard), l'ancien texte ne ressort pas. Déjà en route, partie ou changée ⇒ refusé, rien ne bouge.
+  if (quoi === 'refaire') {
+    const id = String((msg && msg.id) || ''), e = j.find((x) => x && x.id === id && x.etat === 'prevu' && !x.offre && ['repondre', 'message'].includes(x.geste) && x.source !== 'note');
+    if (!e) return { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
+    const ok = await raNoter(o.uid, { id, etat: 'attente', geste: 'attente', raison: 'refaire', attend: '', avantTexte: String(e.texte || '').slice(0, 500), texte: '', essais: 0, du: Date.now() }, 'prevu');
+    if (ok !== true) return { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
+    offresTick().catch(() => {}); return { ok: true };
+  }
+  if (quoi === 'apercu') { const Ba = await bleamCompte(o.uid).catch(() => null); return Ba ? raApercu(o.uid, Ba.repondreAcheteurs, msg.exemple) : { ok: false, code: 'lecture' }; }
   // 5.808 (`iaicimessages`, 27 déc., Julien : « il faut qu'on puisse activer ça ») SON interrupteur, ICI (Messages, Activité) : la même écriture que
   //    l'app (`reglageAutoCarte`, comparer-et-échanger, relue) ; allumer = SA confirmation. Arrêtée par un frein de Vinted ⇒ « Reprendre » pose une
   //    nouvelle heure d'allumage (éteindre puis allumer), la seule qui lève l'arrêt.
@@ -61209,7 +61262,8 @@ async function raCarte(msg, sender) {
   // Une conversation a deux noms (son uuid, son ancien n°) : la liste du panneau peut porter l'un, le journal l'autre.
   const recents = j.slice(-40).reverse(), noms = await numerosDesUuid(o.uid, [recents.map((e) => ({ id: e.conv }))]).catch(() => new Map());
   const porte = await iaDansOffre().catch(() => 'pas-su');
-  return { ok: true, uid: o.uid, reglage: R, porte, enLigne: porte === 'oui' ? await raEnLigneActive().catch(() => false) : false, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
+  const enLigne = porte === 'oui' ? await raEnLigneActive().catch(() => false) : false;
+  return { ok: true, uid: o.uid, reglage: R, porte, enLigne, etatIa: _raEnLigne.etat || null, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
     decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
 }
 
