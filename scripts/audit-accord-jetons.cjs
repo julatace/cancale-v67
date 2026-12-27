@@ -158,7 +158,10 @@ async function cas(src) {
   // 6. Le geste existe : carte du logo et fenêtre.
   const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
   const popup = fs.readFileSync(path.join(EXT, 'popup.js'), 'utf8');
-  dit(/data-jetons="oui">Autoriser</.test(badge) && /data-jetons="non">Refuser</.test(badge), 'carte du logo : « Autoriser » et « Refuser »');
+  // (27 déc., v18) les textes passent par vrm-ui.js : la question, les deux réponses et ce qui part, dans les CINQ langues.
+  const ui = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
+  const cinq = (k, fr) => { const m = new RegExp('\\n\\s+' + k + ': \\{ fr: "([^"]+)", en: "([^"]+)", es: "([^"]+)", it: "([^"]+)", de: "([^"]+)" \\}').exec(ui); return !!m && (!fr || m[1] === fr) && new Set(m.slice(1)).size === 5; };
+  dit(/data-jetons="oui">\$\{esc\(TU\('jt_oui'\)\)\}</.test(badge) && /data-jetons="non">\$\{esc\(TU\('jt_non'\)\)\}</.test(badge) && cinq('jt_oui', 'Autoriser') && cinq('jt_non', 'Refuser') && cinq('jt_titre') && cinq('jt_quoi'), 'carte du logo : « Autoriser » et « Refuser », la question et ce qui part, en 5 langues');
   dit(/action: 'accordJetons'/.test(badge) && /montrerAccordJetons\(\)/.test(popup), 'carte et fenêtre envoient `accordJetons`');
   return fautes;
 }

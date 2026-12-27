@@ -325,6 +325,8 @@ function vrmVerifVisible(sel) {
   :host([data-mini]) .btn .txt { font-size: 9px; line-height: 28px; }
   :host([data-mini]) .carte, :host([data-mini]) .question { bottom: 40px; }
   :host([data-haut]) .carte, :host([data-haut]) .question { bottom: auto; top: 54px; }
+  /* 27 déc. : le logo posé en pleine page ⇒ la PETITE carte s'ouvre au coin, jamais sur la conversation. */
+  :host([data-milieu]) .carte:not([data-grand]) { position: fixed !important; top: auto !important; left: auto !important; right: 16px !important; bottom: 16px !important; }
   :host([data-haut][data-mini]) .carte, :host([data-haut][data-mini]) .question { top: 40px; }
   :host([data-gauche]) .carte, :host([data-gauche]) .question { right: auto; left: 0; }
   .carte.on, .question.on { animation: vrm-entree .18s cubic-bezier(.23,1,.32,1); transform-origin: bottom right; }
@@ -2533,6 +2535,8 @@ function vrmVerifVisible(sel) {
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
+  .sq6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; } .sq6 > div { display: grid; gap: 12px; padding: 16px; min-height: 108px; border: 1px solid var(--n-trait, rgb(128 128 128 / .25)); border-radius: 10px; } .sq6-l { grid-template-columns: 1fr; gap: 0; } .sq6-l > div { min-height: 56px; grid-template-columns: 1fr auto; align-items: center; border-radius: 0; border-width: 0 0 1px; }
+  .sq-in { padding: 16px 8px; } .sq-in > .note5, .sq-in > .ta6 { margin: 0 0 16px !important; } .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
@@ -3723,19 +3727,19 @@ function vrmVerifVisible(sel) {
   // extension < 5.189 n'a pas `koStatut` : on retombe sur le message d'attente,
   // comme avant.
   function raisonRefus(f, v) {
-    if (v && v.connecte === false) return ' — connecte-toi ci-dessous pour que ça reparte';
+    if (v && v.connecte === false) return ' — ' + TU('rr_connecte');
     const st = String((f && f.koStatut) || '');
     // 5.193 : rien n'est parti, faute de session VRM vivante (morte ou en pause
     // de renouvellement) — ce n'est ni une panne ni un refus de la base.
-    if (st === 'sans_session') return ' — ta session VRM n’a pas pu être renouvelée : rien ne part en attendant. Si ça dure, clique le logo pour te reconnecter.';
-    if (st === '403') return ' — ta base VRM refuse ce compte. Vérifie que ton abonnement VRM est actif, et que tu es connecté avec ton compte principal (celui qui ne paie pas). Rien ne partira tant que ce n’est pas réglé.';
-    if (st === '401') return ' — la base a refusé ta session. Reconnecte-toi à VRM (clique le logo). Ça ne repartira pas tout seul.';
-    if (st === '400') return ' — la base n’est pas dans l’état attendu. Rien ne part ; préviens le support VRM.';
-    if (/^4\d\d$/.test(st)) return ` — la base a refusé l’envoi (code ${st}). Reconnecte-toi à VRM ; si ça persiste, préviens le support.`;
+    if (st === 'sans_session') return ' — ' + TU('rr_session');
+    if (st === '403') return ' — ' + TU('rr_403');
+    if (st === '401') return ' — ' + TU('rr_401');
+    if (st === '400') return ' — ' + TU('rr_400');
+    if (/^4\d\d$/.test(st)) return ' — ' + TU('rr_4xx', { c: st });
     // 5.325 (8 nov., vu sur son iPhone) : une seule phrase couvrait le réseau,
     // les 5xx et l'inconnu — on ne pouvait rien diagnostiquer. Chaque cause DIT
     // la sienne ; toutes trois réessaient d'elles-mêmes.
-    return ' — ' + causeRefus(st) + ', ça réessaie tout seul';
+    return ' — ' + (LANGUE_P() === 'fr' ? causeRefus(st) + ', ça réessaie tout seul' : TU('rr_auto'));
   }
   // La cause d'un refus, d'après son code (même texte dans la ligne et l'historique).
   function causeRefus(st) {
@@ -3777,14 +3781,15 @@ function vrmVerifVisible(sel) {
   // à faire. Tout vient de l'état que la carte avait déjà (aucune lecture de plus) :
   // la ligne ne dit jamais plus que les lignes du détail. `geste` = ambre, `pause` =
   // Vinted freine (gris), `ok` (gris, ✓), `attente` (gris, pas su ou rien encore).
-  const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
-  const heureFin = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
+  // (27 déc.) Une pause de 24 h finit DEMAIN : « 14:30 (demain) », jamais « 14:30 » seul, qui se lit aujourd'hui.
+  const heureFin = (t) => { try { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const h = d.toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }), j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j === 1 ? TU('d_demain', { h }) : j > 1 ? `${d.toLocaleDateString(LOC6(), { weekday: 'short' })} ${h}` : h; } catch (_) { return ''; } };
   // ══ 5.794 (`arretvisible`) : « TOUT ARRÊTER » SE VOIT — d'où, depuis quand, et « Reprendre partout » ══════════════════════
   //  `e.arretTout` (background.js `etatToutArrete`) : { at, ou: 'ici'|'app'|'autre', ap: { nav, sys }, v, pub, muet, depasse }.
   //  Avant, la carte ne regardait que CE navigateur : l'arrêt d'un vieux navigateur bloquait les favoris en silence.
   const NOMS_NAV_TA = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
   const NOMS_SYS_TA = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
-  const dateHeureTa = (t) => { try { return new Date(Number(t)).toLocaleString(LANGUE_P(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const dateHeureTa = (t) => { try { return new Date(Number(t)).toLocaleString(LOC6(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   function arretToutHtml(e) {
     const a = e && e.arretTout;
     if (!a || !(Number(a.at) > 0)) return '';
@@ -4581,7 +4586,7 @@ function vrmVerifVisible(sel) {
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: br.un, lot: br.lot, regles: br.regles } }, (r) => {
       void chrome.runtime.lastError; if (!favEnv) return; favEnv.enVol = false;
       if (r && r.ok) { favEnv.etat = { ok: true, texte: TU('e9_garde_ok') }; favEnv.texte = null; favEnv.edition = false; favEnv.relire = true; chargerListes(true); envDemander(a, true); }
-      else favEnv.etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+      else favEnv.etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') };
       rendre();
     }); } catch (_) { favEnv.enVol = false; favEnv.etat = { ok: false, texte: TU('ra_ko') }; rendre(); }
   }
@@ -4985,7 +4990,7 @@ function vrmVerifVisible(sel) {
     favGarderVol = true; favGarderEtat = null; rendre();
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'garder', confirme: true, groupe: favGarder.g, cle: favGarder.cle, jours: favStJours, reglage: fclVu() }, (r) => {
       void chrome.runtime.lastError; favGarderVol = false; favGarder = null;
-      favGarderEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('fcl_garde_ok') : ((r && r.raison) || TU('ra_ko')) };
+      favGarderEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('fcl_garde_ok') : (raisonIci(r) || TU('ra_ko')) };
       if (r && r.ok) { chargerListes(true); apercuFavAt = 0; lireStatsFav(true); }
       rendre();
     }); } catch (_) { favGarderVol = false; favGarderEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -5151,7 +5156,7 @@ function vrmVerifVisible(sel) {
     a = Math.max(20, Math.min(235, Math.round(a))); b = Math.max(a + 5, Math.min(240, Math.round(b))); if (!(a > 0 && b > a)) return;
     const valeur = { uid: listes.compte.id, favorisHeure: c.favorisHeure, actionsHeure: c.actionsHeure, pauseMin: a, pauseMax: b, pauseAuto: 1, ...(Number(c.repubJour) >= 1 ? { repubJour: Number(c.repubJour) } : {}), ...(c.parJour ? { parJour: c.parJour } : {}) };
     pause17.vol = true; pause17.dit = ''; pause17.conf = null; rendre();
-    const fin = (r) => { pause17.vol = false; if (r && r.code === 'confirmation') pause17.conf = [a, b]; else if (r && r.ok) { Object.assign(c, { pauseMin: a, pauseMax: b, pauseAuto: 1 }); pause17 = { vol: false, conf: null, dit: TU('ra_ok'), libre: false, a: null, b: null }; setTimeout(() => { pause17.dit = ''; rendre(); }, 4000); chargerListes(true); } else pause17.dit = (r && r.raison) || TU('ra_ko'); rendre(); };
+    const fin = (r) => { pause17.vol = false; if (r && r.code === 'confirmation') pause17.conf = [a, b]; else if (r && r.ok) { Object.assign(c, { pauseMin: a, pauseMax: b, pauseAuto: 1 }); pause17 = { vol: false, conf: null, dit: TU('ra_ok'), libre: false, a: null, b: null }; setTimeout(() => { pause17.dit = ''; rendre(); }, 4000); chargerListes(true); } else pause17.dit = raisonIci(r) || TU('ra_ko'); rendre(); };
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_cadence', valeur, confirme: confirme === true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
   }
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute) return; if (c.hasAttribute('data-p17-a')) pause17.a = c.value; else if (c.hasAttribute('data-p17-b')) pause17.b = c.value; }, true);
@@ -5171,8 +5176,8 @@ function vrmVerifVisible(sel) {
   const resume17 = (st, pct, ia) => [...(ia ? [st.adresse && st.adresse !== 'libre' ? TU('fa14_' + st.adresse) : '', st.ton && st.ton !== 'libre' ? TU('fa14_' + st.ton) : ''] : []), pct ? '−' + pct + ' %' : TU('fa14_sans')].filter(Boolean).join(' · ');
   // 27 déc. (Julien : « une vraie barre de progression ») — OÙ EN SONT LES FAVORIS : la règle partagée (`avance`, src/favorisAvance.js) mise en
   //    dessin. Arrêté ⇒ la vraie raison et le geste, jamais un « prochain » ; en marche ⇒ qui, quel article, dans combien de temps.
-  const h17 = (t) => { try { const x = new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); return LANGUE_P().startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
-  const aH17 = (t) => { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const auj = d.toDateString() === new Date().toDateString(); return auj ? TU('av17_a_h', { h: h17(t) }) : TU('av17_a_hj', { j: d.toLocaleDateString(LANGUE_P(), Math.abs(Date.now() - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }), h: h17(t) }); };
+  const h17 = (t) => { try { const x = new Date(Number(t)).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); return LANGUE_P().startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
+  const aH17 = (t) => { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const auj = d.toDateString() === new Date().toDateString(); return auj ? TU('av17_a_h', { h: h17(t) }) : TU('av17_a_hj', { j: d.toLocaleDateString(LOC6(), Math.abs(Date.now() - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }), h: h17(t) }); };
   function arret17(a) {
     const c = a.code, h = c === 'endormi' ? (a.depuis ? h17(a.depuis) : '') : aH17(a.depuis), seul = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'].includes(c);
     return { t: TU((c === 'tout' || c === 'pause' || c === 'endormi') && h ? 'av17_a_' + c + '_h' : 'av17_a_' + c, { h }), g: seul ? (a.jusqua ? TU('av17_g_h', { h: aH17(a.jusqua) }) : TU('av17_g_seul')) : c === 'passu' ? '' : TU('av17_g_' + c),
@@ -5482,7 +5487,7 @@ function vrmVerifVisible(sel) {
     const rythme = raBrouillon.favoris && raBrouillon.favoris.rythme;
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [], ...(fpBr.lotAvant === true ? { lotAvant: true } : {}) }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
       void chrome.runtime.lastError; fpEnVol = false;
-      fpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
+      fpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) };
       if (r && r.ok) { if (raBrouillon.favoris) delete raBrouillon.favoris.rythme; chargerListes(true); apercuFavAt = 0; if (bmBrouillon.favoris) bmEnvoyer('favoris', bmVal('favoris').actif === true, false); }
       rendre();
     }); } catch (_) { fpEnVol = false; fpEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -5632,12 +5637,12 @@ function vrmVerifVisible(sel) {
       const re = racine.querySelector('[data-ag-reprendre]'); if (re) re.addEventListener('click', () => geste('reprendre')); }
     const fermer = () => { favFeuille = null; vueFav = null; favEnv = null; rendre(); };
     const fileGeste = (quoi) => { if (favOccupe) return; favOccupe = true; favErreur = ''; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisCarte', quoi, uid }, (r) => { void chrome.runtime.lastError; favOccupe = false; if (!r || !r.ok) favErreur = (r && r.raison) || TU('ra_ko'); apercuFavAt = 0; rafraichir(); }); } catch (_) { favOccupe = false; rendre(); } };   // 5.459.1 : la liste reste, relue sur place
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisCarte', quoi, uid }, (r) => { void chrome.runtime.lastError; favOccupe = false; if (!r || !r.ok) favErreur = raisonIci(r) || TU('ra_ko'); apercuFavAt = 0; rafraichir(); }); } catch (_) { favOccupe = false; rendre(); } };   // 5.459.1 : la liste reste, relue sur place
     racine.querySelectorAll('[data-fav6-trancher]').forEach((b) => b.addEventListener('click', (ev) => {
       ev.stopPropagation(); if (favOccupe) return;
       const parti = b.getAttribute('data-fav6-trancher') === 'parti', notificationId = b.getAttribute('data-id') || '';
       favOccupe = true; favErreur = ''; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisCarte', quoi: 'trancher', uid, notificationId, parti }, (r) => { void chrome.runtime.lastError; favOccupe = false; favRefus = null; if (!r || !r.ok) favErreur = (r && r.raison) || TU('ra_ko'); apercuFavAt = 0; rafraichir(); }); } catch (_) { favOccupe = false; rendre(); }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisCarte', quoi: 'trancher', uid, notificationId, parti }, (r) => { void chrome.runtime.lastError; favOccupe = false; favRefus = null; if (!r || !r.ok) favErreur = raisonIci(r) || TU('ra_ko'); apercuFavAt = 0; rafraichir(); }); } catch (_) { favOccupe = false; rendre(); }
     }));
     const cont = racine.querySelector('[data-fav6-continuer]'); if (cont) cont.addEventListener('click', () => fileGeste('continuer'));
     const ann = racine.querySelector('[data-fav6-annuler]'); if (ann) ann.addEventListener('click', () => fileGeste('arreter'));
@@ -5878,7 +5883,7 @@ function vrmVerifVisible(sel) {
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
-  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
+  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
@@ -5933,22 +5938,25 @@ function vrmVerifVisible(sel) {
     if (horsPro9()) return `<div class="vb9" data-bande9="verrou">${l.map(([t, s]) => cadenas9(t, s)).join('')}</div>`;
     const p = enPro9() ? l.filter((x) => x[2] !== undefined) : []; return p.length ? `<div class="vb9" data-bande9="pro">${p.map(([t, , val, dit]) => `<div class="ve9"><span>${esc(t)}</span><b>${esc(val == null ? '—' : val)}</b>${dit ? `<small>${esc(dit)}</small>` : ''}</div>`).join('')}</div>` : '';
   }
-  const eur9 = (n) => (n == null || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString(LANGUE_P(), { style: 'currency', currency: 'EUR' }));
+  const eur9 = (n) => (n == null || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString(LOC6(), { style: 'currency', currency: 'EUR' }));
   // 5.813 (audit du panneau) LE BÉNÉFICE DIT SON ÂGE : l'app l'a calculé il y a plus d'un jour et il y a eu des ventes depuis (ou « pas su ») ⇒
   //    « Calculé le … » et « Recalculer » ; plus de 7 jours ⇒ « — » (30 jours où il manque une semaine, c'est faux). À jour ⇒ rien de plus.
   let calcVol9 = false;
   function benef9() {
     const x = chiffres9 && chiffres9.benefice; if (!x) return null;
     const age = Number(x.at) > 0 ? Date.now() - Number(x.at) : Infinity; if (!x.neuves && x.neuves !== null || age < 864e5) return x;
-    return Object.assign({}, x, { perime: x.neuves > 0 && Number(x.at) > 0 && age > 7 * 864e5, enVol: calcVol9, dit: Number(x.at) > 0 ? TU('mz_calcule_le', { d: new Date(Number(x.at)).toLocaleDateString(LANGUE_P(), { day: 'numeric', month: 'long' }) }) : TU('mz_calcul_date') });
+    if (calcKo9 && Date.now() - calcKo9 < 600000 && !calcVol9) return Object.assign({}, x, { perime: x.neuves > 0 && age > 7 * 864e5, enVol: false, dit: TU('mz_calcul_ko') });
+    return Object.assign({}, x, { perime: x.neuves > 0 && Number(x.at) > 0 && age > 7 * 864e5, enVol: calcVol9, dit: Number(x.at) > 0 ? TU('mz_calcule_le', { d: new Date(Number(x.at)).toLocaleDateString(LOC6(), { day: 'numeric', month: 'long' }) }) : TU('mz_calcul_date') });
   }
+  let calcKo9 = 0;   // le dernier « Recalculer » n'a pas abouti : dit pendant 10 min, jamais en silence
   function calculer9() {
     if (calcVol9) return; calcVol9 = true; rendre();
     const fin = () => { calcVol9 = false; chiffres9At = 0; lireChiffres9(); rendre(); };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'gestionCalculer' }, () => { void chrome.runtime.lastError; fin(); }); } catch (_) { fin(); }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'gestionCalculer' }, (r) => { void chrome.runtime.lastError; calcKo9 = r && r.ok ? 0 : Date.now(); fin(); }); } catch (_) { calcKo9 = Date.now(); fin(); }
   }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-mz-calculer]') : null; if (!b) return; ev.stopPropagation(); calculer9(); }, true);
-  function bandeVentes9() { if (actif9() === 'bordereaux') return bande9([[TU('ve9_num_auto'), 'stock']]); if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, h = bande9([[TU('pg9_ca'), 'comptabilite', ko ? null : eur9(x.ca), x && x.dit ? x.dit : ''], [TU('pg9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? TU('mz_benefice_sur', { n: x.nCout, m: x.n }) : '']]);
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-refus-changer]') : null; if (!b) return; ev.stopPropagation(); changerCompte = true; formulaireDemande = true; doigt = true; rendre(); focaliser(); }, true);
+  function bandeVentes9() { if (actif9() === 'bordereaux') return bande9([[TU('ve9_num_auto'), 'stock']]); if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, h = bande9([[TU('pg9_ca'), 'comptabilite', ko ? null : eur9(x.ca), x && x.dit ? x.dit : ''], [TU('pg9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : '']]);
     return x && x.dit && enPro9() ? h.replace(/<\/div>$/, () => `<button type="button" class="ve9 ve9-c" data-mz-calculer${calcVol9 ? ' disabled' : ''}>${esc(TU(calcVol9 ? 'mz_calcul_vol' : 'mz_calculer'))}</button></div>`) : h; }
   function bandeAchats9(gs, colis) {   // 5.807 (27 déc., Julien : « ça met la somme des achats pas retirés en valeur du stock ») : ici, l'argent des ACHATS de la page ; le stock reste dans Stock
     const som = (l) => { const c = l.filter((x) => Number(x.prix) > 0); return [c.length ? eur9(c.reduce((s, x) => s + Number(x.prix), 0)) : null, TU(l.length === 1 ? 'ac9_colis_1' : 'ac9_colis', { n: l.length }) + (c.length < l.length && c.length ? ' · ' + TU('pg9_prix_connus', { n: c.length, m: l.length }) : '')]; };
@@ -5986,15 +5994,23 @@ function vrmVerifVisible(sel) {
   let msgN = 100, msgNAvant = 0;   // (27 déc., audit) une recherche regarde TOUT ce qui est rangé (300 au plus avant), puis la liste reprend sa taille
   // 5.811 (<relire-vinted-regle>) : « Mis à jour » relit VINTED (la boîte et la cloche d'abord, puis annonces, ventes, achats), en deux temps : la page
   //    se remplit dès que chaque partie est lue. Le bouton dit « Je relis Vinted… », puis l'heure ; un refus dit sa raison.
-  let relire11Vol = false, relire11Dit = '';
+  let relire11Vol = false, relire11Dit = '', relire11DitAt = 0;
+  // Ce que le bouton dit d'un échec : effacé par une lecture plus fraîche, ou au bout de 90 s (il restait collé des heures).
+  const ditRelire11 = (lu) => (relire11Dit && !(Number(lu) > relire11DitAt) && Date.now() - relire11DitAt < 90000 ? relire11Dit : '');
+  const vieillirCaches9 = () => { for (const d of [agData, relData, lotsData, raData]) if (d) d.at = 0; };   // relus à leur prochain affichage
   function relire11() {
     if (relire11Vol) return;
     const vinted = listes && listes.plateforme === 'vinted' && !LISTES;
-    const montrer = () => { chargerListes(true); if (ongletListe === 'achats' || achatsV) chargerAchats(true); if (ongletListe === 'favoris') { try { apercuFavAt = 0; chargerFavoris(etat, true); } catch (_) {} } if (typeof lireIaJ9 === 'function' && ongletListe === 'activite') { try { lireIaJ9(true); } catch (_) {} } };
+    const montrer = () => { vieillirCaches9(); chargerListes(true); if (ongletListe === 'achats' || achatsV) chargerAchats(true); if (ongletListe === 'favoris') { try { apercuFavAt = 0; chargerFavoris(etat, true); } catch (_) {} } if (typeof lireIaJ9 === 'function' && ongletListe === 'activite') { try { lireIaJ9(true); } catch (_) {} } };
     if (!vinted) { montrer(); return; }
     relire11Vol = true; relire11Dit = ''; rendre();
     const demander = (tout, fin) => { let fini = false; const f = (x) => { if (!fini) { fini = true; fin(x || { ok: false, code: 'erreur' }); } }; setTimeout(() => f({ ok: false, code: 'long' }), tout ? 180000 : 60000); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relireVinted', tout }, (x) => { void chrome.runtime.lastError; f(x); }); } catch (_) { f(null); } };
-    const dire = (x) => { const c = x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|prudence)$/.test(String(x.code)))) ? x.code || 'erreur' : ''; relire11Dit = c === 'vinted-pause' || c === 'prudence' ? TU('rl11_pause') : c === 'vinted-absent' ? TU('rl11_absent') : c && c !== 'long' ? TU('rl11_ko') : ''; };
+    const DITS11 = { 'vinted-pause': 'rl11_pause', prudence: 'rl11_pause', 'vinted-absent': 'rl11_absent', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', 'sans-session': 'rl11_session', recul: 'rl11_base', base: 'rl11_base' };
+    const dire = (x) => {
+      const c = !x ? 'erreur' : x.ok === false || (x.fait === false && x.code !== 'frais') ? String(x.code || 'erreur') : '';
+      relire11Dit = !c || c === 'long' ? '' : c === 'plafond-heure' ? TU('rl11_plafond', { h: heureFin(x.reprise) || '—' }) : TU(DITS11[c] || 'rl11_ko');
+      relire11DitAt = Date.now(); if (relire11Dit) setTimeout(() => { if (carte.classList.contains('on')) rendre(); }, 90500);
+    };
     demander(false, (x) => { montrer(); if (x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|pas-lu)$/.test(String(x.code))))) { relire11Vol = false; dire(x.ok === false ? x : { ok: false, code: x.code }); rendre(); return; }
       demander(true, (y) => { relire11Vol = false; dire(y); montrer(); rendre(); }); });
   }
@@ -6009,15 +6025,26 @@ function vrmVerifVisible(sel) {
   }
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmFilsVinted) majMessages14(); }); } catch (_) {}
   function plusDeMessages(n) { const v = Math.min(1000, n); if (!(v > msgN)) return; msgN = v; const suite = () => { if (listesEnVol) { setTimeout(suite, 150); return; } chargerListes(true); }; suite(); rendre(); }
+  // Une partie pas lue (`null`) garde la dernière lue du MÊME compte, avec SON heure : une panne ne vide jamais une page.
+  function garderListes(r) {
+    const a = listes; if (!a || !a.ok || a.plateforme !== r.plateforme || !a.compte || !r.compte || String(a.compte.id) !== String(r.compte.id)) return;
+    for (const k of ['annonces', 'ventes', 'messages']) if (r[k] === null && a[k]) r[k] = a[k];
+  }
   function chargerListes(force) {
-    if (listesEnVol || !vivant()) return;
+    if ((listesEnVol && Date.now() - listesParti < 25000) || !vivant()) return;   // (27 déc.) une demande restée sans réponse n'empêche plus les suivantes
     if (!force && listes && Date.now() - listesAt < 60000 && (!porteeTous || Array.isArray(listes.autres))) return;
-    listesEnVol = true; listesErreur = '';
+    // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
+    if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
+    listesEnVol = true; listesParti = Date.now(); listesErreur = '';
+    const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes && Date.now() - listesAt > 60000) { listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000);
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
-        listesEnVol = false;
-        if (r && r.ok) { listes = r; listesAt = Date.now(); } else listesErreur = 'L’extension n’a pas répondu. Réessaie dans un instant.';
+        listesEnVol = false; clearTimeout(attenteL);
+        const vides = !!(r && r.ok && r.plateforme === 'vinted' && r.compte && r.annonces === null && r.ventes === null);
+        listesMuettes = !(r && r.ok) || (vides && !!listes);
+        if (r && r.ok) garderListes(r);
+        if (r && r.ok) { listes = r; listesAt = Date.now(); listesRateAt = 0; } else { listesErreur = 'L’extension n’a pas répondu. Réessaie dans un instant.'; listesRateAt = Date.now(); setTimeout(() => { if (carte.classList.contains('on') && !document.hidden) chargerListes(false); }, 8200); }
         // 5.440.4 : la feuille du prix ouverte par le lien de l'app ne garde que les annonces du compte de l'onglet (lues) ;
         //    aucune ⇒ elle se ferme (le lien d'une paire d'un autre compte n'ouvre rien). Une liste vide ne décide rien.
         if (r && r.ok && geste6 && geste6.k === 'prix' && geste6.lien && !geste6.aa) {
@@ -6050,7 +6077,11 @@ function vrmVerifVisible(sel) {
   let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
   const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
   try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; const n = v && typeof v === 'object' ? v : {}; if (vu8 && JSON.stringify(n) === JSON.stringify(vu8)) return; vu8 = n; if (document.hidden) return; ailleurs8 = true; try { rendre(); } catch (_) {} finally { ailleurs8 = false; } }); } catch (_) {}
+  // (27 déc.) Deux panneaux côte à côte : ce qui vient de l'autre fenêtre n'est jamais réécrit en réponse, et une liste PLUS ANCIENNE ne
+  //    remplace pas l'état noté par une lecture plus fraîche (`<liste>@` = l'heure de cette lecture).
+  let ailleurs8 = false;
+  const lu8 = (k) => Number(listes && listes[k] && listes[k].lu) || 0;
   // Les rangées captées, par liste : { cle (compte), items: [[id, signature]] } — `null` quand la liste n'est pas lue.
   function captes8() {
     const out = {};
@@ -6072,8 +6103,9 @@ function vrmVerifVisible(sel) {
   // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
   function nouveaux8(k, c) {
     const n = new Set(); if (!vu8 || !c) return n;
-    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
-    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;
+    const vieille = lu8(k) > 0 && Number(vu8[c.cle][k + '@']) > lu8(k);   // première lecture : rien n'est nouveau
+    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (!vieille && sg && deja[id] && deja[id] !== sg) n.add(id); }
     return n;
   }
   function pageVue8() {
@@ -6109,10 +6141,11 @@ function vrmVerifVisible(sel) {
       if (!regard.includes(k)) continue;
       const neufs = nouveaux8(k, x);
       if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
-      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; } }
+      const l8 = lu8(k), vieille = l8 > 0 && Number(parCpt[k + '@']) > l8;
+      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (!vieille && sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; if (l8 > 0 && !vieille) parCpt[k + '@'] = l8; } }
       const ids = Object.keys(deja); if (ids.length > VU8_MAX) { for (const id of ids.slice(0, ids.length - VU8_MAX)) delete deja[id]; ecrire = true; }
     }
-    if (ecrire) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
+    if (ecrire && !ailleurs8) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
     return refaire;
   }
   // Les rangées montrées « nouvelles » pendant ce regard : fond teinté de l'accent et diode (aucune couleur de plus).
@@ -6236,7 +6269,7 @@ function vrmVerifVisible(sel) {
   //    le fond les revérifie contre la grille relue. SON ordre = celui des cases cochées ; SON espacement, toujours au hasard.
   function demanderRepubLbc6(ids, reponses) {
     const rep = reponses && typeof reponses === 'object' ? reponses : null;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: ids.slice(0, 10), confirme: true, ...(rep ? { reponses: rep } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'republier_lbc', ids: ids.slice(0, 10), conf: r.confirmation, espacement: 'court', ...(rep ? { reponses: rep } : {}) }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: ids.slice(0, 10), confirme: true, ...(rep ? { reponses: rep } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'republier_lbc', ids: ids.slice(0, 10), conf: r.confirmation, espacement: 'court', ...(rep ? { reponses: rep } : {}) }; annResultat = null; } else annResultat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; rendre(); }); } catch (_) {}
   }
   const lbcRep6 = {};   // SES choix en cours (« id|clé » ⇒ identifiant), gardés d'un rendu à l'autre
   const heureCourte6 = (ms) => { try { return new Date(ms).toLocaleTimeString(navigator.language || 'fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
@@ -6256,7 +6289,7 @@ function vrmVerifVisible(sel) {
   }
   function demanderSuppression6(ids) {
     const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, ...(x.statut === 'brouillon' && actionSupprimer6() === 'supprimerVintedCarte' ? { brouillon: true } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, ...(x.statut === 'brouillon' && actionSupprimer6() === 'supprimerVintedCarte' ? { brouillon: true } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; rendre(); }); } catch (_) {}
   }
   // ══ 5.410 — LES GESTES DU PANNEAU (l'app ne les fait plus) : prix, atelier Republier, publier, offres ══
   //    Chacun passe par le chemin gardé du fond ; rien n'ouvre vrm.center.
@@ -6303,7 +6336,7 @@ function vrmVerifVisible(sel) {
       exclu6EnVol = true; rendre();
       try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'exclureMembre', portee, confirme: true }, m), (r) => {
         void chrome.runtime.lastError; exclu6EnVol = false; exclu6 = null;
-        exclu6Etat = { cle: c.cle, ok: !!(r && r.ok), code: r && r.code, texte: r && r.ok ? TU('ex_fait') : (r && r.raison) || TU('ra_ko') };
+        exclu6Etat = { cle: c.cle, ok: !!(r && r.ok), code: r && r.code, texte: r && r.ok ? TU('ex_fait') : raisonIci(r) || TU('ra_ko') };
         if (r && r.ok) { exclusP6 = undefined; }
         rendre();
       }); } catch (_) { exclu6EnVol = false; }
@@ -6333,6 +6366,14 @@ function vrmVerifVisible(sel) {
   const envoyer6 = (msg, fin) => { geste6EnVol = true; rendre(); try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, msg), (r) => { void chrome.runtime.lastError; geste6EnVol = false; try { fin(r || null); } catch (_) {} rendre(); }); } catch (_) { geste6EnVol = false; fin(null); rendre(); } };
   // 5.422 (`repubprogramme`) : « Lancer maintenant » ou « Programmer à … » (SON heure, tapée) ; la phrase dite
   //    AVANT de confirmer : « Republier 6 paires ce soir à 20:00, espacées de 4 à 8 min ».
+  // (27 déc.) La raison du FOND est écrite en français : hors français, sa traduction par CODE, sinon '' (l'appelant met sa phrase). En français,
+  //    « vinted.fr » devient le site où il est.
+  const RAISONS_CODES = { 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session' };
+  function raisonIci(r) {
+    if (!r || !r.raison) return '';
+    if (LANGUE_P() === 'fr') { const h = String(location.hostname || '').replace(/^www\./, ''); return String(r.raison).replace(/\bvinted\.fr\b/g, () => (/^vinted\.[a-z.]+$/.test(h) ? h : 'vinted.fr')); }
+    return RAISONS_CODES[r.code] ? TU(RAISONS_CODES[r.code]) : '';
+  }
   const LOC6 = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[(U.langue && U.langue()) || 'fr'] || 'fr-FR';
   const deux6 = (n) => String(n).padStart(2, '0');
   const valeurLocale6 = (t) => { const d = new Date(t); return `${d.getFullYear()}-${deux6(d.getMonth() + 1)}-${deux6(d.getDate())}T${deux6(d.getHours())}:${deux6(d.getMinutes())}`; };
@@ -6391,7 +6432,7 @@ function vrmVerifVisible(sel) {
   const ppPrix6 = (site, p) => { if (!(p > 0)) return null; if (geste6.ajuste === 'plus' && (site === 'leboncoin' || site === 'vestiaire')) return Math.round(p * (100 + (Number(geste6.plusN) || 0))) / 100; return p; };
   function ppCharger6(g) {
     g.pp = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixPartoutSites', ids: g.ids.slice() }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.pp = r && r.ok ? { par: r.par || {} } : { raison: (r && r.raison) || TU('pp_pas_su') }; if (r && r.ok && g.plusN == null) g.plusN = Number(r.plusPct) || 10; rendre(); }); } catch (_) { g.pp = { raison: TU('pp_pas_su') }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixPartoutSites', ids: g.ids.slice() }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.pp = r && r.ok ? { par: r.par || {} } : { raison: raisonIci(r) || TU('pp_pas_su') }; if (r && r.ok && g.plusN == null) g.plusN = Number(r.plusPct) || 10; rendre(); }); } catch (_) { g.pp = { raison: TU('pp_pas_su') }; }
   }
   function lignesPrix6() {
     const L = [];
@@ -6650,7 +6691,7 @@ function vrmVerifVisible(sel) {
       pmPoser6(g, pmArts, () => envoyer6({ action: 'publierAussiLancer', ids: g.ids, sites: g.sites, pct: g.pct, reponses: g.reponses, confirme: true }, (r) => {
         g.confirme = false;
         if (r && r.accepte) { g.jobId = r.jobId; g.job = { etat: 'en-cours', articles: [] }; geste6Etat = null; aussiSuivre6(); }
-        else { geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; if (r && r.apercu) g.ap = r.apercu; }
+        else { geste6Etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; if (r && r.apercu) g.ap = r.apercu; }
       }));
     });
     const st = R.querySelector('[data-aussi-stop]'); if (st) st.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'publierAussiStop' }, () => { void chrome.runtime.lastError; }); } catch (_) {} });
@@ -6686,7 +6727,7 @@ function vrmVerifVisible(sel) {
       oaMini6.enVol = true; oaMini6.etat = null; rendre();
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixMiniCarte', quoi: 'poser', articles: [{ num: x.num || '', item: x.id, min: t ? t : null, prix: Number(x.prix) }], confirme: true }, (r) => {
         void chrome.runtime.lastError; oaMini6.enVol = false;
-        oaMini6.etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
+        oaMini6.etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) };
         if (r && r.ok) { oaMini6.brouillon = null; chargerListes(true); }
         rendre();
       }); } catch (_) { oaMini6.enVol = false; oaMini6.etat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -6837,7 +6878,7 @@ function vrmVerifVisible(sel) {
       envoyer6({ action: 'lbcOffreCarte', conv: o.conv, offre: o.offre, verbe: c.verbe, prix: o.prix, confirme: true, ...(c.verbe === 'contrer' ? { contreC: Math.round(c.prix * 100) } : {}), ...(c.garde ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
         if (r && r.code === 'garde-confirmer' && r.garde) { lbcOff.conf = Object.assign({}, c, { garde: r.garde }); return; }
         lbcOff.conf = null;
-        lbcOffEtat = r && r.accepte === true && r.etape === 'fait' ? { ok: true, texte: TU(c.verbe === 'accepter' ? 'lo_accepte_vu' : c.verbe === 'contrer' ? 'op_contre_vu' : 'lo_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: (r.raison || TU('lo_pas_sur')) } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        lbcOffEtat = r && r.accepte === true && r.etape === 'fait' ? { ok: true, texte: TU(c.verbe === 'accepter' ? 'lo_accepte_vu' : c.verbe === 'contrer' ? 'op_contre_vu' : 'lo_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: (r.raison || TU('lo_pas_sur')) } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
         lbcOff = null;   // relue : une offre tranchée disparaît, une « peut-être faite » se dit
       });
     });
@@ -6888,7 +6929,7 @@ function vrmVerifVisible(sel) {
         if (r && r.code === 'avis') { vcOff.conf = Object.assign({}, c, { avis: r.avis || r.raison, avisVu: true }); return; }
         if (r && r.code === 'vendue-ailleurs') { vcOff.conf = Object.assign({}, c, { avis: r.raison, bloque: true }); return; }
         vcOff.conf = null;
-        vcOffEtat = r && r.accepte === true && !r.pasVu ? { ok: true, texte: TU(c.geste === 'accepter' ? 'op_vc_accepte_vu' : c.geste === 'contre' ? 'op_contre_vu' : 'op_vc_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: r.raison || TU('op_pas_sur') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        vcOffEtat = r && r.accepte === true && !r.pasVu ? { ok: true, texte: TU(c.geste === 'accepter' ? 'op_vc_accepte_vu' : c.geste === 'contre' ? 'op_contre_vu' : 'op_vc_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: r.raison || TU('op_pas_sur') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
         vcOff = null;   // relue : une offre tranchée disparaît, une « peut-être faite » se dit
       });
     });
@@ -6931,7 +6972,7 @@ function vrmVerifVisible(sel) {
         if (r && r.code === 'garde-confirmer' && r.garde) { a.garde = r.garde; return; }
         a.garde = null;
         if (r && r.ok) { a.saisi = ''; a.ouvert = false; a.etat = { ok: true, texte: TU('op_faire_ok') }; chargerListes(true); }
-        else a.etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        else a.etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') };
       }); };
     const proposer = (k) => { const a = offreAch[k] = offreAch[k] || {};
       const c = R.querySelector(`[data-offre-ach-prix="${k}"]`); if (c) a.saisi = c.value;
@@ -6951,7 +6992,7 @@ function vrmVerifVisible(sel) {
     const non = R.querySelector('[data-lbc-int-non]'); if (non) non.addEventListener('click', () => { lbcInt.conf = false; rendre(); });
     const oui = R.querySelector('[data-lbc-int-oui]'); if (oui) oui.addEventListener('click', () => {
       const gens = (lbcInt.data.liste || []).filter((x) => x.annonce === lbcInt.annonce && !x.dejaEcrit && lbcInt.coches.has(x.conv)).map((x) => x.conv);
-      envoyer6({ action: 'ecrireInteressesLbc', annonce: lbcInt.annonce, convs: gens, textes: lbcInt.textes.map((t) => t.trim()).filter(Boolean), confirme: true }, (r) => { lbcInt.conf = false; lbcInt.etat = { ok: !!(r && r.accepte), texte: r && r.accepte ? TU('li_parti') : (r && r.raison) || TU('ra_ko') }; if (r && r.accepte) { lbcIntEtat = lbcInt.etat; lbcInt = null; } });
+      envoyer6({ action: 'ecrireInteressesLbc', annonce: lbcInt.annonce, convs: gens, textes: lbcInt.textes.map((t) => t.trim()).filter(Boolean), confirme: true }, (r) => { lbcInt.conf = false; lbcInt.etat = { ok: !!(r && r.accepte), texte: r && r.accepte ? TU('li_parti') : raisonIci(r) || TU('ra_ko') }; if (r && r.accepte) { lbcIntEtat = lbcInt.etat; lbcInt = null; } });
     });
   }
   // 23 déc. (`repub30j`, Julien : « Les 8 ») : PLUSIEURS republications programmées par compte, jusqu'à 30 jours — chacune posée
@@ -7044,7 +7085,7 @@ function vrmVerifVisible(sel) {
     const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? Number(a.modif.debut) : 0; modifReprise = ''; rendre(); });
     R.querySelectorAll('.modif6 [data-modif-reprendre]').forEach((b) => b.addEventListener('click', () => {
       b.disabled = true; modifReprise = '';
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reprendreModif', id: b.getAttribute('data-modif-reprendre'), confirme: true }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) modifReprise = (r && r.raison) || TU('ra_ko'); chargerListes(true); lireModif6(); rendre(); }); } catch (_) { b.disabled = false; }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reprendreModif', id: b.getAttribute('data-modif-reprendre'), confirme: true }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) modifReprise = raisonIci(r) || TU('ra_ko'); chargerListes(true); lireModif6(); rendre(); }); } catch (_) { b.disabled = false; }
     }));
   }
   const domaineVinted6 = () => (/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(location.hostname) ? location.hostname : 'www.vinted.fr');
@@ -7105,7 +7146,7 @@ function vrmVerifVisible(sel) {
       const etatTxt = et === 'fait' ? TU('rs_en_ligne') : et === 'planifiee' ? TU('g6_e_planifiee') : et === 'cours' ? (live && String(live.modif.id) === String(id) ? TU('rs_cours', { e: TU('rs_e_' + etapeEnCours6(live.modif.preuves)) }) : TU('g6_e_cours'))
         : et === 'arret' ? (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere) && p.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + p.derniere) }) : TU('rs_arretee_avant')) : TU('rs_a_faire');
       const plein = et === 'arret' && !premierArret ? (premierArret = true) : false;
-      return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(p.raison)}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
+      return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
     const vfH = vf ? `<div class="conf5" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
@@ -7284,7 +7325,7 @@ function vrmVerifVisible(sel) {
       else {
         // Pas de réponse (ou une erreur) : « pas su », jamais « ok » — chaque article sera vérifié à son départ.
         const P = Object.assign({}, (g.verif && g.verif.paires) || {});
-        for (const id of cibles) P[id] = { id, etat: 'pas-verifie', corrections: [], manque: [], raison: (r && r.raison) || TU('rq8_verif_muet') };
+        for (const id of cibles) P[id] = { id, etat: 'pas-verifie', corrections: [], manque: [], raison: raisonIci(r) || TU('rq8_verif_muet') };
         const tous = g.ids.map((id) => P[id]).filter(Boolean);
         const pas = g.ids.filter((id) => !P[id] || P[id].etat === 'pas-verifie').length;
         const ac = tous.filter((p) => p.etat === 'a-corriger').length, ab = tous.filter((p) => p.etat === 'absente').length, co = tous.filter((p) => p.etat === 'corrige').length;
@@ -7388,17 +7429,17 @@ function vrmVerifVisible(sel) {
     const pOui = R.querySelector('[data-atelier-prog-oui]'); if (pOui) pOui.addEventListener('click', () => {
       const g = geste6; const at = atDe6(g.at);
       envoyer6({ action: 'atelierProgrammer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), ...textesEnvoi6(g), at, confirme: true }, (r) => {
-        if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else { g.progConf = false; geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; } });
+        if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else { g.progConf = false; geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : raisonIci(r) || TU('ra_ko') }; } });
     });
     // 23 déc. (`repub30j`) : chaque créneau porte SON identifiant (Annuler, Effacer, Réessayer, Décaler).
     R.querySelectorAll('[data-atelier-prog-annuler]').forEach((b) => b.addEventListener('click', () => envoyer6({ action: 'atelierProgAnnuler', id: b.getAttribute('data-atelier-prog-annuler') }, () => chargerListes(true))));
     R.querySelectorAll('[data-atelier-prog-effacer]').forEach((b) => b.addEventListener('click', () => envoyer6({ action: 'atelierProgAnnuler', id: b.getAttribute('data-atelier-prog-effacer') }, () => chargerListes(true))));
-    R.querySelectorAll('[data-atelier-prog-relancer]').forEach((b) => b.addEventListener('click', () => envoyer6({ action: 'atelierProgRelancer', id: b.getAttribute('data-atelier-prog-relancer'), confirme: true }, (r) => { if (!(r && r.ok)) geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; chargerListes(true); })));
+    R.querySelectorAll('[data-atelier-prog-relancer]').forEach((b) => b.addEventListener('click', () => envoyer6({ action: 'atelierProgRelancer', id: b.getAttribute('data-atelier-prog-relancer'), confirme: true }, (r) => { if (!(r && r.ok)) geste6Etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; chargerListes(true); })));
     R.querySelectorAll('[data-prog-decaler]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-prog-decaler'); const c = ((listes && listes.atelierProg && listes.atelierProg.creneaux) || []).find((x) => x && x.id === id); progDecale6 = { id, at: valeurLocale6(c ? Number(c.at) : Date.now() + 3600000), conf: false }; geste6Etat = null; rendre(); }));
     R.querySelectorAll('[data-prog-decaler-at]').forEach((c) => { const poser = () => { if (progDecale6) { progDecale6.at = c.value; progDecale6.conf = false; } }; c.addEventListener('input', poser); c.addEventListener('change', () => { poser(); rendre(); }); });
     R.querySelectorAll('[data-prog-decaler-non]').forEach((b) => b.addEventListener('click', () => { progDecale6 = null; rendre(); }));
     R.querySelectorAll('[data-prog-decaler-ok]').forEach((b) => b.addEventListener('click', () => { const d = progDecale6; if (!d) return; const at = atDe6(d.at); if (at == null || at < Date.now() + PROG_AVANCE_MIN || at > Date.now() + PROG_AVANCE_MAX) { geste6Etat = { ok: false, texte: TU('g6_prog_heure_ko') }; rendre(); return; } geste6Etat = null; d.conf = true; rendre(); }));
-    R.querySelectorAll('[data-prog-decaler-oui]').forEach((b) => b.addEventListener('click', () => { const d = progDecale6; if (!d) return; envoyer6({ action: 'atelierProgDecaler', id: d.id, at: atDe6(d.at), confirme: true }, (r) => { if (r && r.ok) { progDecale6 = null; geste6Etat = null; } else { d.conf = false; geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; } chargerListes(true); }); }));
+    R.querySelectorAll('[data-prog-decaler-oui]').forEach((b) => b.addEventListener('click', () => { const d = progDecale6; if (!d) return; envoyer6({ action: 'atelierProgDecaler', id: d.id, at: atDe6(d.at), confirme: true }, (r) => { if (r && r.ok) { progDecale6 = null; geste6Etat = null; } else { d.conf = false; geste6Etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; } chargerListes(true); }); }));
     const aaR = R.querySelector('[data-aa-retour]'); if (aaR) aaR.addEventListener('click', () => { if (geste6) { geste6.aa = false; geste6.hausseConf = null; } rendre(); });
     const la = R.querySelector('[data-atelier-lancer]'); if (la) la.addEventListener('click', () => {
       const g = geste6;
@@ -7406,7 +7447,7 @@ function vrmVerifVisible(sel) {
       if (g.quand === 'programmer') { const at = atDe6(g.at); if (at == null || at < Date.now() + PROG_AVANCE_MIN || at > Date.now() + PROG_AVANCE_MAX) { geste6Etat = { ok: false, texte: TU('g6_prog_heure_ko') }; rendre(); return; } geste6Etat = null; g.progConf = true; rendre(); return; }
       if (pourquoiFerme6(g, g.ids.filter((id) => !(g.verif && g.verif.paires && g.verif.paires[id] && g.verif.paires[id].etat === 'absente')), g.verif && g.verif.lancer)) { rendre(); return; }   // 5.621 : fermé ⇒ la raison est dite, rien ne part
       envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), ...textesEnvoi6(g), confirme: true }, (r) => {
-        if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; });   // 5.438 : « compte précieux » dit dans SA langue
+        if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : raisonIci(r) || TU('ra_ko') }; });   // 5.438 : « compte précieux » dit dans SA langue
     });
     R.querySelectorAll('[data-atelier-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'atelierReprendre', id: b.getAttribute('data-atelier-reprendre'), confirme: true }, () => chargerListes(true)); }));
     // 5.464 : « Reprendre » une republication pas finie (hors atelier) — un toucher, le bouton éteint pendant (jamais deux fois).
@@ -7417,13 +7458,13 @@ function vrmVerifVisible(sel) {
       repubToutEnVol = true; let ok = 0, ko = '';
       const suite = (i) => {
         if (i >= ids.length) { repubToutEnVol = false; repubAFinirEtat = { ok: !ko, texte: ko ? ko : (ok === 1 ? TU('rs_repris') : TU('rs7_repris_n', { n: ok })) }; chargerListes(true); rendre(); return; }
-        envoyer6({ action: 'repubReprendre', id: ids[i], confirme: true }, (r) => { if (r && r.ok) ok++; else if (!ko) ko = String((r && r.raison) || TU('ra_ko')); suite(i + 1); });
+        envoyer6({ action: 'repubReprendre', id: ids[i], confirme: true }, (r) => { if (r && r.ok) ok++; else if (!ko) ko = String(raisonIci(r) || TU('ra_ko')); suite(i + 1); });
       };
       suite(0);
     }); }
     // 21 déc. : « Non, laisser » — cet article ne revient plus (gardé par le fond, par annonce), sans confirmation.
     R.querySelectorAll('[data-repub-laisser]').forEach((b) => b.addEventListener('click', () => { const id = String(b.getAttribute('data-repub-laisser') || ''); if (!id) return; const a8 = b.closest('.rs8-a'), seule = a8 && a8.parentElement && a8.parentElement.querySelectorAll('.rs8-a').length === 1; const el8 = seule ? b.closest('.rs8') : a8; if (el8) el8.setAttribute('data-rs8-sort', ''); repubLaisses6.add(id); repubAFinirEtat = null; setTimeout(rendre, el8 ? 160 : 0); envoyer6({ action: 'repubLaisser', id }, () => chargerListes(true)); }));
-    R.querySelectorAll('[data-repub-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'repubReprendre', id: b.getAttribute('data-repub-reprendre'), confirme: true }, (r) => { repubAFinirEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('rs_repris') : String((r && r.raison) || TU('ra_ko')) }; chargerListes(true); }); }));
+    R.querySelectorAll('[data-repub-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'repubReprendre', id: b.getAttribute('data-repub-reprendre'), confirme: true }, (r) => { repubAFinirEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('rs_repris') : String(raisonIci(r) || TU('ra_ko')) }; chargerListes(true); }); }));
     { const vr = R.querySelector('[data-atelier-verif-reprendre]'); if (vr) vr.addEventListener('click', () => envoyer6({ action: 'atelierVerifReprendre', confirme: true }, () => chargerListes(true))); }   // 5.437
     const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)));
     // Publier
@@ -7436,7 +7477,7 @@ function vrmVerifVisible(sel) {
         if (r && r.accepte) { geste6Etat = { ok: true, texte: TU('g6_publie') }; g.problemes = []; g.questions = []; }
         else if (r && r.code === 'questions') { g.questions = r.questions || []; geste6Etat = { ok: false, texte: TU('g6_questions') }; }
         else if (r && r.code === 'verification') { g.problemes = r.problemes || []; geste6Etat = { ok: false, texte: TU('g6_verifier') }; }
-        else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; };
+        else geste6Etat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; };
       // 5.470 (`fichevc`) : une fiche « En attente » (son N°) part par `publierFicheCarte` (la fiche porte son prix : pas de prix mini à poser ici).
       if (g.fiche) { envoyer6({ action: 'publierFicheCarte', site: 'vestiaire', numero: g.fiche, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP); return; }
       pmPoser6(g, [{ num: x6.num || '', item: g.id, titre: x6.titre || '', prix: x6.prix }], () => envoyer6({ action: 'publierCarte', site: g.site, id: g.id, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP));
@@ -7447,7 +7488,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-offre-quoi]').forEach((b) => b.addEventListener('click', () => { const k = b.closest('[data-offre]').getAttribute('data-offre'); const quoi = b.getAttribute('data-offre-quoi');
       // 5.474 (`offrespanneau`) : la contre-offre passe par la garde du prix — sous SON plancher, chute, ×10 ⇒ la confirmation
       //    du chiffre exact s'ouvre (le même bandeau qu'accepter), rien ne part sans SON second toucher.
-      if (quoi === 'contre') { const [tx, oid] = k.split(':'); const prix = String(offreContre[k] || '').replace(',', '.'); envoyer6({ action: 'offreCarte', quoi: 'contre', tx, oid, prix, confirme: true }, (r) => { if (r && r.code === 'garde-confirmer' && r.garde) { offreConf = { k, quoi: 'contre', prix, garde: r.garde }; offreEtat = null; rendre(); return; } offreEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('g6_contre_ok') : (r && r.raison) || TU('ra_ko') }; if (r && r.ok) chargerListes(true); }); return; }
+      if (quoi === 'contre') { const [tx, oid] = k.split(':'); const prix = String(offreContre[k] || '').replace(',', '.'); envoyer6({ action: 'offreCarte', quoi: 'contre', tx, oid, prix, confirme: true }, (r) => { if (r && r.code === 'garde-confirmer' && r.garde) { offreConf = { k, quoi: 'contre', prix, garde: r.garde }; offreEtat = null; rendre(); return; } offreEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('g6_contre_ok') : raisonIci(r) || TU('ra_ko') }; if (r && r.ok) chargerListes(true); }); return; }
       offreConf = { k, quoi }; offreEtat = null; rendre(); }));
     const on = R.querySelector('[data-offre-non]'); if (on) on.addEventListener('click', () => { offreConf = null; rendre(); });
     const oo = R.querySelector('[data-offre-oui]'); if (oo) oo.addEventListener('click', () => { const c = offreConf; if (!c || c.enVol) return; const [tx, oid] = c.k.split(':');
@@ -7461,7 +7502,7 @@ function vrmVerifVisible(sel) {
         // 5.430 : la note de l'acheteur (≤ SON seuil, compte neuf qu'il n'accepte pas, ou pas lue) — SON second toucher accepte quand même.
         else if (r && r.code === 'note') { const n = r.note || {}; offreConf = Object.assign({}, c, { noteAvis: true, avis: TU(r.decision === 'basse' ? 'na_avis_basse' : r.decision === 'neuf-refuse' ? 'na_avis_neuf' : 'na_avis_pas_su', { e: etoiles6(n.etoiles), n: n.n, s: etoiles6(r.seuil) }) }); }
         else if (r && r.code === 'vendue-ailleurs') { offreConf = Object.assign({}, c, { avis: r.avis || r.raison, bloque: true }); }
-        else { offreConf = null; offreEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; } }); });
+        else { offreConf = null; offreEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; } }); });
   }
   let annStatut = 'en_vente', annVue = 'liste', annCols = new Set(COLS5_DEFAUT), annSel = new Set(), annCherche = '', annColsOuvert = false;
   try { chrome.storage.local.get(['vrmPanneauAnnonces'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g.vrmPanneauAnnonces; if (v && typeof v === 'object') { if (v.vue === 'grille' || v.vue === 'liste') annVue = v.vue; if (Array.isArray(v.cols)) annCols = new Set(v.cols.filter((c) => COLS6.includes(c))); } }); } catch (_) {}
@@ -7964,7 +8005,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bordereauxCommander', txs: ids, confirme: true }, (r) => {
         try { void chrome.runtime.lastError; } catch (_) {}
         impEnVol = false;
-        if (!r || !r.ok) { impEtat = { ton: 'ambre', texte: (r && r.raison) || TU('ra_ko') }; rendre(); return; }
+        if (!r || !r.ok) { impEtat = { ton: 'ambre', texte: raisonIci(r) || TU('ra_ko') }; rendre(); return; }
         const n = (r.acceptes || []).length, k = (r.refus || []).length;
         impEtat = { ton: k ? 'ambre' : '', texte: [n ? TU('v9_cmd_ok', { n }) : '', k ? TU('v9_cmd_ko', { n: k, r: String((r.refus[0] && r.refus[0].raison) || '') }) : ''].filter(Boolean).join(' · ') };
         chargerListes(true);
@@ -8033,7 +8074,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesCarte', langue: U.langue ? U.langue() : 'fr' }, (r) => {
         void chrome.runtime.lastError; rlEnVol = false;
-        rlEtat = r && r.ok ? r : { ko: true, raison: (r && r.raison) || TU('v_pas_su') };
+        rlEtat = r && r.ok ? r : { ko: true, raison: raisonIci(r) || TU('v_pas_su') };
         for (const k of [...rlSel]) if (!(rlEtat.lignes || []).some((x) => rlCle(x) === k && x.eligible && x.eligible.ok)) rlSel.delete(k);
         // Un envoi en cours : relu toutes les 4 s (l'état de chaque rangée vient du fond).
         if (rlEtat.lot && !rlEtat.lot.fin) setTimeout(() => { if (ongletListe === 'ventes' && venFiltre === 'relancer') chargerRelances(); }, 4000);
@@ -8042,7 +8083,7 @@ function vrmVerifVisible(sel) {
     } catch (_) { rlEnVol = false; rlEtat = { ko: true, raison: TU('v_pas_su') }; }
   }
   const rlNbOk = () => (rlEtat && Array.isArray(rlEtat.lignes) ? rlEtat.lignes.filter((x) => x.eligible && x.eligible.ok).length : null);
-  const rlJour = (t) => { try { return new Date(Number(t)).toLocaleDateString(U.langue ? U.langue() : 'fr', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
+  const rlJour = (t) => { try { return new Date(Number(t)).toLocaleDateString(LOC6(), { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
   const rlHeure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   // (19 déc.) l'âge d'un événement en heures (offre, question) ou en jours.
   const rlAge = (t) => { const h = Math.max(0, Math.floor((Date.now() - Number(t)) / 36e5)); return h < 48 ? TU('rr2_il_y_a_h', { n: h }) : TU('rr2_il_y_a_j', { n: Math.floor(h / 24) }); };
@@ -8197,7 +8238,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesEnvoyer', items: l, confirme: true, langue: U.langue ? U.langue() : 'fr' }, (r) => {
         void chrome.runtime.lastError;
-        if (!r || !r.ok) rlInfo = (r && r.raison) || TU('ra_ko'); else { rlSel.clear(); rlEdit = ''; }
+        if (!r || !r.ok) rlInfo = raisonIci(r) || TU('ra_ko'); else { rlSel.clear(); rlEdit = ''; }
         chargerRelances(); rendre();
       });
     } catch (_) { rlInfo = TU('ra_ko'); rendre(); }
@@ -8212,7 +8253,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_bleam', valeur: { uid, section: 'relances', valeur }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError;
         if (r && r.code === 'confirmation') { rlAutoQ = rlAutoQ || 'offre'; rendre(); return; }
-        rlRegEtat = r && r.ok ? TU('rl_enregistre') : ((r && r.raison) || TU('ra_ko'));
+        rlRegEtat = r && r.ok ? TU('rl_enregistre') : (raisonIci(r) || TU('ra_ko'));
         if (r && r.ok) { rlEtat = null; chargerRelances(); }
         rendre();
       });
@@ -8337,7 +8378,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'remettreLbcCarte', id, confirme: true }, (r) => {
           void chrome.runtime.lastError; lbcRemettreEnVol6 = false;
-          annResultat = r && r.etape === 'fait' ? { ok: true, texte: TU('lr_fait') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+          annResultat = r && r.etape === 'fait' ? { ok: true, texte: TU('lr_fait') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
           chargerLbcRepub6(true); rendre();
         });
       } catch (_) { lbcRemettreEnVol6 = false; rendre(); }
@@ -8355,7 +8396,7 @@ function vrmVerifVisible(sel) {
             const ko1 = r && Array.isArray(r.faits) ? r.faits.find((x) => !x.ok) : null;
             // 5.748 (23 déc.) : une publiée que Vinted VÉRIFIE (lu) se dit « en vérification par Vinted », jamais « en ligne ✓ ».
             const nVerif = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok && x.etape === 'verification').length : 0;
-            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (nVerif ? ' — ' + TU('ev_publiee_verif', { n: nVerif }) : '') + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || (r && r.raison) || TU('ra_ko') };
+            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (nVerif ? ' — ' + TU('ev_publiee_verif', { n: nVerif }) : '') + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || raisonIci(r) || TU('ra_ko') };
             if (n) { annSel.clear(); chargerListes(true); }
             rendre();
           });
@@ -8367,7 +8408,7 @@ function vrmVerifVisible(sel) {
         try {
           chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: c.ids.slice(0, 10), confirme: true, sansRetour: true, espacement: c.espacement || 'court', ...(c.reponses ? { reponses: c.reponses } : {}) }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
-            annResultat = r && r.accepte ? { ok: true, texte: TU('a_repub_lbc_lance') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            annResultat = r && r.accepte ? { ok: true, texte: TU('a_repub_lbc_lance') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerLbcRepub6(true); }
             rendre();
           });
@@ -8382,7 +8423,7 @@ function vrmVerifVisible(sel) {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
             // 5.539 : « fait » seulement (un « pas sûr » ou un refus dit sa raison, jamais « Supprimée »).
             const fait = !!(r && r.accepte && (r.etape == null || r.etape === 'fait'));
-            annResultat = fait ? { ok: true, texte: texteSupprOk6() } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            annResultat = fait ? { ok: true, texte: texteSupprOk6() } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerListes(true); }
             rendre();
           });
@@ -8394,7 +8435,7 @@ function vrmVerifVisible(sel) {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'masquerCarte', ids: c.ids, voulu: c.k === 'masquer', confirme: true }, (r) => {
           void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
           const n = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok).length : 0;
-          annResultat = r && r.ok ? { ok: true, texte: TU(c.k === 'masquer' ? 'a_masque_ok' : 'a_affiche_ok', { n }) } : { ok: false, texte: (r && r.raison) || TU(c.k === 'masquer' ? 'a_masque_ko' : 'a_affiche_ko', { n }) };
+          annResultat = r && r.ok ? { ok: true, texte: TU(c.k === 'masquer' ? 'a_masque_ok' : 'a_affiche_ok', { n }) } : { ok: false, texte: raisonIci(r) || TU(c.k === 'masquer' ? 'a_masque_ko' : 'a_affiche_ko', { n }) };
           if (n) { annSel.clear(); chargerListes(true); }
           rendre();
         });
@@ -8435,7 +8476,7 @@ function vrmVerifVisible(sel) {
         try {
           chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'cloudCarte', ids: ids.slice(0, 50) }, (r) => {
             void chrome.runtime.lastError; annEnVol = false;
-            annResultat = r && r.ok ? { ok: true, texte: TU('a_cloud_ok', { n: r.n || 0 }) + (r.manque ? ' — ' + TU('a_cloud_manque', { n: r.manque }) : '') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            annResultat = r && r.ok ? { ok: true, texte: TU('a_cloud_ok', { n: r.n || 0 }) + (r.manque ? ' — ' + TU('a_cloud_manque', { n: r.manque }) : '') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
             rendre();
           });
         } catch (_) { annEnVol = false; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -8581,7 +8622,7 @@ function vrmVerifVisible(sel) {
         void chrome.runtime.lastError; repEnVol = false;
         if (r && r.ok) { brouillons.delete(conv); repConv[conv] = { ok: true, texte: listes && listes.plateforme === 'vestiaire' ? TU('vc_parti') : TU('m_parti') }; if (filsVc[conv]) delete filsVc[conv]; if (!(listes && listes.plateforme !== 'vinted')) bulleEnvoyee17(conv, texte, !!r.code); }
         else { if (r && ['incertain', 'a_verifier'].includes(r.code) && !(listes && listes.plateforme !== 'vinted')) bulleEnvoyee17(conv, texte, true);
-        repConv[conv] = { ok: false, code: r && r.code, texte: (r && r.raison) || TU('m_pas_parti'), url: r && r.code === 'ouvrir' && /^https:\/\/([\w-]+\.)*vestiairecollective\.com\/[\w/?=.%-]{1,150}$/.test(String(r.url || '')) && String(r.url).includes(conv) ? String(r.url) : '' }; }
+        repConv[conv] = { ok: false, code: r && r.code, texte: raisonIci(r) || TU('m_pas_parti'), url: r && r.code === 'ouvrir' && /^https:\/\/([\w-]+\.)*vestiairecollective\.com\/[\w/?=.%-]{1,150}$/.test(String(r.url || '')) && String(r.url).includes(conv) ? String(r.url) : '' }; }
         rendre();
       });
     } catch (_) { repEnVol = false; repConv[conv] = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
@@ -8592,7 +8633,7 @@ function vrmVerifVisible(sel) {
   const filsVc = {};
   function filVcHtml(x) {
     const f = filsVc[x.conv];
-    if (!f) { filsVc[x.conv] = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVcCarte', conv: x.conv }, (r) => { void chrome.runtime.lastError; filsVc[x.conv] = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('vc_fil_pas_su') }; rendre(); }); } catch (_) {} return `<div class="val gris" role="status" data-vc-fil="charge">${esc(TU('m_charge'))}</div>`; }
+    if (!f) { filsVc[x.conv] = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVcCarte', conv: x.conv }, (r) => { void chrome.runtime.lastError; filsVc[x.conv] = r && r.ok ? { data: r } : { raison: raisonIci(r) || TU('vc_fil_pas_su') }; rendre(); }); } catch (_) {} return `<div class="val gris" role="status" data-vc-fil="charge">${esc(TU('m_charge'))}</div>`; }
     if (f.charge) return `<div class="val gris" role="status" data-vc-fil="charge">${esc(TU('m_charge'))}</div>`;
     if (!f.data) return `<div class="val gris" data-vc-fil="pas-su">${esc(f.raison)}</div>`;
     const ms = f.data.messages;
@@ -8663,8 +8704,8 @@ function vrmVerifVisible(sel) {
     let der = -1; ms.forEach((m, i) => { if (!m.offre && !m.systeme && m.deMoi !== true) der = i; });
     let jour = '';
     const h = ms.map((m, i) => {
-      const j = m.at ? new Date(m.at).toLocaleDateString(LANGUE_P(), { day: 'numeric', month: 'long' }) : '', sep = j && j !== jour ? `<p class="msg17-j">${esc(j)}</p>` : ''; if (j) jour = j;
-      const heure = m.at ? `<small>${esc(new Date(m.at).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }))}</small>` : '';
+      const j = m.at ? new Date(m.at).toLocaleDateString(LOC6(), { day: 'numeric', month: 'long' }) : '', sep = j && j !== jour ? `<p class="msg17-j">${esc(j)}</p>` : ''; if (j) jour = j;
+      const heure = m.at ? `<small>${esc(new Date(m.at).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }))}</small>` : '';
       return sep + (m.systeme ? `<div class="msg17-s" data-fil-systeme><b>${esc(m.titre || m.texte || '')}</b>${m.titre && m.texte ? `<span>${esc(m.texte)}</span>` : ''}</div>`
         : m.offre ? `<div class="msg8-of${m.deMoi === true ? ' moi' : ''}" data-fil-offre="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"><small>${esc(TU(m.deMoi === true ? 'm8_ton_offre' : 'm8_son_offre'))}</small><b>${esc(euroTxt(m.prix))}</b>${m.etat ? `<span data-fil-offre-etat>${esc(m.etat)}</span>` : ''}${heure}</div>`
         : `<div class="bulle${m.deMoi === true ? ' moi' : ''}" data-fil-msg="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"${i === der ? ' data-conv-texte' : ''}>${esc(m.texte || '')}${m.douteux ? `<small data-fil-douteux>${esc(TU('ir9_c_incertain'))}</small>` : heure}</div>` + (i === der ? trad(m.texte || '') : '')); }).join('');
@@ -8703,7 +8744,7 @@ function vrmVerifVisible(sel) {
   function aimesVcHtml() {
     // 5.459 : le tableau « Vestiaire · J'aime » (vc-favoris-panneau.js) : messages et offre, sur SON clic, comme les favoris Vinted.
     if (globalThis.VRM_VC_FAV) return globalThis.VRM_VC_FAV.html({ rendre, racine: carte });
-    if (!aimesVc) { aimesVc = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'aimesVcCarte' }, (r) => { void chrome.runtime.lastError; aimesVc = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('vc_fil_pas_su') }; rendre(); }); } catch (_) {} }
+    if (!aimesVc) { aimesVc = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'aimesVcCarte' }, (r) => { void chrome.runtime.lastError; aimesVc = r && r.ok ? { data: r } : { raison: raisonIci(r) || TU('vc_fil_pas_su') }; rendre(); }); } catch (_) {} }
     if (aimesVc.charge) return `<div class="val gris" role="status" data-vc-aimes="charge">${esc(TU('m_charge'))}</div>`;
     if (!aimesVc.data) return `<div class="val gris" data-vc-aimes="pas-su">${esc(aimesVc.raison)}</div>`;
     const d = aimesVc.data;
@@ -8952,7 +8993,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_bleam', valeur: { uid, section: s, valeur: bmValeurEnvoi(s, actif) }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError; bmEnVol = false;
         if (r && r.code === 'confirmation') { bmConfirme = { section: s }; }
-        else { bmConfirme = null; bmEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { delete bmBrouillon[s]; chargerListes(true); } }
+        else { bmConfirme = null; bmEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) { delete bmBrouillon[s]; vieillirCaches9(); chargerListes(true); } }
         rendre(); if (fin) fin(r);
       });
     } catch (_) { bmEnVol = false; bmEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -9031,7 +9072,7 @@ function vrmVerifVisible(sel) {
   const rrParConv = {}; const rrEnvoi = {};
   function rrCharger(conv, langueAcheteur) {
     rrParConv[conv] = { charge: true, langueAcheteur: langueAcheteur || '' };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reponsesRapides', conv, langue: U.langue ? U.langue() : 'fr', ...(langueAcheteur ? { langueAcheteur } : {}) }, (r) => { void chrome.runtime.lastError; rrParConv[conv] = r && r.ok ? { data: r, langueAcheteur: langueAcheteur || '' } : { raison: (r && r.raison) || TU('rr_pas_su') }; rendre(); }); } catch (_) { rrParConv[conv] = { raison: TU('rr_pas_su') }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reponsesRapides', conv, langue: U.langue ? U.langue() : 'fr', ...(langueAcheteur ? { langueAcheteur } : {}) }, (r) => { void chrome.runtime.lastError; rrParConv[conv] = r && r.ok ? { data: r, langueAcheteur: langueAcheteur || '' } : { raison: raisonIci(r) || TU('rr_pas_su') }; rendre(); }); } catch (_) { rrParConv[conv] = { raison: TU('rr_pas_su') }; }
   }
   // ══ 5.430 (choix n° 69) — TRADUIRE, SUR L'APPAREIL : la langue d'un message reconnue par le navigateur (LanguageDetector
   //    de Chrome ; sinon l'indice simple que la règle des réponses rapides a lu dans la question), « Traduire » l'affiche
@@ -9129,7 +9170,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreCarte', conv, texte: p.texte, confirme: true }, (r) => {
         void chrome.runtime.lastError;
-        rrEnvoi[conv] = { fin: r && r.ok ? { ok: true, texte: TU('m_parti') } : { ok: false, texte: (r && r.raison) || TU('m_pas_parti') } };
+        rrEnvoi[conv] = { fin: r && r.ok ? { ok: true, texte: TU('m_parti') } : { ok: false, texte: raisonIci(r) || TU('m_pas_parti') } };
         if (r && r.ok) delete rrParConv[conv];
         rendre();
       });
@@ -9152,17 +9193,21 @@ function vrmVerifVisible(sel) {
     if (!rrBrouillon) { if (fin) fin(); return; }
     const v = rrBrouillon;
     rrModEnVol = true; rrModEtat = null; rendre();
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_reponses_rapides', valeur: { modeles: v.modeles || {}, revelerMini: v.revelerMini === true } }, (r) => { void chrome.runtime.lastError; rrModEnVol = false; rrModEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { rrBrouillon = null; for (const k of Object.keys(rrParConv)) delete rrParConv[k]; chargerListes(true); } rendre(); if (fin) fin(); }); } catch (_) { rrModEnVol = false; rrModEtat = { ok: false, texte: TU('ra_ko') }; rendre(); if (fin) fin(); }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_reponses_rapides', valeur: { modeles: v.modeles || {}, revelerMini: v.revelerMini === true } }, (r) => { void chrome.runtime.lastError; rrModEnVol = false; rrModEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) { rrBrouillon = null; for (const k of Object.keys(rrParConv)) delete rrParConv[k]; chargerListes(true); } rendre(); if (fin) fin(); }); } catch (_) { rrModEnVol = false; rrModEtat = { ok: false, texte: TU('ra_ko') }; rendre(); if (fin) fin(); }
   }
   // ── LOTS AUX FAVORIS (au-dessus de la liste des favoris) ──
+  // (27 déc.) Ces quatre blocs se relisent au bout de 45 s (10 s après un échec) ; ce qui est affiché reste pendant la relecture. Avant : lus
+  //    une fois à l'ouverture de la page, puis figés (« Agent arrêté » après l'avoir rallumé).
+  const perime9 = (d) => !d || (d.enVol ? Date.now() - d.enVol > 30000 : Date.now() - (Number(d.at) || 0) > (d.data ? 45000 : 10000));
+  const enVol9 = (d) => Object.assign({}, d || {}, { enVol: Date.now(), charge: !(d && (d.data || d.raison)) });
   let lotsData = null, lotConfirme = '', lotEtat = null, lotEnVol = false;
   function lotsCharger() {
-    lotsData = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lotsFavoris', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; lotsData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('lot_pas_su') }; rendre(); }); } catch (_) { lotsData = { raison: TU('lot_pas_su') }; }
+    lotsData = enVol9(lotsData);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lotsFavoris', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; lotsData = r && r.ok ? { data: r, at: Date.now() } : { raison: raisonIci(r) || TU('lot_pas_su'), at: Date.now() }; rendre(); }); } catch (_) { lotsData = { raison: TU('lot_pas_su') }; }
   }
   const eur5 = (c) => (Number(c) > 0 ? ((c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €') : '—');
   function lotsHtml() {
-    if (!lotsData) lotsCharger();
+    if (perime9(lotsData)) lotsCharger();
     if (!lotsData || lotsData.charge) return `<section class="lot5" data-lots="charge" role="status"><small>${esc(TU('lot_lecture'))}</small></section>`;
     if (!lotsData.data) return `<section class="lot5" data-lots="pas-su"><small>${esc(lotsData.raison)}</small></section>`;
     // 5.783 (`lotgroupe`) : un lot sans plancher sûr n'est PAS proposé (compté, avec le geste) ; un membre exclu n'y est jamais.
@@ -9186,12 +9231,12 @@ function vrmVerifVisible(sel) {
   // ── À RELANCER (offres refusées ou expirées) ──
   let relData = null, relConfirme = '', relEtat = null, relEnVol = false;
   function relCharger() {
-    relData = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesOffres', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; relData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('rel_pas_su') }; rendre(); }); } catch (_) { relData = { raison: TU('rel_pas_su') }; }
+    relData = enVol9(relData);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesOffres', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; relData = r && r.ok ? { data: r, at: Date.now() } : { raison: raisonIci(r) || TU('rel_pas_su'), at: Date.now() }; rendre(); }); } catch (_) { relData = { raison: TU('rel_pas_su') }; }
   }
   const REL_RAISON = { note_basse: 'rel_r_note_basse', relire: 'rel_r_relire', deja: 'rel_r_deja', plus_en_vente: 'rel_r_vendu', pas_su: 'rel_r_pas_su', prix_inconnu: 'rel_r_prix', plancher_inconnu: 'rel_r_plancher', plancher_au_prix: 'rel_r_plancher_prix', date_inconnue: 'rel_r_date' };
   function relancesHtml() {
-    if (!relData) relCharger();
+    if (perime9(relData)) relCharger();
     if (!relData || relData.charge) return `<p class="note5" role="status" data-rel="charge">${esc(TU('rel_lecture'))}</p>`;
     if (!relData.data) return `<p class="note5" data-rel="pas-su">${esc(relData.raison)}</p>`;
     const l = relData.data.liste || [];
@@ -9207,8 +9252,8 @@ function vrmVerifVisible(sel) {
   // ── L'AGENT VRM : réglages + tableau de bord ──
   let agData = null;
   function agCharger() {
-    agData = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentVrm', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; agData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('ag_pas_su') }; rendre(); }); } catch (_) { agData = { raison: TU('ag_pas_su') }; }
+    agData = enVol9(agData);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentVrm', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; agData = r && r.ok ? { data: r, at: Date.now() } : { raison: raisonIci(r) || TU('ag_pas_su'), at: Date.now() }; rendre(); }); } catch (_) { agData = { raison: TU('ag_pas_su') }; }
   }
   // Les raisons de l'agent, en mots (un code inconnu ⇒ « autre raison », jamais le code brut).
   const AG_RAISON = { palier: 'ag_r_palier', flexible: 'ag_r_flexible', au_dessus_du_seuil: 'ag_r_seuil', sous_le_refus: 'ag_r_refus', plancher_inconnu: 'ag_r_plancher', prix_inconnu: 'ag_r_prix',
@@ -9219,13 +9264,13 @@ function vrmVerifVisible(sel) {
   const AG_GESTE = { accepter: 'ag_g_accepter', contre: 'ag_g_contre', refuser: 'ag_g_refuser', repondre: 'ag_g_repondre', a_toi: 'ag_g_a_toi' };
   const AG_ETAT = { prevu: 'ag_e_prevu', envol: 'ag_e_envol', fait: 'ag_e_fait', essai: 'ag_e_essai', a_toi: 'ag_e_a_toi', saute: 'ag_e_saute', refuse: 'ag_e_refuse', incertain: 'ag_e_incertain' };
   function agentTableauHtml() {
-    if (!agData) agCharger();
+    if (perime9(agData)) agCharger();
     if (!agData || agData.charge) return `<p class="note5" role="status" data-ag="charge">${esc(TU('ag_lecture'))}</p>`;
     if (!agData.data) return `<p class="note5" data-ag="pas-su">${esc(agData.raison)}</p>`;
     const d = agData.data, t = d.tableau || {};
     const tuile = (k, v, attr) => `<div class="ag5-t" data-ag-tuile="${attr}"><b>${v == null ? '—' : esc(String(v))}</b><span>${esc(TU(k))}</span></div>`;
     return `<section class="sec6" data-ag-tableau data-ag-essai="${d.essai ? '1' : '0'}"${d.arrete ? ` data-ag-arrete="${esc(d.arrete.raison)}"` : ''}><h3>${esc(TU('ag_tableau'))}</h3>`
-      + (d.arrete ? `<p class="note5" data-ambre role="alert">${esc(TU('ag_arrete', { raison: d.arrete.raison }))}</p>` : '')
+      + (d.arrete ? `<p class="note5" data-ambre role="alert">${esc(TU('ag_arrete', { raison: TU({ robot: 'agr_robot', pause: 'agr_pause', 'compte-bloque': 'agr_bloque' }[d.arrete.raison] || 'agr_frein') }))}</p>` : '')
       + (d.essai ? `<p class="note5" data-ag-essai-note>${esc(TU('ag_essai_en_cours', { quand: d.agent && d.agent.essaiJusqua ? new Date(d.agent.essaiJusqua).toLocaleDateString() : '—' }))}</p>` : '')
       + `<div class="ag5-g">${tuile('ag_t_jour', t.jour, 'jour')}${tuile('ag_t_attente', t.attente, 'attente')}${tuile('ag_t_a_toi', t.aToi, 'a-toi')}${tuile('ag_t_taux', t.taux == null ? null : t.taux + ' %', 'taux')}</div>`
       + ((d.decisions || []).length ? `<ul class="rangs" data-ag-decisions="${d.decisions.length}">${d.decisions.map((e) => `<li data-ag-decision="${esc(e.id)}" data-ag-geste="${esc(e.geste)}" data-ag-etat="${esc(e.etat)}"><div class="rang"><span class="mil"><span class="ti">${esc(TU(AG_GESTE[e.geste] || 'ag_g_a_toi'))}${e.prix != null ? ' · ' + esc(eur5(Math.round(e.prix * 100))) : ''}${e.offre != null && e.offre !== e.prix ? ' · ' + esc(TU('ag_offre_de', { m: eur5(Math.round(e.offre * 100)) })) : ''}</span><span class="me">${esc(TU(AG_ETAT[e.etat] || 'ag_e_prevu'))} · ${esc(agRaison(e.raison))}${e.at ? ' · ' + esc(depuis(e.at)) : ''}</span>${e.texte ? `<span class="me">« ${esc(e.texte)} »</span>` : ''}</span>${e.geste === 'a_toi' && !e.vu ? `<a class="vu-btn vu-sec" href="${esc(VINTED_ICI + '/inbox/' + (e.conv || ''))}" target="_top" data-ag-vu="${esc(e.id)}">${esc(TU('ag_voir'))}</a>` : ''}</div></li>`).join('')}</ul>` : `<p class="note5" data-ag-decisions="0">${esc(TU('ag_aucune'))}</p>`)
@@ -9247,12 +9292,12 @@ function vrmVerifVisible(sel) {
   // fait, « à toi », annuler une réponse prévue). Réglages (allumer, essai/réel, profil, négociation) : dans VRM → Automatismes.
   let raData = null, raMsg = '';
   function raCharger() {
-    raData = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; raData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('rac_pas_su'), ia: r && r.ia }; rendre(); }); } catch (_) { raData = { raison: TU('rac_pas_su') }; }
+    raData = enVol9(raData);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; raData = r && r.ok ? { data: r, at: Date.now() } : { raison: raisonIci(r) || TU('rac_pas_su'), ia: r && r.ia, at: Date.now() }; rendre(); }); } catch (_) { raData = { raison: TU('rac_pas_su') }; }
   }
   const RAC_IA = { disponible: 'rac_ia_ok', telechargeable: 'rac_ia_tel', telechargement: 'rac_ia_cours', absente: 'rac_ia_absente', horsoffre: 'rac_ia_offre', offrepassu: 'rac_ia_offre_passu' };
   function raPanneauHtml() {
-    if (!raData) raCharger();
+    if (perime9(raData)) raCharger();
     if (!raData || raData.charge) return `<section class="sec6" data-rac="charge"><h3>${esc(TU('rac_titre'))}</h3><p class="note5" role="status">${esc(TU('ag_lecture'))}</p></section>`;
     const ia = (raData.data && raData.data.ia) || raData.ia || 'absente';
     const Rb = raData.data && raData.data.reglage, tete = `<h3>${esc(TU('rac_titre'))}</h3>${bandeIa18('reponses', IC ? IC.mode('reponses', { actif: !!(Rb && Rb.actif === true), essai: !!(Rb && Rb.actif === true && Rb.essai !== false) }) : '')}<p class="note5" data-rac-ia="${esc(ia)}">${esc(TU(RAC_IA[ia] || 'rac_ia_absente'))}</p>`;
@@ -9274,7 +9319,7 @@ function vrmVerifVisible(sel) {
   }
   function brancherRac(racine) {
     racine.querySelectorAll('[data-rac-annuler]').forEach((b) => b.addEventListener('click', () => {
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: b.getAttribute('data-rac-annuler') }, (r) => { void chrome.runtime.lastError; raMsg = r && r.ok ? TU('rac_annule') : (r && r.raison) || TU('rac_pas_su'); raData = null; rendre(); }); } catch (_) {}
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: b.getAttribute('data-rac-annuler') }, (r) => { void chrome.runtime.lastError; raMsg = r && r.ok ? TU('rac_annule') : raisonIci(r) || TU('rac_pas_su'); raData = null; rendre(); }); } catch (_) {}
     }));
   }
   // 5.430 : SON seuil (1,5 ★ par défaut) et « compte sans évaluation » — écrits dans `vinted_bleam.comptes[uid].noteAcheteurs`.
@@ -9315,14 +9360,14 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-lot-oui]').forEach((b) => b.addEventListener('click', () => {
       if (lotEnVol) return; lotEnVol = true; rendre();
       const receiver = b.getAttribute('data-lot-oui'), items = String(b.getAttribute('data-lot-items') || '').split(',').filter(Boolean), prix = Number(b.getAttribute('data-lot-prix')) / 100;
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lotsFavoris', quoi: 'envoyer', receiver, items, prix, confirme: true }, (r) => { void chrome.runtime.lastError; lotEnVol = false; lotConfirme = ''; lotEtat = r && r.ok ? { ok: true, texte: TU('lot_parti', { prix: eur5(Math.round(r.prix * 100)) }) } : { ok: false, texte: (r && r.raison) || TU('m_pas_parti') }; lotsData = null; rendre(); }); } catch (_) { lotEnVol = false; lotEtat = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lotsFavoris', quoi: 'envoyer', receiver, items, prix, confirme: true }, (r) => { void chrome.runtime.lastError; lotEnVol = false; lotConfirme = ''; lotEtat = r && r.ok ? { ok: true, texte: TU('lot_parti', { prix: eur5(Math.round(r.prix * 100)) }) } : { ok: false, texte: raisonIci(r) || TU('m_pas_parti') }; lotsData = null; rendre(); }); } catch (_) { lotEnVol = false; lotEtat = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
     }));
     racine.querySelectorAll('[data-rel-envoyer]').forEach((b) => b.addEventListener('click', () => { relConfirme = b.getAttribute('data-rel-envoyer'); relEtat = null; rendre(); }));
     racine.querySelectorAll('[data-rel-non]').forEach((b) => b.addEventListener('click', () => { relConfirme = ''; rendre(); }));
     racine.querySelectorAll('[data-rel-oui]').forEach((b) => b.addEventListener('click', () => {
       if (relEnVol) return; relEnVol = true; rendre();
       const [conv, item] = String(b.getAttribute('data-rel-oui')).split(':'), prix = Number(b.getAttribute('data-rel-prix')) / 100;
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesOffres', quoi: 'envoyer', conv, item, prix, confirme: true }, (r) => { void chrome.runtime.lastError; relEnVol = false; relConfirme = ''; relEtat = r && r.ok ? { ok: true, texte: TU('rel_parti', { prix: eur5(Math.round(r.prix * 100)) }) } : { ok: false, texte: (r && r.raison) || TU('m_pas_parti') }; relData = null; rendre(); }); } catch (_) { relEnVol = false; relEtat = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'relancesOffres', quoi: 'envoyer', conv, item, prix, confirme: true }, (r) => { void chrome.runtime.lastError; relEnVol = false; relConfirme = ''; relEtat = r && r.ok ? { ok: true, texte: TU('rel_parti', { prix: eur5(Math.round(r.prix * 100)) }) } : { ok: false, texte: raisonIci(r) || TU('m_pas_parti') }; relData = null; rendre(); }); } catch (_) { relEnVol = false; relEtat = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
     }));
     racine.querySelectorAll('[data-ag-vu]').forEach((a) => a.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentVrm', quoi: 'vu', id: a.getAttribute('data-ag-vu') }, () => { void chrome.runtime.lastError; }); } catch (_) {} }));
   }
@@ -9364,7 +9409,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_retirer_partout_reglage', valeur: { site, actif }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError; rpEnVol = false;
         if (r && r.code === 'confirmation') rpConfirme = site;
-        else { rpConfirme = null; rpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) chargerListes(true); }
+        else { rpConfirme = null; rpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) chargerListes(true); }
         rendre();
       });
     } catch (_) { rpEnVol = false; rpEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -9669,7 +9714,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'commeBleamPoser', valeur }, (r) => {
         void chrome.runtime.lastError; cbEnVol = false;
-        cbMsg = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
+        cbMsg = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) };
         if (r && r.ok && r.reglages) { cbEtat = Object.assign({}, cbEtat, { reglages: r.reglages }); if (valeur.messageLot != null) cbLot = null; if (valeur.offreMin != null) cbOffre = null; }
         rendre();
       });
@@ -9782,7 +9827,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreCarte', conv, texte: p.texte, confirme: true }, (r) => {
         void chrome.runtime.lastError;
-        rrEnvoi[conv] = { fin: r && r.ok ? { ok: true, texte: TU('m_parti') } : { ok: false, texte: (r && r.raison) || TU('m_pas_parti') } };
+        rrEnvoi[conv] = { fin: r && r.ok ? { ok: true, texte: TU('m_parti') } : { ok: false, texte: raisonIci(r) || TU('m_pas_parti') } };
         if (r && r.ok) delete rrParConv[conv];
         rendre();
       });
@@ -9795,7 +9840,7 @@ function vrmVerifVisible(sel) {
         void chrome.runtime.lastError; f.enVol = false;
         if (r && Array.isArray(r.notes) && rrParConv[conv] && rrParConv[conv].data) rrParConv[conv].data.notees = r.notes.map((x) => ({ id: x.id, sujet: x.sujet, texte: x.texte, prio: false }));
         if (r && r.ok) { if (msg.quoi === 'poser') { f.ouvert = false; f.texte = ''; } f.msg = null; delete rrParConv[conv]; }
-        else f.msg = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        else f.msg = { ok: false, texte: raisonIci(r) || TU('ra_ko') };
         rendre();
       });
     } catch (_) { f.enVol = false; f.msg = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -9831,7 +9876,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'vacancesVrm', quoi, portee, confirme: true }, (r) => {
         void chrome.runtime.lastError; vvEnVol = false; vvConfirme = '';
         if (r && r.ok) { vvEtat = r; vacEtat = undefined; vvMsg = quoi === 'rentrer' ? { code: 'retour', ton: '', texte: vvRetourTexte(r.repris, r.comptes) } : null; }
-        else vvMsg = { code: (r && r.code) || 'ko', ton: 'ambre', texte: (r && r.raison) || TU('ra_ko') };
+        else vvMsg = { code: (r && r.code) || 'ko', ton: 'ambre', texte: raisonIci(r) || TU('ra_ko') };
         rendre();
       });
     } catch (_) { vvEnVol = false; vvMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
@@ -10048,7 +10093,7 @@ function vrmVerifVisible(sel) {
   function srApercuDemander() {
     srEnVol = true; rendre();
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'sauvegardeReglages', quoi: 'apercu', texte: srTexte, choix: srChoix }, (r) => { void chrome.runtime.lastError; srEnVol = false;
-      if (r && r.ok) { srAp = r; srEtat = null; } else { srAp = null; srEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; }
+      if (r && r.ok) { srAp = r; srEtat = null; } else { srAp = null; srEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; }
       rendre(); }); } catch (_) { srEnVol = false; srEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
   }
   function brancherSauvegarde(R) {
@@ -10063,7 +10108,7 @@ function vrmVerifVisible(sel) {
           try { telechargerParExtension(new Blob([r.texte], { type: 'application/json' }), r.nom || 'vrm-reglages.json', (ok) => {
             srEnVol = false; srEtat = ok ? { ok: true, texte: TU('sr_sauve', { nom: r.nom || '' }) } : { ok: false, texte: TU('ra_ko') }; rendre(); });
           } catch (_) { srEnVol = false; srEtat = { ok: false, texte: TU('ra_ko') }; }
-        } else srEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        } else srEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') };
         rendre(); }); } catch (_) { srEnVol = false; rendre(); }
     });
     const fi = R.querySelector('[data-sr-fichier]'); if (fi) fi.addEventListener('change', () => {
@@ -10084,7 +10129,7 @@ function vrmVerifVisible(sel) {
       if (!srAp || srEnVol) return;
       srEnVol = true; rendre();
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'sauvegardeReglages', quoi: 'restaurer', confirme: true, jeton: srAp.jeton }, (r) => { void chrome.runtime.lastError; srEnVol = false; srAp = null; srTexte = '';
-        srEtat = r && r.ok ? { ok: !(r.refus || []).length, texte: TU(Number(r.faits) === 1 ? 'sr_fait_1' : 'sr_fait', { n: Number(r.faits) || 0 }) + ((r.refus || []).length ? ' ' + TU('sr_refuses', { n: r.refus.length }) : '') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        srEtat = r && r.ok ? { ok: !(r.refus || []).length, texte: TU(Number(r.faits) === 1 ? 'sr_fait_1' : 'sr_fait', { n: Number(r.faits) || 0 }) + ((r.refus || []).length ? ' ' + TU('sr_refuses', { n: r.refus.length }) : '') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') };
         rendre(); }); } catch (_) { srEnVol = false; rendre(); }
     });
   }
@@ -10123,7 +10168,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'observation', quoi }, (r) => {
           void chrome.runtime.lastError; obsEnVol = false;
-          if (r && r.ok) { if (quoi !== 'envoyer') obsVue = r; apres(r); } else obsTexte = (r && r.raison) || TU('ob_ko');
+          if (r && r.ok) { if (quoi !== 'envoyer') obsVue = r; apres(r); } else obsTexte = raisonIci(r) || TU('ob_ko');
           lireObservation(true); rendre();
         });
       } catch (_) { obsEnVol = false; obsTexte = TU('ob_ko'); rendre(); }
@@ -10233,8 +10278,12 @@ function vrmVerifVisible(sel) {
     // ⚠️ 5.583 (revue du panneau, défaut 4) : l'Accueil montre les annonces, les ventes ET les messages ⇒ la PLUS ANCIENNE de leurs
     //    lectures (jamais « mis à jour à l'instant » parce que le panneau vient de se recharger : `listesAt` n'est pas une lecture).
     if (ongletListe === 'accueil' || !ongletListe) { const lus = [l.annonces && l.annonces.lu, l.ventes && l.ventes.lu, l.messages && l.messages.lu].map(Number).filter((x) => x > 0); return lus.length ? Math.min(...lus) : 0; }
+    // (27 déc.) Achats : la plus ancienne lecture de SES comptes ; Favoris : celle de la liste. Une page sans lecture à elle ne dit pas d'heure
+    //    (« Mettre à jour ») : le moment où le panneau s'est rempli n'est pas une lecture.
+    if (ongletListe === 'achats') { const g = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) ? achatsV.groupes.map((x) => Number(x.lecture && x.lecture.at) || 0).filter((x) => x > 0) : []; return g.length ? Math.min(...g) : 0; }
+    if (ongletListe === 'favoris') return Number(apercuFav && apercuFav.lu) || 0;
     const pick = ongletListe === 'annonces' ? l.annonces && l.annonces.lu : ongletListe === 'ventes' ? l.ventes && l.ventes.lu : ongletListe === 'messages' ? l.messages && l.messages.lu : null;
-    return Number(pick) || Number(listesAt) || Number(e && e.flux && e.flux.okAt) || 0;
+    return Number(pick) || 0;
   }
   // L'ACCUEIL : un petit tableau de bord — le compte de l'onglet et sa liaison à VRM, les chiffres du jour, la jauge,
   // ce que l'extension vient de capter. Tout vient de ce qui est déjà lu ; « — » quand ce n'est pas su.
@@ -10516,14 +10565,14 @@ function vrmVerifVisible(sel) {
       if (pauseEnVol) return;
       const on = b.getAttribute('data-pt-geste') === 'pause';
       pauseEnVol = true; pauseEtat = null; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'pauseTout', on }, (r) => { void chrome.runtime.lastError; pauseEnVol = false; if (r && r.ok) { pauseV = r.vue || pauseV; pauseEtat = null; lireFile6(true); } else pauseEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) { pauseEnVol = false; }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'pauseTout', on }, (r) => { void chrome.runtime.lastError; pauseEnVol = false; if (r && r.ok) { pauseV = r.vue || pauseV; pauseEtat = null; lireFile6(true); } else pauseEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; rendre(); }); } catch (_) { pauseEnVol = false; }
     }));
     R.querySelectorAll('[data-pt-vu]').forEach((b) => b.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'pauseToutVu' }, () => { void chrome.runtime.lastError; pauseV = { on: false }; rendre(); }); } catch (_) {} }));
     R.querySelectorAll('[data-an-annuler]').forEach((b) => b.addEventListener('click', () => {
       if (annulEnVol) return;
       const id = b.getAttribute('data-an-annuler');
       annulEnVol = id; annulEtat = null; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'annulerGeste', id }, (r) => { void chrome.runtime.lastError; annulEnVol = ''; annulEtat = r && r.ok ? { ok: true, texte: TU('an_fait') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') }; lireFile6(true); chargerListes(true); }); } catch (_) { annulEnVol = ''; }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'annulerGeste', id }, (r) => { void chrome.runtime.lastError; annulEnVol = ''; annulEtat = r && r.ok ? { ok: true, texte: TU('an_fait') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') }; lireFile6(true); chargerListes(true); }); } catch (_) { annulEnVol = ''; }
     }));
   }
   function fileBandeHtml() {
@@ -10547,7 +10596,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'fileGeste', quoi, id }, (r) => {
           void chrome.runtime.lastError; fileEnVol = false;
-          if (r && r.ok && r.file) { fileV = r.file; fileAt = Date.now(); fileEtat = null; } else fileEtat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+          if (r && r.ok && r.file) { fileV = r.file; fileAt = Date.now(); fileEtat = null; } else fileEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') };
           rendre();
         });
       } catch (_) { fileEnVol = false; }
@@ -10556,7 +10605,7 @@ function vrmVerifVisible(sel) {
     const on = R.querySelector('[data-appris-non]'); if (on) on.addEventListener('click', () => { apprisConf = false; rendre(); });
     const oo = R.querySelector('[data-appris-oui]'); if (oo) oo.addEventListener('click', () => {
       oo.disabled = true;
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'apprisOublier', confirme: true }, (r) => { void chrome.runtime.lastError; apprisConf = false; apprisEtat = r && r.ok ? { ok: true, texte: TU('ap7_oublie') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') }; lireAppris6(true); rendre(); }); } catch (_) {}
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'apprisOublier', confirme: true }, (r) => { void chrome.runtime.lastError; apprisConf = false; apprisEtat = r && r.ok ? { ok: true, texte: TU('ap7_oublie') } : { ok: false, texte: raisonIci(r) || TU('ra_ko') }; lireAppris6(true); rendre(); }); } catch (_) {}
     });
   }
   // Paramètres : ce que VRM a appris dans CE navigateur, et « Oublier » (SON toucher, une confirmation).
@@ -10704,7 +10753,7 @@ function vrmVerifVisible(sel) {
     if (autos) { const q = o && o.etat === 'lu' && o.plan === 'gratuit' && o.quotas ? o.quotas : {}, fv = l.automatisations.favoris, vide = (k) => !!(q[k] && q[k].reste === 0);
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; else if (x.id === 'favoris' && fv && !(fv.textes || []).length && !(enPro9() && !(fv.auto && fv.auto.ia === false))) x.retenu = 'mz_msg_a_ecrire'; } }
     const st = (e && e.site) || {};
-    const d = { maintenant: Date.now(), langue: LANGUE_P(), jours: accJours9, pro, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
+    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       nombres: { ventesJour, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''} : ${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
@@ -10737,7 +10786,7 @@ function vrmVerifVisible(sel) {
   const etqDit9 = () => { if (!etq9At && ET9()) lireEtq9((r) => { if (r && r.vu && ongletListe === 'accueil') rendre(); }); return etq9 && etq9.vu ? TU('et_ecrit', { c: TU('et_c_' + etq9.choix) }) : ''; };
   const boutonEtq9 = () => (ET9() ? `<button type="button" class="etq-rg" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${globalThis.VRM_ACCUEIL.ICO_PAGE.reglage}</button>` : '');
   const autoBord9 = () => { const b = bmLu('bordereau'); return b ? b.actif === true : null; };
-  const jour9 = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LANGUE_P(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return d; } };
+  const jour9 = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LOC6(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return d; } };
   const gardeHtml9 = (x) => (ET9() && listes && listes.plateforme === 'vinted' ? ET9().garde(x, { TU, esc, jour: jour9, enVol: impEnVol }) : '');
   // La ligne de la page Ventes : l'interrupteur de la génération seule (le même réglage que Paramètres).
   function autoVentes9() {
@@ -10937,7 +10986,7 @@ function vrmVerifVisible(sel) {
   const AC9_ETATS = ['paye', 'expedie', 'relais', 'livre', 'recu', 'annule', 'retour', 'litige', 'pas_su'];
   function lectureAc9(l) {
     const r = lectureAc9b(l), a = l && ['pause', 'prudence', 'robot'].includes(l.attente) ? l.attente : ''; if (!a) return r;   // 5.818 : ce qui empêche de relire
-    const h = a === 'pause' && Number(l.jusqua) ? new Date(l.jusqua).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }) : '';
+    const h = a === 'pause' && Number(l.jusqua) ? new Date(l.jusqua).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }) : '';
     return { e: r.e, t: r.t + ' · ' + (h ? TU('ac9_att_pause_h', { h }) : TU('ac9_att_' + a)) };
   }
   function lectureAc9b(l) {
@@ -11021,7 +11070,7 @@ function vrmVerifVisible(sel) {
     return colis;
   }
   const nomTransp9 = (k) => ({ mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', ups: 'UPS', dpd: 'DPD', dhl: 'DHL', gls: 'GLS', autre: '' }[String(k || '').toLowerCase()] ?? String(k || ''));
-  const limiteAc9 = (d) => { const t = Date.parse(d + 'T12:00:00'); if (!Number.isFinite(t)) return ''; const n = Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5); return `<em class="aa9-lim" data-achat-limite="${esc(d)}"${n <= 1 ? ' data-presse' : ''}>${esc(TU('ac9_avant', { d: new Date(t).toLocaleDateString(LANGUE_P(), { weekday: 'short', day: 'numeric', month: 'short' }) }))}</em>`; };
+  const limiteAc9 = (d) => { const t = Date.parse(d + 'T12:00:00'); if (!Number.isFinite(t)) return ''; const n = Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5); return `<em class="aa9-lim" data-achat-limite="${esc(d)}"${n <= 1 ? ' data-presse' : ''}>${esc(TU('ac9_avant', { d: new Date(t).toLocaleDateString(LOC6(), { weekday: 'short', day: 'numeric', month: 'short' }) }))}</em>`; };
   const relaisKopsAc9 = (k) => !!(k && k.code && /relais|disponible|point|retirer/i.test(String(k.statut || '')));
   const colisKopsAc9 = (k, nom) => ({ titre: k.titre, transporteur: k.transporteur, photo: k.photo, prix: k.prix, code: k.code, point: k.point ? k.point + (k.ville ? ', ' + k.ville : '') : '', compte: k.compte || nom || '', suivi: suiviAc9(k), lien: '', id: k.cle, lu: k.luAt, kops: true });
   // Pas de photo lue ⇒ une silhouette neutre (jamais un carré vide, jamais une autre photo).
@@ -11038,7 +11087,7 @@ function vrmVerifVisible(sel) {
   const jours11 = (d) => { const t = Date.parse(d + 'T12:00:00'); return Number.isFinite(t) ? Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5) : null; };
   function anneau11(d) {
     const n = d ? jours11(d) : null; if (n == null) return '';
-    const p = Math.max(0, Math.min(1, n / 7)), c = 2 * Math.PI * 19, quand = new Date(Date.parse(d + 'T12:00:00')).toLocaleDateString(LANGUE_P(), { weekday: 'short', day: 'numeric', month: 'short' });
+    const p = Math.max(0, Math.min(1, n / 7)), c = 2 * Math.PI * 19, quand = new Date(Date.parse(d + 'T12:00:00')).toLocaleDateString(LOC6(), { weekday: 'short', day: 'numeric', month: 'short' });
     return `<span class="an11" data-achat-limite="${esc(d)}"${n <= 1 ? ' data-presse' : ''}><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="3.5"/><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle">${n < 0 ? '!' : esc(TU('ac11_j', { n }))}</text></svg><span><small>${esc(TU('ac11_dernier'))}</small><b>${esc(quand)}</b></span></span>`;
   }
   // (27 déc. soir, Julien : « trie les retraits par endroit ») UN POINT = UNE CARTE, comme sur l'iPhone : son nom une fois, ses colis côte à côte dedans ; le point le plus
@@ -11063,7 +11112,7 @@ function vrmVerifVisible(sel) {
         <div class="rt11-c">${(c.faits || []).filter((f) => f && (f[1] || f[2])).map((f) => `<span${f[3] ? ' class="rt11-s"' : ''}><small>${esc(f[0])}</small><b>${f[2] || esc(f[1])}</b></span>`).join('')}</div>
         <footer>${c.pied || '<span></span>'}${c.geste || ''}</footer></article>`;
   }
-  const jourLong11 = (t) => { try { return new Date(t).toLocaleDateString(LANGUE_P(), { weekday: 'short', day: 'numeric', month: 'short', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); } catch (_) { return ''; } };
+  const jourLong11 = (t) => { try { return new Date(t).toLocaleDateString(LOC6(), { weekday: 'short', day: 'numeric', month: 'short', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); } catch (_) { return ''; } };
   const convAc11 = (a) => (a.conv ? (ORIGINE_ICI || 'https://www.vinted.fr') + '/inbox/' + encodeURIComponent(a.conv) : lienAc9(a));
   const lienCas11 = (url, texte, plein, attrs) => (url ? `<a class="vu-btn${plein ? ' vu-plein' : ''}" ${attrs || ''} href="${esc(url)}" target="_blank" rel="noopener">${esc(texte)}</a>` : '');
   // 5.818 : la conversation d'un AUTRE compte ne s'ouvre pas dans la session de l'onglet ⇒ dire avec quel compte ouvrir Vinted (compte de l'onglet pas su : le lien reste).
@@ -11081,7 +11130,7 @@ function vrmVerifVisible(sel) {
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ret-plus]') : null; if (!b) return; ev.stopPropagation(); retMax11 += 60; rendre(); }, true);
   function retires11(l) {
     const t = l.slice().sort((x, y) => (Number((y.a.retrait || {}).ms) || 0) - (Number((x.a.retrait || {}).ms) || 0)), par = new Map();
-    const mois = (a) => (a.retrait && a.retrait.ms ? new Date(a.retrait.ms).toLocaleDateString(LANGUE_P(), { month: 'long', year: 'numeric' }) : ''), n = new Map();
+    const mois = (a) => (a.retrait && a.retrait.ms ? new Date(a.retrait.ms).toLocaleDateString(LOC6(), { month: 'long', year: 'numeric' }) : ''), n = new Map();
     for (const x of t) n.set(mois(x.a), (n.get(mois(x.a)) || 0) + 1);
     for (const x of t.slice(0, retMax11)) { const k = mois(x.a); if (!par.has(k)) par.set(k, []); par.get(k).push(x); }
     return [...par.entries()].map(([k, x]) => `<h3 class="rc11-m" data-retires-mois="${esc(k)}">${esc(k ? k[0].toUpperCase() + k.slice(1) : TU('rc11_sans_date_g'))} <b>${n.get(k)}</b></h3>${cartesCas11(x, 'retires')}`).join('')
@@ -11168,7 +11217,7 @@ function vrmVerifVisible(sel) {
   function dateRepart(iso) {
     const d = new Date(String(iso || '') + 'T12:00:00Z');
     if (!Number.isFinite(d.getTime())) return '';
-    try { return d.toLocaleDateString(U.langue ? U.langue() : 'fr', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
+    try { return d.toLocaleDateString(LOC6(), { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
   }
   // ══ 5.800.0 (24 déc., train ext 18, `voircommeext`) « VOIR COMME » <voir-comme-panneau-dessin> ═══════════════════════════
   //  Julien : « un mode gratuit, 9,99, 19,99 et 24,99 […] on est que sur mon compte administrateur ». Paramètres → L'extension
@@ -11518,7 +11567,7 @@ function vrmVerifVisible(sel) {
   const PLANS_DESSOUS8 = ['pro', 'illimite', 'solo'];
   function montant8(n, devise) {
     if (!Number.isFinite(Number(n))) return '—';
-    try { return Number(n).toLocaleString(LANGUE_P(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); } catch (_) { return Number(n).toFixed(2) + ' €'; }
+    try { return Number(n).toLocaleString(LOC6(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); } catch (_) { return Number(n).toFixed(2) + ' €'; }
   }
   function abonnementHtml8(o) {
     if (!o.peutGerer || o.proprietaire) return '';
@@ -11894,7 +11943,7 @@ function vrmVerifVisible(sel) {
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(cle === 'regleoffres' ? nomPage6(cle) : cle === 'automatisations' && autoGroupe === 'tout' ? nomPage6(cle) : ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${aideDePage12()}<button type="button" class="ch12-m" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}">${LOUPE12}</button>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
-          <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"${relire11Vol ? ' data-vol aria-busy="true"' : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(relire11Vol ? TU('rl11_vol') : relire11Dit ? relire11Dit : lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
+          <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"${relire11Vol ? ' data-vol aria-busy="true"' : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(relire11Vol ? TU('rl11_vol') : ditRelire11(lu) ? ditRelire11(lu) : lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
       </div>
@@ -11920,7 +11969,7 @@ function vrmVerifVisible(sel) {
     return Object.entries(ach9.gens).sort((a, b) => b[1].dernier - a[1].dernier).slice(0, max).map(([id, g]) => {
       const m = ms.find((x) => String(x.acheteur || '') === id || (ach9.parConv || {})[x.conv] === id);
       const conv = m ? String(m.conv) : Object.entries(ach9.parConv || {}).filter(([, o]) => o === id).map(([c]) => c).sort((a, b) => Number(b) - Number(a))[0] || '';
-      return { qui: g.pseudo || (m && m.qui) || '', photo: m ? m.avatar : '', nonlu: !!(m && m.nonlu), conv, ici: !!m, note: g.note ? `${Number(g.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★` : '' };
+      return { qui: g.pseudo || (m && m.qui) || '', photo: m ? m.avatar : '', nonlu: !!(m && m.nonlu), conv, ici: !!m, note: g.note ? `${Number(g.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★` : '' };
     });
   }
   function achHtml9(opp, sansNote) {   // `sansNote` : la conversation dit déjà la note, à sa place
@@ -11928,7 +11977,7 @@ function vrmVerifVisible(sel) {
     const a = ach9 && opp ? ach9.gens[opp] : null; if (!ach9 || !opp) return `<div class="ah9" data-acheteur9="pas-su"><span>${esc(TU('ve9_historique'))}</span><b>—</b></div>`;
     if (!a) return `<div class="ah9" data-acheteur9="0"><span>${esc(TU(ach9.sansPersonne ? 'ah9_aucun_su' : 'ah9_aucun'))}</span></div>`;
     const c = (t, b) => `<div><span>${esc(t)}</span><b>${esc(b)}</b></div>`;
-    return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
+    return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
   // ══ 5.808 (`iaicimessages`, 27 déc., Julien : « je veux que l'on voie lorsque l'IA est activée et qu'elle va répondre aux messages… il faut qu'on
   //    puisse activer ça ») — L'IA LÀ OÙ ELLE AGIT ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -11966,8 +12015,8 @@ function vrmVerifVisible(sel) {
   function coupOeil18() {
     if (!IC) return ''; lireIaV18(true); lireIaJ9(false); const R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, av = etat && etat.site && etat.site.favoris && etat.site.favoris.agent && etat.site.favoris.agent.avance, sf = av && av.suivant && Number(av.suivant.at) > Date.now() ? av.suivant : null;
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()) : null, hors = horsIa9(), np = R ? R.prevues.length + (sf ? 1 : 0) : hors ? (sf ? 1 : 0) : null, na = R ? R.atoi.length : hors ? 0 : null, re = iaV18 ? IC.reste(iaV18.etat) : null, gratuit = iaV18 && iaV18.chrome === 'disponible' && iaV18.porte === 'oui';
-    const n = (k, v) => `<div><small>${esc(k)}</small>${v}</div>`, b = (v, a) => `<b ${a}>${v == null ? '—' : Number(v).toLocaleString(LANGUE_P())}</b>`;
-    const reste = gratuit ? `<b data-mot data-ia18-reste="gratuite">${esc(icT('v.sanslimite'))}</b>` : re && re.length ? re.map((x) => `<b data-ia18-reste="${x.quoi}">${x.reste.toLocaleString(LANGUE_P())} <em>${esc(icT('v.q.' + x.quoi, { t: x.t.toLocaleString(LANGUE_P()) }))}</em></b>`).join('') : '<b data-ia18-reste="">—</b>';
+    const n = (k, v) => `<div><small>${esc(k)}</small>${v}</div>`, b = (v, a) => `<b ${a}>${v == null ? '—' : Number(v).toLocaleString(LOC6())}</b>`;
+    const reste = gratuit ? `<b data-mot data-ia18-reste="gratuite">${esc(icT('v.sanslimite'))}</b>` : re && re.length ? re.map((x) => `<b data-ia18-reste="${x.quoi}">${x.reste.toLocaleString(LOC6())} <em>${esc(icT('v.q.' + x.quoi, { t: x.t.toLocaleString(LOC6()) }))}</em></b>`).join('') : '<b data-ia18-reste="">—</b>';
     const ligneP = (d) => { const q = quiDe18(d); return `<li data-ia18-prevue="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b>${q.titre ? `<small>${esc(q.titre)}</small>` : ''}</span><time>${esc(quandPart18(d))}</time>${d.texte ? `<q>${esc(d.texte)}</q>` : ''}${d.etat === 'prevu' ? gestesPrevue18(d, true) : `<span class="iav-g"><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span>`}</li>`; };
     const ligneA = (d) => { const q = quiDe18(d); return `<li data-ia18-atoi="${esc(d.id)}"><span><b>${esc(q.qui || TU('ij_s_reponse'))}</b><small>${esc([q.titre, icT('r.' + IC.raison(d))].filter(Boolean).join(' · '))}</small>${quoiFaire18(d)}</span><span class="iav-g" data-seul><button type="button" class="vu-btn vu-sec" data-ia18-ouvrir="${esc(d.conv)}">${esc(icT('ouvrir'))}</button></span></li>`; };
     const bloc = (k, t, l, vide) => `<section class="iav-c" data-ia18-bloc="${k}"><header><h3>${esc(t)}</h3></header>${l ? (l.length ? `<ul>${l.join('')}</ul>` : `<p class="iav-vide">${esc(vide)}</p>`) : `<p class="iav-vide" role="status">${esc(TU(iaR9 === undefined ? 'ir9_lecture' : 'ir9_passu'))}</p>`}</section>`;
@@ -12014,7 +12063,7 @@ function vrmVerifVisible(sel) {
       return;
     }
     b.disabled = true;   // « Modifier » : le départ est annulé D'ABORD ; le texte n'arrive dans la case que si c'est fait (jamais deux envois)
-    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id }, (r) => { lireIaR9(true); if (!(r && r.ok)) return ditIa18((r && r.raison) || TU('ra_ko')); const c = quiDe18(d).conv; brouillons.set(c, d.texte || ''); allerConv18(c); ditIa18(icT('modifier.note')); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) t.focus(); });
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id }, (r) => { lireIaR9(true); if (!(r && r.ok)) return ditIa18(raisonIci(r) || TU('ra_ko')); const c = quiDe18(d).conv; brouillons.set(c, d.texte || ''); allerConv18(c); ditIa18(icT('modifier.note')); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) t.focus(); });
   }, true);
   const interIa9 = (quoi, on, lib) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(lib)}" data-ir9="${quoi}"></button>`;
   const confIa9 = (quoi, texte) => `<div class="ir9-q" role="alertdialog" data-ir9-confirme="${quoi}"><p>${esc(texte)}</p><div><button type="button" class="vu-btn vu-plein" data-ir9-oui="${quoi}">${esc(TU('ir9_allumer'))}</button><button type="button" class="vu-btn" data-ir9-non>${esc(TU('ra_annuler'))}</button></div></div>`;
@@ -12067,16 +12116,16 @@ function vrmVerifVisible(sel) {
   }
   function reglerIaR9(actif) {
     if (iaR9Vol) return; iaR9Vol = true; iaR9Conf = false; iaR9Ko = ''; const avant = iaR9; iaR9 = Object.assign({}, iaR9 || {}, { reglage: Object.assign({}, (iaR9 || {}).reglage || {}, { actif }), arrete: null }); rendre();
-    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'regler', actif, confirme: true }, (r) => { iaR9Vol = false; iaR9At = Date.now(); if (r && r.ok) iaR9 = r; else { iaR9 = avant; iaR9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } rendre(); });
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'regler', actif, confirme: true }, (r) => { iaR9Vol = false; iaR9At = Date.now(); if (r && r.ok) iaR9 = r; else { iaR9 = avant; iaR9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } rendre(); });
   }
   function reglerIaO9(actif) {
     if (iaO9Vol) return; iaO9Vol = true; iaO9Conf = false; iaO9Ko = ''; const avant = iaO9 || {}; iaO9 = Object.assign({}, avant, { actif }); rendre();
-    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'regler', actif, mode: avant.nego ? 'paliers' : 'simple', ia: avant.porteIa === 'oui' ? 'oui' : 'non', confirme: true }, (r) => { iaO9Vol = false; iaO9At = 0; if (!(r && r.ok)) { iaO9 = avant; iaO9Ko = (r && r.raison) || TU(r && r.code === 'horsoffre' ? 'ir9_pro' : 'ra_ko'); setTimeout(() => { iaO9Ko = ''; rendre(); }, 8000); } _offresV9 = undefined; rendre(); });
+    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'regler', actif, mode: avant.nego ? 'paliers' : 'simple', ia: avant.porteIa === 'oui' ? 'oui' : 'non', confirme: true }, (r) => { iaO9Vol = false; iaO9At = 0; if (!(r && r.ok)) { iaO9 = avant; iaO9Ko = raisonIci(r) || TU(r && r.code === 'horsoffre' ? 'ir9_pro' : 'ra_ko'); setTimeout(() => { iaO9Ko = ''; rendre(); }, 8000); } _offresV9 = undefined; rendre(); });
   }
   const REGLER_IA9 = { messages: (x) => reglerIaR9(x), offres: (x) => reglerIaO9(x), favoris: (x) => reglerIaF9(x) };
   function reglerIaF9(actif) {
     if (iaF9Vol) return; iaF9Vol = true; iaF9Conf = false; iaF9Ko = ''; poserAutoFav9(actif); rendre();
-    demanderLong({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (r) => { iaF9Vol = false; if (!(r && r.ok)) { poserAutoFav9(!actif); iaF9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaF9Ko = ''; rendre(); }, 8000); } chargerListes(true); rendre(); });
+    demanderLong({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (r) => { iaF9Vol = false; if (!(r && r.ok)) { poserAutoFav9(!actif); iaF9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaF9Ko = ''; rendre(); }, 8000); } chargerListes(true); rendre(); });
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('.ir9 button, [data-ir9-annuler], [data-ir9-texte], [data-ir9-pro]') : null; if (!b) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
@@ -12085,7 +12134,7 @@ function vrmVerifVisible(sel) {
     if (b.hasAttribute('data-ir9-reprendre')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-pro')) return ouvrirOffres8('pro');
     if (b.hasAttribute('data-ir9-voir')) return aller9('activite'); if (b.hasAttribute('data-ir9-page')) return aller9(a('data-ir9-page'));
     if (b.hasAttribute('data-ir9-texte')) { const c = a('data-ir9-texte'), d = decisionIa9(c); if (d && d.texte) { brouillons.set(c, d.texte); rendre(); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {} } } return; }
-    if (b.hasAttribute('data-ir9-annuler')) { b.disabled = true; demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: a('data-ir9-annuler') }, (r) => { if (!(r && r.ok)) { iaR9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } iaR9 = iaR9 ? Object.assign({}, iaR9) : iaR9; lireIaR9(true); rendre(); }); }
+    if (b.hasAttribute('data-ir9-annuler')) { b.disabled = true; demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: a('data-ir9-annuler') }, (r) => { if (!(r && r.ok)) { iaR9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } iaR9 = iaR9 ? Object.assign({}, iaR9) : iaR9; lireIaR9(true); rendre(); }); }
   });
   // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — « CE QUE L'IA A FAIT » ═════════════
   // <ia-journal-regle> — recopiée telle quelle de src/ia/journalIa.js (audit-ia-journal compare) ; ne pas modifier ici.
@@ -12130,7 +12179,7 @@ function vrmVerifVisible(sel) {
   }
   // 27 déc. (Julien : « je ne comprends pas ce journal ») : UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT ; par jour ; un message envoyé (prouvé)
   //    porte la coche teal, un message préparé reste gris et le dit.
-  const jourIaJ9 = (t) => { const d = new Date(t), m = new Date(); m.setHours(0, 0, 0, 0); const n = Math.round((m - d) / 864e5); return n <= 0 ? TU('ij_aujourdhui') : n === 1 ? TU('ij_hier') : d.toLocaleDateString(LANGUE_P(), { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const jourIaJ9 = (t) => { const d = new Date(t), m = new Date(); m.setHours(0, 0, 0, 0); const n = Math.round((m - d) / 864e5); return n <= 0 ? TU('ij_aujourdhui') : n === 1 ? TU('ij_hier') : d.toLocaleDateString(LOC6(), { weekday: 'long', day: 'numeric', month: 'long' }); };
   // 5.818 : une action s'ouvre là où elle a eu lieu (la conversation ici, l'annonce sur Vinted) ; rien n'est parti ⇒ pourquoi, et quoi faire.
   function suiteIaJ18(x, e) {
     if (!IC) return ''; const a = String(x.a || ''), conv = /^conv:(.+)$/.exec(a), an = /^annonce:(\d+)$/.exec(a), d = conv && e !== 'envoye' ? decisionIa9(conv[1]) : null;
@@ -12149,13 +12198,13 @@ function vrmVerifVisible(sel) {
     return `<section class="ij" data-ij-page="${j === undefined ? 'lecture' : j ? 'lu' : 'pas-su'}"><h3>${esc(TU('ij_titre'))}</h3>
       <div class="ij-f" role="group" aria-label="${esc(TU('ij_titre'))}">${puces.map(([k, v]) => `<button type="button" aria-pressed="${iaJ9F === k}" data-ij-filtre="${k}">${esc(TU(k === 'tout' ? 'ij_tout' : 'ij_f_' + k))}${j ? `<i>${v}</i>` : ''}</button>`).join('')}</div>
       ${j === null ? `<p class="ij-v" role="status">${esc(TU('ij_passu'))}</p>` : j && !L.length ? `<p class="ij-v" data-ij-vide>${esc(TU('ij_vide'))}</p>` : ''}${L.length ? joursIa(L.slice(0, iaJ9N)).map((d) => `<div class="ij-j" data-ij-jour="${d.jour}"><h4>${esc(jourIaJ9(d.jour))}</h4><ol class="ij-l">${d.l.map((x) => ligneIaJ9(x, x.at + ':' + x.s + ':' + (x.a || ''))).join('')}</ol></div>`).join('') : ''}
-      ${L.length > iaJ9N ? `<button type="button" class="ij-b" data-ij-plus>${esc(TU('ij_plus'))}</button>` : ''}${j && j.depuis ? `<footer class="ij-p"><span>${esc(TU('ij_depuis', { d: new Date(j.depuis).toLocaleDateString(LANGUE_P(), { day: '2-digit', month: '2-digit' }) }))}</span>${tous.length ? `<button type="button" class="ij-b" data-ij-effacer>${esc(TU(iaJ9Eff ? 'ij_effacer_t' : 'ij_effacer'))}</button>` : ''}${iaJ9Ko ? `<span role="alert" data-ij-ko>${esc(iaJ9Ko)}</span>` : ''}</footer>` : ''}</section>`;
+      ${L.length > iaJ9N ? `<button type="button" class="ij-b" data-ij-plus>${esc(TU('ij_plus'))}</button>` : ''}${j && j.depuis ? `<footer class="ij-p"><span>${esc(TU('ij_depuis', { d: new Date(j.depuis).toLocaleDateString(LOC6(), { day: '2-digit', month: '2-digit' }) }))}</span>${tous.length ? `<button type="button" class="ij-b" data-ij-effacer>${esc(TU(iaJ9Eff ? 'ij_effacer_t' : 'ij_effacer'))}</button>` : ''}${iaJ9Ko ? `<span role="alert" data-ij-ko>${esc(iaJ9Ko)}</span>` : ''}</footer>` : ''}</section>`;
   }
   // Un seul écouteur (délégué) : les filtres, une action dépliée, la suite, effacer (deux touchers).
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('.ij button') : null; if (!b) return; ev.stopPropagation();
     if (b.hasAttribute('data-ij-filtre')) { iaJ9F = b.getAttribute('data-ij-filtre'); iaJ9N = 20; } else if (b.hasAttribute('data-ij-ouvrir')) { const k = b.getAttribute('data-ij-ouvrir'); iaJ9O = iaJ9O === k ? '' : k; } else if (b.hasAttribute('data-ij-plus')) iaJ9N += 20;
-    else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { iaJ9 = { l: [], depuis: new Date().toISOString() }; iaJ9Ko = ''; } else iaJ9Ko = (r && r.raison) || TU('ra_ko'); rendre(); }); } catch (_) {} return; } }
+    else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { iaJ9 = { l: [], depuis: new Date().toISOString() }; iaJ9Ko = ''; } else iaJ9Ko = raisonIci(r) || TU('ra_ko'); rendre(); }); } catch (_) {} return; } }
     rendre();
   });
   function activiteHtml9() { return `<div data-activite9>${iaTroisHtml9()}${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
@@ -12450,7 +12499,7 @@ function vrmVerifVisible(sel) {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_cadence', valeur, confirme: confirme === true }, (r) => {
           void chrome.runtime.lastError; cadEnVol = false;
           if (r && r.code === 'confirmation') { cadConfirme = r.repub === true ? 'repub' : true; cadEtat = null; }
-          else { cadConfirme = false; cadEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { cadBrouillon = null; chargerListes(true); } }
+          else { cadConfirme = false; cadEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) { cadBrouillon = null; chargerListes(true); } }
           rendre();
         });
       } catch (_) { cadEnVol = false; cadEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -12464,7 +12513,7 @@ function vrmVerifVisible(sel) {
     const gpEnvoyer = (confirme) => {
       if (gpBrouillon == null) return;
       gpEnVol = true; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_seuil_prix', valeur: { seuil: gpBrouillon }, confirme: confirme === true }, (r) => { void chrome.runtime.lastError; gpEnVol = false; if (r && r.code === 'confirmation') { gpConfirme = true; gpEtat = null; } else { gpConfirme = false; gpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { gpBrouillon = null; chargerListes(true); } } rendre(); }); } catch (_) { gpEnVol = false; gpEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_seuil_prix', valeur: { seuil: gpBrouillon }, confirme: confirme === true }, (r) => { void chrome.runtime.lastError; gpEnVol = false; if (r && r.code === 'confirmation') { gpConfirme = true; gpEtat = null; } else { gpConfirme = false; gpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) { gpBrouillon = null; chargerListes(true); } } rendre(); }); } catch (_) { gpEnVol = false; gpEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
     };
     { const e = racine.querySelector('[data-gp-enregistrer]'); if (e) e.addEventListener('click', () => gpEnvoyer(false)); }
     { const e = racine.querySelector('[data-gp-oui]'); if (e) e.addEventListener('click', () => gpEnvoyer(true)); }
@@ -12496,7 +12545,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle, valeur, confirme: confirme === true }, (r) => {
           void chrome.runtime.lastError; raEnVol = false; raConfirme = null;
-          raEtat = { auto, ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
+          raEtat = { auto, ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) };
           if (r && r.ok) { delete raBrouillon[auto]; if (!ensuite) chargerListes(true); }
           rendre();
           if (r && r.ok && typeof ensuite === 'function') ensuite();   // 20 déc. : une seconde écriture, après la première réussie
@@ -12518,7 +12567,7 @@ function vrmVerifVisible(sel) {
         chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action }, donnees), (r) => {
           void chrome.runtime.lastError; raEnVol = false;
           if (r && r.code === 'confirmation' && action === 'favorisAuto') { raConfirme = { auto: 'favoris', cle: 'favoris-auto', valeur: donnees }; }
-          else { raConfirme = null; raEtat = { auto: 'favoris', ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { delete raBrouillon.favoris; if (r.auto && listes && listes.automatisations && listes.automatisations.favoris) listes.automatisations.favoris.auto = r.auto; chargerListes(true); if (ongletListe === 'favoris' && action === 'reglagesFavoris') { apercuFavAt = 0; chargerFavoris(e, true); } } }
+          else { raConfirme = null; raEtat = { auto: 'favoris', ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : (raisonIci(r) || TU('ra_ko')) }; if (r && r.ok) { delete raBrouillon.favoris; if (r.auto && listes && listes.automatisations && listes.automatisations.favoris) listes.automatisations.favoris.auto = r.auto; chargerListes(true); if (ongletListe === 'favoris' && action === 'reglagesFavoris') { apercuFavAt = 0; chargerFavoris(e, true); } } }
           rendre();
         });
       } catch (_) { raEnVol = false; raEtat = { auto: 'favoris', ok: false, texte: TU('ra_ko') }; rendre(); }
@@ -12623,9 +12672,11 @@ function vrmVerifVisible(sel) {
   //    de chaque page, SEULEMENT dans ces cas : ce qui se passe, puis quoi faire. Base muette (annonces ET ventes pas lues) : dite aussi.
   function etatPanneauHtml6(e, r) {
     if (!e || e.plateforme !== 'vinted' || !(e.vrm && e.vrm.connecte) || perime || e.bascule) return '';
+    if (muet || listesMuettes) return muetHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
-    if (r.etat === 'geste') return bande('envoi', et.t, raisonRefus(e.flux, e.vrm).replace(/^ — /, '').replace(/^./, (c) => c.toUpperCase()));
+    if (r.etat === 'geste') { const st = String((e.flux && e.flux.koStatut) || ''), b = st === '403' || st === '401' || st === 'sans_session' ? `<span class="ta6-b">${st === '403' ? `<button type="button" class="vu-btn" data-onglet-b="abonnement" data-refus-offre>${esc(TU('rr_offre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-refus-changer>${esc(TU('rr_changer'))}</button></span>` : '';
+      return bande('envoi', et.t, raisonRefus(e.flux, e.vrm).replace(/^ — /, '').replace(/^./, (c) => c.toUpperCase())).replace(/<\/div>$/, () => b + '</div>'); }
     if (arret && !e.toutArrete) return bande(arret.quoi, et.t, arret.quoi === 'captcha' ? TU('eb_verif_d') : '');
     if (r.etat === 'pause') return bande('pause', r.texte, TU('eb_pause_d'));
     if (listes && listes.ok && listes.plateforme === 'vinted' && listes.compte && listes.annonces === null && listes.ventes === null) return bande('base', TU('eb_base_t'), TU('eb_base_d'));
@@ -12665,13 +12716,13 @@ function vrmVerifVisible(sel) {
   // </bilan-lundi-dessin>
   // Le prix de l'offre : le TEXTE du serveur (lu chez Stripe, `prixUp6`) ; pas lu ⇒ le nom de l'offre seul, jamais un prix recopié.
   const prixAbo7 = (cible) => prixUp6(cible);
-  const euros6 = (c) => { const n = Number(c) / 100; try { return n.toLocaleString(LANGUE_P(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(c) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n.toFixed(2) + ' €'; } };
-  const tempsTexte6 = (min) => { if (!Number.isInteger(min) || min < 0) return '—'; if (min < 60) return TU('ls_min', { n: min }); const h = Math.round(min / 30) / 2; return TU('ls_h', { n: h.toLocaleString(LANGUE_P()) }); };
+  const euros6 = (c) => { const n = Number(c) / 100; try { return n.toLocaleString(LOC6(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(c) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n.toFixed(2) + ' €'; } };
+  const tempsTexte6 = (min) => { if (!Number.isInteger(min) || min < 0) return '—'; if (min < 60) return TU('ls_min', { n: min }); const h = Math.round(min / 30) / 2; return TU('ls_h', { n: h.toLocaleString(LOC6()) }); };
   const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && toutPlan(o.plan)) || o.proprietaire === true)); };
   function lundiHtml6(e) {
     const L = e && e.site && e.site.lundi;
     if (!L || typeof L !== 'object' || !Number.isFinite(Number(L.de))) return '';
-    const jour = (t) => { try { return new Date(Number(t)).toLocaleDateString(LANGUE_P(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+    const jour = (t) => { try { return new Date(Number(t)).toLocaleDateString(LOC6(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
     const ent = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
     const r = ent(L.republications), m = ent(L.messages), o = ent(L.offres), v = ent(L.ventes);
     const tuile = (k, n, cle, am) => `<div class="ls7-t" data-lundi-n="${k}" data-n="${n == null ? '' : n}"><b>${n == null ? '—' : (am ? TU('c_au_moins', { n: nbFr(n) }) : nbFr(n))}</b><span>${esc(TU(cle))}</span></div>`;
@@ -12868,7 +12919,7 @@ function vrmVerifVisible(sel) {
   // s'ouvrent qu'au toucher (« Comment ? »). Plus le bloc qui prenait la moitié de la carte.
   function majHtml(m) {
     const depassee = !!(m && Array.isArray(m.depassees) && m.depassees.length);   // 5.613 : la configuration distante la dit trop ancienne
-    if (!m || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
+    if (!m || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !(LIENS_PAQUET.includes(String(m.lien || '')) || /^https:\/\/vrm\.center\/versions\/VRM-extension-\d+\.\d+\.\d+\.zip$/.test(String(m.lien || '')))) return '';
     const orion = m.paquet === 'orion';   // 5.691 (`etatunique`) : le PAQUET dit par le fond — un ordinateur n'a jamais le pas à pas d'Orion
     const etapes = orion ? ['c_maj_orion1', 'c_maj_orion2', 'c_maj_orion3'] : ['c_maj_chrome1', 'c_maj_chrome2', 'c_maj_chrome3'];
     return `<div class="maj5" data-maj="${esc(m.servie || '')}"${depassee ? ` data-maj-depassee="${esc(m.depassees.join(','))}"` : ''}><div class="vu-bandeau"><span>${esc(depassee ? TU('c_maj_depassee') : TU('c_maj', { v: m.servie }))}</span>`
@@ -12915,11 +12966,21 @@ function vrmVerifVisible(sel) {
     });
   }
 
+  let carteFaite = '', carteARefaire = false;
+  const carteVisible = () => CADRE || carte.classList.contains('on') || question.classList.contains('on') || hote.hasAttribute('data-mini10') || !!formulaireEl || !!cadreEl;
+  const signeCarte = (e) => JSON.stringify([!e, pasSu, perime, !!formulaireDemande, !!changerCompte, !!justeConnecte, e && e.plateforme, e && e.vrm && [e.vrm.connecte, e.vrm.expiree, e.vrm.email], e && e.site && [e.site.id, e.site.choix], !!e && horsLigneVoulu(e), !!e && miniVoulu(e)]);
+  try { new MutationObserver(() => { hote.toggleAttribute('data-carte', carte.classList.contains('on')); if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
   function rendre() {
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
-    rendreCarte();
-    try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
+    //    où il s'ouvre (`gardienCarte`). Un état d'une autre nature (connecté, compte, plateforme) le recompose toujours.
+    const signe = signeCarte(etat);
+    if (carteFaite && signe === carteFaite && !carteVisible()) { carteARefaire = true; pt.classList.toggle('on', aFaire(etat) || perime); try { majVu8(); } catch (_) {} }
+    else {
+      carteARefaire = false; rendreCarte(); carteFaite = signe;
+      try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    }
     // 5.817 : sur un écran étroit, le filtre CHOISI reste visible dans sa ligne (elle repartait au début à chaque toucher).
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
@@ -13080,11 +13141,16 @@ function vrmVerifVisible(sel) {
     const lignePerime = perime
       ? `<div class="ligne"><div class="lib">Extension</div><div class="val alerte">Elle tourne encore sur son ancienne version${e && e.code ? ' (' + esc(e.code) + ')' : ''} : je la redémarre sur la ${esc(versionManif)}. Si ce message reste, ouvre chrome://extensions et clique ⟳ sur VRM — dans ce Chrome.</div></div>`
       : '';
+    if (!e && !lignePerime && grandVide()) {
+      carte.classList.toggle('doigt', doigt); carte.setAttribute('data-grand', '');
+      poserHtml(contenu, squeletteHtml()); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
+      return;
+    }
     if (!e) {
       carte.classList.toggle('doigt', doigt);
       poserHtml(contenu, `${doigt ? '<button class="fermer" data-fermer-carte title="Fermer" aria-label="Fermer">×</button>' : ''}<div class="tete"><b>VRM</b></div>
-        ${resumeHtml(resumeEtat(null))}
-        ${lignePerime || `<div class="ligne"><div class="val gris">${pasSu ? SI_MUETTE : 'Vérification…'}</div></div>`}
+        ${muet ? muetHtml() : pasSu || lignePerime ? resumeHtml(resumeEtat(null)) : `<p class="val gris" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}
+        ${lignePerime || (pasSu && !muet ? `<div class="ligne"><div class="val gris">${SI_MUETTE}</div></div>` : '')}
         ${pasSu && !perime ? '<button class="b sec" data-reparer>Réparer</button>' : ''}${repHtml()}`);
       brancherReparer(); brancherBandeauTiers(carte);
       const fermerV = carte.querySelector('[data-fermer-carte]');
@@ -13436,11 +13502,10 @@ function vrmVerifVisible(sel) {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
         if (!err && r && r.ok) { s.choix = choix; questionErreur = ''; }
         else questionErreur = r && r.raison === 'compte'
-          ? "Le compte Vinted ouvert a changé entre-temps — rien n'est noté. Recharge la page."
-          : "Je n'ai pas pu le noter — rien n'a changé. Réessaie dans un moment.";
+          ? TU('cc_change') : TU('jt_ko');
         rendre();
       });
-    } catch (_) { questionErreur = "Je n'ai pas pu le noter — rien n'a changé."; rendre(); }
+    } catch (_) { questionErreur = TU('jt_ko'); rendre(); }
   }
   // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
@@ -13459,18 +13524,18 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
         if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; jetonsEfface = r.efface === true; }
-        else jetonsErreur = "Pas noté. Réessaie dans un moment.";
+        else jetonsErreur = TU('jt_ko');
         rendre();
       });
-    } catch (_) { jetonsErreur = "Pas noté. Réessaie dans un moment."; rendre(); }
+    } catch (_) { jetonsErreur = TU('jt_ko'); rendre(); }
   }
   function rendreJetons() {
-    poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="Plus tard" aria-label="Plus tard">×</button>
+    poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
-      <div class="q" data-jetons-question>Partager ta session Vinted avec VRM ?</div>
-      <div class="val gris" data-jetons-quoi>Tes jetons de connexion Vinted iront dans ton espace VRM, pour agir depuis l'app. Rien ne part sans ton accord. <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">Confidentialité</a></div>
-      <button class="b" data-jetons="oui">Autoriser</button>
-      <button class="b sec" data-jetons="non">Refuser</button>
+      <div class="q" data-jetons-question>${esc(TU('jt_titre'))}</div>
+      <div class="val gris" data-jetons-quoi>${esc(TU('jt_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a></div>
+      <button class="b" data-jetons="oui">${esc(TU('jt_oui'))}</button>
+      <button class="b sec" data-jetons="non">${esc(TU('jt_non'))}</button>
       ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);
     question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
     question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
@@ -13478,9 +13543,9 @@ function vrmVerifVisible(sel) {
     carte.classList.remove('on');
   }
   function rendreRefusJetons() {
-    poserHtml(question, `<button class="fermer" data-jetons-vu title="Fermer" aria-label="Fermer">×</button>
+    poserHtml(question, `<button class="fermer" data-jetons-vu title="${esc(TU('jt_fermer'))}" aria-label="${esc(TU('jt_fermer'))}">×</button>
       <div class="tete"><b>VRM</b></div>
-      <div class="q" data-jetons-refus>Refusé : ta session reste ici.</div>
+      <div class="q" data-jetons-refus>${esc(TU('jt_refuse'))}</div>
       <div class="val gris" data-jetons-efface="${jetonsEfface ? 'oui' : 'non'}">${esc(TU(jetonsEfface ? 'jt_efface' : 'jt_pas_efface'))}</div>`);
     question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
     carte.classList.remove('on');
@@ -13493,12 +13558,12 @@ function vrmVerifVisible(sel) {
     question.classList.toggle('on', montrer);
     if (!montrer) { if (question.childNodes.length) question.replaceChildren(); return; }
     const nom = e.site.nom;
-    poserHtml(question, `<button class="fermer" data-plus-tard title="Plus tard" aria-label="Plus tard">×</button>
+    poserHtml(question, `<button class="fermer" data-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
-      <div class="q" data-question-login="${esc(nom)}">Tu es connecté sur <b>${esc(nom)}</b> — c'est bien un de tes comptes à capter ?</div>
-      <div class="val gris">Oui : VRM range ses ventes, ses annonces et ses messages. Non : l'extension l'ignore dans ce navigateur (tu pourras revenir dessus depuis le logo VRM, en le touchant ou en passant la souris dessus).</div>
-      <button class="b" data-choix="oui">Oui, capter ce compte</button>
-      <button class="b sec" data-choix="non">Non, ignorer ce compte</button>
+      <div class="q" data-question-login="${esc(nom)}">${esc(TU('cc_titre', { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
+      <div class="val gris">${esc(TU('cc_quoi'))}</div>
+      <button class="b" data-choix="oui">${esc(TU('cc_oui'))}</button>
+      <button class="b sec" data-choix="non">${esc(TU('cc_non'))}</button>
       ${questionErreur ? `<div class="err">${esc(questionErreur)}</div>` : ''}`);
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));
@@ -13513,12 +13578,59 @@ function vrmVerifVisible(sel) {
     ouvertDitAt = Date.now();
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauOuvert' }, () => { void (chrome.runtime && chrome.runtime.lastError); }); } catch (_) {}
   }
+  // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
+  const MUET_APRES_MS = 3000;
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
+  // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
+  //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
+  function garderConnu(r) {
+    const a = etat; if (!a || a.plateforme !== r.plateforme || String((a.site && a.site.id) || '') !== String((r.site && r.site.id) || '')) return;
+    if (r.vrm === null && a.vrm && a.vrm.connecte === true) r.vrm = a.vrm;
+    if (r.vrm && a.vrm && r.vrm.connecte === true && String(r.vrm.email || '') === String(a.vrm.email || '') && a.offre && a.offre.etat === 'lu' && !(r.offre && r.offre.etat === 'lu')) r.offre = a.offre;
+  }
+  // Le fond se tait (endormi, planté) : la même copie, lue ici — celle du compte VRM relié, le dernier compte Vinted montré.
+  function gardeDirecte() {
+    return new Promise((ok) => { try { chrome.storage.local.get(['vrmPanneauGarde', 'vrmSession'], (g) => {
+      void chrome.runtime.lastError; const p = g && g.vrmPanneauGarde, s = g && g.vrmSession;
+      const l = p && p.v === 1 && s && !s.mort && String(s.user_id || '') === p.owner ? Object.values(p.c || {}).filter((x) => x && x.etat).sort((a, b) => b.etat.at - a.etat.at) : [];
+      ok(l[0] ? { ok: true, etat: l[0].etat.v, listes: l[0].listes ? l[0].listes.v : null } : null);
+    }); } catch (_) { ok(null); } });
+  }
+  // Rien de su encore : le GRAND panneau, ses places fixes (barre, tête, blocs), jamais une petite carte à sa place.
+  const grandVide = () => !CADRE && !LISTES && !tel10() && /(^|\.)vinted\.[a-z.]+$/i.test(String(location.hostname || ''));
+  function squeletteHtml() {
+    const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
+    return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
+      <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
+      <div class="corps6"><div class="sq-in">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
+  }
+  async function ouvrirGarde() {
+    if (CADRE || LISTES || etat) return;
+    const g = await new Promise((ok) => { const t = setTimeout(() => gardeDirecte().then(ok), 300); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauGarde' }, (x) => { void chrome.runtime.lastError; clearTimeout(t); ok(x); }); } catch (_) { ok(null); } });
+    if (!g || !g.ok || !g.etat || etat) return;   // l'état du moment est déjà là
+    etat = g.etat;
+    if (g.listes && !listes) { listes = g.listes; listesAt = 0; }
+    rendre();
+  }
+  // La bande du haut : VRM ne répond pas, et le geste.
+  const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pm_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
+    // (27 déc.) 3 s sans réponse ⇒ c'est DIT (« VRM ne répond pas », « Réessayer »), jamais « Vérification… » sans fin ; ce qui est affiché reste.
+    if (!sansReponse) sansReponse = Date.now();   // depuis la PREMIÈRE demande restée sans réponse : une relecture de plus ne repousse pas la phrase
+    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet && Date.now() - reponduAt > 60000) { muet = true; rendre(); } }, MUET_APRES_MS);
     const r = await demander();
+    clearTimeout(dire);
     if (r === undefined) { hote.remove(); return; }
+    if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
+    tourVu = tour;
+    if (r && !r.deGarde) reponduAt = Date.now();
+    if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
     pasSu = r === null;
+    if (r) garderConnu(r);
+    if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
     const avant = !!(etat && etat.vrm && etat.vrm.connecte === false) || ((!!formulaireEl || !!cadreEl) && !changerCompte);
     if (r) etat = r;
     // 5.328 : connecté depuis la carte ⇒ elle reste ouverte et NOMME le compte.
@@ -14429,10 +14541,10 @@ function vrmVerifVisible(sel) {
         if (el === hote || el === document.documentElement || el === document.body) continue;
         for (let n = el, i = 0; n && n !== document.documentElement && n !== document.body && i < 15; n = n.parentElement, i++) {
           if (n === hote) break;
-          if (vus.has(n)) break;
+          if (vus.has(n)) break;   // lui et ses parents ont déjà été regardés
+          vus.add(n);
           let cs = null; try { cs = getComputedStyle(n); } catch (_) { cs = null; }
           if (!cs || (cs.position !== 'fixed' && cs.position !== 'sticky')) continue;
-          vus.add(n);
           const r = n.getBoundingClientRect();
           if (cs.visibility !== 'hidden' && cs.display !== 'none' && (parseFloat(cs.opacity) || 0) > 0.05 && r.width >= W * 0.3 && r.height > 0 && r.height < H * 0.4) barres.push(r);
           break;
@@ -14471,6 +14583,7 @@ function vrmVerifVisible(sel) {
     decalBarre = affiche - bb;
     hote.style.setProperty('right', rr + 'px'); hote.style.setProperty('bottom', affiche + 'px');
     if (decalBarre) hote.setAttribute('data-evite-barre', String(decalBarre)); else hote.removeAttribute('data-evite-barre');
+    if (rr > 160 && W >= 760) hote.setAttribute('data-milieu', ''); else hote.removeAttribute('data-milieu');
     // La carte s'ouvre vers le bas si le logo est dans la moitié haute, vers la droite s'il est à gauche.
     if (H - affiche - t < H / 2) hote.setAttribute('data-haut', ''); else hote.removeAttribute('data-haut');
     if (W - rr - t / 2 < W / 2) hote.setAttribute('data-gauche', ''); else hote.removeAttribute('data-gauche');
@@ -14518,11 +14631,13 @@ function vrmVerifVisible(sel) {
     try { requestAnimationFrame(go); } catch (_) { setTimeout(go, 16); }
   };
   try { window.addEventListener('resize', replacerLogo); } catch (_) {}
-  try { window.addEventListener('scroll', replacerLogo, { passive: true }); } catch (_) {}
+  // (27 déc.) Au défilement : UNE mesure, 160 ms après l'arrêt (avant : à chaque image, la page fouillée pendant qu'elle défile).
+  let finDefile = null;
+  try { window.addEventListener('scroll', () => { clearTimeout(finDefile); finDefile = setTimeout(replacerLogo, 160); }, { passive: true }); } catch (_) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', replacerLogo); } catch (_) {}
   try {
     let minut = null;
-    const mo = new MutationObserver(() => { if (!hote.isConnected) replacerHote(); if (minut) return; minut = setTimeout(() => { minut = null; replacerLogo(); }, 300); });
+    const mo = new MutationObserver(() => { if (!hote.isConnected) replacerHote(); if (minut) return; minut = setTimeout(() => { minut = null; if (!document.hidden) replacerLogo(); }, 300); });
     mo.observe(document.documentElement, { childList: true, subtree: true });
   } catch (_) {}
   setTimeout(replacerLogo, 600); setTimeout(replacerLogo, 2000);   // les barres posées après le premier rendu du site
@@ -14570,7 +14685,16 @@ function vrmVerifVisible(sel) {
     await actionLogo();
   });
   async function actionLogo() {
-    await rafraichir();
+    // (27 déc.) Le toucher ouvre AVEC ce qu'on sait déjà ; la relecture suit. Rien de su encore ⇒ la carte s'ouvre et le dit, puis devient le panneau.
+    if (etat && etat.vrm && etat.vrm.connecte === true) {
+      if (doigt && carte.classList.contains('on')) { fermerCarte(); return; }
+      // Déjà composé (au chargement, ou au survol du logo) ⇒ montré TEL QUEL, tout de suite ; la mise à jour suit, à l'image d'après.
+      const prete = carteFaite && !carteARefaire && carteFaite === signeCarte(etat) && carte.hasAttribute('data-grand');
+      doigt = true; carte.classList.add('on'); if (prete) setTimeout(() => rendre(), 30); else rendre(); direOuvert(); rafraichir();
+      return;
+    }
+    if (!etat) { if (carte.classList.contains('on') && doigt) { fermerCarte(); return; } doigt = true; carte.classList.add('on'); rendre(); await Promise.race([rafraichir(), ouvrirGarde().then(() => new Promise((ok) => (etat ? ok() : setTimeout(ok, 60000))))]); if (!carte.classList.contains('on') || (etat && etat.vrm && etat.vrm.connecte === true)) return; if (!etat) return; }
+    else await rafraichir();
     const v = etat && etat.vrm;
     if (v && v.connecte) {
       // 5.376 (Julien, 14 nov. : « ça n'ouvre pas VRM s'il te plaît ») : un clic sur le
@@ -14599,6 +14723,7 @@ function vrmVerifVisible(sel) {
   // déclenche aussi `pointerenter`, et la carte s'ouvrirait puis se fermerait
   // au même geste.
   let minuteur = null;
+  hote.addEventListener('pointerenter', () => { if (carteARefaire && etat && carte.hasAttribute('data-grand') && !carte.classList.contains('on')) { carteARefaire = false; rendreCarte(); carteFaite = signeCarte(etat); } });   // (27 déc.) la souris arrive : le panneau est prêt avant le clic
   hote.addEventListener('pointerenter', (e) => {
     if (CADRE || (e.pointerType && e.pointerType !== 'mouse')) return;
     if (question.classList.contains('on')) return;
@@ -14632,6 +14757,15 @@ function vrmVerifVisible(sel) {
     if (!dedans) fermerCarte();
   }, true);
 
+  // (27 déc., audit panneau) Les changements se REGROUPENT, et un onglet masqué ne demande ni ne dessine rien : le retour sur l'onglet
+  // relit tout (`visibilitychange` plus bas). Avant : un import dans 5 onglets = 5 lectures et 5 panneaux recomposés par lot.
+  let bientotR = null, bientotA = 0;
+  function rafraichirBientot(ms) {
+    if (document.hidden) return;
+    const a = Date.now() + ms;
+    if (bientotR) { if (a >= bientotA) return; clearTimeout(bientotR); }
+    bientotA = a; bientotR = setTimeout(() => { bientotR = null; if (!document.hidden) rafraichir(); }, ms);
+  }
   // Une connexion réussie, un envoi noté, une bascule : la carte suit, sans
   // interroger qui que ce soit en boucle.
   try {
@@ -14642,7 +14776,8 @@ function vrmVerifVisible(sel) {
       if (o && o.etat === 'erreur' && formulaireEl) { direEtat(''); direErreur(o.message || 'La connexion n’a pas abouti.'); }
       if (o && o.etat === 'mfa' && formulaireEl && modeCx !== 'mfa') { modeCx = 'mfa'; poserFormulaire(true, true); focaliser(); }   // 5.460
       if (ch.vrmApparence) { const m = ch.vrmApparence.newValue; modeApparence = ['clair', 'sombre', 'auto', 'soir'].includes(m) ? m : null; appliquerTeinte(); }
-      if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmFlux || ch.vrmVcCapte || ch.vrmBascule || ch.vrmLbcCompte || ch.vrmChoixComptes || ch.vrmLoginsVus || ch.vrmLogins) rafraichir();
+      if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes || ch.vrmLogins) rafraichirBientot(ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes ? 0 : 400);
+      else if (ch.vrmFlux || ch.vrmVcCapte || ch.vrmLbcCompte || ch.vrmLoginsVus) rafraichirBientot(1500);   // chaque lot capté : au plus un rendu par 1,5 s
     });
   } catch (_) {}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { appliquerTeinte(); rafraichir(); } });
@@ -15005,5 +15140,6 @@ function vrmVerifVisible(sel) {
   //    délai de la carte, qui retombait sur sa carte dessinée — SANS mot de passe) : il est posé et dit « prête » tout de
   //    suite ; l'état, arrivé ensuite, ne le redessine pas (le texte tapé reste).
   if (CADRE) { try { rendre(); } catch (_) {} }
+  ouvrirGarde();
   rafraichir();
 })();

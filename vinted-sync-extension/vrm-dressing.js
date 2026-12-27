@@ -24,16 +24,17 @@
   const demander = (msg) => new Promise((res) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-dressing', membre: membre() }, msg), (r) => { void chrome.runtime.lastError; res(r || null); }); } catch (_) { res(null); } });
   // Les vignettes : chaque lien `/items/{id}` ; la cellule = l'ancêtre le plus haut qui ne contient que CETTE annonce.
   function cellules() {
-    const vus = new Map();
-    for (const a of document.querySelectorAll('a[href*="/items/"]')) {
+    // (27 déc.) Un passage : chaque ancêtre porte SON annonce, ou « * » (deux). Avant : la grille relue pour chaque lien (N × N).
+    const vus = new Map(), liens = [...document.querySelectorAll('a[href*="/items/"]')], porte = new Map();
+    for (const a of liens) {
+      const id = (/\/items\/(\d{4,15})/.exec(a.getAttribute('href') || '') || [])[1]; if (!id) continue;
+      for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const v = porte.get(p); if (v === '*' || v === id) break; porte.set(p, v === undefined ? id : '*'); }
+    }
+    for (const a of liens) {
       if (a.closest('[data-vrm-dp-barre]')) continue;
       const m = /\/items\/(\d{4,15})(?:[-/?#]|$)/.exec(a.getAttribute('href') || ''); if (!m || vus.has(m[1])) continue;
       let el = a;
-      while (el.parentElement && el.parentElement !== document.body) {
-        const ids = new Set([...el.parentElement.querySelectorAll('a[href*="/items/"]')].map((x) => (/\/items\/(\d{4,15})/.exec(x.getAttribute('href') || '') || [])[1]).filter(Boolean));
-        if (ids.size > 1) break;
-        el = el.parentElement;
-      }
+      while (el.parentElement && el.parentElement !== document.body && porte.get(el.parentElement) !== '*') el = el.parentElement;
       vus.set(m[1], el);
     }
     return vus;
@@ -117,8 +118,10 @@
     if (!etat || !etat.actif) { retirer(); return; }
     decorer(); rendreBarre();
   }
+  let aRevoir = false;   // onglet masqué : rien n'est redécoré, tout l'est au retour
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !aRevoir) return; aRevoir = false; if (location.pathname !== dernierChemin) { dernierChemin = location.pathname; choisis = new Set(); charger(); } else decorer(); });
   let minuteur = null, dernierChemin = location.pathname;
-  const obs = new MutationObserver(() => { if (minuteur) return; minuteur = setTimeout(() => { minuteur = null; if (location.pathname !== dernierChemin) { dernierChemin = location.pathname; choisis = new Set(); charger(); } else decorer(); }, 400); });
+  const obs = new MutationObserver(() => { if (minuteur) return; minuteur = setTimeout(() => { minuteur = null; if (document.hidden) { aRevoir = true; return; } if (location.pathname !== dernierChemin) { dernierChemin = location.pathname; choisis = new Set(); charger(); } else decorer(); }, 400); });
   try { obs.observe(document.documentElement, { childList: true, subtree: true }); } catch (_) {}
   charger();
 })();

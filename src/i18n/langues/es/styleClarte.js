@@ -112,7 +112,7 @@ export default {
   "majext.e2": "Sustituye la carpeta antigua",
   "majext.e2Sous": "Descomprímelo en lugar de la carpeta VRM antigua y abre {page}.",
   "majext.e3": "Recarga la extensión",
-  "majext.e3Sous": "Toca ⟳ en la tarjeta de VRM y vuelve aquí.",
+  "majext.e3Sous": "Toca ⟳ en la tarjeta de VRM y recarga Vinted.",
   "pastille.envoi.n": {"one":"{n} cambio pendiente","other":"{n} cambios pendientes"},
   "pastille.envoi.reseau": "se envía al volver la red",
   "pastille.envoi.base": "se envía en cuanto responda el servidor",
