@@ -54,12 +54,14 @@
 /* (22 déc., nouveau-fin — remplace la règle du 21 déc.) UN SEUL POINT dans toute l'app : la diode « Nouveau » (capté, pas encore vu
    dans VRM, src/vu/nouveaute.js). « Non lu » n'est plus un point : le nom et l'aperçu en gras (rangee-kops.css `.is-nonlu`). */
 
+/* Couche `vrm-ordi` : la première nommée (index.html) — ses `!important` passent avant ceux des couches d'avant. */
+@layer vrm-ordi {
 /* (27 déc., Julien : « une carte dans une bulle dans une bulle, ni à gauche ni à droite ») UNE surface par offre : l'enveloppe ne peint rien
    (d'anciennes feuilles lui donnaient un fond, une bordure et la centraient) ; la carte se range comme un message, du côté de qui l'a faite. */
-html:root:root:root:root:root:root:root:root body .vrm-chat-panel .vmo.vrm-chat-offer-event { background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
+html:root body .vrm-chat-panel .vmo.vrm-chat-offer-event { background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
   padding: 0 !important; min-width: 0 !important; border-radius: 0 !important; margin: 4px 0 !important; }
-html:root:root:root:root:root:root:root:root body .vrm-chat-panel .vmo-eux.vrm-chat-offer-event { align-self: flex-start !important; align-items: flex-start !important; }
-html:root:root:root:root:root:root:root:root body .vrm-chat-panel .vmo-moi.vrm-chat-offer-event { align-self: flex-end !important; align-items: flex-end !important; }
+html:root body .vrm-chat-panel .vmo-eux.vrm-chat-offer-event { align-self: flex-start !important; align-items: flex-start !important; }
+html:root body .vrm-chat-panel .vmo-moi.vrm-chat-offer-event { align-self: flex-end !important; align-items: flex-end !important; }
 .vmo-carte .vmo-heure { display: block; margin-top: 4px; padding: 0; text-align: right; }
 
 /* ═══ La conversation au téléphone (27 déc., lot v18-iphone) ═══ la règle de coque (src/coque.js MQ_TELEPHONE), recopiée mot pour mot */
@@ -78,4 +80,5 @@ html:root:root:root:root:root:root:root:root body .vrm-chat-panel .vmo-moi.vrm-c
   html:root:root:root:root:root body .vrm-chat-panel .vrm-chat-history > :first-child { margin-top: auto !important; }
   /* La zone du bas de l'iPhone n'est comptée qu'une fois (le panneau ET le pied la comptaient). */
   html:root:root:root:root:root body .vrm-chat-overlay .vrm-chat-panel { padding-bottom: 0 !important; }
+}
 }

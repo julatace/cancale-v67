@@ -69,3 +69,7 @@
 :root[data-theme="dark"] .mentor-robot-trait, :root.vrm-dark .mentor-robot-trait { stroke: #0B0B0D; }
 :root[data-theme="dark"] .mentor-robot-oeil, :root.vrm-dark .mentor-robot-oeil { fill: #F5F5F7; }
 :root[data-theme="dark"] .mentor-robot-joie, :root.vrm-dark .mentor-robot-joie { stroke: #F5F5F7; }
+/* (27 déc.) Argent → Factures, au téléphone : le robot touchait le bord gauche de l'écran et sa bulle le bord droit. La gouttière des blocs du dessus. */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
+  [data-arg-v4-factures] ~ .mentor { margin: 16px var(--n-gouttiere, 16px) 0; }
+}
