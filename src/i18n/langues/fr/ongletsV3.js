@@ -180,6 +180,7 @@ export default {
   "a3.aRelier": "{n} à relier à une vente",
   "a3.aRetirer": "À retirer · {n}",
   "vpr.ligne": "{nom} · pas à jour ({date})",
+  "vpr.lignes": {"one": "{n} compte pas à jour", "other": "{n} comptes pas à jour"},
   "vpr.autres": {"one": "et {n} autre compte", "other": "et {n} autres comptes"},
   "vpr.titre": "Tes ventes ne sont pas à jour",
   "vpr.texte": "{nom} : dernière mise à jour le {date}. Les ventes arrivées depuis peuvent manquer.",

@@ -34564,11 +34564,11 @@ function AppCoeur() {
   const sitesN1Prouves = useSitesN1();
   const aboBarre = useAbonnementLu();
   usePlateformesOuvertes();
-  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci() });
-  // (23 déc.) « Admin » proposable dans SA barre : le propriétaire, lu du serveur (posé avant le calcul de la barre). Un autre compte ne l'a jamais.
   const proprioBarre = useEstProprietaire();
   poserProprietaireBarre(proprioBarre === true);
-  // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
+  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci(), proprietaire: proprioBarre === true });
+  // (23 déc.) « Admin » proposable dans SA barre : le propriétaire, lu du serveur (posé avant le calcul de la barre). Un autre compte ne l'a jamais.
+    // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
   // s'ouvre déjà sur les sites prouvés (« au moins » : Vinted dès ses comptes lus) — l'écran ne saute pas quand la tête arrive.
   const sitesAuMoinsN1 = useSitesAuMoins();
   const sitesEsp = Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length ? sitesAuMoinsN1 : sitesN1);

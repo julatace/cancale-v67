@@ -7,11 +7,16 @@ import {modifierNeutre} from './neutre-cas.js';
 import {decisionServeur,accesDeRequete} from './offres-serveur.js';
 import {iaPermise,avecPlanPaye} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
-import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
+import {defautsFavorisUniques,defautsFavorisSansOffre} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
 // 5.455.7 : un réglage qui porte le texte par défaut PARTAGÉ d'avant, sans autre version : SON jeu unique à la place (rien de
 //    ce qu'il a écrit n'est touché ; la ligne enregistrée ne change pas).
 function defautUniqueSiPartage(p,owner){if(!p||String(p.message||'').trim()!==MESSAGE_PAR_DEFAUT||(Array.isArray(p.variantes)&&p.variantes.length)||!owner)return null;const l=defautsFavorisUniques(String(owner),'fr',3);return {message:l[0],variantes:l.slice(1)};}
+// ⚠️ (27 déc., Julien : « j'ai l'abonnement où c'est l'IA qui envoie un message aux favoris ») À 19,99 € et plus l'IA écrit CHAQUE message : rien
+//    à écrire avant de pouvoir envoyer. Pas de réglage pour ce compte ⇒ SON jeu de secours (unique, tiré de son compte VRM), qui ne part que si
+//    l'IA ne répond pas ; AUCUNE offre (une remise n'est jamais décidée à sa place). Dès qu'il enregistre un message, c'est le sien.
+export function prefsIaParDefaut(owner,plan){if(!owner||!iaPermise(plan))return null;const l=defautsFavorisSansOffre(String(owner),'fr',3);try{return validerReglagesFavoris({message:l[0],variantes:l.slice(1),intervalleMinutes:6});}catch{return null;}}
+const sansReglage=x=>!x||x.version!==1||!String(x.message||'').trim()&&!x.offreMode;
 import {lirePreuvesConversationsFavoris} from './favoris-preuves.js';
 import {ordreRecents,initialiserFile,vueFile,lancerFile,reserverFile,terminerFile,arreterFile,consommerFile,verifierReservation,cloreIncertains,trancherIncertain,reprendreFile,RefusFavoris,prolongerFile,expirerBail,versionAuMoins,refuserExtensionPerimee,MESSAGE_EXTENSION_PERIMEE} from './favoris-file.js';
 import {validerReglagesFavoris} from '../../src/reglagesFavoris.js';
@@ -122,7 +127,7 @@ async function notifierDemandeAuto(owner,code){
     return sendPushToAll({cat:'favoris',title:'Messages automatiques aux favoris : un geste à faire',body:DEMANDES_AUTO[code],url:DESTINATIONS.favorisFile(),tag:'favoris-auto-'+code});
   });
 }
-export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
+export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan=null}){
   // 5.459.1 (revue, défaut 4) : chaque tour de l'agent CONSTATE l'expiration d'un bail (un worker mort en plein envoi) — avant,
   //    seul `suivant` le faisait, et l'agent restait « occupé » pour toujours.
   const avant=await modifierNeutre(cle,d=>{const dd=initialiserFile(d);const ch=expirerBail(dd,maintenant);return {...(ch?{data:dd}:{}),valeur:{e:etatAuto(dd,owner,maintenant),vue:vueFile(dd,owner)}};});
@@ -141,7 +146,8 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
     const rows=await lireLignesFavoris(c=>lecture(req,c),owner,[ids[0],ids[1],ids[3]],ids[2]);
     if(rows.some(x=>x.owner!==owner))return await stop('lecture');
     const lire=id=>rows.find(x=>x.id===id)?.data;
-    const prefs=lire(ids[2]);if(prefs?.version!==1||prefs.envoisActifs!==false)return await stop('reglages');
+    const parIa=sansReglage(lire(ids[2]))?prefsIaParDefaut(owner,plan):null;
+    const prefs=parIa?{...parIa,version:1,envoisActifs:false}:lire(ids[2]);if(prefs?.version!==1||prefs.envoisActifs!==false)return await stop('reglages');
     // (12 nov.) Un mot qui fait bannir dans le message enregistré : rien ne part, le geste est demandé.
     if(typeof prefs.message==='string'&&!messageAutoPermis(prefs.message,'vinted'))return await stop('message_risque');
     let p;try{p=validerReglagesFavoris(prefs);}catch{return await stop('reglages');}
@@ -220,7 +226,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
 // (api/_lib/favoris-carte.js). Le destinataire est PROUVÉ par la même résolution
 // que `lancer` ; les preuves plus lourdes (conversations, autres comptes) ne sont
 // lues que si la première passe en laisse sans preuve.
-async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
+async function apercuPourCarte(req,{owner,uid,cle,maintenant,plan=null}){
   const lu=await modifierNeutre(cle,d=>({valeur:vueFile(initialiserFile(d),owner)}));
   if(!lu)throw new RefusFavoris('L’état des envois n’a pas pu être relu. Réessaie dans un instant.',503);
   const vue=lu.valeur;
@@ -237,8 +243,10 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
   if(brut?.version===1&&brut.envoisActifs===false){try{prefs=validerReglagesFavoris(modeles?{...brut,message:modeles.message,variantes:modeles.variantes}:brut);}catch{prefs=null;}}
   else if(modeles){try{prefs=validerReglagesFavoris({message:modeles.message,variantes:modeles.variantes,intervalleMinutes:6});}catch{prefs=null;}}
   if(prefs&&!preparerMessageFavori(prefs.message,prefs.pourcentage).message)prefs=null;
+  if(!prefs&&sansReglage(brut))prefs=prefsIaParDefaut(owner,plan);
+  const ia=iaPermise(plan)?{ia:true}:{};
   const archive=lire(ids[3]),capture0=lire(ids[0])||archive,trace=lire(ids[1]);
-  if(!capture0||capture0.type!=='notifications'||String(capture0.uid)!==uid)return apercuCarte({vue,prefs,maintenant});
+  if(!capture0||capture0.type!=='notifications'||String(capture0.uid)!==uid)return {...apercuCarte({vue,prefs,maintenant}),...ia};
   let capture;try{capture=notificationsCompletes(capture0,archive);}catch{throw new RefusFavoris('Une notification a changé sur Vinted : rouvre la cloche de Vinted, puis réessaie.',409);}
   const dr=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_listings&select=cap:data->>capturedAt,pg:data->payload->pagination,items:data->payload->items`);
   const mg=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.main&select=g:data->vinted_offres_garde`);
@@ -260,7 +268,7 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
     a=passe({conversations});
     if(a.nonProuves>0){const parametresAilleurs=await parametresDesAutresComptes(req,{owner,uid});if(parametresAilleurs.length)a=passe({conversations,parametresAilleurs});}
   }
-  return {...a,ventesAilleurs};
+  return {...a,...ia,ventesAilleurs};
 }
 // Ce qui reste permis sans abonnement : arrêter, mettre en pause, et ranger le résultat d'un envoi déjà parti.
 export const ACTIONS_SANS_ABONNEMENT=new Set(['arreter','auto_stop','auto_pause','terminer','clore','trancher']);
@@ -297,16 +305,17 @@ export async function routeFavoris(req,res){
       const c=req.body;
       // (5.369) 5 versions du message (2 000 caractères chacune) peuvent voyager dans les réglages.
       if(!c||typeof c!=='object'||Array.isArray(c)||JSON.stringify(c).length>(c&&c.action==='lancer'?100000:16000))throw new RefusFavoris('Commande invalide.',400);
-      if(c.action==='apercu')return res.status(200).json({ok:true,uid,apercu:await apercuPourCarte(req,{owner,uid,cle,maintenant}),serveur:maintenant});
+      if(c.action==='apercu')return res.status(200).json({ok:true,uid,apercu:await apercuPourCarte(req,{owner,uid,cle,maintenant,plan:planGeste}),serveur:maintenant});
       if(c.action==='lancer'){
         const ids=[`harvest_${uid}_notifications`,`harvest_${uid}_wreq_api_v2_conversations`,`vrm_favoris_reglages_${uid}`];
         const archiveId=`harvest_${uid}_favoris_archive`;
         const rows=await lireLignesFavoris(c=>lireCommeVendeur(req,c),owner,[ids[0],ids[1],archiveId],ids[2]);
         // 5.455.6 : la création native observée (`wreq_api_v2_conversations`) n'est plus exigée — une notification qui porte ses
         //    deux identités est prouvée seule ; seuls les RÉGLAGES (son message) le sont.
-        if(!Array.isArray(rows)||rows.some(x=>x.owner!==owner)||rows.filter(x=>x.id===ids[2]).length!==1||rows.filter(x=>x.id===ids[1]).length>1)throw new RefusFavoris('Capture ou réglages indisponibles. Actualise et enregistre tes réglages avant de lancer.');
+        if(!Array.isArray(rows)||rows.some(x=>x.owner!==owner)||(rows.filter(x=>x.id===ids[2]).length!==1&&!iaPermise(planGeste))||rows.filter(x=>x.id===ids[1]).length>1)throw new RefusFavoris('Capture ou réglages indisponibles. Actualise et enregistre tes réglages avant de lancer.');
         const lire=id=>rows.find(x=>x.id===id)?.data;
-        const prefs=lire(ids[2]);if(prefs?.version!==1||prefs.envoisActifs!==false)throw new RefusFavoris('Relis et enregistre les réglages de ce compte.');
+        const parIa=sansReglage(lire(ids[2]))?prefsIaParDefaut(owner,planGeste):null;
+        const prefs=parIa?{...parIa,version:1,envoisActifs:false}:lire(ids[2]);if(prefs?.version!==1||prefs.envoisActifs!==false)throw new RefusFavoris('Relis et enregistre les réglages de ce compte.');
         const p=validerReglagesFavoris(prefs);
         // Ce qu'il a vu est ce qui part : des réglages changés ailleurs depuis l'aperçu ⇒ refusé (409) ; 5.459.1 : l'extension relit
         //    alors l'aperçu et relance UNE fois d'elle-même avec ses réglages à jour (aucun cul-de-sac).
@@ -356,7 +365,7 @@ export async function routeFavoris(req,res){
         // (l'autorisation reste consommée par l'extension elle-même, version vérifiée).
         const x=c.extension&&typeof c.extension==='object'?c.extension:null;
         const extension=x?{disponible:x.disponible===true,code:typeof x.code==='string'&&DEMANDES_AUTO[x.code]?x.code:'extension_indisponible'}:null;
-        const r=await tourAuto(req,{owner,uid,cle,maintenant,extension});
+        const r=await tourAuto(req,{plan:planGeste,owner,uid,cle,maintenant,extension});
         if(r.nouvelleDemande)await notifierDemandeAuto(owner,r.nouvelleDemande).catch(()=>{});
         return res.status(200).json({ok:true,uid,...r,serveur:maintenant});
       }else if(c.action==='reprendre'){

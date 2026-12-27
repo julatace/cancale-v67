@@ -180,6 +180,7 @@ export default {
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
   "a3.aRetirer": "Abzuholen · {n}",
   "vpr.ligne": "{nom} · nicht aktuell ({date})",
+  "vpr.lignes": {"one": "{n} Konto nicht aktuell", "other": "{n} Konten nicht aktuell"},
   "vpr.autres": {"one": "und {n} weiteres Konto", "other": "und {n} weitere Konten"},
   "vpr.titre": "Deine Verkäufe sind nicht aktuell",
   "vpr.texte": "{nom}: zuletzt aktualisiert am {date}. Spätere Verkäufe können fehlen.",

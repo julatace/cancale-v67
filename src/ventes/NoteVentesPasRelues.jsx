@@ -15,7 +15,8 @@ export default function NoteVentesPasRelues({ liste, lieu = '' }) {
   const nom = x.nom || 'Vinted';
   const date = dateCourte(x.lu);
   const reste = liste.length - 1;
-  const ligne = tr('vpr.ligne', { nom, date }) + (reste > 0 ? ' ' + tr('vpr.autres', { n: reste }) : '');
+  // (27 déc.) Plusieurs comptes ⇒ leur NOMBRE (« 8 comptes pas à jour ») : le nom du premier et sa date étaient coupés ; tous sont dans la feuille.
+  const ligne = reste > 0 ? tr('vpr.lignes', { n: liste.length }) : tr('vpr.ligne', { nom, date });
   return <AlerteFeuille texte={ligne} titre={tr('vpr.titre')}
     attrs={{ 'data-ventes-pas-relues': String(liste.length), 'data-ventes-pas-relues-lieu': lieu || undefined, 'data-ventes-pas-relues-lu': String(x.lu) }}
     pied={<Bouton variante="plein" onClick={() => { try { window.open('https://www.vinted.fr/my_orders/sold', '_blank', 'noopener'); } catch (_) {} }}>{tr('v3.alerte.ouvrirVentes')}</Bouton>}>

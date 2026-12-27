@@ -108,6 +108,8 @@ export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) 
 // En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
 export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
   const vide = !a.numero;
+  // (27 déc.) Pas de N° et rien en attente : rien d'écrit (« N° — » n'apprenait rien et serrait le titre). Le poser reste dans la fiche.
+  if (vide && !a.filigrane && !enSaisie) return null;
   const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
     : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" {...(a.filigrane ? { 'data-ar-num-attend': a.filigrane.etat, title: tr('natif.plaque.compare') } : {})} aria-hidden={a.filigrane ? undefined : 'true'}>{a.filigrane ? tr('natif.plaque.bientot') : <>{tr('natif.plaque.prefixe')} —</>}</span>;
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;

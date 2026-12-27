@@ -180,6 +180,7 @@ export default {
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}",
   "vpr.ligne": "{nom} · not up to date ({date})",
+  "vpr.lignes": {"one": "{n} account not up to date", "other": "{n} accounts not up to date"},
   "vpr.autres": {"one": "and {n} other account", "other": "and {n} other accounts"},
   "vpr.titre": "Your sales aren’t up to date",
   "vpr.texte": "{nom}: last updated on {date}. Sales since then may be missing.",

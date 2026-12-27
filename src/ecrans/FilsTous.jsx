@@ -789,12 +789,13 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                 : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
                               {/* (23 déc., messages-design) La pastille du site sur le coin de la personne (comme WhatsApp Business / Vinted) :
                                   le site se lit d'un coup d'œil, l'étiquette du compte reste sous l'aperçu. */}
-                              {nommee ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
+                              {nommee && (!telV4 || f.plateformes.length > 1) ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
                                 <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
-                                {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
+                                {/* (27 déc.) au téléphone, l'en-tête du groupe dit déjà le compte et le site : la rangée ne les répète que si elle en réunit plusieurs. */}
+                                {(!telV4 || f.plateformes.length > 1) && (g.nom || NOM_SITE[g.plateforme]) ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
                                 </span> : null}

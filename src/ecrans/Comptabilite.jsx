@@ -167,7 +167,7 @@ import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVen
 import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
-import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
+import { phraseCourte, publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
 import { publierDepartsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir
 import { quandRelu } from '../fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
@@ -10785,16 +10785,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Vinted (le widget relit ce qu'en dit le transporteur) ; [6] l'heure de la
       // limite (Vinted Go). La limite et l'arrivée lues chez le transporteur
       // pour un achat vu par Vinted (`etatColisVinted`, `transpMap`).
+      // (27 déc.) + [9] l'achat relié PAR IDENTITÉ [compte, transaction, prix, photo] : l'extension montre le même colis avec sa photo et son prix.
+      const achatPub = (o) => (o && o.transaction_id != null ? [String((o._acc && o._acc.vinted_user_id) || ''), String(o.transaction_id), Number(o.price && o.price.amount) || 0, String((o.photo && o.photo.url) || '').slice(0, 300)] : 0);
       const tupleEmail = t => { const a = arriveeColisEmail(t);
           // (13 nov., lot 7) + [7] le NOM de la paire (l'achat relié par identité, sinon l'article de l'e-mail de CE
           // colis, sinon '') : le widget de l'iPhone le montre ; '' ⇒ il écrit « Colis {transporteur} ».
-          return [t.limite || '', a ? a.ms : 0, t.carrier || '', identRetraitEmail(t), a && a.sur === 'oui' ? 1 : 0, '', t.limiteAt || '', titreDuColis(commandeRetrait(t), t.artTitle)]; };
+          return [t.limite || '', a ? a.ms : 0, t.carrier || '', identRetraitEmail(t), a && a.sur === 'oui' ? 1 : 0, '', t.limiteAt || '', titreDuColis(commandeRetrait(t), t.artTitle), 0, achatPub(commandeRetrait(t))]; };
       const tupleVinted = o => { const e = etatColisVinted(o, Date.now(), transpMap);
           const nums = suivisAchat(o, indexSuivisAchats).map(normaliserSuivi).filter(Boolean).join(',');
-          return [e.limite || '', e.arriveeMs || 0, e.carrier || '', identRetraitVinted(o), e.arriveeSure != null ? 1 : 0, nums, e.limiteAt || '', titreDuColis(o, '')]; };
+          return [e.limite || '', e.arriveeMs || 0, e.carrier || '', identRetraitVinted(o), e.arriveeSure != null ? 1 : 0, nums, e.limiteAt || '', titreDuColis(o, ''), 0, achatPub(o)]; };
       // (26 déc.) + les « prêts, d'après Vinted » COMPTÉS : ni limite ni transporteur, l'arrivée pas sue (0) ; [8] = l'instant où ils
       // passent « à vérifier » (`finPret`), que le widget applique seul, app fermée.
-      const tuplePret = x => ['', 0, '', identRetraitVinted(x.o), 0, '', '', titreDuColis(x.o, ''), x.fin || 0];
+      const tuplePret = x => ['', 0, '', identRetraitVinted(x.o), 0, '', '', titreDuColis(x.o, ''), x.fin || 0, achatPub(x.o)];
       const colis = pickupUnion.emailList.map(tupleEmail).concat(pickupUnion.extra.map(tupleVinted), pickupUnion.pretsVinted.prets.filter((x) => x.compte).map(tuplePret));
       // (tour 2 n° 7) Les « à vérifier » avec leur IDENTITÉ (même forme) : le
       // widget les relit chez le transporteur (`retirerPublie`, `verif`).
@@ -24770,7 +24772,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (x.type === 'vc') return { t: x.depart ? `Vestiaire · ${x.depart.phrase}` : 'Vestiaire · coché « Colis fait »', ambre: false };
     if (x.type === 'vcenvoyee') return { t: `Vestiaire · envoyée${x.j != null ? ` · ${x.j === 0 ? 'vendue aujourd’hui' : `vendue il y a ${x.j} j`}` : ''}`, ambre: false };
     // (8 nov.) Parti d'après le transporteur (le site ne l'a pas encore dit) : la raison, de la même ligne que la preuve.
-    if (x.type === 'transp') return { t: `${x.depart.phrase}${x.j != null ? ` · ${x.j === 0 ? 'vendue aujourd’hui' : `vendue il y a ${x.j} j`}` : ''}`, ambre: false };
+    if (x.type === 'transp') return { t: `${phraseCourte(x.depart)}${x.j != null ? ` · ${x.j === 0 ? 'vendue aujourd’hui' : `vendue il y a ${x.j} j`}` : ''}`, ambre: false };
     // (28 nov., ebay-livraison) Une commande eBay partie : ce que dit SON suivi (lu chez eBay, puis chez le transporteur).
     if (x.type === 'ebay') return { t: tr(x.et && x.et.livree ? 'ebayLiv.livree' : x.et && x.et.etat === 'route' ? 'ebayLiv.route' : 'ebayLiv.expediee') + (x.j != null ? ` · ${x.j === 0 ? 'vendue aujourd’hui' : `vendue il y a ${x.j} j`}` : ''), ambre: !!(x.et && x.et.retour) };
     return { t: `Leboncoin · ${lbcExpediee(x.lo) ? (x.lo.stepLabel || 'en livraison') : 'coché « Colis fait »'}`, ambre: false };

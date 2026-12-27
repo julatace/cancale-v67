@@ -6,7 +6,7 @@
 // loupe, la fiche d'une paire) — ils disent la MÊME chose que Colis.
 // Pas encore calculé ⇒ `null` (pas su) : rien n'est déduit, l'écran garde ce
 // qu'il savait (« Colis fait » seul).
-export { phraseRaison, raisonDepartVente, ventesPartiesParPreuve, attendEnvoi, douteEnvoi, luVintedDe } from '../api/_lib/depart-vente.js';
+export { phraseRaison, phraseCourte, raisonDepartVente, ventesPartiesParPreuve, attendEnvoi, douteEnvoi, luVintedDe } from '../api/_lib/depart-vente.js';
 import { toucherMemoire } from './versionDonnees.js';
 
 let _partis = null;

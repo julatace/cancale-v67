@@ -30,6 +30,8 @@
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr :is(.vrm-av, .vrm-av > img) { border-radius: 8px !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-av { background: var(--ro-2) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-site { border-radius: 5px !important; background: var(--ro-1) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
+  .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-av { align-self: center !important; margin: 0 !important; }
+  .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-av .vrm-av-ini { transform: none !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-nom { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr .vrm-kr-heure { font: 400 13px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main:not([data-ecran="journee"]) .vg-fil.vrm-kr.is-nonlu .vrm-kr-heure { font-weight: 600 !important; color: var(--vrm-vif) !important; }

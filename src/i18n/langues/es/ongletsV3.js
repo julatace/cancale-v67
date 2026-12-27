@@ -180,6 +180,7 @@ export default {
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}",
   "vpr.ligne": "{nom} · sin actualizar ({date})",
+  "vpr.lignes": {"one": "{n} cuenta sin actualizar", "other": "{n} cuentas sin actualizar"},
   "vpr.autres": {"one": "y {n} cuenta más", "other": "y {n} cuentas más"},
   "vpr.titre": "Tus ventas no están al día",
   "vpr.texte": "{nom}: última actualización el {date}. Pueden faltar las ventas posteriores.",

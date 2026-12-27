@@ -67,7 +67,7 @@
 .vmf-sq-court { width: 38%; }
 
 /* Le compteur qui roule */
-.vmf-roule { position: relative; display: inline-grid; overflow: hidden; height: 1.15em; vertical-align: bottom; }
+.vmf-roule { position: relative; display: inline-grid; overflow: hidden; height: 20px; line-height: 20px; vertical-align: bottom; }
 .vmf-roule > span { grid-area: 1 / 1; }
 .vmf-roule-sort { animation: vmf-sort 380ms cubic-bezier(.23, 1, .32, 1) both; }
 .vmf-roule-entre { animation: vmf-arrive 460ms cubic-bezier(.23, 1, .32, 1) both; }

@@ -3566,6 +3566,11 @@ const RE_HOTE_BOITE = /^(www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|
 const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
 const RE_UUID_BOITE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_N_BOITE = /^[1-9]\d{0,19}$/;
+// ⚠️ 5.807 <conv-id-regle> (27 déc., Julien : « ça met des conv de il y a plusieurs jours », « il faut que ça prenne les plus récentes d'abord »)
+//   Depuis mi-décembre Vinted nomme une conversation par son UUID : tout filtre « un nombre » jetait les plus récentes, sans le dire.
+//   UNE règle pour « ceci est l'identifiant d'une conversation » : le n° d'avant, ou l'uuid.
+const estIdConv = (v) => { const t = String(v == null ? '' : v); return RE_N_BOITE.test(t) || RE_UUID_BOITE.test(t); };
+const reqConvsUuid = (uid, us, sel) => `app_data?id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=in.(${us.join(',')})&select=uu:data->payload->conversation->>uuid,${sel}`;
 // L'identité d'une conversation de la boîte : son n° (`id` numérique, sinon `core_id_deprecated`), sinon son uuid. Rien d'autre.
 function idConvBoite(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
@@ -4469,7 +4474,7 @@ function idConversationReponse(parsed) {
   const v = c && c.id;
   if (Number.isSafeInteger(v) && v > 0) return String(v);
   if (typeof v === 'string' && /^[1-9]\d{0,19}$/.test(v)) return v;
-  return null;
+  return typeof v === 'string' && RE_UUID_BOITE.test(v) ? v.toLowerCase() : null;   // 5.807 (<conv-id-regle>)
 }
 
 // <fil-messagerie-regle> 5.806 (26 déc., Julien : « les messages, c'est hyper important […] que tu les lises tous ») : la NOUVELLE messagerie de
@@ -4481,8 +4486,8 @@ function filAncienneForme(j) {
   const c = j && typeof j === 'object' ? (j.conversation && typeof j.conversation === 'object' ? j.conversation : j) : null;
   if (!c || !Array.isArray(c.opposite_users) || !Array.isArray(c.messages)) return null;
   const n = (v) => ((typeof v === 'number' && Number.isSafeInteger(v) && v > 0) || (typeof v === 'string' && /^[1-9]\d{0,15}$/.test(v)) ? Number(v) : null);
-  const id = n(c.core_id_deprecated); if (!id) return null;
   const uuid = typeof c.id === 'string' && RE_UUID_BOITE.test(c.id) ? c.id.toLowerCase() : '';
+  const id = n(c.core_id_deprecated) || uuid; if (!id) return null;   // 5.807 : une conversation neuve sans ancien n° garde son uuid
   const d = c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? c.data : {};
   const u0 = c.opposite_users.length === 1 ? c.opposite_users[0] : null, u = u0 && u0.data && typeof u0.data === 'object' ? u0.data : u0;
   const its = Array.isArray(d.items) ? d.items : [], it = its.length === 1 ? its[0] : null, tx = n(d.transaction_id);
@@ -4497,6 +4502,7 @@ function filAncienneForme(j) {
   return { conversation: { id, ...(uuid ? { uuid } : {}), subtitle: typeof d.subject === 'string' ? d.subject : undefined,
     ...(u && n(u.id) ? { opposite_user: { id: n(u.id), ...(login ? { login } : {}), ...(u.photo && typeof u.photo.url === 'string' ? { photo: { url: u.photo.url } } : {}) } } : {}),
     ...(tx || it || its.length > 1 ? { transaction: { ...(tx ? { id: tx } : {}), ...(it && typeof it.title === 'string' ? { item_title: it.title } : {}), ...(d.current_user_side ? { current_user_side: String(d.current_user_side) } : {}), ...(its.length > 1 ? { is_bundle: true } : {}) } } : {}),
+    ...(it && Array.isArray(it.photos) && it.photos[0] && typeof it.photos[0].url === 'string' ? { item_photos: [{ url: it.photos[0].url }] } : {}),
     ...(it && n(it.inventory_item_id) ? { annonce_candidate: n(it.inventory_item_id) } : {}),
     allow_reply: c.allow_reply !== false, ...(typeof c.is_unread_by_current_user === 'boolean' ? { unread: c.is_unread_by_current_user } : {}), messages } };
 }
@@ -4525,10 +4531,10 @@ function noterFilsBoite(uid, boite) {
   const l = boite && Array.isArray(boite.conversations) ? boite.conversations : [];
   if (!l.length || !/^\d{1,20}$/.test(String(uid))) return null;
   return majFils(uid, (f) => { for (const c of l) {
-    if (!c || !RE_N_BOITE.test(String(c.id == null ? '' : c.id))) continue;
+    if (!c || !estIdConv(c.id)) continue;
     const a = Date.parse(String(c.updated_at || '')) || 0, x = f[String(c.id)] || {};
     if (a < (Number(x.a) || 0)) continue;
-    f[String(c.id)] = Object.assign(x, { a, ...(typeof c.uuid === 'string' ? { u: c.uuid } : {}), n: c.unread === true ? 1 : 0 });
+    f[String(c.id)] = Object.assign(x, { a, ...(typeof c.uuid === 'string' ? { u: c.uuid } : {}), ...(c.description ? { t: 1 } : {}), n: c.unread === true ? 1 : 0 });
   } });
 }
 // UN fil lu chez Vinted, depuis la page, par la requête de la page (uuid connu ⇒ nouvelle messagerie, sinon l'ancienne adresse), puis rangé.
@@ -4536,12 +4542,12 @@ async function lireFilVinted(uid, conv, classe) {
   const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, code: 'compte' };
   const refus = await gardeLecture(String(uid), acc, classe); if (refus) return { ok: false, code: String(refus.code || 'garde') };
-  const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}, u = f[conv] && RE_UUID_BOITE.test(String(f[conv].u || '')) ? f[conv].u : '';
+  const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}, u = RE_UUID_BOITE.test(String(conv)) ? String(conv).toLowerCase() : f[conv] && RE_UUID_BOITE.test(String(f[conv].u || '')) ? f[conv].u : '';
   const adresse = (u && adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`;
   const r = await vintedPage(acc, 'GET', adresse, null, { timeoutMs: 15000, travail: false });
   if (!r || !r.ok || !r.json) { noterDiag('fil_lecture_' + (Number(r && r.status) || 0)); return { ok: false, code: 'vinted', status: Number(r && r.status) || 0 }; }
   let p = filAncienneForme(r.json) || r.json;
-  if (idConversationReponse(p) !== String(conv)) { noterDiag('fil_autre_conversation'); return { ok: false, code: 'autre' }; }
+  if (idConversationReponse(p) !== String(conv) && !(u && p.conversation && p.conversation.uuid === u)) { noterDiag('fil_autre_conversation'); return { ok: false, code: 'autre' }; }
   await storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', String(conv), JSON.stringify(r.json), adresse);
   await majFils(uid, (x) => { x[conv] = Object.assign(x[conv] || {}, { l: Date.now() }); });
   noterDiag('fil_lu');
@@ -4552,7 +4558,9 @@ async function lireFilsNonLus(uid) {
   let n = 0;
   try {
     const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
-    const l = Object.keys(f).filter((k) => f[k].n === 1 && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
+    // 5.807 : aussi les plus récentes dont la boîte ne donne pas le texte (nouvelle messagerie) — la liste montre alors leur dernier message.
+    const sansTexte = new Set(Object.keys(f).sort((a, b) => f[b].a - f[a].a).slice(0, 20).filter((k) => !f[k].t));
+    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);
     for (const k of l) {
       if (n) await wait(pauseLecture(1200, 6000));
       const r = await lireFilVinted(uid, k, 'fil');
@@ -7389,6 +7397,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -40540,8 +40549,9 @@ async function favorisAutoCarte(msg, sender) {
   const w = await apiFavorisCarte(String(uid), 'auto_regler', { reglages: v, confirme: msg.confirme === true });
   if (!w.ok) return { ok: false, code: 'serveur', raison: (w.json && w.json.message) || 'VRM a refusé : rien n’a changé.' };
   try { const st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; st.relu = Object.assign({}, st.relu || {}, { [String(uid)]: { actif: v.actif, lot: v.lot !== false, at: Date.now() } }); await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {}
+  _autoFavMemo.set(String(uid), { at: Date.now(), v: autoFavNet(v) });
   if (!v.actif) await rfNoter(String(uid), { quoi: 'eteint' });
-  return { ok: true, actif: v.actif, lot: v.lot !== false };
+  return { ok: true, actif: v.actif, lot: v.lot !== false, auto: autoFavNet(v) };
 }
 // ══ 5.410 — LE PILOTE DU MODE AUTO DES FAVORIS, DANS LE FOND ══
 // Retiré de l'app (chantier actions-extension : « toute action se fait dans l'extension »). Le même tour que
@@ -45350,17 +45360,21 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
   }
   return { ok: faits.length > 0 && faits.every((x) => x.ok), faits };
 }
+// ⚠️ 5.807 (27 déc., Julien : « l'interrupteur bouge mais ne valide pas ») L'état du mode auto des favoris vit dans la file, rangée au
+//   propriétaire NEUTRE : lue en direct dans la base elle rend toujours RIEN (RLS), et l'interrupteur restait « éteint » alors qu'il était
+//   allumé. Il se lit donc par la route du serveur (la même que l'écriture), au plus une fois par minute ; pas lu ⇒ null (« pas su »).
+const _autoFavMemo = new Map();
+const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false }; };
+async function autoFavorisLu(u) {
+  const k = String(u), m = _autoFavMemo.get(k); if (m && Date.now() - m.at < 60000) return m.v;
+  const g = await apiFavorisCarte(k, null).catch(() => null);
+  if (!g || !g.ok || !g.json || !g.json.vue) return m ? m.v : null;
+  const v = autoFavNet(g.json.vue.auto && g.json.vue.auto.reglages); _autoFavMemo.set(k, { at: Date.now(), v }); return v;
+}
 async function automatisationsCarte(u, owner) {
   const of = await offreAutoReglages().catch(() => null);
   const rg = await sbGet(`app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi`);
-  let auto = null;
-  try {
-    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(u))))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    if (/^[0-9a-f-]{36}$/.test(String(owner || ''))) {
-      const f = await sbGet(`app_data?id=eq.favoris_file_${h}&select=a:data->groupes->"${owner}"->auto->reglages`);
-      if (Array.isArray(f)) { const a = f[0] && f[0].a; auto = a && typeof a === 'object' ? { actif: a.actif === true, attenteMin: Number(a.attenteMin) || null, attenteMax: Number(a.attenteMax) || null, parJour: Number(a.parJour) || null, parHeure: Number(a.parHeure) || null, heureDebut: Number.isFinite(Number(a.heureDebut)) ? Number(a.heureDebut) : null, heureFin: Number.isFinite(Number(a.heureFin)) ? Number(a.heureFin) : null, lot: a.lot !== false } : { actif: false }; }
-    }
-  } catch (_) { auto = null; }
+  const auto = await autoFavorisLu(u);
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
   return {
     offres: of ? { actif: of.actif === true, minis: Object.keys(of.mins || {}).length, refus: !!of.msgRefus, refusTexte: String(of.msgRefus || '').slice(0, 1000), refusVariantes: Array.isArray(of.refusVersions) ? of.refusVersions.slice(1).map((t) => String(t && t.texte != null ? t.texte : t).slice(0, 1000)).slice(0, 4) : [], accepteTexte: of.accepte ? of.accepte.texte : '', accepteNonEngagee: !(of.accepte && of.accepte.siNonEngagee === false) } : null,
@@ -46082,6 +46096,58 @@ async function kopsAchatsLocaux(owner) {
   }
   return vu ? { achats, comptes, at: at || null } : null;
 }
+// ⚠️ 5.807 <retraits-app-regle> (27 déc., Julien : « on a pas les codes de retrait ni les endroits ») LA LISTE « À RETIRER » EST CELLE DE L'APP :
+//   l'app publie les colis comptés (`vrm_colis_retirer.colis`, `pickupUnion`, son seul propriétaire, §11) avec leur identité ; le code, le point,
+//   la date limite et le QR viennent de l'e-mail du transporteur de CE n° (`email_track_*`). Avant, le panneau ne regardait que les 25 premières
+//   commandes de Vinted, qui ne disent ni le code ni le point. Un colis arrivé APRÈS la dernière publication (jamais vu par l'app) s'ajoute ; un
+//   colis dit retiré depuis sort. Rien de publié ou lecture ratée ⇒ null : l'ancienne liste reste, jamais « rien à retirer ».
+const sansBlancs = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+function lieuRetrait(r) {
+  if (r.lieu) return sansBlancs(r.lieu, 140);
+  const m = String(r.ex || '').split('|').map((x) => x.trim()).filter(Boolean), i = m.findIndex((x) => /^\d{5}\s/.test(x));
+  return i > 0 ? sansBlancs(m.slice(0, i + 1).join(', '), 140) : '';
+}
+async function retraitsDeLApp(groupes, parRetrait) {
+  const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer,mq:data->vrm_retraits_main').catch(() => null);
+  const p = m && m[0] && m[0].p; if (!p || !Array.isArray(p.colis) || !Number.isFinite(Number(p.at))) return null;
+  const SEL = 'select=id,suivi:data->>suivi,conv:data->>conv,st:data->>status,code:data->>code,code2:data->>code2,lieu:data->>lieu,ex:data->>extraitLieu,lim:data->>limite,limAt:data->>limiteAt,tr:data->>carrier,qr:data->>qrUrl,titre:data->>artTitle,recu:data->>receivedAt';
+  const rows = await sbGet(`app_data?id=like.email_track_*&data->>status=in.(available,delivered)&updated_at=gte.${new Date(Date.now() - 21 * 864e5).toISOString()}&order=updated_at.desc&limit=200&${SEL}`).catch(() => null);
+  if (!Array.isArray(rows)) return null;
+  const nu = (v) => String(v || '').replace(/\s+/g, '').toUpperCase();
+  const parSuivi = new Map(), parLigne = new Map(rows.map((r) => [String(r.id), r]));
+  for (const r of rows) if (nu(r.suivi) && !parSuivi.has(nu(r.suivi))) parSuivi.set(nu(r.suivi), r);
+  const achats = new Map(); for (const g of groupes) for (const a of g.achats || []) { achats.set(String(a.tx), Object.assign({ compte: g.nom || '' }, a)); for (const n of a._suivis || []) if (!achats.has('s:' + n)) achats.set('s:' + n, Object.assign({ compte: g.nom || '' }, a)); }
+  const marques = m[0].mq && typeof m[0].mq === 'object' ? m[0].mq : {};
+  const out = [], vus = new Set();
+  const poser = (id, c, r) => {
+    if (vus.has(id) || (r && r.st === 'delivered')) return; vus.add(id);
+    if (marques[id] && (marques[id].retire || marques[id].sorte === 'retire')) return;
+    const tx = (/^v:\d+:(\d{4,20})$/.exec(id) || [])[1] || (Array.isArray(c[9]) ? String(c[9][1] || '') : ''), su = r ? nu(r.suivi) : id.startsWith('e:') ? id.slice(2) : '';
+    const a = (tx && achats.get(tx)) || (su && achats.get('s:' + su)) || null, rt = tx && parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null, X = Array.isArray(c[9]) ? c[9] : [];
+    const codes = [r && r.code, r && r.code2].map((v) => sansBlancs(v, 24)).filter((v) => ACHAT_CODE_RE.test(v)); if (!codes.length && rt && ACHAT_CODE_RE.test(String(rt.code || ''))) codes.push(String(rt.code));
+    const qr = r && /^https?:\/\/[\w.-]+\//.test(String(r.qr || '')) ? String(r.qr).slice(0, 700) : '';
+    out.push({ id, tx: a ? a.tx : tx, titre: (a && a.titre) || sansBlancs(c[7] || (r && r.titre), 120), photo: (a && a.photo) || (/^https:\/\/[\w.-]*vinted\.net\//.test(String(X[3] || '')) ? String(X[3]) : ''), prix: a && a.prix != null ? a.prix : Number.isFinite(Number(X[2])) && Number(X[2]) > 0 ? Number(X[2]) : null,
+      compte: (a && a.compte) || '', code: codes.join(' + '), qr, point: r ? lieuRetrait(r) : (rt && rt.lieu ? sansBlancs(rt.lieu, 140) : (a && a.relais) || ''), limite: /^\d{4}-\d{2}-\d{2}/.test(String(c[0] || (r && r.lim) || '')) ? String(c[0] || r.lim).slice(0, 10) : '',
+      transporteur: String((r && r.tr) || c[2] || (a && a.transporteur) || ''), suivi: su });
+  };
+  for (const c of p.colis) { if (!Array.isArray(c)) continue; const id = String(c[3] || ''); if (!id) continue; poser(id, c, id.startsWith('e:') ? parSuivi.get(id.slice(2)) : id.startsWith('k:') ? parLigne.get(id.slice(2)) : null); }
+  const dejaVus = new Set([...(Array.isArray(p.vus) ? p.vus : []), ...(Array.isArray(p.finis) ? p.finis : [])].map(nu));
+  for (const r of rows) if (r.st === 'available' && nu(r.suivi) && Date.parse(r.recu || '') > Number(p.at) && !dejaVus.has(nu(r.suivi))) poser('e:' + nu(r.suivi), [], r);
+  return { at: Number(p.at), liste: out };
+}
+// 5.807 : le REÇU de ces achats (`email_achat_*`, l'e-mail « Ton reçu pour la commande » de Vinted), par SON n° de transaction seulement.
+async function recusDesAchats(groupes) {
+  const txs = [...new Set(groupes.flatMap((g) => (g.achats || []).map((a) => String(a.tx))))].filter((t) => /^\d{4,20}$/.test(t)), out = new Set();
+  for (let i = 0; i < txs.length; i += 80) { const r = await sbGet(`app_data?id=like.email_achat_*&data->>transaction=in.(${txs.slice(i, i + 80).join(',')})&select=tx:data->>transaction`).catch(() => null); if (!Array.isArray(r)) return null; for (const x of r) if (x && x.tx) out.add(String(x.tx)); }
+  return out;
+}
+async function recuAchat(msg) {
+  const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
+  const tx = String((msg && msg.tx) || ''); if (!/^\d{4,20}$/.test(tx)) return { ok: false, code: 'entree' };
+  const r = await sbGet(`app_data?id=like.email_achat_*&data->>transaction=eq.${tx}&select=article:data->>article,sujet:data->>subject,texte:data->>texte,compte:data->>account,recu:data->>receivedAt,pdf:data->>pdfB64&limit=1`).catch(() => null);
+  if (!Array.isArray(r)) return { ok: false, code: 'lecture' };
+  return r[0] ? { ok: true, tx, article: sansBlancs(r[0].article, 160), texte: String(r[0].texte || '').slice(0, 12000), compte: sansBlancs(r[0].compte, 60), recu: r[0].recu || '', pdf: typeof r[0].pdf === 'string' && r[0].pdf.length > 100 ? r[0].pdf : '' } : { ok: false, code: 'absent' };
+}
 async function carteAchats(msg, sender) {
   const s = await loadSession().catch(() => null);
   if (!(s && s.user_id && !s.mort)) return { ok: true, connecte: false };
@@ -46173,11 +46239,13 @@ async function carteAchats(msg, sender) {
       kops.seuls.sort((a, b) => (Number((b.achats[0] || {}).date) || 0) - (Number((a.achats[0] || {}).date) || 0));
     }
   }
-  for (const g of groupes) for (const a of g.achats) { delete a._suivis; delete a._g; delete a.item; }
+  const [retraitsApp, recus] = await Promise.all([retraitsDeLApp(groupes, parRetrait).catch(() => null), recusDesAchats(groupes).catch(() => null)]);
+  // Un colis payé ou expédié il y a plus de 45 jours n'est plus « en livraison » : la lecture de ce compte date (dit « pas su »).
+  for (const g of groupes) for (const a of g.achats) { if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
-  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, at: maintenant };
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, retraits: retraitsApp, at: maintenant };
 }
 // ══════════════════════════════════════════════════════════════════════════════
 // 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)
@@ -46539,7 +46607,7 @@ async function carteListes(msg, sender) {
     const lignes = os.filter((x) => { const k = String(x.transaction_id); if (vusTx.has(k)) return false; vusTx.add(k); return true; }).map((x) => {
       const etat = etatVenteCarte(x), it = x.item_id != null ? String(x.item_id) : '';
       const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
-      return { tx: String(x.transaction_id), conv: /^[1-9]\d{0,19}$/.test(String(x.conversation_id == null ? '' : x.conversation_id)) ? String(x.conversation_id) : '', titre: String(x.title || '').slice(0, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null, etat,
+      return { tx: String(x.transaction_id), conv: estIdConv(x.conversation_id) ? String(x.conversation_id) : '', titre: String(x.title || '').slice(0, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null, etat,
         vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [] };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
@@ -46628,7 +46696,8 @@ async function carteListes(msg, sender) {
   const lm = await sbGet(`app_data?id=eq.harvest_${u}_inbox&select=cap:data->>capturedAt,${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
   if (lm !== null) {
     const r0 = (lm && lm[0]) || null;
-    const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && /^[1-9]\d{0,19}$/.test(String(x.id == null ? '' : x.id))) : [];
+    const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && estIdConv(x.id)).sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0)) : [];
+    await completerConvs(u, cs);   // 5.807 : le texte et la photo que la nouvelle boîte ne donne pas, depuis le fil rangé
     const ph = (x) => { const v = String((x && Array.isArray(x.item_photos) && x.item_photos[0] && x.item_photos[0].url) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(v) ? v : ''; };
     messages = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, liste: cs.map((x) => ({ conv: String(x.id), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
     // 5.430 : la note de chaque acheteur (étiquette), depuis ce qui est DÉJÀ su — le mémo de ce navigateur ou la
@@ -46853,8 +46922,15 @@ async function accueilChiffres() {
   if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
   const [m, ia] = await Promise.all([lireMain(['vrm_benefice_jours']), iaOffertesReste()]);
   if (m === null) return { ok: true, ia, benefice: null };
-  const jours = m.vrm_benefice_jours && m.vrm_benefice_jours.jours;
-  if (!jours || typeof jours !== 'object') return { ok: true, ia, benefice: null };
+  const pubB = m.vrm_benefice_jours, finB = pubB && pubB.jours;
+  if (!finB || typeof finB !== 'object') return { ok: true, ia, benefice: null };
+  // ⚠️ 5.807 (27 déc., Julien : « ça met que j'ai fait que 400 euros sur les 30 derniers jours ») VENDU = les ventes finalisées (`jours`) ET celles
+  //   en cours (`encours`, 35 derniers jours) : la règle de l'app (§5 « Vendu ≠ reçu »). Une vente récente n'est jamais encore finalisée.
+  const jours = {};
+  for (const src of [finB, pubB.encours && typeof pubB.encours === 'object' ? pubB.encours : {}]) for (const [k, b] of Object.entries(src)) {
+    const t = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'].map((c, i) => Number(Array.isArray(b) ? b[i] : b && b[c]) || 0);
+    jours[k] = jours[k] ? jours[k].map((v, i) => v + t[i]) : t;
+  }
   const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
   for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
@@ -58481,9 +58557,25 @@ function filDeConversation(c, conv, cap) {
 // 5.806 (<fil-messagerie-regle>) : le fil rangé ; pas rangé, ou la boîte dit un message plus récent ⇒ lu chez Vinted maintenant (un fil que SA page
 //   ouvre dans le panneau), une lecture au plus par message nouveau.
 const _filsEnVol = new Map();
+// 5.807 : une conversation de la boîte SANS texte (nouvelle messagerie : ni `description` ni photo d'article) les reçoit du fil RANGÉ de CETTE
+//   conversation (son uuid). Fil pas rangé ⇒ rien (jamais inventé) ; aucune requête Vinted ici.
+async function completerConvs(uid, cs) {
+  const l = cs.filter((c) => !c.description && RE_UUID_BOITE.test(String(c.uuid || c.id))).slice(0, 40); if (!l.length) return;
+  const cle = (c) => String(c.uuid || c.id).toLowerCase();
+  const rows = await sbGet(reqConvsUuid(uid, l.map(cle), 'ph:data->payload->conversation->item_photos,it:data->payload->conversation->transaction->>item_title,cap:data->>capturedAt,msgs:data->payload->conversation->messages')).catch(() => null);
+  if (!Array.isArray(rows)) return;
+  const par = new Map(rows.filter((r) => r && r.uu).map((r) => [String(r.uu).toLowerCase(), r]));
+  for (const c of l) {
+    const r = par.get(cle(c)); if (!r) continue;
+    const ms = (Array.isArray(r.msgs) ? r.msgs : []).filter((m) => m && m.entity).sort((a, b) => (Number(b.created_at_ts) || 0) - (Number(a.created_at_ts) || 0));
+    const t = ms.map((m) => [m.entity.body, m.entity.title, m.entity.price_label].find((v) => typeof v === 'string' && v.trim())).find(Boolean) || r.it || '';
+    if (t) c.description = String(t).replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (!(Array.isArray(c.item_photos) && c.item_photos.length) && Array.isArray(r.ph)) c.item_photos = r.ph;
+  }
+}
 async function filVintedFrais(uid, conv) {
   const f = await filVintedRange(uid, conv).catch(() => null);
-  if (!/^[1-9]\d{0,19}$/.test(String(conv))) return f;
+  if (!estIdConv(conv)) return f;
   const k = (((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {})[conv];
   const der = f && Array.isArray(f.messages) ? Math.max(0, ...f.messages.map((m) => Number(m.at) || 0)) : 0;
   if (f && (f.fil || []).length && !(k && Number(k.a) > der + 60000 && !(Number(k.l) >= Number(k.a)))) return f;
@@ -58493,9 +58585,10 @@ async function filVintedFrais(uid, conv) {
   return (r && r.ok && filDeConversation(r.conversation, conv, new Date().toISOString())) || f;
 }
 async function filVintedRange(uid, conv) {
-  if (!/^\d{1,20}$/.test(String(uid || '')) || !/^[1-9]\d{0,19}$/.test(String(conv || ''))) return null;
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${conv}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages`);
-  if (!Array.isArray(rows) || !rows[0] || String(rows[0].cid || '') !== String(conv)) return null;
+  if (!/^\d{1,20}$/.test(String(uid || '')) || !estIdConv(conv)) return null;
+  const parU = RE_UUID_BOITE.test(String(conv)), ou = parU ? `id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=eq.${String(conv).toLowerCase()}` : `id=eq.harvest_${uid}_conv_${conv}`;   // 5.807 (<conv-id-regle>)
+  const rows = await sbGet(`app_data?${ou}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages`);
+  if (!Array.isArray(rows) || !rows[0] || (!parU && String(rows[0].cid || '') !== String(conv))) return null;
   return filDeLignes(conv, rows[0]);
 }
 // Les variables d'UNE annonce de SON dressing, par identité : titre, taille, prix (euros), prix mini, et si elle est
@@ -78932,8 +79025,16 @@ async function transporteursVentes(uid, txs) {
 }
 // Les fils rangés de ces conversations (projection : jamais `select=data`).
 async function filsConversations(uid, convs) {
-  const ids = [...new Set((convs || []).filter((c) => /^[1-9]\d{0,19}$/.test(String(c))).map(String))];
+  const ids = [...new Set((convs || []).filter((c) => RE_N_BOITE.test(String(c))).map(String))];
+  const uus = [...new Set((convs || []).filter((c) => RE_UUID_BOITE.test(String(c))).map((c) => String(c).toLowerCase()))];
   const out = new Map();
+  const SEL_FILS = 'cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,txs:data->payload->conversation->transaction->>status,fin:data->payload->conversation->transaction->>is_completed,msgs:data->payload->conversation->messages';
+  const ligneFil = (r) => ({ cap: Date.parse(r.cap || '') || null, opp: r.opp != null ? String(r.opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', txStatus: Number(r.txs) || null, complete: r.fin === true || r.fin === 'true', msgs: Array.isArray(r.msgs) ? r.msgs : [] });
+  for (let i = 0; i < uus.length; i += 40) {   // 5.807 (<conv-id-regle>)
+    const rows = await sbGet(reqConvsUuid(uid, uus.slice(i, i + 40), SEL_FILS));
+    if (rows === null) return null;
+    for (const r of rows || []) if (r && r.uu) out.set(String(r.uu).toLowerCase(), ligneFil(r));
+  }
   for (let i = 0; i < ids.length; i += 20) {
     const lot = ids.slice(i, i + 20).map((c) => `harvest_${uid}_conv_${c}`).join(',');
     const rows = await sbGet(`app_data?id=in.(${lot})&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,txs:data->payload->conversation->transaction->>status,fin:data->payload->conversation->transaction->>is_completed,msgs:data->payload->conversation->messages`);
@@ -79297,7 +79398,7 @@ async function triConversationsCarte(msg, sender) {
   const lm = await sbGet(`app_data?id=eq.harvest_${u}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX)}`);
   if (lm === null) return { ok: false, code: 'pas-su' };
   const r0 = (lm && lm[0]) || null;
-  const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && /^[1-9]\d{0,19}$/.test(String(x.id == null ? '' : x.id))) : [];
+  const cs = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['c' + i]).filter((x) => x && typeof x === 'object' && estIdConv(x.id)) : [];
   const fils = await filsConversations(u, cs.map((x) => x.id));
   if (fils === null) return { ok: false, code: 'pas-su' };
   const lv = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', CARTE_LISTE_MAX)}`);
@@ -83124,7 +83225,7 @@ async function rartArticleDeConv(sender, conv) {
   let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
   const uid = await compteConnecte(dom);
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { refus: { ok: false, code: 'compte', raison: 'Aucun compte Vinted connecté dans cet onglet.' } };
-  if (!/^\d{1,20}$/.test(String(conv || ''))) return { refus: { ok: false, code: 'conv', raison: 'Conversation inconnue.' } };
+  if (!estIdConv(conv)) return { refus: { ok: false, code: 'conv', raison: 'Conversation inconnue.' } };
   const f = await filVintedRange(String(uid), String(conv));
   const item = f && /^[1-9]\d{3,19}$/.test(String(f.item || '')) ? String(f.item) : '';
   if (!item) return { refus: { ok: false, code: 'article', raison: 'L’article de cette conversation n’est pas encore lu : ouvre-la une fois sur Vinted.' } };
