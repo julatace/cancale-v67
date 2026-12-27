@@ -5,7 +5,7 @@ import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
-import { exempleActif } from './modeExemple.js';
+import { exempleActif, bacASableAnim } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
 // (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
@@ -223,6 +223,7 @@ const Accueil = lazySur(() => import('./Accueil.jsx'));
 const DemoVideo = lazySur(() => import('./demos/videoSeule.js').then((m) => m.chargerDemoVideo()));
 // (14 nov., n° 144) vrm.center/tarifs : la page publique des tarifs, un morceau à part
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
+const ScenesAnim = lazySur(() => import('./admin/animations/Scenes.jsx'));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
 const pageTarifs = () => /^\/tarifs\/?$/.test(window.location.pathname || '');
 // (15 déc.) vrm.center/combien-je-declare : la calculette publique « Combien je déclare ? », un morceau à part, sans compte
@@ -371,7 +372,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && !bacASableAnim() && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -382,6 +383,7 @@ function Racine() {
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []);
+  if (bacASableAnim()) return <React.Suspense fallback={null}><ScenesAnim id={bacASableAnim()} /></React.Suspense>;
   if (comptableDemande) return <React.Suspense fallback={null}><VueComptable /></React.Suspense>;
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;

@@ -65,7 +65,7 @@ const EMAIL_BAC = 'nouveau@vrm.invalid';
 export const ETAPES_BAC = ['vitrine', 'inscription', 'bienvenue', 'plateformes', 'extension', 'comptes', 'numeros', 'historique', 'journee', 'abonnement'];
 export const bacASableActif = () => !!(ETAT && ETAT.actif && ETAT.bac);
 // L'étape du parcours que l'aperçu demande (`null` hors du bac ; la vitrine et l'inscription n'en sont pas).
-export const bacASableEtape = () => (bacASableActif() && ETAT.bac.etape && !['vitrine', 'inscription'].includes(ETAT.bac.etape) ? ETAT.bac.etape : null);
+export const bacASableEtape = () => (bacASableActif() && !ETAT.bac.anim && ETAT.bac.etape && !['vitrine', 'inscription'].includes(ETAT.bac.etape) ? ETAT.bac.etape : null);
 export const bacASableAppareil = () => (bacASableActif() ? ETAT.bac.appareil : null);
 export function demandeBacASable(win) {
   try {
@@ -74,9 +74,16 @@ export function demandeBacASable(win) {
     const q = new URLSearchParams(String(win.location.search || ''));
     const etape = ETAPES_BAC.includes(q.get('bac')) ? q.get('bac') : 'bienvenue';
     const appareil = ['ordinateur', 'iphone', 'android'].includes(q.get('appareil')) ? q.get('appareil') : null;
-    return { etape, appareil };
+    const d = { etape, appareil };
+    // (27 déc., Administration → « Animations ») UNE animation jouée seule (src/admin/animations/Scenes.jsx), son apparence, et la base
+    // de l'exemple (inventée) au lieu d'une base vide. Absents ⇒ l'aperçu d'avant, inchangé.
+    if (/^[a-z0-9-]{1,40}$/.test(q.get('anim') || '')) d.anim = q.get('anim');
+    if (['clair', 'sombre'].includes(q.get('theme'))) d.theme = q.get('theme');
+    if (d.anim && q.get('donnees') === 'exemple') d.exemple = true;
+    return d;
   } catch (_) { return null; }
 }
+export const bacASableAnim = () => (bacASableActif() && ETAT.bac.anim ? ETAT.bac.anim : null);
 // (13 nov., lot 48) Entré par le LIEN de la page d'accueil ou de la connexion (que seul
 // un visiteur sans session voit) : le bandeau propose « Créer mon compte » plutôt que
 // « Passer à mes vraies données ». La vraie session n'est jamais lue pour le savoir.
@@ -195,11 +202,11 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   let origine = ''; try { origine = String(win.location.origin || ''); } catch (_) {}
   // (15 nov.) Le bac à sable : une base VIDE, celle d'un compte qui vient d'être créé.
   const t0 = Date.now(), catalogue = win.__vrmExempleCatalogue;
-  ETAT = { actif: true, ssReel, sansCompte, bac, uid: bac ? UID_BAC : UID_EXEMPLE, email: bac ? EMAIL_BAC : EMAIL_EXEMPLE, base: { lignes: [] }, comptes: { lignes: [] }, autres: {}, surPlace: 0, ecritures: 0, refusees: 0, coupes: 0, servirTable: null, pret: null };
+  ETAT = { actif: true, ssReel, sansCompte, bac, uid: bac && !bac.exemple ? UID_BAC : UID_EXEMPLE, email: bac && !bac.exemple ? EMAIL_BAC : EMAIL_EXEMPLE, base: { lignes: [] }, comptes: { lignes: [] }, autres: {}, surPlace: 0, ecritures: 0, refusees: 0, coupes: 0, servirTable: null, pret: null };
   {
     const etat = ETAT;
     etat.pret = chargerDonneesExemple().then(([b, d]) => {
-      const jeu = bac ? { lignes: [], comptes: [] } : d.jeuExemple(t0, { catalogue, origine });
+      const jeu = bac && !bac.exemple ? { lignes: [], comptes: [] } : d.jeuExemple(t0, { catalogue, origine });
       // Lectures ET écritures de la base de l'exemple attendent `pret` : rien n'est servi avant le jeu.
       etat.base.lignes = jeu.lignes;
       etat.comptes.lignes = jeu.comptes;
@@ -218,7 +225,11 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   });
   // Le bac : la vitrine et l'inscription se voient SANS session (un visiteur) ; les étapes,
   // avec la session d'un compte neuf — rien de vu, rien de choisi.
-  else if (!['vitrine', 'inscription'].includes(bac.etape)) Object.assign(depart, { vrm_session: JSON.stringify(sess), vrm_local_owner: UID_BAC, schema_cloisonne: '1' });
+  else if (!['vitrine', 'inscription'].includes(bac.etape)) Object.assign(depart, { vrm_session: JSON.stringify(sess), vrm_local_owner: ETAT.uid, schema_cloisonne: '1' });
+  // (27 déc.) L'animation jouée seule : aucun autre accueil par-dessus, et l'apparence demandée.
+  if (bac && bac.anim) for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) depart[k] = JSON.stringify({ at: 'exemple' });
+  if (bac && bac.anim) depart.vrm_parcours_nouveau = JSON.stringify({ etape: 'pret', vues: [], fini: true });
+  if (bac && bac.theme) { depart.vrm_apparence = JSON.stringify(bac.theme); depart.vinted_dark = JSON.stringify(bac.theme === 'sombre'); try { win.document.documentElement.setAttribute('data-theme', bac.theme === 'sombre' ? 'dark' : 'light'); } catch (_) {} }
   const lsMem = new StockageMemoire(depart);
   const ssMem = new StockageMemoire(bac ? {} : { [CLE_EXEMPLE]: '1' });
   try {

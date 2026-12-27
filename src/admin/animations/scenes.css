@@ -1,0 +1,21 @@
+/* Le décor d'exemple derrière une animation jouée seule (src/admin/animations/Scenes.jsx). Jetons natifs ; rien ne bouge ici. */
+html[data-anim-scene] body { margin: 0; background: var(--n-fond, #0B0B0D); color: var(--n-encre, #F4F4F5); }
+.an-sc-marge { padding: 20px 16px; max-width: 720px; margin: 0 auto; box-sizing: border-box; }
+.an-sc-centre { min-height: 100dvh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+.an-sc-centre > * { width: 100%; max-width: 440px; }
+.an-sc-pose { position: static !important; transform: none !important; }
+.an-sc-dessus { position: fixed; inset: 0; z-index: 30; }
+.an-sc-public { padding: 24px 16px; max-width: 1120px; margin: 0 auto; box-sizing: border-box; }
+.an-sc-fond { position: relative; min-height: 100dvh; padding: 72px 16px 24px; max-width: 720px; margin: 0 auto; box-sizing: border-box; }
+.an-sc-tete { position: relative; display: flex; align-items: center; min-height: 44px; margin: 0 0 10px; }
+.an-sc-tete h1 { margin: 0; font: 700 22px/28px var(--n-police, Inter, system-ui, sans-serif); }
+.an-sc-fond > ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--n-contour, #26262A); border-radius: 10px; overflow: hidden; }
+.an-sc-fond > ul > li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 14px; font: 400 14px/20px var(--n-police, Inter, system-ui, sans-serif); }
+.an-sc-fond > ul > li + li { border-top: 1px solid var(--n-contour, #26262A); }
+.an-sc-fond img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.an-sc-fond span { flex: 1; min-width: 0; } .an-sc-fond b { display: block; font-weight: 600; } .an-sc-fond small { color: var(--n-gris, #A9ABB1); font-size: 13px; } .an-sc-fond i { font-style: normal; font-weight: 600; }
+.an-sc-aides { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; } .an-sc-aides h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.an-sc-erreur { padding: 40px 20px; text-align: center; font: 500 14px/20px var(--n-police, Inter, system-ui, sans-serif); }
+.an-sc-fenetre { width: 380px; max-width: 100%; margin: 24px auto; }
+.an-sc-page { min-height: 100dvh; padding: 24px; background: #F6F7F9; color: #1B1E24; font: 400 14px/20px system-ui, sans-serif; box-sizing: border-box; }
+.an-sc-page table { width: 100%; max-width: 820px; border-collapse: collapse; background: #FFF; } .an-sc-page td { padding: 10px 12px; border: 1px solid #E3E5E9; } .an-sc-page img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; display: block; } .an-sc-page a { color: inherit; }
