@@ -53,7 +53,7 @@ export default {
   "gx.auPlusV": "al massimo {m}",
   "gx.comptes.aide": "Tempo: mediana, almeno 3 vendite datate.",
   "gx.vrm.gestes": "azioni fatte",
-  "gx.vrm.aide": "Azioni accettate del registro; la durata è una stima.",
+  "gx.vrm.aide": "Azioni accettate del registro; la durata è indicativa.",
   "gx.vrm.passu": "Impossibile leggere il registro.",
   "gx.vrm.rien": "Nessuna azione in questo periodo.",
   "gx.v.baisses": "Ribassi",

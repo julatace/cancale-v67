@@ -265,7 +265,7 @@ function dBenefice(H, onPrix) {
   if (H === undefined) return { ...lecture('cascade'), nom };
   if (H.valeur == null) return { ...passu('cascade', null, tr(H.manque > 0 ? 'gx.casc.rien' : 'gx.passu'), geste), nom, couv: H.n ? sur(H.nCout || 0, H.n) : '' };
   const e = K.etapesBenefice(H), p = (c) => (e && e.vente > 0 ? pc((c / e.vente) * 100) : '');
-  return lu('cascade', { nom, val: `${H.valeur < 0 ? '−' : ''}${mC(Math.abs(Math.round(H.valeur * 100)))}`, couv: lie(e && e.vente > 0 ? p(e.reste) : '', sur(H.nCout || 0, H.n || 0)), geste, mini: { t: 'jauge', v: e && e.vente > 0 ? e.reste / e.vente : 0 }, aide: [tr('gx.casc.sur', { k: H.nCout || 0, n: H.n || 0 }), H.notion === 'brut' ? tr('gx.casc.avant') : ''],
+  return lu('cascade', { nom, val: `${H.valeur < 0 ? '−' : ''}${mC(Math.abs(Math.round(H.valeur * 100)))}`, couv: lie(e && e.vente > 0 ? p(e.reste) : '', H.n ? tr('dg.t.prix', { k: nombre(H.nCout || 0), n: nombre(H.n) }) : ''), geste, mini: { t: 'jauge', v: e && e.vente > 0 ? e.reste / e.vente : 0 }, aide: [tr('gx.casc.sur', { k: H.nCout || 0, n: H.n || 0 }), H.notion === 'brut' ? tr('gx.casc.avant') : ''],
     corps: (h) => (e ? <Cascade h={h} aria={tr('gx.casc.titre')} montant={mC} court={court} etapes={[{ k: 'v', nom: tr('gx.casc.vente'), lib: tr('gx.casc.venteC'), v: e.vente, total: true, couleur: DOUX, part: pc(100) }, { k: 'a', nom: tr('gx.casc.achat'), lib: tr('gx.casc.achatC'), v: e.achat, couleur: GRIS, part: p(e.achat) },
       { k: 'f', nom: tr('gx.casc.charges'), lib: tr('gx.casc.charges'), v: e.autres, couleur: GRIS, part: p(e.autres) }, { k: 'r', nom, lib: nom, v: e.reste, total: true, couleur: VIF, part: p(e.reste) }]}/> : null) });
 }

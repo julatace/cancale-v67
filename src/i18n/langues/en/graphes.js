@@ -53,7 +53,7 @@ export default {
   "gx.auPlusV": "at most {m}",
   "gx.comptes.aide": "Time: median, at least 3 dated sales.",
   "gx.vrm.gestes": "actions done",
-  "gx.vrm.aide": "Accepted actions from the log; duration is an estimate.",
+  "gx.vrm.aide": "Accepted actions from the log; duration is a rough figure.",
   "gx.vrm.passu": "The log could not be read.",
   "gx.vrm.rien": "No action in this period.",
   "gx.v.baisses": "Price drops",

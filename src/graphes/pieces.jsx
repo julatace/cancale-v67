@@ -319,7 +319,7 @@ export function Projection({ pts, jours, bas, haut, centre, objectif, court, mon
   const [ref, w] = useLargeur(), m = { g: 52, d: 12, h: 18, b: 26 }, G = gradues(Math.max(haut, objectif || 0, 1) / 100), top = G[G.length - 1];
   const X = (j) => m.g + ((j - 1) / Math.max(1, jours - 1)) * (w - m.g - m.d), Y = (c) => m.h + (1 - c / 100 / top) * (h - m.h - m.b), n = pts.length, der = pts[n - 1] || { c: 0 };
   const [i, attrs] = useChoix(jours, (x) => Math.max(0, Math.min(jours - 1, Math.round(((x - m.g) / Math.max(1, w - m.g - m.d)) * (jours - 1)))));
-  const t = i == null ? '' : i < n ? `${noms.jour(i + 1)} · ${montant(pts[i].c)}` : `${noms.jour(i + 1)} · ≈ ${montant(der.c + ((centre - der.c) * (i + 1 - n)) / Math.max(1, jours - n))}`;
+  const t = i == null ? '' : i < n ? `${noms.jour(i + 1)} · ${montant(pts[i].c)}` : `${noms.jour(i + 1)} · ${montant(der.c + ((centre - der.c) * (i + 1 - n)) / Math.max(1, jours - n))}`;
   return (
     <div>
       <Lecture texte={t}/>

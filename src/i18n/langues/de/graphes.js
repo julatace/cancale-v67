@@ -53,7 +53,7 @@ export default {
   "gx.auPlusV": "höchstens {m}",
   "gx.comptes.aide": "Dauer: Median, mindestens 3 datierte Verkäufe.",
   "gx.vrm.gestes": "erledigte Schritte",
-  "gx.vrm.aide": "Bestätigte Schritte im Protokoll; Dauer ist geschätzt.",
+  "gx.vrm.aide": "Bestätigte Schritte im Protokoll; Dauer ist ein Richtwert.",
   "gx.vrm.passu": "Protokoll nicht lesbar.",
   "gx.vrm.rien": "Keine Schritte in diesem Zeitraum.",
   "gx.v.baisses": "Preissenkungen",

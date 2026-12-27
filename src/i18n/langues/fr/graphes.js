@@ -53,7 +53,7 @@ export default {
   "gx.auPlusV": "au plus {m}",
   "gx.comptes.aide": "Délai : médiane, 3 ventes datées au moins.",
   "gx.vrm.gestes": "gestes faits",
-  "gx.vrm.aide": "Gestes acceptés du journal ; la durée est une estimation.",
+  "gx.vrm.aide": "Gestes acceptés du journal ; la durée est un ordre de grandeur.",
   "gx.vrm.passu": "Le journal n’a pas pu être lu.",
   "gx.vrm.rien": "Aucun geste sur cette période.",
   "gx.v.baisses": "Baisses de prix",
