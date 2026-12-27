@@ -80,7 +80,8 @@ const F = '[data-publier-brouillon-id]';
 async function ouvrir(pg, n) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 60000 }); await pg.waitForTimeout(1500);
-  await pg.click('[data-poster="ebay"]'); await pg.waitForSelector(`[data-choix-paire="${n}"]`, { timeout: 15000 });
+  for (let i = 0; i < 4 && !(await pg.$(F)); i++) { await pg.click('[data-poster="ebay"]', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(500); }
+  await pg.waitForSelector(`[data-choix-paire="${n}"]`, { timeout: 15000 });
 }
 const choisir = async (pg, n) => { await pg.click(`[data-choix-paire="${n}"]`); await pg.waitForSelector('[data-ebay-aspect="requis"]', { timeout: 20000 }); await pg.waitForTimeout(1800); };
 const valeurs = (pg) => pg.evaluate((F) => { const o = {}; for (const l of document.querySelectorAll(F + ' [data-ebay-aspect] label')) { const b = l.closest('[data-ebay-aspect]'), c = b.querySelector('select, input'); const v = b.querySelector('[data-ebay-a-verifier]'); o[(b.getAttribute('data-ebay-aspect-nom') || l.textContent.replace(/[✳*]|· conseillée|à vérifier/g, '')).trim()] = (c ? c.value : '?') + (v ? ' (à vérifier)' : ''); } return o; }, F);

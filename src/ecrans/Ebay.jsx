@@ -1273,7 +1273,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const repondreQuestion = async (q, v) => {
     if (q.type === 'categorie') { aides.toucher('categorie'); await analyser(v.id, v.nom); return; }
-    if (q.type === 'caracteristique') { poserAsp(q.nom, v); return; }
+    if (q.type === 'caracteristique') { poserAsp({ nom: q.nom }, v); return; }
     if (q.type === 'etat') { aides.toucher('etat'); setCond(String(v.id)); setCheck(null); return; }
     if (q.type === 'descripteur') { setReglagesA((r) => ({ ...r, descripteurs: [...(r.descripteurs || []).filter((d) => d.nom !== q.id), { nom: q.id, valeur: v.id }] })); return; }
   };
@@ -1328,16 +1328,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // d'eBay ; « Vérifier » refuse ce qui n'en est pas.
     const id = idChamp(a.nom), requis = a.requis === true;
     if (n === 0) return (
-      <input id={id} data-ebf-valeur="" value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a.nom, e.target.value)} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : ''} />
+      <input id={id} data-ebf-valeur="" value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : ''} />
     );
     if (n > 12) {
       const dlId = 'dl-' + a.nom.replace(/[^a-z0-9]/gi, '');
       return (<>
-        <input id={id} data-ebf-valeur="" list={dlId} value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a.nom, e.target.value)} placeholder={tr('ebf.chercher')} />
+        <input id={id} data-ebf-valeur="" list={dlId} value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={tr('ebf.chercher')} />
         <datalist id={dlId}>{a.valeurs.map(v => <option key={v} value={v} />)}</datalist>
       </>);
     }
-    return <MenuEbay id={id} valeur={asp[a.nom] || ''} requis={requis} vide={tr('ebf.choisir')} options={a.valeurs.map((v) => [v, v])} onChange={(v) => poserAsp(a.nom, v)}/>;
+    return <MenuEbay id={id} valeur={asp[a.nom] || ''} requis={requis} vide={tr('ebf.choisir')} options={a.valeurs.map((v) => [v, v])} onChange={(v) => poserAsp(a, v)}/>;
   };
   // (28 nov., lot ia-sans-cle) « Optimiser le titre avec l'IA » (retiré de l'écran le 30 sept.) : son code mort, dernier
   // envoi de `vrm_ai_key` au serveur, est SUPPRIMÉ. Aucune IA ne passe plus par le serveur (api/ai.js).
@@ -1371,7 +1371,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // (27 déc.) SES champs tapés (jamais réécrits par une autre catégorie) et ce qui vient du TITRE (« à vérifier » tant qu'il ne l'a pas changé).
   const aspTapes = React.useRef(new Set());
   const [aspVerifier, setAspVerifier] = React.useState({});
-  const poserAsp = (nom, v) => { aides.toucher('asp:' + nom); aspTapes.current.add(nom); setAsp((x) => ({ ...x, [nom]: v })); setAspVerifier((x) => { if (!(nom in x)) return x; const n = { ...x }; delete n[nom]; return n; }); setCheck(null); };
+  const poserAsp = (a, v) => { const nom = a.nom; aides.toucher('asp:' + a.nom); aspTapes.current.add(nom); setAsp((x) => ({ ...x, [nom]: v })); setAspVerifier((x) => { if (!(nom in x)) return x; const n = { ...x }; delete n[nom]; return n; }); setCheck(null); };
   const choisirPaire = (p) => {
     // (5 nov., revue) Les photos AJOUTÉES ici (appareil, galerie) ont été prises
     // pour l'article déjà choisi : passer à un AUTRE article les retire, celles

@@ -4,16 +4,9 @@
 // d'un menu est écrite par NOUS (elle passe à la ligne, jamais coupée) ; le vrai menu du téléphone est posé dessus, invisible.
 // ⚠️ Au niveau du module (jamais dans le rendu du formulaire) : sinon le champ est remonté à chaque lettre et le clavier se ferme.
 import React from 'react';
-import { ajouterTextes, tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/index.js';
-import fr from '../i18n/langues/fr/ebayFormulaire.js';
-import en from '../i18n/langues/en/ebayFormulaire.js';
-import es from '../i18n/langues/es/ebayFormulaire.js';
-import it from '../i18n/langues/it/ebayFormulaire.js';
-import de from '../i18n/langues/de/ebayFormulaire.js';
 import './formulaire-ebay.css';
-
-ajouterTextes({ fr, en, es, it, de });
 
 export const idChamp = (nom) => 'ebf-' + String(nom || '').normalize('NFD').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
