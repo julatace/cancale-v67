@@ -244,6 +244,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
           // (10 déc., Paramètres v4 — maquette 25 validée par Julien) « Appareils connectés » vit dans la sous-page « Connexion et
           // sécurité » de Mon compte : on l'ouvre d'abord quand elle est là (le même panneau, les mêmes contrôles C et D).
+          // (27 déc.) On attend le FAIT (l'une des deux rangées affichée), plus 1,8 s fixes : sur une machine lente la page n'était pas encore là,
+          // l'étape « Connexion et sécurité » était sautée et tous les clics suivants visaient une page cachée.
+          await pg.locator('[data-sous-ouvrir="appareils"]:visible, [data-sous-ouvrir="connexion-securite"]:visible').first().waitFor({ timeout: 30000 }).catch(() => {});
           if (!(await pg.locator('[data-sous-ouvrir="appareils"]:visible').count()) && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) {
             await pg.click('[data-sous-ouvrir="connexion-securite"]').catch(() => {});
             await pg.locator('[data-sous-ouvrir="appareils"]:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
