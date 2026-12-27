@@ -22376,7 +22376,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const v = site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu';
     return { fiches: r ? r.fiches : [], cartes: v ? cartesDuCompte(retoursAchatVus.cartes) : [], perimes: v ? cartesDuCompte(retoursClasses.perimes) : [],
       repartis: site === 'vinted' && annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' && retourDuCompte({ tx: l.tx })) : [],
-      gestes: { imprimer: imprimerRetourAchat, preparer: preparerRetourPdf, depose: basculerRetourDepose, regle: marquerRetourRegle } };
+      gestes: { lireFil: async (uid, conv) => { const c = await fetchHarvestConversation(uid, conv); const f = c && (c.conversation || c); return (f && f.messages) || null; }, imprimer: imprimerRetourAchat, preparer: preparerRetourPdf, depose: basculerRetourDepose, regle: marquerRetourRegle } };
   };
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
   const blocLitigesSites = (sens, siteMontre, laCase = '') => {

@@ -315,6 +315,9 @@ export default {
   "atel.numPasLu": "Numero di tracking non ancora letto",
   "atel.prets.peutEtre": "Forse è già sopra",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.suspendue": "Sospesa",
+  "ru.vendeur": "In attesa del venditore",
+  "ru.vendeurQuoi": "deve accettare il reso",
   "ru.demander": "Etichetta da richiedere",
   "ru.deposerAvant": "Da consegnare entro {d}",
   "ru.delaiPasse": "Scaduto il {d}",

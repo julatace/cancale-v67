@@ -315,6 +315,9 @@ export default {
   "atel.numPasLu": "Tracking number not read yet",
   "atel.prets.peutEtre": "May already be above",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.suspendue": "On hold",
+  "ru.vendeur": "Waiting for the seller",
+  "ru.vendeurQuoi": "they must accept the return",
   "ru.demander": "Label to request",
   "ru.deposerAvant": "Drop off before {d}",
   "ru.delaiPasse": "Deadline passed on {d}",

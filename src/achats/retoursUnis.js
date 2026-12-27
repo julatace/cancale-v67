@@ -31,7 +31,7 @@ export function retoursUnis({ tuiles = [], cartes = [], perimes = [], fiches = [
     poser(ids, { cle: str(f.cle), tx: i.sorte === 'transaction' ? str(i.valeur) : '', fiche: f, titre: str(f.titre), photo: str(f.photo), montant: f.montant && f.montant.valeur != null ? Number(f.montant.valeur) : null, limiteIso: f.limite ? f.limite.iso : '', limiteTexte: f.limite ? f.limite.texte : '', presse: !!f.presse, depassee: !!f.depassee }); }
   for (const r of repartis || []) if (r && str(r.tx)) poser(['tx:' + str(r.tx)], { cle: str(r.tx), tx: str(r.tx), reparti: r, titre: str(r.o && r.o.title), montant: r.montantC != null ? r.montantC / 100 : null });
   for (const e of L) e.etape = etapeRetour(e);
-  const rang = { 'a-deposer': 0, litige: 1, suspendue: 1, annulation: 1, retour: 1, depose: 2, revient: 2, 'en-route': 2, 'relais-vendeur': 2, 'recu-vendeur': 3, reparti: 4, perime: 5, rembourse: 6 };
+  const rang = { 'a-deposer': 0, litige: 1, suspendue: 2, annulation: 1, retour: 1, depose: 2, revient: 2, 'en-route': 2, 'relais-vendeur': 2, 'recu-vendeur': 3, reparti: 4, perime: 5, rembourse: 6 };
   const lim = (e) => { const t = Date.parse(e.limiteIso || ''); return Number.isFinite(t) ? t : Infinity; };
   return L.map((e, i) => ({ e, i })).sort((a, b) => (rang[a.e.etape] ?? 3) - (rang[b.e.etape] ?? 3) || (lim(a.e) === lim(b.e) ? 0 : lim(a.e) - lim(b.e)) || a.i - b.i).map((x) => x.e);
 }
@@ -43,10 +43,21 @@ export function etapeRetour(e) {
   if (e.reparti) return e.reparti.etat === 'rembourse' ? 'rembourse' : 'reparti';
   if (e.perime) return 'perime';
   if (c && c.etape) return String(c.etape);
-  if (f && f.cas && f.cas !== 'retour') return String(f.cas);
+  // « Suspendue » seulement tant que la liste des commandes le dit : son statut change ⇒ elle en sort.
+  if (f && f.cas && f.cas !== 'retour' && !(f.cas === 'suspendue' && l && l.etape && !l.etape.suspendue)) return String(f.cas);
   if (f && f.etatRetour) return String(f.etatRetour);
   if (f && f.limite) return 'a-deposer';
+  if (l && l.etape && l.etape.suspendue) return 'suspendue';
   if (l && l.etape && l.etape.litige) return 'litige';
   if (l && l.statut === 'retourne') return 'reparti';
   return 'retour';
+}
+
+// Une commande suspendue : SON fil dit-il que le vendeur doit d'abord accepter le retour ? Le DERNIER message titré de Vinted décide (un ancien ne compte plus).
+// `messages` pas lus ⇒ null (pas su) : l'écran dit « Suspendue », le mot de la liste.
+export function attendVendeur(messages) {
+  if (!Array.isArray(messages)) return null;
+  for (let i = messages.length - 1; i >= 0; i--) { const x = (messages[i] && messages[i].entity) || {}, t = str(x.title) || str(x.status_title); if (!t) continue;
+    return /attente\s+de\s+(?:la\s+)?r[ée]ponse\s+du\s+vendeur|awaiting\s+(?:the\s+)?seller|waiting\s+for\s+(?:the\s+)?seller/i.test(t); }
+  return false;
 }

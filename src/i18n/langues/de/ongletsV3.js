@@ -315,6 +315,9 @@ export default {
   "atel.numPasLu": "Sendungsnummer noch nicht gelesen",
   "atel.prets.peutEtre": "Vielleicht schon oben",
   // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.suspendue": "Ausgesetzt",
+  "ru.vendeur": "Warten auf Verkäufer",
+  "ru.vendeurQuoi": "Rückgabe muss angenommen werden",
   "ru.demander": "Etikett anfordern",
   "ru.deposerAvant": "Abgeben bis {d}",
   "ru.delaiPasse": "Frist abgelaufen am {d}",

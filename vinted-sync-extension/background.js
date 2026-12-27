@@ -17997,7 +17997,7 @@ async function rangerFormeSuiviUn(quoi, forme, etat) {
       noterDiag(`suivi_forme_${quoi}_${etat}`);
       ecrit = true;
     }
-    memo[quoi] = { sig, etat, at: Date.now(), ver: CODE_VERSION };
+    memo[quoi] = { sig, etat, at: Date.now(), ver: CODE_VERSION, bon: etat === 'reconnue' ? CODE_VERSION : (m && m.bon) || undefined };
     try { await chrome.storage.local.set({ [FORMES_SUIVI_MEMO]: memo }); } catch (_) {}
     return ecrit;
   } catch (_) { return null; }
@@ -18352,6 +18352,7 @@ async function noterSuiviPage(domain, msg) {
     // (21 nov., 5.411) L'EXPÉDITION D'UNE COMMANDE n'a pas d'étape (mesuré : 740 réponses sur 744 jetées « forme
     //    inattendue ») mais elle porte le point de retrait (`pickup_point_name`/`pickup_point_address`) : un contrat
     //    sans étape, qui ne range QUE le lieu et le transporteur (`relaisDestinationEscrow`).
+    if (!contrat && quoi === 'journey' && suiviVideConnu(forme)) contrat = { etapes: [], dernier: null, transporteur: null, suivi: null };   // 5.818
     const membre = quoi === 'escrow' ? await membreVinted(uid) : '';
     const relaisPage = relaisDestinationEscrow(quoi === 'escrow' ? { relais: msg.relais, receveur: msg.receveur } : { relais: msg.relais }, membre);
     // 5.645 : l'adresse qui a DONNÉ un point est apprise (la page de Vinted la choisit ; VRM la suit sans mise à jour).
@@ -46899,7 +46900,7 @@ function etatAchatCarte(o, sv, rt) {
   const s = String((o && o.status) || ''), t = cmdTexte(s), tus = cmdTexte(o && o.transaction_user_status);
   if (!s && !tus) return 'pas_su';
   if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement/.test(t)) return 'annule';
-  if (/suspend/.test(t)) return 'paye';   // 5.813 : « Transaction suspendue - en attente de vérification » : Vinted vérifie, rien n'est annulé (l'app dit « Payé »)
+  if (/suspend|on hold/.test(t)) return 'litige';   // 5.818 (Julien, sa photo) « Transaction suspendue - en attente de vérification » : un problème est signalé, le vendeur doit répondre ⇒ « Retours et litiges »
   if (/\bretour\b|return|non reclam/.test(t)) return 'retour';
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || /finalis|commande terminee/.test(t)) return 'recu';
@@ -47118,6 +47119,12 @@ async function recuAchat(msg) {
 //   SA date limite et SON bordereau, par IDENTITÉ seulement — le n° de transaction (bordereau reçu par e-mail, PDF lu sur Kops, PDF ouvert sur Vinted),
 //   ou SA conversation (l'avis « Retourne ta commande »), jamais le titre. Scalaires seulement ; le PDF se lit au moment d'imprimer. Lecture ratée ⇒
 //   `retourPasLu` (dit), jamais « pas de bordereau ».
+const achatSuspendu = (a) => /suspend|on hold/i.test(String((a && a.statutVinted) || ''));
+function filAttendVendeur(messages) {   // la règle de l'app : src/achats/retoursUnis.js `attendVendeur`
+  for (let i = (Array.isArray(messages) ? messages : []).length - 1; i >= 0; i--) { const x = (messages[i] && messages[i].entity) || {}, t = String(x.title || x.status_title || '').trim(); if (!t) continue;
+    return /attente\s+de\s+(?:la\s+)?r[ée]ponse\s+du\s+vendeur|awaiting\s+(?:the\s+)?seller|waiting\s+for\s+(?:the\s+)?seller/i.test(t); }
+  return false;
+}
 const RETOUR_CARTE_FINI = new Set(['annule', 'recu']);
 async function retoursDesAchats(owner, groupes) {
   const tous = groupes.flatMap((g) => (g.achats || []).map((a) => ({ g, a }))), vifs = tous.filter(({ a }) => !RETOUR_CARTE_FINI.has(a.etat));
@@ -47142,6 +47149,11 @@ async function retoursDesAchats(owner, groupes) {
     // 5.817 (« c'est de l'argent perdu si on retourne pas à temps ») : un litige qui a SON bordereau, SON avis ou SA date limite EST un retour à faire.
     if (a.etat !== 'litige' || b || t || v || k) a.etat = 'retour';
     a.retour = { pdf: (b && oui(b.pdf)) || (t && oui(t.pdf)) || P.has(`harvest_${g.id}_label_${a.tx}`) || P.has(`harvest_${g.id}_bordretour_tiers_${a.tx}`) || false, limite: Number.isFinite(lim) ? new Date(lim).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '', suivi: achatTxt((b && b.suivi) || '', 40), transporteur: achatTxt((b && b.tr) || (k && k.transporteur) || '', 40), pasLu: rate || !Array.isArray(vus), ...(k ? { via: k.via, lien: k.lien, point: k.point } : {}), depose: autres.deposes['r:' + a.tx] || '' };
+  }
+  // 5.818 : une commande SUSPENDUE — SON fil dit-il que le vendeur doit d'abord accepter le retour ? (le dernier message titré de Vinted ; fil pas lu ⇒ « Suspendue »)
+  for (const { g, a } of enRetour.filter(({ a }) => a.conv && achatSuspendu(a)).slice(0, 6)) {
+    const r = await sbGet(`app_data?${/^\d+$/.test(a.conv) ? `id=eq.harvest_${g.id}_conv_${a.conv}` : `id=like.${prefixeLike(`harvest_${g.id}_conv_`)}&data->payload->conversation->>uuid=eq.${a.conv}`}&select=m:data->payload->conversation->messages&limit=1`).catch(() => null);
+    if (Array.isArray(r) && r[0] && filAttendVendeur(r[0].m)) a.retour.vendeur = true;
   }
   for (const { a } of vifs) if (['livre', 'pas_su'].includes(a.etat) && autres.litiges.has(a.tx)) a.etat = 'litige';   // l'outil dit « Problème après la livraison » pour CE n°
   return retoursSansAchat(autres, tous);
@@ -47208,7 +47220,7 @@ async function bordereauRetour(msg, sender) {
 }
 // </retours-achat-panneau>
 // ══ 5.817 (`casesachats`, Julien, 27 déc. : « les colis retirés, mets-les dans les achats ; et dans les achats, litige et annulé ») ══
-//   UN achat = UNE case, posée ICI (le panneau la lit) : retirer · route · confirmer · retires · retours · litiges · annules · termines · passu.
+//   UN achat = UNE case, posée ICI (le panneau la lit) : retirer · route · confirmer · retires · retours (litiges compris) · annules · termines · passu.
 //   « Retiré » se PROUVE (la règle de l'app, recopiée ci-dessous) : le transporteur, son e-mail, SON toucher — par le n° de CET achat.
 // <retrait-prouve-regle>
 const msRetrait = (v) => { const n = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -47233,8 +47245,7 @@ function preuveDuRetrait({ suivis = [], fins = null, transp = null, emails = nul
 //  vérifier » seulement si l'app le dit (`doutes`, l'état est alors `pas_su`) ou si l'achat a plus de 30 jours (aucun point ne garde un colis si longtemps).
 function caseDAchat(etat, { retrait = null, aRetirer = false, vieux = false } = {}) {
   if (etat === 'annule') return 'annules';
-  if (etat === 'litige') return 'litiges';
-  if (etat === 'retour') return 'retours';
+  if (etat === 'litige' || etat === 'retour') return 'retours';   // 5.818 (Julien : « les litiges et à retourner, c'est la même chose ») UN onglet
   if (etat === 'recu') return retrait ? 'retires' : 'termines';
   if (aRetirer) return 'retirer';
   if (etat === 'livre') return 'confirmer';
@@ -54988,10 +54999,18 @@ function compterLectureSuivi(uid) {
   });
 }
 // La forme du suivi est-elle connue « inconnue » par CETTE version ?
+// 5.818 (27 déc., « pas de code de suivi, rien du tout ») UNE RÉPONSE VIDE N'EST PAS UNE FORME INCONNUE. Mesuré sur SON appareil : deux achats dont Vinted ne
+//  montre aucun suivi (`carriers: []`, aucune étape) arrêtaient la lecture de TOUS les autres pendant 24 h (58 passages refusés). La liste des transporteurs
+//  est là, vide : Vinted n'a rien à montrer pour CET achat. Une forme déjà reconnue par cette version ne redevient pas « inconnue » non plus (`bon`).
+// Jugé sur la FORME (types et noms de clés) : la liste des transporteurs est là, et aucune liste de la réponse n'a d'élément.
+function suiviVideConnu(forme) {
+  const ks = Object.keys(forme || {});
+  return ks.some((k) => /(?:^|\.)(?:carriers|current_carrier)$/.test(k) && ['array', 'null', 'object'].includes(forme[k])) && !ks.some((k) => k.includes('[]'));
+}
 async function formeSuiviInconnue() {
   try {
     const m = ((await chrome.storage.local.get(FORMES_SUIVI_MEMO))[FORMES_SUIVI_MEMO] || {}).journey;
-    return !!(m && m.etat === 'inconnue' && m.ver === CODE_VERSION);
+    return !!(m && m.etat === 'inconnue' && m.ver === CODE_VERSION && m.bon !== CODE_VERSION);
   } catch (_) { return false; }
 }
 // 5.409 — « QUAND JE FAIS L'ACHAT » : au moment de l'achat le n° n'existe pas (il naît quand le vendeur prend son
@@ -55190,7 +55209,9 @@ async function capterSuivisAchats(uid) {
       if (max === 1) { mesures[String(uid)] = Date.now(); await chrome.storage.local.set({ vrmSuiviMesure: mesures }); }
       if (estErreurVinted(rep.json)) { noterDiag('suivi_erreur_vinted'); continue; }
       const forme = formeSuivi(rep.json);
-      const contrat = contratSuivi(allegerSuivi(rep.json));
+      const videConnu = !estErreurVinted(rep.json) && suiviVideConnu(forme);   // rien à montrer pour CET achat : le détail de sa transaction est lu, et les suivants aussi
+      const contrat = videConnu ? { etapes: [], dernier: null, transporteur: null, suivi: null } : contratSuivi(allegerSuivi(rep.json));
+      if (videConnu) { memo[tx] = Date.now() + SUIVI_INCONNU_MS / 2 - SUIVI_RETRY_MS; noterDiag('suivi_vide_chez_vinted'); }   // relu dans 12 h
       // (31 oct., 5.295) le point relais où il arrive et l'arrivée estimée, sur la réponse brute.
       if (contrat) { contrat.relais = relaisDestination(rep.json); contrat.estimee = arriveeEstimeeSuivi(rep.json); contrat.numeros = numerosDuTrajet(rep.json); contrat.periode = periodeEstimeeSuivi(rep.json); }
       await rangerFormeSuivi('journey', forme, contrat ? 'reconnue' : 'inconnue');
