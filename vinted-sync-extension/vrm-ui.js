@@ -1655,7 +1655,7 @@
     fa18_generer: { fr: "Générer 30 messages", en: "Write 30 messages", es: "Generar 30 mensajes", it: "Genera 30 messaggi", de: "30 Nachrichten schreiben" },
     fa18_cout_vrm: { fr: "Compte 1 réponse, pour les 30.", en: "Uses 1 reply, for all 30.", es: "Cuenta 1 respuesta, para los 30.", it: "Conta 1 risposta, per tutti i 30.", de: "Zählt als 1 Antwort, für alle 30." },
     fa18_cout_chrome: { fr: "Gratuit. Compte quelques minutes.", en: "Free. Takes a few minutes.", es: "Gratis. Tarda unos minutos.", it: "Gratis. Richiede qualche minuto.", de: "Kostenlos. Dauert ein paar Minuten." },
-    fa18_ecrit: { fr: "{ia} écrit. Laisse cette page ouverte.", en: "{ia} is writing. Keep this page open.", es: "{ia} escribe. Deja esta página abierta.", it: "{ia} scrive. Lascia aperta questa pagina.", de: "{ia} schreibt. Lass diese Seite offen." },
+    fa18_ecrit: { fr: "L’IA écrit. Laisse cette page ouverte.", en: "The AI is writing. Keep this page open.", es: "La IA escribe. Deja esta página abierta.", it: "L’IA scrive. Lascia aperta questa pagina.", de: "Die KI schreibt. Lass diese Seite offen." },
     fa18_avance: { fr: "{n} messages vérifiés sur {t}", en: "{n} of {t} messages checked", es: "{n} mensajes comprobados de {t}", it: "{n} messaggi verificati su {t}", de: "{n} von {t} Nachrichten geprüft" },
     fa18_prets: { fr: "{n} messages prêts", en: "{n} messages ready", es: "{n} mensajes listos", it: "{n} messaggi pronti", de: "{n} Nachrichten bereit" },
     fa18_pret1: { fr: "1 message prêt", en: "1 message ready", es: "1 mensaje listo", it: "1 messaggio pronto", de: "1 Nachricht bereit" },

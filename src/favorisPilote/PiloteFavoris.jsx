@@ -25,6 +25,7 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { vuePilote, rebours, heureCourte } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
+import LotFavoris from './LotFavoris.jsx';   // (27 déc.) ses 30 messages, en lecture
 import AvanceFavoris from './AvanceFavoris.jsx';   // (27 déc.) la barre des favoris automatiques, la même que dans l'extension
 import { avanceApp } from './avanceApp.js';
 import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
@@ -290,6 +291,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } }]} className="vfp-actions" attrs={{ 'data-fp-gestes': '' }}/>;
   const refusNoeud = refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))}{issueTexte(refus) ? ' · ' + issueTexte(refus) : ''}</span></p> : null;
   const modelesNoeud = modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
+    <LotFavoris uid={uid} favori={premierFavori(apercu)}/>
     <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
   </React.Suspense> : null;
   // (27 déc.) Allumés : la barre (envoyés, à venir, écartés, le prochain ou la raison de l'arrêt) remplace la phrase du robot.
@@ -386,7 +388,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
           <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
             <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
           </button>
-          {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}><ModelesFavoris uid={uid} favori={premierFavori(apercu)}/></React.Suspense> : null}
+          {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}><LotFavoris uid={uid} favori={premierFavori(apercu)}/><ModelesFavoris uid={uid} favori={premierFavori(apercu)}/></React.Suspense> : null}
           {piedFeuille}
           <GroupeNatif>
             <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { if (fermerFeuilleV4) fermerFeuilleV4(); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-fp-v4-menu': '' }}/>
