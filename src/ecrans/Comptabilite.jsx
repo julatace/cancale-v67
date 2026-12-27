@@ -415,8 +415,8 @@ import { resumeVenteLot, titreDitLot } from "../venteLot.js";
 // ⟦← App.jsx #29⟧
 import CoutsVente from "../CoutsVente.jsx";
 // ⟦← App.jsx #30⟧
-import { idsDetailsAchats, lireDetailsAchats, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
-import { lireFamilleCopiee, VERSION_META } from '../App.jsx';   // (26 nov., vitesse-webkit) offres des conversations gardées sur l'appareil   // (17 nov., lot relier-taille)
+import { idsDetailsAchats, SELECT_DETAILS_COPIE, detailsCoteAcheteur, detailsDeLignes, sansTailleLue } from "../faitsAchat.js";
+import { lireFamilleCopiee, lireDetailsTxn, VERSION_META } from '../App.jsx';   // (26 nov., vitesse-webkit) offres des conversations gardées sur l'appareil   // (17 nov., lot relier-taille)
 import { FaitsAchat, NoteTailleAchats } from "../FaitsAchat.jsx";
 // ⟦← App.jsx #31⟧   // (17 nov., lot relier-tout-achat) la feuille « Relier un achat »
 import { CLE_FOURNISSEURS, lireRegistre, avecFournisseur, sansFournisseur, avecAchatGros, sansAchatGros, avecRepartition, achatGros, reliesDuLot, partsDuLot, planPrixGros, ecrituresPrixGros, ecritureLienGros, ecritureDelierGros, origineDuPrix, horsRattachables, avecHors, sansHors, avecGardes, bilanFournisseurs, eurosC as eurosFo } from "../fournisseurs.js";
@@ -16087,11 +16087,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lues=photosVentesLues.current;
     (async()=>{
       const transactions=aLire(besoins.transactions);
-      for(let i=0;i<transactions.length && !stop;i+=100){
-        const lot=transactions.slice(i,i+100);
+      // (27 déc., vitesse) la photo d'une transaction finie ne change plus : gardée sur l'appareil, revalidée par sa version (`lireDetailsTxn`).
+      for(let i=0;i<transactions.length && !stop;i+=400){
+        const lot=transactions.slice(i,i+400);
         lot.forEach(id=>lues.add(id));
         try{
-          const rows=await lireTout(`id=in.(${lot.join(',')})&select=id,photo:data->payload->transaction->item_photo,photoItem:data->payload->transaction->item->photo,photoOrdre:data->payload->transaction->order->items->0->photos->0,nb:data->payload->transaction->>items_count`,{strict:true});
+          const rows=await lireDetailsTxn('txn_photos',lot,'id,photo:data->payload->transaction->item_photo,photoItem:data->payload->transaction->item->photo,photoOrdre:data->payload->transaction->order->items->0->photos->0,nb:data->payload->transaction->>items_count');
           if(!Array.isArray(rows)){lot.forEach(id=>lues.delete(id));continue;}
           const patch=photosTransactionsLues(rows,besoins.transactions);
           if(Object.keys(patch).length)setPhotosVentesTransactions(prev=>({...prev,...patch}));
@@ -16163,12 +16164,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let stop=false;
     (async()=>{
       const demandes=demandesSuivis.split(',');
-      const resultat={}, infos={};
-      for(let i=0;i<demandes.length;i+=100){
-        const ids=demandes.slice(i,i+100);const rows=await lireTout(`id=in.(${ids.join(',')})&select=id,tx:data->payload->transaction->>id,photo:data->payload->transaction->item_photo,side:data->payload->transaction->>user_side,vendeur:data->payload->transaction->seller->>login,nb:data->payload->transaction->>items_count,livSt:data->payload->transaction->shipment->>status,livAt:data->payload->transaction->shipment->>status_updated_at`,{strict:true});
-        if(rows===null||stop)return;
-        for(const r of rows){if(!ids.includes(r.id))continue;const tx=String(r.tx||r.id.split('_txn_')[1]||'');if(tx){resultat[tx]={photo:photoArticle({photo:r.photo})};infos[tx]={vendeur:r.side==='buyer'&&r.vendeur?String(r.vendeur):'',nb:r.side==='buyer'&&r.nb!=null?Number(r.nb):null,livSt:r.side==='buyer'&&r.livSt!=null?String(r.livSt):'',livAt:r.side==='buyer'?(r.livAt||''):''};}}
-      }
+      const resultat={}, infos={}, demandees=new Set(demandes);
+      const rows=await lireDetailsTxn('txn_achats',demandes,'id,tx:data->payload->transaction->>id,photo:data->payload->transaction->item_photo,side:data->payload->transaction->>user_side,vendeur:data->payload->transaction->seller->>login,nb:data->payload->transaction->>items_count,livSt:data->payload->transaction->shipment->>status,livAt:data->payload->transaction->shipment->>status_updated_at');
+      if(rows===null||stop)return;
+      for(const r of rows){if(!demandees.has(r.id))continue;const tx=String(r.tx||r.id.split('_txn_')[1]||'');if(tx){resultat[tx]={photo:photoArticle({photo:r.photo})};infos[tx]={vendeur:r.side==='buyer'&&r.vendeur?String(r.vendeur):'',nb:r.side==='buyer'&&r.nb!=null?Number(r.nb):null,livSt:r.side==='buyer'&&r.livSt!=null?String(r.livSt):'',livAt:r.side==='buyer'?(r.livAt||''):''};}}
       if(!stop)setPhotosTxAchats(prev=>JSON.stringify(prev)===JSON.stringify(resultat)?prev:resultat);
       if(!stop)setInfosTxAchats(prev=>prev&&JSON.stringify(prev)===JSON.stringify(infos)?prev:infos);
     })();return()=>{stop=true;};
@@ -19337,7 +19336,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ids = idsDetailsAchats([...(buys.items || []), ...(Array.isArray(purchasesPick.items) ? purchasesPick.items : [])]);
     let stop = false;
     (async () => {
-      const rows = await capturePartagee('details-achats:' + ids.length + ':' + (ids[ids.length - 1] || ''), () => lireDetailsAchats((q) => lireTout(q, { strict: true }), ids).catch(() => null));
+      const rows = await capturePartagee('details-achats:' + ids.length + ':' + (ids[ids.length - 1] || ''), () => lireDetailsTxn('txn_faits', ids, SELECT_DETAILS_COPIE).then(detailsCoteAcheteur).catch(() => null));
       if (!stop) setDetailsAchats(detailsDeLignes(rows));
     })();
     return () => { stop = true; };

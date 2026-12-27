@@ -10886,6 +10886,32 @@ const lireTxnMeta = () => {
   p.then((rows) => { if (!Array.isArray(rows) && _txnMeta === e) _txnMeta = null; });
   return p;
 };
+// (27 déc., Julien : « l'application est beaucoup trop longue à charger, remettre la priorité ») LE DÉTAIL DES TRANSACTIONS, GARDÉ SUR
+// L'APPAREIL. Mesuré (copie de ses données, Achats rouvert) : 134 lectures par lots de 100 repartaient à CHAQUE ouverture — la photo, le
+// vendeur, l'état du colis de chaque achat, relus deux fois par passage — alors qu'une transaction finie ne change plus. La règle est
+// celle des commandes (`lireAvecCopie`, src/copieLignes.js) : la VERSION de chaque ligne vient de la famille des transactions déjà
+// lue et confirmée par le serveur (`lireTxnMeta`) ; même version ⇒ la copie ; écrite depuis ⇒ relue, elle seule ; version pas sue ou
+// réponse incohérente ⇒ la lecture d'avant ; ratée ⇒ `null` (pas su). Jamais une liste partielle, jamais un autre vendeur (clé = uid).
+const DETAILS_LOT = 100, DETAILS_EN_VOL = 4;
+const lireDetailsTxn = async (famille, idsVoulus, select) => {
+  const ids = [...new Set((idsVoulus || []).map(String).filter((x) => /^harvest_\d+_txn_\d+$/.test(x)))];
+  if (!ids.length) return [];
+  const parLots = async (l) => {
+    const lots = []; for (let i = 0; i < l.length; i += DETAILS_LOT) lots.push(l.slice(i, i + DETAILS_LOT));
+    const out = new Array(lots.length); let k = 0, rate = false;
+    await Promise.all(Array.from({ length: Math.min(DETAILS_EN_VOL, lots.length) }, async () => {
+      while (k < lots.length && !rate) { const n = k++; const r = await lireTout(`id=in.(${lots[n].join(',')})&select=${select}`, { strict: true, voirSupprimes: true }).catch(() => null); if (!Array.isArray(r)) rate = true; else out[n] = r; }
+    }));
+    return rate ? null : out.flat();
+  };
+  const uid = AUTH.user?.id || '';
+  if (!uid) { const r = await parLots(ids); return r ? sansComptesSupprimes(r) : null; }
+  const voulus = new Set(ids);
+  const versions = async () => { const l = await lireTxnMeta(); return Array.isArray(l) ? l.filter((r) => r && voulus.has(String(r.id)) && !r.sup) : null; };
+  const r = await lireAvecCopie({ uid, famille, ids, lireVersions: versions, lireLignes: parLots, stockage: stockageApp(), local: localStorage, horsLigne: horsLigneMaintenant });
+  const rows = r.ok ? r.rows : r.incoherent ? await parLots(ids) : null;
+  return Array.isArray(rows) ? sansComptesSupprimes(rows) : null;
+};
 // (20 nov., lectures-legeres) Deux lectures lourdes servies 20 s à leurs voisines (src/memoCourt.js) : les dates
 // de capture (`lireCapturesDetail`) et les transactions des preuves de vente (`lirePreuvesVenteVinted`). Oubliées à
 // toute écriture qui peut toucher leurs lignes et à tout signal de l'extension (`lecturesPartagees.abonner`), au
@@ -40233,6 +40259,6 @@ export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabil
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
-export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
+export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, lireDetailsTxn, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { ligneGrande, CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
