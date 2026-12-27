@@ -1942,7 +1942,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }
   // (19 déc., stock-sans-vendus) Vendu et expédié, sans case : plus sur l'étagère (la case d'un rangé se libère seule, plus haut).
   // (sur le train stock-rapide) un NOUVEAU tableau : les rangées gardées par `memoV2` ne sont jamais modifiées en place.
-  lignesV2 = lignesV2.filter((l) => !(l.cle && ev.expedies.has(l.cle) && !slots[l.cle]));
+  lignesV2 = lignesV2.filter((l) => !(l.cle && (ev.expedies.has(l.cle) || (ev.envoiPasLu.has(l.cle) && ev.partisDit.has(l.cle))) && !slots[l.cle]));   // (27 déc.) + livré selon SA transaction
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
@@ -2061,9 +2061,6 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       } else if (!neuf && !(await askConfirm({ title: tr('stp.supprimerTitre', { nom: String(avant.name || '') }), desc: tr('stp.supprimerVide'), ok: tr('stp.supprimerOk'), danger: true }))) return false;
       const msAvant = ms;
       const msApres = neuf ? ms.map((x) => (x === avant ? neuf : x)) : ms.filter((x) => x !== avant);
-      // (27 déc.) Empiler, enlever une planche : la gravité de CE meuble, la même qu'ailleurs (`tasserApres`). Seule la case change, jamais
-      // le N° ; sur SON « Enregistrer » seulement, et « Annuler » rend les cases d'avant.
-      if (neuf) r.slots = tasserApres(ss, r.slots, msApres, [String(id)]).slots;
       const ops = Object.keys({ ...ss, ...r.slots }).filter((k) => JSON.stringify(ss[k]) !== JSON.stringify(r.slots[k])).map((k) => ({ k: 'vrm_slots', type: 'cle', id: k, apres: r.slots[k], avant: ss[k] }));
       ecrireMeubles(msApres);
       gesteVrm(message || (neuf ? tr('stp.regle', { nom: String(neuf.name || '') }) : tr('stp.supprime', { nom: String(avant.name || '') })), ops, { vrm_slots: setSlots }, (sens) => {

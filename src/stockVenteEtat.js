@@ -97,10 +97,12 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
     if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); }
   }
   // Vinted dit « vendue » (annonce fermée) sans transaction qui le prouve : à vérifier, jamais retirée.
-  // (27 déc.) Sauf si une AUTRE annonce, plus RÉCENTE (les identifiants de Vinted montent), est présente sous ce N° : il est en vente —
-  // le même article ne peut pas être à la fois « à ranger » et « Vinted dit vendu ».
-  const remisDepuis = (k, id) => { const a = act.get(k); const ids = a ? (a.ids instanceof Set ? a.ids : aSet(a.ids)) : null; const n = Number(id); return !!ids && Number.isFinite(n) && !ids.has(str(id)) && [...ids].some((x) => Number(x) > n); };
-  for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k) && !remisDepuis(k, id)) aVerifier.set(k, 'vinted-sans-preuve'); }
+  for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k)) aVerifier.set(k, 'vinted-sans-preuve'); }
+  // (27 déc.) Sauf si une AUTRE annonce, plus RÉCENTE que toutes les fermées (les identifiants de Vinted montent), est présente sous ce N° :
+  // il est en vente — le même article ne peut pas être à la fois « à ranger » et « Vinted dit vendu ».
+  const fermeeMax = new Map();
+  for (const id of aSet(fermeesVendues)) { const k = numDe(id), n = Number(id); if (k && Number.isFinite(n)) fermeeMax.set(k, Math.max(n, fermeeMax.get(k) || 0)); }
+  for (const [k, max] of fermeeMax) { if (aVerifier.get(k) !== 'vinted-sans-preuve' || !act.has(k)) continue; const a = act.get(k), ids = a && a.ids instanceof Set ? a.ids : aSet(a && a.ids); if ([...ids].some((x) => Number(x) > max)) aVerifier.delete(k); }
   const vendus = new Set(etat.keys());
   const de = (e) => [...etat].filter(([, v]) => v.etat === e).map(([k]) => k);
   // `aExpedier` : la règle unique, la même que Colis et Aujourd'hui. `envoiPasLu` : vendus dont l'envoi n'est pas su. `restants` : les deux.

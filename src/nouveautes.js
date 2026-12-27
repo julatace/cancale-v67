@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'meuble-dessine', date: '2026-12-27', titre: 'Stock : ton meuble est dessiné', phrase: 'Planches, cases vides, N° ; ses règles juste dessous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mv-regles]' },
   { id: 'relier-fige', date: '2026-12-26', titre: 'Relier : un toucher, puis le suivant', phrase: 'Achat, annonce, vente et bénéfice. Figé dans le temps.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'parametres-refaits', date: '2026-12-26', titre: 'Paramètres refaits : l’état d’abord', phrase: 'Vue générale, réglages côte à côte, explications sous « ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-tableau', date: '2026-12-26', titre: 'Stock : articles, places et tailles en graphiques', phrase: 'Touche un nombre : il filtre.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ro-stock]' },

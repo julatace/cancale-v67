@@ -4832,3 +4832,19 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
 - ⚠️⚠️ **23 nov. (Julien : « j'aime pas le noir, je veux du gris clair », « pas d'orange ») : GRIS CLAIR ÉTAGÉ par défaut** (page #DFE1E5, cartes presque blanches, accent ardoise #3D4B5B rare), aucun aplat noir, aucun orange ; gris foncé de vrm.center = mode sombre optionnel.
 - ⚠️⚠️ **22 nov. (Julien : « j'aime bien en noir ») : l'ACCENT EST L'ENCRE NOIRE** (#16181D, nuit #F4F4F5 ; héros d'Aujourd'hui à l'encre, vert seulement pour un écart positif, ambre = geste) — `2026-11-22-style-clarte.md`.
 - ⚠️⚠️ **23 nov. (Julien : « le gris de l'écran d'accueil ») : le gris-ardoise de vrm.center est l'apparence PAR DÉFAUT** (sans choix posé : nuit #1C1C20 en dégradé, cartes #2A2A2F, texte blanc, héros ardoise #3D4B5B ; « Clair » reste au choix dans Apparence ; banc `contraste-gris`).
+
+> **27 décembre — LE MEUBLE SE VOIT, SES RÈGLES DESSOUS, AUCUN VENDU PROPOSÉ :** Julien : « Dans le meuble, je veux vraiment
+> qu'on voit visuellement le meuble, parce que là on ne le voit pas du tout. Qu'on puisse appliquer les règles qu'il y avait
+> d'habitude. Et arrête de proposer des [paires] et des articles qui sont déjà vendus. »
+> CAUSE du « on ne le voit pas » : depuis le 26 déc., au-delà de 24 cases, le téléphone ne dessinait que les ARTICLES, quatre par ligne, à la
+> suite (la case 1 à côté de la 17) ; le meuble ouvert montrait des silhouettes sans photo ni N°. Maintenant `Facade`
+> (`src/stockV2/EtagerePhotos.jsx`, `meuble-vu.css`) : montants, planches (chant = adresse de la case), creux, cartons (photo + N°) ;
+> « De loin » · « De près » · « Photos » (la grille du 26 déc.). L'ordinateur, le meuble ouvert et « Ranger » ont le même bâti.
+> RÈGLES (`ReglesMeuble.jsx`, `meubleVue.js`) sous chaque meuble, un toucher ouvre `Personnaliser` à la règle : cases, max par case, planches
+> (colonne par colonne), articles empilés / colonnes en pile, couleurs (meuble et case). Planches jamais réglées sur un meuble pas empilé ⇒ une par
+> rangée ; `m.planchesReglees` = il a choisi, même « aucune ». La gravité s'applique à « Enregistrer » (`appliquerReglage`), annulable.
+> VENDUS : tant que les ventes se lisent, RIEN n'est proposé (avant : un vendu encore « en ligne » dans le dressing passait) ; livré selon SA
+> transaction et sans case ⇒ plus dans « À vérifier » (`partisDit`, la case d'un article rangé n'est jamais libérée là-dessus) ; « Vinted dit
+> vendu » se tait quand une annonce plus récente porte ce N° ; la séance « Ranger », l'inventaire (et son tirage du jour), « Arrivés · à
+> ranger » (par n° de transaction de l'achat) écartent la vente PROUVÉE. « Pas su » n'est pas « vendu ». Banc `stock-meuble-vu.cjs`.
+> ⚠️ La pièce 3D (`RoomPlan`, `Room3D`) n'est montée par aucun écran depuis avant ce lot (constaté, pas changé).

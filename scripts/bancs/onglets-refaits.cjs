@@ -9,7 +9,7 @@
 //       toucher un meuble l'ouvre ; « Voir les N autres » montre tout ; le total des tailles = les articles dont la taille est lue ;
 //    F  LES FAVORIS : à écrire + écrits et « par jour » disent les mêmes nombres que la liste ;
 //    E  LES PERFORMANCES : une barre par mesure qui a un seuil, le trait du seuil dans la barre.
-//    T  AU TÉLÉPHONE : le titre et les gestes de la tête sur UNE ligne de 60 px ; tout cadre commence à 16 px du bord ; l'étagère en photos,
+//    T  AU TÉLÉPHONE : le titre et les gestes de la tête sur UNE ligne de 60 px ; tout cadre commence à 16 px du bord ; le meuble dessiné d'abord (27 déc.), puis « Photos » :
 //       quatre par ligne, SON N° et SA case ; « À expédier » en cartes ≥ 150 px ; les codes de retrait avant la liste des e-mails, aucun
 //       titre coupé ; la barre d'envoi des Favoris seulement quand quelqu'un est choisi.
 //    node scripts/bancs/onglets-refaits.cjs                 (après npm run build ; BANC_DIST=… ou BANC_PORT=… d'un serveur déjà lancé)
@@ -57,6 +57,12 @@ const TETE = () => { const t = [...document.querySelectorAll('.vrm-main h1')].fi
 async function gestesTel(pg, e, nom) {
   if (e !== 'menu') { const t = await pg.evaluate(TETE); dit(t.titre && t.haut >= 0 && t.bas <= 60, `${nom} T. la tête sur une ligne`, JSON.stringify(t)); dit(t.marges.every((x) => x === 16), `${nom} T. les cadres à 16 px du bord`, JSON.stringify(t.marges)); }
   if (e === 'stock') {
+    // (27 déc., Julien : « je veux vraiment qu'on voit visuellement le meuble, parce que là on ne le voit pas du tout ») D'abord LE MEUBLE : toutes
+    // ses cases, à leur rangée et leur colonne, entre deux montants, au premier écran ; la grille de quatre par ligne est la vue « Photos ».
+    const f = await pg.evaluate(() => { const m = document.querySelector('[data-mf]'); if (!m) return null; const c = Number(m.dataset.mfCols), r = Number(m.dataset.mfRows), L = [...m.querySelectorAll('[data-v4st-i]')], q = L.map((x) => x.getBoundingClientRect()); const s = getComputedStyle(m.querySelector('.mf-bati'));
+      return { c, r, n: L.length, ligne: q.filter((x) => Math.abs(x.top - q[0].top) < 2).length, haut: q[0].top, bati: [parseFloat(s.borderLeftWidth), parseFloat(s.borderRightWidth)], large: m.getBoundingClientRect().right <= innerWidth + 1, dits: L.every((x) => x.querySelector('.ro-ep-case').textContent.trim()) }; });
+    dit(!!f && f.n === f.c * f.r && f.ligne === f.c && f.haut < 480 && f.bati.every((x) => x >= 5) && f.large && f.dits, `${nom} T. le meuble dessiné : toutes ses cases à leur place, deux montants, au premier écran`, JSON.stringify(f));
+    await clic(pg, '[data-mv-taille="photos"]'); await pg.waitForTimeout(400);
     const g = await pg.evaluate(() => { const L = [...document.querySelectorAll('.ro-ep-place')]; const r = L.map((x) => x.getBoundingClientRect()); return { n: L.length, ligne: r.filter((q) => Math.abs(q.top - r[0].top) < 2).length, haut: r[0] && r[0].top, dits: L.every((x) => x.querySelector('.ro-ep-case').textContent.trim() && (x.classList.contains('is-libre') || x.querySelector('.ro-ep-num').textContent.trim())), carte: (document.querySelector('[data-stx="aexpedier"] .ro-rc') || document.body).getBoundingClientRect().width }; });
     dit(g.ligne === 4 && g.dits && g.haut < 480, `${nom} T. l’étagère en photos : quatre par ligne, N° et case, au premier écran`, JSON.stringify(g));
     dit(g.carte >= 150 && g.carte < 200, `${nom} T. « À expédier » en grandes cartes`, String(g.carte));

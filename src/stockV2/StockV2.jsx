@@ -385,7 +385,7 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null, section = '
         </Groupe>) : null}
       {forme !== 'portant' ? (
         <Groupe titre={tr('mv.regle.empiles')} pied={tr('etag.pileAide')} attrs={{ 'data-mv-section': 'empiles' }}>
-          <Rangee titre={tr('stock.articlesEmpiles')} fin={brouillon.gravite || forme === 'pile' ? 'coche' : null} onClick={forme === 'pile' ? null : () => setBrouillon((x) => ({ ...x, gravite: !x.gravite, planches: planchesVues(x) }))} attrs={{ 'data-mv-empiles': '', 'aria-pressed': brouillon.gravite || forme === 'pile' ? 'true' : 'false' }}/>
+          <Rangee titre={tr('stock.articlesEmpiles')} indisponible={forme === 'pile'} interrupteur={{ actif: !!brouillon.gravite || forme === 'pile', libelle: tr('stock.articlesEmpiles'), attrs: { 'data-mv-empiles': '' }, onChange: () => { if (forme !== 'pile') setBrouillon((x) => ({ ...x, gravite: !x.gravite, planches: planchesVues(x) })); } }}/>
           {!brouillon.gravite && forme !== 'pile' && cols > 1 ? <div className="sm-carte-pad"><p className="sm-aide">{tr('etag.colonnesEnPile')}</p><div className="vrm-etag-choix vrm-etag-defile" role="group" aria-label={tr('etag.colonnesEnPile')}>
             {Array.from({ length: cols }, (_, k) => k + 1).map((c) => { const on = colonneEnPile(brouillon, c); return <button key={c} className="sb-touche" type="button" aria-pressed={on} aria-label={tr('etag.colonneN', { n: c })} data-mv-pile={c}
               onClick={() => setBrouillon((x) => ({ ...x, planches: planchesVues(x), planchesReglees: x.planchesReglees || planchesParDefaut(x), piles: on ? (x.piles || []).filter((y) => Number(y) !== c) : [...(x.piles || []), c].map(Number).sort((a, b) => a - b) }))}>{c}</button>; })}

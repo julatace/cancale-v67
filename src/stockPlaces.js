@@ -19,6 +19,7 @@
 //    moins de cases, une case mise hors service ou absorbée, une capacité réduite, un meuble supprimé) rend la liste des
 //    articles DÉLOGÉS (`consequencesReglage`) : l'écran les NOMME et ne fait rien sans SON « Oui ». Appliqué, un délogé
 //    perd seulement sa case (`vrm_slots`) : il revient dans « À ranger » sous SON N°.
+import { tasserApres } from './stockEtageres.js';
 import { placesCase, caseHors, caseAbsorbee, occupantsParCase, PLACES_MAX } from './caseCapacite.js';
 
 const estObjet = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -147,6 +148,9 @@ export function appliquerReglage({ avant, apres, slots } = {}) {
     const i = Number(s.i); const j = Math.floor(i / c0) * c1 + (i % c0);
     if (j !== i) { if (out === slots) out = { ...slots }; out[k] = { ...s, i: j }; }
   }
+  // (27 déc.) Empiler, enlever une planche : la gravité de CE meuble, la même qu'ailleurs (`tasserApres`). Seule la case change, jamais
+  // le N° ; l'appelant n'écrit que sur SON « Enregistrer », annulable.
+  if (apres) out = tasserApres(slots, out, [apres], [String(apres.id)]).slots;
   return { slots: out, deloges };
 }
 // Les écritures d'une case (un toucher dans l'éditeur) : rendent le NOUVEAU meuble (rien d'autre ne change).

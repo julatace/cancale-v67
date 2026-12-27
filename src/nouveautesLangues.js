@@ -348,6 +348,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'meuble-dessine': {
+    en: ['Stock: your unit is drawn', 'Shelves, empty slots, numbers; its rules right below.'],
+    es: ['Stock: tu mueble, dibujado', 'Baldas, casillas vacías, números; sus reglas debajo.'],
+    it: ['Stock: il tuo mobile è disegnato', 'Ripiani, caselle vuote, numeri; le regole subito sotto.'],
+    de: ['Lager: dein Möbel ist gezeichnet', 'Böden, leere Fächer, Nummern; seine Regeln direkt darunter.'],
+  },
   'relier-fige': {
     en: ['Link: one tap, then the next', 'Purchase, listing, sale and profit. Kept forever.'],
     es: ['Vincular: un toque y el siguiente', 'Compra, anuncio, venta y beneficio. Para siempre.'],
