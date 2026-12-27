@@ -1163,7 +1163,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               droit (« 2 montants inconnus »), jamais compté 0, jamais « ≥ ». La ligne est UNE ligne, ses deux bords insécables : rien
               n'est poussé quand un nombre change (banc places-fixes). */}
           {surEnvoyer && E.rangs.length ? (() => {
-            const mE = calculsV === true ? montantAExpedier(eRangsP.filter((r) => !r.autreDevise)) : null; const dE = calculsV === true ? autresDevises(eRangsP) : [];
+            const mE = calculsV === true ? montantAExpedier(eRangsP) : null; const dE = calculsV === true ? autresDevises(eRangsP) : [];
             const sommeE = [mE && mE.n > 0 ? texteMontant(mE) : '', ...dE.map((x) => formaterMontantEbay(x.montant.toFixed(2), x.devise))].filter(Boolean).join(' + ');   // (26 déc.) une SOMME : hors offre, un cadenas (jamais le chiffre, même en attribut)
             const droite = [mE && mE.inconnus > 0 ? tr('vq.montantsInconnus', { n: mE.inconnus }) : '', aVerifierEnTete ? tr('vt.limitesAVerifier', { n: nAVerifierTel }) : ''].filter(Boolean).join(' · ');
             return <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''} data-vn-au-moins={auMoinsIci ? '1' : undefined} data-vn-manque={auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined}

@@ -683,3 +683,5 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 .ecomp-fichier input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .ecomp-fichier:focus-within { outline: 2px solid var(--n-plein); outline-offset: -2px; border-radius: 8px; }
 .ecomp-colis { border-top: 1px solid var(--n-bord-controle); }
+/* (27 déc.) la carte « eBay ne se lit plus » : « Pourquoi ? » laissait 45 px vides sous lui. */
+:root:root:root body [data-ebay-connexion] .n-pourquoi { margin: 0 !important; }

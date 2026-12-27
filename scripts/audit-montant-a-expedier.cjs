@@ -48,6 +48,9 @@ async function jugerRegle(source) {
   ok(R.eurVinted({ price: { amount: '48.0', currency_code: 'GBP' } }) === null, 'A6 Vinted : une autre devise ⇒ inconnu (jamais convertie)');
   ok(R.eurLeboncoin({ price: 4500 }) === 45 && R.eurLeboncoin({ price: '' }) === null, 'A6 Leboncoin : le prix en centimes ; vide ⇒ inconnu');
   ok(R.eurEbay({ eur: 54 }) === 54 && R.eurEbay({ eur: null, raison: 'devise USD' }) === null && R.eurEbay(null) === null, 'A6 eBay : ce que la vente rapporte (montantRecuEbay, le montant de la RANGÉE) ; autre devise ou frais pas lus ⇒ inconnu');
+  { const d = R.autresDevises([{ autreDevise: { v: 10.1, devise: 'GBP' } }, { autreDevise: { v: 0.2, devise: 'GBP' } }, { eur: 5 }, { autreDevise: { v: 9, devise: 'USD' }, horsTotaux: true }]);
+    ok(d.length === 1 && d[0].devise === 'GBP' && d[0].montant === 10.3, 'A6b un compte eBay en livres : son total à part, jamais mélangé aux euros'); }
+  ok(R.montantAExpedier([{ eur: 5 }, { autreDevise: { v: 9, devise: 'GBP' } }]).n === 1, 'A6c … et elle n’est pas dite « montant inconnu » : son montant est écrit à côté');
   ok(R.eurVestiaire({ eur: 180.5 }) === 180.5 && R.eurVestiaire(null) === null, 'A6 Vestiaire : ce que Vestiaire verse ; pas su ⇒ inconnu');
   // A7 le texte : 6 chiffres lisibles, jamais « ≥ » ni « au moins »
   const t = R.texteMontant({ centimes: 12345678, connus: 1, inconnus: 3 });
@@ -77,8 +80,6 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   ok(/\.\.\.toShip\.map\(/.test(bloc) && !/sales\.items/.test(bloc), 'B3 la publication somme `toShip` (la liste de `aExpedier`), jamais toutes les ventes');
   ok(/\.\.\.eb\.map\(/.test(bloc) && /\.\.\.lb\.map\(/.test(bloc) && /\.\.\.vc\.map\(/.test(bloc), 'B3 et les listes par site déjà publiées (eBay, Leboncoin, Vestiaire)');
   ok(/eurEbay\(montantRecuEbay\(/.test(bloc), 'B3b (27 déc.) eBay : le montant de la rangée (reçu), pas le sous-total — le total est la somme des rangées');
-  { const d = R.autresDevises([{ autreDevise: { v: 10.1, devise: 'GBP' } }, { autreDevise: { v: 0.2, devise: 'GBP' } }, { eur: 5 }, { autreDevise: { v: 9, devise: 'USD' }, horsTotaux: true }]);
-    ok(d.length === 1 && d[0].devise === 'GBP' && d[0].montant === 10.3, 'B3c un compte eBay en livres : son total à part, jamais mélangé aux euros'); }
   ok(/horsTotaux:\s*!!\(t\.o && horsTotauxOf\(t\.o\)\)/.test(bloc), 'B4 comptes sélectionnés : `horsTotauxOf` posé sur chaque vente Vinted');
   ok(/if \(!eb \|\| !lb \|\| !vc\) v\.montant = null;/.test(bloc), 'B5 un site pas lu ⇒ pas de montant (jamais une somme incomplète présentée comme complète)');
   ok(/JSON\.stringify\(avant\.montant \|\| null\) !== JSON\.stringify\(v\.montant \|\| null\)/.test(C), 'B6 un montant changé est republié');
@@ -97,7 +98,7 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   // ne porte jamais ni « ≥ » ni « au moins ».
   const zoneV3 = zoneV.replace(/ data-vn-au-moins=\{auMoinsIci [^}]*\}/, '').replace(/ data-vn-manque=\{auMoinsIci [^}]*\}/, '')
     .replace(/\{auMoinsIci \? <span className="n-vn-au-moins"[^\n]*?<\/span> : null\}/, '').replace(/ && !auMoinsIci \?/, ' ?');
-  ok(/mE && mE\.n > 0 && !auMoinsIci \? <>/.test(zoneV) || !/auMoinsIci/.test(zoneV), 'C3b un compte pas lu ⇒ le montant se tait');
+  ok(/sommeE && !auMoinsIci \? <>/.test(zoneV) || !/auMoinsIci/.test(zoneV), 'C3b un compte pas lu ⇒ le montant se tait');
   ok(!/≥|\\u2265|auMoins/.test(zoneV3) && !/≥|\\u2265|auMoins/.test(zoneJ), 'C3 aucun « ≥ » ni « au moins » sur les deux lignes');
   ok(/className="n-v4-espace-geste n-v4-a-envoyer"/.test(J), 'C4 Aujourd’hui : la ligne vit DANS la place du geste (28 px, toujours posée : rien ne bouge)');
   ok(/tr\('vq\.montantEnvoyer'\)/.test(zoneJ) && !/tr\('vq\.aEnvoyer'|nombre\(nT\)|\{nT\}/.test(zoneJ), 'C5 Aujourd’hui : le montant SANS le nombre (la section « À envoyer » le dit déjà : un nombre une fois par écran)');

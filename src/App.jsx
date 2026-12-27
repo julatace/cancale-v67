@@ -38535,7 +38535,7 @@ function AppCoeur() {
           {t==='annonces' && site==='vinted' && !baseKO && !designV2App && <SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte} compact court/>}
           {/* Les sections propres du site, sous son filtre (31 oct., soir) : la
               même forme que les rubriques de l'app (`PlatSubNav`). */}
-          {sousIci && <div className="vrm-tache-sous" data-tache-sous={t+'.'+site}><PlatSubNav sub={sec} setSub={(x)=>{ setEbayCible(null); setPlatSub(subDeTache(site,x)); }} sections={sousIci.map(([id,l,p])=>[id, aCleTr('nav.sous.'+site+'.'+id) ? tr('nav.sous.'+site+'.'+id) : l, p])}/></div>}
+          {sousIci && !sansEbay && <div className="vrm-tache-sous" data-tache-sous={t+'.'+site}><PlatSubNav sub={sec} setSub={(x)=>{ setEbayCible(null); setPlatSub(subDeTache(site,x)); }} sections={sousIci.map(([id,l,p])=>[id, aCleTr('nav.sous.'+site+'.'+id) ? tr('nav.sous.'+site+'.'+id) : l, p])}/></div>}
         </div>
         </CacheSiV2>
         {/* (11 nov., lot DJ3) En tête : les colis à expédier (Ventes, section principale du site) ou à retirer (Achats). */}
@@ -38571,7 +38571,8 @@ function AppCoeur() {
             (comme les colis) et ne disait plus « — » — restaure la ligne de panne du 17 déc. (perdue depuis), comme Ventes la dit sur SA
             liste. Une fois, hors de la partie cachée ; jamais un écran muet ni une liste vide prise pour « aucune annonce » (§4.1). */}
         {baseKO && designV2App && t === 'annonces' ? <div style={{padding:'8px 16px'}} data-tache-pas-su="base"><PanneDiteEnHaut/></div> : null}
-        <CacheSiV2 si={!baseKO && !sansEbay && (natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
+        {sansEbay && !baseKO ? <OngletManque site="ebay" onglet={t} onNav={setTab}/> : null}
+        <CacheSiV2 si={!baseKO && (natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
@@ -38584,6 +38585,7 @@ function AppCoeur() {
             comptes={(vintedAccounts || []).filter(a => a && a.vinted_user_id != null).map(a => ({ uid: String(a.vinted_user_id), nom: (load('vinted_account_labels', {}) || {})[String(a.vinted_user_id)] || a.login || ('#' + a.vinted_user_id) }))}
             aEnvoyer={(o) => aExpedier(o) && !(load('vinted_ship_done', {}) || {})[String(o.transaction_id)]} prix={(o) => (o.price && o.price.amount != null ? fmt(Number(o.price.amount)) : '')}
             onPro={() => voirAbonnement(setTab)}/></div>}</>)
+          : sansEbay && !baseKO ? null
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
           : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
           : site==='leboncoin' ? rendreLeboncoin(sec)
@@ -39141,7 +39143,7 @@ function AppCoeur() {
                 // affichait « Sans titre » au-dessus de SON annonce.
                 if (x.site === 'vinted') { const a = (rn.annonces || []).find((y) => String(y.id) === String(x.id)); return { photo: a ? (typeof a.photo === 'string' ? a.photo : ((a.photo && a.photo.url) || '')) : '', ...(() => { const t = (a && a.title) || (st && st[String(x.id)] && st[String(x.id)].titre) || ''; return !x.titre && t ? { titre: String(t) } : {}; })() }; }
                 if (x.site === 'leboncoin') { const ad = ex && ex.lbcItems ? ex.lbcItems[x.id] : null; return ad ? { photo: (Array.isArray(ad.images) && ad.images[0]) || '', depuis: msLu(ad.publieeLe), favoris: ad.stats && Number.isFinite(ad.stats.favoris) ? ad.stats.favoris : undefined, compte: ad.accountName || x.compte || '' } : {}; }
-                if (x.site === 'ebay') { const a = (rn.annoncesEbay || []).find((y) => String(y.itemId) === String(x.id)); return a ? { photo: typeof a.photo === 'string' ? a.photo : '', depuis: msLu(a.depuis), favoris: Number.isFinite(a.observateurs) ? a.observateurs : undefined } : {}; }
+                if (x.site === 'ebay') { const a = (rn.annoncesEbay || []).find((y) => String(y.itemId) === String(x.id)); return a ? { photo: typeof a.photo === 'string' ? a.photo : '', depuis: msLu(a.depuis), favoris: Number.isFinite(a.observateurs) ? a.observateurs : undefined, compte: ((Array.isArray(comptesEbay) ? comptesEbay : []).find((c) => c && c.ref === String(a._compte || 'principal')) || {}).pseudo || '' /* (27 déc.) son pseudo eBay : la fiche écrivait « principal », la clé interne */ } : {}; }
                 if (x.site === 'vestiaire') { const it = ex && ex.vcItems ? ex.vcItems[x.id] : null; const pv = it && ex.vcProfils && ex.vcProfils[String(it.compte || '')]; return it ? { photo: typeof it.photo === 'string' ? it.photo : '', depuis: msLu(it.depuis), ...(pv && pv.nom ? { compte: pv.nom } : {}) } : {}; }
               } catch (_) {} return {}; };
               const prixLu = (x) => { const v = x.site === 'vinted' && st && st[x.id] ? st[x.id].prix : null; const n = v == null ? null : Number(typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };

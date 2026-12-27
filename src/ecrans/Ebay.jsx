@@ -3305,7 +3305,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
                 <span>{[nb ? tr('ebx.photos', { n: nb }) : '', compteNom].filter(Boolean).join(' · ')}</span>
               </span>
             </span>
-            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? motSupprimee : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{tr('ebe.a.jours', { n: j })}</small> : null}</span>
+            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? motSupprimee : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{/* (27 déc.) « En ligne » est déjà écrit devant : « 6 j », pas « En ligne en ligne · 6 j » */ tr('ebe.a.jours', { n: j }).split('·').pop().trim()}</small> : null}</span>
             <span className="ro-eba-obs">{obs != null ? <><Icon name="eye" size={14}/>{obs}</> : '—'}</span>
             <span className="vrm-eb-prix" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : euro(prixCarte)}</span>
           </button>
@@ -5888,7 +5888,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const lignePasSuOnglet = pasSuOnglet.length > 0 ? <p className="vrm-ebe-etat" role="status" data-ebay-pas-su={pasSuOnglet.length} data-ebe-etat-ligne="">{tr(pasSuOnglet.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</p> : null;
   const lignePasSu = partie ? lignePasSuOnglet : pasSu.length > 0 && (
     <div data-ebay-pas-su={pasSu.length} style={{ ...bloc(E.warn), fontSize: 13, color: E.text, lineHeight: 1.5 }}>
-      {tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) })}
+      {tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}
     </div>
   );
   // ── 2 bis. LES VENTES VINTED QUE L'ANTI DOUBLE VENTE NE VOIT PAS (11 octobre)

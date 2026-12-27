@@ -46,6 +46,7 @@ export function montantAExpedier(entrees) {
   let centimes = 0, connus = 0, inconnus = 0;
   for (const e of entrees) {
     if (!e || e.horsTotaux === true) continue;
+    if (e.autreDevise) continue;   // dite à part, dans sa devise (`autresDevises`)
     const v = positif(Number(e.eur));
     if (v == null) { inconnus++; continue; }
     centimes += Math.round(v * 100); connus++;
