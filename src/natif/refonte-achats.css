@@ -12,7 +12,9 @@
   .vrm-main[data-ecran="achats"] .v2-tete-tache[data-tache-tete] .sb-rond[data-ach-plus] { margin: 0 !important; }
   .vrm-main[data-ecran="achats"] .v2-tete-suite { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
   .vrm-main[data-ecran="achats"] .av3-puce { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
-  .vrm-main[data-ecran="achats"] .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 26px) !important; }
+  /* (27 déc.) « Comptes » recouvrait « Retrouver un colis » et « Arrivée » (le toucher tombait sur lui) : il commence à gauche d'eux. */
+  .vrm-main[data-ecran="achats"]:has([data-scan-retrouver-bouton="achats"]) { --ro-ach-outils: 94px; }
+  .vrm-main[data-ecran="achats"] .n-fsc-colle { right: calc(var(--vrm-ile, 60px) + 26px + var(--ro-ach-outils, 0px)) !important; }
   .vrm-main[data-ecran="achats"] .vrm-market-space > [data-page-native] { padding-top: 0 !important; margin-top: 0 !important; }
 
   /* ── 2 · L'ORDRE : étapes, chiffres, retours à déposer, outils, liste ── */
