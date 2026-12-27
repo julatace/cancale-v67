@@ -415,6 +415,9 @@
     .v4st .ro-ts, .ro-fav.ro-ts { display: flex !important; gap: 10px !important; margin: 0 -16px !important; padding: 0 16px !important; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
     :is(.v4st .ro-ts, .ro-fav.ro-ts)::-webkit-scrollbar { display: none; }
     :is(.v4st .ro-ts, .ro-fav.ro-ts) > .ro-c { flex: 0 0 auto; scroll-snap-align: start; padding: 12px 14px; }
+    /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
+       premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
+    .v4st .ro-ts { min-height: 257px; }
     .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 272px; } .v4st .ro-ts-tai { width: auto; min-width: 236px; }
     .v4st .ro-ts .ro-col { min-width: 0 !important; } .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 30px); gap: 4px; }
     .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
