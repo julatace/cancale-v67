@@ -1,6 +1,6 @@
 # VRM
 
-> VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit.
+> VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt.
 
 Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur. Site : https://vrm.center/ · langue principale : français (interface aussi en anglais, espagnol, italien, allemand).
 
@@ -17,7 +17,7 @@ L'année : environ 2 mois offerts, aux montants écrits ci-dessus. 3 jours gratu
 
 ### Qu’est-ce que VRM ?
 
-VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.
+VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt. Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.
 
 ### Combien ça coûte ?
 
@@ -61,7 +61,7 @@ Aucun autre vendeur ne voit ta boutique. Double vérification possible.
 
 ## Pages
 
-- [Accueil](https://vrm.center/) : Pour les revendeurs Vinted ou eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Les deux sites ensemble avec Elite.
+- [Accueil](https://vrm.center/) : Pour les revendeurs Vinted ou eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin et Vestiaire arrivent bientôt.
 - [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Starter à 9,99 € par mois et Pro à 19,99 € par mois, ou à l’année. Essai gratuit, sans engagement au mois.
 - [Combien je déclare ?](https://vrm.center/combien-je-declare) : Ventes sur Vinted, Leboncoin, eBay ou Vestiaire : ce que tu touches, les seuils DAC7, l’URSSAF en micro-entreprise. Gratuit, sans compte.
 - [Aide](https://vrm.center/aide) : les fiches d'aide de VRM.
