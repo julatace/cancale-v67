@@ -12,3 +12,13 @@
 .ceia-ko { margin: 6px var(--n-marge) 0; font: var(--n-t-legende); font-weight: 600; color: var(--n-encre); }
 .n-groupe .ceia { margin: 0; border: 0; border-radius: 0; background: none; }
 .se-etat-vrac { padding-bottom: 14px; }
+.ceia:has(> .ceia-bascule[aria-expanded="false"]) { padding: 6px 12px; }
+.ceia-bascule { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; }
+.ceia-bascule:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 10px; }
+.ceia-bascule > span { min-width: 0; }
+.ceia-bascule b { font-size: 15px; font-weight: 700; }
+.ceia-bascule small { display: block; margin-top: 2px; font-size: 12px; color: var(--n-encre-2); }
+.ceia-bascule .n-glyphe { color: var(--n-encre-2); }
+.ceia-pastille { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-bord); }
+/* À l'ordinateur, une feuille pose 16 px autour de tout segmenté (refonte-messages.css, même couche) : ici il s'aligne sur son titre. */
+@layer vrm-ordi { .n-feuille.n-feuille.n-feuille .ceia.ceia > .n-segmente { margin: 0 !important; max-width: 100% !important; } }

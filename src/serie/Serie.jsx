@@ -124,7 +124,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const refPhotos = React.useRef([]); refPhotos.current = photos;
   const refArts = React.useRef([]); refArts.current = articles;
   const refStop = React.useRef(false);
-  React.useEffect(() => () => { refStop.current = true; }, []);
+  React.useEffect(() => () => { refStop.current = true; for (const p of refPhotos.current) if (/^blob:/.test(p.vig || '')) { try { URL.revokeObjectURL(p.vig); } catch (_) {} } }, []);
   // Une autre vue repart de SON haut (la grille montre sa progression, l'article sa photo) ; revenir d'un article
   // remet CET article sous les yeux dans la grille.
   const refHaut = React.useRef(null); const refVue = React.useRef(vue);
@@ -419,7 +419,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const n = { ...o, defautsVus, champs, maj: Date.now(), ...(statut === 'garde' && !o.edite.description ? { descPar: 'regles' } : {}) };
     return suivreEtat(statut === 'garde' ? suivre(n, champs, n.marques) : n);
   });
-  const choixEtat = (attrs) => <ChoixEtatIA titre={tr('etatia.lot')} valeur={etatIADe(null)} onChange={choisirLot} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={attrs}/>;
+  const choixEtat = (attrs, repli = false) => <ChoixEtatIA repli={repli} titre={tr('etatia.lot')} valeur={etatIADe(null)} onChange={choisirLot} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={attrs}/>;
 
   // ── 3. RELIRE UN ARTICLE (les champs de « Nouvel article ») ──
   const a = ici >= 0 ? articles[ici] : null;
@@ -650,7 +650,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <Destination valeur={tous} onChange={(k) => setTous(k)}/>
           {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesTous} deux={deuxOuverts} onChange={setSitesTous}/> : null}
         </div>
-        {choixEtat({ 'data-se-etat-ia': 'grille' })}
+        {choixEtat({ 'data-se-etat-ia': 'grille' }, true)}
         <section className={'ms-studio' + (fondOuvert ? ' is-ouvert' : ' is-plie')} data-ms-studio="tous" aria-label={tr('pmasse.studio.titre')}>
           <button type="button" className="ms-studio-tete ms-studio-bascule" aria-expanded={fondOuvert} onClick={() => setFondOuvert((x) => !x)} data-ms-studio-ouvrir="">
             <span className="ms-studio-pastille" aria-hidden="true">{reglage.fondPropre ? <img src={apercuFond(reglage.fond, 0.04)} alt=""/> : <Glyphe nom="image" taille={16}/>}</span>

@@ -21,15 +21,21 @@ export function useEtatIA(M = null) {
   return { valeur: v, garder: (x) => garderEtatIA(x, M) };
 }
 
-export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGarder = null, onComme = null, attrs = null }) {
+export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGarder = null, onComme = null, repli = false, attrs = null }) {
   const v = lireEtatIA(valeur);
   const [garde, setGarde] = React.useState('');
+  const [ouvert, setOuvert] = React.useState(!repli);   // `repli` : la grille d'abord — une rangée qui dit le choix, un toucher l'ouvre
   const garder = async () => { setGarde('cours'); const ok = await Promise.resolve(onGarder(v)).catch(() => false); setGarde(ok ? 'ok' : 'ko'); };
   const poser = (x) => { setGarde(''); onChange(lireEtatIA({ ...v, ...x })); };
   const differe = !!(defaut && onGarder && !memeEtatIA(v, defaut));
   return (
     <section className="ceia" data-etat-ia={v.mode} data-etat-ia-etat={v.mode === 'toujours' ? v.etat : ''} aria-label={titre || tr('etatia.titre')} {...(attrs || {})}>
-      <div className="ceia-tete"><b>{titre || tr('etatia.titre')}</b><small role="status">{tr('etatia.dit.' + v.mode)}</small></div>
+      {repli ? <button type="button" className="ceia-bascule" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} data-etat-ia-ouvrir="">
+        <span className="ceia-pastille" aria-hidden="true"><Glyphe nom="eye" taille={16}/></span>
+        <span><b>{titre || tr('etatia.titre')}</b><small role="status">{tr('etatia.' + v.mode)}{v.mode === 'toujours' ? ' · ' + nomEtat(v.etat) : ''}</small></span>
+        <Glyphe nom={ouvert ? 'chevronHaut' : 'chevronBas'} taille={14}/></button> : null}
+      {ouvert ? <>
+      {repli ? null : <div className="ceia-tete"><b>{titre || tr('etatia.titre')}</b><small role="status">{tr('etatia.dit.' + v.mode)}</small></div>}
       <Segmente libelle={titre || tr('etatia.titre')} valeur={v.mode} onChange={(mode) => poser({ mode })}
         options={MODES_ETAT.map((k) => ({ cle: k, libelle: tr('etatia.' + k), attrs: { 'data-etat-ia-mode': k } }))}/>
       {v.mode === 'toujours' ? <div className="ceia-etats" role="radiogroup" aria-label={tr('etatia.lequel')}>
@@ -38,6 +44,7 @@ export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGar
       {differe || garde ? <button type="button" className="ceia-garder" disabled={garde === 'cours' || garde === 'ok'} onClick={garder} data-etat-ia-garder={garde || 'pret'}>
         {garde === 'ok' ? <Glyphe nom="check" taille={14}/> : null}<span>{tr(garde === 'ok' ? 'etatia.garde' : garde === 'ko' ? 'etatia.gardeKo' : 'etatia.garder')}</span></button> : null}
       {onComme ? <button type="button" className="ceia-garder" onClick={onComme} data-etat-ia-comme=""><span>{tr('etatia.comme')}</span></button> : null}
+      </> : null}
     </section>
   );
 }
