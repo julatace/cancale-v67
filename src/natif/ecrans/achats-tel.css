@@ -276,6 +276,8 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand, html:root:root:root 
 html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stroke: var(--vrm-vif) !important; }
 .apt-anneau-vide { flex: none; width: 40px; height: 40px; box-sizing: border-box; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--apt-encre) 28%, transparent); border-radius: 50%; color: var(--apt-gris); font: 600 15px/18px var(--n-police); }
 .apt-pas-recu .av3-qr-ou { display: block; text-align: center; }
+.apt-attente-point { padding-top: 12px; }
+.apt-attente-tete { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 30px; }
 /* LA PILE (src/natif/ecrans/PilePoint.jsx) : le bord de 2 cartes au plus sous celle du dessus ; déroulée, un défilement qui s'arrête sur chaque carte. */
 .apt-empile { padding-bottom: 12px; min-width: 0; }
 .apt-empile-boite { position: relative; display: grid; min-width: 0; }
@@ -283,7 +285,8 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 .apt-empile[data-av-pile="2"]:not(.est-ouvert) > .apt-empile-boite { padding-bottom: 8px; }
 .apt-empile .apt-pile { padding: 0; position: relative; z-index: 3; }
 .apt-bord { position: absolute; left: calc(var(--k) * 8px); right: calc(var(--k) * 8px); top: 40px; bottom: calc(16px - var(--k) * 8px); box-sizing: border-box; overflow: hidden; pointer-events: none; border: 1px solid color-mix(in srgb, var(--apt-encre) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--apt-encre) calc(var(--k) * 5%), var(--apt-carte)); }
-.apt-bord > * { visibility: hidden; }
+.apt-bord { display: flex; align-items: flex-end; }
+.apt-bord > * { flex: 1 1 100%; min-width: 0; border-color: transparent; }
 .apt-empile[data-av-pile="2"] .apt-bord { bottom: 0; }
 .apt-empile:not(.est-ouvert) .apt-pile .apt-glisse { background-color: var(--apt-carte); }
 .apt-empile:not(.est-ouvert) .apt-pile .apt-glisse:is([data-glisse="tire"], [data-glisse="pret"], [data-glisse="parti"]) { background-color: #5EC8CF; }
@@ -313,5 +316,3 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-cote-lieu > b { font: 600 14px/18px var(--n-police) !important; color: var(--apt-encre) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-glisse-clavier { position: absolute !important; right: 10px !important; bottom: 10px !important; z-index: 3 !important; }
 }
-/* À la souris : « Retiré » et « Retrouver » se touchent sur 44 px ; « Suivi » et « Relier » aussi (bancs achats-design R3, scanner-colis-identite C, achats-retraits-23dec O1 R1). */
-@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root body .av3-ordi .av3-retire::after { inset: -5px 0 !important; } html:root:root:root:root:root:root:root:root body .av3-ordi .av3-lieu-gestes > .av3-lieu-suivi.av3-lieu-suivi, html:root:root:root:root:root:root:root:root body .av3-ordi [data-av-relier-colis] { min-height: 44px !important; height: auto !important; } html:root:root:root:root:root:root:root:root body [data-scan-retrouver-bouton="achats"] { min-width: 44px !important; min-height: 44px !important; } }

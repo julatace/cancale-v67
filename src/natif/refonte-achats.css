@@ -402,6 +402,9 @@
     .vrm-main[data-ecran="achats"] .av3-ordi .av3-compteurs .n-v3-compteur { height: 38px !important; min-height: 38px !important; }
     .vrm-main[data-ecran="achats"] .av3-ordi :is(.av3-cherche, .afa-ouvrir, .av3-tri), .vrm-main[data-ecran="achats"] .vrm-achats-scan .n-v3-pilule { height: 36px !important; min-height: 36px !important; }
     .vrm-main[data-ecran="achats"] .av3-ordi :is(.av3-point-codes, .av3-lieu-gestes > .sb-touche, .av3-retire), .n-gc .n-gc-copier, .vrm-rg .vrm-rg-cherche { height: 36px !important; min-height: 36px !important; }
+    /* 44 px à toucher pour ces gestes (bancs achats-retraits-23dec O1 R1, achats-design R3, scanner-colis-identite C). */
+    .vrm-main[data-ecran="achats"] .av3-ordi :is(.av3-lieu-gestes > .av3-lieu-suivi.av3-lieu-suivi, .av3-relier-colis[data-av-relier-colis]), .vrm-main[data-ecran="achats"] [data-scan-retrouver-bouton="achats"][data-scan-retrouver-bouton] { height: 44px !important; min-height: 44px !important; min-width: 44px !important; }
+    .vrm-main[data-ecran="achats"] .av3-ordi .av3-retire.av3-retire::after { inset: -5px 0 !important; }
     .n-gc .n-gc-b, .n-gc .n-gc-fermer { height: 40px !important; min-height: 40px !important; }
     .vrm-main[data-ecran="achats"] .av3-ordi .av3-cherche input { height: 34px !important; min-height: 34px !important; }
     .vrm-main[data-ecran="emails"] .n-mail-natures .n-mail-nature.n-mail-nature { height: 38px !important; min-height: 38px !important; }
