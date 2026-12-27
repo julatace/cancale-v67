@@ -12355,7 +12355,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (moins de 6 h, publiée ici ou par un autre appareil) : il ne la refait que si elle manque ou a vieilli.
       // (27 déc., audit « chiffres ») … sauf quand un écran a PROUVÉ qu'elle ne dit plus la même chose (`argentPerime`).
       if (only === 'calculs' && !argentPerime() && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
-      if (!memeChose || !fraiche) save('vinted_urssaf_mois', { ...charge, at: maintenant });
+      if (!memeChose || !fraiche || argentPerime()) save('vinted_urssaf_mois', { ...charge, at: maintenant });
     } catch (_) {}
   }, [sales.items, sales.failedUids, declarables, lbcLu, ebayCmd, declUrssaf, ventesVc, recuNonComptees]);
   // (26 déc., ro-gestion) LE DÉTAIL pour les pages « Gestion » de l'extension : les MÊMES lignes que la ligne ci-dessus, dans SA ligne

@@ -26,7 +26,7 @@ export function PilePoint({ items, limiteDe, rendre, attrs = {} }) {
     for (const e of c) { const d = x0 - e.getBoundingClientRect().left; if (Math.abs(d) < window.innerWidth * 1.5) fin = e.animate([{ transform: 'none' }, { transform: `translateX(${d}px)` }], { duration: 220, easing: COURBE, fill: 'forwards' }); }
     const poser = () => { occupe.current = false; setOuvert(false); }; if (fin) fin.onfinish = poser; else poser(); };
   // Repliée, un toucher déroule ; le code se copie et le QR s'ouvre en grand comme sur une carte seule ; au clavier, chaque bouton garde son geste.
-  const toucher = (e) => { if (ouvert || e.detail === 0 || (e.target.closest && e.target.closest('.apt-cote-code, .apt-montrer, a[href], .apt-glisse-clavier'))) return; e.preventDefault(); e.stopPropagation(); derouler(); };
+  const toucher = (e) => { if (ouvert || e.detail === 0 || (e.target.closest && e.target.closest('.apt-cote-code, .apt-montrer, a[href], .apt-glisse-clavier, .apt-retire-btn, .apt-relier'))) return; e.preventDefault(); e.stopPropagation(); derouler(); };
   const defile = (e) => { const r = e.currentTarget, c = r.children[0]; if (!c) return; const pas = r.children[1] ? r.children[1].offsetLeft - c.offsetLeft : c.offsetWidth; const fin = r.scrollLeft + r.clientWidth >= r.scrollWidth - 2; setI(fin ? n - 1 : Math.min(n - 1, Math.max(0, Math.round(r.scrollLeft / pas)))); };
   const vu = Math.min(i, n - 1);
   return (

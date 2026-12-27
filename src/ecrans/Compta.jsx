@@ -2018,7 +2018,7 @@ const declarablesCompta = ({ ventes, ko, lbc = [], ebay = [], vestiaire = [], ra
   const manque = [...(ko || []).filter((uid) => !ecarte(uid)).map(loginDe), ...rates, ...(ncER ? [ncER] : [])];
   return { decl, manque };
 };
-function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, avecDeclarations = false }) {
+function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, avecDeclarations = false, comparer = false }) {
   const excluAutre = useExcluAutre();
   // (27 nov., lot compta-export) L'export URSSAF lit AUSSI le registre de ses déclarations ; pas encore arrivé ⇒ « en cours ».
   const [regDecl, regDeclPret] = useLigneSynchro('vrm_urssaf_declare', lireDeclarations);
@@ -2041,12 +2041,15 @@ function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
     const lbc = lbcCoqueLu === true ? avecDatesLbc(((lbcVentes && lbcVentes.ventes) || []), datesLbc) : [];
     const ebay = Array.isArray(ebayCommandes) ? ebayCommandes : [];
     const rates = [...(lbcCoqueLu === null ? ['Leboncoin'] : []), ...(ebayCommandes === null ? ['eBay'] : []), ...(ventesVcER === null ? ['Vestiaire'] : [])];
-    const { decl, manque } = declarablesCompta({ ventes, ko, lbc, ebay, vestiaire: ventesVcER || [], rates, versements, hTx, hAcc, panelOff, excluAutre, loginDe, importees: lireVentesImportees(), main: ventesAilleursDe(ventes, { lbc, ebay, vestiaire: ventesVcER }), declare: avecDeclarations ? regDecl : undefined });
+    const entree = { ventes, ko, lbc, ebay, vestiaire: ventesVcER || [], rates, versements, hTx, hAcc, panelOff, excluAutre, loginDe, importees: lireVentesImportees(), main: ventesAilleursDe(ventes, { lbc, ebay, vestiaire: ventesVcER }) };
+    const { decl, manque } = declarablesCompta({ ...entree, declare: avecDeclarations ? regDecl : undefined });
+    // (27 déc.) Pour COMPARER à la ligne publiée, la même règle qu'elle : SES déclarations comprises (sinon un écart permanent, jamais une ligne périmée).
+    const declCompare = comparer && regDeclPret ? declarablesCompta({ ...entree, declare: regDecl }).decl : null;
     // (27 déc.) `entier` : tout a répondu (comptes et sites) — le seul calcul qui peut dire la ligne publiée périmée.
     const entier = !rates.length && !(ko || []).some((uid) => !compteEcarte(uid, hAcc, panelOff || {}));
-    return { etat: 'lu', decl, manque, entier, attente: lbcCoqueLu === undefined || ebayCommandes === undefined || versements === undefined || ventesVcER === undefined };
+    return { etat: 'lu', decl, declCompare, manque, entier, attente: lbcCoqueLu === undefined || ebayCommandes === undefined || versements === undefined || ventesVcER === undefined };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ventes, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVcER, excluAutre, decAilleurs, txnVer, avecDeclarations, regDecl, regDeclPret]);
+  }, [ventes, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVcER, excluAutre, decAilleurs, txnVer, avecDeclarations, comparer, regDecl, regDeclPret]);
   return { calc, versements };
 }
 // ── (28 nov., lot banque-factures) RELEVÉ BANCAIRE ET FACTURES REÇUES ─────────
@@ -2186,7 +2189,7 @@ const Z_REGISTRES = 19100;   // (17 déc., D2) au-dessus d'une feuille natif (19
 function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const designV2 = useDesignV2();   // (17 nov., AIR) « Voir » + « ⋯ » au lieu de trois boutons serrés
   const [menuReg, setMenuReg] = React.useState(null);
-  const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comparer: true });
   const ventesVcER = useVentesVestiaire();
   const an = new Date().getFullYear();
   const periodes = React.useMemo(() => [String(an), String(an - 1), ...ymListe(13)], [an]);
@@ -2212,7 +2215,7 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
   React.useEffect(() => { const f = () => setTicPub((t) => t + 1); window.addEventListener('vrm:argent-perime-fini', f); return () => window.removeEventListener('vrm:argent-perime-fini', f); }, []);
   const [refait, setRefait] = React.useState(false);
   React.useEffect(() => {
-    const frais = calc.etat === 'lu' && calc.entier && !calc.attente && versements ? recuParMois(calc.decl.lignes, ymDeTs) : null;
+    const frais = calc.etat === 'lu' && calc.entier && !calc.attente && versements && calc.declCompare ? recuParMois(calc.declCompare.lignes, ymDeTs) : null;
     setRefait(!!frais && !!lignePub && recuDiffere(frais, lignePub.recu) && signalerArgentPerime());
   }, [calc, versements, lignePub, ticPub]);
   const recettes = React.useMemo(() => {

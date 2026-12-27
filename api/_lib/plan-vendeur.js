@@ -74,8 +74,10 @@ export async function moteurEbayOuvert(owner, action = 'autoregler') {
 // (27 déc., audit serveur) LA COMPTA (factures comprises) EST-ELLE FERMÉE PAR SON OFFRE ? Vrai seulement quand c'est SÛR (Starter, Gratuit) :
 // plus aucune facture NEUVE n'est numérotée ; lire, renvoyer, partager et annuler (avoir) celles déjà émises reste permis. « Pas su » ⇒ faux.
 export async function comptaFermee(owner) {
-  const r = await regleDuVendeur(owner).catch(() => null);
-  return !!(r && r.plan && droitsDuPlan(r.plan).compta === false);
+  const ferme = (r) => !!(r && r.plan && droitsDuPlan(r.plan).compta === false);
+  if (!ferme(await regleDuVendeur(owner).catch(() => null))) return false;
+  memo.delete(owner);   // avant de REFUSER, on relit sans la mémoire de 60 s : il vient peut-être de passer à Pro
+  return ferme(await regleDuVendeur(owner).catch(() => null));
 }
 export const MESSAGE_COMPTA_OFFRE = 'Les factures sont dans les offres Pro (19,99 €) et Elite (24,99 €) : aucune facture neuve. Celles déjà émises restent à toi.';
 
