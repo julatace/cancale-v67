@@ -1585,7 +1585,7 @@
     pm_garde: { fr: "Tes dernières données sont là.", en: "Your latest data is here.", es: "Tus últimos datos están aquí.", it: "I tuoi ultimi dati sono qui.", de: "Deine letzten Daten sind hier." },
     pm_rien: { fr: "Réessaie dans un instant.", en: "Try again in a moment.", es: "Reintenta en un momento.", it: "Riprova tra un attimo.", de: "Versuch es gleich noch einmal." },
     pm_ouvre: { fr: "J’ouvre ton panneau…", en: "Opening your panel…", es: "Abro tu panel…", it: "Apro il tuo pannello…", de: "Dein Panel wird geöffnet…" },
-    pm_reessayer: { fr: "Réessayer", en: "Try again", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
+    pm_reessayer: { fr: "Relancer", en: "Retry", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
     rl11_vol: { fr: "Je relis Vinted…", en: "Reading Vinted again…", es: "Releyendo Vinted…", it: "Rileggo Vinted…", de: "Vinted wird neu gelesen…" },
     rl11_pause: { fr: "Vinted demande une pause", en: "Vinted asks for a break", es: "Vinted pide una pausa", it: "Vinted chiede una pausa", de: "Vinted bittet um eine Pause" },
     rl11_absent: { fr: "Connecte-toi à Vinted", en: "Sign in to Vinted", es: "Inicia sesión en Vinted", it: "Accedi a Vinted", de: "Bei Vinted anmelden" },

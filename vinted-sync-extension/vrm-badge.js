@@ -2535,6 +2535,8 @@ function vrmVerifVisible(sel) {
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
+  .sq6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; } .sq6 > div { display: grid; gap: 12px; padding: 16px; min-height: 108px; border: 1px solid var(--n-trait, rgb(128 128 128 / .25)); border-radius: 10px; } .sq6-l { grid-template-columns: 1fr; gap: 0; } .sq6-l > div { min-height: 56px; grid-template-columns: 1fr auto; align-items: center; border-radius: 0; border-width: 0 0 1px; }
+  .nav6[data-squelette-nav] { opacity: .55; cursor: default; } @media (max-width: 760px) { .sq6 { grid-template-columns: 1fr; } }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
@@ -5868,7 +5870,7 @@ function vrmVerifVisible(sel) {
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
-  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesEnVol = false, listesErreur = '';
+  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
@@ -6016,11 +6018,11 @@ function vrmVerifVisible(sel) {
     for (const k of ['annonces', 'ventes', 'messages']) if (r[k] === null && a[k]) r[k] = a[k];
   }
   function chargerListes(force) {
-    if (listesEnVol || !vivant()) return;
+    if ((listesEnVol && Date.now() - listesParti < 25000) || !vivant()) return;   // (27 déc.) une demande restée sans réponse n'empêche plus les suivantes
     if (!force && listes && Date.now() - listesAt < 60000 && (!porteeTous || Array.isArray(listes.autres))) return;
     // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
     if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
-    listesEnVol = true; listesErreur = '';
+    listesEnVol = true; listesParti = Date.now(); listesErreur = '';
     const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes) { listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000);
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
@@ -12881,6 +12883,11 @@ function vrmVerifVisible(sel) {
     const lignePerime = perime
       ? `<div class="ligne"><div class="lib">Extension</div><div class="val alerte">Elle tourne encore sur son ancienne version${e && e.code ? ' (' + esc(e.code) + ')' : ''} : je la redémarre sur la ${esc(versionManif)}. Si ce message reste, ouvre chrome://extensions et clique ⟳ sur VRM — dans ce Chrome.</div></div>`
       : '';
+    if (!e && !lignePerime && grandVide()) {
+      carte.classList.toggle('doigt', doigt); carte.setAttribute('data-grand', '');
+      poserHtml(contenu, squeletteHtml()); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
+      return;
+    }
     if (!e) {
       carte.classList.toggle('doigt', doigt);
       poserHtml(contenu, `${doigt ? '<button class="fermer" data-fermer-carte title="Fermer" aria-label="Fermer">×</button>' : ''}<div class="tete"><b>VRM</b></div>
@@ -13315,7 +13322,7 @@ function vrmVerifVisible(sel) {
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0, listesMuettes = false;
+  let muet = false, tourEtat = 0, tourVu = 0;
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -13323,9 +13330,25 @@ function vrmVerifVisible(sel) {
     if (r.vrm === null && a.vrm && a.vrm.connecte === true) r.vrm = a.vrm;
     if (r.vrm && a.vrm && r.vrm.connecte === true && String(r.vrm.email || '') === String(a.vrm.email || '') && a.offre && a.offre.etat === 'lu' && !(r.offre && r.offre.etat === 'lu')) r.offre = a.offre;
   }
+  // Le fond se tait (endormi, planté) : la même copie, lue ici — celle du compte VRM relié, le dernier compte Vinted montré.
+  function gardeDirecte() {
+    return new Promise((ok) => { try { chrome.storage.local.get(['vrmPanneauGarde', 'vrmSession'], (g) => {
+      void chrome.runtime.lastError; const p = g && g.vrmPanneauGarde, s = g && g.vrmSession;
+      const l = p && p.v === 1 && s && !s.mort && String(s.user_id || '') === p.owner ? Object.values(p.c || {}).filter((x) => x && x.etat).sort((a, b) => b.etat.at - a.etat.at) : [];
+      ok(l[0] ? { ok: true, etat: l[0].etat.v, listes: l[0].listes ? l[0].listes.v : null } : null);
+    }); } catch (_) { ok(null); } });
+  }
+  // Rien de su encore : le GRAND panneau, ses places fixes (barre, tête, blocs), jamais une petite carte à sa place.
+  const grandVide = () => !CADRE && !LISTES && !tel10() && /(^|\.)vinted\.[a-z.]+$/i.test(String(location.hostname || ''));
+  function squeletteHtml() {
+    const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
+    return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
+      <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
+      <div class="corps6">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div>`;
+  }
   async function ouvrirGarde() {
     if (CADRE || LISTES || etat) return;
-    const g = await new Promise((ok) => { const t = setTimeout(() => ok(null), 2500); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauGarde' }, (x) => { void chrome.runtime.lastError; clearTimeout(t); ok(x); }); } catch (_) { ok(null); } });
+    const g = await new Promise((ok) => { const t = setTimeout(() => gardeDirecte().then(ok), 300); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauGarde' }, (x) => { void chrome.runtime.lastError; clearTimeout(t); ok(x); }); } catch (_) { ok(null); } });
     if (!g || !g.ok || !g.etat || etat) return;   // l'état du moment est déjà là
     etat = g.etat;
     if (g.listes && !listes) { listes = g.listes; listesAt = 0; }
@@ -13333,7 +13356,7 @@ function vrmVerifVisible(sel) {
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pm_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; listesMuettes = false; listesRateAt = 0; rendre(); rafraichir(); chargerListes(true); }, true);
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
@@ -13347,6 +13370,7 @@ function vrmVerifVisible(sel) {
     if (r || tour === tourEtat) muet = false;
     pasSu = r === null;
     if (r) garderConnu(r);
+    if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
     const avant = !!(etat && etat.vrm && etat.vrm.connecte === false) || ((!!formulaireEl || !!cadreEl) && !changerCompte);
     if (r) etat = r;
     // 5.328 : connecté depuis la carte ⇒ elle reste ouverte et NOMME le compte.
