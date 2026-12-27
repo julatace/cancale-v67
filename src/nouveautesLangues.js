@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
   },
+  'favoris-ton-style': {
+    en: ['Messages to likes: choose the tone', 'Formal or not, short or long, with or without an offer.'],
+    es: ['Mensajes a favoritos: elige el tono', 'Tú o usted, corto o no, con o sin oferta.'],
+    it: ['Messaggi ai preferiti: scegli il tono', 'Tu o Lei, breve o no, con o senza offerta.'],
+    de: ['Nachrichten an Favoriten: wähle den Ton', 'Du oder Sie, kurz oder nicht, mit oder ohne Angebot.'],
+  },
   'favoris-automatiques': {
     en: ['Automatic favourites at the top', 'You see each message sent, and its text.'],
     es: ['Favoritos automáticos arriba del todo', 'Ves cada mensaje enviado y su texto.'],
