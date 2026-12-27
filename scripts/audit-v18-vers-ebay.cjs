@@ -26,6 +26,8 @@ async function controler(remplace = {}) {
     const t14 = ph(14);
     let x = P.photosAnnonce({ page: null, coffre: t14, couverture: t14[0], attendu: 14 });
     dit(x.photos.join() === t14.join() && x.complete === true && x.manque === 0, 'P1 les 14 photos de l’annonce enregistrée, dans l’ordre', JSON.stringify([x.photos.length, x.complete]));
+    x = P.photosAnnonce({ page: ph(5, 'p'), coffre: t14, attendu: 14 });
+    dit(x.photos.join() === t14.join(), 'P1b une fiche de page à 5 photos ne cache pas les 14', x.photos.length);
     x = P.photosAnnonce({ coffre: [...t14, ...ph(16, 'vieille')], attendu: 14 });
     dit(x.photos.join() === t14.join(), 'P2 d’anciennes photos derrière : les 14 actuelles seulement', x.photos.length);
     x = P.photosAnnonce({ couverture: t14[0], attendu: 14 });
@@ -62,7 +64,6 @@ async function controler(remplace = {}) {
     dit(/const details = await avecToutesPhotos\(/.test(app) && /photosCompletes: toutesPh\.complete/.test(app), 'S3 « Vendre sur eBay » lit l’annonce enregistrée');
     dit(/if \(photosPartielles\) return \{ k: 'photos-partielles'/.test(eb) && /Number\(d\.photosTotal\) > urls\.length/.test(eb), 'S4 1 / 14 : « Publier » reste fermé, avec le nombre et le geste');
     for (const l of ['fr', 'en', 'es', 'it', 'de']) dit(/"ebm\.photos\.partielles"/.test(lire(`src/i18n/langues/${l}/ebayTraduction24.js`)) && /"eimp\.raison\.photosManquent"/.test(lire(`src/i18n/langues/${l}/ebayImport.js`)), 'S5 textes en ' + l);
-    //B
     // B — le brouillon (sans IndexedDB ici : la règle pure ; le vrai rechargement est au banc v18-vers-ebay)
     const B = await imp('src/enAttente/brouillonNa.js');
     if (typeof B.trierPhotosBrouillon !== 'function') dit(false, 'B0 la relecture des photos du brouillon est jugée');
@@ -72,7 +73,7 @@ async function controler(remplace = {}) {
       dit(r.photos.length === 1 && r.photos[0].cle === 'a' && r.perdues === 2, 'B1 une photo vide ou absente est PERDUE, comptée', JSON.stringify([r.photos.length, r.perdues]));
       const r2 = await B.trierPhotosBrouillon(['a'], [{ cle: 'a', blob: { size: 9, type: 'image/jpeg', arrayBuffer: async () => { throw new Error('WebKitBlobResource'); } } }]);
       dit(r2.photos.length === 0 && r2.perdues === 1, 'B2 un fichier que l’iPhone ne relit plus ⇒ perdu, jamais un cadre vide');
-      dit(B.etapeDeReprise('details', { photos: 0, avaitPhotos: true }) === 'photos' && B.etapeDeReprise('details', { photos: 2, avaitPhotos: true }) === 'details', 'B3 sans ses photos, le brouillon reprend à l’étape 1');
+      dit(B.etapeDeReprise('details', { photos: 0 }) === 'photos' && B.etapeDeReprise('details', { photos: 2, perdues: 1 }) === 'photos' && B.etapeDeReprise('details', { photos: 2 }) === 'details', 'B3 sans ses photos, le brouillon reprend à l’étape 1');
     }
   } catch (e) { dit(false, 'l’audit s’exécute', e && e.message); } finally { fs.rmSync(d, { recursive: true, force: true }); }
   return res;
@@ -90,7 +91,7 @@ const MUT = [
   ['src/App.jsx', 'const details = await avecToutesPhotos(', 'const details = await ((x) => x)('],
   ['src/ecrans/Ebay.jsx', "if (photosPartielles) return { k: 'photos-partielles'", "if (false) return { k: 'photos-partielles'"],
   ['src/enAttente/brouillonNa.js', 'if (!octets || !octets.byteLength)', 'if (false)'],
-  ['src/enAttente/brouillonNa.js', "avaitPhotos && !photos", 'false'],
+  ['src/enAttente/brouillonNa.js', 'if (!photos || perdues)', 'if (false)'],
 ];
 (async () => {
   const r = await controler(); let ko = 0;
