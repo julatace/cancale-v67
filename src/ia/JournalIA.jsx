@@ -11,6 +11,7 @@ import './journalIa.css';
 
 const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const quand = (t) => { try { const h = new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); return String(localeCourante()).startsWith('fr') ? h.replace(':', '\u00a0h\u00a0') : h; } catch (_) { return ''; } };
+const majuscule = (t) => t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1);
 const jourDit = (t) => { const n = Math.round((minuit() - t) / 864e5); return n <= 0 ? tr('iaJ.aujourdhui') : n === 1 ? tr('iaJ.hier') : new Date(t).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); };
 
 async function lireJournal() {
@@ -64,7 +65,7 @@ export default function JournalIA() {
           {Object.keys(FILTRES_IA).filter((k) => k === 'tout' || k === f || actionsIa(tous, k).length).map((k) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.tout' : 'iaJ.f.' + k)}{j ? <i>{actionsIa(tous, k).length}</i> : null}</button>)}
         </div>
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
-        {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{jourDit(d.jour)}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
+        {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
         {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}</footer> : null}
       </div>

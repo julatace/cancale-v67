@@ -142,8 +142,12 @@ async function banc(src, titre) {
     // K7 · une image par tour, sans cookie
     await f0.ctx.marquesUnTour();
     dit(f0.images.length === 1 && f0.images[0].cred === 'omit', 'K7 · UNE image par tour, SANS cookie', JSON.stringify(f0.images));
+    // L'heure de la 1re image est VÉRIFIÉE, puis ramenée à maintenant : sur une machine lente (356 s, 27 déc.) les 45 s passaient
+    // pour de vrai entre les deux tours, et le contrôle jugeait la machine. 45 s d'attente ⇒ une image part de nouveau.
+    const notee = Number(f0.store.vrmMarquesDerniere) || 0;
+    if (notee) f0.store.vrmMarquesDerniere = Date.now();
     await f0.ctx.marquesUnTour();
-    dit(f0.images.length === 1, 'K7 · l’écart entre deux images tenu', String(f0.images.length));
+    dit(f0.images.length === 1 && notee >= maintenant, 'K7 · l’écart entre deux images tenu', `${f0.images.length} · notée ${notee}`);
     await tours(f0, 8);
     const m = marques(f0, 'photo_marque_111');
     dit(m['1001'] === 'k4242' && m['1002'] === 'k90001', 'K1 · marque à clé lue ⇒ « k » + SON identifiant (en ligne : k4242, VENDUE : k90001)', JSON.stringify(m));

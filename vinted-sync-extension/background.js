@@ -65463,6 +65463,45 @@ ${lettre[1]}`;
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
 
+  // src/dateParis.js
+  var _fmt = null;
+  var fmt = () => {
+    if (_fmt === null) {
+      try {
+        _fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+      } catch (_) {
+        _fmt = false;
+      }
+    }
+    return _fmt;
+  };
+  var instant = (t) => {
+    if (t == null || t === "") return null;
+    const d = t instanceof Date ? t : new Date(typeof t === "number" ? t : /^\d+$/.test(String(t)) ? Number(t) : String(t));
+    return Number.isFinite(d.getTime()) ? d : null;
+  };
+  var dernierDimanche = (an, mois) => {
+    const d = new Date(Date.UTC(an, mois + 1, 0));
+    return Date.UTC(an, mois, d.getUTCDate() - d.getUTCDay(), 1);
+  };
+  var decalageParis = (ms2) => {
+    const an = new Date(ms2).getUTCFullYear();
+    return ms2 >= dernierDimanche(an, 2) && ms2 < dernierDimanche(an, 9) ? 120 : 60;
+  };
+  var jourParis = (t = Date.now()) => {
+    const d = instant(t);
+    if (!d) return "";
+    const f = fmt();
+    if (f) {
+      try {
+        const s2 = f.format(d);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return s2;
+      } catch (_) {
+      }
+    }
+    return new Date(d.getTime() + decalageParis(d.getTime()) * 6e4).toISOString().slice(0, 10);
+  };
+
   // src/favorisAvance.js
   var AVANCE_FRAIS_MS = 20 * 6e4;
   var AV_ARRETS = {
@@ -65529,13 +65568,7 @@ ${lettre[1]}`;
     const n = Number(v2);
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   };
-  var avJour = (t) => {
-    try {
-      return new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
-    } catch (_) {
-      return new Date(t).toISOString().slice(0, 10);
-    }
-  };
+  var avJour = (t) => jourParis(t);
   function avanceJour(journal, maintenant) {
     const j = avJour(maintenant), vus = /* @__PURE__ */ new Set(), r = { j, envoyes: 0, verifier: 0, sautes: {} };
     for (const x of [...Array.isArray(journal) ? journal : []].sort((a, b) => avEnt(b && b.at) - avEnt(a && a.at))) {
@@ -68362,45 +68395,6 @@ ${[...new Set(reste)].join("\n")}`;
     const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
-
-  // src/dateParis.js
-  var _fmt = null;
-  var fmt = () => {
-    if (_fmt === null) {
-      try {
-        _fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
-      } catch (_) {
-        _fmt = false;
-      }
-    }
-    return _fmt;
-  };
-  var instant = (t) => {
-    if (t == null || t === "") return null;
-    const d = t instanceof Date ? t : new Date(typeof t === "number" ? t : /^\d+$/.test(String(t)) ? Number(t) : String(t));
-    return Number.isFinite(d.getTime()) ? d : null;
-  };
-  var dernierDimanche = (an, mois) => {
-    const d = new Date(Date.UTC(an, mois + 1, 0));
-    return Date.UTC(an, mois, d.getUTCDate() - d.getUTCDay(), 1);
-  };
-  var decalageParis = (ms2) => {
-    const an = new Date(ms2).getUTCFullYear();
-    return ms2 >= dernierDimanche(an, 2) && ms2 < dernierDimanche(an, 9) ? 120 : 60;
-  };
-  var jourParis = (t = Date.now()) => {
-    const d = instant(t);
-    if (!d) return "";
-    const f = fmt();
-    if (f) {
-      try {
-        const s2 = f.format(d);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return s2;
-      } catch (_) {
-      }
-    }
-    return new Date(d.getTime() + decalageParis(d.getTime()) * 6e4).toISOString().slice(0, 10);
-  };
 
   // src/photoEnDouble.js
   var arr3 = (a) => Array.isArray(a) ? a : [];
