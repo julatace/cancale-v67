@@ -4,6 +4,7 @@
 // version (« à jour » / « à mettre à jour »), quand il a été vu, les comptes ouverts dans ses onglets. La règle :
 // src/extension/indicateurExtension.js (pure) ; les faits : la porte d'« agir » (src/agir/porte.js), aucune lecture neuve.
 // Chargé à la demande depuis la barre latérale (la règle de la vue Connexions reste hors du premier JS).
+import { formatRelatif } from '../formatRelatif.js';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, localeCourante } from '../i18n/index.js';
@@ -19,7 +20,7 @@ const nomNav = (n) => [NAVS[n.nav] || '', SYS[n.sys] || ''].filter(Boolean).join
 function ilYa(at, maintenant) {
   if (!at) return '';
   const s = Math.max(0, Math.round((maintenant - at) / 1000));
-  let rtf = null; try { rtf = new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'auto', style: 'short' }); } catch (_) { rtf = null; }
+  let rtf = null; try { rtf = formatRelatif(localeCourante(), { numeric: 'auto', style: 'short' }); } catch (_) { rtf = null; }
   if (!rtf) return '';
   if (s < 60) return rtf.format(0, 'second');
   if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute');

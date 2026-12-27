@@ -67,7 +67,16 @@ const MODELES = [
 // de l'annonce, si elle est lue, doit être l'une de ses marques (sinon null) ;
 // sans marque lue, la marque doit se lire dans le titre, ou le modèle n'avoir
 // qu'une marque — et jamais pour un modèle « numéro seul » (New Balance).
+// (27 déc., vitesse) La règle est pure (marque lue, titre) : le même couple rend le même modèle. Aujourd'hui la refaisait pour chaque vente à
+// chaque rendu (~0,7 s, ~3 s au téléphone). Réponses gardées (8 000 au plus) ; chaque appelant reçoit SA copie.
+const _modeles = new Map();
 export const modeleSur = (marqueChamp, titre) => {
+  const k = String(marqueChamp == null ? '' : marqueChamp) + '\u0000' + String(titre == null ? '' : titre);
+  let r = _modeles.get(k);
+  if (r === undefined) { r = calculerModeleSur(marqueChamp, titre); if (_modeles.size >= 8000) _modeles.clear(); _modeles.set(k, r); }
+  return r ? { ...r } : null;
+};
+const calculerModeleSur = (marqueChamp, titre) => {
   const t = texteNormal(titre);
   if (!t) return null;
   let best = null, bestK = '';

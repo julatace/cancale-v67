@@ -16,6 +16,7 @@
 //  Écran natif : il COMPOSE les composants de src/natif/ — ni style en ligne, ni classe de mise en page, ni couleur.
 //  AUCUNE règle ici : tout arrive calculé (src/aujourdhui/modele.js, les cartes de Ma journée dans src/App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
+import { formatRelatif } from '../../formatRelatif.js';
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (21 déc.) le délai d'envoi : l'anneau qui se remplit, comme Ventes
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import React from 'react';
@@ -118,13 +119,13 @@ export function ilYaCourt(ts, maintenant = Date.now()) {
   if (!Number.isFinite(Number(ts))) return '';
   const min = Math.max(0, Math.round((maintenant - Number(ts)) / 60000));
   try {
-    const f = new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'always', style: 'short' });
+    const f = formatRelatif(localeCourante(), { numeric: 'always', style: 'short' });
     if (min < 60) return f.format(-Math.max(1, min), 'minute');
     if (min < 24 * 60 && new Date(Number(ts)).toDateString() === new Date(maintenant).toDateString()) return f.format(-Math.round(min / 60), 'hour');
     // (reprise, captures de Julien : « il y a 31 h ») Au-delà du jour même : en JOURS DU CALENDRIER (« hier », « il y a 3 j »).
     const j0 = new Date(maintenant); j0.setHours(0, 0, 0, 0); const j1 = new Date(Number(ts)); j1.setHours(0, 0, 0, 0);
     const j = Math.max(1, Math.round((j0 - j1) / 86400000));
-    return new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'auto', style: 'short' }).format(-j, 'day');
+    return formatRelatif(localeCourante(), { numeric: 'auto', style: 'short' }).format(-j, 'day');
   } catch (_) { return ''; }
 }
 
