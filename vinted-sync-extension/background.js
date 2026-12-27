@@ -19143,7 +19143,7 @@ const BILAN_VUS = 'vrmBilanVus';            // { [source:compte]: { annonces: [i
 const BILAN_MAX = 24;
 const BILAN_SOURCES = ['vinted', 't1', 't2', 't3', 't4'];
 const BILAN_VUES = ['achats', 'ventes', 'comptes', 'annonces'];
-const BILAN_ANOMALIES = ['ecartes', 'plus-petite', 'lecture-404', 'lecture-403', 'lecture-autre', 'forme-inconnue', 'a-verifier', 'prix-non-pose', 'ecriture-ratee', 'lecture-ratee',
+const BILAN_ANOMALIES = ['ecartes', 'plus-petite', 'lecture-404', 'lecture-403', 'lecture-autre', 'forme-inconnue', 'a-verifier', 'prix-non-pose', 'limite-atteinte', 'ecriture-ratee', 'lecture-ratee',
   'prix-pas-lu', 'lecture-partielle', 'compte-partiel', 'deja-ailleurs', 'compte-autre'];   // 5.802 : + `compte-autre` (<tiers-lignes-regle>)   // 5.785 (`botstout`)
 const BILAN_RAISONS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
 const RE_BILAN_COMPTE = /^[\p{L}\p{N}._ -]{0,40}$/u;
@@ -82613,7 +82613,7 @@ async function tiersRangerForme(code, o) {
 //   · Un complément (page affichée, conversation) ne touche qu'un achat DÉJÀ rangé sous la même identité exacte.
 //   · Jamais : un e-mail, un jeton, un mot de passe, une carte, une adresse de personne, un message (aucun champ pour).
 const TIERS_ACHATS = 'vrmTiersAchats';      // { owner, [code]: { achats, comptes, base, ecartes, inconnues, ailleurs, ecrit } }
-const TIERS_ACHATS_MAX = 3000, TIERS_COMPTES_MAX = 500;
+const TIERS_ACHATS_MAX = 5000, TIERS_COMPTES_MAX = 500;
 const TIERS_ECARTS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
 const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, codeStatut: 40, transporteur: 60, point: 120, adressePoint: 200, source: 8,
   // 21 déc. (`kopstout`, Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops »)
@@ -82635,6 +82635,27 @@ const RE_TIERS_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const tiersTexte = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 // Les identités d'un enregistrement (la même règle que src/importAchatsCsv.js `identitesRec`).
 const tiersIds = (r) => [...(r && r.tx ? ['tx:' + r.tx] : []), ...((r && r.items) || []).map((i) => 'item:' + i)];
+// Deux n° de transaction DIFFÉRENTS = deux achats, même pour le MÊME article (annulé, remis en vente, racheté) : l'article ne relie que si l'un des
+// deux n'a pas de n°. Plusieurs achats possibles ⇒ `null` (ambigu : rien n'est relié) ; aucun ⇒ `undefined`.
+function tiersIndex() {
+  const parTx = new Map(), parArticle = new Map();   // article ⇒ Map(clé de l'achat ⇒ son n°, ou '')
+  const txDe = (ids) => { const t = ids.find((x) => x.startsWith('tx:')); return t || ''; };
+  return {
+    poser(ids, cle, remplace) {
+      const t = txDe(ids);
+      if (remplace !== undefined && remplace !== cle) for (const m of parArticle.values()) m.delete(remplace);
+      if (t) parTx.set(t, cle);
+      for (const x of ids) { if (x === t) continue; if (!parArticle.has(x)) parArticle.set(x, new Map()); parArticle.get(x).set(cle, t); }
+    },
+    trouver(ids) {
+      const t = txDe(ids); if (t && parTx.has(t)) return parTx.get(t);
+      const vus = new Map(); for (const x of ids) if (x !== t) for (const [c, n] of parArticle.get(x) || []) if (!t || !n) vus.set(c, n);
+      if (vus.size === 1) return [...vus.keys()][0];
+      const sansNo = [...vus].filter(([, n]) => !n); if (!t && sansNo.length === 1) return sansNo[0][0];
+      return vus.size ? null : undefined;
+    },
+  };
+}
 // Un enregistrement revérifié, champ par champ (liste blanche), ou null. Sans identité Vinted : null. `complement` :
 // un morceau (page affichée, conversation) qui ne crée jamais un achat — son identité est sa clé.
 function tiersAchatNet(r, complement = false) {
@@ -82904,6 +82925,7 @@ async function tiersRangerDiscussions(code, l) {
   const o = tout[code] && typeof tout[code] === 'object' ? tout[code] : {};
   o.conv = o.conv && typeof o.conv === 'object' ? o.conv : {};
   const id = `harvest_${owner}_messages_tiers_${code}`;
+  { const est = await tiersRefusDe(owner); if (est) l = l.filter((n) => !est(n && n.compteId, n && n.compte)); }
   let nouvelles = 0, change = false;
   const poser = (n) => { const a = o.conv[n.id]; const f = tiersDiscussionFusion(a, n); if (!a) nouvelles++; if (JSON.stringify(a) !== JSON.stringify(f)) change = true; o.conv[n.id] = f; };
   if (!o.base) {
@@ -82927,14 +82949,17 @@ async function tiersRangerDiscussions(code, l) {
   for (const n of l) poser(n);
   const ids = Object.keys(o.conv);
   if (ids.length > TIERS_MSGS_MAX) for (const k of ids.sort((x, y) => (Date.parse(o.conv[y].maj || '') || 0) - (Date.parse(o.conv[x].maj || '') || 0)).slice(TIERS_MSGS_MAX)) delete o.conv[k];
+  if (change) o.aEcrire = true;
   tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {}
-  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.conv).length, nouvelles: 0 };
+  if (!change && o.ecrit && !o.aEcrire) return { ok: true, ecrit: false, n: Object.keys(o.conv).length, nouvelles: 0 };
   const tourIci = await tiersBattement(code);
   if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
   const data = { type: 'messages_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.conv).length, conversations: o.conv };
   const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
+  await tiersOterRefuses(owner, o);
   noterDiag(r === false ? 'tiers_msgs_rates' : 'tiers_msgs_ranges');
-  if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} }
+  if (r !== false) { o.ecrit = Date.now(); delete o.aEcrire;
+    try { const t = (await chrome.storage.local.get(TIERS_MSGS))[TIERS_MSGS] || {}; await chrome.storage.local.set({ [TIERS_MSGS]: { ...(t.owner === owner ? t : tout), [code]: o } }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, code: r === false ? 'ecriture' : '', n: Object.keys(o.conv).length, nouvelles: r === false ? 0 : nouvelles };
 }
 // ══ 21 déc. (`kopsretours`, Julien : captures de la messagerie de Kops) — LITIGES, RETOURS ET BORDEREAUX DE RETOUR ══════════
@@ -83183,16 +83208,17 @@ function tiersComptesPartiels(o) {
 }
 // Les identités déjà rangées par un AUTRE bot (Kops t1/t3 compris l'un pour l'autre) — pour ne compter un achat qu'une fois.
 function tiersIdsAilleurs(tout, code) {
-  const ids = new Set();
+  const ids = tiersIndex(); let n = 0;
   for (const [k, x] of Object.entries(tout || {})) {
     if (k === 'owner' || k === code || !x || typeof x !== 'object') continue;
-    for (const r of Object.values(x.achats || {})) for (const i of tiersIds(r)) ids.add(i);
+    for (const r of Object.values(x.achats || {})) ids.poser(tiersIds(r), ++n);
   }
   return ids;
 }
 // </bots-tout-lire>
 const tiersVide = (q) => !q.achats.length && !q.complements.length && !q.comptes.length && !Object.keys(q.ecartes).length && !q.inconnue && !q.ailleurs;
-async function tiersRangerAchats(code, q) {
+async function tiersRangerAchats(code, q0) {
+  const q = await tiersSansRefuses(q0);
   if (tiersVide(q)) return { ok: false, code: 'vide' };
   const trace = { nouveaux: 0, maj: 0, lignes: [], parCompte: {}, comptesNouveaux: [], complements: 0 };
   const owner = ownerDeSession(await loadSession());
@@ -83215,22 +83241,22 @@ async function tiersRangerAchats(code, q) {
     } catch (_) { lu = null; }
     if (!Array.isArray(lu)) {
       noterDiag('tiers_achats_lecture_ratee');
-      tiersAppliquer(o, q, trace); tout[code] = o;
+      if (tiersAppliquer(o, q, trace)) o.aEcrire = true; tout[code] = o;
       try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
       return { ok: true, ecrit: false, code: 'lecture', n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, 'lecture-ratee') };
     }
     const l0 = lu[0] || {};
     const base = l0.a && typeof l0.a === 'object' ? l0.a : {};
-    const parId = new Map(); for (const [k, rec] of Object.entries(o.achats)) for (const x of tiersIds(rec)) parId.set(x, k);
+    const parId = tiersIndex(); for (const [k, rec] of Object.entries(o.achats)) parId.poser(tiersIds(rec), k);
     for (const rec of Object.values(base)) {
       const n = tiersAchatNet(rec); if (!n) continue;
       if (typeof rec.vuLe === 'string') n.vuLe = rec.vuLe.slice(0, 30);
       if (typeof rec.etatLuLe === 'string' && Number.isFinite(Date.parse(rec.etatLuLe))) n.etatLuLe = new Date(Date.parse(rec.etatLuLe)).toISOString();
-      const k = tiersIds(n).map((x) => parId.get(x)).find(Boolean);
+      const k = parId.trouver(tiersIds(n));
       const fus = k ? tiersFusion(n, o.achats[k]) : n;
       if (k && o.aDire) o.aDire = o.aDire.filter((x) => x !== k && x !== fus.cle);   // 5.817 : déjà en base ⇒ pas un achat nouveau
       if (k && k !== fus.cle) delete o.achats[k];
-      o.achats[fus.cle] = fus; for (const x of tiersIds(fus)) parId.set(x, fus.cle);
+      o.achats[fus.cle] = fus; parId.poser(tiersIds(fus), fus.cle, k || undefined);
     }
     const cb = l0.c && typeof l0.c === 'object' ? l0.c : {};
     for (const c of Object.values(cb)) { const n = tiersCompteNet(c); if (n) tiersPoserCompte(o, n, typeof c.vuLe === 'string' ? c.vuLe.slice(0, 30) : ''); }
@@ -83242,9 +83268,10 @@ async function tiersRangerAchats(code, q) {
     o.base = true;
   }
   const change = tiersAppliquer(o, q, trace);
+  if (change) o.aEcrire = true;   // retiré seulement quand la base a dit oui : un paquet identique réessaie
   tout[code] = o;
   try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
-  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, '') };
+  if (!change && o.ecrit && !o.aEcrire) return { ok: true, ecrit: false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, '') };
   const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
     achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
   // 7 déc. : le tour est RE-VÉRIFIÉ juste avant d'écrire (le dernier battement peut avoir jusqu'à 90 s : l'autre a pu
@@ -83252,11 +83279,14 @@ async function tiersRangerAchats(code, q) {
   const tourIci = await tiersBattement(code);
   if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
   const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
+  await tiersOterRefuses(owner, o);   // un compte refusé pendant l'écriture ne revient pas par l'objet gardé en mémoire
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
   if (r !== false && o.aDire && o.aDire.length) { if (!(o.debut && Date.now() - o.debut < TIERS_PREMIERE_MS)) tiersNotifNoter(owner, code, o.aDire).catch(() => {}); o.aDire = []; }
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
-  if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
+  if (r !== false) { o.ecrit = Date.now(); delete o.aEcrire; tout[code] = o;
+    // Les autres outils : relus (le retrait d'un compte refusé vaut pour eux aussi), jamais réécrits depuis la mémoire.
+    try { const t = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; await chrome.storage.local.set({ [TIERS_ACHATS]: { ...(t.owner === owner ? t : tout), [code]: o } }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
 }
 // ══ 5.802 (24 déc., `tierslignes` — Julien, 23 déc. : « un compte Vinted par compte VRM ») <tiers-lignes-regle> ═══════════════
@@ -83327,6 +83357,23 @@ async function tiersOublierComptes(owner, comptes) {
   } catch (_) {}
   return neufs;
 }
+// Un compte refusé reste dehors 24 h (sinon il revenait au paquet suivant) ; ensuite le serveur en juge de nouveau : libéré, il revient.
+const TIERS_REFUS_MS = 24 * 3600e3;
+async function tiersRefusDe(owner) {
+  let reg = null; try { reg = (await chrome.storage.local.get(TIERS_REFUSES))[TIERS_REFUSES]; } catch (_) { reg = null; }
+  if (!reg || reg.owner !== owner || !reg.comptes) return null;
+  const vif = (k) => Date.now() - Number(reg.comptes[k] || 0) < TIERS_REFUS_MS;
+  return (cid, ps) => !!((cid && vif('id:' + cid)) || (ps && vif('p:' + String(ps).toLowerCase())));
+}
+async function tiersSansRefuses(q) {
+  const s = await loadSession().catch(() => null), est = await tiersRefusDe(ownerDeSession(s)); if (!est) return q;
+  return { ...q, achats: q.achats.filter((a) => !est(a.compteId, a.compte)), comptes: q.comptes.filter((c) => !est(c.id, c.pseudo)) };
+}
+async function tiersOterRefuses(owner, o) {
+  const est = await tiersRefusDe(owner); if (!est) return;
+  for (const [k, c] of Object.entries(o.comptes || {})) if (est(c && c.id, c && c.pseudo)) delete o.comptes[k];
+  for (const nom of ['achats', 'conv']) for (const [k, x] of Object.entries(o[nom] || {})) if (est(x && x.compteId, x && x.compte)) delete o[nom][k];
+}
 // UNE ligne : rend `false` (rien d'écrit : on réessaie, comme un upsert raté), `true` (écrite) ou 'refusee' (le compte est à un
 // autre compte VRM : la ligne ne repart plus). `neufs` > 0 ⇒ l'appelant le dit (bilan, anomalie `compte-autre`).
 let _tiersRefusesNeufs = 0;
@@ -83358,6 +83405,7 @@ function tiersBilan(code, o, q, trace, rate) {
   if (couv.complet === false) anomalies.push({ code: 'lecture-partielle', n: couv.partielles });
   const cpart = tiersComptesPartiels(o);
   if (cpart.length) anomalies.push({ code: 'compte-partiel', n: cpart.length });
+  if (trace.pasRanges) anomalies.push({ code: 'limite-atteinte', n: trace.pasRanges });
   if (!rate && trace.dejaAilleurs) anomalies.push({ code: 'deja-ailleurs', n: trace.dejaAilleurs });
   const ecartes = {}; for (const [k, v] of Object.entries(q.ecartes || {})) ecartes[k] = v;
   // 5.619 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
@@ -83391,29 +83439,30 @@ const tiersEmpreinte = (r) => JSON.stringify(Object.keys(r || {}).filter((k) => 
 function tiersAppliquer(o, q, trace) {
   let change = false;
   const maintenant = new Date().toISOString();
-  const parId = new Map(); for (const [k, rec] of Object.entries(o.achats)) for (const x of tiersIds(rec)) parId.set(x, k);
+  const parId = tiersIndex(); for (const [k, rec] of Object.entries(o.achats)) parId.poser(tiersIds(rec), k);
   for (const a of q.achats) {
-    const k = tiersIds(a).map((x) => parId.get(x)).find(Boolean);
+    const k = parId.trouver(tiersIds(a));
+    if (k === null) continue;   // sans n°, et plusieurs achats de cet article : on ne sait pas lequel
     const avant = k ? o.achats[k] : null;
-    if (!avant && Object.keys(o.achats).length >= TIERS_ACHATS_MAX) continue;
+    if (!avant && Object.keys(o.achats).length >= TIERS_ACHATS_MAX) { if (trace) trace.pasRanges = (trace.pasRanges || 0) + 1; continue; }   // dit dans le bilan, jamais en silence
     const neuf = tiersFusion(avant, tiersPorteEtat(a) ? { ...a, etatLuLe: maintenant } : a);
     const diff = !avant || JSON.stringify({ ...neuf, vuLe: 0, etatLuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0, etatLuLe: 0 });
     if (diff) change = true;
     // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
       // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
-      if (v === 'nouveau' && trace.ailleurs && tiersIds(neuf).some((x) => trace.ailleurs.has(x))) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
+      if (v === 'nouveau' && trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
       else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
-    o.achats[neuf.cle] = neuf; for (const x of tiersIds(neuf)) parId.set(x, neuf.cle);
+    o.achats[neuf.cle] = neuf; parId.poser(tiersIds(neuf), neuf.cle, k || undefined);
   }
   // Un complément : seulement sur un achat DÉJÀ rangé sous la même identité exacte (jamais un achat créé ainsi) ; il
   // ne remplit que ce qui manque (code, photo, conversation, suivi) — « Dépassé » se pose.
   for (const c of q.complements) {
-    const k = parId.get(c.cle); const rec = k ? o.achats[k] : null;
+    const k = parId.trouver([c.cle]); const rec = k ? o.achats[k] : null;
     if (!rec) continue;
     let plus = false;
     for (const f of ['codeRetrait', 'photo', 'conv']) if (c[f] && !rec[f]) { rec[f] = c[f]; plus = true; }
