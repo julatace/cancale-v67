@@ -16,9 +16,14 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-segmente-libelle, .n-segmente-n, .stc-puce-lib, .stc-puce-n) { font: inherit !important; color: inherit !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; background: none !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-segmente-n, .stc-puce-n) { color: var(--ro-t3) !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [aria-checked="true"] > :is(.n-segmente-n, .stc-puce-n) { color: var(--vrm-vif) !important; }
+  html:root:not([data-theme="dark"]) .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [aria-checked="true"] > :is(.n-segmente-n, .stc-puce-n) { color: #08666D !important; }   /* clair : 4,9:1 sur le fond choisi (mode-clair T) */
 
   /* Le geste de l'écran : une barre blanche, carrée, de 48. */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-af-creer .n-bouton[data-n-variante="plein"], .n-v4-plein) { margin: 0 !important; height: 48px !important; min-height: 48px !important; border-radius: 8px !important; box-shadow: none !important; }
+
+  /* La liste qui se lit encore : les rangées du démarrage seules (les boutons vrais sont déjà là). */
+  .fe-suite { pointer-events: none !important; }
+  .fe-suite :is(.fe-l, .fe-t, .fe-plein) { display: none !important; }
 
   /* ═══ 2 · ANNONCES ═══ */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-eg-ecran] .n-page-recherche { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
