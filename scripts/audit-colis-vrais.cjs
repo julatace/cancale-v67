@@ -8,7 +8,7 @@
 //   5. le panneau : le point d'un achat « prêt » vient de l'e-mail de SA conversation ; les doutes de l'app ne sont pas « en livraison » ;
 //   6. le panneau : « Order shipped and on its way! » = expédié ; « Transaction suspendue » n'est pas annulée ;
 //   7. « DPD Pickup » (le réseau) n'est jamais un point ;
-//   8. deux dates limites : la plus tôt gagne, sauf passée alors que le site, relu après, dit le colis encore là ;
+//   8. deux dates limites sûres : la lecture du SITE du transporteur, faite après l'e-mail, gagne (décision de Julien du 22 déc.) ; sinon l'e-mail ;
 //   9. le nom écrit dans un autre e-mail du MÊME code.
 //  `--racine <dossier>` juge un autre arbre (le code d'avant : rouge) · `--mutation` réaffaiblit chaque règle (chacune doit rougir).
 // ════════════════════════════════════════════════════════════════════════════
@@ -32,7 +32,7 @@ const MUTATIONS = [
   ['5c guéri au panneau', 'vinted-sync-extension/background.js', "if (r.st === 'delivered' && /changement", "if (false && /changement"],
   ['6 anglais', 'vinted-sync-extension/background.js', '|\\bshipped\\b|on (?:its|the) way/', '/'],
   ['7 réseau', 'api/_lib/suivi-colis.js', 'if (d.lieu && lieuGenerique(d.lieu))', 'if (false)'],
-  ['8 plus tôt', 'api/_lib/suivi-colis.js', 'if (parTransp) {', 'if (trFrais) {'],
+  ['8 site du transporteur', 'api/_lib/suivi-colis.js', 'if (trFrais) { out.limite', 'if (false) { out.limite'],
   ['9 nom', 'src/retraitPreuves.js', 'return l.length === 1 ? { ...t, artTitle: l[0] } : t;', 'return t;'],
 ];
 if (process.argv.includes('--mutation')) {
@@ -157,8 +157,8 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   console.log('— 8 · la date limite');
   await essai('8', async () => {
     const f = (mail, site, lu = T) => S.fusionTransporteur(L({ status: 'available', subject: 'Rappel', limite: jour(T + mail * J), retireLe: null }), { etat: 'disponible', lu: iso(lu), etatAt: iso(T - 2 * J), limite: jour(T + site * J), limiteSure: true, limiteAt: iso(T + site * J), carrier: 'vinted', suivi: 'XW000000001TS' }, T);
-    const a = f(2, 3); dit(a.limite === jour(T + 2 * J) && !a.limiteAt && a.limiteEcart && a.limiteEcart.gagne === 'email', '8 e-mail plus tôt ⇒ e-mail (l’écart est dit)', a.limiteEcart);
-    dit(f(3, 2).limite === jour(T + 2 * J) && f(3, 2, T - 3 * J).limite === jour(T + 2 * J), '8 site plus tôt ⇒ site, même lu avant l’e-mail');
+    const a = f(2, 3); dit(a.limite === jour(T + 3 * J) && a.limiteEcart && a.limiteEcart.gagne === 'transporteur', '8 le site, relu après l’e-mail, gagne (l’écart est dit)', a.limiteEcart);
+    dit(f(3, 2).limite === jour(T + 2 * J) && f(3, 2, T - 3 * J).limite === jour(T + 3 * J), '8 le site lu AVANT l’e-mail ne le remplace pas');
     dit(f(-2, 3).limite === jour(T + 3 * J), '8 date de l’e-mail passée, site relu après « encore là » ⇒ la date prolongée (le colis ne disparaît pas)');
   });
 
