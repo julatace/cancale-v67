@@ -64782,7 +64782,7 @@ ${lettre[1]}`;
     // SES modèles montrés en exemple
     exempleMax: 220,
     // chaque exemple
-    donneesMax: 1200,
+    donneesMax: 1100,
     // la demande entière (faits + exemples)
     sortieJetons: 120,
     // la sortie du modèle (jetons)
