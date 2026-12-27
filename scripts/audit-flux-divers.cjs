@@ -221,8 +221,8 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
     const m = /const URSSAF_REDATE_MS = ([^;]+);/.exec(CODE);
     const ms = m ? Function('return ' + m[1])() : NaN;
     dit(Number.isFinite(ms) && ms > 0 && ms < W.RECU_MAX_AGE_MS / 2, 'A8 une lecture complète re-date la ligne bien avant le seuil du widget', `${ms} ms < ${W.RECU_MAX_AGE_MS / 2}`);
-    dit(/const fraiche = Number\.isFinite\(atAvant\) && maintenant - atAvant < URSSAF_REDATE_MS && moisParis\(atAvant\) === moisParis\(maintenant\);/.test(CODE) && /if \(!memeChose \|\| !fraiche\) save\('vinted_urssaf_mois', \{ \.\.\.charge, at: maintenant \}\);/.test(CODE),
-      'A8 la ligne est republiée si elle CHANGE, ou si elle est vieille de plus de 6 h, ou d’un autre mois');
+    dit(/const fraiche = Number\.isFinite\(atAvant\) && maintenant - atAvant < URSSAF_REDATE_MS && moisParis\(atAvant\) === moisParis\(maintenant\);/.test(CODE) && /if \(!memeChose \|\| !fraiche \|\| argentPerime\(\)\) save\('vinted_urssaf_mois', \{ \.\.\.charge, at: maintenant \}\);/.test(CODE),
+      'A8 la ligne est republiée si elle CHANGE, ou si elle est vieille de plus de 6 h, ou d’un autre mois, ou si un calcul frais l’a dite périmée (27 déc.)');
   });
 
   // ── A9. Ce que « Déclarer perdue » fait vraiment ───────────────────────────

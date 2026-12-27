@@ -74,8 +74,8 @@ async function controles() {
     monte = true; const B = fab({ dispatchEvent: () => B.prendre() }, 900000, class {});
     ok(2, 'un calcul monté prend la demande ⇒ le second nombre attend ; ensuite, une demande par quart d’heure au plus', B.signalerArgentPerime() === true && (B.finir(), B.signalerArgentPerime() === false));
     const cp = code('src/ecrans/Compta.jsx'), cb = code('src/ecrans/Comptabilite.jsx');
-    ok(2, 'le livre des recettes compare à la ligne publiée (calcul entier seulement) et attend ; le calcul seul peut alors remplacer une ligne fraîche',
-      /calc\.entier && !calc\.attente && versements \? recuParMois/.test(cp) && /recuDiffere\(frais, lignePub\.recu\) && signalerArgentPerime\(\)/.test(cp) && /if \(refait\) return undefined;/.test(cp) && /only === 'calculs' && !argentPerime\(\)/.test(cb));
+    ok(2, 'le livre des recettes compare à la ligne publiée (calcul entier, SES déclarations comprises comme elle) et attend ; même inchangée, la ligne est réécrite, ce qui libère l’écran ; le calcul seul peut alors remplacer une ligne fraîche',
+      /calc\.entier && !calc\.attente && versements && calc\.declCompare \? recuParMois\(calc\.declCompare\.lignes/.test(cp) && /declarablesCompta\(\{ \.\.\.entree, declare: regDecl \}\)/.test(cp) && /!fraiche \|\| argentPerime\(\)\) save\('vinted_urssaf_mois'/.test(cb) && /recuDiffere\(frais, lignePub\.recu\) && signalerArgentPerime\(\)/.test(cp) && /if \(refait\) return undefined;/.test(cp) && /only === 'calculs' && !argentPerime\(\)/.test(cb));
   });
 
   await bloc(3, async () => {
