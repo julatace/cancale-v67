@@ -10166,6 +10166,19 @@ const lireFichesPage = async (ids, lire) => {
 // (27 déc., vers-ebay) TOUTES LES PHOTOS : une fiche de page absente ou incomplète est complétée par l'annonce ENREGISTRÉE
 // (`coffre_{compte}_{id}`, projetée : ses photos seules) — src/photosAnnonce.js. `refs` : [{ id, uid, nPhotos, couverture }].
 const lireLigneApp = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+// Le coffre des SEULS articles demandés ({ id, uid }), par clé, en scalaires + ses photos ; gardé 5 min (rouvrir l'écran ne relit rien). Raté ⇒ sans.
+const _coffreLu = new Map();
+const lireCoffreDe = async (refs) => {
+  const t = Date.now(), out = {}, manque = [];
+  for (const r of refs) { if (!/^\d{4,15}$/.test(String(r.id)) || !/^\d{1,20}$/.test(String(r.uid || ''))) continue; const k = `coffre_${r.uid}_${r.id}`, g = _coffreLu.get(k);
+    const bon = g && t - g.t < 5 * 60000 && (!r.nPhotos || (g.r && Array.isArray(g.r.ph) && g.r.ph.length >= r.nPhotos));
+    if (bon) { if (g.r) out[String(r.id)] = g.r; } else manque.push(k); }
+  for (let i = 0; i < manque.length; i += 60) {
+    const rows = await lireLigneApp(`app_data?id=in.(${manque.slice(i, i + 60).join(',')})&select=id,brand:data->>brand,etat:data->>etat,size:data->>size,desc:data->>desc,ph:data->photos`);
+    for (const x of rows || []) { const m = /^coffre_\d+_(\d+)$/.exec(String(x.id || '')); if (m) { out[m[1]] = x; _coffreLu.set(String(x.id), { t, r: x }); } }
+  }
+  return out;
+};
 const avecToutesPhotos = (pages, refs) => completerPhotosFiches(pages, refs, lireLigneApp);
 // ⟦→ ecrans/Comptabilite.jsx #142⟧
 // ⚠️ TROIS EFFETS DEMANDAIENT LA MÊME LISTE EN MÊME TEMPS. Mesuré le
@@ -25046,11 +25059,6 @@ function useEbayPaires(comptes) {
       // (`brand`, 372/373) — elle est lue là d'abord, le coffre n'est qu'un
       // repli (annonce absente du dressing). Projeté en scalaires (§4.4), paginé (§4.5) ; illisible ⇒
       // on fait sans (rien n'est inventé à la place).
-      let coffre = {};
-      try {
-        const rows = await lireTout('id=like.coffre_*&select=id,brand:data->>brand,etat:data->>etat,size:data->>size,desc:data->>desc');
-        for (const r of (Array.isArray(rows) ? rows : [])) { const m = /^coffre_[^_]+_(.+)$/.exec(String(r.id || '')); if (m) coffre[m[1]] = r; }
-      } catch (_) { coffre = {}; }
       const norm = (p) => typeof p === 'string' ? p : (p && (p.url || p.full_size_url)) || '';
       // (3 nov., Julien) + les articles supprimés de Vinted qu'il a dits
       // « Toujours chez moi » : leur fiche et les photos de leur dernière annonce
@@ -25071,9 +25079,11 @@ function useEbayPaires(comptes) {
       // retenues (§4.4 : jamais la ligne entière). Illisible ⇒ on se contente de
       // la couverture, comme avant.
       // (27 déc., vers-ebay — Julien : « ça a capté qu'une photo sur les 14 ») Toutes les photos : la fiche de la page, complétée par
-      // l'annonce enregistrée à chaque lecture du dressing. Le compte vient du dressing, sinon de SA fiche.
-      const details = await avecToutesPhotos((await lireFichesPage(retenues.map(([id]) => id)).catch(() => null)) || {},
-        retenues.map(([id, f]) => ({ id: String(id), uid: compteMap[String(id)] || String(f.accountId || ''), nPhotos: nPhotosMap[String(id)], couverture: f.photo || couvMap[String(id)] || '' })));
+      // l'annonce ENREGISTRÉE (le coffre), lue pour les SEULS articles retenus, par sa clé (avant : tout le coffre parcouru à chaque
+      // ouverture, un millier de lignes décompressées). Le compte vient du dressing, sinon de SA fiche.
+      const refsP = retenues.map(([id, f]) => ({ id: String(id), uid: compteMap[String(id)] || String(f.accountId || ''), nPhotos: nPhotosMap[String(id)], couverture: f.photo || couvMap[String(id)] || '' }));
+      const [pagesLues, coffre] = await Promise.all([lireFichesPage(retenues.map(([id]) => id)).catch(() => null), lireCoffreDe(refsP)]);
+      const details = await completerPhotosFiches(pagesLues || {}, refsP, async () => Object.entries(coffre).map(([id, r]) => ({ id: `coffre_${(refsP.find((x) => x.id === id) || {}).uid}_${id}`, ph: r.ph })));
       for (const [id, f, n] of retenues) {
         const cover = f.photo || couvMap[String(id)] || null;
         const dphotos = Array.isArray(details[id] && details[id].photos) ? details[id].photos.map(norm).filter(Boolean) : [];

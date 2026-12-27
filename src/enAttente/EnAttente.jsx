@@ -565,6 +565,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [sortie, setSortie] = React.useState('');
   const refExistant = React.useRef(null);              // l'article du Studio repris : SA fiche (son N°, ses photos) — jamais un autre
   const [existant, setExistant] = React.useState(null);
+  const refConnues = React.useRef([]);                 // (27 déc.) les photos de SON dossier montrées à l'ouverture (identifiants)
+  const refEtiqAttend = React.useRef(false);           // (27 déc.) l'étiquette demandée : la prochaine photo est relue
   const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
   // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
   // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
@@ -590,7 +592,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
-  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
@@ -612,14 +614,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       // (27 déc., vers-ebay) Chaque photo revient avec ses octets, ou elle est comptée perdue et dite : jamais un cadre vide.
       const { photos: revenues, perdues } = await trierPhotosBrouillon(b.ordre || [], await lirePhotos(b.ordre || []));
       const neuves = revenues.map(({ cle, blob, img, empreinte }) => { const source = blob || blobDeDonnee(img); const u = img || URL.createObjectURL(source); if (!img) urls.current.add(u);
-        return { cle, source, apercu: u, essai: 1, ...(img ? { etat: 'pret', img, empreinte } : { etat: 'file' }) }; });
+        return { cle, source, apercu: u, essai: 1, ...(b.idsStudio && b.idsStudio[cle] ? { idStudio: b.idsStudio[cle] } : {}), ...(img ? { etat: 'pret', img, empreinte } : { etat: 'file' }) }; });
       refPhotosGardees.current = perdues ? '' : signaturePhotos(neuves); setPerdues(perdues);
       refPhotos.current = neuves; setPhotos(neuves); refFile.current.push(...neuves.filter((p) => p.etat === 'file').map((p) => ({ cle: p.cle, essai: 1 })));
       const vv = { ...refV.current, ...(b.v || {}) }; refV.current = vv; setV(vv); setMarques(b.marques || {}); if (typeof b.bid === 'string' && /^[a-z0-9]{8,40}$/.test(b.bid)) refBid.current = b.bid;
       const R = refRb.current; R.touches = new Set(b.touches || []); R.faits = new Set(b.faits || []); R.file = Array.isArray(b.file) ? b.file : []; R.ecrits = Array.isArray(b.ecrits) ? b.ecrits : [];
       R.pause = !!b.pause; R.pauseSur = b.pauseSur || ''; R.fin = null;
       refProps.current = b.props || {};
-      if (b.existant) { const f = (M.load(CLE_FICHES, {}) || {})[b.existant]; if (f) { refExistant.current = f; setExistant(f); } }
+      if (b.existant) { const f = (M.load(CLE_FICHES, {}) || {})[b.existant]; if (f) { refExistant.current = f; setExistant(f); refConnues.current = Array.isArray(b.connues) ? b.connues : []; } }
       if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto })); if (b.etatIA) setEtatArt(lireEtatIA(b.etatIA));
       setEtape(etapeDeReprise(b.etape, { photos: neuves.length, perdues })); setLoin(ETAPES_NA_ORDRE.includes(b.loin) ? b.loin : b.etape || 'photos');
       setReprise(true); setCam(false);
@@ -646,7 +648,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       if (refRestaure.current) return;
       const R = refRb.current; const E = refEtat.current;
       const b = { etape: E.etape, loin: E.loin, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
-        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, ...(E.etatArt ? { etatIA: E.etatArt } : {}), auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
+        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, ...(E.etatArt ? { etatIA: E.etatArt } : {}), auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), idsStudio: Object.fromEntries(refPhotos.current.filter((p) => p.idStudio).map((p) => [p.cle, p.idStudio])), connues: refConnues.current, existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
       if (!brouillonUtile(b)) { if (lireBrouillon()) effacerBrouillon(); refPhotosGardees.current = ''; return; }
       ecrireBrouillon(b);
       const cles = signaturePhotos(refPhotos.current); if (cles !== refPhotosGardees.current) { refPhotosGardees.current = cles; garderPhotos(refPhotos.current); }
@@ -684,11 +686,17 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     setPerdues(0);
     // (23 déc., Photos en vrac) Plus de 12 photos : VRM PROPOSE « Photos en vrac » (src/serie/) au-dessus de la grille — jamais
     // d'office (une rafale de 15 photos d'UN article reste ici, décision du 1er déc.).
-    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
+    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1, ...(f.vrmPhoto ? { idStudio: f.vrmPhoto } : {}) }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
     refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
-    traiter();
+    const fini = traiter();
+    // (27 déc., audit) La photo d'étiquette que VRM a DEMANDÉE est relue : l'analyse repart et ne remplit que les champs vides ; rien lu ⇒ dit.
+    if (refEtiqAttend.current) { refEtiqAttend.current = false; (async () => {
+      try { await fini; } catch (_) {}
+      allerA('details'); try { await lancerAnalyse(); } catch (_) {}
+      const v1 = refV.current; if (!(String(v1.marque || '').trim() && String(v1.taille || '').trim())) setRaison(tr('na.etiquette.pasLue')); else setAuto((o) => (o.question && ['marque', 'taille'].includes(o.question.champ) ? { ...o, question: null } : o));
+    })(); }
   };
   // (22 déc.) LE GUIDE PHOTO EN DIRECT : la DERNIÈRE photo mesurée sur l'appareil, au plus une phrase, jamais bloquante.
   const nPhotosGuide = photos.length; const dernierePhoto = photos.length ? (photos[photos.length - 1].apercu || photos[photos.length - 1].img) : null;
@@ -713,8 +721,18 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     refV.current = { ...refV.current, ...r.champs }; setV((o) => ({ ...o, ...r.champs })); setMarques((o) => ({ ...o, ...r.marques }));
     if (r.question) setAuto((o) => ({ ...o, question: { type: 'marque-dite', champ: 'marque', propositions: r.question.choix } }));
   };
-  const versVrac = (plus = []) => { const tout = [...refPhotos.current.map((p) => p.source).filter(Boolean), ...plus];
-    import('../serie/ouvrir.js').then((m) => m.ouvrirSerie({ fichiers: tout })).catch(() => {}); vider(); if (onFermer) onFermer(); return ''; };
+  const versVrac = (plus = []) => {
+    // (27 déc., audit) Hors de l'offre, la série ne s'ouvre pas : dit ICI, rien n'est quitté ni effacé.
+    const off = filigraneIci(); if (!off.ok) { const t = tr(off.raison === 'offre' ? 'na.vrac.offre' : 'na.vrac.offrePasSu'); setRaison(t); return t; }
+    const tout = [...refPhotos.current.map((p) => p.source).filter(Boolean), ...plus];
+    import('../serie/ouvrir.js').then(async (m) => {
+      m.ouvrirSerie({ fichiers: tout }); if (onFermer) onFermer();   // la feuille se ferme, le brouillon RESTE…
+      if (!global) return;
+      // …jusqu'à ce que la série ait gardé toutes les photos sur l'appareil ; sinon il les retrouve ici.
+      const S = await import('../serie/vrac/brouillon.js'); const b0 = lireBrouillon(); const at0 = b0 && b0.at;
+      for (let i = 0; i < 90; i++) { await dormir(1000); let e = null; try { e = await S.lireEtat(); } catch (_) { e = null; } const b = lireBrouillon(); if (!b || b.at !== at0) return;
+        if (e && Array.isArray(e.cles) && e.cles.length >= tout.length && Number(e.at) > at0) { effacerBrouillon(); return; } }
+    }).catch(() => setRaison(tr('ea.publierPasOuvert'))); return ''; };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   // (23 déc., créer-une-annonce — Julien : « les articles qu'on a déjà pris en photo dans VRM ») Un article du Studio, par SON
   // identité (sa fiche, son N°) : ses photos du dossier, ses champs déjà saisis (les siens : le robot ne les réécrit jamais) ;
@@ -722,7 +740,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const prendreExistant = async (f, blobs = []) => {
     if (!f || !f.id) return;
     setRaison('');
-    refExistant.current = f; setExistant(f);
+    refExistant.current = f; setExistant(f); refConnues.current = (blobs || []).map((b) => b && b.vrmPhoto).filter(Boolean);
     const t = (v) => String(v == null ? '' : v).trim();
     const siens = {}; const mettre = (k, v) => { if (t(v)) siens[k] = t(v); };
     mettre('titre', f.titre); mettre('marque', f.marque); mettre('modele', f.modele); mettre('taille', f.taille); mettre('etat', f.etat); mettre('categorie', f.categorie); mettre('catalogId', f.catalogId);
@@ -1170,6 +1188,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const f0 = refExistant.current; const ch = champsFiche();
       const maj = { ...ch, titre: String(v.titre || '').trim() || titreRegle(v), description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)),
         ...(String(v.prix || '').trim() ? { prix: v.prix } : {}), site: ou.site, compte: ou.compte };
+      // (27 déc., audit) SES photos d'abord : ajoutées, retirées, rangées, détourées — elles s'affichaient puis se perdaient. Refus ⇒ dit, rien n'est fini.
+      if (refPhotos.current.length || refConnues.current.length) {
+        setPhase('traitement'); setEtapes({ numero: f0.numero, dossier: 'fait', marque: null, enreg: 'encours' });
+        let px = null; try { const { enregistrerPhotosExistant } = await import('./photosExistant.js');
+          const voulues = refPhotos.current.filter((p) => p.etat === 'pret' && (p.idStudio || p.img)).map((p) => ({ ...(p.idStudio ? { id: p.idStudio } : {}), ...(refDetour.current.on && p.detoure ? { img: p.detoure } : p.idStudio ? {} : { img: p.img }), empreinte: p.empreinte }));
+          px = voulues.length ? await enregistrerPhotosExistant(M, f0, { connues: refConnues.current, voulues }) : { ok: true }; } catch (_) { px = null; }
+        setPhase('photos'); setEtapes(null);
+        if (!px || !px.ok) { const t = tr('na.photosPasEcrites'); setRaison(t); return t; }
+        if (px.patch) Object.assign(f0, px.patch);
+      }
       let ok = false; try { ok = !!M.modifierArticleEnAttente(f0.id, maj); } catch (_) { ok = false; }
       if (!ok) { const t = tr('ea.refus.numeros'); setRaison(t); return t; }
       const fiche = { ...f0, ...maj };
@@ -1435,7 +1463,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr(seul.raison === 'doute' ? 'na.seul.brouillonDoute' : 'na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
         {auto.vue !== 'pas-a-pas' ? (<>
           <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('details'); }}
-            onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
+            onRepondre={repondre1} onEtiquette={() => { refEtiqAttend.current = true; allerA('photos'); prendre(); }}
             resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
               .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
           {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}

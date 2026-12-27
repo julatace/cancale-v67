@@ -62601,9 +62601,10 @@ var __gardesApp = (() => {
     return c && l.includes(c) ? [c, ...l.filter((x) => x !== c)] : l;
   }
   function photosDepot(fiche, studio) {
-    const st = (Array.isArray(studio) ? studio : []).filter((p) => p && str8(p.id) && typeof p.img === "string");
+    const st = (Array.isArray(studio) ? studio : []).filter((p) => p && str8(p.id) && typeof p.img === "string" && !ORIGINAL.test(str8(p.id)));
     const d = fiche && fiche.depot || {};
-    const voulu = Array.isArray(d.photos) && d.photos.length ? d.photos : st.map((p) => p.id);
+    const pose = (Array.isArray(d.photos) ? d.photos : []).filter((x) => !ORIGINAL.test(str8(x)));
+    const voulu = pose.length ? pose : st.map((p) => p.id);
     const ordre = ordrePhotos(voulu, d.couverture).slice(0, PHOTOS_DEPOT_MAX);
     const out = [];
     for (let i = 0; i < ordre.length; i++) {
@@ -62712,7 +62713,7 @@ ${desc}`);
     const bloquants = points.filter((p) => !p.ok && p.bloquant), conseils = points.filter((p) => !p.ok && !p.bloquant);
     return { points, bloquants, conseils, pret: bloquants.length === 0 };
   }
-  var str8, plat, PHOTOS_DEPOT_MAX, DESCRIPTION_DEPOT_MIN, COLIS_DEPOT, ETATS_DEPOT, CHAMPS_DEPOT, REQUIS_BROUILLON, prixDe2, couleursDe, RE_VARIABLE, variablesRestantes, grilleEtat, VARIABLES_MODELE, centimesDe, PHOTOS_CONSEIL, TITRE_CONSEIL, ETAPE_CHAMP;
+  var str8, plat, PHOTOS_DEPOT_MAX, DESCRIPTION_DEPOT_MIN, COLIS_DEPOT, ETATS_DEPOT, CHAMPS_DEPOT, REQUIS_BROUILLON, prixDe2, couleursDe, RE_VARIABLE, variablesRestantes, ORIGINAL, grilleEtat, VARIABLES_MODELE, centimesDe, PHOTOS_CONSEIL, TITRE_CONSEIL, ETAPE_CHAMP;
   var init_regles = __esm({
     "src/depot/regles.js"() {
       init_catalogueVinted();
@@ -62734,6 +62735,7 @@ ${desc}`);
       };
       RE_VARIABLE = /\{(N°|[a-z_]{2,20})\}/g;
       variablesRestantes = (texte3) => [...new Set([...String(texte3 || "").matchAll(RE_VARIABLE)].map((m) => m[1]))];
+      ORIGINAL = /-orig-\d+$/;
       grilleEtat = (g) => g && g.sansTaille === true ? "sans" : g && Array.isArray(g.options) && g.options.length ? "lue" : "pas-lue";
       VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
       centimesDe = (v2) => {
@@ -66054,6 +66056,7 @@ ${lettre[1]}`;
   var SITES_AGENT = Object.freeze(["vinted", "leboncoin", "vestiaire", "ebay"]);
   var TITRE_MAX2 = Object.freeze({ leboncoin: 50, vestiaire: 80, ebay: 80 });
   var PHOTOS_MAX2 = 10;
+  var PHOTOS_SITE = Object.freeze({ ebay: 24, vinted: 20, leboncoin: PHOTOS_MAX2, vestiaire: PHOTOS_MAX2 });
   var NUM_OK2 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero2 = (v2) => {
     let s2 = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -66235,7 +66238,7 @@ ${lettre[1]}`;
     poser("titre", lu.titre[0] ? { v: lu.titre[0].v, de: lu.titre[0].de } : null);
     poser("description", lu.description[0] ? { v: lu.description[0].v, de: lu.description[0].de } : null);
     const ph = lu.photos.find((p) => p.v.length) || null;
-    poser("photos", ph ? { v: [...new Set(ph.v)].slice(0, PHOTOS_MAX2), de: ph.de } : null);
+    poser("photos", ph ? { v: [...new Set(ph.v)].slice(0, PHOTOS_SITE.ebay), de: ph.de } : null);
     const prix = typeof a.prix === "number" && a.prix > 0 ? a.prix : null;
     champs.prix = prix != null ? { v: prix, de: "annonce" } : null;
     champs.prixMini = typeof a.prixMini === "number" && a.prixMini > 0 ? { v: a.prixMini, de: "vrm" } : null;
@@ -66478,7 +66481,7 @@ ${lettre[1]}`;
       titre: titrePour(plan.site, v(fiche, "titre")),
       description,
       prix: v(fiche, "prix"),
-      photos: arr(v(fiche, "photos")).slice(0, PHOTOS_MAX2),
+      photos: arr(v(fiche, "photos")).slice(0, PHOTOS_SITE[plan.site] || PHOTOS_MAX2),
       ...fiche.vintedId ? { vintedId: String(fiche.vintedId) } : {}
     };
     if (plan.site === "vinted") {
@@ -69532,12 +69535,12 @@ ${[...new Set(reste)].join("\n")}`;
     // (26 déc., le soir, Julien : « à 9,99, on peut mettre 10 annonces en fait ; 10 par mois, c'est déjà énorme ») 20 ⇒ 10, budget en proportion. Un
     // compteur déjà au-dessus de 10 ce mois-ci ⇒ « épuisé » (`droitsIa` compare, jamais une soustraction affichée).
     extension: Object.freeze({ annonces: 10, reponses: 0, illimiteAffiche: false, budgetCentimes: 25, offertes: true, generationsParCredit: 50 }),
-    pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+    pro: Object.freeze({ annonces: 25, reponses: 1e3, illimiteAffiche: false, budgetCentimes: 220 }),
     // (23 déc., correction légale) 24,99 € est PLAFONNÉ : jamais affiché « illimité » (pratique trompeuse) ;
     // le compteur montre le vrai plafond, comme à 19,99 €.
     // (26 déc., Julien : « il faut forcément le baisser, c'est obligé ») À 2 000 / 20 000, un client qui utilisait tout coûtait ≈ 17 € d'IA pour
     // 24,99 € : ramené à 300 annonces et 5 000 réponses par mois, 5 € d'IA au plus (offre pas encore en vente).
-    illimite: Object.freeze({ annonces: 300, reponses: 5e3, illimiteAffiche: false, budgetCentimes: 500 })
+    illimite: Object.freeze({ annonces: 300, reponses: 2e3, illimiteAffiche: false, budgetCentimes: 500 })
   });
 
   // api/_lib/plan-regle.js

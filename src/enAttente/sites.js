@@ -79,6 +79,7 @@ export async function lireSitesArticle(M) {
 // ses brouillons eBay (frais annoncés, sa confirmation). Rend { ok, brouillonId, manque } ou { ok: false, raison (clé tr) }.
 // (23 déc., publier-deux-sites) `titre`, `prix`, `etatEbay` : SES valeurs du côté eBay du formulaire à deux colonnes (le titre de 80
 // caractères, le prix d'eBay, l'état choisi parmi ceux d'eBay) — sans elles, celles de la fiche, comme avant.
+const PHOTOS_EBAY = 24;   // la limite d'eBay : toutes les photos de l'article
 export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = null, titre = '', prix: prixEbay = null, etatEbay = '' } = {}) {   // (16 déc.) `aspects` : SES caractéristiques eBay de la fiche   // (9 déc.) `categorie` : SON choix parmi celles d'eBay (atelier)
   const prix = Number(prixEbay != null && prixEbay !== '' ? prixEbay : f && f.prix);
   if (!(prix > 0)) return { ok: false, raison: 'prix' };
@@ -87,19 +88,19 @@ export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = 
   // (29 nov., en-attente-3) Une REPRISE d'un compte bloqué : ses photos d'origine, par leurs adresses, telles quelles (aucune
   // copie retouchée) — eBay les prend par adresse, comme celles d'une annonce Vinted dans « Publier partout ».
   if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) {
-    const urls0 = f.photosOrigine.filter((u) => /^https:\/\//.test(str(u))).slice(0, 12);
+    const urls0 = f.photosOrigine.filter((u) => /^https:\/\//.test(str(u))).slice(0, PHOTOS_EBAY);
     if (!urls0.length) return { ok: false, raison: 'aucunePhoto' };
     return brouillon(M, f, prix, urls0, categorie, aspects, ov);
   }
   let imgs = null;
   try {
     if (typeof M.photosDeFiche === 'function') imgs = await M.photosDeFiche(f);
-    else { const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; }
+    else { const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; }
   } catch (_) { imgs = null; }
   if (imgs == null) return { ok: false, raison: 'photosPasLues' };
   if (!imgs.length) return { ok: false, raison: 'aucunePhoto' };
   const urls = [];
-  for (const img of imgs.slice(0, 12)) {
+  for (const img of imgs.slice(0, PHOTOS_EBAY)) {
     let r = null; try { r = await M.appelEbay({ action: 'photo', image: img }); } catch (_) { r = null; }
     const u = r && r.j && r.j.ok && typeof r.j.url === 'string' && /^https:\/\//.test(r.j.url) ? r.j.url : '';
     if (!u) return { ok: false, raison: 'photoRefusee', detail: (r && r.j && r.j.error) || '' };
