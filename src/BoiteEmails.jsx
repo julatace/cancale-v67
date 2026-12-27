@@ -440,7 +440,7 @@ function CarteCode({ x, photo, onOuvrir }) {
       <span className="ro-mc-photo" aria-hidden="true">{photo ? <PhotoPaire className="ro-mc-img" src={photo}/> : <Avatar from={e.from} grande type={rubriqueEmail(e)}/>}</span>
       <span className="ro-mc-droite"><b className="vrm-sensible" data-stream-type="code" data-large={((l) => (l <= 4 ? 'g' : l <= 7 ? 'm' : 'p'))(Math.max(...String(code).split(/\s+/).map((y) => y.length)))}>{code}</b><small>{copie ? tr('emails.copie') : tr('mail.copierCode')}</small></span>
     </button>
-    <button type="button" className="ro-mc-pied" onClick={() => onOuvrir(e)} data-ro-code-ouvrir={e.id} aria-label={tr('ro.mail.ouvrir') + ' · ' + lieu}>
+    <button type="button" className="ro-mc-pied" onClick={() => onOuvrir(e)} data-ro-code-ouvrir={e.id} data-boite-email={e.id} aria-label={tr('ro.mail.ouvrir') + ' · ' + lieu}>
       <b>{lieu}</b>{h.limite && h.limite.date ? <span>{tr('ro.mail.jusquau', { d: enClair(h.limite.date) })}</span> : null}</button>
   </div>;
 }

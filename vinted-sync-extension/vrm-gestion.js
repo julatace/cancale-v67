@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
   if (globalThis.VRM_GESTION) return;
-  const U = globalThis.VRM_UI, G = globalThis.__vrmGestionRegles || (typeof __vrmGestionRegles !== 'undefined' ? __vrmGestionRegles : null); if (!U || !G) return;   // eslint-disable-line no-undef
+  const U = globalThis.VRM_UI, G = globalThis.__vrmGestionRegles; if (!U || !G) return;
   const T = (k, x) => U.T(k, x), esc = U.esc, LOC = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' }, loc = () => LOC[U.langue()] || 'fr-FR';
   const fini = (n) => n != null && Number.isFinite(Number(n));
   const nb = (n) => (fini(n) ? Number(n).toLocaleString(loc()) : '—');
