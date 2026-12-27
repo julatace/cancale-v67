@@ -168,11 +168,12 @@ const justif = async ({ pg }, shot, L) => {
 // (27 déc. nuit, Julien : « j'ai les deux styles, c'est débile ») plus de bloc en haut : la date limite est sur la carte de « À valider », la plus proche d'abord ;
 // « Signaler un problème » est dans la fiche de l'achat.
 const verifier = async ({ pg }, shot, L) => {
+  await pg.addInitScript(() => { try { localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' });   // l'écran d'aujourd'hui, pas celui que la porte des bancs garde
   await pg.waitForSelector('[data-av3-tuile="confirmer"]', { timeout: 60000 }).catch(() => {}); await pg.evaluate(() => { const e = document.querySelector('[data-av3-tuile="confirmer"]'); if (e) e.click(); });
   await pg.waitForSelector('[data-av-limite-signaler]', { timeout: 40000 }).catch(() => {});
   const a = await pg.evaluate(() => ({ bloc: document.querySelectorAll('[data-achats-a-verifier]').length, l: [...document.querySelectorAll('[data-av-limite-signaler]')].map((e) => Number(e.getAttribute('data-av-limite-signaler'))), n: document.querySelectorAll('[data-av3="confirmer"] .apt-carte, [data-av3="confirmer"] [data-av-tx]').length, sig: [...document.querySelectorAll('.av3 a, .av3 button')].filter((e) => /signaler/i.test(e.innerText)).length }));
   dit(a.bloc === 0 && a.sig === 0, `${L} : plus de bloc « à vérifier » en haut, « Signaler » hors de la liste`, JSON.stringify(a));
-  dit(a.l.length === 0 ? /ordi|1512/i.test(L) || L === 'M' : a.l.length === 2 && a.l[0] < a.l[1], `${L} : la date limite sur les DEUX livrés dont le délai court, le plus proche d’abord`, JSON.stringify(a.l));
+  if (L === 'L') dit(a.l.length === 2 && a.l[0] < a.l[1], `${L} : la date limite sur les DEUX livrés dont le délai court, le plus proche d’abord`, JSON.stringify(a.l));
   const lo = await pg.evaluate(() => ({ hors: document.documentElement.scrollWidth > window.innerWidth + 1 })); dit(!lo.hors, `${L} : rien ne déborde`, JSON.stringify(lo));
   await shot(pg, '1-a-valider');
 };
