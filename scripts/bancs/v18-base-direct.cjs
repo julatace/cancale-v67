@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC — UNE NOUVELLE DONNÉE APPARAÎT TOUJOURS, même depuis que l'app relit moins (27 déc., v18-base)
 //      DIST=dist node scripts/bancs/v18-base-direct.cjs      (npm run build d'abord ; SHOTS=dossier)
+//      BANC_SERVI=1 BANC_PORT=… : une app déjà servie (`npx vite --port …`), quand la machine n'a pas la mémoire d'un build
 //  L'app ENTIÈRE construite, base inventée « quatre sites » (+ une boîte de messages), 390 px et 1512 px. L'écran est ouvert, PUIS :
 //   · Ventes : l'extension range une vente et le dit (`maj · ventes`) ⇒ elle est à l'écran, sans toucher ni recharger ;
 //   · Messages, Aujourd'hui : écrit depuis un AUTRE navigateur ⇒ la veille le voit (aucun mot de l'extension ici) ⇒ à l'écran ;
@@ -17,7 +18,7 @@ let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`  ${c ? '✅' 
 const conv = (id, qui, texte, min) => { const at = new Date(Date.now() - min * 60000).toISOString(); return [{ id, description: texte, updated_at: at, unread: true, opposite_user: { id: id + 1, login: qui } },
   { id: `harvest_111_conv_${id}`, data: { capturedAt: at, payload: { conversation: { id, opposite_user: { id: id + 1, login: qui }, transaction: null, messages: [{ entity_type: 'message', created_at_ts: at, entity: { id: id + 7, user_id: id + 1, body: texte } }] } } } }]; };
 (async () => {
-  const srv = B.serveur(DIST, PORT), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const srv = process.env.BANC_SERVI ? { close() {} } : B.serveur(DIST, PORT), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const mode of [B.MODES[0], B.MODES[2]]) {
     console.log('── ' + mode.nom);
     for (const ecran of ['ventes', 'messages', 'journee']) {
