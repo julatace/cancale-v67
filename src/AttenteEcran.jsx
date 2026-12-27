@@ -341,7 +341,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useEffect(() => {
     if (ouvert || hotePlein || !(plafond || baseKO || touchee) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
     const el = hoteVrai.current;
-    const pret = () => hoteMontrable(el) && (refTouche.current || touchee > 0 || !avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
+    const pret = () => hoteMontrable(el) && (touchee > 0 || refTouche.current || !avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
     if (!el || typeof MutationObserver === 'undefined' || pret()) { setHotePlein(true); return undefined; }
     let obs = null, image = 0;
     const voir = () => { image = 0; if (pret()) setHotePlein(true); };
