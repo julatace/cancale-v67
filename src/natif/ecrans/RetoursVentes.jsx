@@ -126,7 +126,7 @@ export default function RetoursVentes({ rangs, passSu = '', Icon = null, Photo =
   );
   return (
     <>
-      <Groupe titre={tr('vr.titre')} repli={{ ouvert, n: L.length || null, onBascule: () => setOuvert((v) => !v) }} nu={ordinateur}
+      <Groupe titre={tr('vr.titre')} repli={{ ouvert, n: L.filter((x) => !x.ancien).length || null, onBascule: () => setOuvert((v) => !v) }} nu={ordinateur}
 
         className="n-vr" attrs={{ 'data-vr-groupe': ouvert ? 'ouvert' : 'replie', 'data-vr-n': String(L.length) }}>
         {passSu ? <p className="n-vr-passu" data-vr-passu="">{passSu}</p> : null}

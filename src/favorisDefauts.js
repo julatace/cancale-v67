@@ -11,13 +11,13 @@
 // Règle PURE (aucune lecture, aucun envoi), recopiée dans l'extension par le bloc <gardes-app>.
 const BANQUE = {
   fr: {
-    avant: ['Pour information', 'À noter', 'Bonne nouvelle', 'Petite précision', 'Je précise', 'Bon à savoir', 'Une précision', 'Pour votre information'],
-    salut: ['Bonjour', 'Bonjour à vous'],
-    entree: ['merci pour votre favori', 'merci d’avoir ajouté mon article à vos favoris', 'j’ai bien vu votre favori', 'merci de l’intérêt porté à mon article', 'je vois que mon article vous intéresse', 'merci pour votre intérêt', 'merci d’avoir remarqué mon annonce', 'ravi que mon article vous plaise', 'votre favori m’a fait plaisir', 'mon article semble vous plaire', 'merci d’avoir aimé mon annonce', 'je vous remercie pour votre favori', 'merci de suivre mon annonce', 'c’est gentil d’avoir aimé mon annonce'],
-    corps: ['il est toujours disponible', 'il est encore en vente', 'il est prêt à être envoyé', 'je peux l’envoyer rapidement', 'il est soigneusement emballé avant l’envoi', 'je l’expédie rapidement après l’achat', 'toutes les photos sont dans l’annonce', 'la description est complète', 'l’envoi est rapide et soigné', 'il est disponible tout de suite', 'les photos montrent bien son état', 'je peux l’expédier très vite', 'il est conforme aux photos', 'il partira bien protégé', 'il est conforme à la description'],
+    avant: ['pour information', 'à noter', 'bonne nouvelle', 'petite précision', 'je précise', 'bon à savoir'],
+    salut: ['bonjour', 'bonjour à vous'],
+    entree: ['merci pour votre favori', 'merci d’avoir ajouté mon article à vos favoris', 'j’ai bien vu votre favori', 'merci de l’intérêt porté à mon article', 'je vois que mon article vous intéresse', 'merci pour votre intérêt', 'ravi que mon article vous plaise', 'votre favori m’a fait plaisir', 'mon article semble vous plaire', 'merci d’avoir aimé mon annonce', 'je vous remercie pour votre favori'],
+    corps: ['il est toujours disponible', 'il est encore en vente', 'il est prêt à être envoyé', 'je peux l’envoyer rapidement', 'il est soigneusement emballé avant l’envoi', 'je l’expédie rapidement après l’achat', 'toutes les photos sont dans l’annonce', 'la description est complète', 'l’envoi est rapide et soigné', 'il est disponible tout de suite', 'les photos montrent bien son état', 'il est conforme aux photos', 'il partira bien protégé'],
     offre: ['je vous ai fait une offre', 'je vous propose une offre', 'je vous ai envoyé une offre', 'une offre vous attend', 'je vous ai préparé une offre', 'je viens de vous envoyer une offre', 'je vous fais une offre', 'vous trouverez une offre'],
     detail: ['dans la conversation', 'sur cet article', 'pour cet article', 'juste au-dessus', 'à votre attention', 'valable un moment'],
-    fin: ['bonne journée', 'belle journée', 'bonne journée à vous', 'à bientôt', 'merci et bonne journée', 'au plaisir de vous répondre', 'bien à vous', 'je reste à votre disposition', 'merci encore', 'cordialement', 'à votre service', 'très bonne journée'],
+    fin: ['bonne journée', 'belle journée', 'bonne journée à vous', 'à bientôt', 'merci et bonne journée', 'au plaisir de vous répondre', 'bien à vous', 'je reste à votre disposition', 'merci encore', 'cordialement'],
     ponct: ['.', ' !'],
   },
   en: {
@@ -76,9 +76,9 @@ function phraseDe(b, idx, langue) {
   const [s, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
   const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const fr = langue === 'fr', p = !fr && p0 === ' !' ? '!' : p0;   // l'espace avant « ! » : en français seulement
-  const tete = p0 === '.' ? `${s}, ${e}` : `${s}${fr ? ' !' : '!'} ${maj(e)}`;
+  const tete = p0 === '.' ? `${maj(s)}, ${e}` : `${maj(s)}${fr ? ' !' : '!'} ${maj(e)}`;
   const o2 = langue === 'de' || /^I /.test(o) ? o : o.replace(/^./, (x) => x.toLowerCase());   // l'allemand et le « I » anglais gardent leur majuscule
-  return `${tete}. ${maj(c)}. ${a}${fr ? ' :' : ':'} ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
+  return `${tete}. ${maj(c)}. ${maj(a)}${fr ? ' :' : ':'} ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
 }
 // (salutation × entrée × corps × liaison × offre × détail × fin × ponctuation : des dizaines de millions de 1ers messages par langue)
 // Le jeu de N versions (3 par défaut) de CE compte, dans cette langue : chaque version tire chaque morceau de la graine
@@ -120,9 +120,9 @@ export function defautsFavorisSansOffre(idCompteVrm, langue = 'fr', n = 3) {
     const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
     let iP = tirer(pl.length); for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
     const fr = L === 'fr', p = !fr && p0 === ' !' ? '!' : p0;
-    const tete = p0 === '.' ? `${s}, ${e}` : `${s}${fr ? ' !' : '!'} ${maj(e)}`;
+    const tete = p0 === '.' ? `${maj(s)}, ${e}` : `${maj(s)}${fr ? ' !' : '!'} ${maj(e)}`;
     const plus = L === 'de' || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
-    const t = `${tete}. ${maj(c)}. ${a}${fr ? ' :' : ':'} ${plus}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
+    const t = `${tete}. ${maj(c)}. ${maj(a)}${fr ? ' :' : ':'} ${plus}. ${maj(f)}${p}`.replace(/\s+/g, ' ').trim();
     if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
     vus.add(iP); out.push(t);
   }
