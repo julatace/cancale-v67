@@ -284,7 +284,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     await t.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
     await essaie(T, async () => {
       await montrer(t.pg, o.mobile);
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]');
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]');
       await t.pg.waitForTimeout(400);
       let a = await lireF(t.pg);
       dit(a.page === 'favoris' && a.tableau && !a.etapes, `${T} : Favoris est un TABLEAU (plus d’étapes 1 Choisir…)`, JSON.stringify({ p: a.page, t: a.tableau, e: a.etapes }));
@@ -422,7 +422,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     const t2 = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
     await essaie(T + ' refus', async () => {
       await t2.pg.evaluate(() => { window.__refusLancer = { ok: false, code: 'serveur', raison: 'Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.', ids: ['f0', 'f1'], travail: true }; });
-      await montrer(t2.pg, o.mobile); await clic(t2.pg, '.side6 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(300);
+      await montrer(t2.pg, o.mobile); await clic(t2.pg, '.side6 [data-onglet-b="messages"]'); await clic(t2.pg, '.om17 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(300);
       await clic(t2.pg, '.fav6-table li[data-fav-qui="f0"] input[data-fav-coche]');
       await clic(t2.pg, '.fav6-table li[data-fav-qui="f1"] .art6');
       let a = await lireF(t2.pg);
@@ -448,7 +448,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     const t4 = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L7 }));
     await t4.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
     await essaie(T + ' réserve', async () => {
-      await montrer(t4.pg, o.mobile); await clic(t4.pg, '.side6 [data-onglet-b="favoris"]'); await t4.pg.waitForTimeout(400);
+      await montrer(t4.pg, o.mobile); await clic(t4.pg, '.side6 [data-onglet-b="messages"]'); await clic(t4.pg, '.om17 [data-onglet-b="favoris"]'); await t4.pg.waitForTimeout(400);
       await clic(t4.pg, '[data-fav6-reglages]'); await t4.pg.waitForTimeout(400);
       const lire7 = () => t4.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { z: [...r.querySelectorAll('[data-fp-z]')].map((x) => x.getAttribute('data-fp-z') + '|' + x.innerText.replace(/\s+/g, ' ').trim()), un: [...r.querySelectorAll('[data-fp-cas="un"] [data-fp-v]')].map((x) => x.getAttribute('data-fp-v')),
         enreg: window.__envoyes.filter((m) => m.action === 'favorisPerso' && m.quoi === 'enregistrer').map((m) => m.reglage) }; });
@@ -472,7 +472,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     console.log('\n' + T);
     const t = await ouvrir(nav, Object.assign({}, o, { AP: APJ }));
     await essaie(T, async () => {
-      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
+      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
       let a = await lireF(t.pg);
       const nouveaux = Object.values(a.etats).filter((x) => /^nouveau\|/.test(x)).length;
       dit(a.ids.length === 32 && nouveaux === 26 && /^nouveau\|/.test(a.etats.n0) && /^nouveau\|/.test(a.etats.n31) && /^attente\|En attente/.test(a.etats.n25) && /^(envoye|offre)\|/.test(a.etats.n26), `${T} : 25 annulés + 1 refus « vinted_robot » = 26 « Pas encore contacté » ; l’attente « En attente » ; les envoyés « Message envoyé »`, JSON.stringify([nouveaux, a.etats.n0, a.etats.n25, a.etats.n26, a.etats.n31]));
@@ -493,7 +493,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     await t.ctx.close();
     const t2 = await ouvrir(nav, Object.assign({}, o, { AP: APJ }));
     await essaie(T + ' reprendre', async () => {
-      await montrer(t2.pg, o.mobile); await clic(t2.pg, '.side6 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(400);
+      await montrer(t2.pg, o.mobile); await clic(t2.pg, '.side6 [data-onglet-b="messages"]'); await clic(t2.pg, '.om17 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(400);
       // (27 nov.) Plus de délai fixe (§6.5) : sous charge le panneau se redessinait après « Reprendre » et « Annuler la file »
       //    n'existait pas encore au clic (`clic` ne touche qu'un bouton présent) ⇒ rouge 2 fois sur 3 sous une charge de 40.
       //    On attend que le bouton SOIT là, puis que les deux demandes soient parties (bornées, 10 s) — l'exigence ne change pas.
@@ -536,7 +536,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     const t = await ouvrir(nav, Object.assign({}, o, { AP: favZ }));
     await essaie(T, async () => {
       await t.pg.evaluate(({ base, st }) => { const e = JSON.parse(JSON.stringify(base)); e.site.favoris.file = st; window.__etat = e; for (const f of (window.__ecoutes || [])) try { f({}, 'local'); } catch (_) {} }, { base: ETAT, st: finZ });
-      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(500);
+      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(500);
       const z = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
         const fin = q('[data-fav="fini"]'), ban = q('[data-fav6-file]');
         const vis = (el) => !!(el && el.getClientRects().length);
@@ -573,7 +573,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
     await essaie(T, async () => {
       await t.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
-      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
+      await montrer(t.pg, o.mobile); await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(400);
       const t0 = Date.now(), sel = ['f0', 'f1', 'f2'];
       const fin = { at: t0, raison: 'fini' };
       const avant = { v: 1, uid: '111', actif: false, total: 3, file: { total: 3, envoyes: 0, active: false }, enCours: null, sel, jobs: sel.map((id) => [id, 'incertain', 'reponse_inconnue', 0]), fin };

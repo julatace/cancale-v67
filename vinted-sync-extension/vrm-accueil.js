@@ -364,7 +364,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const de = jours[0].d.getTime(); let plusVieille = Infinity;
     for (const x of ventes.liste) {
       const t = Number(x.date); if (!(t > 0)) continue; plusVieille = Math.min(plusVieille, t);
-      if (t < de || x.etat === 'annulee') continue;
+      if (t < de || x.etat === 'annulee' || x.vendue === false) continue;   // ni annulée, ni rendue, ni suspendue (PAS_UNE_VENTE)
       const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
     }
     // 5.813 : la liste lue s'arrête avant le début de la période ⇒ ces jours-là ne sont PAS à 0, ils ne sont pas lus (`n: null`).
@@ -425,11 +425,11 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 
     // 6. L'ACTIVITÉ
     const j = d.jauge, ma = d.semaine;
-    const mesure = (titre, n, m, moins) => `<div class="mz-m"><span>${titre}</span><b>${n == null ? '—' : (moins ? T('au_moins', { n: nb(n) }) : nb(n))}${m ? `<small> / ${nb(m)}</small>` : ''}</b>${pct(n || 0, m || 0)}</div>`;
+    const mesure = (titre, n, m, moins) => `<div class="mz-m"><span>${titre}</span><b>${n == null || (moins && !n) ? '—' : (moins ? T('au_moins', { n: nb(n) }) : nb(n))}${m ? `<small> / ${nb(m)}</small>` : ''}</b>${pct(n || 0, m || 0)}</div>`;
     const activite = (j ? mesure(T('a_heure'), j.h, j.maxH, !j.complet) + mesure(T('a_jour'), j.j, j.maxJ, !j.complet) : mesure(T('a_heure'), null, 0) + mesure(T('a_jour'), null, 0))
       + (ma ? `<dl class="mz-dl"><div><dt>${T('a_repub')}</dt><dd>${nb(ma.republications)}</dd></div><div><dt>${T('a_msg')}</dt><dd>${nb(ma.messages)}</dd></div></dl>` : '') + (H.sante || '');
     // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
-    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i>${x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    const autos = Array.isArray(d.automatisations) ? `<ul class="mz-o">${d.automatisations.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
     const lus = `<ul class="mz-o" data-mz-lus>${d.lus.map((x) => `<li data-mz-lu="${x.k}"><button type="button" data-onglet-b="${x.page}"><span>${esc(TU(x.titre))}</span><i>${x.at ? esc(H.depuis(x.at) || '') : '—'}</i></button></li>`).join('')}</ul>`;
 
     // 8. SON offre ; et, sous 19,99 €, UNE carte à la place exacte des quatre blocs Pro (mêmes cases, même ordre) : l'offre au-dessus
@@ -446,7 +446,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
       ${pro}${avec}
       ${carreau('mz-8', T('t_dernieres'), `<span class="mz-duo">${d.nouvelles ? `<em class="mz-neuf" data-mz-nouvelles="${d.nouvelles}">${T(d.nouvelles > 1 ? 'nouvelles' : 'nouvelle', { n: d.nouvelles })}</em>` : ''}${lien('ventes', T('toutes'))}</span>`, dernieres)}
-      ${carreau('mz-4', T('t_autos'), H.pageOffres ? lien('offres', T('t_offres')) : lien('parametres', T('regler')), autos)}
+      ${carreau('mz-4', T('t_autos'), H.pageOffres ? lien('automatisations', T('regler')) : lien('parametres', T('regler')), autos)}
       ${carreau('mz-4', T('t_activite'), '', activite, 'data-accueil-sante')}
       ${carreau('mz-4', T('t_lus'), '', lus)}
       ${offre}

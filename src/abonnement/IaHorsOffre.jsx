@@ -39,7 +39,7 @@ export function iaHorsOffre() {
 export const iaHorsOffreIci = (n) => { try { return iaHorsOffre() && chromePermisIci(n); } catch (_) { return false; } };
 
 export const offreIa = () => OFFRE_MINIMALE.ia;
-export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) }) + ' ' + texteMentionTva();   // (24 déc.) la mention TVA
+export const raisonIaHorsOffre = () => tr('iaHo.raison', { nom: tr(cleNomOffre(offreIa())), prix: montantCourt(PRIX_OFFRES_CENTIMES[offreIa()] || 0) }) + ' ' + texteMentionTva(abonnementPublie());   // (24 déc.) la mention TVA
 
 // (24 déc.) 9,99 € : les annonces IA de test du mois sont faites (porte `porteIaChrome` 'epuise', plan-regle.js) :
 // « Tes 20 annonces IA de test sont faites · dès 19,99 € ». Le nombre et le prix viennent de la règle, rien de recopié.

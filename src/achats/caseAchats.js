@@ -32,11 +32,17 @@ export function filtresAnnoncesPoses() {
     return !!c && typeof c === 'object' && ['marque', 'taille', 'couleur'].some((k) => Array.isArray(c[k]) && c[k].length > 0);
   } catch (_) { return false; }
 }
+// L'onglet sur lequel Achats s'ouvrira (la règle de src/natif/ecrans/AchatsV3.jsx `ongletVu`).
+export const ongletAchatsAttendu = () => { try { return localStorage.getItem('vrm_achats_onglet_vu') === 'route' ? 'route' : 'retirer'; } catch (_) { return 'retirer'; } };
 export function copieDAutreCase(copie, ecran) {
   if (ecran === 'annonces' && copie) return filtresAnnoncesPoses() || /data-af-actifs="[1-9]/.test(String(copie.html || ''));
   // (10 déc. après-midi) Ventes aussi : la case de la copie (`data-vn-onglet`) contre SON dernier choix (src/ventes/caseVentes.js).
   if (ecran === 'ventes' && copie) { const v = /data-vn-onglet="(\w+)"/.exec(String(copie.html || '')); return !!v && caseDOnglet(v[1]) !== lireCaseVentes(); }
   if (ecran !== 'achats' || !copie) return false;
   const m = /data-av3-page="(\w+)"/.exec(String(copie.html || ''));
+  // ⚠️ (27 déc., vitesse — Julien : « 20-30 secondes pour charger la moindre page ») Depuis le 19 déc., la section porte ses ONGLETS (« retirer »,
+  // « route »…, src/natif/ecrans/AchatsV3.jsx) et non plus les cases : comparés aux anciens noms, AUCUNE copie d'Achats n'était jamais montrée,
+  // chaque ouverture attendait toute la relecture. Un onglet se compare à celui que l'écran ouvrira (`vrm_achats_onglet_vu`).
+  if (m && !CASES_ACHATS.includes(m[1])) return m[1] !== ongletAchatsAttendu();
   return !!m && m[1] !== lireCaseAchats();
 }

@@ -23,7 +23,7 @@ export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne';
 // (22 déc., annonce-complete, revue) La mise en forme et les filtres sont ceux de l'annonce Vinted (src/publier/annonceVinted.js) :
 // la voie en ligne ne fournit que des champs BRUTS ; le titre, la description et les mots-clés sortent de LÀ.
 import { titreVinted, problemesDescription, problemesMotsCles, MOTS_CLES_MIN as MIN_AV, MOTS_CLES_MAX as MAX_AV } from './publier/annonceVinted.js';
-import { filtrerDefauts, defautsProposes, TYPES_NETS } from './publier/defauts.js';
+import { filtrerDefauts, defautsProposes, typesDefaut } from './publier/defauts.js';
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -116,7 +116,7 @@ export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'prix', 'r
 // du serveur pour cette sorte : les `initialPrompts` système ne partent PAS) ; `article` : `identiteArticle(...)` ;
 // `contexte`, `memoire` : ceux de l'agent des réponses (bornés au serveur).
 // `prompt` rejette sur un refus (quota, panne) comme l'API de Chrome : l'appelant passe alors aux règles.
-export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null } = {}) {
+export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null, etatMode = 'normal' } = {}) {
   const id = court(article, 120);
   const s = SORTES_EN_LIGNE.includes(sorte) ? sorte : 'annonce';
   return {
@@ -128,7 +128,7 @@ export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoir
         vrmTemoin: true,   // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
         async prompt(entree, { responseConstraint = null } = {}) {
           const { texte, images } = await aplatir(entree);
-          const j = await appeler({ action: 'demande', sorte: s, article: id, generation, texte, images: s !== 'reponse' ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });
+          const j = await appeler({ action: 'demande', sorte: s, article: id, generation, texte, images: s !== 'reponse' ? images : [], schema: responseConstraint || null, contexte, memoire, ...(s === 'annonce' && etatMode !== 'normal' ? { etatMode } : {}) }, { fetcher, entetes });
           if (!j || j.ok !== true || typeof j.texte !== 'string') { if (surRefus) { try { surRefus(j); } catch (_) {} } throw new Error((j && j.raison) || 'pas-su'); }
           return j.texte;
         },
@@ -150,7 +150,7 @@ const enumOuTexte = (l) => (Array.isArray(l) && l.length && l.length <= 200 && l
 // double, ni retouches : les photos sont redressées SUR l'appareil). Les défauts VUS portent leur photo ; les règles de VRM font
 // ensuite toutes les vérifications (défaut inventé, catalogue, marque, prix depuis SES ventes — jamais le modèle).
 export const PHOTOS_EN_LIGNE = 4;
-export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
+export function schemaAnnonce(catalogue = {}, nPhotos = 0, mode = 'normal') {
   const c = catalogue || {};
   return {
     type: 'object',
@@ -159,7 +159,7 @@ export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
       motsCles: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: MOTS_CLES_MAX },
       categorie: enumOuTexte(c.categories), marque: enumOuTexte(c.marques), taille: enumOuTexte(c.tailles), etat: enumOuTexte(c.etats),
       couleurs: { type: 'array', items: enumOuTexte(c.couleurs), maxItems: 2 }, matiere: enumOuTexte(c.matieres),
-      defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...TYPES_NETS] }, phrase: { type: 'string', maxLength: 90 },
+      defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...typesDefaut(mode)] }, phrase: { type: 'string', maxLength: 90 },
         confiance: { type: 'number', minimum: 0, maximum: 1 }, photo: { type: 'integer', minimum: 0, maximum: Math.max(0, nPhotos - 1) } }, required: ['type', 'phrase', 'confiance', 'photo'] } },
       // (22 déc. soir, décision de Julien) l'ESTIMATION de l'IA (règle 3 du prix, src/publier/prixDepart.js) : « à vérifier », jamais seule
       // pour une publication autonome ; 0 = pas sûr.
@@ -176,7 +176,7 @@ import { TEXTE_PHOTOS_SEULES } from './ia/consignesModele.js';
 const dansListe = (v, l) => { if (!Array.isArray(l) || !l.length) return ''; const k = norm(v); const t = l.find((x) => norm(x) === k); return t ? String(t) : ''; };
 const borne = (x) => { const n = Number(x); return Number.isFinite(n) ? Math.max(-0.3, Math.min(0.3, Math.round(n * 100) / 100)) : 0; };
 // La sortie VALIDÉE. Rend l'objet propre, ou `null` (pas un objet).
-export function validerAnnonce(o, catalogue = {}, { nPhotos = 0 } = {}) {
+export function validerAnnonce(o, catalogue = {}, { nPhotos = 0, mode = 'normal' } = {}) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const c = catalogue || {};
   const marque = dansListe(o.marque, c.marques);
@@ -218,7 +218,7 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0 } = {}) {
     titre: titreVinted(fiche), description: desc,
     hashtags: motsCles, motsCles,
     ...champs, retouches,
-    defautsVus: defautsProposes(o.defautsVus, nPhotos),
+    defautsVus: defautsProposes(o.defautsVus, nPhotos, mode),
     prixEstime: Number.isInteger(o.prixEstime) && o.prixEstime >= 1 && o.prixEstime <= 5000 ? o.prixEstime : null,   // règle 3 du prix : « à vérifier »   // seulement nets, confiance ≥ 0,8, sur une photo envoyée ; jamais écrits sans « Garder »
   };
 }
@@ -230,9 +230,10 @@ export function filtreRetouche(r) {
 
 // TOUT, en une génération. Rend { ok: true, annonce } ou { ok: false, raison } (raison du serveur : 'quota',
 // 'usage-inhabituel', 'non-abonne', 'pas-branche', 'pas-su'…).
-export async function genererAnnonce({ article, images = [], texte = '', catalogue = {}, fetcher, entetes } = {}) {
+export async function genererAnnonce({ article, images = [], texte = '', catalogue = {}, fetcher, entetes, etatMode = 'normal' } = {}) {
   let refus = null;
-  const api = apiEnLigne({ sorte: 'annonce', article, fetcher, entetes, surRefus: (j) => { refus = j; } });
+  // (27 déc.) `etatMode` : SON choix sur l'état, une valeur fermée — la phrase de la consigne est celle du SERVEUR.
+  const api = apiEnLigne({ sorte: 'annonce', article, fetcher, entetes, etatMode, surRefus: (j) => { refus = j; } });
   const s = await api.create();
   // Au plus PHOTOS_EN_LIGNE photos de 768 px (la couverture, les suivantes, et la DERNIÈRE — souvent l'étiquette) : 768 px sur le
   // grand côté = une seule tuile d'image chez Gemini (258 jetons) et assez pour lire une étiquette.
@@ -244,11 +245,13 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
   // alors ce fait, et rien d'autre (aucune consigne).
   const entree = [{ role: 'user', content: [{ type: 'text', value: (court(texte, 1500) || TEXTE_PHOTOS_SEULES) }, ...choisies.map((b) => ({ type: 'image', value: b }))] }];
   let sortie;
-  try { sortie = await s.prompt(entree, { responseConstraint: schemaAnnonce(catalogue, n) }); }
+  try { sortie = await s.prompt(entree, { responseConstraint: schemaAnnonce(catalogue, n, etatMode) }); }
   catch (_) { return { ok: false, raison: (refus && refus.raison) || 'pas-su' }; }
   let o = null; try { const a = sortie.indexOf('{'), b = sortie.lastIndexOf('}'); o = a >= 0 && b > a ? JSON.parse(sortie.slice(a, b + 1)) : null; } catch (_) { o = null; }
-  const annonce = validerAnnonce(o, catalogue, { nPhotos: n });
+  const annonce = validerAnnonce(o, catalogue, { nPhotos: n, mode: etatMode });
   if (!annonce) return { ok: false, raison: 'forme' };
+  // (27 déc.) La dernière photo envoyée (l'étiquette) est la DERNIÈRE de l'article, pas la 4e : « à regarder · photo N » dit la vraie.
+  if (l.length > n) annonce.defautsVus = annonce.defautsVus.map((d) => (d.photo === n - 1 ? { ...d, photo: l.length - 1 } : d));
   // (22 déc., coût) LA 2e REQUÊTE, et elle seule : sur la MÊME génération (aucun crédit de plus, le serveur en refuse une 3e),
   // seulement si un champ obligatoire est resté vide, et seulement quand IL la demande (`completer()`, appelée par SON toucher).
   // Elle ne demande QUE les champs manquants, sans photo renvoyée si le texte suffit : les photos repartent (le modèle doit voir).

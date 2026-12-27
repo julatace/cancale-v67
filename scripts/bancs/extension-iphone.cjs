@@ -101,7 +101,7 @@ async function attendre(pg, cond, max = 9000) {
 async function aller(pg, page) {
   return pg.evaluate((p) => {
     const r = document.getElementById('vrm-badge').shadowRoot;
-    let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length);
+    if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); }   /* 5.817 : Favoris est la seconde vue de Messages */ let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length);
     if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); }
     if (!b) return false; b.click(); return true;
   }, page).catch(() => false);

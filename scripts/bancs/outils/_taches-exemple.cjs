@@ -17,4 +17,4 @@ const taches = [
   L(10, { statut: 'annule', titre: '', photo: '', ronds: ['annule', 'annule'], etape: { c: 'annule' } }),
 ];
 const vue = (l) => { const par = { cours: 0, attente: 0, echec: 0, fait: 0, annule: 0 }; for (const x of l) par[x.statut]++; return { v: 1, taches: l, n: l.length, par, finies: par.echec + par.fait + par.annule, annulables: l.filter((x) => x.annulable).length, gardees: l.filter((x) => x.gardee).length, lu: Date.now() }; };
-module.exports = { TACHES: vue(taches), FINIES: vue(taches.filter((x) => x.statut === 'fait')) };
+module.exports = { TACHES: vue(taches), FINIES: Object.assign(vue(taches.filter((x) => x.statut === 'echec').concat(L(13, { statut: 'echec', type: 'message', src: 'file', conv: '99887766', titre: 'acheteuse_exemple', ronds: ['echec'], etape: { c: 'incertain' }, geste: 'regarder' }))), { echecs: true }) }   // 27 déc. : tout est fini, les échecs seuls restent;

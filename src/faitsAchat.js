@@ -36,6 +36,10 @@ export const SELECT_DETAILS_ACHATS = 'data->payload->transaction->>user_side=eq.
   // 41 sur 43 portent le titre et la 1re photo de chaque article) : le titre et la photo de chaque article, en scalaires.
   + ',' + Array.from({ length: NB_ITEMS }, (_, i) => `n${i}:data->payload->transaction->order->items->${i}->>title,p${i}:data->payload->transaction->order->items->${i}->photos->0->>url`).join(',');
 
+// (27 déc., vitesse) La même projection, sans le filtre de la base : l'appareil garde CHAQUE ligne avec sa version (`lireDetailsTxn`,
+// App.jsx) ; le côté (`side`) est jugé ici, à la lecture — jamais une vente prise pour un achat.
+export const SELECT_DETAILS_COPIE = SELECT_DETAILS_ACHATS.replace('data->payload->transaction->>user_side=eq.buyer&select=id,', 'id,side:data->payload->transaction->>user_side,');
+export const detailsCoteAcheteur = (rows) => (Array.isArray(rows) ? rows.filter((r) => r && r.side === 'buyer') : null);
 // Les identifiants des transactions des achats (`harvest_{uid}_txn_{tx}`, par identité, jamais un titre) ⇒ les lectures
 // à faire, par lots. Aucun achat ⇒ aucune lecture.
 export function idsDetailsAchats(achats) {

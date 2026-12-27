@@ -844,7 +844,7 @@ export default {
   "cj2.perso.note": {"one": "{n} vente personnelle hors de ton CA.", "other": "{n} ventes personnelles hors de ton CA."},
   "cj2.ret.titre": "Ce que les retours ont coûté · {mois}",
   "cj2.ret.pasSu": "Retours pas lus : —",
-  "cj2.ret.perte": "perte : {montant}",
+  "cj2.ret.perte": "Perte : {montant}",
   "cj2.ret.nonRevenus": {"one": "{n} non revenu : {montant}", "other": "{n} non revenus : {montant}"},
   "cj2.ret.sansPrix": {"one": "{n} sans prix d’achat", "other": "{n} sans prix d’achat"},
   "cj2.ret.remis": {"one": "{n} revenu, remis en stock", "other": "{n} revenus, remis en stock"},

@@ -141,7 +141,7 @@ async function ouvrirPanneau(nav, m, racine, { largeur = 1512, hauteur = 900, sc
     const bb = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
     if (mobile) await pg.touchscreen.tap(bb.x, bb.y); else { await pg.mouse.move(5, 5); await pg.mouse.move(bb.x, bb.y); await pg.mouse.click(bb.x, bb.y); }
     await pg.waitForTimeout(500);
-    if (!(await clic('.side6 [data-onglet-b="favoris"]'))) await clic('[data-onglet-b="favoris"]');
+    await clic('.side6 [data-onglet-b="messages"]'); if (!(await clic('.om17 [data-onglet-b="favoris"]'))) await clic('[data-onglet-b="favoris"]');
     await pg.waitForTimeout(1200);
   };
   // Ce que montre le panneau : le texte, les rangées (état, raisons), la phrase d'erreur de lecture.

@@ -68,6 +68,12 @@ export const FAMILLES = [
   // (23 déc., ext. 5.791, Julien : « quand VRM […] répond à une offre […], la personne doit être notifiée ») Ce que VRM a fait
   // SEUL : offre acceptée ou refusée, contre-offre, réponse envoyée (api/_lib/gestes-auto-notif.js) — une fois par geste, regroupé.
   { id: 'automatismes', titre: 'Ce que VRM fait seul', def: true },
+  // (27 déc., Julien : « à chaque fois qu'un favori part, je veux que VRM m'informe ») Chaque message aux favoris PARTI, le bilan d'une
+  // file et le geste demandé par le mode automatique (api/_lib/favoris.js). Allumée par défaut, même si « Messages » est coupé.
+  { id: 'favoris', titre: 'Messages aux favoris', def: true },
+  // (27 déc. soir, demandé par écrit par Julien) Des achats NOUVEAUX lus sur Kops ou V-Tools (api/_lib/achats-outil-notif.js) : une par série,
+  // jamais pour une mise à jour seule. Allumée par défaut.
+  { id: 'achatsoutil', titre: 'Achats captés', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -82,7 +88,7 @@ export const FAMILLE_DE = {
   expedier: 'poster',
   colis: 'arrives',
   offre: 'offres', offremini: 'offres',
-  message: 'messages', action: 'messages', favoris: 'messages',
+  message: 'messages', action: 'messages', favoris: 'favoris', favorienvoi: 'favoris', achatsoutil: 'achatsoutil',
   soir: 'rappels', urssaf: 'rappels', facture: 'rappels',
   bilan: 'bilan',   // (15 déc.) sa propre famille, « Bilan du dimanche »
   // (15 nov., lot argent-plus) Un seuil de l'année (plafond micro, TVA, DAC7) à 80 % puis 100 % (api/_lib/argent-passes.js).
@@ -136,7 +142,7 @@ export const FAMILLE_DE = {
 // de famille (la veille au soir était dans « Colis à poster ») garde l'ancien
 // réglage de sa famille d'avant. Une seule règle, ici.
 export const HERITE = { doublevente: 'ventes', rappels: 'compta', bilan: 'rappels' };   // (15 déc.) + le bilan du dimanche sort de « Rappels »
-export const HERITE_CAT = { soir: 'poster' };
+export const HERITE_CAT = { soir: 'poster', favoris: 'messages' };   // (27 déc.) le bilan et les demandes sortent de « Messages » : coupé là-bas, ils restent coupés ; l'envoi (`favorienvoi`), neuf, est allumé
 // (5 nov.) `agentebay` : l'agent eBay est ARRÊTÉ (Julien : « le bot eBay,
 // arrête-le, c'est nul ») — sa notification ne part plus, quel que soit l'ancien
 // réglage ; elle n'appartient plus à aucune famille.

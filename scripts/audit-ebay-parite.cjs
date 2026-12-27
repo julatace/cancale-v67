@@ -92,6 +92,10 @@ async function controles(racine, mut) {
   ok(g2.prix === null && g2.raison === 'frais' && g2.vendu === 100, 'D6 frais inconnus ⇒ « — » et la raison, jamais le prix brut : ' + JSON.stringify(g2));
   const g3 = P.argentVenteEbayLigne(cmd(1, { paymentSummary: { totalDueSeller: { value: '50', currency: 'GBP' } }, totalMarketplaceFee: { value: '5', currency: 'GBP' } }), { recu });
   ok(g3.prix === null && g3.raison === 'devise' && g3.autreDevise === 'GBP', 'D7 autre devise ⇒ écartée et dite');
+  { const gb = cmd(1, { paymentSummary: { totalDueSeller: { value: '50', currency: 'GBP' } }, totalMarketplaceFee: { value: '5', currency: 'GBP' } });
+    const g4 = P.argentVenteEbayLigne(gb, { recu, devise: 'GBP' }), g5 = P.argentVenteEbayLigne(avecArgent, { recu, devise: 'GBP' });
+    ok(g4.prix === 45 && g4.devise === 'GBP' && g4.raison === '', 'D7b (27 déc.) compte eBay en livres : SON montant en livres (50 − 5)');
+    ok(g5.prix === null && g5.raison === 'devise', 'D7c compte en livres, commande en euros ⇒ écartée et dite'); }
   // ── E : gestes ──
   const envois = [];
   const appel = async (c) => { envois.push(c.action); if (c.action === 'relanceverif') return { code: 200, j: { ok: true, prix: 80, frais: { total: 0.35 } } }; return { code: 200, j: { ok: true } }; };
@@ -128,7 +132,7 @@ async function controles(racine, mut) {
   ok(/lireEbayTous\('ebay_orders'/.test(ae) && /venduesEnAnnonces\(cmd\.items/.test(ae), 'W2 Annonces lit les ventes eBay');
   ok(/Number\(c\) \|\| Date\.parse\(String\(c\)\)/.test(ae) && !/Date\.parse\(ligne\.capturedAt\)/.test(ae), 'W3 Annonces lit l’heure eBay par tsCapture (plus de Date.parse)');
   ok(/cle: 'terminerEbay'/.test(ae) && /cle: 'remettreEbay'/.test(ae) && /_EB\.actionsEbay\(/.test(ae) && /_EB\.gesteEbay\(k, choisis\[0\]/.test(ae), 'W4 les gestes eBay sont dans Annonces');
-  ok(/EPV\.etatVenteEbayLigne\(c,/.test(vt) && /EPV\.argentVenteEbayLigne\(c, \{ recu: montantRecuEbay \}\)/.test(vt) && /prix: null, devise: 'EUR', vendu: null/.test(vt), 'W5 Ventes : état et argent eBay par les règles (avant leur arrivée : « — », jamais le brut)');
+  ok(/EPV\.etatVenteEbayLigne\(c,/.test(vt) && /EPV\.argentVenteEbayLigne\(c, \{ recu: montantRecuEbay, devise: marcheEbayDeRef\(c\._compte\)\.devise \}\)/.test(vt) && /prix: null, devise: 'EUR', vendu: null/.test(vt), 'W5 Ventes : état et argent eBay par les règles (avant leur arrivée : « — », jamais le brut)');
   ok(!/prix: st && st\.value != null \? euro\(st\.value\)/.test(app + vt) && /etatVenteEbayLigne/.test(vt), 'W6 Ventes ne montre plus le prix brut eBay comme montant');
   ok(!/lu: ligne && ligne\.capturedAt \? Date\.parse\(ligne\.capturedAt\)/.test(app) && /Number\(ligne\.capturedAt\) \|\| Date\.parse/.test(app), 'W7 fraîcheur eBay : millisecondes lues d’abord');
   // (5 déc., fin-1649) Les DEUX autres lectures d'`ebay_listings` de main (numérotage des annonces des sites, étagères du Stock)
@@ -139,7 +143,7 @@ async function controles(racine, mut) {
   // (22 déc., ebay-niveau) « À envoyer » et « En route » : le montant de « Toutes » (le reçu), jamais `priceSubtotal` ;
   // la fiche « Vendu » = les articles, « Pour toi » = le reçu. Le rendu : banc ebay-parite V3.
   const cpt = lire('src/ecrans/Comptabilite.jsx'), vn = lire('src/natif/ecrans/Ventes.jsx');
-  ok(/const prixVenteEbay = \(o\) => argentEbayColis\(o\)\.recu;/.test(cpt) && /argentVenteEbayLigne\(o, \{ recu: montantRecuEbay \}\)/.test(cpt)
+  ok(/const prixVenteEbay = \(o\) => argentEbayColis\(o\)\.recu;/.test(cpt) && /argentVenteEbayLigne\(o, \{ recu: montantRecuEbay, devise: dv \}\)/.test(cpt)
     && !/const prixVenteEbay = [^\n]*priceSubtotal/.test(cpt), 'W10 À envoyer / En route : le reçu eBay (la règle de « Toutes »), jamais le prix brut');
   ok(/return \{ vendu: m\.vendu, pourToi: m\.recu,/.test(cpt) && /pourToi: x\.site === 'vinted' \|\| \(x\.site === 'ebay' && !!prix\)/.test(cpt)
     && /const pourToi = \(d\.pourToi \|\| \(route && r\.pourToi \? r\.prix : ''\)\) \|\| '';/.test(vn), 'W11 la fiche eBay : « Vendu » = articles, « Pour toi » = reçu, aussi sur « En route »');

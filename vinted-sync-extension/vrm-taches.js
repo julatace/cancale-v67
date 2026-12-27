@@ -2,7 +2,7 @@
 //  Julien : « une seule liste de tâches, la même aux deux endroits, avec le vrai résultat ». La liste vient du fond
 //  (`vueTaches`, background.js, bloc <taches-regle>) ; le même bloc existe dans VRM à l'ordinateur (src/taches/Taches.jsx), avec
 //  les mêmes phrases (vrm-ui.js <taches-mots>). Ici : le DESSIN et SES touches. Rien n'est décidé ni deviné ici.
-//  · n'apparaît que s'il y a une tâche ; se replie (gardé) ; jamais sur le téléphone ;
+//  · n'apparaît que s'il y a une tâche en cours, en attente, ou un échec à regarder (tout fini ⇒ il disparaît) ; se replie (gardé) ; jamais sur le téléphone ;
 //  · se pose au-dessus du logo VRM, d'une barre fixée en bas de la page, et de l'écran « action en cours ».
 (() => {
   'use strict';
@@ -24,6 +24,8 @@
   const ROND = { attente: '<circle cx="8" cy="8" r="6.25"/>', cours: '<circle cx="8" cy="8" r="6.25" opacity=".25"/><path class="tourne" d="M8 1.75A6.25 6.25 0 0 1 14.25 8"/>', fait: '<circle cx="8" cy="8" r="6.25"/><path d="M5.4 8.2l1.8 1.8 3.5-3.8"/>', echec: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.9v3.7M8 11h.01"/>', annule: '<circle cx="8" cy="8" r="6.25"/><path d="M5.5 8h5"/>' };
   const rond = (s) => `<svg class="rond" data-rond="${esc(s)}" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ROND[s] || ROND.attente}</svg>`;
   const CHEVRON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
+  // Un échec sur Vinted : la conversation, sinon l'annonce, à un toucher (l'identité de la tâche, jamais cherchée).
+  const voir = (x) => (x.statut !== 'echec' || x.site !== 'vinted' ? '' : /^[\w-]{4,40}$/.test(String(x.conv || '')) ? '/inbox/' + x.conv : /^\d{4,20}$/.test(String(x.itemId || '')) && x.geste !== 'reprendre_retiree' ? '/items/' + x.itemId : '');
   function ligneHtml(x, vol) {
     const r = raison(x), fini = x.statut === 'echec' || (x.statut === 'annule' && r);
     return `<li class="ligne" data-tache="${esc(x.id)}" data-statut="${esc(x.statut)}" data-etape="${esc((x.etape || {}).c)}">
@@ -32,7 +34,7 @@
       <span class="txt"><b title="${esc(nom(x))}">${esc(nom(x))}</b><small>${esc([type(x), x.compte].filter(Boolean).join(' · '))}</small>
         <small class="etape">${esc(etape(x))}${fini && r ? ' · ' + esc(r) : ''}</small>
         ${x.geste && !(x.src === 'atelier' && x.geste !== 'regarder' && x.id) ? `<small>${esc(T('tch_g_' + x.geste))}</small>` : ''}
-        ${x.src === 'atelier' && x.statut === 'echec' ? `<button type="button" class="b" data-reprendre="${esc(x.itemId)}"${vol ? ' disabled' : ''}>${esc(T('tch_reprendre'))}</button>` : ''}</span>
+        ${x.src === 'atelier' && x.statut === 'echec' ? `<button type="button" class="b" data-reprendre="${esc(x.itemId)}"${vol ? ' disabled' : ''}>${esc(T('tch_reprendre'))}</button>` : voir(x) ? `<a class="b" data-voir href="${esc(voir(x))}" target="_blank" rel="noopener">${esc(T('tch_voir'))}</a>` : ''}</span>
     </li>`;
   }
   // Le bloc entier (fonction pure : la liste du fond + l'état de l'écran ⇒ du HTML). `ui` : { plie, filtre, menu, vol, mot }.
@@ -43,15 +45,18 @@
     const effacer = v.finies ? n1('effacer', v.finies) : '';
     const gestes = v.annulables ? `<span class="double"><button type="button" class="b" data-geste="annuler"${off}>${esc(n1('annuler', v.annulables))}</button>${effacer ? `<button type="button" class="b fl" data-menu="plus" aria-haspopup="menu" aria-expanded="${ui.menu === 'plus'}" aria-label="${esc(T('tch_plus'))}"${off}>${CHEVRON}</button>` : ''}</span>`
       : effacer ? `<button type="button" class="b" data-geste="effacer"${off}>${esc(effacer)}</button>` : '';
-    const tete = `<header><b class="t">${esc(T('tch_titre'))}</b><span class="n">${v.n}</span><span class="g">${ui.plie ? '' : gestes}<button type="button" class="b nu${ui.plie ? '' : ' ouvert'}" data-plier aria-expanded="${!ui.plie}" aria-label="${esc(T(ui.plie ? 'tch_deplier' : 'tch_plier'))}">${CHEVRON}</button></span>
+    const tete = `<header><b class="t">${esc(T(v.echecs ? 'tch_titre_echec' : 'tch_titre'))}</b><span class="n">${v.n}</span><span class="g">${ui.plie ? '' : gestes}<button type="button" class="b nu${ui.plie ? '' : ' ouvert'}" data-plier aria-expanded="${!ui.plie}" aria-label="${esc(T(ui.plie ? 'tch_deplier' : 'tch_plier'))}">${CHEVRON}</button></span>
       ${ui.menu === 'plus' && !ui.plie && effacer && v.annulables ? `<div class="menu droite" role="menu"><button type="button" role="menuitem" data-geste="effacer">${esc(effacer)}</button></div>` : ''}</header>`;
+    // (27 déc. — la photo de Julien : « Tâches 14/14 » couvrait le code de retrait et la touche d'un colis) Replié SUR le panneau : une seule
+    // ligne étroite. Le compte, la touche « déplier » et la liste restent ; seule la place prise change.
+    if (ui.plie && ui.mince) return `<section class="bloc plie mince" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}"><header><b class="t">${esc(T(v.echecs ? 'tch_titre_echec' : 'tch_titre'))}</b><span class="n" data-finies="${v.finies}" aria-label="${esc(T('tch_finies', { f: v.finies, n: v.n }))}">${v.echecs ? v.n : v.finies + ' / ' + v.n}</span><span class="g"><button type="button" class="b nu" data-plier aria-expanded="false" aria-label="${esc(T('tch_deplier'))}">${CHEVRON}</button></span></header></section>`;
     const avance = `<div class="avance"><span>${esc(T('tch_finies', { f: v.finies, n: v.n }))}</span><i role="progressbar" aria-valuemin="0" aria-valuemax="${v.n}" aria-valuenow="${v.finies}" aria-label="${esc(T('tch_titre'))}"><u style="width:${pct}%"></u></i></div>`;
     const cours = l.find((x) => x.statut === 'cours');
-    if (ui.plie) return `<section class="bloc plie" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}${avance}${cours ? `<p class="mini">${esc(titre(cours))} · ${esc(etape(cours))}</p>` : ''}</section>`;
+    if (ui.plie) return `<section class="bloc plie" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}${v.echecs ? '' : avance}${cours ? `<p class="mini">${esc(titre(cours))} · ${esc(etape(cours))}</p>` : ''}</section>`;
     const choix = [['tous', v.n]].concat(STATUTS.map((s) => [s, p[s]]));
     const prets = l.filter((x) => x.gardee && x.statut === 'attente').length;
     return `<section class="bloc" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}
-      <div class="barre">${p.cours + p.attente ? avance : ''}<div class="filtre"><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('tch_filtre'))} : ${esc(T('tch_f_' + f))}">${esc(T('tch_f_' + f))}${CHEVRON}</button>
+      <div class="barre"${v.echecs && !ui.mot ? ' hidden' : ''}>${p.cours + p.attente ? avance : ''}<div class="filtre"${v.echecs ? ' hidden' : ''}><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('tch_filtre'))} : ${esc(T('tch_f_' + f))}">${esc(T('tch_f_' + f))}${CHEVRON}</button>
         ${ui.menu === 'filtre' ? `<div class="menu" role="menu">${choix.map(([s, n]) => `<button type="button" role="menuitemradio" aria-checked="${s === f}" data-filtre="${s}"><span>${esc(T('tch_f_' + s))}</span><em>${n}</em></button>`).join('')}</div>` : ''}</div>
         ${prets ? `<p class="note" data-gardees="${prets}">${esc(n1('gardees', prets))}</p>` : ''}${ui.mot ? `<p class="note" role="status" data-mot>${esc(ui.mot)}</p>` : ''}</div>
       <ul class="liste${vus.some((x) => x.ronds.length > 1) ? ' deux' : ''}" tabindex="0" aria-label="${esc(T('tch_titre'))}">${vus.map((x) => ligneHtml(x, ui.vol)).join('') || `<li class="rien">${esc(T('tch_vide'))}</li>`}</ul></section>`;
@@ -63,7 +68,7 @@
   .bloc{width:min(420px,calc(100vw - 32px));max-height:min(560px,var(--place,70vh));display:flex;flex-direction:column;background:var(--ro-1);color:var(--ro-t);border:1px solid var(--ro-filet-2);border-radius:12px;box-shadow:var(--ombre)}
   header{position:relative;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 8px 0 16px;flex:none}
   .t{font-weight:600;font-size:14px}.n{color:var(--ro-t2);font-variant-numeric:tabular-nums}.g{margin-left:auto;display:flex;align-items:center;gap:4px;min-width:0}
-  .b{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;background:transparent;border:1px solid var(--ro-filet-2);border-radius:8px;color:var(--ro-t);font-weight:500;cursor:pointer;white-space:nowrap}
+  [hidden]{display:none!important}a.b{text-decoration:none}.b{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;background:transparent;border:1px solid var(--ro-filet-2);border-radius:8px;color:var(--ro-t);font-weight:500;cursor:pointer;white-space:nowrap}
   .b:hover:not(:disabled){background:var(--ro-2)}.b:disabled{opacity:.5;cursor:default}
   button:focus-visible,.liste:focus-visible{outline:2px solid var(--ro-t);outline-offset:-2px}
   .double{display:inline-flex}.double .b:not(:only-child):first-child{border-radius:8px 0 0 8px}.double .fl{border-radius:0 8px 8px 0;border-left:0;padding:0 7px}
@@ -72,6 +77,7 @@
   .avance i{flex:1;height:4px;border-radius:2px;background:var(--ro-3);overflow:hidden}.avance u{display:block;height:100%;border-radius:2px;background:var(--ro-t);transition:width 240ms cubic-bezier(.23,1,.32,1)}
   .barre{display:grid;gap:10px;padding:12px 16px;border-block:1px solid var(--ro-filet);flex:none}.filtre{position:relative;justify-self:start}.note{color:var(--ro-t2);font-size:12px;line-height:16px}
   .plie{width:min(320px,calc(100vw - 32px))}.plie .avance{padding:0 16px 14px}.plie .mini{padding:0 16px 14px;margin-top:-6px;color:var(--ro-t2);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mince{width:auto}.mince header{min-height:44px;padding:0 2px 0 14px}.mince .g{margin-left:2px}.mince .b{width:44px;height:42px;justify-content:center;padding:0}
   .menu{position:absolute;z-index:3;top:calc(100% + 4px);left:0;min-width:220px;padding:4px;background:var(--ro-menu);border:1px solid var(--ro-filet-2);border-radius:10px;box-shadow:var(--ombre)}.menu.droite{left:auto;right:44px;top:46px;min-width:0}
   .menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;height:34px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--ro-t);cursor:pointer;white-space:nowrap;text-align:left}
   .menu button *{color:inherit}.menu button:hover{background:var(--ro-2)}.menu button[aria-checked="true"]{background:var(--ro-3)}.menu em{font-style:normal;color:var(--ro-t2);font-variant-numeric:tabular-nums}
@@ -124,7 +130,8 @@
     hote.style.bottom = Math.round(bas) + 'px'; hote.style.setProperty('--place', Math.max(220, Math.round(H - bas - 24)) + 'px');
   }
   function rendre() {
-    const h = petit() ? '' : html(v, Object.assign({}, ui, { plie: pleinEcran() || (surPanneau() ? ui.pliePanneau : ui.plie) }));
+    const sur = surPanneau();
+    const h = petit() ? '' : html(v, Object.assign({}, ui, { mince: sur, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie) }));
     if (h !== dernier) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
       dernier = h; c.innerHTML = h;

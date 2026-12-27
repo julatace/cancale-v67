@@ -7,7 +7,8 @@
 //     range déjà « à envoyer » — la liste que l'appelant a DÉJÀ (la publication `vrm_colis_aposter`, les rangées de Ventes).
 //     Ce fichier ne juge AUCUNE vente : il somme ce qu'on lui donne.
 //   · QUEL montant : celui que la rangée de la vente montre (le même texte sous les yeux) — Vinted : le prix de la vente ;
-//     Leboncoin : `price` (centimes) ; eBay : le sous-total de la commande ; Vestiaire : ce que Vestiaire verse (`montantRecuVc`,
+//     Leboncoin : `price` (centimes) ; eBay : ce que la vente rapporte
+//     (`montantRecuEbay`, la règle de la rangée depuis le 22 déc. ; le sous-total d'avant ne tombait plus sur la somme des rangées) ; Vestiaire : ce que Vestiaire verse (`montantRecuVc`,
 //     la règle de la rangée depuis le 12 déc.). Une autre devise, un montant absent, nul ou négatif ⇒ INCONNU, jamais 0.
 //   · QUELS comptes : les comptes sélectionnés seulement — une vente « hors des totaux » (compte écarté, compte personnel) n'entre
 //     dans aucune somme (§5 : « un compte exclu n'entre dans aucun total »), et on n'en parle pas (sa demande).
@@ -35,10 +36,7 @@ export function eurLeboncoin(o) {
   const c = o && o.price != null && String(o.price).trim() !== '' ? Number(o.price) : NaN;
   return positif(c / 100);
 }
-export function eurEbay(ordre) {
-  const v = ordre && ordre.pricingSummary && ordre.pricingSummary.priceSubtotal;
-  return v && String(v.currency || '').toUpperCase() === DEVISE_EUR ? positif(Number(v.value)) : null;
-}
+export function eurEbay(recu) { return positif(recu && typeof recu === 'object' ? (recu.eur == null ? NaN : recu.eur) : NaN); }
 export function eurVestiaire(recu) { return positif(recu && typeof recu === 'object' ? recu.eur : NaN); }
 
 // LA SOMME. `entrees` : [{ eur: number|null, horsTotaux: bool }] — une entrée par vente à envoyer (déjà jugée par la règle).
@@ -48,6 +46,7 @@ export function montantAExpedier(entrees) {
   let centimes = 0, connus = 0, inconnus = 0;
   for (const e of entrees) {
     if (!e || e.horsTotaux === true) continue;
+    if (e.autreDevise) continue;   // dite à part, dans sa devise (`autresDevises`)
     const v = positif(Number(e.eur));
     if (v == null) { inconnus++; continue; }
     centimes += Math.round(v * 100); connus++;
@@ -64,6 +63,14 @@ export function lireMontantPublie(m) {
   const centimes = connus > 0 && Number.isInteger(m.centimes) && m.centimes > 0 ? m.centimes : null;
   if (connus > 0 && centimes == null) return null;
   return { centimes, connus, inconnus, n: connus + inconnus };
+}
+
+// (27 déc.) Les ventes d'un compte eBay en livres ou en dollars : un total PAR devise à côté des euros, jamais mélangés ni convertis.
+// `rangs` : les rangées (`autreDevise: { v, devise }`). Rend [{ devise, montant }].
+export function autresDevises(rangs) {
+  const c = {};
+  for (const r of (Array.isArray(rangs) ? rangs : [])) { const a = r && r.horsTotaux !== true && r.autreDevise; if (a && a.devise && Number(a.v) > 0) c[a.devise] = (c[a.devise] || 0) + Math.round(Number(a.v) * 100); }
+  return Object.entries(c).map(([devise, x]) => ({ devise, montant: x / 100 }));
 }
 
 // Le texte du montant : « 612 € » (arrondi à l'euro, l'écriture des montants de l'app : src/format.js), « — » si rien de connu.

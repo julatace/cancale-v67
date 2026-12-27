@@ -34,7 +34,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_JOUR, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { MESURE_AUDIENCE, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_JOUR, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
@@ -444,7 +444,7 @@ export default function Accueil({ onEntrer }) {
               <h2 className="av-h2" data-prerequis-ordinateur=""><DeuxTemps t={tr('accueil.comment.titre')}/></h2>
             </div>
             <ol className="av-etapes" data-reveil="">
-              <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
+              <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{SANS_CARTE_BANCAIRE && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
               {/* (23 déc., Julien : « il faut que la personne crée le compte d'abord ») 1 compte, 2 l'extension, 3 VRM fait le reste. */}
               <li data-etape="extension"><span className="n">2</span><div><h3>{tr('accueil.comment.ext.titre')}</h3><p>{tr('accueil.comment.ext', { navs: navsOrdi })}</p></div></li>
               <li data-etape="reste"><span className="n">3</span><div><h3>{tr('accueil.comment.reste.titre')}</h3><p>{tr('accueil.comment.reste')}</p></div></li>
@@ -591,7 +591,8 @@ export default function Accueil({ onEntrer }) {
           <div>
             <span className="marque">VRM</span>
             <span className="av-affiliation" data-affiliation="">© {new Date().getFullYear()} VRM · {tr('accueil.pied.affiliation')}</span>
-            <span className="av-affiliation" data-audience="">{tr('accueil.pied.audience')}</span>
+            {/* (27 déc.) Dite seulement si la mesure tourne : éteinte, la page affirmait compter des visites qu'elle ne compte pas. */}
+            {MESURE_AUDIENCE ? <span className="av-affiliation" data-audience="">{tr('accueil.pied.audience')}</span> : null}
             {/* (21 déc., landing-seo — conseil #73) La date du CONTENU de la page (src/accueil-reglages.js), la même que les
                 données structurées (`dateModified`) et le plan du site (`lastmod`). */}
             <time className="av-affiliation" data-mis-a-jour={ACCUEIL_MIS_A_JOUR} dateTime={ACCUEIL_MIS_A_JOUR}>{tr('accueil.pied.maj', { date: new Intl.DateTimeFormat(langue, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(ACCUEIL_MIS_A_JOUR + 'T12:00:00Z')) })}</time>

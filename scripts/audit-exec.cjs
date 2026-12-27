@@ -145,7 +145,9 @@ const REPONSE = { uid: UID, method: 'POST', endpoint: '/api/v2/conversations/123
     dit(a && a.ok && b && b.ok && c && c.ok && envois.length === 3, 'accepter, refuser, faire une offre : sur SON clic, ça part', envois.join(','));
   });
   await essaie('lire une conversation', async () => {
-    const { envois, envoyer } = faireCtx();
+    const { ctx, envois, envoyer } = faireCtx();
+    // 5.817 : le FIL se lit par la page, à la bonne adresse (`lireFilPage`, jugé par audit-fil-avant-reponse) : compté ici.
+    ctx.lireFilPage = async (acc, conv) => { envois.push('GET fil ' + conv); return { ok: true, status: 200, json: { conversation: { id: Number(conv), messages: [] } } }; };
     let r = null;
     // 5.356 (revue, haute 15 — règle voulue) : une LECTURE demandée par l'app passe par le budget de
     // LECTURE (20/h), plus par le plafond des actions : 20 lectures partent, la 21e attend.

@@ -35,6 +35,8 @@ export const LECTURES_ECRAN = {
   //   ⇒ les mêmes bordereaux lus DEUX fois (banc budget-vitesse, Annonces 2ᵉ ouverture). Ici, ils partent ensemble, une fois.
   tetesJournee: ['journee', 'ventes', 'achats', 'cat_bord', 'annonces'],
 };
+// (27 déc., vitesse) Un moteur caché (`MoteurCache`, src/App.jsx) n'est montré par AUCUN écran : il attend toujours « prêt ».
+LECTURES_ECRAN['moteurCache:achats'] = [];
 export const PLAFOND_MS = 8000;
 export const REPOS_MS = 1500;   // le délai que `requestIdleCallback` accorde au plus après « prêt »
 

@@ -65,8 +65,13 @@ export function lignesRestantAExpedier(order,fulfillments) {
 // Les intentions engageantes exigent confirme AVANT d'aller chercher ce jeton.
 export function creerGestionEbay({accessToken,ebayJson,tradingCall,apiOrigin,fetcher=(...a)=>fetchAvecDelai(...a)}) {
   const jeton=async owner=>{const r=await accessToken(owner);return r.ok && r.token?r:echec(r.error || 'Compte eBay indisponible.',r.status || 502,r.reason);};
+  // (27 déc.) Le jeton refusé par le Trading (931, 932, 16110, 17470, 21916984) disait le message BRUT d'eBay (« Auth token is hard
+  // expired. ») sans geste : la phrase et la raison de toute la route, qui proposent de reconnecter le compte.
+  const jetonRefuse=r=>(r.erreurs || []).some(e=>e.severite!=='Warning' && ['931','932','16110','17470','21916984'].includes(String(e.code || '')));
+  const RECONNECTER='eBay a refusé la connexion de ce compte (mot de passe changé, accès retiré ou connexion trop ancienne). Reconnecte-le en un toucher : « Reconnecter mon compte eBay ».';
   const lire=async(call,inner,token)=>{
     const r=await tradingCall(token,call,inner);
+    if(!r.ok && jetonRefuse(r))return echec(RECONNECTER,401,'reconnecter');
     if(!r.ok)return echec(r.err || 'eBay n’a pas pu lire ces données.',r.status>=400?r.status:502);
     const root=lireXmlEbay(r.xml,call);return root && ['Success','Warning'].includes(texte(root.Ack).trim())?{root}:echec('Réponse eBay illisible.',502);
   };
@@ -75,6 +80,7 @@ export function creerGestionEbay({accessToken,ebayJson,tradingCall,apiOrigin,fet
     if(!r.ack)return echec('État incertain : actualise les données avant de recommencer.',504,'incertain');
     const root=lireXmlEbay(r.xml,call);
     if(!root)return echec('État incertain : actualise les données avant de recommencer.',504,'incertain');
+    if(!r.ok && jetonRefuse(r))return echec(RECONNECTER,401,'reconnecter');
     if(!r.ok || !['Success','Warning'].includes(texte(root.Ack).trim()) || r.erreurs?.some(e=>e.severite==='Error'))return echec(r.err || 'eBay a refusé cette action.',r.status>=400?r.status:422);
     return succes({avertissements:r.avertissements || []});
   };

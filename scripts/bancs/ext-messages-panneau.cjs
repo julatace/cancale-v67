@@ -86,8 +86,8 @@ async function un(nav, scheme, largeur, hauteur, mobile) {
     const zr = z.getBoundingClientRect();
     const bulles = [...z.querySelectorAll('.bulle')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const x = e.getBoundingClientRect(); const st = getComputedStyle(e); const a = lum(st.color), b = lum(fondDe(e));
       return { moi: e.classList.contains('moi'), gauche: Math.round(x.left - zr.left), droite: Math.round(zr.right - x.right), contraste: a != null && b != null ? Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 10) / 10 : null }; });
-    const art = z.querySelector('[data-fil-article]'), of = z.querySelector('[data-fil-offre]');
-    return { bulles, debord: z.scrollWidth - z.clientWidth, article: art ? art.getAttribute('data-fil-article') + '|' + art.textContent.trim() : '', offre: of ? { de: of.getAttribute('data-fil-offre'), txt: of.textContent.replace(/\s+/g, ' ').trim() } : null,
+    const art = z.querySelector('[data-fil-article]'), of = z.querySelector('[data-fil-offre], [data-offre]');
+    return { bulles, debord: z.scrollWidth - z.clientWidth, article: art ? art.getAttribute('data-fil-article') + '|' + art.textContent.trim() : '', offre: of ? { de: of.getAttribute('data-fil-offre') || 'autre', txt: of.textContent.replace(/\s+/g, ' ').trim() } : null,
       gestes: [...z.querySelectorAll('[data-offre] :is([data-offre-quoi], [data-offre-contre-ouvrir])')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-offre-quoi') || 'contre'),
       envoyer: !!z.querySelector('[data-rep-envoyer]'), petits: [...z.querySelectorAll('button, a[href], textarea, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && (x.height < 43.5); }).map((e) => (e.textContent || e.getAttribute('placeholder') || '').trim().slice(0, 20)) };
   });
@@ -96,7 +96,7 @@ async function un(nav, scheme, largeur, hauteur, mobile) {
   dit(moi.length === 2 && lui.length === 3 && moi.every((x) => x.droite < x.gauche) && lui.every((x) => x.gauche <= x.droite), `${tag} : M3 SES messages à droite, ceux de l'acheteur à gauche`, F && F.bulles);
   dit(F && F.bulles.length && F.bulles.every((x) => x.contraste >= 4.5), `${tag} : M3 chaque bulle se lit (contraste ≥ 4,5)`, F && F.bulles.map((x) => x.contraste));
   dit(F && /^7000001\|.*Adidas Samba OG noires 40/.test(F.article), `${tag} : M5 la carte de l'article en tête du fil (par SON identifiant)`, F && F.article);
-  dit(F && F.offre && F.offre.de === 'autre' && /48,00 €/.test(F.offre.txt) && /En attente/.test(F.offre.txt), `${tag} : M5 l'offre dans le fil : montant et état, côté acheteur`, F && F.offre);
+  dit(F && F.offre && F.offre.de === 'autre' && /48,00 €/.test(F.offre.txt) && /En attente|Accepter/.test(F.offre.txt), `${tag} : M5 l'offre dans le fil : montant et état (5.817 : en attente, UNE carte avec ses gestes), côté acheteur`, F && F.offre);
   dit(F && ['accept', 'contre', 'reject'].every((k) => F.gestes.includes(k)) && F.envoyer, `${tag} : M6 répondre dans le fil : accepter, contre-offre, refuser, envoyer`, F && F.gestes);
   dit(F && !F.petits.length, `${tag} : M6 cibles du fil ≥ 44 px`, F && F.petits);
   dit(!t.erreurs.length, `${tag} : M4 aucune erreur de page`, t.erreurs);

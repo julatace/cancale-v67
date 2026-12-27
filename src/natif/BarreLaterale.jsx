@@ -25,6 +25,7 @@ import { MQ_ORDINATEUR } from '../coque.js';
 
 // (10 déc., v4 à l'ordinateur) La feuille de la v4 des écrans larges (src/natif/v4-ordinateur.css, ≥ 760 px) : demandée dès que ce
 // module est lu, SEULEMENT si l'écran est large (ou le devient) — le téléphone ne la télécharge jamais (budget-vitesse à 390).
+// (27 déc., vitesse) Les huit feuilles de la refonte partaient l'une APRÈS l'autre : un seul fichier (refonte-large.css), avec celle-ci.
 (() => {
   try {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -32,7 +33,7 @@ import { MQ_ORDINATEUR } from '../coque.js';
     // d'ordinateur) ne recevait jamais cette feuille ; un iPhone couché (coque téléphone) la téléchargeait.
     const mq = window.matchMedia(MQ_ORDINATEUR);
     let fait = false;
-    const charger = () => { if (fait || !mq.matches) return; fait = true; import('./v4-ordinateur.css').then(() => import('./refonte-ordi.css')).then(() => import('./refonte-ventes.css')).then(() => import('./refonte-reglages.css')).then(() => import('./refonte-messages.css')).then(() => import('./refonte-achats.css')).then(() => import('./refonte-argent.css')).then(() => import('./refonte-modifier.css')).then(() => import('./refonte-communaute.css')).catch(() => { fait = false; }); };
+    const charger = () => { if (fait || !mq.matches) return; fait = true; Promise.all([import('./v4-ordinateur.css'), import('./refonte-large.css')]).catch(() => { fait = false; }); };
     charger();
     if (!fait) { if (mq.addEventListener) mq.addEventListener('change', charger); else if (mq.addListener) mq.addListener(charger); }
   } catch (_) {}

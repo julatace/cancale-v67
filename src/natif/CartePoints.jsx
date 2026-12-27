@@ -8,6 +8,32 @@ import React from 'react';
 import { chargerMaplibre, poserFond, webglDispo, ATTRIBUTION_TEXTE } from '../fondCarte.js';
 
 export const PICTO_COLIS = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8 12 4l8 4v8l-8 4-8-4V8Z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>';
+// ── L'IMAGE DE LA CARTE (27 déc., vitesse — Julien : « la carte prend un temps infini ») ──
+// Une fois le fond entièrement dessiné, la carte garde SA photo (une petite image, sous la limite de src/copieEcran.js) avec la place exacte de ses
+// repères. La copie de l'écran la reprend telle quelle : à la réouverture, la carte est là tout de suite. L'écran vrai la relit pendant que le
+// moteur se charge — seulement pour les MÊMES points (`cle`), sinon rien. Aucun rangement de plus : elle part avec la copie (déconnexion comprise).
+let derniereVue = null;
+export const cleDesReperes = (l) => (l || []).map((r) => `${r.cle}:${r.lat},${r.lon}:${r.n}:${r.sorte}`).join('|');
+// `points` : [{ cle, n }] de la carte à montrer. Tous les repères de la photo doivent y être, avec le MÊME nombre (les positions peuvent encore arriver).
+export function vueGardee(points) {
+  if (!derniereVue) {
+    try { const i = document.querySelector('[data-copie-ecran] img[data-cp-vue]') || window.__vrmCartePhoto, v = i && { cle: i.getAttribute('data-cp-vue'), src: i.getAttribute('src'), places: JSON.parse(i.getAttribute('data-cp-places') || '[]') };
+      if (v && v.src && Array.isArray(v.places) && v.places.length) derniereVue = v; } catch (_) { /* pas de photo : le dessin de secours */ }
+  }
+  if (!derniereVue) return null;
+  const ici = new Map((points || []).map((x) => [String(x.cle), Number(x.n)])), la = derniereVue.cle.split('|').map((t) => /^(.*):-?[\d.]+,-?[\d.]+:(\d+):\w+$/.exec(t));
+  return la.length && la.every((m) => m && ici.get(m[1]) === Number(m[2])) ? derniereVue : null;
+}
+const PHOTO_MAX = 39000;   // sous `MAX_DATA_IMAGE` (40 000) de src/copieEcran.js
+function photographier(canvas, L, H) {
+  for (const [e, q] of [[1.5, 0.7], [1.25, 0.6], [1, 0.55], [1, 0.4]]) {
+    const c = document.createElement('canvas'); c.width = Math.round(L * e); c.height = Math.round(H * e);
+    const x = c.getContext('2d'); if (!x) return '';
+    x.drawImage(canvas, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', q); if (/^data:image\/jpeg;base64,/.test(d) && d.length <= PHOTO_MAX) return d;
+  }
+  return '';
+}
 // [{ cle, lat, lon, n, sorte: 'aretirer' | 'enroute', nom }]
 // `fige` : pas de déplacement au doigt (la page défile par-dessus) ; `marge` : l'air autour des repères ; `picto` : un colis devant le nombre ;
 // `onEtat` : 'dessine' | 'echec' (l'hôte garde sa place et son dessin de secours).
@@ -19,7 +45,8 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
   const cleVers = (vers || []).map((r) => r.cle).join('|');
   const poser = (e) => { setEtat(e); if (onEtat) onEtat(e); };
   const doigt = (c, fig) => { for (const k of ['dragPan', 'scrollZoom', 'touchZoomRotate', 'doubleClickZoom']) { try { c[k][fig ? 'disable' : 'enable'](); } catch (_) {} } };
-  const cle = reperes.map((r) => `${r.cle}:${r.lat},${r.lon}:${r.n}:${r.sorte}`).join('|');
+  const cle = cleDesReperes(reperes);
+  const [photo, setPhoto] = React.useState(null);
   React.useEffect(() => {
     if (!reperes.length || !boite.current) return undefined;
     if (!webglDispo()) { poser('echec'); return undefined; }
@@ -71,6 +98,14 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
             if (neuf) for (const c of couches) carte.setFilter(c.id, ['all', ...(c.f ? [c.f] : []), ['!', ['in', ['get', 'name'], ['literal', [...effaces]]]]]); } catch (_) { /* un fond sans noms */ } }); }
         cadrer(); separer(); doigt(carte, refs.current.fige);
         vue.current = { carte, cadrer };
+        // La photo : au premier repos complet (toutes les tuiles là), cadrage d'ouverture intact. Lue PENDANT le dessin (le tampon WebGL est vidé après).
+        if (picto) { const prendre = () => { if (fini) return; const t = carte.getContainer(), L = t.clientWidth, H = t.clientHeight;
+          if (touchee || !refs.current.fige || L < 80 || H < 80) return;
+          carte.once('render', () => { try { const src = photographier(carte.getCanvas(), L, H); if (!src || fini) return;
+            const places = [...reps.current].filter(([, x]) => x.el.style.display !== 'none').map(([k, x]) => { const p = carte.project([Number(x.r.lon), Number(x.r.lat)]); return { cle: k, x: Math.round(p.x / L * 1000) / 10, y: Math.round(p.y / H * 1000) / 10, n: Number(x.el.getAttribute('data-cp-n')) || Number(x.r.n) || 0 }; }).filter((p) => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100);
+            if (!places.length) return; derniereVue = { cle, src, places }; setPhoto(derniereVue); } catch (_) { /* pas de photo : la carte reste */ } });
+          carte.triggerRepaint(); };
+          carte.once('idle', prendre); }
         poser('dessine');
       } catch (_) { if (!fini) poser('echec'); try { if (carte) carte.remove(); } catch (__) {} carte = null; }
     })();
@@ -89,6 +124,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
   if (!reperes.length || etat === 'echec') return null;
   return (
     <div className="n-cp" data-cp={etat} data-cp-n={String(reperes.length)} role="region" aria-label={label}>
+      {photo && photo.cle === cle ? <img className="n-cp-image" alt="" src={photo.src} data-cp-vue={photo.cle} data-cp-places={JSON.stringify(photo.places)}/> : null}
       <div className="n-cp-fond" ref={boite}/>
       {etat === 'dessine' ? (picto ? <details className="n-cp-attr n-cp-attr-pli"><summary aria-label={ATTRIBUTION_TEXTE}>i</summary><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{ATTRIBUTION_TEXTE}</a></details> : <span className="n-cp-attr">{ATTRIBUTION_TEXTE}</span>) : null}
     </div>

@@ -844,7 +844,7 @@ export default {
   "cj2.perso.note": {"one": "{n} vendita personale fuori dal fatturato.", "other": "{n} vendite personali fuori dal fatturato."},
   "cj2.ret.titre": "Quanto sono costati i resi · {mois}",
   "cj2.ret.pasSu": "Resi non letti: —",
-  "cj2.ret.perte": "perdita: {montant}",
+  "cj2.ret.perte": "Perdita: {montant}",
   "cj2.ret.nonRevenus": {"one": "{n} non rientrato: {montant}", "other": "{n} non rientrati: {montant}"},
   "cj2.ret.sansPrix": {"one": "{n} senza prezzo d’acquisto", "other": "{n} senza prezzo d’acquisto"},
   "cj2.ret.remis": {"one": "{n} rientrato, di nuovo in stock", "other": "{n} rientrati, di nuovo in stock"},

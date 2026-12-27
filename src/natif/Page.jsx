@@ -222,6 +222,9 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   const refH1 = React.useRef(null);
   React.useLayoutEffect(() => {
     const h = refH1.current; if (!h) return undefined;
+    // (27 déc.) iPhone réglé sur « Réduire les animations » : la règle de src/ (`transition-duration: .01ms` partout) faisait d'un changement
+    // de taille une transition ; la mesure lisait l'ANCIENNE taille et « Aujourd’hui » restait coupé en « Aujour… ». Aucune transition ici.
+    h.style.setProperty('transition', 'none', 'important');
     const ajuster = () => {
       // (24 déc.) Le palier est aussi posé sur la tête (`data-v3-serre-tete`) : la barre de droite s'y resserre sans `:has()` non-sujet.
       const tete = h.closest('.n-v3-tete');

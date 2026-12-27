@@ -191,7 +191,7 @@ async function controlesRendu(nav, nom, opt, S) {
     // (18 déc., revue des experts, B4) La page disait « 3 jours gratuits » en haut et « Gratuit pour l'instant · Ensuite, 3 jours
     // d'essai » plus bas, Pro « bientôt », Solo « +3 €/compte · bientôt ». UNE phrase (src/offrePublique.js) : l'essai, « sans carte »
     // tant qu'ACCES_OFFERT, puis le prix Solo des CGV ; jamais « gratuit pour l'instant », « bientôt », ni supplément par compte.
-    const offert = S.reglages.ACCES_OFFERT;
+    const offert = S.reglages.ACCES_OFFERT === 'true' || S.reglages.ESSAI_SANS_CARTE === 'true' ? 'true' : 'false';   // (27 déc.) l'essai sans carte
     const off = await pg.evaluate(() => ({ a: document.querySelectorAll('[data-acces-offert]').length, carte: document.querySelectorAll('[data-sans-carte]').length,
       essai: (document.querySelector('[data-offre-essai]') || {}).innerText || '', page: (document.querySelector('[data-accueil]') || document.body).innerText.replace(/\s+/g, ' ') }));
     if (offert === 'true') dit(off.carte > 0, `${nom} : ACCES_OFFERT = true → « Aucune carte bancaire »`, JSON.stringify({ carte: off.carte }));
@@ -324,7 +324,7 @@ async function controlesRendu(nav, nom, opt, S) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance npm run build'); process.exit(1); }
   // Les sources de vérité : les réglages, les CGV, le serveur, le registre des captures.
   const srcReglages = lire('src/accueil-reglages.js') || '';
-  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, ''), VIDEO_ACCUEIL: constante(srcReglages, 'VIDEO_ACCUEIL'), SIMULATIONS_ACCUEIL: constante(srcReglages, 'SIMULATIONS_ACCUEIL'), MOUVEMENT_ACCUEIL: constante(srcReglages, 'MOUVEMENT_ACCUEIL') };
+  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), ESSAI_SANS_CARTE: constante(srcReglages, 'ESSAI_SANS_CARTE'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, ''), VIDEO_ACCUEIL: constante(srcReglages, 'VIDEO_ACCUEIL'), SIMULATIONS_ACCUEIL: constante(srcReglages, 'SIMULATIONS_ACCUEIL'), MOUVEMENT_ACCUEIL: constante(srcReglages, 'MOUVEMENT_ACCUEIL') };
   const cgv = lire('public/legal/cgv.html') || '';
   const prixCgv = (/abonnement à (\d+,\d{2})\s€ par mois/i.exec(cgv) || [])[1] || null;
   const prixProCgv = (/Offre Pro : (\d+,\d{2}) € par mois/.exec(cgv) || [])[1] || null;

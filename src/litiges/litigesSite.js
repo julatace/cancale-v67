@@ -244,3 +244,8 @@ export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, mo
 
 // Les fiches « nouvelles » possibles (registre unique src/vu/nouveaute.js) : identité de la fiche + temps de capture.
 export const itemsNouveaute = (fiches) => (Array.isArray(fiches) ? fiches.filter((f) => f && f.cas !== 'rembourse').map((f) => ({ id: f.cle, t: f.t })) : []);
+
+// (27 déc. soir, Julien : « une catégorie litige ») « Litiges » et « Retours » : deux onglets. Un retour (à faire, en cours, remboursé) est un retour ;
+// tout le reste (réclamation, suspendue, annulation demandée) est un litige. Chaque fiche dans UNE case, par SON cas — jamais par un mot du titre.
+export const caseDeFiche = (f) => (f && (f.cas === 'retour' || f.cas === 'rembourse') ? 'retours' : 'litiges');
+export const fichesDeCase = (fiches, laCase) => (Array.isArray(fiches) ? fiches.filter((f) => caseDeFiche(f) === laCase) : []);

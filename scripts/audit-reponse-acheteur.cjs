@@ -231,16 +231,19 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   await tick(m, 4);
   dit(!m.gestes.some((x) => x.g === 'offre' && x.prix === 50) && m.gestes.some((x) => x.g === 'offre' && x.prix === 57), 'R8 l’IA lit 48 €, la règle 50 € ⇒ jamais une offre à 50 €, le palier (57 €)', JSON.stringify(m.gestes));
   // taille sans IA ⇒ à Julien ; texte de l'IA qui invente ⇒ rien ne part
+  // (27 déc. soir, Julien : « pas trop d'argent ») une question simple a SA réponse de l'annonce, sans IA ; toute autre question garde la règle d'avant.
   m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Quelle taille ?')] } });
+  for (let i = 0; i < 6; i++) await m.Fd.ctx.raTick(UID); { const j = await J(m); dit(m.gestes.length === 1 && /42/.test(m.gestes[0].texte) && j.every((e) => e.source === 'modele'), 'R8 « quelle taille ? » : la taille de l’annonce, une phrase toute prête, sans IA', JSON.stringify({ g: m.gestes, j })); }
+  m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Il y a des défauts ?')] } });
   await tick(m, 3);
-  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && e.raison === 'ia_absente'), 'R8 sans IA, « quelle taille ? » n’envoie rien de générique : à Julien');
-  m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Quelle taille ?')] } }, { ia: () => JSON.stringify({ texte: 'C’est du 42, neuves jamais portées, envoi demain !' }) });
+  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && e.raison === 'ia_absente'), 'R8 sans IA, « des défauts ? » n’envoie rien de générique : à Julien');
+  m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Il y a des défauts ?')] } }, { ia: () => JSON.stringify({ texte: 'C’est du 42, neuves jamais portées, envoi demain !' }) });
   await tick(m, 3);
   dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
   // deux articles, deux acheteurs ⇒ deux réponses différentes, avec les vrais détails
   // Le faux modèle lit le CONTEXTE (src/iaContexte.js) : « - titre [annonce]: … », « Buyer username: "…" » (consignes en anglais depuis le train ext 12).
   const echo = (t) => { const champ = (k) => ((t.split('- ' + k + ' [annonce]: ')[1] || '').split('\n')[0]); const p = JSON.parse(t.split('Buyer username: ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${champ('titre')} en taille ${champ('taille')} est bien disponible.` }); };
-  m = monter(reel, { 87005: { item: 7001, login: 'lea_33', msgs: [msgA('Toujours dispo ?')] }, 87006: { item: 7002, login: 'tom.b', opp: 998, msgs: [msgA('Toujours dispo ?')] } }, { ia: echo });
+  m = monter(reel, { 87005: { item: 7001, login: 'lea_33', msgs: [msgA('Elle est en quel état ?')] }, 87006: { item: 7002, login: 'tom.b', opp: 998, msgs: [msgA('Elle est en quel état ?')] } }, { ia: echo });
   await tick(m, 6);
   const r5 = m.gestes.find((x) => x.conv === '87005'), r6 = m.gestes.find((x) => x.conv === '87006');
   dit(r5 && r6 && r5.texte !== r6.texte && /Nike Dunk Low Panda/.test(r5.texte) && /42/.test(r5.texte) && /lea_33/.test(r5.texte) && /Adidas Samba OG/.test(r6.texte) && /39/.test(r6.texte) && /tom\.b/.test(r6.texte), 'R8 deux articles, deux acheteurs ⇒ deux réponses différentes, avec les vrais détails (titre, taille, pseudo)', JSON.stringify(m.gestes));

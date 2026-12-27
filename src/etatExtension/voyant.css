@@ -35,6 +35,7 @@
    couleur de la page (plus sombre), les trois diodes se chevauchaient sur les initiales. Liseré couleur de la carte, ronds moins
    serrés : chaque compte et sa diode se lisent. */
 .n-voyant[data-voyant-forme="pied"] .n-voyant-pile { width: 60px; }
+.n-voyant[data-voyant-forme="pied"] .n-voyant-pile[data-voyant-vide] { width: 28px; }
 .n-voyant[data-voyant-forme="pied"] .n-voyant-pile .n-voyant-av + .n-voyant-av { margin-left: -6px; }
 .n-voyant[data-voyant-forme="pied"] .n-voyant-av, .n-voyant[data-voyant-forme="pied"] .n-voyant-diode { box-shadow: 0 0 0 2px var(--n-carte); }
 .n-voyant[data-voyant-forme="pied"] [data-voyant-diode="gris"] > .n-voyant-diode { box-shadow: inset 0 0 0 2px var(--n-encre-3), 0 0 0 2px var(--n-carte); }

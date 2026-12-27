@@ -15,7 +15,7 @@
 //   3. jamais une paire réservée, vendue, en pause, masquée ou vendue ailleurs ;
 //   4. une attente tirée au hasard après le favori (15 déc., Julien « Pk 25 mins fait direct » : 20 à 60 s, `AUTO_PREMIER_MS`) ;
 //   5. des plages horaires (9 h–21 h, heure de Paris) et des jours au choix ;
-//   6. 30 messages / 24 h glissantes et 12 / heure par compte Vinted, EN PLUS du
+//   6. 30 messages / 24 h glissantes et 15 / heure par compte Vinted, EN PLUS du
 //      plafond d'actions de l'extension ; montée progressive 10 → 20 → réglage ;
 //   7. pause de 24 h du mode auto sur un compte dès un frein de Vinted ;
 //   8. seulement si l'extension a un onglet vinted.fr ouvert sur CE compte ;
@@ -25,7 +25,14 @@
 import { motsVendeur } from './profilVendeur.js';
 // 5.437 (22 nov., Julien : « le blocage automatique la nuit est refusé ») : la plage PAR DÉFAUT est toute la journée
 // (0 h → 24 h) ; une plage qu'IL a choisie reste la sienne.
-export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
+export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 15, lot: true });
+// 27 déc. (Julien : « quinze par heure ») : 15 est le défaut ET le maximum. L'ancien défaut (12) était rangé chez chacun sans que
+//    personne l'ait choisi : un 12 sans `heureChoisie` vaut donc 15 ; un nombre qu'IL règle (12 compris) porte `heureChoisie` et reste.
+export const PAR_HEURE_AVANT = 12;
+export function parHeureAuto(r) {
+  const n = Number(r && r.parHeure) || AUTO_DEFAUT.parHeure, j = Number(r && r.parJour) || AUTO_DEFAUT.parJour;
+  return n === PAR_HEURE_AVANT && !(r && r.heureChoisie === true) ? Math.max(1, Math.min(AUTO_DEFAUT.parHeure, j)) : n;
+}
 // 15 déc. (Julien : « si une personne met plusieurs articles en favori, proposer un lot ») : `lot` — quand la personne d'un
 // favori aime AU MOINS DEUX de ses articles en vente (identité : son id Vinted + les id des articles, jamais un titre), l'agent
 // lui envoie UN message qui propose le lot au lieu des messages un par un. Allumé avec l'agent (l'agent reste éteint par défaut) ;
@@ -59,7 +66,8 @@ export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // favori n'était plus jamais écrit. Un refus propre à l'article (vendu, annonce indisponible) use toujours un essai.
 // 15 déc. : `lot_pas_su` — la liste des favoris de la personne (pour savoir s'il y a un lot) n'a pas pu être relue : rien
 // n'est parti, le favori revient (jamais un message seul envoyé à quelqu'un qui en aime peut-être plusieurs).
-export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su'];
+// 27 déc. : `vrm_attend` — la session de sa page vinted.fr avait expiré (401, rien créé) : deux favoris étaient perdus « refusés ».
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'vrm_attend'];
 // (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
 // « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
 export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;
@@ -85,9 +93,11 @@ export function validerAutoFavoris(a = {}) {
   if (!Array.isArray(v.jours) || !v.jours.length || v.jours.length > 7) throw Error('Choisis au moins un jour.');
   const jours = [...new Set(v.jours.map((j) => entier(j, 1, 7, 'Jour inconnu.')))].sort((x, y) => x - y);
   const parJour = entier(v.parJour, 1, 50, 'Messages par 24 h : entre 1 et 50.');
-  const parHeure = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');   // 22 nov. (Julien) : 15/h au plus
+  // 22 nov. (Julien) : 15/h au plus ; 27 déc. : l'ancien défaut jamais choisi vaut 15 ; pas réglé ⇒ jamais plus que SON nombre par jour.
+  const lu = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');
+  const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v.heureChoisie });
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.
@@ -105,14 +115,12 @@ export function dansPlageAuto(reglages, maintenant) {
   if (!p || !reglages) return false;
   return reglages.jours.includes(p.jour) && p.heure >= reglages.heureDebut && p.heure < reglages.heureFin;
 }
-// Montée progressive : 10 par jour la 1re semaine après l'allumage, 20 la 2e,
-// puis le réglage (jamais plus que le réglage).
-export function limiteJourAuto(reglages, allumeLe, maintenant) {
-  const n = Number(reglages?.parJour) || 0;
-  const age = Number(maintenant) - Number(allumeLe);
-  if (!Number.isFinite(age) || age < 7 * AUTO_JOUR_MS) return Math.min(10, n);
-  if (age < 14 * AUTO_JOUR_MS) return Math.min(20, n);
-  return n;
+// ⚠️ 27 déc. (Julien : « les favoris n'ont plus l'air de partir, je sais pas pourquoi ») — LA LIMITE DU JOUR EST LA SIENNE. Avant : 10 par jour
+// les 7 premiers jours après CHAQUE allumage, 20 la 2e semaine — une règle que rien ne disait, et qui repartait de zéro à chaque
+// extinction. Mesuré : réglage à 30, 8 messages partis, tout arrêté jusqu'au lendemain. Un compte Vinted NEUF reste ménagé par
+// l'extension (10 → 50 actions par heure, `porteDiscretion`) ; plafond de l'heure, pauses et arrêts inchangés.
+export function limiteJourAuto(reglages) {
+  return Number(reglages?.parJour) || 0;
 }
 // Empreinte FNV-1a sur 32 bits, ramenée à [0, 1).
 export function hasardAuto(graine) {

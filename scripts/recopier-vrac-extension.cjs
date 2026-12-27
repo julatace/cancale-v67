@@ -17,6 +17,7 @@ const CIBLES = [
   ['vrm-vrac-regles.js', 'VRM_VRAC_REGLES', `export { proposerGroupes, deplacerPhoto, placerPhoto, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, MAX_PHOTOS_ARTICLE } from './src/serie/vrac/regrouper.js';
 export { heureExif, OCTETS_EXIF } from './src/serie/vrac/exif.js';
 export { empreinte, COTE_EMPREINTE } from './src/serie/vrac/empreinte.js';
+export { lireEtatIA, memeEtatIA, etatIAPour, etatApresChoix, photosARegarder, MODES_ETAT, ETATS_CHOISIS } from './src/publier/etatChoisi.js';
 export { formulaireCategorie, valeursQuiPartent, manqueCategorie, mesureLue } from './src/publier/champsCategorie.js';`],
   ['vrm-vrac-ia.js', 'VRM_VRAC_IA', `export { remplirVrac } from './src/serie/vrac/iaExtension.js';`],
 ];

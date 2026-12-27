@@ -211,7 +211,8 @@ if (typeof window !== 'undefined') {
 // (src/natif/v4-ordinateur.css : page #0B0B0D, cartes #17171A) n'était demandée qu'au montage de la barre latérale : entre la
 // forme d'attente et son arrivée, la coque et ses squelettes s'affichaient à l'ardoise d'avant, puis passaient au noir. Elle part
 // EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
-const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return import('./natif/v4-ordinateur.css').catch(() => null); } catch (_) {} return null; };
+// (27 déc.) Celle de la refonte (refonte-large.css, huit feuilles en une) part avec elle : l'écran ne change plus de dessin après coup.
+const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return Promise.all([import('./natif/v4-ordinateur.css').catch(() => null), import('./natif/refonte-large.css').catch(() => null)]); } catch (_) {} return null; };
 const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.

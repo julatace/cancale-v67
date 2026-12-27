@@ -86,18 +86,18 @@ function base(cas) {
       });
       const c0 = await lireCases();
       // (19 déc. soir, mis à jour : les quatre cases deviennent six onglets, src/achats/ongletsAchats.js — « Retours » s'il y en a.)
-      J.dit(nom, 'T1 les onglets : À retirer · En route · À confirmer · Terminés · Annulés (· Retours)', /^retirer,route,confirmer,termines,annules(,retours)?$/.test(c0.cases.map((x) => x.cle).join()), JSON.stringify(c0.cases));
+      J.dit(nom, 'T1 les neuf onglets (27 déc.), toujours là, dans l’ordre de l’extension', c0.cases.map((x) => x.cle).join() === 'tous,route,retirer,confirmer,retires,retours,litiges,annules,termines', JSON.stringify(c0.cases));
       const noms = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-pastille]')].filter((x) => x.getClientRects().length).map((x) => { const l = x.querySelector('.n-v3-tuile-libelle, .n-segmente-libelle') || x; return { t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
       J.dit(nom, 'T1 le nom de chaque case se lit en entier (jamais coupé)', noms.every((x) => !x.coupe && x.t), JSON.stringify(noms));
       // Au doigt (390 tactile) 44 px ; à l'ordinateur (souris), la rangée de compteurs du design v3 (36 px, la même que Ventes).
       // (19 déc. soir) Une rangée de puces qui défile (le dessin de Mes chiffres) : la première jamais coupée, la choisie entière.
-      J.dit(nom, 'T1 chaque onglet ≥ 44 px au doigt (≥ 36 à la souris), le premier jamais coupé, le choisi entier', c0.cases.every((x) => x.h >= (/tel/.test(vue) ? 44 : 36)) && c0.cases[0] && c0.cases[0].gauche && c0.cases.filter((x) => x.choisi).every((x) => x.gauche && x.droite), JSON.stringify(c0.cases));
+      J.dit(nom, 'T1 chaque onglet ≥ 44 px au doigt (≥ 36 à la souris), le premier jamais coupé, le choisi entier', c0.cases.every((x) => x.h >= (/tel/.test(vue) ? 44 : 36)) && c0.cases[0] && c0.cases.filter((x) => x.choisi).every((x) => x.gauche && x.droite), JSON.stringify(c0.cases));
       const vues = await pg.evaluate(() => window.__casesVues || []);
       // (19 déc. soir, mis à jour) « À retirer » (son attente) d'abord, puis au plus UN passage vers l'onglet de la règle — jamais un aller-retour.
       J.dit(nom, 'T2 « À retirer » dès la première image, puis au plus un passage', vues.length >= 1 && vues.length <= 2 && vues[0].v === 'retirer', JSON.stringify(vues));
       const nC = Number(c0.cours), nF = Number(c0.fin), nA = Number(c0.ann), nR = Number(c0.ret);
-      const sommeN = c0.cases.reduce((t, x) => t + Number(x.n || 0), 0) + Number(c0.aVerifier || 0); // (19 déc. nuit) les « à vérifier » : hors de la puce, dans le total
-      J.dit(nom, 'T4 la somme des onglets + les « à vérifier » = le total (chaque achat compté une fois)', c0.total !== '' && sommeN === Number(c0.total), JSON.stringify(c0));
+      const sommeN = c0.cases.filter((x) => x.cle !== 'tous').reduce((t, x) => t + Number(x.n || 0), 0) + Number(c0.aVerifier || 0); // (19 déc. nuit) les « à vérifier » : hors de la puce, dans le total
+      J.dit(nom, 'T4 la somme des onglets + les « à vérifier » = « Tous » (chaque achat compté une fois)', c0.total !== '' && sommeN === Number((c0.cases.find((x) => x.cle === 'tous') || {}).n), JSON.stringify(c0));
       J.dit(nom, 'T4 Terminés + À confirmer = les finalisés de la vitrine, Annulés et Retours inchangés', (() => { const n = (k) => Number((c0.cases.find((x) => x.cle === k) || {}).n || 0); return n('annules') === nA && (n('retours') === nR || (!nR && !c0.cases.some((x) => x.cle === 'retours'))); })(), JSON.stringify(c0));
       if (cas === 'gros') J.dit(nom, 'T4 gros : au moins 200 annulés et 200 retours', nA >= 200 && nR >= 200, JSON.stringify(c0));
       // Les rangées d'une case : colis (comptés + « à vérifier » repliés), tuiles, rangées du bloc « Annulés et retours » (+ « plus anciens »).

@@ -70,6 +70,7 @@ import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees
 import { NoteVentesVieilles } from '../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
 // (20 déc., premiers-pas-sites) « Ajouter Leboncoin » : une rangée calme par site dont on SAIT qu'aucun compte n'est vu.
 import { sitesAAjouter } from '../premiersPas/accueilSites.js';
+import { parmiProposes } from '../sitesProposes.js';   // (27 déc.) jamais « Ajouter Leboncoin » tant qu'il « arrive bientôt »
 import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 const GroupeSitesAAjouter = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.GroupeSitesAAjouter })));
@@ -857,7 +858,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
       {/* (20 déc., premiers-pas-sites) Les sites que VRM gère et où aucun compte n'est vu — seulement quand TOUT est lu (pas su ⇒ rien). */}
       {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher}
-        sites={sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null)}/></React.Suspense> : null}
+        sites={parmiProposes(sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null))}/></React.Suspense> : null}
       {siteBrancher ? <React.Suspense fallback={null}><FeuilleBrancherSite site={siteBrancher} onFermer={() => setSiteBrancher(null)}
         onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}
         onExtension={() => { if (onNav) onNav('extension'); }}/></React.Suspense> : null}

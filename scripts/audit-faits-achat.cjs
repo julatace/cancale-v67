@@ -117,7 +117,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const sel = F.SELECT_DETAILS_ACHATS || '';
   dit(/user_side=eq\.buyer/.test(sel) && !/(select=|,)data(,|&|$)/.test(sel) && /size_title/.test(sel) && /seller->>login/.test(sel), 'S1 · la lecture est une PROJECTION côté acheteur (jamais select=data)', sel.slice(0, 120));
   const app = sansCommentaires(lire('src/App.jsx'));
-  dit(/lireDetailsAchats\(\(q\) => lireTout\(q, \{ strict: true \}\), ids\)/.test(app) && /idsDetailsAchats\(\[\.\.\.\(buys\.items/.test(app) && /setDetailsAchats\(detailsDeLignes\(rows\)\)/.test(app), 'S2 · App lit les détails des ACHATS connus (par identité) et les range par `detailsDeLignes`');
+  dit(/lireDetailsTxn\('txn_faits', ids, SELECT_DETAILS_COPIE\)\.then\(detailsCoteAcheteur\)/.test(app) && /,side:/.test(F.SELECT_DETAILS_COPIE || '') && !/user_side=eq/.test(F.SELECT_DETAILS_COPIE) && F.detailsCoteAcheteur([{ id: 1, side: 'buyer' }, { id: 2, side: 'seller' }, { id: 3 }]).length === 1 && F.detailsCoteAcheteur(null) === null && /idsDetailsAchats\(\[\.\.\.\(buys\.items/.test(app) && /setDetailsAchats\(detailsDeLignes\(rows\)\)/.test(app), 'S2 · App lit les détails des ACHATS connus (par identité) et les range par `detailsDeLignes`');
   // S9 (4 déc., R9) · EXÉCUTÉ : la lecture est bornée par identité (clé primaire, lots de 100), jamais un balayage ;
   //   un lot raté ⇒ null (pas su), jamais une liste partielle ; aucun achat ⇒ aucune lecture.
   {

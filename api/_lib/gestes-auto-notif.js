@@ -43,15 +43,15 @@ async function lire(chemin) {
 }
 
 // Réserve les clés AVANT d'envoyer : rend celles qui sont à nous (déjà prises ailleurs ⇒ retirées), null si l'écriture a raté.
-export async function reserverGestes(cles, maintenant) {
+export async function reserverGestes(cles, maintenant, { memo = MEMO_AUTO, max = MEMO_MAX } = {}) {
   let nouvelles = [], lu = false;
-  const r = await modifierCas(MEMO_AUTO, (d) => {
+  const r = await modifierCas(memo, (d) => {
     lu = true;
     const dits = d && d.dits && typeof d.dits === 'object' ? { ...d.dits } : {};
     nouvelles = cles.filter((k) => !dits[k]);
     if (!nouvelles.length) return undefined;   // tout déjà pris (un autre Chrome) : rien à écrire, rien à dire
     for (const k of nouvelles) dits[k] = maintenant;
-    const garde = Object.entries(dits).sort((x, y) => Number(y[1]) - Number(x[1])).slice(0, MEMO_MAX);
+    const garde = Object.entries(dits).sort((x, y) => Number(y[1]) - Number(x[1])).slice(0, max);
     return { ...(d || {}), dits: Object.fromEntries(garde) };
   }).catch(() => null);
   if (r === true) return nouvelles;
@@ -80,7 +80,7 @@ export async function notifierGestesAuto(body, { maintenant = Date.now(), envoye
   if (!gestes.length) return { status: 200, envoye: false, n: 0, raison: 'déjà dit' };
   // Le titre de l'article d'UN geste : relu dans SA conversation rangée (une projection scalaire) ; pas lu ⇒ absent.
   let titre = '';
-  if (gestes.length === 1 && /^\d{1,20}$/.test(String(gestes[0].c || ''))) {
+  if (gestes.length === 1 && /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(String(gestes[0].c || ''))) {
     const r = await lire(`app_data?id=eq.harvest_${uid}_conv_${gestes[0].c}&select=ti:data->payload->conversation->transaction->>item_title`);
     titre = Array.isArray(r) && r[0] && typeof r[0].ti === 'string' ? r[0].ti.slice(0, 80) : '';
   }

@@ -209,7 +209,7 @@
   .n-pm-graphe li { display: grid; grid-template-columns: minmax(64px, 30%) 1fr 32px; align-items: center; gap: 10px; }
   .n-pm-graphe-nom { font: var(--n-t-second); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-pm-graphe-piste { height: 12px; border-radius: 6px; background: var(--n-carte-2); overflow: hidden; }
-  .n-pm-graphe-plein { display: block; height: 100%; border-radius: 6px; background: var(--n-graphe-barre); }
+  .n-pm-graphe-plein { display: block; height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--n-graphe-barre-fort) 55%, var(--n-carte-2)); }   /* (27 déc.) en sombre au téléphone, --n-graphe-barre EST la couleur de la piste : barres invisibles */
   .n-pm-graphe-plein.is-fort { background: var(--n-graphe-barre-fort); }
   .n-pm-graphe-n { font: var(--n-t-second-fort); color: var(--n-encre); text-align: right; font-variant-numeric: tabular-nums; }
   .n-pm-section { margin: 0 0 10px; font: var(--n-t-section); color: var(--n-encre); }

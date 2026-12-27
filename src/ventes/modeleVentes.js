@@ -131,6 +131,7 @@ export function rangeeEnvoyer(f = {}) {
     // (17 déc., places-fixes) LE MONTANT de la rangée en euros (le même que `prix`, lu par l'écran avec src/ventes/montantAExpedier.js),
     //    null = inconnu ; `horsTotaux` : la vente d'un compte écarté ou personnel (hors de « À envoyer · N · 612 € »).
     eur: Number.isFinite(f.eur) && f.eur > 0 ? f.eur : null, horsTotaux: f.horsTotaux === true,
+    autreDevise: f.autreDevise && f.autreDevise.devise && Number(f.autreDevise.v) > 0 ? f.autreDevise : null,   // (27 déc.) un compte eBay en £ ou $ : SA devise
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
     // (19 déc., transporteur-juste — Julien : « on ne peut pas avoir transporteur inconnu […] on a les bordereaux ») un bordereau
     // EXISTE pour cette vente (e-mail reçu, étiquette captée, PDF purgé compris) : sans transporteur lu, la ligne dit « à identifier »,

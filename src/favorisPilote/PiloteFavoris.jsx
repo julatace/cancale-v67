@@ -25,6 +25,8 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { vuePilote, rebours, heureCourte } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
+import AvanceFavoris from './AvanceFavoris.jsx';   // (27 déc.) la barre des favoris automatiques, la même que dans l'extension
+import { avanceApp } from './avanceApp.js';
 import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
 import { prefixeLike } from '../motifLike.js';   // le `_` de LIKE est un joker (audit-like-joker)
@@ -290,7 +292,15 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const modelesNoeud = modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
     <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
   </React.Suspense> : null;
-  const robotNoeud = RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null;
+  // (27 déc.) Allumés : la barre (envoyés, à venir, écartés, le prochain ou la raison de l'arrêt) remplace la phrase du robot.
+  const avance = avanceApp({ auto: vue && vue.auto, presences, uid, maintenant: Date.now(), apercu });
+  const reprendreAuto = async () => {
+    const pour = uid;
+    try { await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(pour)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'auto_pause', pause: false }) }, 15000); } catch (_) {}
+    await relireFile();   // relu : la carte dit ce que VRM a vraiment rangé
+  };
+  const avanceNoeud = avance ? <AvanceFavoris avance={avance} maintenant={maintenant} onReprendre={reprendreAuto}/> : null;
+  const robotNoeud = avanceNoeud || (RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null);
   // ── (21 déc.) LA VUE DE MESSAGES : « Nouveaux favoris » (cochables) · « Message envoyé » ; « Filtres et autres sites » rouvre le
   //    centre d'hier (rien de perdu). Le choix de la vue reste le temps de la session.
   const [toutVoir, setToutVoir] = React.useState(() => { try { return sessionStorage.getItem('vrm_fav_tout_voir') === '1'; } catch (_) { return false; } });
@@ -353,7 +363,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       <section className="vfp vfp-v4" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
         {enCours || p.porte ? etatNoeud : null}
         {refusNoeud}
-        <RobotAgent presences={presences} uid={uid} Icon={Icon}/>
+        {robotNoeud}
         {centre(null)}
         {lotsNoeud}
         {feuilleEcrire}

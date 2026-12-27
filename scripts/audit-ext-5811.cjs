@@ -41,7 +41,7 @@ function monter({ n = 250, casse = null, prudence = false } = {}) {
     dit((await f.ctx.relireVinted({}, { tab: { id: 9, url: 'https://exemple.test/' } })).ok === false, 'B6 refusé hors de Vinted'); } }
   { const f = monter({ prudence: true }); const r = typeof f.ctx.relireVinted === 'function' ? await f.ctx.relireVinted({}, S) : null; dit(r && r.ok === false && r.code === 'vinted-pause' && !f.j.vinted.length, 'B7 Vinted demande une pause ⇒ rien ne part, la raison est rendue', r); }
   const ui = fs.readFileSync(UI, 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  dit(/tab2\('confirmer'\)\}\$\{tab2\('retours'\)\}\$\{tab2\('annules', true\)\}\$\{tab\('tous', total\)/.test(ui), 'C1 Achats : À retirer, En livraison, À confirmer, Retours, Annulés, Tous');
+  dit(/\['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines'\]\.map\(tab\)/.test(ui), 'C1 Achats : Tous, En livraison, À retirer, À confirmer, Retirés, À retourner, Litiges, Annulés, Terminés');
   dit(/cartesAc11\(colis\)/.test(ui) && !/transpHtml6\(\{ transporteur: nomTransp9/.test(ui.slice(ui.indexOf('function cartesAc11'), ui.indexOf('function argentAc11'))) && /U\.logoTransp\(k, t\)/.test(ui), 'C2 « À retirer » en cartes, avec le LOGO du transporteur (son nom débordait sur le titre)');
   dit(/class="cc11-qr"[^`]*<img src=/.test(ui) && /data-ko/.test(ui), 'C3 le QR se voit ; s’il ne charge pas, un lien');
   dit((ui.match(/\$\{tete11\((?:\[\]|tous)\)\}/g) || []).length === 2 && /data-ag-switch/.test(ui.slice(ui.indexOf('function tete11'), ui.indexOf('function favorisGrandHtml'))), 'D1 « Favoris automatiques » et son interrupteur en tête de la page, liste lue ou non');

@@ -2,6 +2,6 @@
 export default {
   "pf.bientot": "Coming soon",
   "pf.bientot.titre": "{site}",
-  "pf.bientot.phrase": "For now, VRM works with Vinted. {site} is coming soon: nothing to do on your side.",
+  "pf.bientot.phrase": "For now, VRM works with {ouverts}. {site} is coming soon: nothing to do on your side.",
   "pf.bientot.groupe": "Coming soon to VRM",
 };

@@ -314,6 +314,25 @@ async function verifier(mod) {
     const r = await Promise.race([lp2.fetch(P, H('A')), new Promise((ok) => setTimeout(() => ok(null), 600))]);
     dit(!!r && G.appels.length === 2, '15. une première qui ne répond pas ne retient la suivante que le temps de l’attente', G.appels.length);
   });
+  // 16. (27 déc., vitesse) UN MOTEUR MONTÉ EN COULISSES : pendant `fondPendant`, une lecture faite il y a 10 s sert ; hors de ce moment,
+  //     après SON toucher (`finFond`), après une écriture, sur un échec : jamais.
+  await essaie('moteur en coulisses', async () => {
+    let t = 1e6; const P = BASE + '/rest/v1/app_data?id=eq.moteur&select=id'; const G = faux(); const lp3 = mod.creerLecturesPartagees(G.f, BASE, { maintenant: () => t });
+    G.servir(() => new Response('[{"id":"v"}]', { status: 200 }));
+    await lp3.fetch(P, H('A')); await new Promise((r) => setTimeout(r, 5));
+    t += 10000; if (lp3.fondPendant) lp3.fondPendant(8000);
+    await lp3.fetch(P, H('A'));
+    dit(G.appels.length === 1, '16a. une lecture identique d’il y a 10 s sert au moteur monté en coulisses', G.appels.length);
+    if (lp3.finFond) lp3.finFond();
+    await lp3.fetch(P, H('A'));
+    dit(G.appels.length === 2, '16b. SON toucher (« Actualiser ») y met fin : la lecture repart', G.appels.length);
+    await new Promise((r) => setTimeout(r, 5)); t += 10000; if (lp3.fondPendant) lp3.fondPendant(8000); lp3.invalider();
+    await lp3.fetch(P, H('A'));
+    dit(G.appels.length === 3, '16c. après un signal ou une écriture : jamais la lecture d’avant', G.appels.length);
+    await new Promise((r) => setTimeout(r, 5)); if (lp3.fondPendant) lp3.fondPendant(60000); t += 11000;
+    await lp3.fetch(P, H('A'));
+    dit(G.appels.length === 4, '16d. ce moment ne dure pas plus de 10 s', G.appels.length);
+  });
   return { ko, echecs };
 }
 
@@ -331,7 +350,11 @@ async function verifier(mod) {
       'ligne-jamais-touchee': [/return ids\.includes\(v\.slice\(3\)\);/, 'return false;'],
       'tout-precis': [/if \(!ids\.length \|\| ids\.some\(\(x\) => !x \|\| \(!avecMain && PAS_PRECIS\.has\(x\)\)\)\) return null;/, ''],
       'like-ignore': [/return ids\.some\(\(x\) => re\.test\(x\)\);/, 'return false;'],
-      'fond-partout': [/const accepte = \(init && init\.vrmFond === true\) \|\| ligneDeSite\(url\.slice\(prefixe\.length\)\) \? fenetreFond : fenetre;/, 'const accepte = fenetreFond;'],
+      'fond-partout': [/\(init && init\.vrmFond === true\) \|\| ligneDeSite\(url\.slice\(prefixe\.length\)\) \? fenetreFond : fenetre;/, 'fenetreFond;'],
+      'moteur-toujours': [/const accepte = date < fondJusqua \? garde/, 'const accepte = true ? garde'],
+      'moteur-sans-fin': [/const finFond = \(\) => \{ fondJusqua = 0; \};/, 'const finFond = () => {};'],
+      'moteur-absent': [/date < fondJusqua \? garde/, 'false ? garde'],
+      'moteur-sans-borne': [/Math\.min\(10000, Number\(ms\) \|\| 0\)/, 'Number(ms) || 0'],
       'fond-sans-fenetre': [/maintenant\(\) - e\.fin < accepte/, 'true'],
       'declaree-ignoree': [/const pref = versRoute \? prefixesDeclares\(init\) : null;/, 'const pref = null;'],
       'prefixe-partout': [/const commence = \(x\) => P\.some\(\(p\) => String\(x\)\.startsWith\(p\)\);/, 'const commence = () => false;'],

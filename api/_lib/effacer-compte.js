@@ -26,6 +26,9 @@ import { effacerCommunaute } from './communaute.js';
 import { effacerFavorisDe } from './favoris-confidentialite.js';
 import { lignesPriveesProfil } from './profil-avatar.js';
 import { requetes } from './suppression-compte.js';
+import { beneficiaireDe } from './affiliation-iban.js';
+import { idFile, idFreq } from './mails-file.js';
+import { effacerUsage } from './usage-pilotage.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -130,6 +133,26 @@ export async function effacerAgent(owner, service) {
   return n;
 }
 
+// (27 déc., pf-serveur) L'IBAN de SES gains de parrainage : la table (072) n'accepte pas de suppression, la ligne est VIDÉE
+// (comme « Retirer mon IBAN »). Les versements déjà faits restent (comptabilité), sans IBAN.
+export async function effacerIban(url, service, owner) {
+  const b = beneficiaireDe('parrain', owner);
+  if (!b) return null;
+  try {
+    const r = await fetchAvecDelai(`${url}/rest/v1/affiliation_iban?beneficiaire=eq.${encodeURIComponent(b)}`, { method: 'PATCH',
+      headers: { ...sbCle(service), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ chiffre: null, pays: null, fin4: null, maj: new Date().toISOString() }) });
+    return r.ok || r.status === 404 ? 0 : null;
+  } catch (_) { return null; }
+}
+// Ce qui porte son identifiant hors de ses lignes : la file de ses e-mails, ses N° copiés, l'historique de l'IA.
+async function effacerRestes(url, service, owner) {
+  const o = encodeURIComponent(owner);
+  for (const c of [`app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=in.(${idFile(owner)},${idFreq(owner)})`, `numeros_gardes?owner=eq.${o}`, `ia_generations?owner=eq.${o}`]) {
+    if ((await effacer(url, service, c)) === null) return null;
+  }
+  return 0;
+}
+
 // `inv` : l'inventaire lu juste avant (api/_lib/suppression-compte.js).
 // Rend { ok, etapes, fait, pasFait } — `fait`/`pasFait` en phrases.
 export async function effacerCompte({ url, service, owner, proprio, inv, maintenant = Date.now() }) {
@@ -149,6 +172,10 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
     ['donnees', () => effacer(url, service, `${q.donnees}&id=not.like.email_invoice_*`), 'tes données'],
     ['comptesVinted', () => effacer(url, service, q.comptesVinted), 'tes comptes Vinted'],
     ['compteurs', () => effacer(url, service, `detourage_usage?owner=eq.${encodeURIComponent(owner)}`), 'tes compteurs de détourage'],
+    ['iban', () => effacerIban(url, service, owner), 'ton IBAN'],
+    ['restes', () => effacerRestes(url, service, owner), 'tes e-mails en attente et l’historique de l’IA'],
+    // La page de confidentialité le promet : la mesure d'usage part avec le compte (avant : seulement un compte VIDE, jamais après les 30 jours).
+    ['usage', async () => ((await effacerUsage(owner)) === 'non-efface' ? null : 0), 'tes mesures d’usage'],
     ['equipe', () => effacerEquipe(owner, service), 'ton équipe'],
     ['communaute', () => effacerCommunaute(owner, service), 'ta présence sur la carte de la communauté'],
     ['agent', () => effacerAgent(owner, service), 'tes accès eBay et le journal de l’agent'],

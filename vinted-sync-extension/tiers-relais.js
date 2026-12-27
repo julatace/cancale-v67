@@ -89,6 +89,9 @@
     return o.evenements || o.statut || o.retour ? o : null;
   };
   let na = 0;
+  // 5.817 (Julien : « que la capture parte quelle que soit la page ») : les adresses apprises sont gardées par le FOND (`tiersAdresses`, qui revérifie) et rendues
+  // ici à l'ouverture d'une page de l'outil ; tiers-forme.js les revérifie et ne les redemande que si la page ne l'a pas fait.
+  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && Array.isArray(r.adresses) && r.adresses.length) window.postMessage({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
   window.addEventListener('message', (ev) => {
     try {
       if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 2000 || !vivant()) return;   // 5.700 : 2000 (la lecture par requêtes lit toutes les pages)
@@ -98,6 +101,8 @@
         if (/^[a-z0-9.-]{3,80}$/.test(h)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'ailleurs', hote: h }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
         return;
       }
+      // 5.817 : l'ADRESSE d'une liste d'achats que LA PAGE a demandée (https, le domaine de l'outil, sans « @ »), et la sorte de session — jamais un jeton.
+      if (d.adresse && typeof d.adresse === 'object') { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresse', adresse: { u: String(d.adresse.u || '').slice(0, 501), s: String(d.adresse.s || ''), c: String(d.adresse.c || ''), refus: d.adresse.refus === true } }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); return; }
       if (Array.isArray(d.details)) {
         const ds = d.details.slice(0, 20).map(detail).filter(Boolean);
         if (ds.length) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'details', details: ds }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }

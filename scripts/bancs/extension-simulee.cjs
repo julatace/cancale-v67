@@ -105,7 +105,7 @@ const local = (ctx, id, cles) => dansSW(ctx, id, async (c) => chrome.storage.loc
 // ne sont PAS touchées ici.
 let ID_COURANT = '';
 let ACCORD = 'absente';
-const oublierLectures = (ctx) => dansSW(ctx, ID_COURANT, async () => { const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /moisson|harvest|budget|Lecture|lastActiveFetch|RetourVinted|CaptureComplete|DerniereVisite|CmdConnus|Ouverture/i.test(x)); await chrome.storage.local.remove(k); return k; });
+const oublierLectures = (ctx) => dansSW(ctx, ID_COURANT, async () => { const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /moisson|harvest|budget|ReculBase|Lecture|lastActiveFetch|RetourVinted|CaptureComplete|DerniereVisite|CmdConnus|Ouverture/i.test(x)); await chrome.storage.local.remove(k); return k; });
 
 // Le panneau vit dans une racine d'ombre FERMÉE : le protocole du navigateur la traverse (comme e2e-extension).
 async function panneau(pg, fn, arg2) {
@@ -280,6 +280,7 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
       // Une visite déjà en cours ou un dressing « inchangé » peut ne rien demander : il recharge sa page (deux fois au plus) jusqu'à ce qu'UN 403 arrête l'extension.
       for (let i = 0; i < 2 && !(await attendreQue(async () => servis().length || await pausePosee(), 15000, 300)); i++) { console.log(`     F : aucun 403 servi à l’extension, page rechargée (${i + 1})`); await oublierLectures(ctx); await visiter('301'); }
       console.log(`     403 servis : page ${tous403().length - servis().length} · extension ${servis().map((e) => e.h + e.p).join(' · ') || 'aucun'} · pause ${JSON.stringify(await pausePosee())}`);
+      if (!servis().length) console.log('     derniers diagnostics', JSON.stringify((((await local(ctx, ID, ['vrmDiagRecents'])) || {}).vrmDiagRecents || []).slice(-14).map((x) => `${Math.round((Date.now() - x.at) / 1000)}s ${x.k}`)));
       dit(tous403().length > 0, 'F : au moins un 403 est bien servi');
       const p = await attendreQue(async () => { const x = await local(ctx, ID, ['vrmPauseVinted', 'vrmCaptcha']); return x.vrmPauseVinted && Number(x.vrmPauseVinted.jusqua) > Date.now() ? x : null; }, 40000, 800);
       dit(!!p, 'F : le 403 pose l’arrêt (pause)', JSON.stringify(p));

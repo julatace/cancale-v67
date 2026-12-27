@@ -49,7 +49,7 @@
   /* ── 2 · LA PAGE ET SON EN-TÊTE : une ligne de 60 px, titre 17, un filet. Toute la largeur, jamais une colonne au milieu. ── */
   .vrm-app-shell, .vrm-app-shell > .vrm-main, .n-coque-detail { background: var(--ro-page) !important; background-image: none !important; }
   .vrm-main > .vrm-barre-haut, .vrm-barre-haut { top: 0 !important; height: 60px !important; align-items: center !important; gap: 8px !important; }
-  .vrm-main h1.n-grand-titre { margin: 0 -32px 16px !important; padding: 0 32px !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
+  .vrm-main h1.n-grand-titre { max-width: none !important; margin: 0 -32px 16px !important; padding: 0 32px !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
   .vrm-main :is(.vrm-tache-tete > h1, .vrm-tete-row h1.vrm-display, h1.sj-titre, h1.vrm-fu-titre-tete, h1.sm-titre, .v2-titre-ligne > h1, .n-tb-titre, .vrm-set-tete > .vrm-set-h1) { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; margin: 0 !important; }
 
   .vrm-app-shell > .vrm-main { --ro-marge: 32px; padding: 0 var(--ro-marge) 80px !important; position: relative !important; }
@@ -72,6 +72,8 @@
 
   /* ── 3 · LES CONTRÔLES : filet fin, rayon 8, fond nu. Un seul plein par écran. ── */
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+  /* (27 déc.) eBay, la partie ouverte : la règle ci-dessus effaçait son fond, rien ne disait où l'on est. */
+  .vrm-main .vrm-ebe .vrm-ebe-onglet.sb-touche[aria-pressed="true"] { background: color-mix(in srgb, var(--ro-t) 24%, var(--ro-page)) !important; border-color: var(--ro-t) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton):hover { background: var(--ro-2) !important; }
   .vrm-main .n-ad-puce > .n-ad-puce-pilule { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font: inherit !important; }
   .vrm-main :is(.n-tt-bouton[aria-expanded="true"], .n-tt-bouton[aria-pressed="true"], .n-v3-pilule[aria-pressed="true"]) { background: var(--ro-3) !important; border-color: var(--ro-filet-2) !important; }
@@ -91,10 +93,12 @@
   .vrm-main .n-segmente:not(.n-tt-vues) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
   .vrm-main .n-vt-segment { gap: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; padding-block: 0 !important; margin-bottom: 14px !important; height: auto !important; }
   .vrm-main .n-vt-segment .n-segmente { gap: 22px !important; padding: 0 !important; margin: 0 !important; height: auto !important; }
-  .vrm-main .n-vt-segment .n-segmente + .n-segmente { margin-left: 22px !important; padding-left: 22px !important; border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-vt-segment .n-segmente ~ .n-segmente { margin-left: 22px !important; padding-left: 22px !important; border-left: 1px solid var(--ro-filet) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix { background: transparent !important; box-shadow: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; padding: 0 !important; margin: 0 0 -1px !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix::before, .vrm-main .n-vt-segment .n-segmente-choix::after { display: none !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]) { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
+  /* (27 déc., revue des boutons) « Toutes · au moins N » s'écrivait SUR l'onglet « Toutes » et collé à « À envoyer » : au bout de la rangée. */
+  .vrm-main .n-vt-segment > .vq-au-moins { order: 9 !important; flex-wrap: nowrap !important; margin: 0 16px 0 auto !important; padding-left: 22px !important; white-space: nowrap !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main.vrm-main.vrm-main .n-ad-puce-n.n-fsc-n-site { color: var(--ro-t) !important; }   /* (27 déc.) 12 px : lisible à 4,5:1 */
   .vrm-main .n-vt-segment .n-segmente-n { color: var(--ro-t) !important; background: transparent !important; font: 400 12px/18px var(--n-police) !important; padding: 0 !important; }
   .vrm-main .vrm-argent-nav, .vrm-main .vrm-argent-nav :is(.vrm-seg-cadre, .vrm-seg) { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
@@ -125,6 +129,90 @@
 
   /* ── 6 · LES MENUS ── */
   :is(.n-tt-menu, .n-tt-panneau, .n-lat-menu, .n-menu, .vrm-menu-flottant) { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .6) !important; padding: 5px !important; }
+
+  /* ── 7 · REVUE DES BOUTONS (27 déc., avant l'ouverture) ── « À régler », « En attente de publication » : la même rangée encadrée que
+     « Retours et litiges », sur la même colonne que le tableau (elles débordaient de 16 px de chaque côté, ou flottaient sans cadre). */
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe:is([data-v2-regler], [data-ea-dossier]) { margin: 0 16px 14px !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; background: transparent !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] > .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 48px !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] > .n-groupe-tete > .n-groupe-titre { flex: 1 1 auto !important; margin: 0 !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] .n-groupe-repli { display: flex !important; width: 100% !important; height: 48px !important; padding: 0 16px !important; margin: 0 !important; align-items: center !important; gap: 6px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] :is(.n-groupe-titre-texte, .n-groupe-n) { font: inherit !important; letter-spacing: 0 !important; color: inherit !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] .n-groupe-n { color: var(--ro-t3) !important; background: transparent !important; padding: 0 !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] .n-groupe-fleche { margin-left: auto !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler][data-v2-regler-ouvert="1"] > .n-groupe-tete { border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] > .n-groupe-carte { border: 0 !important; border-radius: 0 !important; margin: 0 !important; }
+  /* Tableaux : l'en-tête triable tombe pile sur sa colonne (il en était décalé de 6 px), la case « Tout cocher » sur les cases des lignes. */
+  .vrm-main.vrm-main.vrm-main .n-tt-table .n-tt-tri { margin-inline: 0 !important; padding-inline: 0 !important; }
+  /* Aujourd'hui : « comptes pas à jour » s'arrêtait 32 px avant les autres cartes ; l'objectif du mois est une carte à filet, pas un aplat gris. */
+  .vrm-main.vrm-main.vrm-main[data-ecran="journee"] .n-v3-alerte[data-ventes-pas-relues] { width: 100% !important; margin-inline: 0 !important; box-sizing: border-box !important; }
+  .vrm-main.vrm-main.vrm-main .n-oma { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; margin: 0 0 16px !important; }
+  .vrm-main.vrm-main.vrm-main .n-oma:hover { background: var(--ro-1) !important; }
+  .vrm-main.vrm-main.vrm-main .n-v4-journee > .n-rangee[data-prio-journee] { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
+  /* Achats : « Points relais » encadré comme la carte au-dessus ; les deux gestes d'un point, la même taille (44 plein et 36 vide côte à côte avant). */
+  .vrm-main.vrm-main.vrm-main .av3-ordi .av3-points-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .av3-ordi .av3-points-grille .apt-point-gestes > :is(a, button) { box-sizing: border-box !important; width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; }
+  /* Automatisations : la liste défile dans SA colonne ; ses interrupteurs (posés en absolu) allongeaient aussi la page, qui défilait dans le vide. */
+  .vrm-main.vrm-main.vrm-main :is(.n-auto-colonne, .n-auto-volet) { position: relative !important; }
+  /* Factures : « + Facture » passait SOUS la loupe et la cloche. */
+  .vrm-main.vrm-main.vrm-main .v2-tete-argent > .v2-titre-ligne { padding-right: 72px !important; }
+  /* Réglages, le sommaire : « Apparence et langue », « Comptes et sites » en entier (leur valeur, qui les coupait, se lit dans la page). */
+  .vrm-main.vrm-main.vrm-main .vrm-pm-sommaire .vrm-pm-cat-ligne > .vrm-set-val { display: none !important; }
+  /* À distance : « comptes masqués », un cadre comme les autres, jamais un aplat ambre. */
+  .vrm-main.vrm-main.vrm-main .vrm-cl-alerte { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  /* Brancher VRM : « Pourquoi ? » seul dans son cadre touchait le bord. */
+  .vrm-main.vrm-main.vrm-main[data-ecran="extension"] .n-tc > .n-tc-pq > .n-pourquoi { padding-inline: 16px !important; }
+  /* Ce que l'IA a fait, Favoris : la même colonne que le titre et les autres cadres. */
+  .vrm-main.vrm-main.vrm-main .ij { margin-inline: 0 !important; max-width: none !important; }
+  .vrm-main.vrm-main.vrm-main [data-favoris-panneau] .n-groupe[data-favoris-reglages] { margin: 0 0 20px !important; }
+  /* Factures : le choix « Automatique · Me demander » d'un compte, un cadre et le segmenté du site. */
+  .vrm-main.vrm-main.vrm-main .n-fd-compte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main.vrm-main.vrm-main .n-fd-choix { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 2px !important; height: auto !important; }
+  .vrm-main.vrm-main.vrm-main .n-fd-choix .n-fd-choix-bouton { height: 32px !important; min-height: 32px !important; border-radius: 6px !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .n-fd-choix .n-fd-choix-bouton:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  /* Litiges et retours : la carte d'un retour d'achat à filet, son geste au dessin des autres boutons. */
+  .vrm-main.vrm-main.vrm-main .vrm-lit-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-lit-carte .vrm-lit-tuile { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-lit-carte .vrm-lit-geste { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; height: 40px !important; min-height: 40px !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-lit-carte .vrm-lit-geste:hover { background: var(--ro-2) !important; }
+  /* E-mails : les cadres du site, dans la colonne du titre (un aplat gris allait d'un bord à l'autre, collé au compte à relier). */
+  .vrm-main.vrm-main.vrm-main .n-mail-arelier { margin: 0 0 14px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .n-mail-arelier .n-mail-arelier-ic { background: transparent !important; }
+  .vrm-main.vrm-main.vrm-main .n-mail-arelier .n-mail-arelier-geste { border-radius: 8px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; }
+  .vrm-main.vrm-main.vrm-main :is(.n-mail-etat, .n-mail-attente) { margin: 14px 32px 0 !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  /* eBay pas encore relié (le premier écran eBay d'un nouveau client) : la ligne de titre de 60, une colonne, des cadres à filet. */
+  .vrm-main.vrm-main.vrm-main .vrm-ebe:has(> .vrm-ebe-pas-relie) { margin: 0 !important; padding: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-attente-pret:has(> .vrm-ebe > .vrm-ebe-pas-relie) { padding-top: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .vrm-ebe-titre-ordi { box-sizing: border-box !important; width: auto !important; max-width: none !important; height: 60px !important; min-height: 60px !important; margin: 0 -32px 16px !important; padding: 0 32px !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .vrm-ebe-titre-ordi h1 { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > :is(.vrm-ebe-neuf, .n-v3-liste, [data-ebe-relier-zone]) { box-sizing: border-box !important; width: 100% !important; max-width: 720px !important; margin: 0 0 16px !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne { background: transparent !important; background-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  /* Stock, « Personnaliser » un meuble : le portant dessiné en entier (coupé à droite), les formes sur deux lignes sans se chevaucher, la forme
+     choisie visible, un seul cadre au nom. */
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant { width: 100% !important; max-width: none !important; padding-inline: 0 !important; overflow-x: auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-meuble { width: max-content !important; max-width: none !important; margin: 0 auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-bati { zoom: .88; }
+  .n-feuille.sm-feuille .stp-formes { row-gap: 14px !important; padding-block: 16px !important; }
+  .n-feuille.sm-feuille .stp-formes .n-v3-pilule[aria-pressed="true"]:not(#_) { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
+  /* Un champ (Nom, Pièce, Nombre…) dans une fenêtre : UN cadre, celui de sa ligne ; la saisie en dessinait un second à l'intérieur. */
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne { box-shadow: inset 0 0 0 1px var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne:focus-within { box-shadow: inset 0 0 0 1px var(--ro-t3) !important; }
+  html:root:root body :is(.n-feuille, .vrm-main, .n-poussee) .n-champ-ligne > .n-champ-saisie:not(#_) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  /* Stock, « À ranger » : la note et « Pourquoi ? » touchaient le bord de la carte. */
+  .vrm-main.vrm-main.vrm-main .v4st-ar :is(.v4st-ar-apart, [data-ar-pourquoi]) { padding-inline: 16px !important; }
+  /* Ventes, toutes les colonnes affichées (compte Pro : + « Facture ») : la dernière était coupée. « ✓ 14,43 € » suffit, « Relié » reste au survol. */
+  .vrm-main.vrm-main.vrm-main [data-ventes-tableau] .n-tt-td .vrm-relie.a-detail .vrm-relie-mot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+  .vrm-main.vrm-main.vrm-main [data-ventes-tableau] .n-tt-td .vrm-relie .vrm-relie-detail::before { content: none !important; }
+  .vrm-main.vrm-main.vrm-main [data-ventes-tableau] :is(.n-tt-td[data-tt-col="statut"], .n-tt-th[data-tt-th="statut"]) { padding-left: 10px !important; }
+  /* Les onglets de Ventes restent à leur place d'une vue à l'autre (16 px d'écart entre « En cours » et « Toutes »). */
+  .vrm-main.vrm-main.vrm-main .n-vt-segment { padding-inline: 0 !important; }
+  /* Ventes, « Autres en cours » : une carte à filet comme les autres, jamais un aplat dégradé avec une ombre. */
+  .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-liste { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; background-image: none !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-ligne { background: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
 
   @media (hover: hover) and (pointer: fine) {
     .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }

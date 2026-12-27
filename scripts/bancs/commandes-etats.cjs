@@ -65,12 +65,12 @@ const LIST = Object.assign({}, LISTES, { ventes });
       const p = await lireP();
       await t.pg.screenshot({ path: path.join(SORTIE, `tous-${scheme}.png`) });
       dit(CAS.every(([e]) => p.cmd.includes(e)) && p.cmd.length === CAS.length, `${scheme} : chaque état a sa ligne (${CAS.length})`, JSON.stringify(p.cmd));
-      const somme = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'].reduce((s, k) => s + (p.filtres[k] || 0), 0);
+      const somme = ['a_expedier', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'].reduce((s, k) => s + (p.filtres[k] || 0), 0);
       dit(p.filtres.tous === CAS.length && somme === CAS.length, `${scheme} : compteurs des filtres = lignes, aucune comptée deux fois`, JSON.stringify(p.filtres));
       dit(p.imprimer.length === 1 && p.imprimer[0] === ventes.liste.find((x) => x.cmd === 'bordereau_pret').tx, `${scheme} : « imprimer » seulement sur « bordereau prêt »`, JSON.stringify(p.imprimer));
       dit(p.pourquoi.length >= 9 && p.pourquoi.every(([c, d, txt]) => d === true && txt.split(/\s+/).length <= 3), `${scheme} : un geste refusé est un bouton éteint qui dit pourquoi (≤ 3 mots)`, JSON.stringify(p.pourquoi));
       dit(p.partiel === `${CAS.length}:${CAS.length + 8}`, `${scheme} : liste partielle ⇒ « n sur N »`, p.partiel);
-      for (const k of ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes']) {
+      for (const k of ['a_expedier', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes']) {
         await clic(`[data-ven-filtre="${k}"]`);
         const q = await lireP();
         await t.pg.screenshot({ path: path.join(SORTIE, `${k}-${scheme}.png`) });

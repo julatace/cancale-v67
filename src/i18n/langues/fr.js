@@ -59,6 +59,7 @@ import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc
 import ecran_vendre_partout_17dec from './fr/vendrePartout.js';   // (17 déc.) « Vendre partout, 1 fiche »
 import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
+import ecran_favoris_avance from './fr/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 import ecran_robot_journal from './fr/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import gardes_automatismes from './fr/gardesAutomatismes.js';   // (24 déc., propositions 201-212)
@@ -191,6 +192,7 @@ import ecran_styleClarte from './fr/styleClarte.js';
 import ecran_moinsTexte from './fr/moinsTexte.js';
 import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
+import ecran_etatchoisi from './fr/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
 import ecran_ext5438 from './fr/ext5438.js';
 import ecran_ext5779 from './fr/ext5779.js';   // (23 déc.) ext. 5.779 : bilan de la semaine, membres exclus   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
@@ -861,7 +863,7 @@ export default {
   "reglages.mdp.renvoyer": "Renvoyer le code",
   "reglages.mdp.renvoyerDans": "Renvoyer dans {n} s",
   "auth.champ.prenom": "Prénom",
-  "auth.champ.prenomPlaceholder": "Comment on t’appelle ?",
+  "auth.champ.prenomPlaceholder": "Ton prénom",
   "auth.confirmer.apres": " par code e-mail.",
   "auth.confirmer.avant": "Ensuite, ",
   "auth.confirmer.gras": "confirme ton adresse",
@@ -939,6 +941,7 @@ export default {
   "code.verification": "Vérification du code",
   "code.pourquoi": "Pourquoi ?",
   "code.spams": "L’e-mail peut mettre une minute. Regarde aussi dans tes indésirables.",
+  "code.dejaInscrit": "Adresse déjà inscrite ? Aucun code ne part : connecte-toi.",
   "code.ouLien": "Ou touche le bouton de l’e-mail.",
   "code.confirmeConnexion": "Adresse confirmée. Connexion…",
   "lien.dejaServi": "Ce lien a déjà servi. Connecte-toi : s’il le faut, un nouveau code part.",
@@ -2813,7 +2816,7 @@ export default {
   ...ecran_transp_depenses,
   ...ecran_file_actions,
   ...ecran_ext5428,
-  ...ecran_lotachat,
+  ...ecran_lotachat, ...ecran_etatchoisi,
   ...ecran_ext5438,
   ...ecran_ext5779,
   ...ecran_moderationCarte,
@@ -3013,7 +3016,7 @@ export default {
   ...ecran_maSemaine17,
   ...ecran_republier_simple,
   ...ecran_retouche_photos,
-  ...ecran_robot_favoris_15dec,
+  ...ecran_robot_favoris_15dec, ...ecran_favoris_avance,
   ...ecran_robot_journal,
   ...ecran_ext_pratique,
   ...ecran_etats_erreur_17dec,

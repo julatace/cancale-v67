@@ -19,7 +19,7 @@ async function controler(racine) {
   // S : le serveur note CHAQUE demande
   let r = await appeler({ action: 'demande', sorte: 'favori', article: 'annonce:7001', generation: gen('a'), texte: 'Titre : Baskets essai 38\nMarque : Essai', schema: null });
   dit(r.code === 200 && lignes().length === 1 && lignes()[0].s === 'favori' && lignes()[0].a === 'annonce:7001' && lignes()[0].t === 'Baskets essai 38' && lignes()[0].e[0][1].startsWith('Bonjour') && /Marque/.test(lignes()[0].lu), 'S1 un message écrit en ligne : l’article, ce qu’elle a lu, ce qu’elle a écrit', [r, lignes()]);
-  dit(!lignes()[0].i && L.etatIa(lignes()[0]) === 'ecrit', 'S2 écrit ne vaut pas envoyé (rien de prouvé)', lignes()[0]);
+  dit(!lignes()[0].i && L.etatIa(lignes()[0]) === 'prepare', 'S2 préparé ne vaut pas envoyé (rien de prouvé)', lignes()[0]);
   panne = true; r = await appeler({ action: 'demande', sorte: 'favori', article: 'annonce:7002', generation: gen('b'), texte: 'Titre : Autre essai', schema: null }); panne = false;
   dit(r.code === 502 && lignes()[0].r === 'rate' && lignes()[0].a === 'annonce:7002', 'S3 une demande RATÉE est montrée aussi', lignes()[0]);
   r = await appeler({ action: 'demande', sorte: 'favori', article: 'annonce:7001', generation: gen('c'), texte: 'Titre : X essai', schema: null }, { modifierJournal: async () => { throw new Error('base'); } });

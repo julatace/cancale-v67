@@ -555,7 +555,7 @@
   .vrm-main .vrm-ms-stock .sm-ar .n-groupe-tete { margin: 0 !important; padding: 12px 16px !important; }
   .vrm-main .vrm-ms-stock .sm-ar .n-groupe-carte { border-width: 1px 0 0 !important; border-radius: 0 !important; }
   .vrm-main .vrm-ms-stock .n-groupe-carte > .n-rangee > .n-rangee-corps:has(.n-vignette) { padding: 7px 16px !important; }
-  .vrm-main .vrm-ms-stock .sm-ar .n-pourquoi { margin: 0 !important; padding: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-ms-stock.vrm-ms-stock .sm-ar .n-pourquoi { margin: 0 !important; padding: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
   .vrm-main .vrm-ms-stock .sm-ar .n-pourquoi > summary { box-sizing: border-box !important; display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; min-height: 46px !important; padding: 0 16px !important; }
   .vrm-main .vrm-ms-stock .sm-ar .n-pourquoi > .n-pourquoi-texte { padding: 0 16px 14px !important; margin: 0 !important; }
   .vrm-main .vrm-ms-stock .sm-ar .sm-gestes, .vrm-main .vrm-ms-stock .sm-ar > .n-bouton-bloc { display: flex !important; margin: 0 !important; padding: 10px 16px !important; border-top: 1px solid var(--ro-filet) !important; }

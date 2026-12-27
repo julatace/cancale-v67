@@ -218,7 +218,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     // ── P. Valider ⇒ la grille ; les prix dans la grille ; publier ──
     await toucher(page, tactile, '[data-vrac-valider]');
     await page.waitForSelector('[data-se-vue="grille"]', { timeout: 15000 });
-    await page.waitForSelector('[data-se-prog-fini="1"]', { timeout: 120000 });
+    await page.waitForSelector('[data-se-prog-fini="1"]', { state: 'attached', timeout: 120000 });
     await att(page, () => ![...document.querySelectorAll('[data-se-art]')].some((e) => ['attente', 'traitement', 'analyse'].includes(e.getAttribute('data-se-etat'))), null, 60000);
     const nArt = await page.evaluate(() => document.querySelectorAll('[data-se-art]').length);
     dit(nArt === J.nArticles, `${nom} P : ${J.nArticles} articles dans la grille (le parcours de chaque article)`, nArt);
@@ -231,7 +231,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     // R2. Fermer à la grille ⇒ les prix reviennent
     await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 15000 });
     await toucher(page, tactile, '[data-se-reprendre]');
-    await page.waitForSelector('[data-se-prog-fini="1"]', { timeout: 120000 });
+    await page.waitForSelector('[data-se-prog-fini="1"]', { state: 'attached', timeout: 120000 });
     await att(page, () => ![...document.querySelectorAll('[data-se-art]')].some((e) => ['attente', 'traitement', 'analyse'].includes(e.getAttribute('data-se-etat'))), null, 60000);
     const prixRepris = await page.evaluate(() => [...document.querySelectorAll('[data-se-prix-grille]')].map((x) => x.value));
     dit(prixRepris.length === nArt && prixRepris.every((v, i) => v === String(40 + i * 5)), `${nom} R : après fermeture, ses prix sont gardés`, prixRepris);

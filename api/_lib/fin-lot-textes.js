@@ -9,6 +9,7 @@
 //   · une série de republications : « 8 articles republiés, 1 pas fait » / « N°103 : … ».
 // Règles PURES (aucune lecture) : api/_lib/favoris.js et api/_lib/distance-notif.js en tirent leur repli français, et
 // api/_lib/notif-redaction.js (sortes `finFavoris`, `finLot`) le texte dans la langue du compte.
+import { TITRE_MAX, couperMot, montantClair, nomCourt } from './notif-redaction.js';   // lus dans une fonction seulement (import circulaire, voir notif-sortes.js)
 const L = ['fr', 'en', 'es', 'it', 'de'];
 const lg = (l) => (L.includes(l) ? l : 'fr');
 const ent = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
@@ -88,4 +89,39 @@ export function redigerFinLot(d, langue = 'fr') {
     ? noms.map((x, i) => `${nums[i] || 'un article'} : ${String((x && x.raison) || 'refusé').slice(0, 60)}`).join(' · ') + (pas > 2 ? ` · +${pas - 2}` : '')
     : [nums.filter(Boolean).join(', '), T.voir].filter(Boolean).join(' · ');
   return { title: tete, body, ligne: tete };
+}
+
+// (27 déc.) UN message aux favoris parti (api/_lib/favoris.js `notifierFavoriEnvoye`) : « Message envoyé à lea.b » · « Veste en jean
+// · avec offre 25 € » ; un lot : « Lot de 3 articles ». Ce qui n'est pas su n'est pas dit. Le prix : celui de l'offre FAITE.
+const E = {
+  fr: { a: (q) => `Message envoyé à ${q}`, sans: 'Message envoyé à un favori', offre: (p) => `avec offre ${p}`, lot: (n) => `Lot de ${n} articles`, vide: 'Messages aux favoris' },
+  en: { a: (q) => `Message sent to ${q}`, sans: 'Message sent to a favouriter', offre: (p) => `with offer ${p}`, lot: (n) => `Bundle of ${n} items`, vide: 'Messages to favourites' },
+  es: { a: (q) => `Mensaje enviado a ${q}`, sans: 'Mensaje enviado a un favorito', offre: (p) => `con oferta ${p}`, lot: (n) => `Lote de ${n} artículos`, vide: 'Mensajes a favoritos' },
+  it: { a: (q) => `Messaggio inviato a ${q}`, sans: 'Messaggio inviato a un preferito', offre: (p) => `con offerta ${p}`, lot: (n) => `Lotto di ${n} articoli`, vide: 'Messaggi ai preferiti' },
+  de: { a: (q) => `Nachricht an ${q} gesendet`, sans: 'Nachricht an Favorit gesendet', offre: (p) => `mit Angebot ${p}`, lot: (n) => `Paket mit ${n} Artikeln`, vide: 'Nachrichten an Favoriten' },
+};
+export function redigerFavoriEnvoye(d, langue = 'fr') {
+  const l = lg(langue), T = E[l], x = d && typeof d === 'object' ? d : {};
+  const place = TITRE_MAX - T.a('').length;
+  const qui = x.qui ? couperMot(String(x.qui), place) : '';
+  const prix = montantClair(x.prix, l);
+  const objet = x.lot ? T.lot(x.lot) : x.article ? nomCourt(x.article, 60) : '';
+  const body = [objet, prix ? T.offre(prix) : ''].filter(Boolean).join(' · ') || T.vide;
+  return { title: qui ? T.a(qui) : T.sans, body, ligne: [qui, objet].filter(Boolean).join(' · ') };
+}
+
+// (27 déc. au soir) Des achats NOUVEAUX lus sur l'outil de ses comptes d'achat (api/_lib/achats-outil-notif.js). Le nombre vient de la ligne relue.
+export const OUTILS_ACHATS = Object.freeze({ t1: 'Kops', t3: 'Kops', t2: 'V-Tools', t4: 'Souk' });
+const A = {
+  fr: { n: (o, n) => (n === 1 ? `${o} : 1 nouvel achat ajouté` : `${o} : ${n} nouveaux achats ajoutés`), ou: 'Dans tes achats, sur VRM' },
+  en: { n: (o, n) => (n === 1 ? `${o}: 1 new purchase added` : `${o}: ${n} new purchases added`), ou: 'In your purchases, on VRM' },
+  es: { n: (o, n) => (n === 1 ? `${o}: 1 compra nueva añadida` : `${o}: ${n} compras nuevas añadidas`), ou: 'En tus compras, en VRM' },
+  it: { n: (o, n) => (n === 1 ? `${o}: 1 nuovo acquisto` : `${o}: ${n} nuovi acquisti`), ou: 'Nei tuoi acquisti, su VRM' },
+  de: { n: (o, n) => (n === 1 ? `${o}: 1 neuer Kauf` : `${o}: ${n} neue Käufe`), ou: 'In deinen Käufen, in VRM' },
+};
+export function redigerAchatsOutil(d, langue = 'fr') {
+  const T = A[lg(langue)], x = d && typeof d === 'object' ? d : {}, nom = OUTILS_ACHATS[x.outil], n = ent(x.n);
+  if (!nom || !n) return null;
+  const title = T.n(nom, n), body = n === 1 && x.article ? nomCourt(x.article, 60) : T.ou;
+  return { title, body, ligne: title };
 }

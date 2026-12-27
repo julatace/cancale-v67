@@ -53,6 +53,7 @@ async function photosInventees(pg, n, k) {
   const recu = (a) => pg.evaluate((a) => window.__S.recu.filter((m) => m.action === a), a);
   const b = await R("() => { const x = q('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; }"); await pg.mouse.move(...b); await pg.mouse.click(...b); await att(800);
   // ── Publier
+  if (!(await R("() => !!q('[data-onglet-b=\"publier\"]')"))) { await clic('[data-onglet-b="annonces"]'); await att(500); }   // (27 déc.) « Publier » s'ouvre depuis Annonces
   ok(await clic('[data-onglet-b="publier"]'), 'V1 « Publier » est une page du panneau'); await att(400); await cap('01-publier-vide');
   const ph = await photosInventees(pg, 6, 4);
   await pg.evaluate(async (l) => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vc9]'); const dt = new DataTransfer(); for (const x of l) dt.items.add(new File([Uint8Array.from(atob(x.b), (c) => c.charCodeAt(0))], x.n, { type: 'image/jpeg', lastModified: x.t })); z.dispatchEvent(new DragEvent('drop', { bubbles: true, composed: true, cancelable: true, dataTransfer: dt })); }, ph.map((x) => ({ n: x.name, t: x.t, b: x.buffer.toString('base64') })));

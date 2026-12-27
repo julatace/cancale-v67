@@ -3,7 +3,8 @@
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
-import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
+import {avanceJour} from '../../src/favorisAvance.js';
+import {parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
 // Tirage du temps avant le message suivant, entre le minimum et le maximum
@@ -76,7 +77,8 @@ function vueAuto(d,g){
   const pause=Number(d?.pauseAutoJusqua)||0;
   if(!g?.auto&&!pause)return null;
   const env=Array.isArray(d?.autoEnvois)?d.autoEnvois:[];
-  return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
+  const rg=g?.auto?.reglages||null;
+  return {reglages:rg?{...rg,parHeure:parHeureAuto(rg)}:null,jour:avanceJour(g?.auto?.journal,Date.now()),suivant:g?.auto?.suivant&&!(g.auto.journal||[]).slice(0,5).some(x=>x.notificationId===g.auto.suivant.n&&x.reprise!==true)?g.auto.suivant:null,aVenir:Number.isInteger(g?.auto?.aVenir)?g.auto.aVenir:null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
 }
 // (27 déc., revue) LE REGISTRE DES TRAITÉS : la file gardait tous ses envois et se bloquait pour toujours au 500e (17 jours à 30 par jour).
 // Au-delà de GARDES_FILE, les plus anciens TERMINÉS passent dans `g.traites` = { 'article:personne': [heure, état] } — compact, jamais
@@ -214,7 +216,8 @@ export function prolongerFile(d,{owner,jeton,maintenant}){
 // (28 nov., lot ebay-crm, C6) `exclus` : les identifiants de membre Vinted de SA liste d'exclusion
 // (api/_lib/ebay-crm-regle.js, toutes plateformes). `null` = liste pas lue ⇒ RIEN ne part (pas su ≠ personne).
 // Un favori d'un membre exclu n'est jamais réservé : il est annulé (« exclu »), rien n'est parti.
-export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()}){
+// (27 déc., ext. 5.817) `plageAuto` : SA pause entre deux favoris automatiques (20 s à 4 min, `plageValide`), tirée ICI au hasard ; absente ou hors bornes ⇒ 1 à 2 min.
+export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set(),plageAuto=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g?.active)return {valeur:{vue:vueFile(d,owner)}};
   // 5.459.1 (revue 2, défaut 1) : la liste pas lue ⇒ le favori ATTEND (jamais annulé), la raison est DITE sur la file, et l'agent
@@ -246,7 +249,7 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
     if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
     return {data:d,valeur:{vue:vueFile(d,owner)}};
   }
-  const delai=j.auto?ecartAutoMs(jeton,g.dernierEcartAuto):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
+  const delai=j.auto?(plageValide(plageAuto)?delaiRythme(plageValide(plageAuto),jeton,g.dernierEcartAuto):ecartAutoMs(jeton,g.dernierEcartAuto)):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
   if(!j.auto)g.dernierDelai=delai;else g.dernierEcartAuto=delai;   // (15 déc.) l'écart auto non plus jamais deux fois le même
   // Le quota du mode auto se compte à la RÉSERVATION (comme `tentatives`) : une
   // réponse perdue ne libère jamais une place.
@@ -256,6 +259,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   d.prochainGlobal=g.prochain;
   return {data:d,valeur:{vue:vueFile(d,owner),travail:{...j,jeton,suivi}}};
 }
+// (27 déc.) L'identité d'un envoi pour la notification : UNE par favori et par tentative conclue ; jamais l'article ni l'acheteur en clair.
+const envoiConfirme=(j,at)=>({id:j.id,notificationId:j.notificationId,itemId:j.itemId,auto:!!j.auto,at});
 export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null,aucunEnvoi=false}){
   d=initialiserFile(d);const e=d.enCours,g=d.groupes[owner];
   if(!e||e.owner!==owner||e.jeton!==jeton)return {valeur:vueFile(d,owner)};
@@ -281,6 +286,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // Combien d'écritures sont parties chez Vinted (5.309) : 0 ⇒ rien n'est parti,
   // le mode auto pourra reprendre ce favori. Inconnu ⇒ jamais repris.
   if(Number.isInteger(ecrits)&&ecrits>=0&&ecrits<=3)j.ecrits=ecrits;
+  // (27 déc., Julien : « ils n'ont plus l'air de partir ») Un refus où RIEN n'est parti (0 écriture dite) rend sa place au quota du mode auto :
+  // deux sessions expirées comptaient comme deux messages (8 envoyés, « limite du jour » atteinte). Réponse perdue ou inconnue : jamais rendue.
+  if(j.auto&&resultat==='refuse'&&j.ecrits===0&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
   // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
   //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
   //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).
@@ -349,6 +357,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // (28 oct.) La file vient de se TERMINER (finie ou interrompue) : son bilan,
   // une seule fois (la transition active → inactive), pour la notification.
   const valeur=vueFile(d,owner);if(nouvelleDemande)valeur.nouvelleDemande=nouvelleDemande;
+  // (27 déc., Julien : « à chaque fois qu'un favori part, je veux que VRM m'informe ») Le passage à « envoyé », une seule fois : un
+  // accusé rejoué ne trouve plus la tentative (plus haut) et ne rend rien ici.
+  if(resultat==='envoye')valeur.envoi=envoiConfirme(j,fin);
   if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:(!['envoye','ignore'].includes(resultat)&&!autreVersion)||g.raisonCode==='locaux_suite',bilan:bilanFavoris(lot)};}
   return {data:d,valeur};
 }
@@ -433,7 +444,9 @@ export function trancherIncertain(d,{owner,notificationId,parti,maintenant,preuv
   if(parti){j.etat='envoye';j.raison=page?'vu_page':'confirme_vendeur';}else{j.etat='refuse';j.raison=page?'pas_vu_page':'pas_parti_vendeur';j.ecrits=0;}
   j.traiteLe=maintenant;j.tranche=parti?'parti':'pas_parti';
   if(!g.jobs.some(x=>x.etat==='incertain')&&/vérifi/i.test(String(g.raison||'')))delete g.raison;
-  return {data:d,valeur:vueFile(d,owner)};
+  const valeur=vueFile(d,owner);
+  if(parti&&page)valeur.envoi=envoiConfirme(j,maintenant);   // (27 déc.) relu dans la conversation par l'extension : confirmé (son « C'est parti » à lui, il le sait)
+  return {data:d,valeur};
 }
 export function cloreIncertains(d,{owner,maintenant}){
   d=initialiserFile(d);const g=d.groupes[owner];

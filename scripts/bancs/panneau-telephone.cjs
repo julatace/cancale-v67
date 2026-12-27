@@ -201,13 +201,13 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
         await montrer(t.pg, o.mobile);
         const N = (k) => `${T.replace(/\s+/g, '-').toLowerCase()}-${k}`;
         for (const p of PAGES) {
-          if (o.mobile && ['annonces', 'automatisations', 'file', 'sante', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
+          if (o.mobile && ['automatisations', 'file', 'sante', 'parametres'].includes(p)) {   // 5.817 : Annonces dans la barre, Favoris dans Messages
             // Au téléphone : « Plus » ⇒ la feuille du bas ⇒ la page.
             await toucher(t.pg, '[data-vx-plus]');
             const f = await mesurer(t.pg);
             if (p === 'annonces') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['annonces', 'automatisations', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => b.k === 'notifications'), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Articles · Automatisations · Paramètres (plus de Notifications)`, JSON.stringify(f.feuillePlus)); }
             await toucher(t.pg, `[data-vx-plus-feuille] [data-onglet-b="${p}"]`);
-          } else await clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
+          } else if (p === 'favoris') { await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); } else await clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
           await t.pg.waitForTimeout(250);
           const m = await mesurer(t.pg);
           await cap(t.pg, N(p));

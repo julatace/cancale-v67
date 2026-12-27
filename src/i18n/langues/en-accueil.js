@@ -34,7 +34,7 @@ export default {
   // ── accueil
   "accueil.capture.bureau": "VRM’s Today on a computer: €192 sold in 7 days, parcels to send and pick up. Sample data.",
   "accueil.capture.iphone": "VRM’s Today on iPhone: €192 sold in 7 days, the day’s actions. Sample data.",
-  "accueil.capture.legende": "The VRM app as it is. Sample data.",
+  "accueil.capture.legende": "VRM on computer and iPhone. Sample data.",
   "accueil.confiance.1": "VRM acts on the open account, 50 actions/hour at most. Never your Vinted password.",
   "accueil.confiance.2": "Nothing happens without you. Off until you turn them on:",
   "accueil.confiance.3": "Messages to favorites and relisting: only if you start them.",
@@ -246,7 +246,7 @@ export default {
   "accueil.offre.essaiPrixSansCarte": { one: "{n} day free, no card. Then Pro at {prix}/month, if you want.", other: "{n} days free, no card. Then Pro at {prix}/month, if you want." },
   "accueil.offre.achatsIllimites": "Unlimited buying accounts.",
   "accueil.benef.titre": "What VRM does for you.",
-  "accueil.benef.expedier": "Printed at once, each with its number.",
+  "accueil.benef.expedier": "Printed at once, each marked with its item.",
   "accueil.benef.numeros": "You know where it is. Never the wrong one.",
   "accueil.benef.compta": "Dated on money received, URSSAF calculated.",
   "accueil.comment.titre": "How it works",

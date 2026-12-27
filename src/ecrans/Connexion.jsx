@@ -699,6 +699,7 @@ function AuthScreen() {
         /* (16 déc.) « Renvoyer » et le lien de connexion sont des routes protégées (src/captcha.js) : le widget anti-robot
            vit AUSSI sur cette étape (sinon ils partent sans jeton et GoTrue les refuse), et ils attendent qu'il soit prêt. */
         antiRobot={captchaActif() ? <CaptchaConnexion etat={captcha}/> : null} antiRobotPret={!captchaActif() || captcha.statut === 'pret'}
+        onDejaCompte={vientDeCreer ? () => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); } : null}
         onRetour={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); }}
         onModifier={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); setMode('up'); }}/>
     </React.Suspense>);

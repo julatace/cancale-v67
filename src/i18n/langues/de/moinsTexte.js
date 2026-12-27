@@ -2,7 +2,8 @@
 export default {
   "ru.mod.disparuesCourt": {"one": "{n} Anzeige verschwunden", "other": "{n} Anzeigen verschwunden"},
   // (27 nov., Julien sur « En pause » : « je ne comprends pas à quoi ça sert ») la carte « Tout arrêter » d'Aujourd'hui.
-  "disc.tout.titre": "Automatische Aktionen gestoppt",
+  "disc.tout.reprendre": "Fortsetzen",
+  "disc.tout.titre": "Du hast alles gestoppt",
   "disc.tout.ligne": "Angebote, Favoriten, Neuveröffentlichungen: nichts geht raus",
   "disc.tout.depuis": "seit {heure}",
   "disc.tout.relancer": "Alles fortsetzen",

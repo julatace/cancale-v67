@@ -2,7 +2,8 @@
 export default {
   "ru.mod.disparuesCourt": {"one": "{n} listing gone", "other": "{n} listings gone"},
   // (27 nov., Julien sur « En pause » : « je ne comprends pas à quoi ça sert ») la carte « Tout arrêter » d'Aujourd'hui.
-  "disc.tout.titre": "Automatic actions stopped",
+  "disc.tout.reprendre": "Resume",
+  "disc.tout.titre": "You stopped everything",
   "disc.tout.ligne": "Offers, favourites, reposts: nothing goes out",
   "disc.tout.depuis": "since {heure}",
   "disc.tout.relancer": "Restart all",

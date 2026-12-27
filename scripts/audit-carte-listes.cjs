@@ -101,7 +101,7 @@ function monde(capAnnonces = 20 * 60000) {
     dit(v.length === 4 && v.every((x) => /^111\d{5}$/.test(x.tx)), 'Ventes : les 4 de 111, aucune de 222', JSON.stringify(v.map((x) => x.tx)));
     // 5.583 (Julien, 8 déc. : « toutes les commandes logiques et parfaites ») : ce qui est à faire d'abord (la règle partagée
     //    `cmdTri`, audit-commande-etat), puis la plus récente DANS chaque groupe.
-    const grp = (x) => ({ sans_bord: 0, bord_pret: 0, problemes: 1, en_route: 2, terminees: 3 })[x.filtre];
+    const grp = (x) => ({ sans_bord: 0, bord_pret: 0, problemes: 1, litiges: 1, retours: 1, en_route: 2, terminees: 3, annulees: 3 })[x.filtre];
     dit(v.every((x, i) => i === 0 || grp(v[i - 1]) < grp(x) || (grp(v[i - 1]) === grp(x) && (grp(x) === 0 || v[i - 1].date >= x.date))), 'Ventes : à faire d’abord, puis la plus récente dans chaque groupe', JSON.stringify(v.map((x) => [x.filtre, x.date])));
     const parTx = Object.fromEntries(v.map((x) => [x.tx, x]));
     dit(parTx['11100000'] && parTx['11100000'].etat === 'a_expedier' && parTx['11100000'].bordereau === true && parTx['11100003'].bordereau === false, 'à expédier : bordereau rangé (par n° de transaction) / pas encore', JSON.stringify(v.map((x) => [x.tx, x.etat, x.bordereau])));

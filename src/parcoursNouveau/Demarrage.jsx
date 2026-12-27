@@ -16,6 +16,7 @@ import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) l
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression, Tuiles, Tuile } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
+import { parmiProposes } from '../sitesProposes.js';   // (27 déc.) un site qui « arrive bientôt » ne se coche pas
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, pasReplies, sommaireVisible, premiersGestes, ecranAPousser } from './regle.js';
 import { lancerInvite } from './ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil : l'invite native, dans SON toucher
 import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat » : « pas su » ⇒ « — »
@@ -78,6 +79,8 @@ function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
 // ── 1. Tu vends où ? ───────────────────────────────────────────────────────────────────────
 function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
   const basculer = (s) => setChoix((c) => (c.includes(s) ? c.filter((x) => x !== s) : SITES_PARCOURS.filter((x) => x === s || c.includes(x))));
+  const offerts = parmiProposes(SITES_PARCOURS, (s) => choix.includes(s));
+  const fermes = SITES_PARCOURS.filter((s) => !offerts.includes(s));
   return (
     <>
       {/* (20 déc., premiers-pas-sites) Le robot dit le geste ; un site coché dit comment le brancher (sous son nom). */}
@@ -87,7 +90,7 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
         <Rangee titre={email || tr('dm.etat.passu')} valeur={email ? tr('pl.compte.cree') : ''} valeurForte={!!email} attrs={{ role: 'status' }}/>
       </Groupe>
       <Groupe titre={tr('dm.plateformes.groupe')} attrs={{ role: 'group', 'aria-label': tr('dm.plateformes.titre') }}>
-        {SITES_PARCOURS.map((s) => (
+        {offerts.map((s) => (
           // (10 déc., v4) Un rond à cocher à droite (vide / plein + coche), lisible d'un coup d'œil ; la rangée entière se touche (44 px).
           <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>}
             sousTitre={choix.includes(s) ? phraseBrancher(s) : ''} sousLignes={2}
@@ -95,6 +98,11 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
             onClick={() => basculer(s)} attrs={{ 'data-pn-site': s, 'aria-pressed': choix.includes(s) ? 'true' : 'false' }}/>
         ))}
       </Groupe>
+      {fermes.length ? (
+        <Groupe titre={tr('pf.bientot.groupe')} attrs={{ 'data-dm-bientot': fermes.join(',') }}>
+          {fermes.map((s) => <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>} valeur={tr('pf.bientot')}/>)}
+        </Groupe>
+      ) : null}
       {erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
     </>
   );

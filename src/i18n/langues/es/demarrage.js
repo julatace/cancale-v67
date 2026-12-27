@@ -152,6 +152,7 @@ export default {
   "pc.vide.ventes": "Tus ventas aparecerán aquí.",
   "pc.vide.annonces": "Tus anuncios aparecerán aquí.",
   "pc.vide.messages": "Tus mensajes aparecerán aquí.",
+  "pc.vide.favoris": "Tus favoritos aparecerán aquí.",
   "pc.vide.tout": "Todo aparecerá aquí, solo.",
   // (24 déc., accueil-installation) VRM sur l’écran d’accueil — src/parcoursNouveau/ecranAccueil.js
   "dm.court.ecran": "Pantalla de inicio",

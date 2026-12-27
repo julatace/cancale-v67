@@ -7,4 +7,10 @@ export default {
   "vak.prix.lot": "Bundle: enter the price",
   "vak.cache.offre": "Kops purchases hidden ({n}): Pro plan",
   "vak.cache.pasSu": "Kops purchases hidden ({n}): plan not read",
+  "lk.invite": "Do you buy on Kops? VRM can read your purchases.",
+  "lk.relie": "Linked",
+  "lk.pasRelie": "Not linked",
+  "lk.prix.titre": "Purchase price",
+  "lk.prix.ok": "Save",
+  "lk.prix.illisible": "Type an amount, for example 25.50.",
 };

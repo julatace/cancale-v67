@@ -10,4 +10,5 @@ assert.deepEqual(offresAffichees(rows,{search:'20'}).map(x=>x.id),['2']);
 assert.deepEqual(offresAffichees(rows,{sort:'buyer'}).map(x=>x.id),['2','1','3']);
 assert.deepEqual(offresAffichees(rows,{search:'absent',cible:{id:'1',itemId:'10'}}).map(x=>x.id),['1']);
 assert.deepEqual(offresAffichees(rows,{cible:{id:'1',itemId:'20'}}),[]);
-console.log('8 contrôles : échéances, recherche, cible exacte et données inchangées.');
+assert.deepEqual(offresAffichees(rows,{now:Date.parse('2026-10-14T18:30:00Z')}).map(x=>x.id),['1','2','3']);
+console.log('9 contrôles : échéances, recherche, cible exacte et données inchangées.');

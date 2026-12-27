@@ -257,7 +257,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
       dit(rl.length === 1 && rl[0].confirme === true && rl[0].conv === '60003' && rl[0].item === '7003' && rl[0].prix === 63, `${T} R2 — « Oui, envoyer l’offre » ⇒ UNE relance, ce prix, cette conversation`, JSON.stringify(rl));
       dit(!e.petits.length && !e.debord, `${T} R3 — cibles ≥ 44 px, rien ne déborde`, e.petits.join(' · '));
       // ── L : lots aux favoris ──
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(900);
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(900);
       e = await lire5(t.pg, '[data-lots]');
       dit(e.la && /Lot de 3/.test(e.texte) && /193 € proposé \(au lieu de 215 €\)/.test(e.texte) && /ni prix mini ni prix d’achat/.test(e.texte) && /VRM ne sait pas encore faire le lot/.test(e.texte), `${T} L1 — « Lot de 3 · 193 € » ; lot sans plancher dit ; geste lot pas appris, dit`, e.texte.slice(0, 500));
       await cap(t.pg, N('5-lots'));

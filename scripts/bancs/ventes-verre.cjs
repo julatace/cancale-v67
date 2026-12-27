@@ -200,10 +200,10 @@ async function scenario(b, vp, sombre) {
       const c = [...document.querySelectorAll('[data-colis-onglet-choix]')].filter(v).map((x) => ({ v: x.getAttribute('data-colis-onglet-choix'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(x.getBoundingClientRect().height) }));
       const s = document.querySelector('[data-colis-section="ventes"]');
       return { onglet: s ? s.getAttribute('data-colis-onglet') : null, choix: c, envoyer: (document.querySelector('[data-vq-envoyer-n]') || { getAttribute: () => null }).getAttribute('data-vq-envoyer-n'),
-        route: (document.querySelector('[data-vn-liste="route-cours"]') || { getAttribute: () => null }).getAttribute('data-vn-n') }; });
+        route: (document.querySelector('[data-vq-sous="envoyes"]') || { getAttribute: () => null }).getAttribute('data-vq-sous-n') }; });
     const cases = Object.fromEntries((seg.choix || []).map((c) => [c.v, c]));
     dit(seg.onglet === 'envoyer' && cases.envoyer && cases.terminees && cases.toutes && seg.choix.filter((c) => c.v !== 'toutes').every((c) => c.h >= 44), `${nom} : S les cases En cours · Terminées · … · Toutes, « En cours » posée, 44 px`, JSON.stringify(seg));
-    dit(cases.envoyer && cases.envoyer.n === '5' && cases.terminees && cases.terminees.n === '1' && seg.envoyer === '3' && (tel ? seg.route : cases.envoyes && cases.envoyes.n) === '2', `${nom} : S les nombres (3 à envoyer, 2 en route : la vente finalisée n'est plus en route, elle est dans Terminées)`, JSON.stringify(seg));
+    dit(cases.envoyer && cases.envoyer.n === '3' && cases.terminees && cases.terminees.n === '1' && cases.envoyes && cases.envoyes.n === '2' && seg.route === '2', `${nom} : S les nombres (3 à envoyer, 2 en route : la vente finalisée n'est plus en route, elle est dans Terminées)`, JSON.stringify(seg));
     // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc. validée par Julien) : le segment « À expédier · En route · Toutes » en verre fumé
     // (`[data-ventes-seg]`) — remplacé par les cases ci-dessus ; jugé avant : seg.choix.map(v).join() === 'envoyer,envoyes,toutes'.
     // ── S : le filtre des sites (rangée `[data-fsc]`) : chaque logo est son DESSIN, jamais un pavé plein (17 déc. : la pilule choisie
@@ -317,6 +317,7 @@ async function scenario(b, vp, sombre) {
     dit(aa.length >= 10 && !faibles.length, `${nom} : L contraste AA (≥ 4,5:1) sur le fond réel — ${aa.length} textes`, JSON.stringify(faibles.slice(0, 6)));
     // ── R : En route : chaque colis parti, ses étapes cochées sur PREUVE (dans sa fiche, « ⋯ »)
     // (ordinateur : « En route » est la case « Envoyées » du tableau, ses lignes `tr[data-tt-ligne]`)
+    if (tel) { await vis('[data-colis-onglet-choix="envoyes"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(1200); }   // (27 déc.) En route a SON onglet, au téléphone aussi
     if (!tel) { await vis('[data-colis-onglet-choix="envoyes"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForSelector('[data-colis-section="ventes"][data-colis-onglet="envoyes"] tr[data-tt-ligne]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); }
     const routes = await pg.evaluate((tel) => [...document.querySelectorAll(tel ? '[data-vn-route]' : 'tr[data-tt-ligne]')].filter((c) => c.getClientRects().length).map((c) => c.getAttribute(tel ? 'data-vn-route' : 'data-tt-ligne')), tel);
     await shot(pg, `ventes-verre-${nom}-route`);

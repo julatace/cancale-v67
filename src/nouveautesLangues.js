@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-barre': {
+    en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
+    es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
+    it: ['Preferiti automatici: a che punto è', 'Inviati, da inviare, esclusi; o perché è fermo.'],
+    de: ['Automatische Favoriten: der Stand', 'Gesendet, ausstehend, übersprungen; oder warum gestoppt.'],
+  },
+  'kops-prix-annulees': {
+    en: ['Kops: prices and cancelled orders, read by themselves', 'Open Kops, any page: your purchases follow.'],
+    es: ['Kops: los precios y los cancelados, leídos solos', 'Abre Kops, cualquier página: tus compras siguen.'],
+    it: ['Kops: prezzi e annullati, letti da soli', 'Apri Kops, qualsiasi pagina: i tuoi acquisti seguono.'],
+    de: ['Kops: Preise und Stornierte, von selbst gelesen', 'Öffne Kops, egal welche Seite: deine Käufe folgen.'],
+  },
+  'achats-outil-notif': {
+    en: ['Kops and V-Tools: one notification per batch', 'And every captured purchase stays lit until you see it.'],
+    es: ['Kops y V-Tools: una notificación por serie', 'Y cada compra captada se ilumina hasta que la veas.'],
+    it: ['Kops e V-Tools: una notifica per serie', 'E ogni acquisto rilevato resta acceso finché non lo vedi.'],
+    de: ['Kops und V-Tools: eine Mitteilung pro Serie', 'Und jeder erfasste Kauf leuchtet, bis du ihn siehst.'],
+  },
+  'cases-achats-ventes': {
+    en: ['Collected, disputes, cancelled: a tab each', 'Purchases and Sales, in VRM and in the extension.'],
+    es: ['Recogidos, litigios, cancelados: cada uno su pestaña', 'Compras y Ventas, en VRM y en la extensión.'],
+    it: ['Ritirati, controversie, annullati: una scheda ciascuno', 'Acquisti e Vendite, in VRM e nell’estensione.'],
+    de: ['Abgeholt, Streitfälle, storniert: je ein Tab', 'Käufe und Verkäufe, in VRM und in der Erweiterung.'],
+  },
   'ext-messages-recents': {
     en: ['Extension: your latest messages first', 'Pickup codes, purchase receipts and true totals too.'],
     es: ['Extensión: tus últimos mensajes primero', 'Códigos de recogida, recibos y totales reales también.'],
@@ -17,6 +41,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
+  },
+  'etat-son-choix': {
+    en: ['The condition of your items: you decide', 'Normal, strict, or always the same. Before starting the AI.'],
+    es: ['El estado de tus artículos: decides tú', 'Normal, crítico o siempre el mismo. Antes de lanzar la IA.'],
+    it: ['Le condizioni dei tuoi articoli: decidi tu', 'Normale, critico o sempre uguale. Prima di avviare l’IA.'],
+    de: ['Der Zustand deiner Artikel: du entscheidest', 'Normal, kritisch oder immer gleich. Vor dem Start der KI.'],
+  },
+  'favori-parti-notif': {
+    en: ['Favourites: a notification for each message sent', 'The person, the item and the offer. Turn off in Notifications.'],
+    es: ['Favoritos: un aviso por cada mensaje enviado', 'La persona, el artículo y la oferta. Se apaga en Notificaciones.'],
+    it: ['Preferiti: una notifica per ogni messaggio inviato', 'La persona, l’articolo e l’offerta. Si spegne in Notifiche.'],
+    de: ['Favoriten: Mitteilung bei jeder gesendeten Nachricht', 'Person, Artikel und Angebot. Abschaltbar unter Mitteilungen.'],
+  },
+  'favoris-ton-style': {
+    en: ['Messages to likes: choose the tone', 'Formal or not, short or long, with or without an offer.'],
+    es: ['Mensajes a favoritos: elige el tono', 'Tú o usted, corto o no, con o sin oferta.'],
+    it: ['Messaggi ai preferiti: scegli il tono', 'Tu o Lei, breve o no, con o senza offerta.'],
+    de: ['Nachrichten an Favoriten: wähle den Ton', 'Du oder Sie, kurz oder nicht, mit oder ohne Angebot.'],
   },
   'favoris-automatiques': {
     en: ['Automatic favourites at the top', 'You see each message sent, and its text.'],

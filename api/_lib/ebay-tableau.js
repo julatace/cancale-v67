@@ -491,8 +491,8 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
   async function lireLitiges(token) {
     const [p, i, c] = await Promise.all([
       json(`${apizOrigin}/sell/fulfillment/v1/payment_dispute_summary?limit=50`, token),
-      json(`${apiOrigin}/post-order/v2/inquiry/search?limit=25`, token, { iaf: true }),
-      json(`${apiOrigin}/post-order/v2/casemanagement/search?limit=25`, token, { iaf: true }),
+      json(`${apiOrigin}/post-order/v2/inquiry/search?limit=100`, token, { iaf: true }),
+      json(`${apiOrigin}/post-order/v2/casemanagement/search?limit=100`, token, { iaf: true }),
     ]);
     const lu = (r, f, quoi) => (r.ok ? (r.status === 204 ? [] : (f(r.data) ?? { ko: { raison: 'illisible', erreur: `Réponse d'eBay illisible pour ${quoi}.` } })) : { ko: raison(r, quoi) });
     return { paiement: lu(p, litigesPaiement, 'les litiges de paiement'), reclamations: lu(i, (d) => reclamationsEbay(d, 'reclamation'), 'les réclamations'), cas: lu(c, (d) => reclamationsEbay(d, 'cas'), 'les cas ouverts') };

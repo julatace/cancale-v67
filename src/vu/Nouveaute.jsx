@@ -13,10 +13,12 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres, compteEspace, genreEnVisite, comptesEnVisite, marquesFinVisite } from './nouveaute.js';
+import { CLE_ACHATS_CAPTES, noterCaptes, tempsCapteAchat } from './captureAchats.js';
 import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
 let outils = null;
+let achatsCaptes;   // undefined = nuage pas encore lu
 let brut;   // undefined = nuage pas encore lu : rien n'est nouveau, rien n'est écrit
 const abonnes = new Set();
 const signaler = () => { [...abonnes].forEach((f) => { try { f(); } catch (_) { /* rien */ } }); };
@@ -31,7 +33,7 @@ const ecrire = (r) => {
   attente = setTimeout(() => { attente = null; try { outils && outils.save(CLE_CAPTES_VUS, brut); } catch (_) { /* rien */ } }, 1200);
 };
 
-const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } listes = null; };
+const relire = () => { if (!outils) return; try { brut = outils.load(CLE_CAPTES_VUS, null); } catch (_) { brut = undefined; } try { achatsCaptes = outils.load(CLE_ACHATS_CAPTES, null); } catch (_) { achatsCaptes = undefined; } listes = null; };
 // La première fois (nuage lu) : chaque genre connu est amorcé à « maintenant » — rien de ce qui existe ne s'allume.
 const amorcerTout = (maintenant = Date.now()) => {
   let r = brut === undefined ? undefined : brut;
@@ -49,14 +51,25 @@ export function brancherNouveautes(o) {
   try {
     window.addEventListener('vrm:save', (e) => {
       const k = e && e.detail && e.detail.k;
-      if (k === CLE_CAPTES_VUS && e.detail.distant) { relire(); signaler(); }
+      if ((k === CLE_CAPTES_VUS || k === CLE_ACHATS_CAPTES) && e.detail.distant) { relire(); signaler(); }
     });
   } catch (_) { /* rien */ }
+}
+const useTick = () => { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonner(maj), []); };
+// (27 déc. soir) Le temps de chaque achat = quand il est ENTRÉ dans VRM (./captureAchats.js), pas sa date d'achat. `items` : [{ id, compte, date }].
+export function useTempsAchats(items, complet) {
+  useTick();
+  const etat = achatsCaptes;
+  React.useEffect(() => {
+    if (!complet || achatsCaptes === undefined || !outils) return;
+    const n = noterCaptes(achatsCaptes, items, { complet }); if (!n) return;
+    achatsCaptes = n; try { outils.save(CLE_ACHATS_CAPTES, n); } catch (_) { /* rien */ } signaler();
+  }, [items, complet, etat]);
+  return React.useMemo(() => new Map((items || []).map((x) => [String(x.id), tempsCapteAchat(etat, x)])), [items, etat]);
 }
 // Pour les bancs et l'audit : l'état lu (jamais écrit par eux).
 export const registreNouveautes = () => brut;
 
-const useTick = () => { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonner(maj), []); };
 
 // (23 déc.) Le nombre du menu (src/vu/nouveaute.js `compteGenre`) : recalculé sur le REGISTRE synchronisé à chaque changement,
 // à partir de la LISTE que cet appareil a vue au dernier calcul de chaque écran (identité + temps, `vrm_captes_listes`, propre

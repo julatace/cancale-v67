@@ -456,7 +456,7 @@ function adistRelectureLue(r) {
 }
 function adistAgentLu(l) {
   if (!Array.isArray(l)) return [];
-  return l.slice(0, 10).filter((x) => x && /^\d{1,20}$/.test(String(x.uid || '')) && x.serie && typeof x.serie === 'object' && !Array.isArray(x.serie)).map((x) => ({ uid: String(x.uid), serie: x.serie }));
+  return l.slice(0, 10).filter((x) => x && /^\d{1,20}$/.test(String(x.uid || '')) && [x.serie, x.avance].some((y) => y && typeof y === 'object' && !Array.isArray(y))).map((x) => ({ uid: String(x.uid), serie: x.serie || null, ...(x.avance && typeof x.avance === 'object' && !Array.isArray(x.avance) ? { avance: x.avance } : {}) }));   // 27 déc. : `avance`, la barre des favoris automatiques
 }
 // L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
 //   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)

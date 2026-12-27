@@ -40,7 +40,7 @@ function monter({ casse = null } = {}) {
       const r = await B({ tx: '700002', compte: UID }, S); dit(r && r.ok && r.pdfs.length === 1 && r.pdfs[0].b64 === PDF && !r.pdfs[0].etiquette, 'B1 SON PDF, tel quel, sans N° tamponné', r && r.code);
       dit((await B({ tx: '700001', compte: UID }, S)).code === 'manque', 'B2 pas encore créé ⇒ « manque »'); dit((await B({ tx: 'abc', compte: UID }, S)).code === 'invalide' && (await B({ tx: '700002', compte: UID }, { tab: { id: 9, url: 'https://exemple.test/' } })).ok === false, 'B3 refusé hors du panneau ou sans n°');
       const g = monter({ casse: (q) => /pdfB64/.test(q) }); dit((await g.ctx.bordereauRetour({ tx: '700002', compte: UID }, S)).code === 'pas-su', 'B4 lecture ratée ⇒ « pas su »'); dit(!f.j.vinted.some((v) => v.methode !== 'GET'), 'B5 rien n’est envoyé à Vinted'); } }
-  const ui = fs.readFileSync(UI, 'utf8'); dit(/on === 'retours' \? \(nPar\.retours \? cartesRetour11\(/.test(ui) && /data-retour-bord=/.test(ui) && /action: 'bordereauRetour'/.test(ui) && /data-retour-obtenir/.test(ui), 'C1 l’onglet Retours : une carte par retour, « Imprimer » ou « Obtenir le bordereau »');
+  const ui = fs.readFileSync(UI, 'utf8'); dit(/on === 'retours' \? \(L\.retours\.length \? cartesRetour11\(L\.retours\)/.test(ui) && /data-retour-bord=/.test(ui) && /action: 'bordereauRetour'/.test(ui) && /data-retour-obtenir/.test(ui), 'C1 l’onglet Retours : une carte par retour, « Imprimer » ou « Obtenir le bordereau »');
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ retours et bordereaux du panneau : tout est vert');
   if (process.argv.includes('--mutation') && !ko) {
     const s = fs.readFileSync(SRC, 'utf8'), d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'rt-')); let mal = 0;

@@ -34,7 +34,7 @@ export default {
   // ── accueil
   "accueil.capture.bureau": "Heute in VRM am Computer: 192 € in 7 Tagen verkauft, Pakete zum Versenden und Abholen. Beispieldaten.",
   "accueil.capture.iphone": "Heute in VRM auf dem iPhone: 192 € in 7 Tagen verkauft, die Aufgaben des Tages. Beispieldaten.",
-  "accueil.capture.legende": "Die VRM-App, wie sie ist. Beispieldaten.",
+  "accueil.capture.legende": "VRM auf Computer und iPhone. Beispieldaten.",
   "accueil.confiance.1": "VRM handelt im geöffneten Konto, höchstens 50 Aktionen/Stunde. Nie mit deinem Vinted-Passwort.",
   "accueil.confiance.2": "Nichts passiert ohne dich. Aus, bis du sie einschaltest:",
   "accueil.confiance.3": "Nachrichten an Favoriten und Neueinstellen: nur wenn du sie startest.",
@@ -246,7 +246,7 @@ export default {
   "accueil.offre.essaiPrixSansCarte": { one: "{n} Tag kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst.", other: "{n} Tage kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst." },
   "accueil.offre.achatsIllimites": "Unbegrenzte Einkaufskonten.",
   "accueil.benef.titre": "Was VRM für dich tut.",
-  "accueil.benef.expedier": "Auf einmal gedruckt, jedes mit seiner Nummer.",
+  "accueil.benef.expedier": "Auf einmal gedruckt, jedes mit seinem Artikel beschriftet.",
   "accueil.benef.numeros": "Du weißt, wo er ist. Nie der falsche.",
   "accueil.benef.compta": "Auf den Geldeingang datiert, URSSAF berechnet.",
   "accueil.comment.titre": "So funktioniert es",

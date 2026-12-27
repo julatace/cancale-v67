@@ -844,7 +844,7 @@ export default {
   "cj2.perso.note": {"one": "{n} personal sale left out of your sales.", "other": "{n} personal sales left out of your sales."},
   "cj2.ret.titre": "What returns cost · {mois}",
   "cj2.ret.pasSu": "Returns not read: —",
-  "cj2.ret.perte": "loss: {montant}",
+  "cj2.ret.perte": "Loss: {montant}",
   "cj2.ret.nonRevenus": {"one": "{n} not returned: {montant}", "other": "{n} not returned: {montant}"},
   "cj2.ret.sansPrix": {"one": "{n} without purchase price", "other": "{n} without purchase price"},
   "cj2.ret.remis": {"one": "{n} returned, back in stock", "other": "{n} returned, back in stock"},

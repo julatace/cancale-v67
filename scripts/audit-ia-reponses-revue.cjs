@@ -139,7 +139,7 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
   m.c.chrome.offscreen = { createDocument: async () => {} }; m.c.chrome.runtime.getContexts = async () => [];
   m.c.chrome.runtime.sendMessage = (msg, cb) => cb(msg.cible === 'vrm-ia-hors-ecran' && msg.quoi === 'etat' ? { etat: 'available' } : msg.quoi === 'demande' ? { ok: true, sortie: JSON.stringify({ texte: 'Bonjour, oui elle est disponible.' }) } : null);
   dit((await m.c.raEtatIA('fr')) === 'disponible', 'V7 pas d’API dans le service worker ⇒ le document hors écran (chrome.offscreen) répond');
-  m = monter(lignes(reel, { 87013: { msgs: [msgA('Toujours dispo ?')] } }));
+  m = monter(lignes(reel, { 87013: { msgs: [msgA('Elle est en quel état ?')] } }));   // (27 déc.) une vraie question : « toujours dispo ? » ne demande plus rien à l'IA
   m.c.appelsEnLigne = [];
   m.c.raAppelEnLigne = async (corps) => { m.c.appelsEnLigne.push(corps); return corps.action === 'etat' ? { ok: true, actif: true, branche: true, illimite: true } : { ok: true, texte: JSON.stringify({ texte: 'Bonjour lea_33, oui, la Nike Dunk Low Panda est toujours disponible.' }) }; };
   await tick(m, 3);
@@ -158,7 +158,7 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87031: { msgs: [msgA(it)] } }, mainL('fr')), { ia: iaL('it') });
     await tick(mm, 3);
     const jB = (await J(mm)).find((e) => e.conv === '87031');
-    dit(jB && jB.langue === 'it' && mm.gestes.some((g) => g.conv === '87031' && /disponibile/.test(g.texte)), '« S’adapter à la langue de l’acheteur » allumé ⇒ réponse en italien', JSON.stringify({ jB, g: mm.gestes }));
+    dit(jB && jB.langue === 'it' && mm.gestes.some((g) => g.conv === '87031' && /disponibile|in vendita/.test(g.texte)), '« S’adapter à la langue de l’acheteur » allumé ⇒ réponse en italien', JSON.stringify({ jB, g: mm.gestes }));
     mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87032: { msgs: [msgA('Disponible ?')] } }, mainL('en')), { ia: iaL('en') });
     mm.c.LanguageDetector = { availability: async () => 'available', create: async () => ({ detect: async () => [{ detectedLanguage: 'it', confidence: 0.4 }] }) };
     await tick(mm, 3);

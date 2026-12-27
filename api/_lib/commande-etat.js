@@ -24,7 +24,7 @@
 // <commande-etat-regle>
 const CMD_ETATS = ['payee', 'bordereau_a_creer', 'bordereau_pret', 'deposee', 'en_route', 'point_relais', 'livree', 'finalisee'];
 const CMD_A_PART = ['annulee', 'retour', 'litige', 'a_verifier'];
-const CMD_FILTRES = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'];
+const CMD_FILTRES = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'];   // 5.817 : litiges, retours, annulées à part ; `problemes` = « à vérifier » seul
 const CMD_RANG = { payee: 0, attente_envoi: 1, bordereau_a_creer: 1, bordereau_pret: 2, deposee: 3, en_route: 4, point_relais: 5, livree: 6, finalisee: 7 };
 function cmdTexte(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 // Une lecture ⇒ un état (ou 'attente_envoi' : à envoyer, le bordereau se décide par le fait `bordereau`), ou 'a_verifier'.
@@ -32,7 +32,8 @@ function cmdLecture(l) {
   if (!l || typeof l !== 'object') return 'a_verifier';
   if (l.depose === true) return 'deposee';
   const tus = cmdTexte(l.tus), code = Number(l.code), t = cmdTexte(l.titre);
-  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement|suspend/.test(t)) return 'annulee';
+  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement/.test(t)) return 'annulee';
+  if (/suspend/.test(t)) return 'litige';   // 5.817 : Vinted enquête, rien n'est annulé (src/ventes/quatreCases.js) ; toujours hors de l'argent (PAS_UNE_VENTE)
   if (code === 440 || /\bretour\b|return|non reclam/.test(t)) return 'retour';
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || code === 450 || /finalis|commande terminee|vente cloturee/.test(t)) return 'finalisee';
@@ -66,7 +67,10 @@ function cmdFiltre(etat) {
   if (etat === 'payee' || etat === 'bordereau_a_creer') return 'sans_bord';
   if (etat === 'bordereau_pret') return 'bord_pret';
   if (etat === 'deposee' || etat === 'en_route' || etat === 'point_relais') return 'en_route';
-  if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return 'terminees';
+  if (etat === 'livree' || etat === 'finalisee') return 'terminees';
+  if (etat === 'litige') return 'litiges';
+  if (etat === 'retour') return 'retours';
+  if (etat === 'annulee') return 'annulees';
   return 'problemes';
 }
 // Les gestes permis par l'état SEUL ; `pourquoi` : le code du refus (dit en 1–3 mots par l'écran).
@@ -84,7 +88,7 @@ function cmdAncien(etat) {
   if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return etat;
   return 'a_verifier';
 }
-const CMD_GROUPE = { sans_bord: 0, bord_pret: 0, problemes: 1, en_route: 2, terminees: 3 };
+const CMD_GROUPE = { sans_bord: 0, bord_pret: 0, litiges: 1, retours: 1, problemes: 1, en_route: 2, terminees: 3, annulees: 3 };
 // Le tri : groupe (à faire, problèmes, en route, terminées) ; dans « à faire », la date limite LUE la plus proche d'abord
 // (sans date limite : après) ; puis la plus récente. `limite` : un horodatage (ms) lu dans l'e-mail ou chez Vinted, sinon null.
 function cmdTri(a, b) {
