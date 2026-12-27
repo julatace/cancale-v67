@@ -112,7 +112,7 @@ const SUITES = [
   ] };
   X.appliquerCycleCommandes(ventes, NOW);
   const par = Object.fromEntries(ventes.liste.map((x) => [x.tx, x]));
-  const filtres = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'];
+  const filtres = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'];
   const uneFois = ventes.liste.every((x) => filtres.filter((k) => x.filtre === k).length === 1);
   const c = ventes.comptes || {};
   const sommeOk = c.tous === ventes.liste.length && filtres.reduce((s, k) => s + (c[k] || 0), 0) === ventes.liste.length && filtres.every((k) => c[k] === ventes.liste.filter((x) => x.filtre === k).length);

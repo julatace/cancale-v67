@@ -45662,7 +45662,7 @@ const photoCarte = (x) => { const u = String((x && x.photo && (x.photo.url || x.
 // <commande-etat-regle>
 const CMD_ETATS = ['payee', 'bordereau_a_creer', 'bordereau_pret', 'deposee', 'en_route', 'point_relais', 'livree', 'finalisee'];
 const CMD_A_PART = ['annulee', 'retour', 'litige', 'a_verifier'];
-const CMD_FILTRES = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'];
+const CMD_FILTRES = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'];   // 5.817 : litiges, retours, annulées à part ; `problemes` = « à vérifier » seul
 const CMD_RANG = { payee: 0, attente_envoi: 1, bordereau_a_creer: 1, bordereau_pret: 2, deposee: 3, en_route: 4, point_relais: 5, livree: 6, finalisee: 7 };
 function cmdTexte(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 // Une lecture ⇒ un état (ou 'attente_envoi' : à envoyer, le bordereau se décide par le fait `bordereau`), ou 'a_verifier'.
@@ -45670,7 +45670,8 @@ function cmdLecture(l) {
   if (!l || typeof l !== 'object') return 'a_verifier';
   if (l.depose === true) return 'deposee';
   const tus = cmdTexte(l.tus), code = Number(l.code), t = cmdTexte(l.titre);
-  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement|suspend/.test(t)) return 'annulee';
+  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement/.test(t)) return 'annulee';
+  if (/suspend/.test(t)) return 'litige';   // 5.817 : Vinted enquête, rien n'est annulé (src/ventes/quatreCases.js) ; toujours hors de l'argent (PAS_UNE_VENTE)
   if (code === 440 || /\bretour\b|return|non reclam/.test(t)) return 'retour';
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || code === 450 || /finalis|commande terminee|vente cloturee/.test(t)) return 'finalisee';
@@ -45704,7 +45705,10 @@ function cmdFiltre(etat) {
   if (etat === 'payee' || etat === 'bordereau_a_creer') return 'sans_bord';
   if (etat === 'bordereau_pret') return 'bord_pret';
   if (etat === 'deposee' || etat === 'en_route' || etat === 'point_relais') return 'en_route';
-  if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return 'terminees';
+  if (etat === 'livree' || etat === 'finalisee') return 'terminees';
+  if (etat === 'litige') return 'litiges';
+  if (etat === 'retour') return 'retours';
+  if (etat === 'annulee') return 'annulees';
   return 'problemes';
 }
 // Les gestes permis par l'état SEUL ; `pourquoi` : le code du refus (dit en 1–3 mots par l'écran).
@@ -45722,7 +45726,7 @@ function cmdAncien(etat) {
   if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return etat;
   return 'a_verifier';
 }
-const CMD_GROUPE = { sans_bord: 0, bord_pret: 0, problemes: 1, en_route: 2, terminees: 3 };
+const CMD_GROUPE = { sans_bord: 0, bord_pret: 0, litiges: 1, retours: 1, problemes: 1, en_route: 2, terminees: 3, annulees: 3 };
 // Le tri : groupe (à faire, problèmes, en route, terminées) ; dans « à faire », la date limite LUE la plus proche d'abord
 // (sans date limite : après) ; puis la plus récente. `limite` : un horodatage (ms) lu dans l'e-mail ou chez Vinted, sinon null.
 function cmdTri(a, b) {
@@ -46480,7 +46484,8 @@ async function recuAchat(msg) {
 const RETOUR_CARTE_FINI = new Set(['annule', 'recu']);
 async function retoursDesAchats(owner, groupes) {
   const tous = groupes.flatMap((g) => (g.achats || []).map((a) => ({ g, a }))), vifs = tous.filter(({ a }) => !RETOUR_CARTE_FINI.has(a.etat));
-  if (!vifs.length) return;
+  const autres = await retoursCaptes(owner);   // 5.817 : Kops / V-Tools / Souk, SES « Déposé », et TOUS les bordereaux reçus (même d'un achat pas encore lu)
+  if (!vifs.length) return retoursSansAchat(autres, tous);
   const txs = vifs.map(({ a }) => a.tx), lots = []; for (let i = 0; i < txs.length; i += 80) lots.push(txs.slice(i, i + 80));
   const SEL = 'select=tx:meta->>transaction,lim:meta->>dateLimiteIso,pdf:meta->>_pdf,suivi:meta->>suivi,tr:meta->>transporteurPdf';
   const [bords, tiers, avis] = await Promise.all([
@@ -46488,18 +46493,64 @@ async function retoursDesAchats(owner, groupes) {
     Promise.all(lots.map((l) => sbGet(`app_data?id=in.(${l.map((t) => `harvest_${owner}_bordretour_tiers_${t}`).join(',')})&select=tx:meta->>transaction,pdf:meta->>_pdf`).catch(() => null))),
     sbGet(`app_data?id=like.${prefixeLike('email_retourdemande_')}&select=conv:data->>conv,sens:data->>sens,lim:data->>limiteIso&order=updated_at.desc&limit=100`).catch(() => null),
   ]);
-  const rate = [...bords, ...tiers, avis].some((x) => !Array.isArray(x)), plat = (x) => x.flatMap((y) => (Array.isArray(y) ? y : [])), oui = (v) => v === true || v === 'true';
+  const rate = autres.rate || [...bords, ...tiers, avis].some((x) => !Array.isArray(x)), plat = (x) => x.flatMap((y) => (Array.isArray(y) ? y : [])), oui = (v) => v === true || v === 'true';
   const B = new Map(plat(bords).map((r) => [String(r.tx || ''), r])), T = new Map(plat(tiers).map((r) => [String(r.tx || ''), r]));
   const A = new Map(); for (const r of Array.isArray(avis) ? avis : []) if (r && r.conv && (!r.sens || r.sens === 'achat') && !A.has(String(r.conv).toLowerCase())) A.set(String(r.conv).toLowerCase(), r);
-  const enRetour = vifs.filter(({ a }) => a.etat === 'retour' || a.etat === 'litige' || B.has(a.tx) || T.has(a.tx) || (a.conv && A.has(a.conv)));
+  const enRetour = vifs.filter(({ a }) => a.etat === 'retour' || a.etat === 'litige' || B.has(a.tx) || T.has(a.tx) || autres.outil.has(a.tx) || (a.conv && A.has(a.conv)));
   // Le PDF que SA page Vinted a déjà ouvert pour CET achat, sur SON compte (jamais celui d'une vente : un achat n'a que l'étiquette du retour).
   const vus = enRetour.length ? await sbGet(`app_data?id=in.(${enRetour.slice(0, 60).map(({ g, a }) => `harvest_${g.id}_label_${a.tx}`).join(',')})&select=id,pdf:meta->>_pdf`).catch(() => null) : [];
   const P = new Set((Array.isArray(vus) ? vus : []).filter((r) => r && oui(r.pdf)).map((r) => String(r.id)));
   for (const { g, a } of enRetour) {
-    const b = B.get(a.tx), t = T.get(a.tx), v = a.conv ? A.get(a.conv) : null, lim = Date.parse((b && b.lim) || (v && v.lim) || '');
-    if (a.etat !== 'litige') a.etat = 'retour';
-    a.retour = { pdf: (b && oui(b.pdf)) || (t && oui(t.pdf)) || P.has(`harvest_${g.id}_label_${a.tx}`) || false, limite: Number.isFinite(lim) ? new Date(lim).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '', suivi: achatTxt((b && b.suivi) || '', 40), transporteur: achatTxt((b && b.tr) || '', 40), pasLu: rate || !Array.isArray(vus) };
+    const b = B.get(a.tx), t = T.get(a.tx), v = a.conv ? A.get(a.conv) : null, k = autres.outil.get(a.tx) || null, lim = Date.parse((b && b.lim) || (v && v.lim) || (k && k.limite ? k.limite + 'T22:59:00Z' : ''));
+    // 5.817 (« c'est de l'argent perdu si on retourne pas à temps ») : un litige qui a SON bordereau, SON avis ou SA date limite EST un retour à faire.
+    if (a.etat !== 'litige' || b || t || v || k) a.etat = 'retour';
+    a.retour = { pdf: (b && oui(b.pdf)) || (t && oui(t.pdf)) || P.has(`harvest_${g.id}_label_${a.tx}`) || false, limite: Number.isFinite(lim) ? new Date(lim).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '', suivi: achatTxt((b && b.suivi) || '', 40), transporteur: achatTxt((b && b.tr) || (k && k.transporteur) || '', 40), pasLu: rate || !Array.isArray(vus), ...(k ? { via: k.via, lien: k.lien, point: k.point } : {}), depose: autres.deposes['r:' + a.tx] || '' };
   }
+  for (const { a } of vifs) if (['livre', 'pas_su'].includes(a.etat) && autres.litiges.has(a.tx)) a.etat = 'litige';   // l'outil dit « Problème après la livraison » pour CE n°
+  return retoursSansAchat(autres, tous);
+}
+// 5.817 — TOUT ce qui est rangé comme retour d'ACHAT, d'où que ça vienne : les bordereaux reçus par e-mail (`email_bordretour_*`), les avis « Retourne ta
+//   commande » (`email_retourdemande_*`), les retours et litiges lus sur Kops, V-Tools, Souk (`…_retours_tiers_*`) et leurs PDF (`…_bordretour_tiers_*`),
+//   SES « Déposé », les remboursements prouvés. Scalaires seulement. La règle de l'app : src/kopsRetours.js `bordsDeKops`.
+const VIA_RETOUR = { t1: 'Kops', t2: 'V-Tools', t3: 'Kops', t4: 'Souk' };
+async function retoursCaptes(owner) {
+  const SEL = 'tx:meta->>transaction,lim:meta->>dateLimiteIso,pdf:meta->>_pdf,suivi:meta->>suivi,tr:meta->>transporteurPdf,sens:meta->>sens,art:meta->>article,cpt:meta->>account,at:meta->>receivedAt';
+  const [mails, pdfs, outils, avis, remb, main] = await Promise.all([
+    sbGet(`app_data?id=like.${prefixeLike('email_bordretour_')}&select=id,${SEL}&order=updated_at.desc&limit=200`).catch(() => null),
+    sbGet(`app_data?id=like.${prefixeLike(`harvest_${owner}_bordretour_tiers_`)}&select=id,${SEL}&order=updated_at.desc&limit=200`).catch(() => null),
+    sbGet(`app_data?id=in.(${Object.keys(VIA_RETOUR).map((t) => `harvest_${owner}_retours_tiers_${t}`).join(',')})&select=id,r:data->retours,c:data->convs`).catch(() => null),
+    sbGet(`app_data?id=like.${prefixeLike('email_retourdemande_')}&select=id,conv:data->>conv,sens:data->>sens,lim:data->>limiteIso,art:data->>article,cpt:data->>account&order=updated_at.desc&limit=100`).catch(() => null),
+    sbGet(`app_data?id=like.${prefixeLike('email_rembachat_')}&select=tx:meta->>transaction&order=updated_at.desc&limit=300`).catch(() => null),
+    sbGet('app_data?id=eq.main&select=d:data->vrm_retours_deposes').catch(() => null)]);
+  const o = { rate: [mails, pdfs, outils, avis].some((x) => !Array.isArray(x)), mails: Array.isArray(mails) ? mails : [], pdfs: Array.isArray(pdfs) ? pdfs : [], avis: Array.isArray(avis) ? avis : [],
+    remb: new Set((Array.isArray(remb) ? remb : []).map((x) => String((x && x.tx) || ''))), deposes: (Array.isArray(main) && main[0] && main[0].d && typeof main[0].d === 'object' && main[0].d) || {}, outil: new Map(), litiges: new Set() };
+  for (const l of Array.isArray(outils) ? outils : []) {
+    const via = VIA_RETOUR[(/_retours_tiers_(t[1-4])$/.exec(String((l && l.id) || '')) || [])[1]]; if (!via) continue;
+    for (const [tx, x] of Object.entries((l.r && typeof l.r === 'object' && l.r) || {})) {
+      if (!/^\d{5,20}$/.test(tx) || !x || typeof x !== 'object' || (x.tx && String(x.tx) !== tx)) continue;
+      const limite = /^\d{4}-\d{2}-\d{2}$/.test(String(x.limite || '')) ? String(x.limite) : '', https = (v) => (/^https:\/\/[^\s"'<>]{4,600}$/i.test(String(v || '')) ? String(v) : '');
+      if ((limite || https(x.lien)) && !o.outil.has(tx)) o.outil.set(tx, { via, limite, lien: https(x.lien) || https(x.page), transporteur: achatTxt(x.transporteur, 40), point: achatTxt(x.point, 80), compte: achatTxt(x.compte, 40), at: String(x.maj || '') });
+    }
+    for (const c of Object.values((l.c && typeof l.c === 'object' && l.c) || {})) if (c && c.litige === true && /^\d{5,20}$/.test(String(c.tx || '')) && !(Date.now() - (Date.parse(c.maj || '') || 0) > 45 * 864e5)) o.litiges.add(String(c.tx));
+  }
+  return o;
+}
+// Un retour dont l'achat n'est pas dans les listes lues (compte pas relié, achat trop ancien) : SA carte quand même. Jamais celui d'une vente, d'un achat
+//   fini ou remboursé ; plus de 30 jours après sa date limite ⇒ plus montré (l'app le garde dans « à vérifier »).
+function retoursSansAchat(A, tous) {
+  const txs = new Set(tous.map(({ a }) => String(a.tx))), convs = new Set(tous.map(({ a }) => a.conv).filter(Boolean)), out = new Map(), oui = (v) => v === true || v === 'true';
+  const jour = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : ''; };
+  const vivant = (lim, at) => { const t = Date.parse(lim || '') || (Date.parse(at || '') ? Date.parse(at) + 15 * 864e5 : 0); return t > Date.now() - 30 * 864e5; };
+  const poser = (tx, x) => { if (!/^\d{5,20}$/.test(tx) || txs.has(tx) || A.remb.has(tx)) return; const a = out.get(tx) || { tx, conv: '', titre: '', compte: '', retour: { pdf: false, limite: '', suivi: '', transporteur: '', pasLu: false, depose: A.deposes['r:' + tx] || '' } };
+    for (const k of ['titre', 'compte']) if (!a[k] && x[k]) a[k] = x[k]; for (const k of ['limite', 'suivi', 'transporteur', 'via', 'lien', 'point']) if (!a.retour[k] && x[k]) a.retour[k] = x[k]; if (x.pdf) a.retour.pdf = true; out.set(tx, a); };
+  for (const [src, l] of [['mail', A.mails], ['outil', A.pdfs]]) for (const b of l) { if (!b || b.sens === 'vente' || !vivant(b.lim, b.at)) continue; poser(String(b.tx || ''), { titre: achatTxt(b.art, 120), compte: achatTxt(b.cpt, 60), limite: jour(b.lim), suivi: achatTxt(b.suivi, 40), transporteur: achatTxt(b.tr, 40), pdf: oui(b.pdf) }); void src; }
+  for (const [tx, k] of A.outil) if (vivant(k.limite ? k.limite + 'T22:59:00Z' : '', k.at)) poser(tx, k);
+  const nu = (v) => String(v || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase(), l = [...out.values()];
+  // Un avis sans achat lu : une carte par conversation, sauf si un bordereau du même jour limite et du même article la montre déjà (affichage seulement, §5).
+  const vusC = new Set(); for (const v of A.avis) { const c = String((v && v.conv) || '').toLowerCase(); if (!estIdConv(c) || convs.has(c) || vusC.has(c) || (v.sens && v.sens !== 'achat') || !vivant(v.lim, '')) continue; vusC.add(c);
+    if ([...out.values(), ...tous.filter(({ a }) => a.retour).map(({ a }) => a)].some((x) => x.retour.limite === jour(v.lim) && nu(x.titre) && nu(x.titre) === nu(v.art))) continue;
+    l.push({ tx: '', conv: c, titre: achatTxt(v.art, 120), compte: achatTxt(v.cpt, 60), retour: { pdf: false, limite: jour(v.lim), suivi: '', transporteur: '', pasLu: false } }); }
+  return l;
 }
 // SON toucher « Imprimer le bordereau » d'un retour : le PDF de CET achat (son n°), tel quel. Même assembleur que les ventes, aucun N° tamponné, aucune
 //   requête chez Vinted.
@@ -46519,6 +46570,72 @@ async function bordereauRetour(msg, sender) {
   return { ok: true, pdfs: [{ tx, b64, source: 'retour' }], manque: [], passu: [], assembler: charge };
 }
 // </retours-achat-panneau>
+// ══ 5.817 (`casesachats`, Julien, 27 déc. : « les colis retirés, mets-les dans les achats ; et dans les achats, litige et annulé ») ══
+//   UN achat = UNE case, posée ICI (le panneau la lit) : retirer · route · confirmer · retires · retours · litiges · annules · termines · passu.
+//   « Retiré » se PROUVE (la règle de l'app, recopiée ci-dessous) : le transporteur, son e-mail, SON toucher — par le n° de CET achat.
+// <retrait-prouve-regle>
+const msRetrait = (v) => { const n = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(n) && n > 0 ? n : null; };
+
+// suivis : ses n° normalisés · fins : Map n° → { retire } · transp : Map n° → ligne du transporteur · emails : Map n° → retireLe ·
+// clic : la date de SON toucher par transaction · collecte : Map n° → date (ou true) de SON toucher par colis.
+// Rend { ms, source: 'transporteur' | 'email' | 'clic' | 'regle' } ou null.
+function preuveDuRetrait({ suivis = [], fins = null, transp = null, emails = null, fini = false, clic = null, collecte = null, livraison = '' } = {}) {
+  if (livraison === 'domicile') return null;
+  const ks = [...new Set((suivis || []).filter(Boolean))];
+  for (const k of ks) { const t = transp && transp.get ? transp.get(k) : null; if (t && (t.etat === 'retire' || t.etat === 'livre') && msRetrait(t.etatAt)) return { ms: msRetrait(t.etatAt), source: 'transporteur' }; }
+  for (const k of ks) { const e = emails && emails.get ? msRetrait(emails.get(k)) : null; if (e) return { ms: e, source: 'email' }; }
+  if (clic) return { ms: msRetrait(clic), source: 'clic' };
+  for (const k of ks) if (collecte && collecte.has && collecte.has(k)) return { ms: msRetrait(collecte.get(k)), source: 'clic' };
+  if (fini || ks.some((k) => { const f = fins && fins.get ? fins.get(k) : null; return !!(f && f.retire); })) return { ms: null, source: 'regle' };
+  return null;
+}
+// </retrait-prouve-regle>
+// `aRetirer` : la liste « À retirer » de l'app le porte ; `listeLue` : cette liste a répondu (un « au point » qu'elle ne porte pas ⇒ pas su).
+function caseDAchat(etat, { retrait = null, aRetirer = false, listeLue = false } = {}) {
+  if (etat === 'annule') return 'annules';
+  if (etat === 'litige') return 'litiges';
+  if (etat === 'retour') return 'retours';
+  if (etat === 'recu') return retrait ? 'retires' : 'termines';
+  if (aRetirer) return 'retirer';
+  if (etat === 'livre') return 'confirmer';
+  if (etat === 'relais') return retrait ? 'confirmer' : listeLue ? 'passu' : 'retirer';
+  if (etat === 'paye' || etat === 'expedie') return retrait ? 'confirmer' : 'route';
+  return retrait ? 'retires' : 'passu';   // retiré prouvé, la validation n'est pas relue
+}
+// Les preuves de retrait de ces achats, par SES n° de suivi et SON n° de transaction. Une lecture ratée ⇒ rien n'est dit retiré.
+async function retraitsProuves(groupes, dejaRetires) {
+  const tous = groupes.flatMap((g) => g.achats || []).filter((a) => !['annule', 'retour', 'litige'].includes(a.etat)), nu = (v) => String(v || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const ks = [...new Set(tous.flatMap((a) => (a._suivis || []).map(nu)).filter((k) => /^[A-Z0-9]{6,40}$/.test(k)))], lots = []; for (let i = 0; i < ks.length; i += 80) lots.push(ks.slice(i, i + 80));
+  const [m, ...L] = await Promise.all([
+    sbGet('app_data?id=eq.main&select=pd:data->vinted_pickup_done,co:data->vrm_colis_collected,ca:data->vrm_colis_collected_at').catch(() => null),
+    ...lots.map((l) => Promise.all([
+      sbGet(`app_data?id=like.transp_*&meta->>suivi=in.(${l.join(',')})&meta->>etat=in.(retire,livre)&select=suivi:meta->>suivi,etat:meta->>etat,etatAt:meta->>etatAt,carrier:meta->>carrier,lieu:meta->>lieuNom,ville:meta->>lieuVille`).catch(() => null),
+      sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${l.join(',')})&meta->>status=eq.delivered&select=suivi:meta->>suivi,retire:meta->>retireLe,sens:meta->>sens,sj:meta->>subject,carrier:meta->>carrier,lieu:meta->>lieu`).catch(() => null)]))]);
+  const m0 = (Array.isArray(m) && m[0]) || {}, clic = m0.pd && typeof m0.pd === 'object' ? m0.pd : {}, quand = m0.ca && typeof m0.ca === 'object' ? m0.ca : {};
+  const collecte = new Map((Array.isArray(m0.co) ? m0.co : []).map((k) => [nu(k), quand[k] || true]));
+  const transp = new Map(), emails = new Map(), lieux = new Map();
+  for (const [t, e] of L) {
+    for (const x of Array.isArray(t) ? t : []) { const k = nu(x.suivi); if (!transp.has(k)) transp.set(k, x); if (x.lieu && !lieux.has(k)) lieux.set(k, [x.lieu, x.ville].filter(Boolean).join(', ')); }
+    for (const x of Array.isArray(e) ? e : []) { const k = nu(x.suivi); if (!x.retire || x.sens === 'sortant' || /changement\s+de\s+(?:votre|ton)\s+point/i.test(String(x.sj || ''))) continue; if (!emails.has(k)) emails.set(k, x.retire); if (x.lieu && !lieux.has(k)) lieux.set(k, lieuRetrait(x)); }
+  }
+  for (const a of tous) {
+    const su = (a._suivis || []).map(nu), p = preuveDuRetrait({ suivis: su, transp, emails, fini: dejaRetires.has(String(a.tx)), clic: clic[a.tx] || null, collecte, livraison: a.domicile ? 'domicile' : '' });
+    if (!p) continue;
+    a.retrait = p;
+    const k = su.find((x) => lieux.get(x)), t = su.map((x) => transp.get(x)).find(Boolean);
+    if (!a.relais && k) a.relais = achatTxt(lieux.get(k), 120);
+    if (!a.transporteur && t && t.carrier) a.transporteur = achatTxt(t.carrier, 40);
+  }
+}
+// La case de chaque achat, et la liste « À retirer » sans ceux que Vinted dit rendus, en litige, annulés, reçus, ou retirés DEPUIS sa publication.
+function poserCases(groupes, R) {
+  const lue = !!(R && Array.isArray(R.liste)), dans = new Set(lue ? R.liste.map((c) => String(c.tx || '')).filter(Boolean) : []), par = new Map();
+  for (const g of groupes) for (const a of g.achats || []) {
+    const depuis = !!(a.retrait && a.retrait.ms && R && a.retrait.ms > Number(R.at));
+    a.case = caseDAchat(a.etat, { retrait: a.retrait || null, aRetirer: dans.has(String(a.tx)) && !depuis, listeLue: lue }); par.set(String(a.tx), a.case);
+  }
+  if (lue) R.liste = R.liste.filter((c) => !c.tx || !par.has(String(c.tx)) || par.get(String(c.tx)) === 'retirer');
+}
 async function carteAchats(msg, sender) {
   const s = await loadSession().catch(() => null);
   if (!(s && s.user_id && !s.mort)) return { ok: true, connecte: false };
@@ -46558,8 +46675,9 @@ async function carteAchats(msg, sender) {
       const vus = new Set();
       const uniq = os.filter((x) => { const k = String(x.transaction_id); if (vus.has(k)) return false; vus.add(k); return true; });
       g.total = Number(r0.n) > 0 ? Number(r0.n) : uniq.length;
-      const enVie = uniq.filter((x) => !/^(?:completed|failed)$/.test(String(x.transaction_user_status || ''))).slice(0, 100);   // le suivi ne sert qu'à un achat pas fini
-      const sv = enVie.length ? await sbGet(`app_data?id=in.(${enVie.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`) : [];
+      const enVie = uniq.filter((x) => String(x.transaction_user_status || '') !== 'failed').slice(0, ACHATS_ICI_MAX), lotsSv = [];   // 5.817 : les finis aussi (le point et le n° d'un colis retiré)
+      for (let i = 0; i < enVie.length; i += 100) lotsSv.push(enVie.slice(i, i + 100));
+      const sv = (await Promise.all(lotsSv.map((l) => sbGet(`app_data?id=in.(${l.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`).catch(() => null)))).flatMap((x) => (Array.isArray(x) ? x : []));
       const parSv = new Map((Array.isArray(sv) ? sv : []).map((r) => [String(r.id || '').split('_suivi_')[1] || '', r]));
       g.achats = uniq.map((x) => {
         const tx = String(x.transaction_id), su = parSv.get(tx) || null, rt = parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null;
@@ -46582,7 +46700,7 @@ async function carteAchats(msg, sender) {
   const pubA = await sbGet('app_data?id=eq.main&select=rt:data->vrm_colis_retirer->retours,re:data->vrm_colis_retirer->retires').catch(() => null), pA = (Array.isArray(pubA) && pubA[0]) || {};
   const enRetour = new Set((Array.isArray(pA.rt) ? pA.rt : []).map(String)), dejaRetires = new Set((Array.isArray(pA.re) ? pA.re : []).map(String));
   for (const g of groupes) for (const a of g.achats || []) { if (enRetour.has(a.tx) && ['paye', 'expedie', 'relais', 'livre', 'pas_su'].includes(a.etat)) a.etat = 'retour'; else if (dejaRetires.has(a.tx) && a.etat === 'relais') a.etat = 'livre'; }
-  await retoursDesAchats(owner, groupes).catch(() => { for (const g of groupes) for (const a of g.achats || []) if (a.etat === 'retour') a.retour = { pdf: false, limite: '', suivi: '', transporteur: '', pasLu: true }; });
+  const retoursSeuls = await retoursDesAchats(owner, groupes).catch(() => { for (const g of groupes) for (const a of g.achats || []) if (a.etat === 'retour') a.retour = { pdf: false, limite: '', suivi: '', transporteur: '', pasLu: true }; });
   // Kops : seulement dans Tout VRM (19,99 €), relié par identité.
   const offre = await kopsDansOffre();
   const kops = { etat: offre.etat, plan: offre.plan || null, raison: offre.raison || null, permis: null, lu: null, at: null, seuls: [] };
@@ -46622,14 +46740,16 @@ async function carteAchats(msg, sender) {
       kops.seuls.sort((a, b) => (Number((b.achats[0] || {}).date) || 0) - (Number((a.achats[0] || {}).date) || 0));
     }
   }
+  await retraitsProuves(groupes, dejaRetires).catch(() => {});
   const [retraitsApp, recus] = await Promise.all([retraitsDeLApp(groupes, parRetrait).catch(() => null), recusDesAchats(groupes).catch(() => null)]);
   // Un colis payé ou expédié il y a plus de 45 jours n'est plus « en livraison » : la lecture de ce compte date (dit « pas su »).
   const doutes = new Set((retraitsApp && retraitsApp.doutes) || []);   // 5.813 : « à vérifier » dans l'app (un colis du même point, fini depuis) ⇒ pas « en livraison » ici non plus
   for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; else if (a.etat === 'livre' && a.date && maintenant - a.date > 21 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
+  poserCases(groupes, retraitsApp);
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
-  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, retraits: retraitsApp, at: maintenant };
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, retraits: retraitsApp, retoursSeuls: Array.isArray(retoursSeuls) ? retoursSeuls : [], at: maintenant };
 }
 // ══════════════════════════════════════════════════════════════════════════════
 // 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)
