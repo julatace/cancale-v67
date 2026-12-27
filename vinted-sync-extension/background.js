@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.810.0';
+const CODE_VERSION = '5.811.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7421,6 +7421,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer(msg, sender)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'relireVinted') { relireVinted(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.811
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -46035,7 +46036,8 @@ async function comptesPanneau() {
 //   · Kops (Tout VRM, 19,99 €, seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
 //     id d'article, n° de suivi, code de retrait — et seulement si l'identité ne désigne qu'UN achat (§5 : jamais par titre) ;
 //     sinon montré à part, sous son compte. Offre pas lue ⇒ Kops caché, et dit.
-const ACHATS_CARTE_MAX = 25, ACHATS_COMPTES_MAX = 20, ACHATS_KOPS_MAX = 25;
+const ACHATS_CARTE_MAX = 100, ACHATS_ICI_MAX = 300,   // 5.811 (mesuré : 28 achats en livraison, 9 montrés ; les 25 premiers seulement étaient lus)
+  ACHATS_COMPTES_MAX = 20, ACHATS_KOPS_MAX = 25;
 const ACHATS_OUTILS_KOPS = ['t3', 't1'];   // VIA_OUTIL : t3 kops.gg, t1 getkops.com (t2 = V-Tools, pas Kops)
 // <kops-offre> LA porte unique « Kops est-il dans SON offre ? » (Julien, 21 déc. : « Cops, c'est que dans la version à 20 € »).
 //   Une seule question au serveur (`permisGeste` en VÉRIFICATION : rien n'est décompté) ; seul le plan `pro` (« Toutes les
@@ -46059,7 +46061,7 @@ function etatAchatCarte(o, sv, rt) {
   if (/\bretour\b|return|non reclam/.test(t)) return 'retour';
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || /finalis|commande terminee/.test(t)) return 'recu';
-  if (RE_LIVREE_APP.test(s)) return 'recu';
+  if (RE_LIVREE_APP.test(s)) return 'livre';   // 5.811 : livré, PAS encore confirmé (« Tout est OK » reste à faire) ⇒ l'onglet « À confirmer »
   if (AT_RELAY(s) || /disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'relais';
   if (rt && (rt.arriveLe || rt.code)) return 'relais';   // le message d'arrivée (ou la page du code) de CET achat, par son n°
   if (/bordereau|en attente d.?exp|prepar/.test(t)) return 'paye';
@@ -46184,6 +46186,39 @@ function lieuRetrait(r) {
   const m = String(r.ex || '').split('|').map((x) => x.trim()).filter(Boolean), i = m.findIndex((x) => /^\d{5}\s/.test(x));
   return i > 0 ? sansBlancs(m.slice(0, i + 1).join(', '), 140) : '';
 }
+// 5.811 (<relire-vinted-regle>, Julien, 27 déc. : « quand j'appuie sur en mise à jour ça ne réactualise pas comme sur Vinted ») — LE BOUTON « Mis à
+//  jour » RELIT VINTED : avant, il ne relisait que la base de VRM. SON toucher, compte de l'onglet, les mêmes arrêts que toute lecture (anti-robot,
+//  pause 403/429, prudence), 20 s entre deux. `vite` : la tête de la boîte, les conversations non lues, la cloche. `tout` : la moisson (annonces,
+//  ventes, achats), au plus une par 3 min. Rien n'est promis : le code rendu dit ce qui s'est passé.
+const RELIRE_CLIC = 'vrmRelireClic', RELIRE_CLIC_MS = 20000;
+let _relireVol = null;
+function relireVinted(msg, sender) { if (_relireVol) return _relireVol; _relireVol = relireVintedUn(msg, sender).finally(() => { _relireVol = null; }); return _relireVol; }
+async function relireVintedUn(msg, sender) {
+  const o = ongletCarte(sender); if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'pas-vinted' };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom); if (!uid) return { ok: false, code: 'vinted-absent' };
+  const g = await gardeRelectureDressing(String(uid), dom); if (g) return { ok: false, code: String(g.code || 'garde') };
+  let st = {}; try { st = await chrome.storage.local.get([RELIRE_CLIC, CAPTURE_COMPLETE_STORE]); } catch (_) { return { ok: false, code: 'stockage' }; }
+  const cle = String(uid) + (msg && msg.tout === true ? ':tout' : ''), der = Number((st[RELIRE_CLIC] || {})[cle]) || 0, t = Date.now();
+  if (msg && msg.tout === true) {
+    if (t - Math.max(der, Number((st[CAPTURE_COMPLETE_STORE] || {})[String(uid)]) || 0) < RETOUR_VINTED_MS) return { ok: true, fait: false, code: 'frais' };
+    try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
+    try { await captureDomain(dom); } catch (_) {}
+    const r = await runActive().catch(() => false);
+    noterDiag('relire_clic_tout'); return { ok: true, fait: r === true, code: r === true ? 'lu' : String(r || 'pas-lu') };
+  }
+  if (t - der < RELIRE_CLIC_MS) return { ok: true, fait: false, code: 'frais' };
+  try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
+  const L = await lireBoiteAdaptee(dom, 1, 30, String(uid), (a) => vintedGetCookie(dom, a.url)).catch(() => null), nb = L && L.nb;
+  if (nb && Array.isArray(nb.conversations) && nb.conversations.length && String((await compteConnecte(dom)) || '') === String(uid)) {
+    if (pageDeInbox(nb) === null) nb.__tete = true;
+    await storeHarvestRow(String(uid), 'inbox', nb, dom).catch(() => null);
+    await lireFilsNonLus(String(uid)).catch(() => 0);
+  }
+  await clocheVisite(String(uid)).catch(() => null);
+  noterDiag('relire_clic_vite');
+  return { ok: true, fait: !!nb, code: nb ? 'lu' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
+}
 async function retraitsDeLApp(groupes, parRetrait) {
   const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer').catch(() => null);
   const p = m && m[0] && m[0].p; if (!p || !Array.isArray(p.colis) || !Number.isFinite(Number(p.at))) return null;
@@ -46239,6 +46274,12 @@ async function carteAchats(msg, sender) {
   for (const c of liste) if (!c.nom) c.nom = achatTxt((await loginVu(c.id).catch(() => '')) || '', 60);
   // UNE lecture pour toutes les listes d'achats (les ACHATS_CARTE_MAX premières lignes de chacune, projetées).
   const rows = liste.length ? await sbGet(`app_data?id=in.(${liste.map((c) => `harvest_${c.id}_orders_purchased`).join(',')})&select=id,cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', ACHATS_CARTE_MAX)}`) : [];
+  // Le compte de l'onglet : la suite, par parts de 100 (une part ratée ⇒ on garde ce qui est lu, le total de la base dit qu'il en reste).
+  if (Array.isArray(rows) && /^\d{1,20}$/.test(uidIci)) {
+    const ri = rows.find((x) => x && x.id === `harvest_${uidIci}_orders_purchased`), nI = ri ? Math.min(ACHATS_ICI_MAX, Number(ri.n) || 0) : 0, suites = [];
+    for (let d = ACHATS_CARTE_MAX; d < nI; d += ACHATS_CARTE_MAX) suites.push(sbGet(`app_data?id=eq.harvest_${uidIci}_orders_purchased&select=${Array.from({ length: d + ACHATS_CARTE_MAX }, (_, i) => `o${i}:data->payload->my_orders->${i}`).slice(d).join(',')}`).catch(() => null));
+    for (const x of await Promise.all(suites)) { if (!Array.isArray(x) || !x[0]) break; Object.assign(ri, x[0]); }   // jamais un trou au milieu
+  }
   const retraits = await sbGet('app_data?id=eq.panel_colis_relais&select=data');
   const parRetrait = retraits && retraits[0] && retraits[0].data && typeof retraits[0].data === 'object' ? retraits[0].data : {};
   const maintenant = Date.now();
@@ -46252,11 +46293,12 @@ async function carteAchats(msg, sender) {
     else {
       const cap = Date.parse(r0.cap || '') || null;
       g.lecture = { etat: 'lu', at: cap };
-      const os = Array.from({ length: ACHATS_CARTE_MAX }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && /^\d{4,20}$/.test(String(x.transaction_id == null ? '' : x.transaction_id)));
+      const os = Array.from({ length: ACHATS_ICI_MAX }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && /^\d{4,20}$/.test(String(x.transaction_id == null ? '' : x.transaction_id)));
       const vus = new Set();
       const uniq = os.filter((x) => { const k = String(x.transaction_id); if (vus.has(k)) return false; vus.add(k); return true; });
       g.total = Number(r0.n) > 0 ? Number(r0.n) : uniq.length;
-      const sv = uniq.length ? await sbGet(`app_data?id=in.(${uniq.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`) : [];
+      const enVie = uniq.filter((x) => !/^(?:completed|failed)$/.test(String(x.transaction_user_status || ''))).slice(0, 100);   // le suivi ne sert qu'à un achat pas fini
+      const sv = enVie.length ? await sbGet(`app_data?id=in.(${enVie.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`) : [];
       const parSv = new Map((Array.isArray(sv) ? sv : []).map((r) => [String(r.id || '').split('_suivi_')[1] || '', r]));
       g.achats = uniq.map((x) => {
         const tx = String(x.transaction_id), su = parSv.get(tx) || null, rt = parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null;

@@ -91,7 +91,7 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
-const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'atel.o.retires', 'a3.retoursCourt',
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.retoursCourt',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'v4a.f.avecFav', 'v4a.f.sansFav', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
@@ -170,7 +170,7 @@ function formes() {
   // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de quatre cases (« Retours » compris, le nombre dessous) et le bouton des filtres, puis les colis par point — la
   // forme de son attente à lui (src/natif/ecrans/AchatsTel.jsx `AttenteCartes`), à sa place. Avant : cinq cases et deux boutons d'un autre écran.
   F.achats = function () {
-    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['atel.o.retires'], ['a3.retoursCourt']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 228;
+    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['a3.o.confirmer'], ['a3.retoursCourt']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 228;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += bloc('fe-rd fe-haut', 'afiltre', { top: h0, right: 16 }, svg('entonnoir', 18, 1.5));
@@ -484,7 +484,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
   const NOMS = { ventes: ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
-    achats: ['a3.o.retirer', 'a3.o.route', 'atel.o.retires', 'a3.retoursCourt'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
+    achats: ['a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.retoursCourt'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
     const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);

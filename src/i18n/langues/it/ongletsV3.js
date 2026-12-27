@@ -171,6 +171,7 @@ export default {
   "a3.aRenvoyer": "Da rispedire · {n}",
   "a3.litiges": "Controversie · {n}",
   "a3.autresRetours": "Altri resi · {n}",
+  "a3.tousRoute": "In consegna · {n}",
   "a3.retoursN": "Resi · {n}",
   "a3.rienRetour": "Nessun reso né controversia.",
   "av3.ar.tAnnules": "Rimborsi",

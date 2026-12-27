@@ -12,11 +12,11 @@
 //  Chaque achat est dans UN onglet ; la somme des onglets = P.total. Aucune règle d'état ici.
 //  ⚠️ PAS ENCORE BRANCHÉ à l'écran (src/natif/ecrans/AchatsV3.jsx garde ses quatre cases) : docs/passation/2026-12-19-achats-refonte.md.
 // ════════════════════════════════════════════════════════════════════════════
-export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours']);
+export const ONGLETS_ACHATS = Object.freeze(['retirer', 'route', 'confirmer', 'termines', 'annules', 'retours', 'tous']);   // (27 déc., Julien) « tous » : une VUE de tout, hors du partage
 // (26 déc., Julien : « les achats retirés, je veux bien les voir aussi ») Au téléphone, « Retirés » est montré en plus, entre À confirmer et
 // Terminés. C'est une VUE sur les mêmes achats (preuve de retrait, src/achats/achatsRetires.js) : `n.retires` n'entre pas dans `total`.
-export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'retires', 'confirmer', 'termines', 'annules', 'retours']);
-export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours' });
+export const ONGLETS_TELEPHONE = Object.freeze(['retirer', 'route', 'retires', 'confirmer', 'termines', 'annules', 'retours', 'tous']);
+export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours', confirmer: 'finalises', termines: 'finalises', annules: 'annules', retours: 'retours', tous: 'cours' });
 
 export const attendValidation = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.step === 4 && !t.ligne.etape.valide);
 export const auPointSansColis = (t) => !!(t && (t.cat === 'confirmer' || (t.cat === 'relier' && t.ligne && t.ligne.statut === 'retirer')));

@@ -572,8 +572,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
   const nRetoursLitiges = retoursLitiges && Number.isFinite(retoursLitiges.n) ? retoursLitiges.n : 0;
   const nRetoursCase = O.n.retours - (P.retours || []).filter(dejaLitige).length + nRetoursLitiges;
-  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase };
-  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt') };
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase, tous: nCours == null ? null : O.total };
+  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt'), tous: tr('fsc.toutesCourt') };
   const ONGLETS = ongletsMontres({ ...O.n, retours: nRetoursCase }, vue, ordi ? undefined : ONGLETS_TELEPHONE);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
@@ -707,6 +707,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
     {!P.n.retours && !nRetoursLitiges ? vide('a3.rienRetour') : null}
   </>);
+  // (27 déc.) « Tous » : chaque groupe avec son nombre, du plus pressé au plus ancien (les colis au point restent dans « À retirer »).
+  const contenuTous = attente ? attenteBloc : (<>
+    {groupeRet([...enRoute, ...payes], 'route', 'a3.tousRoute')}
+    {groupeRet(aConfirmer, 'confirmer', 'a3.o.confirmerN')}
+    {groupeRet([...retRenvoyer, ...retLitiges, ...retAutres], 'retours', 'a3.retoursN')}
+    {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises')}</> : null}
+    {P.annules && P.annules.length ? <>{lab(tr('a3.annules') + ' · ' + nb(P.annules.length), { 'data-av4-groupe': 'annules' })}{liste(P.annules, 'annules')}</> : null}
+    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length))}
+    {!O.total ? vide('a3.o.rienRoute') : null}
+  </>);
   // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 sont apparus ») UNE LISTE PAS FINIE SE DIT : « en cours » (ou le compte
   // pas encore lu) et ce qui est déjà lu — jamais montrée comme complète (trois états, §5 « Les chiffres »).
   const bandeau = lecture && !lecture.complet ? (
@@ -714,7 +724,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       <span className="av3-lecture-diode" aria-hidden="true"/>{lecture.enCours ? tr('av3.lecture.enCours', { n: nb(lecture.nLus || 0) }) : tr('av3.lecture.partielle', { n: Number(lecture.comptesKo) || 0, lus: nb(lecture.nLus || 0) })}
     </p>) : null;
   const nouveauxLigne = nNouveaux > 0 ? <p className="av3-nouveaux-n" data-av-nouveaux={String(nNouveaux)}><span className="av3-nouveau-diode" aria-hidden="true"/>{tr('av3.nouveauxN', { n: nNouveaux })}</p> : null;
-  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
+  const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'retires' ? contenuRetires : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : vue === 'tous' ? contenuTous : contenuCours;
   // (22 déc.) Une source choisie sans aucun achat : une ligne le dit, avec le geste à faire (src/natif/ecrans/AchatsVitrine.jsx `sourceVide`).
   const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops', vtools: 'av3.sourceVide.vtools' };
   const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : sourceVide === 'vtools' ? 'V-Tools' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
@@ -858,7 +868,8 @@ function sousPoint(g, nomTransp) {
 // ── LE TÉLÉPHONE (maquette v4 : trois cases qui tiennent dans la largeur, la choisie en blanc ; dessous, la liste de la case) ──
 // Ce qui était posé sur l'écran (Relier, Calculette, Ajouter, Liste ; le tri ; le filtre ; Points relais ; Scanner) est dans le
 // « ⋯ » du haut (la feuille d'Achats).
-const CASES_DEVANT = ['retirer', 'route', 'retires', 'retours'];   // (27 déc., Julien : les retours « dans un onglet exprès ») toujours là, même à 0 : la rangée ne bouge pas
+// (27 déc., Julien : « je veux en livraison, à retirer, tout, annulé, à confirmer ») TOUTES les cases sur UNE ligne qui défile, toujours là même à 0.
+const CASES_DEVANT = ['retirer', 'route', 'confirmer', 'retours', 'annules', 'tous', 'retires', 'termines'];
 function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
   const [filtre, setFiltre] = React.useState(false);
   const [filtresT] = useFiltresAchats();   // (22 déc.) le nombre de filtres en tuiles CHOISIS sur « Filtres » (les défauts ne comptent pas)

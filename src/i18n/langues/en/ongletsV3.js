@@ -171,6 +171,7 @@ export default {
   "a3.aRenvoyer": "To send back · {n}",
   "a3.litiges": "Disputes · {n}",
   "a3.autresRetours": "Other returns · {n}",
+  "a3.tousRoute": "In delivery · {n}",
   "a3.retoursN": "Returns · {n}",
   "a3.rienRetour": "No return or dispute.",
   "av3.ar.tAnnules": "Refunds",

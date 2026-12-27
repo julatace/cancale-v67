@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
     de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
   },
+  'achats-tous-onglets': {
+    en: ['Purchases: all, in delivery, to confirm, cancelled', 'In the app and in the extension.'],
+    es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
+    it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
+    de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
+  },
+  'favoris-automatiques': {
+    en: ['Automatic favourites at the top', 'You see each message sent, and its text.'],
+    es: ['Favoritos automáticos arriba del todo', 'Ves cada mensaje enviado y su texto.'],
+    it: ['Preferiti automatici in cima alla pagina', 'Vedi ogni messaggio inviato e il suo testo.'],
+    de: ['Automatische Favoriten ganz oben', 'Du siehst jede gesendete Nachricht mit Text.'],
+  },
   'ext-toutes-conversations': {
     en: ['Extension: all your conversations', '100 at once, then “See more” to the end.'],
     es: ['Extensión: todas tus conversaciones', '100 de golpe, y «Ver más» hasta el final.'],
