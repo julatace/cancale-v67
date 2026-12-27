@@ -17113,6 +17113,8 @@ function retraitDeConversation(conv) {
 }
 // Lieu, code et lien du QR d'UN message d'arrivée (5.297 : sorti de
 // `retraitDeConversation` pour relire aussi les messages d'avant le dernier).
+// La fin de la phrase, jamais le point d'une abréviation d'adresse (« 13 Rue du Dr. Martin », « Bd. », « St. », une initiale) : la ville était perdue.
+const FIN_DE_LIEU = /(?<![\s'’.,-](?:dr|docteur|pr|prof|st|ste|sts|av|ave|bd|bld|blvd|boul|gal|gén|gen|mal|mar|cdt|cap|col|lt|sgt|mgr|pl|r|rte|ch|chem|all|imp|res|rés|bat|bât|n|no|z\.?i|z\.?a|c\.?c|[a-z]))\.\s|\.$/i;
 function lireArrivee(trouve) {
     const txt = trouve.titre + ' ' + trouve.sous;
     // Lieu : ce qui suit le marqueur, jusqu'à la fin de la phrase.
@@ -17122,7 +17124,7 @@ function lireArrivee(trouve) {
                       /rends[-\s]toi\s+(?:au|à\s+la|à|dans\s+le|dans\s+la|chez)\s+/i,
                       /r[ée]cup[èe]re[-\s]le\s+(?:au|à\s+la|à|dans\s+le|dans\s+la|chez)\s+/i]) {
       const m = txt.match(re); if (!m) continue;
-      lieu = txt.slice(m.index + m[0].length).split(/\.\s|\.$/)[0].trim();
+      lieu = txt.slice(m.index + m[0].length).split(FIN_DE_LIEU)[0].trim();
       // ⚠️ « Rends-toi au … Saint-Malo POUR RÉCUPÉRER ta commande » : on coupe la
       // consigne qui suit l'adresse, sans toucher aux adresses (elles ne portent
       // pas « pour récupérer »).
@@ -17208,6 +17210,8 @@ async function noterRetraitUneFois(r0, uid) {
       // (5.297, audit des codes de retrait) Une relecture qui ne voit PAS le code
       // (rappel seul, fil tronqué) ne l'efface pas : le code rangé reste, avec son
       // QR, tant que le lieu ne dit pas un AUTRE point. « Pas lu » n'efface rien.
+      // 5.818 : le MÊME code relu sans son QR (le lien du message vaut souvent « / ») ou sans son lieu ⇒ ce qui était rangé reste. Un AUTRE code : rien de l'ancien.
+      if (avant && r.code && avant.code === r.code) r = { ...r, ...(!r.qr && avant.qr ? { qr: avant.qr } : {}), ...(!r.lieu && avant.lieu ? { lieu: avant.lieu } : {}) };
       if (avant && !r.code && avant.code && lieuxCompatibles(r.lieu, avant.lieu)) {
         r = { ...r, code: avant.code, ...(!r.qr && avant.qr ? { qr: avant.qr } : {}), ...(!r.lieu && avant.lieu ? { lieu: avant.lieu } : {}) };
       }
@@ -20283,11 +20287,11 @@ async function gardeRelectureDressing(uid, domain) {
   if (await prudenceDe(uid)) return { ok: false, code: 'prudence' };
   return null;
 }
-async function retourSurVinted(sender) {
+async function retourSurVinted(sender, { sonde = false } = {}) {
   const url = String((sender && sender.tab && sender.tab.url) || '');
   if (!RE_ONGLET_VINTED.test(url) || (sender && sender.frameId > 0)) return { ok: false, code: 'pas-vinted' };
   if (_retourVintedEnCours) return { ok: true, fait: false, code: 'en-cours' };
-  _retourVintedEnCours = true;
+  if (!sonde) _retourVintedEnCours = true;   // `sonde` : dit seulement si la lecture partirait, ne lit et n'écrit rien
   try {
     const domain = new URL(url).host;
     let st;
@@ -20305,12 +20309,13 @@ async function retourSurVinted(sender) {
     //   et les mêmes arrêts que toute lecture : vérification anti-robot, pause Vinted (403/429), compte de l'onglet, prudence.
     const g = await gardeRelectureDressing(uid, domain);
     if (g) { noterDiag('retour_vinted_' + String(g.code || 'refus').replace(/[^a-z0-9_-]/gi, '_')); return { ok: true, fait: false, code: g.code }; }
+    if (sonde) return { ok: true, fait: false, code: 'partirait' };
     try { await chrome.storage.local.set({ [RETOUR_VINTED_STORE]: { at: maintenant, uid: String(uid) } }); } catch (_) { return { ok: false, code: 'stockage' }; }
     noterDiag('retour_vinted_relu');
     try { await captureDomain(domain); } catch (_) {}
     const r = await runActive();
     return { ok: true, fait: true, range: r === true };
-  } finally { _retourVintedEnCours = false; }
+  } finally { if (!sonde) _retourVintedEnCours = false; }
 }
 // ══ 5.728 (20 déc., `relecturefond`) — RELU SANS NAVIGUER, SUR TOUS LES SITES <relecture-fond> ═════════════════════════════
 // Julien (20 déc.) : « il faut que je navigue sur Vinted pour que ça lise, alors que ce n'est pas normal » ; puis « ça doit
@@ -46712,6 +46717,8 @@ async function relireVintedUn(msg, sender) {
   noterDiag('relire_clic_vite');
   return { ok: true, fait: !!nb, code: nb ? 'lu' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
 }
+// Le QR rangé avec le code de CET achat (panel_colis_relais) : une adresse https, sinon rien.
+const qrRetrait = (rt) => (rt && /^https:\/\/[\w.-]+\/[^\s"'<>]+$/.test(String(rt.qr || '')) ? String(rt.qr).slice(0, 700) : '');
 async function retraitsDeLApp(groupes, parRetrait) {
   const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer').catch(() => null);
   const p = m && m[0] && m[0].p; if (!p || !Array.isArray(p.colis) || !Number.isFinite(Number(p.at))) return null;
@@ -46733,7 +46740,8 @@ async function retraitsDeLApp(groupes, parRetrait) {
     const tx = (/^v:\d+:(\d{4,20})$/.exec(id) || [])[1] || (Array.isArray(c[9]) ? String(c[9][1] || '') : ''), su = r ? nu(r.suivi) : id.startsWith('e:') ? id.slice(2) : '';
     const a = (tx && achats.get(tx)) || (su && achats.get('s:' + su)) || null, rt = tx && parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null, X = Array.isArray(c[9]) ? c[9] : [];
     const codes = [r && r.code, r && r.code2].map((v) => sansBlancs(v, 24)).filter((v) => ACHAT_CODE_RE.test(v)); if (!codes.length && rt && ACHAT_CODE_RE.test(String(rt.code || ''))) codes.push(String(rt.code));
-    const qr = r && /^https?:\/\/[\w.-]+\//.test(String(r.qr || '')) ? String(r.qr).slice(0, 700) : '';
+    let qr = r && /^https?:\/\/[\w.-]+\//.test(String(r.qr || '')) ? String(r.qr).slice(0, 700) : '';
+    if (!qr && rt && (!codes.length || codes.includes(String(rt.code || '')))) qr = qrRetrait(rt);   // 5.818 : le QR lu sur Vinted, pour CE code
     out.push({ id, tx: a ? a.tx : tx, titre: (a && a.titre) || sansBlancs(c[7] || (r && r.titre), 120), photo: (a && a.photo) || (/^https:\/\/[\w.-]*vinted\.net\//.test(String(X[3] || '')) ? String(X[3]) : ''), prix: a && a.prix != null ? a.prix : Number.isFinite(Number(X[2])) && Number(X[2]) > 0 ? Number(X[2]) : null,
       compte: (a && a.compte) || '', code: codes.join(' + '), qr, point: (r && lieuRetrait(r)) || (rt && rt.lieu ? sansBlancs(rt.lieu, 140) : '') || (a && a.conv && parConv.has(a.conv) ? lieuRetrait(parConv.get(a.conv)) : '') || (a && a.relais) || '', limite: /^\d{4}-\d{2}-\d{2}/.test(String(c[0] || (r && r.lim) || '')) ? String(c[0] || r.lim).slice(0, 10) : '',
       transporteur: String((r && r.tr) || c[2] || (a && a.transporteur) || ''), suivi: su });
@@ -46924,7 +46932,7 @@ function poserCases(groupes, R) {
   for (const g of groupes) for (const a of g.achats || []) if (a.case === 'retirer' && !dans.has(String(a.tx))) {
     const av = R.avec && R.avec.has(String(a.tx)) ? R.avec.get(String(a.tx)) : null, c = av ? carte.get(av) : null, v = { tx: a.tx, titre: a.titre, photo: a.photo, prix: a.prix };
     if (c && !c.tx) { (c.aussi = c.aussi || []).push(v); continue; }
-    R.liste.push(Object.assign(v, { id: 'v:' + g.id + ':' + a.tx, compte: g.nom || '', code: a.code || '', qr: '', point: (R.points && R.points[a.conv]) || a.relais || '', limite: '', transporteur: a.transporteur || '', suivi: a.suivi || '', peutEtre: av === '' || undefined }));
+    R.liste.push(Object.assign(v, { id: 'v:' + g.id + ':' + a.tx, compte: g.nom || '', code: a.code || '', qr: a.qr || '', point: (R.points && R.points[a.conv]) || a.relais || '', limite: '', transporteur: a.transporteur || '', suivi: a.suivi || '', peutEtre: av === '' || undefined }));
   }
 }
 async function carteAchats(msg, sender) {
@@ -46950,6 +46958,7 @@ async function carteAchats(msg, sender) {
     for (const x of await Promise.all(suites)) { if (!Array.isArray(x) || !x[0]) break; Object.assign(ri, x[0]); }   // jamais un trou au milieu
   }
   const retraits = await sbGet('app_data?id=eq.panel_colis_relais&select=data');
+  const codesPasSu = !Array.isArray(retraits);   // la base n'a pas répondu : « pas encore lu » serait faux, les codes sont peut-être rangés
   const parRetrait = retraits && retraits[0] && retraits[0].data && typeof retraits[0].data === 'object' ? retraits[0].data : {};
   const maintenant = Date.now();
   const groupes = [];
@@ -46977,13 +46986,17 @@ async function carteAchats(msg, sender) {
         const relais = su && su.lv !== 'domicile' && su.rn ? achatTxt(su.rn, 80) + (su.rv ? ', ' + achatTxt(su.rv, 40) : '') : (rt && rt.lieu ? achatTxt(rt.lieu, 120) : '');
         return { tx, conv: estIdConv(x.conversation_id) ? String(x.conversation_id).toLowerCase() : '', item: x.item_id != null && /^\d{4,20}$/.test(String(x.item_id)) ? String(x.item_id) : '', titre: achatTxt(x.title, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null,
           etat, statutVinted: achatTxt(x.status, 90), transporteur: achatTxt((su && su.tr) || (rt && rt.transporteur) || '', 40), suivi: suivis[0] || '', _suivis: suivis, relais, domicile: !!(su && su.lv === 'domicile'),
-          code: rt && ACHAT_CODE_RE.test(String(rt.code || '')) ? String(rt.code) : '', luAt: Math.max(cap || 0, Date.parse((su && su.cap) || '') || 0, Date.parse((rt && rt.at) || '') || 0) || null };
+          code: rt && ACHAT_CODE_RE.test(String(rt.code || '')) ? String(rt.code) : '', qr: qrRetrait(rt), luAt: Math.max(cap || 0, Date.parse((su && su.cap) || '') || 0, Date.parse((rt && rt.at) || '') || 0) || null };
       }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     }
     // Le compte de l'onglet, jamais lu ou lu il y a plus d'une heure ⇒ relu dans le budget de LECTURE (comme Annonces).
     if (ici && sender && sender.tab && (g.lecture.etat === 'jamais' || (g.lecture.etat === 'lu' && !(maintenant - (g.lecture.at || 0) < CARTE_RELIRE_MS)))) {
-      g.lecture = Object.assign({}, g.lecture, { etat: 'en-cours', avant: g.lecture.etat });
-      retourSurVinted(sender).catch(() => {});
+      // 5.818 : « Lecture en cours » seulement si elle part vraiment ; sinon l'heure de la dernière lecture, et ce qui l'empêche.
+      const pr = await retourSurVinted(sender, { sonde: true }).catch(() => null), code = String((pr && pr.code) || '');
+      if (code === 'partirait' || code === 'en-cours') { g.lecture = Object.assign({}, g.lecture, { etat: 'en-cours', avant: g.lecture.etat }); if (code === 'partirait') retourSurVinted(sender).catch(() => {}); }
+      else if (code === 'vinted-pause') { const p = await pauseVinted().catch(() => null); g.lecture = Object.assign({}, g.lecture, { attente: 'pause', jusqua: p && Number(p.resteMs) > 0 ? Date.now() + Number(p.resteMs) : null }); }
+      else if (code === 'prudence') g.lecture = Object.assign({}, g.lecture, { attente: 'prudence' });
+      else if (code && !['trop-tot', 'frais', 'sans-compte', 'vinted-absent', 'autre-compte', 'pas-vinted', 'stockage'].includes(code)) g.lecture = Object.assign({}, g.lecture, { attente: 'robot' });
     }
     groupes.push(g);
   }
@@ -47041,7 +47054,7 @@ async function carteAchats(msg, sender) {
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
-  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, retraits: retraitsApp, retoursSeuls: Array.isArray(retoursSeuls) ? retoursSeuls : [], at: maintenant };
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), codesPasSu, groupes, kops, retraits: retraitsApp, retoursSeuls: Array.isArray(retoursSeuls) ? retoursSeuls : [], at: maintenant };
 }
 // ══════════════════════════════════════════════════════════════════════════════
 // 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)

@@ -16,6 +16,15 @@ const MUT = {
   'K3 refusé revient': [BG, '  await tiersOterRefuses(owner, o);', '  '],
   'K3 refusé rentre': [BG, 'const q = await tiersSansRefuses(q0);', 'const q = q0;'],
   'K4 limite muette': [BG, 'trace.pasRanges = (trace.pasRanges || 0) + 1;', ''],
+  'R1 QR effacé': [BG, 'if (avant && r.code && avant.code === r.code) r = {', 'if (false) r = {'],
+  'R1 autre code': [BG, 'if (avant && r.code && avant.code === r.code) r = {', 'if (avant && r.code) r = {'],
+  'R2 QR pas montré': [BG, 'qr = qrRetrait(rt);', ''],
+  'R2 QR d’un autre code': [BG, "(!codes.length || codes.includes(String(rt.code || '')))", 'true'],
+  'R3 abréviation': [BG, '.split(FIN_DE_LIEU)[0]', '.split(/\\.\\s|\\.$/)[0]'.replace(/\\\\/g, '\\')],
+  'R4 en cours à tort': [BG, "if (code === 'partirait' || code === 'en-cours') {", 'if (true) {'],
+  'R4 codes pas sus': [BG, 'const codesPasSu = !Array.isArray(retraits);', 'const codesPasSu = false;'],
+  'R5 rien à tort': [EXT + 'vrm-badge.js', "const rien = (k) => (su ||", 'const rien = (k) => (true ||'],
+  'R6 autre compte': [EXT + 'vrm-badge.js', 'String(achatsV.ici) !== String(g.id)', 'false'],
 };
 if (process.argv.includes('--prouve')) {
   const filtre = process.argv[process.argv.indexOf('--prouve') + 1] || '', noms = Object.keys(MUT).filter((n) => n.startsWith(filtre)); let rouges = 0;
@@ -67,6 +76,31 @@ const fond = (store = {}) => { const f = faireFond({ src: path.join(R, BG), stor
     E.refus = []; await E.lire([...l, E.a('33333333', '3', { compte: 'banc_a', compteId: '501' })]); o = await E.range(); dit(Object.keys(o.achats).length === 2 && !o.achats['tx:22222222'] && !E.lignes[`harvest_${OWNER}_achats_tiers_t3`].achats['tx:22222222'], 'K3 au paquet suivant : toujours dehors, et plus renvoyé', o);
     const g = (await E.c.chrome.storage.local.get('vrmTiersRefuses')).vrmTiersRefuses; for (const k of Object.keys(g.comptes)) g.comptes[k] -= 25 * 3600e3; await E.c.chrome.storage.local.set({ vrmTiersRefuses: g }); await E.lire(l); dit(!!(await E.range()).achats['tx:22222222'], 'K3 un jour après, le serveur en juge de nouveau : libéré ⇒ il revient'); });
   await partie('K4', async () => { const E = outil(); const l = Array.from({ length: 5001 }, (_, i) => E.a(String(50000000 + i), '', {})); const r = await E.lire(l); dit(Object.keys((await E.range()).achats).length === 5000 && (r.bilan.anomalies.find((x) => x.code === 'limite-atteinte') || {}).n === 1, 'K4 au-delà de la limite : le nombre pas rangé est dit', r.bilan && r.bilan.anomalies); });
+  // ── R : les retraits ──
+  const UID = '40000001', TX = '81000001';
+  await partie('R1', async () => { const c = fond(); let ligne = {}; c.modifierLigneCas = async (id, f) => { const n = f(JSON.parse(JSON.stringify(ligne))); if (n === undefined) return false; ligne = n; return true; }; c.mettreNotifRetrait = c.envoyerNotifsRetrait = async () => {};
+    const at = new Date().toISOString(), Q = 'https://exemple.invalid/qr.png'; await c.noterRetrait({ tx: TX, code: '482915', qr: Q, lieu: 'Tabac du Banc', at }, ''); await c.noterRetrait({ tx: TX, code: '482915', qr: '', lieu: '', titre: 'Veste', at }, '');
+    dit(ligne[TX].qr === Q && ligne[TX].lieu === 'Tabac du Banc', 'R1 le même code relu sans son QR : le QR et le lieu restent', ligne); await c.noterRetrait({ tx: TX, code: '777123', qr: '', lieu: 'Presse du Banc', at }, ''); dit(ligne[TX].code === '777123' && !ligne[TX].qr, 'R1 un AUTRE code : rien de l’ancien', ligne); });
+  const app0 = (colis, rows = []) => (u) => Promise.resolve(/id=eq\.main/.test(u) ? [{ p: { at: Date.now() - 1000, colis } }] : /email_track/.test(u) ? rows : []);
+  await partie('R2', async () => { const c = fond(), Q = 'https://exemple.invalid/qr.png', g = [{ id: UID, nom: 'banc', achats: [{ tx: TX, titre: 'Veste banc', _suivis: ['XX00000001'] }] }]; c.sbGet = app0([['', '', 'vinted_go', `v:${UID}:${TX}`]]);
+    let R = await c.retraitsDeLApp(g, { [TX]: { code: '482915', qr: Q, lieu: 'Tabac du Banc' } }); dit(R.liste.length === 1 && R.liste[0].qr === Q && R.liste[0].code === '482915', 'R2 le QR lu sur Vinted est montré avec son code', R.liste);
+    R = await c.retraitsDeLApp(g, { [TX]: { code: '482915', qr: 'javascript:alert(1)' } }); dit(R.liste[0].qr === '', 'R2 une adresse qui n’est pas https ⇒ pas de QR');
+    c.sbGet = app0([['', '', 'chronopost', 'e:XX00000001', '', '', '', '', '', [0, TX]]], [{ id: 'email_track_1', suivi: 'XX00000001', st: 'available', code: '111222', recu: new Date().toISOString() }]); R = await c.retraitsDeLApp(g, { [TX]: { code: '482915', qr: Q } }); dit(R.liste[0].code === '111222' && R.liste[0].qr === '', 'R2 un autre code dans l’e-mail ⇒ jamais le QR d’un autre', R.liste); });
+  await partie('R3', async () => { const c = fond(), l = (t) => c.lireArrivee({ titre: 'Ta commande est arrivée', sous: t, html: '' }).lieu;
+    dit(l('Il t’attend à l’adresse suivante : Tabac du Port, 13 Rue du Dr. Martin, 35000 Villebanc, France. Scanne ton code.') === 'Tabac du Port, 13 Rue du Dr. Martin, 35000 Villebanc, France', 'R3 « Dr. » ne coupe pas l’adresse', l('Il t’attend à l’adresse suivante : Tabac du Port, 13 Rue du Dr. Martin, 35000 Villebanc, France. Scanne ton code.'));
+    dit(l('Il t’attend à l’adresse suivante : Presse, 2 Bd. St. Jean, 35000 Villebanc. Tu as 7 jours.') === 'Presse, 2 Bd. St. Jean, 35000 Villebanc', 'R3 « Bd. St. » non plus, et la phrase d’après n’y est pas', l('Il t’attend à l’adresse suivante : Presse, 2 Bd. St. Jean, 35000 Villebanc. Tu as 7 jours.')); });
+  await partie('R4', async () => { const vieux = new Date(Date.now() - 5 * 3600e3).toISOString(), monter = (code, ko) => { const c = fond(); c.partis = 0; c.compteConnecte = async () => UID; c.activeUidForDomain = async () => UID; c.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'banc' }]; c.captureDomain = async () => {}; c.runActive = async () => { c.partis++; return true; };
+      c.pauseVinted = async () => (code === 'pause' ? { resteMs: 40 * 60000 } : null); c.prudenceDe = async () => code === 'prudence'; c.sbGet = async (u) => (/orders_purchased/.test(u) ? [{ id: `harvest_${UID}_orders_purchased`, cap: vieux, n: 0 }] : /panel_colis_relais/.test(u) ? (ko ? null : []) : []); return c; };
+    const S = { tab: { id: 9, url: 'https://www.vinted.fr/' }, frameId: 0 }, lec = async (c) => { c.r = await c.carteAchats({}, S); await new Promise((f) => setTimeout(f, 20)); return c.r.groupes[0].lecture; };
+    let c = monter('pause'), l = await lec(c); dit(l.etat === 'lu' && l.attente === 'pause' && l.jusqua > Date.now() && c.partis === 0, 'R4 Vinted en pause : pas « Lecture en cours », l’heure de reprise', l); dit(c.r.codesPasSu === false, 'R4 codes lus : rien à dire');
+    c = monter('prudence', true); l = await lec(c); dit(l.etat === 'lu' && l.attente === 'prudence', 'R4 prudence : pareil', l); dit(c.r.codesPasSu === true, 'R4 la base ne rend pas les codes ⇒ « pas su », pas « pas encore lu »');
+    c = monter(''); l = await lec(c); dit(l.etat === 'en-cours' && c.partis === 1, 'R4 (témoin) rien ne l’empêche : en cours, et elle part une fois', [l, c.partis]); });
+  const B = fs.readFileSync(path.join(R, EXT + 'vrm-badge.js'), 'utf8'), ligneDe = (d) => { const i = B.indexOf(d); return i < 0 ? '' : B.slice(i, B.indexOf('\n', i)); };
+  await partie('R5', async () => { const f = (su, v, gs) => new Function('su', 'v', 'gs', 'esc', 'TU', 'lectureAc9', ligneDe('    const rien = (k) =>') + '; return rien;')(su, v, gs, String, (k) => k, (l) => ({ t: 'raison:' + l.etat }));
+    const ps = [{ lecture: { etat: 'pas-su' } }]; dit(/raison:pas-su/.test(f(false, {}, ps)('ac9_rien_retirer')) && !/ac9_rien/.test(f(false, {}, ps)('ac9_rien_retirer')), 'R5 la base n’a pas répondu : la raison, jamais « Rien à retirer »', f(false, {}, ps)('ac9_rien_retirer'));
+    dit(/ac9_rien_retirer/.test(f(true, {}, ps)('ac9_rien_retirer')) && /ac9_rien_retirer/.test(f(false, { retraits: { liste: [] } }, ps)('ac9_rien_retirer')) && /raison/.test(f(false, { retraits: { liste: [] } }, ps)('ac9_rien_route')), 'R5 lu, ou la liste de l’app a répondu : « Rien » pour ce qui est su'); });
+  await partie('R6', async () => { const f = (ici) => new Function('achatsV', 'esc', 'TU', 'lienCas11', 'convAc11', ligneDe('  const versConv11 =') + '; return versConv11;')({ ici }, String, (k, o) => k + ':' + o.nom, () => 'LIEN', () => '');
+    dit(f('1')({}, { id: '2', nom: 'banc_b' }, 'x', true, '').includes('ac9_autre_compte:banc_b') && f('1')({}, { id: '1' }, 'x') === 'LIEN' && f('')({}, { id: '2' }, 'x') === 'LIEN' && f('1')({}, null, 'x') === 'LIEN', 'R6 l’achat d’un autre compte : avec quel compte ouvrir Vinted ; le sien : le lien'); });
   /*SUITE*/
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ achats, retraits, outils et bordereaux : les constats du 27 déc. tenus'); process.exit(ko ? 1 : 0);
 })();
