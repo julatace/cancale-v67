@@ -465,9 +465,8 @@ export function fusionTransporteur(l, t, maintenant = Date.now()) {
     out.lieuSource = out.lieu ? (out.lieuDuTransporteur ? 'transporteur' : 'email') : null;
     if (!l.limite && t.limite && t.limiteSure) { out.limite = t.limite; out.limiteDuTransporteur = true; }
     // (22 déc., Julien : « prends les informations VRAIES sur les sites des transporteurs : le vrai point de retrait, la vraie date
-    // limite ») DEUX DATES LIMITES SÛRES QUI DIFFÈRENT (l'e-mail et le site du transporteur, même n° = même colis) : la lecture du
-    // transporteur FAITE APRÈS le dernier e-mail de ce n° gagne (le site dit l'état d'aujourd'hui) ; sinon l'e-mail garde la sienne.
-    // Dans les deux cas l'écart est GARDÉ (`limiteEcart`) pour que l'écran le dise — jamais tranché en silence. Une limite « vers le »
+    // limite ») DEUX DATES LIMITES SÛRES QUI DIFFÈRENT (l'e-mail et le site du transporteur, même n° = même colis) : la règle du 27 déc.
+    // ci-dessous. Dans les deux cas l'écart est GARDÉ (`limiteEcart`) pour que l'écran le dise — jamais tranché en silence. Une limite « vers le »
     // (Mondial Relay, `limiteSure:false`) ne remplace jamais une date écrite.
     else if (l.limite && t.limite && t.limiteSure && String(t.limite) !== String(l.limite)) {
       // (27 déc., audit) LA PLUS TÔT DES DEUX GAGNE (« récupère avant le 28 », le site disait le 29 au matin) : il ne doit jamais arriver trop

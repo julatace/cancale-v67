@@ -33,6 +33,8 @@ export default {
   "egalite.plus": "Voir {n} de plus",
   "egalite.etat.libelle": "Quelles annonces",
   "egalite.etat.enligne": "En ligne",
+  "egalite.etat.masquees": "Masquées",
+  "egalite.vide.masquees": "Aucune annonce masquée.",
   "egalite.etat.apublier": "À publier",
   "egalite.etat.dorment": "Dorment",
   "egalite.etat.vendues": "Vendues",

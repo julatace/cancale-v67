@@ -46,7 +46,7 @@ async function controles(mut = {}) {
   const P = { cours: [...Array.from({ length: 50 }, (_, i) => t(i, i < 47)), t(60, null), { cle: '61', cat: 'autre', t: NOW, ligne: { statut: 'paye', etape: { step: 1, aVerifier: true } } }], finalises: [], annules: [], retours: [], retirer: [{ compte: true }, { compte: true }], verif: [] };
   const o = O.partagerOnglets(P, NOW);
   ok(o.n.retirer === 49 && o.n.aVerifier === 2 && o.n.route === 0, `B1 onglet « À retirer » : ${o.n.retirer} (2 cartes + 47), à vérifier ${o.n.aVerifier}, en route ${o.n.route} — attendu 49, 2, 0`);
-  ok(o.total === 2 + 52, `B2 la somme : ${o.total}, attendu 54 (chaque achat une fois)`);
+  ok(o.total === 52, `B2 la somme : ${o.total}, attendu 52 : les 52 achats, chacun une fois (27 déc. : les 2 cartes sans achat relié SONT deux des « peut-être en double », avant comptées deux fois)`);
   ok((o.prets || []).length === 50, 'B3 les 50 se voient');
   // Le widget (la publication de l'app) : le même nombre ; passé son dernier jour, à vérifier ; sorti s'il est retiré depuis.
   const W = await charger(RET, mut[RET]);

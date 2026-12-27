@@ -974,19 +974,19 @@ var __VRM_VRAC_IA = (() => {
     if (n && /^[A-Z]{0,3}\d{1,7}$/.test(n)) return "num:" + n;
     const a = court2(annonce, 20);
     if (/^\d{1,15}$/.test(a)) return "annonce:" + a;
-    const c = court2(conversation, 20);
-    if (/^\d{1,15}$/.test(c)) return "conv:" + c;
+    const c = court2(conversation, 40).toLowerCase();
+    if (RE_CONVERSATION.test(c)) return "conv:" + c;
     const b = court2(brouillon, 40);
     if (/^[a-z0-9_-]{8,40}$/i.test(b)) return "brouillon:" + b;
     return "";
   }
-  function apiEnLigne({ sorte = "annonce", article, contexte = null, memoire = null, fetcher, entetes, surRefus = null } = {}) {
+  function apiEnLigne({ sorte = "annonce", article, contexte = null, memoire = null, fetcher, entetes, surRefus = null, generation: donnee = null } = {}) {
     const id = court2(article, 120);
     const s5 = SORTES_EN_LIGNE.includes(sorte) ? sorte : "annonce";
     return {
       availability: async () => "available",
       async create() {
-        const generation = nouvelleGeneration();
+        const generation = donnee || nouvelleGeneration();
         return {
           vrmTemoin: true,
           // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
@@ -1157,7 +1157,7 @@ var __VRM_VRAC_IA = (() => {
   function champsManquants(a) {
     return CHAMPS_OBLIGATOIRES_EN_LIGNE.filter((k) => !String(a && a[k] || "").trim());
   }
-  var ROUTE_EN_LIGNE, court2, norm4, SORTES_EN_LIGNE, MOTS_CLES_MIN2, MOTS_CLES_MAX2, enumOuTexte, PHOTOS_EN_LIGNE, dansListe, borne, CHAMPS_OBLIGATOIRES_EN_LIGNE;
+  var ROUTE_EN_LIGNE, court2, norm4, RE_CONVERSATION, SORTES_EN_LIGNE, MOTS_CLES_MIN2, MOTS_CLES_MAX2, enumOuTexte, PHOTOS_EN_LIGNE, dansListe, borne, CHAMPS_OBLIGATOIRES_EN_LIGNE;
   var init_iaEnLigne = __esm({
     "src/iaEnLigne.js"() {
       init_annonceVinted();
@@ -1167,6 +1167,7 @@ var __VRM_VRAC_IA = (() => {
       ROUTE_EN_LIGNE = "/api/ai?mode=en-ligne";
       court2 = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
       norm4 = (s5) => String(s5 == null ? "" : s5).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+      RE_CONVERSATION = /^(?:\d{1,15}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
       SORTES_EN_LIGNE = Object.freeze(["annonce", "categorie", "prix", "reponse"]);
       MOTS_CLES_MIN2 = 5;
       MOTS_CLES_MAX2 = 10;

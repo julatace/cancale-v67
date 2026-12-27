@@ -853,7 +853,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const compteV4 = sc && Array.isArray(sc.choixComptes) && sc.choixComptes.length === 1 ? sc.choixComptes[0] : '';
   const compteV4Nom = compteV4 && sc ? ((sc.comptes || []).find((c) => c.cle === compteV4) || {}).libelle || '' : '';
   const nRetireesV = comptes && comptes.vinted && comptes.vinted.retirees > 0 ? comptes.vinted.retirees : 0;
-  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
+  // (27 déc.) « En ligne » ne compte plus les masquées (84, comme Aujourd'hui) : elles ont leur choix, avec leur nombre.
+  const nMasqueesV = comptes ? Number((comptes[siteV4] || comptes.tous || {}).masquees) || 0 : 0;
+  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nMasqueesV || filtre.etat === 'masquees' ? ['masquees'] : []), ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
   const etatsV4 = ETATS_V4.map((e) => ({ cle: e, libelle: e === 'apublier' ? tr('v4a.brouillons') : e === 'toutes' ? tr('v4a.toutes') : tr('egalite.etat.' + e) }));
   const etatV4 = ['dorment', 'arepublier', 'photodouble'].includes(filtre.etat) ? 'enligne' : filtre.etat;
   const ancienneteV4 = filtre.etat === 'dorment' ? 'dorment' : filtre.etat === 'arepublier' ? 'arepublier' : 'toutes';

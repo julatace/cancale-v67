@@ -10833,14 +10833,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // et les n° de suivi des achats) : avant, une liste vide passait pour
       // « aucun fini ». Pas lu ⇒ `null` (« pas su ») — le cron juge alors lui-même.
       const doutes = [...(pickupUnion.txDoutes || [])].sort().slice(0, 300);   // (27 déc.) les achats « à vérifier » par un colis fini au même point : le panneau de l'extension ne les compte pas en livraison
+      // …et ceux que l'app sait EN RETOUR (leur bordereau reçu) ou RETIRÉS (son toucher, SON n°) alors que la liste de Vinted ne le dit pas encore : le panneau les range pareil.
+      const txDe = (f) => buysBase.filter((o) => o && o.transaction_id != null && f(o)).map((o) => String(o.transaction_id)).sort().slice(0, 300);
+      const retours = txDe((o) => achatEnRetour(o, txRetourAchat)), retires = txDe((o) => isAtRelayStatus(o.status) && !achatAnnule(o) && (pickupDone[String(o.transaction_id)] || pickupUnion.txFinis.has(String(o.transaction_id))));
       const finisLus = colisRelaisLu && suivisVinted != null && Array.isArray(suivisManuels);
       const finis = finisLus ? (pickupUnion.finis || []) : null;
       // (29 oct.) + `enVerification` : les achats « au point relais » qu'aucune
       // identité ne relie (peut-être le même colis qu'un e-mail) — comptés nulle
       // part, le widget dit alors « au moins ».
-      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, at: Date.now() };
+      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, retours, retires, at: Date.now() };
       const avant = load('vrm_colis_retirer', null);
-      const memeChose = avant && JSON.stringify(avant.doutes || []) === JSON.stringify(doutes) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
+      const memeChose = avant && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || []]) === JSON.stringify([doutes, retours, retires]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
         && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
@@ -29705,7 +29708,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // et des comptes pas relus SANS aucun achat lu ne valent pas « 0 en route / 0 arrivés » (rien lu ≠ rien).
           const depense = depS ? (depPartiel && !depS.total ? null : depS.total) : null;
           const rienLu = lu && comptesKO > 0 && !buysBase.length;
-          const n = { route: 0, recu: 0 }; if (lu) buysBase.forEach((o) => { const ph = phaseReception(o); if (n[ph] != null) n[ph]++; });
+          const n = { route: 0, recu: 0 }; if (lu) buysBase.forEach((o) => { const ph = phaseReception(o); if (ph === 'route' && (achatEnRetour(o, txRetourAchat) || etapeFraiche({ step: 2 }, fraicheurDe(o)).aVerifier)) return; if (n[ph] != null) n[ph]++; });   // (27 déc.) la règle de l'onglet « En livraison »
           // (14 nov., refonte Achats — AJOUT 3 de Julien : pas de carte sombre hors de Ma journée) LA même carte réglable,
           // dessinée en BANDE de chiffres compacte (styles-achats-photos.css §5) : mêmes chiffres, « Modifier », « ? ».
           // (23 nov., robot chaque-bouton) Sur Achats, la case « À retirer » mène à SA section, ici même : ouverte et mise en vue

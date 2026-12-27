@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti: vedi cosa scrive l’IA', 'Un esempio prima dell’invio, niente da scrivere.'],
     de: ['Favoriten: du siehst, was die KI schreibt', 'Ein Beispiel vor dem Senden, nichts selbst schreiben.'],
   },
+  'retours-extension': {
+    en: ['Extension: your return labels', 'Purchases, Returns: deadline and Print the label.'],
+    es: ['Extensión: tus etiquetas de devolución', 'Compras, Devoluciones: fecha límite e imprimir la etiqueta.'],
+    it: ['Estensione: le tue etichette di reso', 'Acquisti, Resi: scadenza e stampa dell’etichetta.'],
+    de: ['Erweiterung: deine Rücksendeetiketten', 'Käufe, Rücksendungen: Frist und Etikett drucken.'],
+  },
   'retours-onglet': {
     en: ['Purchases: a tab for returns', 'Labels to print, and a clearer map.'],
     es: ['Compras: una pestaña para devoluciones', 'Etiquetas para imprimir y un mapa más claro.'],

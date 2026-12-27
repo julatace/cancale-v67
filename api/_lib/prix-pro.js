@@ -9,7 +9,7 @@
 //     api/_lib/ventes-regle.js par `node scripts/audit-bilan-semaine.cjs --recopie` (jamais à la main) ;
 //   · les lectures : les mêmes projections que l'app (scalaires, §4.4).
 // Décision de Julien du 16 nov. : une vente Pro dont la liste dépasse l'article de 2 € au plus est
-// comptée au prix de l'ARTICLE ; écart > 2 €, liste sous l'article, transaction pas lue ⇒ à part.
+// comptée au prix de l'ARTICLE ; écart > 2 €, liste sous l'article, transaction pas lue ⇒ comptée au prix de la liste, « à vérifier » (27 déc.).
 // Profil pas lu ⇒ rien ne change (« pas su » n'est pas « Pro ») ; transactions pas lues ⇒ chaque vente
 // le dit (`_prixPro`), jamais un prix choisi.
 import { appliquerPrixPro, lectureProDeLignes, SELECT_TXN_PRO, SELECT_PROFIL_PRO } from '../../src/vintedPro.js';

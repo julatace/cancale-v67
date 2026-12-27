@@ -7,8 +7,8 @@
 //   L2  « Itinéraire » : Plans sur Apple, Google Maps ailleurs, sans clé ; JAMAIS sur un nom seul (adresse lue exigée)
 //   L3  le point du transporteur lu APRÈS l'e-mail gagne (codes postaux différents), l'écart est gardé ; plus ancien ⇒ l'e-mail
 //       garde le sien, l'écart est gardé quand même ; même code postal ou pas de code postal ⇒ aucun écart deviné
-//   L4  la date limite sûre du transporteur, lue après l'e-mail, gagne ; source et écart gardés ; « vers le » ne remplace rien
-//   L5  le rappel de la veille suit la VRAIE date limite (celle du transporteur quand elle a gagné), heure de Paris
+//   L4  deux dates limites écrites (e-mail, site) : LA PLUS TÔT gagne (27 déc., audit : jamais trop tard) ; source et écart gardés ; « vers le » ne remplace rien
+//   L5  le rappel part la veille de la date retenue ; passée alors que le site dit le colis encore là ⇒ la veille de celle du site aussi
 //   L6  l'écran : `LieuDuPoint` monté sous l'en-tête de chaque point, les textes « pas lu » passent par tr() (5 langues)
 //  `--prouve` : chaque mutation doit rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -113,10 +113,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   console.log('§L4 la date limite');
   const l4 = { ...ligne, limite: '2026-12-29' };
   const d1 = S.fusionTransporteur(l4, tr('2026-12-21T08:00:00.000Z', { lieuCp: '67000', limite: '2026-12-31', limiteSure: true }), M);
-  dit(d1 && d1.limite === '2026-12-31' && d1.limiteSource === 'transporteur' && d1.limiteEcart && d1.limiteEcart.email === '2026-12-29' && d1.limiteEcart.gagne === 'transporteur', 'L4 la date sûre du transporteur, lue après l’e-mail, gagne ; écart gardé', J(d1 && { l: d1.limite, s: d1.limiteSource, e: d1.limiteEcart }));
+  dit(d1 && d1.limite === '2026-12-29' && d1.limiteSource === 'email' && d1.limiteEcart && d1.limiteEcart.transporteur === '2026-12-31' && d1.limiteEcart.gagne === 'email', 'L4 la date la plus tôt (e-mail) gagne ; écart gardé', J(d1 && { l: d1.limite, s: d1.limiteSource, e: d1.limiteEcart }));
+  const d0 = S.fusionTransporteur(l4, tr('2026-12-21T08:00:00.000Z', { lieuCp: '67000', limite: '2026-12-27', limiteSure: true }), M);
+  dit(d0 && d0.limite === '2026-12-27' && d0.limiteSource === 'transporteur' && d0.limiteEcart && d0.limiteEcart.gagne === 'transporteur', 'L4 la date la plus tôt (site) gagne ; écart gardé', J(d0 && { l: d0.limite, s: d0.limiteSource, e: d0.limiteEcart }));
   const d2 = S.fusionTransporteur(l4, tr('2026-12-21T08:00:00.000Z', { lieuCp: '67000', limite: '2026-12-31', limiteSure: false }), M);
   dit(d2 && d2.limite === '2026-12-29' && d2.limiteSource === 'email' && !d2.limiteEcart, 'L4 une date « vers le » ne remplace jamais une date écrite', J(d2 && { l: d2.limite, s: d2.limiteSource }));
-  const lc = C.limiteDuColis({ limite: d1.limite, origine: d1.limiteSource, ecart: d1.limiteEcart });
+  const lc = C.limiteDuColis({ limite: d0.limite, origine: d0.limiteSource, ecart: d0.limiteEcart });
   dit(lc.source === 'lue' && lc.origine === 'transporteur' && lc.ecart && lc.ecart.email === '2026-12-29', 'L4 la carte reçoit l’origine et l’écart de la date', J(lc));
   dit(C.limiteDuColis({}).source === 'inconnue', 'L4 pas lue ⇒ « inconnue » (l’écran dit « — »)');
 
@@ -124,7 +126,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const t5 = tr('2026-12-21T08:00:00.000Z', { lieuCp: '67000', limite: '2026-12-31', limiteSure: true });
   const veille = (jour) => { const r = S.rappelsRetraitDuJour({ lignes: [l4], transp: [t5], maintenant: Date.parse(jour + 'T17:00:00Z'), aujourdhui: jour, jourCible: 1 }); return (r || []).filter((x) => x.etat === 'demain').map((x) => x.suivi); };
   const le28 = veille('2026-12-28'), le30 = veille('2026-12-30');
-  dit(le30.includes('41000082') && !le28.includes('41000082'), 'L5 « demain dernier jour » part la veille de la date du TRANSPORTEUR (le 30), pas de celle de l’e-mail (le 28)', J({ le28, le30 }));
+  dit(le28.includes('41000082') && le30.includes('41000082'), 'L5 « demain dernier jour » part la veille de la plus tôt (le 28) ; elle passée et le colis encore là, la veille de celle du site (le 30)', J({ le28, le30 }));
 
   console.log('§L6 l’écran');
   const av = sansCommentaires(fs.readFileSync(path.join(R, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8'));

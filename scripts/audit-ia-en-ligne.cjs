@@ -568,13 +568,13 @@ const MUTATIONS = [
   ['api/_lib/ia-en-ligne.js', "  if (!branche) return repondre(res, 503,", "  if (false) return repondre(res, 503,", 'sans clé, la route appelle quand même'],
   ['api/_lib/ia-en-ligne.js', "  if (u === undefined) return repondre(res, 503, PAS_SU);\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", "  if (u === undefined) return repondre(res, 503, { ...PAS_SU, cle: deps.cle });\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", 'la clé part dans une réponse'],
   // (revue du 22 déc.) consignes du serveur, identifiant vérifié, demandes par génération, moteur choisi
-  ['api/_lib/ia-en-ligne.js', "  if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };\n  const systeme = IA_CONSIGNES[sorte];", "  const systeme = typeof c.systeme === 'string' && c.systeme ? c.systeme : IA_CONSIGNES[sorte];", 'la consigne du navigateur est reprise'],
+  ['api/_lib/ia-en-ligne.js', "  if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };\n  const systeme = consigneDe(sorte);", "  const systeme = typeof c.systeme === 'string' && c.systeme ? c.systeme : consigneDe(sorte);", 'la consigne du navigateur est reprise'],
   ['api/_lib/ia-en-ligne.js', "  const article = connu ? `${idt.type}:${idt.valeur}` : 'inconnu:' + hasard();\n  const generation = connu ? d.generation : 'u' + hasard();", "  const article = d.article || 'x';\n  const generation = d.generation;", 'l’identifiant du navigateur regroupe sans vérification'],
   ['api/_lib/ia-en-ligne.js', "    connu = v === true;", "    connu = v !== false;", 'vérification illisible ou absente = connu'],
   ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n", "", 'vérification illisible ⇒ on appelle quand même'],
-  ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce'], categorie: ['num', 'annonce'], reponse: ['conv'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], reponse: ['conv', 'num'] };", 'une conversation regroupe des annonces'],
+  ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'brouillon'], categorie: ['num', 'annonce', 'brouillon'], prix: ['num', 'annonce', 'brouillon'], reponse: ['conv'], favori: ['annonce'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], prix: ['num', 'annonce', 'brouillon'], reponse: ['conv', 'num'], favori: ['annonce'] };", 'une conversation regroupe des annonces'],
   ['api/_lib/ia-en-ligne.js', "    if (!MOTS_SCHEMA.has(k)) return false;", "", 'le schéma peut porter une consigne (`description`)'],
-  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, reponse: 4 });", '8 demandes par génération'],
+  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4, favori: 1 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, prix: 1, reponse: 4, favori: 1 });", '8 demandes par génération'],
   ['api/_lib/ia-en-ligne.js', "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte],", "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.sorte],", 'la catégorie bridée à 2 crans (plafond de l’annonce)'],
   ['api/ai.js', "cleNumIa(x) === idt.valeur);", "String(x).length > 0);", 'n’importe quel N° du pool vaut celui demandé'],
   ['api/ai.js', "      return l === undefined ? undefined : l.length > 0;", "      return l === undefined ? false : l.length > 0;", 'conversation illisible = inconnue (pas « pas su »)'],
@@ -592,15 +592,22 @@ const MUTATIONS = [
   const r = await juger(R);
   if (process.argv.includes('--mutation')) {
     let rouges = 0, sautees = 0;
+    // (27 déc.) La copie SANS mutation doit être aussi verte que l'original : sinon chaque mutation « rougit » pour rien
+    // (une copie incomplète avait 3 rouges à elle seule, et les 28 mutations semblaient vues).
+    const copier = (dir) => { for (const x of ['api', 'supabase/migrations', 'src']) fs.cpSync(path.join(R, x), path.join(dir, x), { recursive: true }); for (const x of ['package.json']) fs.copyFileSync(path.join(R, x), path.join(dir, x)); fs.symlinkSync(NM, path.join(dir, 'node_modules')); };
+    const dirT = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-iael-')); copier(dirT);
+    const temoin = await juger(dirT, !!process.env.VOIR_TEMOIN); fs.rmSync(dirT, { recursive: true, force: true });
+    if (temoin.ko !== 0) { console.log(`  ✗ copie témoin (sans mutation) : ${temoin.ko} rouge(s), les mutations ne prouveraient rien`); r.ko++; }
+    if (process.env.VOIR_TEMOIN) process.exit(temoin.ko ? 1 : 0);
     for (const [f, de, vers, nom, besoin] of MUTATIONS) {
       if (besoin === 'pg' && !binPg()) { sautees++; console.log('  · mutation sautée (Postgres absent) : ' + nom); continue; }
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-iael-'));
-      for (const x of ['api', 'supabase/migrations', 'src/iaNavigateur.js', 'src/iaEnLigne.js']) fs.cpSync(path.join(R, x), path.join(dir, x), { recursive: true });
+      copier(dir);
       const p = path.join(dir, f); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(de)) { console.log('  ✗ mutation introuvable : ' + nom); r.ko++; fs.rmSync(dir, { recursive: true, force: true }); continue; }
       fs.writeFileSync(p, s.replace(de, vers));
       let m; try { m = await juger(dir, false); } catch (e) { m = { ko: 1 }; }
-      if (m.ko > 0) { rouges++; console.log(`  ✓ mutation rouge (${m.ko}) : ${nom}`); } else console.log('  ✗ mutation VERTE : ' + nom);
+      if (m.ko > temoin.ko) { rouges++; console.log(`  ✓ mutation rouge (${m.ko}) : ${nom}`); } else console.log('  ✗ mutation VERTE : ' + nom);
       fs.rmSync(dir, { recursive: true, force: true });
     }
     const n = MUTATIONS.length - sautees;

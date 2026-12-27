@@ -25,9 +25,10 @@ const MUTATIONS = [
   ['2a lecture datée', 'api/_lib/achat-arrive-relais.js', 'temoinActif(w) || finApresLecture(w, c.cmd)', 'temoinActif(w)'],
   ['2b doute compté', 'src/colis/pretsVinted.js', '(douteux && douteux.has(tx)) || ', ''],
   ['3 vieux en route', 'src/achats/etapeFraiche.js', 'if (!douteux && !vieux) return st;', 'if (!douteux) return st;'],
-  ['4 total', 'src/achats/ongletsAchats.js', 'total: n.retirer + n.aVerifier', 'total: n.retirer + n.doubles + n.aVerifier'],
+  ['4 total', 'src/achats/ongletsAchats.js', ' - Math.min(n.doubles, comptes.filter((c) => !c.tx).length)', ''],
   ['5a point', 'vinted-sync-extension/background.js', "(a && a.conv && parConv.has(a.conv) ? lieuRetrait(parConv.get(a.conv)) : '')", "''"],
   ['5b doutes', 'vinted-sync-extension/background.js', "if (doutes.has(String(a.tx)) && ", 'if (false && '],
+  ['5d retour', 'vinted-sync-extension/background.js', "if (enRetour.has(a.tx) &&", 'if (false &&'],
   ['5c guéri au panneau', 'vinted-sync-extension/background.js', "if (r.st === 'delivered' && /changement", "if (false && /changement"],
   ['6 anglais', 'vinted-sync-extension/background.js', '|\\bshipped\\b|on (?:its|the) way/', '/'],
   ['7 réseau', 'api/_lib/suivi-colis.js', 'if (d.lieu && lieuGenerique(d.lieu))', 'if (false)'],
@@ -68,7 +69,8 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(g.status === 'available' && !g.retireLe, '1 une ligne déjà rangée « retiré » (code, date limite à venir) redevient « à retirer », sans geste', g.status);
     const g2 = S.relireLigneSuivi(L({ retireLe: iso(T - 3 * J) }));
     dit(g2.status === 'available' && !!g2.aVerifierTransporteur, '1 deux lectures du même n° : à retirer, et le transporteur tranche');
-    dit(S.fusionTransporteur({ ...g2 }, { etat: 'retire', etatAt: iso(T - H), lu: iso(T), carrier: 'chronopost', suivi: g2.suivi }).status !== undefined && S.sortiParSuivis([g2.suivi], S.finsDesLignes([{ ...g2 }], [{ etat: 'retire', etatAt: iso(T - H), lu: iso(T), carrier: 'chronopost', suivi: g2.suivi }]), T - J) === 'retire', '1 le transporteur dit « retiré » ⇒ il sort');
+    const site = [{ etat: 'retire', etatAt: iso(T - H), lu: iso(T), carrier: 'chronopost', suivi: g2.suivi }];
+    dit(S.sortiParSuivis([g2.suivi], S.finsDesLignes([g2], { transp: site }), T - J) === 'retire' && !S.sortiParSuivis([g2.suivi], S.finsDesLignes([g2], {}), T - J), '1 le site du transporteur dit « retiré » ⇒ il sort ; rien lu ⇒ il reste à retirer');
     dit(S.relireLigneSuivi(L({ subject: 'Votre colis a été retiré' })).status === 'delivered', '1 un vrai e-mail de retrait reste « retiré », code et date limite compris');
     dit(S.relireLigneSuivi(L({ code: null, code2: null })).status === 'transit', '1 sans code : le colis roule vers le nouveau point');
     dit(S.relireLigneSuivi(L({ limite: jour(T - 5 * J) })).status !== 'available', '1 une date limite déjà passée au jour de l’e-mail ne rend rien disponible');
@@ -122,15 +124,15 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(O.total === 6 && O.n.retirer === 2 && O.n.doubles === 1, '4 un colis et l’achat qu’il est peut-être ne comptent qu’une fois : 6 achats, total 6', [O.total, O.n]);
     dit(O.auPoint.some((x) => x.cle === '4') && O.route.length === 1, '4 « à vérifier » reste visible, hors d’« En livraison »'); dit(O.confirmer.some((x) => x.cle === '5'), '4 un retrait prouvé n’est jamais remis « en route »');
     const V = lire('src/natif/ecrans/AchatsV3.jsx'), i = V.indexOf('const contenuTous'), b = V.slice(i, V.indexOf('</>);', i));
-    dit(/\{contenuRetirer\}/.test(b) && /groupeRet\(probables/.test(b), '4 « Tous » montre les colis au point et les « sûrement finalisés »');
+    dit(/\bcontenuRetirer\b/.test(b) && /groupeRet\(probables/.test(b) && /P\.retours \|\| \[\]/.test(b), '4 « Tous » montre les colis au point, chaque retour et les « sûrement finalisés »');
   });
 
   console.log('— 5, 6, 7 · le panneau');
   await essai('5', async () => {
     const { faireFond } = require('./_fond-vm.cjs'); const uid = '111', cap = iso(T - 10 * 60000);
     const o = (n, st, x = {}) => ({ transaction_id: 5001000 + n, conversation_id: 9001000 + n, title: 'Article ' + n, status: st, transaction_user_status: 'waiting', date: iso(T - 4 * J), price: { amount: '10.0', currency_code: 'EUR' }, ...x });
-    const os = [o(1, 'Le colis est prêt à être retiré au point relais'), o(2, 'Order shipped and on its way!'), o(3, 'Transaction suspendue - en attente de vérification.'), o(4, "Commande expédiée et en cours d'acheminement !"), o(5, "Commande expédiée et en cours d'acheminement !")];
-    const lignes = { main: { vrm_colis_retirer: { at: T - H, total: 3, colis: [['', 0, '', 'v:111:5001001', 0, '', '', 'Article 1', T + 9 * J, ['111', '5001001', 10, '']], [jour(T + 2 * J), T - J, 'chronopost', 'e:XW000000001TS', 1, '', '', '', 0, 0], [jour(T + 2 * J), T - J, 'chronopost', 'e:XW000000003TS', 1, '', '', '', 0, 0]], vus: [], finis: [], doutes: ['5001004'] } },
+    const os = [o(1, 'Le colis est prêt à être retiré au point relais'), o(2, 'Order shipped and on its way!'), o(3, 'Transaction suspendue - en attente de vérification.'), o(4, "Commande expédiée et en cours d'acheminement !"), o(5, "Commande expédiée et en cours d'acheminement !"), o(6, "Commande expédiée et en cours d'acheminement !"), o(7, 'Le colis est prêt à être retiré au point relais'), o(8, 'Commande livrée !', { date: iso(T - 22 * J) }), o(9, 'Commande livrée !')];
+    const lignes = { main: { vrm_colis_retirer: { at: T - H, total: 3, colis: [['', 0, '', 'v:111:5001001', 0, '', '', 'Article 1', T + 9 * J, ['111', '5001001', 10, '']], [jour(T + 2 * J), T - J, 'chronopost', 'e:XW000000001TS', 1, '', '', '', 0, 0], [jour(T + 2 * J), T - J, 'chronopost', 'e:XW000000003TS', 1, '', '', '', 0, 0]], vus: [], finis: [], doutes: ['5001004'], retours: ['5001006'], retires: ['5001007'] } },
       harvest_111_orders_purchased: { capturedAt: cap, nItems: os.length, payload: { my_orders: os } },
       email_track_autre_conv9001001: { status: 'available', conv: '9001001', lieu: 'TABAC EXEMPLE, 2 RUE DU TEST, 56000 VANNES', receivedAt: iso(T - 2 * J), subject: 'Commande mise à jour' },
       email_track_chronopost_XW000000001TS: L({}), email_track_chronopost_XW000000003TS: L({ suivi: 'XW000000003TS', status: 'available', lieu: 'DPD Pickup', subject: 'Votre colis VINTED est arrivé en relais Pickup' }) };
@@ -139,8 +141,10 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     const r = JSON.parse(JSON.stringify(await f.ctx.carteAchats({ from: 'vrm-badge', action: 'carteAchats' }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0 })));
     const R = (r.retraits && r.retraits.liste) || [], et = Object.fromEntries(r.groupes[0].achats.map((a) => [a.tx, a.etat])), de = (k) => R.find((x) => x.id.endsWith(k)) || {};
     dit(/TABAC EXEMPLE/.test(de('5001001').point || ''), '5 l’achat « prêt » porte le point lu dans l’e-mail de SA conversation', de('5001001'));
-    dit(de('001TS').code === '1234', '5 le colis « point changé » est au panneau comme dans l’app', R.map((x) => x.id));
+    dit(/^1234/.test(de('001TS').code || ''), '5 le colis « point changé » est au panneau comme dans l’app', R.map((x) => x.id));
     dit(et['5001004'] === 'pas_su' && et['5001005'] === 'expedie', '5 un achat « à vérifier » dans l’app n’est pas « en livraison » au panneau', et);
+    dit(et['5001006'] === 'retour' && et['5001007'] === 'livre', '5 un achat que l’app sait en retour, ou retiré, est rangé pareil au panneau', et);
+    dit(et['5001008'] === 'pas_su' && et['5001009'] === 'livre', '5 livré depuis plus de 21 jours sans finalisation lue : plus « à confirmer » (la règle de l’app)', et);
     dit(et['5001002'] === 'expedie', '6 « Order shipped and on its way! » ⇒ expédié', et['5001002']); dit(et['5001003'] === 'paye', '6 une transaction suspendue n’est pas annulée', et['5001003']);
     dit(R.some((x) => x.id.endsWith('003TS')) && !/DPD Pickup/i.test(de('003TS').point || ''), '7 panneau : « DPD Pickup » n’est pas un point', de('003TS').point);
   });

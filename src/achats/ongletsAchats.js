@@ -65,8 +65,8 @@ export function partagerOnglets(P, maintenant = Date.now()) {
     confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: (p.retours || []).length };
   const retires = achatsRetires(p); n.retires = retires.length;   // une vue : hors du total
   return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, retires, annules: p.annules || [], retours: p.retours || [], n,
-    // (27 déc., audit : « Tous 2 543 » pour 2 539 achats) `n.doubles` : l'achat est déjà là par SA carte — un colis compte une fois.
-    total: n.retirer + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
+    // (27 déc., audit : « Tous 2 543 » pour 2 539 achats) un `n.doubles` par carte sans achat relié est déjà là par ELLE : une fois.
+    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
 }
 // « Retours » seulement s'il en a (ou s'il est choisi : la vue ne se perd jamais).
 export const ongletsMontres = (n, choisi = '', cles = ONGLETS_ACHATS) => cles.filter((k) => k !== 'retours' || (n && n.retours > 0) || choisi === 'retours');

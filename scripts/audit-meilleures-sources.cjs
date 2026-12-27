@@ -119,7 +119,8 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   dit(vi && vi.benefice === 4000 + 3000 + 9000 && vi.partiel && M.texteBenefice(vi).startsWith('au plus '), 'M7 bénéfice des revendus, « au plus » quand des frais ne sont pas confirmés', vi && M.texteBenefice(vi));
   const br = src('brocante');
   dit(br && br.achats === 2 && br.sansPrix === 1 && br.investi === 2500 && M.texteInvesti(br) === 'au moins 25 €', 'M8 un prix illisible n’est pas un 0 : « au moins 25 € », 1 sans prix', br && M.texteInvesti(br));
-  dit(br && M.texteCouvertureSource(br) === '2 revendus sur 2 achetés · 1 sans prix d’achat · bénéfice connu pour 1', 'M9 la couverture dite : « 2 revendus sur 2 achetés · 1 sans prix d’achat · bénéfice connu pour 1 »', br && M.texteCouvertureSource(br));
+  // (27 déc., audit « chiffres ») « pas relié » n'est pas « pas vendu » : la couverture dit le LIEN, l'attente « N sans vente reliée ».
+  dit(br && M.texteCouvertureSource(br) === '2 reliés à une vente sur 2 achetés · 1 sans prix d’achat · bénéfice connu pour 1', 'M9 la couverture dite : « 2 reliés à une vente sur 2 achetés · 1 sans prix d’achat · bénéfice connu pour 1 »', br && M.texteCouvertureSource(br));
   dit(br && br.marge === Math.round(3500 / 6000 * 1000) / 10 && br.beneficeMoyen === 3500, 'M10 la marge sur les seuls revendus au bénéfice connu (3 500 / 6 000)', br && String(br.marge));
   const vg = src('vide-grenier');
   dit(vg && vg.revendus === 0 && vg.achats === 2, 'M11 un N° porté par DEUX achats hors plateforme ne relie aucune vente', vg && String(vg.revendus));
@@ -128,7 +129,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const fo = src('fournisseur:p1');
   dit(fo && fo.libelle === 'Karim (grossiste)' && fo.genre === 'Fournisseur' && fo.articles === 11 && fo.investi === 32000 + 5000 && fo.revendus === 3, 'M13 un fournisseur par SON nom : achat en gros (10 paires, total + frais) + achat hors plateforme rattaché', fo && JSON.stringify([fo.libelle, fo.articles, fo.investi, fo.revendus]));
   dit(fo && fo.delaiMoyen === Math.round(((13 - 3) + (23 - 3) + (9 - 1)) / 3) && fo.nDelai === 3, 'M14 délai moyen de revente = date de vente − date d’achat', fo && String(fo.delaiMoyen));
-  dit(fo && fo.pasRevendus === 8 && fo.plusVieux === 97 && fo.attenteMoyenne === 97, 'M15 pas encore revendus, et depuis combien de temps (le plus ancien)', fo && M.texteAttente(fo));
+  dit(fo && fo.pasRevendus === 8 && fo.plusVieux === 97 && fo.attenteMoyenne === 97 && !/97/.test(M.texteAttente(fo)) && M.texteAttente(fo) !== M.texteAttente(fo, { toutRelie: true }), 'M15 sans vente reliée : mesuré, mais l’attente n’est dite que si TOUTES les ventes sont reliées', fo && M.texteAttente(fo));
   const ns = src('non-saisie');
   dit(ns && ns.achats === 1 && r.sources[r.sources.length - 1].cle === 'non-saisie', 'M16 « source pas saisie » : comptée, classée en dernier', r.sources.map((s) => s.cle).join(','));
   const parB = M.classer(r.sources, 'benefice').map((s) => s.cle);

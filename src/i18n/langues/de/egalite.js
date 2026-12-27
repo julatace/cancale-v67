@@ -33,6 +33,8 @@ export default {
   "egalite.plus": "{n} weitere anzeigen",
   "egalite.etat.libelle": "Welche Anzeigen",
   "egalite.etat.enligne": "Online",
+  "egalite.etat.masquees": "Verborgen",
+  "egalite.vide.masquees": "Keine verborgene Anzeige.",
   "egalite.etat.apublier": "Einzustellen",
   "egalite.etat.dorment": "Schlafen",
   "egalite.etat.vendues": "Verkauft",

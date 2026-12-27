@@ -56,7 +56,7 @@ async function controles() {
     ok(1, '« Vendu » ne contient aucune vente que le CA déclaré ignore sans la nommer', f.lignes.every((l) => d.lignes.some((x) => x.id === 'vinted:' + l.tx) || d.ecartees.some((x) => x.id === 'vinted:' + l.tx)));
     const app = code('src/App.jsx'), cb = code('src/ecrans/Comptabilite.jsx'), cp = code('src/ecrans/Compta.jsx');
     ok(1, 'l’app et la copie serveur portent la marque, la ligne publiée en porte le nombre par mois, Déclarer le dit à côté du montant',
-      (app.match(/proAVerif: true/g) || []).length === 2 && /nVerif: k/.test(cb) && /aVerifierPro\(lignes, \(l\) => l\.ym === m\.ym\)/.test(cb) && /couverture0, nVerif \? tr\('nc\.verif'/.test(cp));
+      (app.match(/proAVerif: true/g) || []).length === 2 && /nVerif: k/.test(cb) && /aVerifierPro\(lignes, \(l\) => l\.ym === m\.ym\)/.test(cb) && /couverture, nVerif \? tr\('nc\.verif'/.test(cp));
     ok(1, 'le registre « J’ai déclaré » garde ses ventes et son mois', calc(V.appliquerPrixPro(L, { pro: true, txns }), { '2026-10': { ids: ['vinted:5'], ca: 33 } }).lignes.some((l) => l.id === 'vinted:5' && l.ym === '2026-10'));
   });
 

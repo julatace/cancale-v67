@@ -114,7 +114,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   if (prec !== undefined) process.env.VRM_OWNER_UID = prec;
   dit(dec && dec.ok === false && dec.status === 403 && dec.raison === 'bientot', 'S1 decisionServeur : un client n’a aucun geste Leboncoin (403 « bientot »), avant toute lecture', JSON.stringify(dec));
   const eb = sansCommentaires(lire('api/ebay.js'));
-  const iHors = eb.indexOf('if (!EBAY_HORS_OFFRE.has(action)) {');
+  const iHors = eb.search(/if \(!EBAY_HORS_OFFRE\.has\(action\)(?: && !eteintGerer\(action, b\))?\) \{/);   // (27 déc.) + éteindre SES règles, toujours permis (audit-serveur-critique S1)
   const iPorte = eb.indexOf("if (!plateformeOuverte({ proprietaire: proprioPf }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot'");
   const iOffre = eb.indexOf("if (!plateformeDansOffre(pPf.plan, 'ebay'))");
   dit(iHors > 0 && iPorte > iHors && (iOffre < 0 || iPorte < iOffre), 'S2 route eBay : la porte « bientot » est posée sur toute action hors ventes déjà faites, avant l’offre');
