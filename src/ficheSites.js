@@ -63,10 +63,14 @@ export function rangeesSitesFiche(entrees, o = {}) {
   // (23 déc., capture de Julien) Un site FERMÉ à ce compte (« Bientôt », src/plateformesOuvertesApp.js) : jamais « Publier sur… », la
   // rangée dit « Bientôt » (`bientot`) — seulement quand rien n'y est (une annonce déjà là reste dite telle quelle).
   const fermes = new Set((Array.isArray(o.fermes) ? o.fermes : []).map(cleSiteFiche).filter(Boolean));
+  // (27 déc., Julien, compte propriétaire) Un site qu'il gère mais que VRM ne PROPOSE plus : rien n'y est ⇒ aucune rangée, donc aucun
+  // « Publier » ; ce qui y est (annonce, vente, publication) garde la sienne, et une lecture RATÉE reste dite.
+  const nonProposes = new Set((Array.isArray(o.nonProposes) ? o.nonProposes : []).map(cleSiteFiche).filter(Boolean));
   const out = [];
   for (const site of SITES_FICHE) {
     const l = parSite.get(site).slice().sort((a, b) => (RANG[a.etat] - RANG[b.etat]) || ((num(b.date) || 0) - (num(a.date) || 0)));
     if (montres && !montres.has(site) && !l.length) continue;
+    if (nonProposes.has(site) && !l.length && !(!lecture && pasLus.has(site))) continue;
     // Un site ne compte comme « présent » que par une annonce qui y est encore (vendue, en ligne, masquée, pas revue).
     const present = l.some((e) => e.etat !== 'retiree');
     const rangee = (e) => {
@@ -86,7 +90,7 @@ export function rangeesSitesFiche(entrees, o = {}) {
       const ret = l.find((e) => e.etat === 'retiree') || null;
       const r = su && ret ? rangee(ret) : { site, etat: su ? 'pas-publiee' : 'pas-su', raison: su ? '' : lecture ? 'lecture' : 'pas-lu', compte: '', prix: null, vues: null, favoris: null,
         date: null, dateSorte: null, jours: null, lien: '', id: '', publier: false };
-      r.publier = su && peutPublier && SITES_PUBLIABLES.includes(site) && !fermes.has(site);
+      r.publier = su && peutPublier && SITES_PUBLIABLES.includes(site) && !fermes.has(site) && !nonProposes.has(site);
       if (su && r.etat === 'pas-publiee' && fermes.has(site)) r.bientot = true;
       ici = [r];
     }

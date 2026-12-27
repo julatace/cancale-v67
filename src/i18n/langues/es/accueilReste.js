@@ -87,6 +87,7 @@ export default {
   "cj.23": "Respuestas rápidas: guarda tus frases, envíalas de un toque.",
   "cj.24": "A fin de año, «Cerrar el año» te guía paso a paso.",
   "cj.25": "Desde Anuncios, publica también un anuncio en Leboncoin, Vestiaire o eBay.",
+  "cj.25@unSite": "Desde Anuncios, publica también un anuncio en {seul}.",
   "cj.26": "Activa la verificación en dos pasos: tu cuenta VRM sigue siendo solo tuya.",
   "cj.27": "El logo del transportista está en cada venta: sabes dónde dejar el paquete.",
   "cj.28": "«Modificar mi día»: deja arriba las tarjetas que te sirven.",

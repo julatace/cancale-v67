@@ -87,6 +87,7 @@ export default {
   "cj.23": "Quick replies: save your phrases, send them in one tap.",
   "cj.24": "At year end, “Close the year” guides you step by step.",
   "cj.25": "From Listings, also post a listing on Leboncoin, Vestiaire or eBay.",
+  "cj.25@unSite": "From Listings, also post a listing on {seul}.",
   "cj.26": "Turn on two-step verification: your VRM account stays yours alone.",
   "cj.27": "The carrier logo is on each sale: you know where to drop the parcel.",
   "cj.28": "“Edit my day”: keep the cards you use at the top.",

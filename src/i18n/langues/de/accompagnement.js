@@ -125,6 +125,7 @@ export default {
   "acc.creer.vinted.ensuite": "sie auf Vinted prüfen",
 
   "acc.publier.partout.avant": { "one": "{n} Veröffentlichung, eine Seite nach der anderen, zum Preis pro Seite.", "other": "{n} Veröffentlichungen, eine Seite nach der anderen, zum Preis pro Seite." },
+  "acc.publier.partout.avant@unSite": {"one": "{n} Veröffentlichung auf {seul}, zum eingestellten Preis.", "other": "{n} Veröffentlichungen auf {seul}, zum eingestellten Preis."},
   "acc.publier.partout.pas": "Deine Vinted-Anzeige ändert sich nicht.",
   "acc.publier.partout.apres": { "one": "{n} Veröffentlichung erledigt", "other": "{n} Veröffentlichungen erledigt" },
   "acc.publier.partout.ensuite": "deine Anzeigen ansehen",

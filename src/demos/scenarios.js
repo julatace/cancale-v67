@@ -12,6 +12,10 @@
 // Le lecteur est À LA DEMANDE : ce fichier n'entre jamais dans le paquet du démarrage.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// (27 déc., Julien) « Publier » ne montre que les sites PROPOSÉS (api/_lib/plateformes-ouvertes.js) : le film suit la même constante.
+import { sitesProposes } from '../../api/_lib/plateformes-ouvertes.js';
+const OFFERTS = Object.freeze(sitesProposes());
+
 export const DEMOS = Object.freeze({
   brancher: {
     duree: 22000,
@@ -30,12 +34,10 @@ export const DEMOS = Object.freeze({
       { t: 0, scene: 'fiche', etat: { article: 0 }, robot: { ou: 'haut', humeur: 'regarde' }, legende: 'demo.publier.l1' },
       { t: 4000, scene: 'fiche', etat: { article: 0 }, vers: 'vendre-partout', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l2' },
       { t: 7500, scene: 'partout', etat: { article: 0, coches: ['vinted'] }, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
-      { t: 9500, scene: 'partout', etat: { article: 0, coches: ['vinted', 'leboncoin'] }, vers: 'coche-leboncoin', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
-      { t: 11500, scene: 'partout', etat: { article: 0, coches: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] }, vers: 'coche-ebay', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
-      { t: 13500, scene: 'partout', etat: { article: 0, coches: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] }, vers: 'publier', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
+      { t: 10000, scene: 'partout', etat: { article: 0, coches: OFFERTS }, vers: 'coche-ebay', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
+      { t: 13500, scene: 'partout', etat: { article: 0, coches: OFFERTS }, vers: 'publier', clic: true, robot: { ou: 'haut' }, legende: 'demo.publier.l3' },
       { t: 16000, scene: 'enLigne', etat: { article: 0, faits: 1 }, robot: { ou: 'bas' }, legende: 'demo.publier.l4' },
-      { t: 18000, scene: 'enLigne', etat: { article: 0, faits: 2 }, robot: { ou: 'bas' }, legende: 'demo.publier.l4' },
-      { t: 20000, scene: 'enLigne', etat: { article: 0, faits: 4 }, robot: { ou: 'bas', humeur: 'content' }, legende: 'demo.publier.l5' },
+      { t: 20000, scene: 'enLigne', etat: { article: 0, faits: OFFERTS.length }, robot: { ou: 'bas', humeur: 'content' }, legende: 'demo.publier.l5' },
     ],
   },
   republier: {

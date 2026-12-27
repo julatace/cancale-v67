@@ -128,6 +128,7 @@ export default {
   "acc.creer.vinted.ensuite": "les relire sur Vinted",
 
   "acc.publier.partout.avant": { "one": "{n} publication, un site après l’autre, au prix réglé pour chacun.", "other": "{n} publications, un site après l’autre, au prix réglé pour chacun." },
+  "acc.publier.partout.avant@unSite": {"one": "{n} publication sur {seul}, au prix réglé.", "other": "{n} publications sur {seul}, au prix réglé."},
   "acc.publier.partout.pas": "Ton annonce Vinted ne change pas.",
   "acc.publier.partout.apres": { "one": "{n} publication faite", "other": "{n} publications faites" },
   "acc.publier.partout.ensuite": "voir tes annonces",

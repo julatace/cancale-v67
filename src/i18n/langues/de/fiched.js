@@ -95,6 +95,7 @@ export default {
   "fd.tuile.rappel": "Erinnerung",
   "fd.tuile.prix": "Preis",
   "fd.tuile.publier": "Woanders",
+  "fd.tuile.publier@unSite": "Auf {seul} verkaufen",
   "fd.tuile.dupliquer": "Duplizieren",
   "fd.tuile.taille": "Andere Größe",
   "fd.tuile.bordereau": "Etikett",

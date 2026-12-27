@@ -73,7 +73,7 @@ export function dernierPointLu(rows, { uid, id, alias } = {}) {
 // `comptesExclus` : Set des comptes qui ne vendent pas (rôle « achats », comme « À republier en priorité ») — hors plan.
 // (23 déc.) `regleGenerale` (`vrm_regle_prix`) et `prixRefs` (ligne synchronisée `vrm_prix_ref`) : sans prix mini, le plancher est
 //    SA règle générale sur le PRIX DE RÉFÉRENCE de l'annonce (le plus haut vu) ; le prix d'achat n'en est plus un.
-export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintenant = Date.now(), courbes, comptesExclus = null, regleGenerale = null, prixRefs = null } = {}) {
+export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintenant = Date.now(), courbes, comptesExclus = null, regleGenerale = null, prixRefs = null, sitesOfferts = SITES_PLAN } = {}) {
   if (!Array.isArray(articles)) return null;
   const s = Number.isFinite(Number(seuil)) && Number(seuil) > 0 ? Number(seuil) : SEUIL_PLAN_JOURS;
   const vus = new Set();
@@ -107,7 +107,7 @@ export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintena
     if (vues == null && favoris == null) { vues = entier(annonce.vues); favoris = entier(annonce.favoris); source = vues != null || favoris != null ? 'lecture' : ''; }
     // (17 déc.) Les sites où l'article n'est PAS (aucune annonce présente) : la cible de « Publier aussi ».
     const presents = new Set(a.annonces.filter((x) => x && PRESENTE.has(x.etat)).map((x) => str(x.site)));
-    const ailleurs = SITES_PLAN.filter((x) => !presents.has(x));
+    const ailleurs = SITES_PLAN.filter((x) => sitesOfferts.includes(x) && !presents.has(x));   // (27 déc., Julien) parmi les sites PROPOSÉS (l'écran les donne)
     lignes.push({ cle, article: a, annonce, site: annonce.site, compte: str(annonce.compte), id: str(annonce.id), numero: str(a.numero), titre: str(a.titre),
       jours, achatC, prixC, plancher, baisseC, aConfirmer: !!(garde && !garde.ok), vues, favoris, source, verif: !!str(annonce.verif), ailleurs });
   }

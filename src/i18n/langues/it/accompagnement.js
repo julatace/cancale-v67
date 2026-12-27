@@ -125,6 +125,7 @@ export default {
   "acc.creer.vinted.ensuite": "rileggerle su Vinted",
 
   "acc.publier.partout.avant": { "one": "{n} pubblicazione, un sito dopo l’altro, al prezzo impostato per ciascuno.", "other": "{n} pubblicazioni, un sito dopo l’altro, al prezzo impostato per ciascuno." },
+  "acc.publier.partout.avant@unSite": {"one": "{n} pubblicazione su {seul}, al prezzo impostato.", "other": "{n} pubblicazioni su {seul}, al prezzo impostato."},
   "acc.publier.partout.pas": "Il tuo annuncio Vinted non cambia.",
   "acc.publier.partout.apres": { "one": "{n} pubblicazione fatta", "other": "{n} pubblicazioni fatte" },
   "acc.publier.partout.ensuite": "vedere i tuoi annunci",

@@ -20,6 +20,7 @@ import { lireArbreSite, chargerArbreEbay, lireFormulairesLbc, lireAspectsEbay } 
 import { FeuilleArbre, FeuilleValeurs } from './ChoixArbre.jsx';
 import { PropositionCategorie, usePropositionCategorie, AttributsProposes, useAttributsProposes } from './PropositionCategorie.jsx';
 
+import { parmiProposes } from '../plateformesOuvertesApp.js';
 export const SITES_FICHE = Object.freeze(['leboncoin', 'vestiaire', 'ebay']);
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 
@@ -82,7 +83,8 @@ export function SectionSites({ M, article = null, sites, onSites, vinted, onVint
   const [champsEbay] = useChampsSite('ebay', sites && sites.ebay && sites.ebay.categorie && sites.ebay.categorie.id, M);
   const champsDe = { leboncoin: champsLbc, vestiaire: [], ebay: champsEbay };
   // (23 déc.) La même phrase sur plusieurs lignes (« Il manque : la catégorie ») est UNE phrase, dans l'en-tête du groupe.
-  const phrases = SITES_FICHE.map((site) => { const e = etatDeSite(sites && sites[site], champsDe[site]); return e && !e.pret ? phraseEtat(e) : ''; });
+  const offerts = parmiProposes(SITES_FICHE);   // (27 déc., Julien) seuls les sites proposés ; ce qu'il avait choisi pour un autre reste sur la fiche
+  const phrases = offerts.map((site) => { const e = etatDeSite(sites && sites[site], champsDe[site]); return e && !e.pret ? phraseEtat(e) : ''; });
   const commun = phrases.filter(Boolean).length >= 2 && phrases.filter((x) => x && x === phrases.find(Boolean)).length >= 2 ? phrases.find(Boolean) : '';
   return (
     <>
@@ -93,7 +95,7 @@ export function SectionSites({ M, article = null, sites, onSites, vinted, onVint
           <span className={'fs-etat' + (vinted && vinted.pret ? ' is-pret' : '')} data-fs-etat="vinted">{vinted ? (vinted.pret ? tr('fs.prete') : vinted.manque.length > 1 ? tr('fs.ilManqueN', { champ: vinted.nom, n: vinted.manque.length - 1 }) : tr('fs.ilManque', { champ: vinted.nom })) : ''}</span>
           <Glyphe nom="chevron" taille={14}/>
         </button>
-        {SITES_FICHE.map((site) => <RangeeSite key={site} site={site} s={sites && sites[site]} champs={champsDe[site]} commun={commun} onOuvrir={() => setOuvert(site)}/>)}
+        {offerts.map((site) => <RangeeSite key={site} site={site} s={sites && sites[site]} champs={champsDe[site]} commun={commun} onOuvrir={() => setOuvert(site)}/>)}
       </div>
       {ouvert ? <FeuilleSite M={M} article={article} site={ouvert} s={(sites && sites[ouvert]) || null} onChanger={(p) => onSites(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
     </>);

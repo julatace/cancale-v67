@@ -46,6 +46,7 @@ import { EnteteEtape, BandeArticle, RangeeChamp, AnnonceVRM, FriseSite, PiedGuid
 import { plateformeDansOffre } from '../../api/_lib/plan-regle.js';
 import { reglePlanCourante, venteHorsPlanUid } from '../abonnement/planVentes.js';
 import { useArbreSite, FeuilleSite } from '../publier/FicheSites.jsx';
+import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { FeuilleArbre, FeuilleValeurs } from '../publier/ChoixArbre.jsx';
 import { choixFeuille, cheminTexte, vintedDepuisChoix } from '../publier/arbres.js';
 import { categorieVersArbre } from '../publier/categorieIA.js';
@@ -140,14 +141,16 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
 
   React.useEffect(() => { poserLecteur(M); }, [M]);
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M, faits).then((c) => { if (vivant) setComptes(c); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, faits && faits.noms]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lignes = React.useMemo(() => lignesComptes(comptes || {}), [comptes]);
+  // (27 déc.) Une publication DÉJÀ lancée vers un site fermé garde sa ligne (son suivi) ; sinon il n'est pas offert.
+  const lancee = (site) => !!(pub.sites && pub.sites[site]);
+  const lignes = React.useMemo(() => lignesComptes(comptes || {}).filter((l) => estPropose(l.site) || lancee(l.site)), [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
   const verdict = (site, uid) => (site === 'ebay' ? agirMaintenant('ebay', uid, 'publier') : agirMaintenant(site, uid, 'publierfile', ''));
   // (14 déc., publier-article) 'ok' part maintenant · 'plustard' est ENREGISTRÉ et part quand l'extension s'allume · '' non.
   const modeDe = (site, uid) => modeCompte(site, verdict(site, uid));
   // (21 déc., publier-refonte) LA PORTE DE L'OFFRE : Leboncoin, Vestiaire, eBay avec Tout VRM seul ; un compte Vinted au-delà de SON
   // offre (Gratuit : 1, Extension : 5 — vrai seulement quand c'est SÛR). Un site verrouillé n'est jamais choisi, jamais envoyé.
   const plan = (reglePlanCourante() || {}).plan;
-  const verrou = (site, uid) => verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid);
+  const verrou = (site, uid) => (!estPropose(site) && !lancee(site) ? 'ferme' : verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid));
   // (23 déc.) Ouvert depuis l'espace d'un site (le « + » de Vinted ou d'eBay) : l'article est préparé pour CE site (choixDansEspace).
   const siteEspace = (() => { try { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; } catch (_) { return ''; } })();
   const dansEspace = (c) => choixDansEspace(c, siteEspace, lignes, (s, u) => modeDe(s, u) !== '' && !verrou(s, u));
@@ -161,7 +164,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (Object.keys(R.sites).length) {
       const sd = sitesParDefaut(R, (site, uid) => (!lignes.some((x) => x.site === site && x.uid === uid) ? 'absent'
         : site === 'vinted' && cb.bloques && cb.bloques.has(uid) ? 'restreint' : site === 'vinted' && cb.pause && cb.pause.has(uid) ? 'pause' : modeDe(site, uid) === '' ? 'porte' : ''));
-      setEcartes(sd.ecartes); setChoix(dansEspace(choixPermis(sd.coches, verrou))); return;
+      setEcartes(sd.ecartes.filter((x) => estPropose(x.site))); setChoix(dansEspace(choixPermis(sd.coches, verrou))); return;
     }
     setChoix(dansEspace(choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== '' && !verrou(s, u))));
   }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -404,7 +407,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   // jamais tous les interrupteurs éteints un instant, puis rallumés (un toucher dans ce rendu se perdait).
   // ÉTAPE 1 — OÙ PUBLIER : un compte par site ; ce que SON offre ferme est UNE rangée verrouillée (jamais un interrupteur).
   const verrouilles = [...new Set(lignes.filter((l) => verrou(l.site, l.uid) === 'offre').map((l) => l.site))];
-  const sitesFermes = ['leboncoin', 'vestiaire', 'ebay'].filter((s) => verrou(s, '') === 'offre');
+  const sitesFermes = parmiProposes(['leboncoin', 'vestiaire', 'ebay']).filter((s) => verrou(s, '') === 'offre');
   const listeChoix = comptes === undefined || choix === null ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
     <div className="atv-carte atvp-liste" data-atvp-comptes={String(lignes.filter((l) => !verrouilles.includes(l.site)).length)}>
       {!lignes.length ? <p className="atv-note atv-note-gauche">{tr('atvp.aucunCompte')}</p> : null}

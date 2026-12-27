@@ -31,6 +31,7 @@
 // Un champ absent avant vaut `undefined` (l'annulation le RETIRE, elle ne pose pas
 // `null` à sa place) — c'est ce qui rend l'état d'avant EXACT.
 import { motsVendeur } from './profilVendeur.js';
+import { seulAutreSite, sitesProposes } from '../api/_lib/plateformes-ouvertes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
 export function champsAvant(entree, patch) {
   const e = entree && typeof entree === 'object' ? entree : {};
   const out = {};
@@ -101,7 +102,7 @@ export const ACTIONS_RECHERCHE = [
   // (rien ne part avant « Publier »). `cle`/`cleSous` : le texte affiché passe par tr() (src/i18n, 5 langues) ;
   // `libelle`/`sous` restent le repli français lu par les audits.
   { id: 'republier-num', num: true, cle: 'ergonomie.republierNum', cleSous: 'ergonomie.republierNumSous', libelle: (n) => `Republier N°${n} à la main`, get sous() { return `Le kit ${motsVendeur().deCe} : photos, texte, N° — c’est toi qui publies`; }, icone: 'sync', mots: ['republier', 'republication', 'relancer', 'remettre', 'repost', 'main'] },
-  { id: 'partout-num', num: true, cle: 'ergonomie.partoutNum', cleSous: 'ergonomie.partoutNumSous', libelle: (n) => `Publier N°${n} partout`, sous: 'Leboncoin, eBay, Vestiaire — rien ne part avant « Publier »', icone: 'shop', mots: ['partout', 'publier', 'ailleurs', 'leboncoin', 'ebay', 'vestiaire', 'diffuser'] },
+  { id: 'partout-num', num: true, cle: 'ergonomie.partoutNum', cleSous: 'ergonomie.partoutNumSous', libelle: (n) => (seulAutreSite() ? `Publier N°${n} sur ${seulAutreSite()}` : `Publier N°${n} partout`), get sous() { return seulAutreSite() ? 'Rien ne part avant « Publier »' : 'Leboncoin, eBay, Vestiaire — rien ne part avant « Publier »'; }, icone: 'shop', mots: ['partout', 'publier', 'ailleurs', 'diffuser', ...sitesProposes()] },
 ];
 // Les actions proposées SUR LE CHAMP VIDE (après les suggestions).
 export const ACTIONS_VIDE = ['imprimer-jour', 'colis-retirer', 'arrivee', 'export-comptable', 'ma-configuration'];

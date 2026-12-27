@@ -6,6 +6,7 @@
 import React from 'react';
 import { tr, date as dateLocale } from '../i18n/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
+import { parmiProposes } from '../../api/_lib/plateformes-ouvertes.js';   // (27 déc., Julien) le film ne montre que les sites proposés
 import { ARTICLES, MEMBRES, CODE_RETRAIT, SITES, NOMS, DOMAINES, ARGENT, eur } from './donnees.js';
 
 const Tete = ({ cle, vars }) => <div className="demo-tete"><span className="demo-tete-titre">{tr(cle, vars)}</span></div>;
@@ -76,7 +77,7 @@ function Partout({ etat }) {
     <Tete cle="demo.s.annonces"/>
     <div className="demo-feuille">
       <div className="demo-feuille-tete"><Photo a={a}/><b>{tr('demo.s.ouCa')}</b></div>
-      {SITES.map((s) => (
+      {parmiProposes(SITES).map((s) => (
         <div key={s} className="demo-pas" data-demo-cible={'coche-' + s}>
           <MarqueSite site={s} taille={20} forme="seule" ton="encre"/><span>{NOMS[s]}</span><Coche on={(etat.coches || []).includes(s)}/>
         </div>
@@ -90,7 +91,7 @@ function EnLigne({ etat }) {
   return (<>
     <Tete cle="demo.s.annonces"/>
     <div className="demo-fiche is-court"><Photo a={a}/><b className="demo-fiche-titre">{a.titre} · {a.couleur}</b></div>
-    {SITES.map((s, i) => (
+    {parmiProposes(SITES).map((s, i) => (
       <div key={s} className="demo-pas">
         <MarqueSite site={s} taille={20} forme="seule" ton="encre"/><span>{NOMS[s]}</span>
         {etat.faits > i ? <Etiquette>{tr('demo.s.enLigne')}</Etiquette> : <Etiquette>{tr('demo.s.enCours')}</Etiquette>}

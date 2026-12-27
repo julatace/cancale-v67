@@ -22,6 +22,7 @@
 // (src/verificationVinted.js, la même dans App.jsx et background.js). Champs
 // absents (dressing d'avant) ⇒ « pas su », jamais « en vérification ».
 import { motsNavigateur } from './navigateurExtension.js';
+import { seulAutreSite } from '../api/_lib/plateformes-ouvertes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
 import { enVerificationLue } from './verificationVinted.js';
 import { motsModele, ecartParRessemblance, pointsProches } from './republieeDisparue.js';
 // (11 nov., famille « N° par cleNum ») l'identité d'un N° : la règle `cleNum` (api/_lib/numerotation.js),
@@ -105,7 +106,7 @@ export const ACTIONS_SELECTION = [
   // (11 nov.) « Publier partout » : les annonces cochées vers Leboncoin, Vestiaire et eBay, DEPUIS
   // l'annonce Vinted (src/publierPartout.js). Rien ne part chez Vinted : le compte de l'onglet
   // Vinted ne décide rien (`multiComptes`) ; la feuille dit, site par site, ce qui partira.
-  { k: 'partout', titre: 'Publier partout…', desc: 'Leboncoin, Vestiaire, eBay depuis l’annonce Vinted : une case par site, un bouton.', etats: ['en-ligne'], robot: false, lien: true, multiComptes: true },
+  { k: 'partout', get titre() { return seulAutreSite() ? `Publier sur ${seulAutreSite()}…` : 'Publier partout…'; }, get desc() { return seulAutreSite() ? `${seulAutreSite()} depuis l’annonce Vinted : une case par article, un bouton.` : 'Leboncoin, Vestiaire, eBay depuis l’annonce Vinted : une case par site, un bouton.'; }, etats: ['en-ligne'], robot: false, lien: true, multiComptes: true },
   // (11 nov., lot visuels-reseaux) « Nouveautés de la semaine » : un visuel carré / story des annonces
   // cochées, dessiné dans le navigateur (src/composants/VisuelsReseaux.jsx). Rien ne part chez Vinted :
   // ni robot, ni compte du navigateur, plusieurs comptes permis. Un lien sous les tuiles.
