@@ -48,9 +48,17 @@ const J = 864e5, NOW = Date.now();
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(R, `src/i18n/langues/${l}/ongletsV3.js`), 'utf8'); if (!['atel.aussi', 'atel.numPasLu', 'atel.prets.ouvrir'].every((k) => t.includes(`"${k}"`))) dit(false, 'V2 textes : ' + l); }
   if (!process.env.AUP_ENFANT) dit(/"a3\.o\.confirmer": "À valider"/.test(fs.readFileSync(path.join(R, 'src/i18n/langues/fr/ongletsV3.js'), 'utf8')) && /ac9_o_confirmer: \{ fr: "À valider"/.test(fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-ui.js'), 'utf8')), 'V2 « À valider » : le même mot dans l’app et l’extension');
 
+  // P — trié par ENDROIT : un point = une carte (vraie fonction du panneau exécutée), le plus pressé d'abord ; point pas lu ⇒ jamais regroupé.
+  { const B = lit(FICH.BADGE, 'BADGE'), i = B.indexOf('  const clePoint11 ='), i0 = i < 0 ? B.indexOf('  function cartesAc11(') : i, src = B.slice(i0, B.indexOf('\n  }\n', B.indexOf('  function cartesAc11(')) + 5);
+    const t = (x) => String(x == null ? '' : x); let h = '';
+    try { h = new Function('U', 'esc', 'TU', 'casse11', 'cleTr11', 'vignette', 'vigAc9', 'luAc9', 'eurosL', 'anneau11', 'nomTransp9', 'lienAc9', src + '; return cartesAc11;')({ logoTransp: () => '' }, t, t, t, t, t, t, t, t, t, t, t)([
+      { id: 'p1', code: '1', point: 'Café du Banc, 1 rue Test', limite: '2030-01-09' }, { id: 'p2', code: '2', point: 'Relais Essai', limite: '2030-01-02' }, { id: 'p3', code: '3', point: 'CAFE DU BANC, 1 rue test', limite: '2030-01-05' }, { id: 'p4', code: '4', point: '' }, { id: 'p5', code: '5', point: '' }]); } catch (e) { h = 'ERREUR ' + e.message; }
+    const cartes = h.split('<article').slice(1).map((x) => [...x.matchAll(/data-achat-retirer="([^"]*)"/g)].map((m) => m[1]).join('+'));
+    dit(cartes.join(' ') === 'p2 p3+p1 p4 p5', 'P1 un point = une carte, le plus pressé d’abord ; point pas lu ⇒ une carte chacun', cartes.join(' ') || h.slice(0, 200)); }
+
   if (process.argv.includes('--mutation') && !ko) {
     const M = [['PRETS', "if (x.dejaVu) x.avec = String(o.cle || '');", ''], ['BG', "vieux ? 'passu' : 'retirer'", "'passu'"], ['BG', "vieux ? 'passu' : 'retirer'", "'retirer'"], ['BG', '(c.aussi = c.aussi || []).push(v); continue;', ''], ['BG', "peutEtre: av === '' || undefined", 'peutEtre: undefined'], ['BG', 'if (at) return at;', ''],
-      ['BG', 'if (r === true) capterRetraits(uid)', 'if (false) capterRetraits(uid)'], ['BADGE', 'colis.filter((c) => !c.peutEtre).length', 'colis.length'], ['V3', "avecDe(t) === 'e:' + idColis(c)", 'false'], ['BG', "v = { tx: a.tx, titre: a.titre,", "v = { tx: a.tx, code: c && c.code, titre: a.titre,"]];
+      ['BG', 'if (r === true) capterRetraits(uid)', 'if (false) capterRetraits(uid)'], ['BADGE', 'colis.filter((c) => !c.peutEtre).length', 'colis.length'], ['BADGE', "clePoint11(c) || '?' + seul++", "'?' + seul++"], ['BADGE', "clePoint11(c) || '?' + seul++", 'clePoint11(c)'], ['V3', "avecDe(t) === 'e:' + idColis(c)", 'false'], ['BG', "v = { tx: a.tx, titre: a.titre,", "v = { tx: a.tx, code: c && c.code, titre: a.titre,"]];
     let mal = 0; const d = fs.mkdtempSync(path.join(os.tmpdir(), 'aup-mut-'));
     for (const [k, x, y] of M) { const s = fs.readFileSync(path.join(R, FICH[k]), 'utf8'); if (!s.includes(x)) { mal++; console.log('  ❌ introuvable : ' + x); continue; }
       const p = path.join(d, k + path.extname(FICH[k])); fs.writeFileSync(p, s.split(x).join(y)); const v = cp.spawnSync(process.execPath, [__filename], { env: { ...process.env, [k]: p, AUP_ENFANT: '1' }, encoding: 'utf8' }), rouge = v.status !== 0 && /❌/.test(v.stdout); if (!rouge) mal++; console.log(`  ${rouge ? '✅ rouge' : '❌ RESTE VERT'} : ${x.slice(0, 60)}`); }
