@@ -140,6 +140,7 @@ import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMem
 import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
 import { createPortal } from 'react-dom';
+import { formaterMontantEbay } from '../montantsEbay.js';
 import { montantAExpedier, eurVinted, eurEbay, eurLeboncoin, eurVestiaire, lireMontantPublie } from '../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
 import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from '../format.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
@@ -18885,7 +18886,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const lbcTx = new Map(((lbcVentes && lbcVentes.ventes) || []).map((o) => [String(o && o.txId != null ? o.txId : ''), o]));
           const m = montantAExpedier([
             ...toShip.map((t) => ({ eur: eurVinted(t.o), horsTotaux: !!(t.o && horsTotauxOf(t.o)) })),
-            ...eb.map((x) => ({ eur: eurEbay(x && x.ordre) })),
+            ...eb.map((x) => ({ eur: eurEbay(montantRecuEbay(x && x.ordre)) })),
             ...lb.map((x) => ({ eur: eurLeboncoin(lbcTx.get(String(x && x.txId)) || null) })),
             ...vc.map((x) => ({ eur: eurVestiaire((() => { try { return montantRecuVc(x); } catch (_) { return null; } })()) })),
           ]);
@@ -24602,11 +24603,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // du bénéfice) — avant, « À envoyer » et « En route » disaient le prix BRUT des articles (150 €) quand « Toutes » disait
   // 130,50 € pour la MÊME vente. Frais pas lus / autre devise ⇒ '' (« — » / « Montant pas encore lu »), jamais le brut.
   // La fiche : « Vendu » = le prix des articles (en euros seulement), « Pour toi » = le reçu (avant : le reçu deux fois).
-  const argentEbayColis = (o) => { const a = o ? argentVenteEbayLigne(o, { recu: montantRecuEbay }) : null;
-    return { recu: a && a.prix != null ? montant(a.prix) : '', vendu: a && a.vendu != null && String(a.deviseVendu || 'EUR').toUpperCase() === 'EUR' ? montant(a.vendu) : '' }; };
+  // (27 déc.) Un compte eBay en livres ou en dollars : SES montants dans SA devise (« 38,00 £ »), jamais convertis.
+  const deviseCompteEbay = (o) => String((marcheEbayDeRef(o && o._compte) || {}).devise || 'EUR').toUpperCase();
+  const ditEbay = (n, d) => (d === 'EUR' ? montant(n) : formaterMontantEbay(Number(n).toFixed(2), d));
+  const argentEbayColis = (o) => { const dv = deviseCompteEbay(o); const a = o ? argentVenteEbayLigne(o, { recu: montantRecuEbay, devise: dv }) : null;
+    return { n: a ? a.prix : null, devise: dv, recu: a && a.prix != null ? ditEbay(a.prix, dv) : '', vendu: a && a.vendu != null && String(a.deviseVendu || 'EUR').toUpperCase() === dv ? ditEbay(a.vendu, dv) : '' }; };
   const prixVenteEbay = (o) => argentEbayColis(o).recu;
   const detailEbayNatif = (o) => { if (!o) return null; let port = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; }
-    const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const m = argentEbayColis(o);
+    const m = argentEbayColis(o); const pv = port && port.devise === m.devise ? ditEbay(port.montant, m.devise) : '';
     return { vendu: m.vendu, pourToi: m.recu, portAcheteur: pv, etapes: null }; };
   // (28 nov., ebay-livraison) Imprimer L'ÉTIQUETTE eBAY reçue par e-mail (`email_bordebay_{n° de commande}`), tamponnée de SON N° —
   // la voie des bordereaux Vinted (`processBordereau`). Le PDF est lu au toucher seulement (§4.4).
@@ -24669,7 +24673,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vcVendu = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
         const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
         // (17 déc.) le montant de la rangée, en nombre, pour « À envoyer · N · 612 € » (la même lecture que `prix` ci-dessous).
-        const eurA = e.__autre === 'vc' ? eurVestiaire(montantRecuVc(v)) : e.__autre === 'eb' ? eurEbay(x.ordre) : e.__autre === 'lbc' ? eurLeboncoin(o) : null;
+        const eurA = e.__autre === 'vc' ? eurVestiaire(montantRecuVc(v)) : e.__autre === 'eb' ? eurEbay(montantRecuEbay(x.ordre)) : e.__autre === 'lbc' ? eurLeboncoin(o) : null;
         return rangeeEnvoyer({ cle, site, eur: eurA, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
           ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
             // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
@@ -24691,7 +24695,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // règle qu'elle (`VentesToutes` : price / 100, date lue sinon datée à la main `vrm_lbc_dates`) ; pas lu ⇒ « — ».
           ...(e.__autre === 'lbc' ? (() => { const c = o.price != null && String(o.price).trim() !== '' ? Number(o.price) : NaN;
             return { prix: Number.isFinite(c) ? montant(c / 100) : '', vendueLe: o.dateVente || (x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null) || null }; })() : {}),
-          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
+          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })(), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),

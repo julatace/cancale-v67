@@ -38371,7 +38371,10 @@ function AppCoeur() {
     const sousIci = ordi && t === 'annonces' && site === 'ebay' ? sous : sous && espIci && espIci.site === site ? sectionsSousOnglet(site, espIci.onglet, sous) : sous;
     // (19 nov., « VRM natif ») Ventes : l'écran natif porte son grand titre, sa recherche, son filtre et ses listes ; la tête,
     // les filtres et les cartes d'avant ne sont plus rendus autour (la liste d'avant ne reste que sous « Terminées »).
-    const natifV = VENTES_NATIF && t === 'ventes' && !baseKO && site !== 'leboncoin' && (!sous || sec === 'ventes');
+    // (27 déc., ouverture d'eBay) Aucun compte eBay relié (sites LUS) : eBay · Commandes disait « Rien à envoyer · Voir mes annonces », quand
+    // les quatre autres onglets proposaient déjà de relier. La même carte (`OngletManque`) partout ; pas su ⇒ l'écran d'avant.
+    const sansEbay = t === 'ventes' && site === 'ebay' && !!sitesPresents && !sitesPresents.has('ebay');
+    const natifV = VENTES_NATIF && t === 'ventes' && !baseKO && site !== 'leboncoin' && !sansEbay && (!sous || sec === 'ventes');
     // (29 nov., finitions-29 — vu en capture) La coque pose le grand titre d'un écran natif AUSSI à l'ordinateur
     // (`TetePage grandTitre={natif || …}`) : Ventes · eBay (À traiter, Offres…) à 1512 écrivait « Ventes » deux fois, la date
     // entre les deux. Une seule règle, celle de la coque.
@@ -38388,7 +38391,7 @@ function AppCoeur() {
         </div> : null}
         {/* (17 nov., nouveau design) Allumé : une tête À SOI (`v2-tete-tache`) — les règles d'hier réservaient 150 px à droite
             pour « À faire » et coupaient le titre ; éteint, la tête d'hier, inchangée. */}
-        {natifV || lbcNatif ? null : <header className={designV2App ? 'v2-tete-tache' : 'vrm-market-heading vrm-tache-tete'} data-tache-tete={t}>
+        {natifV || lbcNatif || sansEbay ? null : <header className={designV2App ? 'v2-tete-tache' : 'vrm-market-heading vrm-tache-tete'} data-tache-tete={t}>
           {/* (20 nov., « les mêmes dispositions sur toutes les plateformes ») Au téléphone, un écran natif (Ventes, Annonces) a déjà
               son grand titre dans la coque : Ventes · Leboncoin / eBay ne le répète plus (ni la date), comme Ventes · Vinted. */}
           {t === 'ventes' && !titreDansCoque && !(designV2App && v2VentesColis && !baseKO) ? <span className="vrm-fu-date-tete" data-date-tete="">{dateJourFr(new Date())}</span> : null}
@@ -38532,7 +38535,7 @@ function AppCoeur() {
           {t==='annonces' && site==='vinted' && !baseKO && !designV2App && <SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte} compact court/>}
           {/* Les sections propres du site, sous son filtre (31 oct., soir) : la
               même forme que les rubriques de l'app (`PlatSubNav`). */}
-          {sousIci && <div className="vrm-tache-sous" data-tache-sous={t+'.'+site}><PlatSubNav sub={sec} setSub={(x)=>{ setEbayCible(null); setPlatSub(subDeTache(site,x)); }} sections={sousIci.map(([id,l,p])=>[id, aCleTr('nav.sous.'+site+'.'+id) ? tr('nav.sous.'+site+'.'+id) : l, p])}/></div>}
+          {sousIci && !sansEbay && <div className="vrm-tache-sous" data-tache-sous={t+'.'+site}><PlatSubNav sub={sec} setSub={(x)=>{ setEbayCible(null); setPlatSub(subDeTache(site,x)); }} sections={sousIci.map(([id,l,p])=>[id, aCleTr('nav.sous.'+site+'.'+id) ? tr('nav.sous.'+site+'.'+id) : l, p])}/></div>}
         </div>
         </CacheSiV2>
         {/* (11 nov., lot DJ3) En tête : les colis à expédier (Ventes, section principale du site) ou à retirer (Achats). */}
@@ -38542,7 +38545,7 @@ function AppCoeur() {
             ouvrent l'écran ; la bande du mois passe JUSTE SOUS les colis (en tête de « Toutes », qui replie les colis). */}
         {/* (4 déc., chantier A2) En vitrine, la section « À retirer » reste MONTÉE (elle publie ses points à la vitrine,
             src/achats/vitrineRetraits.js) mais n'est pas montrée : la vitrine dit ses colis, une fois. « Tableau détaillé » la rend. */}
-        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site,'toutes',impose) : null}
+        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && !sansEbay && (!sous || sec==='ventes')) ? rendreColisSection(t,site,'toutes',impose) : null}
         {/* (20 nov., Julien : « tu dois appliquer les mêmes dispositions sur toutes les plateformes ») Ventes · eBay ouvre la MÊME
             liste que Ventes · Vinted (l'écran natif : À envoyer · En route · Terminées) ; ce qu'eBay a EN PLUS (tableau, à traiter,
             offres, argent, santé) est un groupe de rangées sous la liste, chacune ouvre sa section (rien n'est perdu, §4.11). */}
@@ -38568,6 +38571,7 @@ function AppCoeur() {
             (comme les colis) et ne disait plus « — » — restaure la ligne de panne du 17 déc. (perdue depuis), comme Ventes la dit sur SA
             liste. Une fois, hors de la partie cachée ; jamais un écran muet ni une liste vide prise pour « aucune annonce » (§4.1). */}
         {baseKO && designV2App && t === 'annonces' ? <div style={{padding:'8px 16px'}} data-tache-pas-su="base"><PanneDiteEnHaut/></div> : null}
+        {sansEbay && !baseKO ? <OngletManque site="ebay" onglet={t} onNav={setTab}/> : null}
         <CacheSiV2 si={!baseKO && (natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
@@ -38581,6 +38585,7 @@ function AppCoeur() {
             comptes={(vintedAccounts || []).filter(a => a && a.vinted_user_id != null).map(a => ({ uid: String(a.vinted_user_id), nom: (load('vinted_account_labels', {}) || {})[String(a.vinted_user_id)] || a.login || ('#' + a.vinted_user_id) }))}
             aEnvoyer={(o) => aExpedier(o) && !(load('vinted_ship_done', {}) || {})[String(o.transaction_id)]} prix={(o) => (o.price && o.price.amount != null ? fmt(Number(o.price.amount)) : '')}
             onPro={() => voirAbonnement(setTab)}/></div>}</>)
+          : sansEbay && !baseKO ? null
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
           : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
           : site==='leboncoin' ? rendreLeboncoin(sec)
@@ -38806,7 +38811,7 @@ function AppCoeur() {
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}
           {sec==='achats'&&<Natif.Groupe titre={tr('achats.site.enRoute')} nu attrs={{ 'data-achats-site': 'ebay' }}><div className="vrm-ebay-achats-natif"><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayAchats key={'ac-'+ref} headers={enTeteSession} theme={C} compte={ref} sansTitre/>}</EbayActionCompte></div></Natif.Groupe>}
-          {sec==='offres'&&<div className="vrm-ebay-panneau" style={{padding:16}}>{opts.aller?null:<GuidesEbay ids={['offre']}/>}<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayOffres key={ref} cible={ebayCible?.compte===ref && ebayCible.section==='offres'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onAnnonces={()=>allerSec('annonces')} reperes={REPERES_OFFRES_EBAY}/>}</EbayActionCompte></div>}
+          {sec==='offres'&&<div className="vrm-ebay-panneau" style={{padding:16}}>{opts.aller?null:<GuidesEbay ids={['offre']}/>}<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayOffres key={ref} cible={ebayCible?.compte===ref && ebayCible.section==='offres'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onAnnonces={()=>allerSec('annonces')} onReconnecter={allerComptesEbay} reperes={REPERES_OFFRES_EBAY}/>}</EbayActionCompte></div>}
           {/* (9 déc., lot espace-ebay) RETOURS ET LITIGES eBAY (la rubrique de l'onglet) : les retours et annulations lus chez eBay
               (`EbayRetours`, gestes sur SON clic, confirmés), et l'écran Retours et litiges filtré sur eBay (`siteLitiges`). */}
           {sec==='retours'&&<div className="vrm-ebay-panneau" style={{padding:16}}>
@@ -39138,7 +39143,7 @@ function AppCoeur() {
                 // affichait « Sans titre » au-dessus de SON annonce.
                 if (x.site === 'vinted') { const a = (rn.annonces || []).find((y) => String(y.id) === String(x.id)); return { photo: a ? (typeof a.photo === 'string' ? a.photo : ((a.photo && a.photo.url) || '')) : '', ...(() => { const t = (a && a.title) || (st && st[String(x.id)] && st[String(x.id)].titre) || ''; return !x.titre && t ? { titre: String(t) } : {}; })() }; }
                 if (x.site === 'leboncoin') { const ad = ex && ex.lbcItems ? ex.lbcItems[x.id] : null; return ad ? { photo: (Array.isArray(ad.images) && ad.images[0]) || '', depuis: msLu(ad.publieeLe), favoris: ad.stats && Number.isFinite(ad.stats.favoris) ? ad.stats.favoris : undefined, compte: ad.accountName || x.compte || '' } : {}; }
-                if (x.site === 'ebay') { const a = (rn.annoncesEbay || []).find((y) => String(y.itemId) === String(x.id)); return a ? { photo: typeof a.photo === 'string' ? a.photo : '', depuis: msLu(a.depuis), favoris: Number.isFinite(a.observateurs) ? a.observateurs : undefined } : {}; }
+                if (x.site === 'ebay') { const a = (rn.annoncesEbay || []).find((y) => String(y.itemId) === String(x.id)); return a ? { photo: typeof a.photo === 'string' ? a.photo : '', depuis: msLu(a.depuis), favoris: Number.isFinite(a.observateurs) ? a.observateurs : undefined, compte: ((Array.isArray(comptesEbay) ? comptesEbay : []).find((c) => c && c.ref === String(a._compte || 'principal')) || {}).pseudo || '' /* (27 déc.) son pseudo eBay : la fiche écrivait « principal », la clé interne */ } : {}; }
                 if (x.site === 'vestiaire') { const it = ex && ex.vcItems ? ex.vcItems[x.id] : null; const pv = it && ex.vcProfils && ex.vcProfils[String(it.compte || '')]; return it ? { photo: typeof it.photo === 'string' ? it.photo : '', depuis: msLu(it.depuis), ...(pv && pv.nom ? { compte: pv.nom } : {}) } : {}; }
               } catch (_) {} return {}; };
               const prixLu = (x) => { const v = x.site === 'vinted' && st && st[x.id] ? st[x.id].prix : null; const n = v == null ? null : Number(typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };

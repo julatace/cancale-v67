@@ -6,6 +6,7 @@ import { souvenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import React from 'react';
 import { versionMemoire } from '../versionDonnees.js';
+import { formaterMontantEbay } from '../montantsEbay.js';
 import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
@@ -197,7 +198,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         // (1er déc., ebay-parite) Comme une vente Vinted : l'ÉTAT dit le geste (« À expédier » ⇒ « À envoyer », puis « Expédiée »)
         // — avant, toute commande engagée disait « Payée » — et le MONTANT est ce que la vente rapporte (`montantRecuEbay`, §5) ;
         // frais inconnus ou autre devise ⇒ « — » et la raison sur la rangée, jamais le prix brut présenté comme reçu.
-        const ag = EPV ? EPV.argentVenteEbayLigne(c, { recu: montantRecuEbay }) : { prix: null, devise: 'EUR', vendu: null, deviseVendu: 'EUR', raison: '' };
+        const ag = EPV ? EPV.argentVenteEbayLigne(c, { recu: montantRecuEbay, devise: marcheEbayDeRef(c._compte).devise }) : { prix: null, devise: 'EUR', vendu: null, deviseVendu: 'EUR', raison: '' };
         out.push({ hp: horsPlanAutre('ebay', c) ? compteDeVente('ebay', c) : null, cle: 'ebay:' + c.orderId, site: 'ebay', id: String(c.orderId), compteRef: c._compte, titre: li.title || 'Commande eBay', t: ts(c.creationDate),
           prix: ag.prix, devise: ag.devise, vendu: ag.vendu, deviseVendu: ag.deviseVendu, ...(ag.raison && commandeEbayEngagee(c) ? { detail: tr('ebpar.raison.' + ag.raison, { devise: ag.autreDevise || '' }) } : {}),
           etat: EPV ? EPV.etatVenteEbayLigne(c, { etat: etatCommandeEbay, engagee: commandeEbayEngagee }) : (etatCommandeEbay(c).label || 'Annulée ou remboursée'), compte: compteVenteEbay(c, null) || '', compteCle: identiteCompteVente('ebay', c) ? 'ebay:' + identiteCompteVente('ebay', c) : '', num: numLigneEbay(c, li) || '', photo: photoArticle(li) || photoArticle(c) || null,
@@ -373,8 +374,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     if (t >= j0 - 86400000 && t < j0) return 'hier';
     return d.toLocaleDateString(localeCourante(), d.getFullYear() === h.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
   };
-  // Une devise étrangère est DITE (« 12,50 GBP »), jamais convertie ; l'euro par `montant()`.
-  const prix = (l) => l.prix == null ? '' : montant(l.prix, { devise: l.devise || 'EUR' });
+  // Une devise étrangère est DITE (« 12,50 £ » sur un compte eBay en livres), jamais convertie ; l'euro par `montant()`.
+  const dit = (n, d) => (d && d !== 'EUR' ? formaterMontantEbay(Number(n).toFixed(2), d) : montant(n, { devise: 'EUR' }));
+  const prix = (l) => l.prix == null ? '' : dit(l.prix, l.devise);
   const enCours = etats.some((e) => e[1] === 'lecture');
   // (5 déc.) Les nombres du segmenté (« Toutes », « Annulées ») : ceux de la liste filtrée ; une lecture en cours ⇒ pas su (null).
   // (10 déc. après-midi) LES QUATRE CASES (src/ventes/quatreCases.js) : chaque vente dans UNE case, la somme = « Toutes » ; les
@@ -474,7 +476,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       <Natif.Feuille ouverte titre={l.titre || ''} onFermer={() => setVenteEbay(null)} attrs={{ 'data-toutes-fiche-vente': l.site, ...(eb ? { 'data-toutes-fiche-ebay': l.id } : {}) }}>
         <Natif.Groupe>
           <Natif.Rangee titre={l.compte || NOM[l.site] || l.site} sousTitre={[NOM[l.site] || l.site, l.etat ? motEtatVente(l.etat) : '', l.num ? 'N° ' + l.num : ''].filter(Boolean).join(' · ')}/>
-          {l.site !== 'vestiaire' ? (() => { const v = eb ? (l.vendu != null ? montant(l.vendu, { devise: l.deviseVendu || 'EUR' }) : '') : prix(l);   // (1er déc.) eBay : le prix des articles, à part de ce qui est reçu
+          {l.site !== 'vestiaire' ? (() => { const v = eb ? (l.vendu != null ? dit(l.vendu, l.deviseVendu) : '') : prix(l);   // (1er déc.) eBay : le prix des articles, à part de ce qui est reçu
             return <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={v || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': v || '' }}/>; })() : null}
           {eb ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/> : null}
           {/* (12 déc., vestiaire-finitions) La rangée montre ce que Vestiaire verse (`montantRecuVc`, ce que « vendu » compte) ; la

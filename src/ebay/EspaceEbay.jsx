@@ -635,7 +635,7 @@ export function CarteConnexionEbay({ lire, onReconnecter, onReessayer, maintenan
   };
   const reco = carte.cle === 'reconnecter';
   return (
-    <div className="ebt" data-ebt="connexion" style={{ paddingTop: 0, paddingBottom: 8 }}>
+    <div className="ebt" data-ebt="connexion" style={{ paddingTop: 12, paddingBottom: 8 }}>
       <div className="ebt-carte ebt-large" data-ebay-connexion={carte.cle} data-ebay-connexion-n={carte.comptes.length}>
         <Rangee nom={enCours ? tr('ebc.enCours') : tr(reco ? 'ebc.reconnecter.titre' : 'ebc.muet.titre')}
           detail={reco ? tr('ebc.reconnecter.detail', { comptes: noms }) : okA ? tr('ebc.muet.detail', { comptes: noms, quand: dateTr(okA, { weekday: 'long', day: 'numeric', month: 'long' }) + ' ' + heureTr(okA) }) : tr('ebc.muet.jamais', { comptes: noms })}

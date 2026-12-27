@@ -196,7 +196,7 @@ export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(
 
   async function retours(b,ctx){
     const a=await jeton(ctx);if(!a.token)return a;
-    const r=await json(`${PO}/return/search?role=SELLER&limit=50&sort=CREATION_DATE_DESC`,a.token,{iaf:true});
+    const r=await json(`${PO}/return/search?role=SELLER&limit=100&sort=CREATION_DATE_DESC`,a.token,{iaf:true});
     if(!r.ok)return lectureRatee(r,'tes demandes de retour');
     // Un 204 ou un corps vide : eBay n'a rien à rendre ⇒ aucun retour.
     if(r.status===204 || r.vide)return succes({retours:[]});
@@ -205,7 +205,7 @@ export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(
   }
   async function annulations(b,ctx){
     const a=await jeton(ctx);if(!a.token)return a;
-    const r=await json(`${PO}/cancellation/search?role=SELLER&limit=50`,a.token,{iaf:true});
+    const r=await json(`${PO}/cancellation/search?role=SELLER&limit=100`,a.token,{iaf:true});
     if(!r.ok)return lectureRatee(r,'tes demandes d’annulation');
     if(r.status===204 || r.vide)return succes({annulations:[]});
     const l=annulationsEbay(r.data);if(!l)return illisible(r,'tes demandes d’annulation','Retours et annulations');

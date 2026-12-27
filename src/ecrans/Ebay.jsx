@@ -469,9 +469,9 @@ const NOMS_FRAIS_EBAY = { InsertionFee: 'ebm.frais.insertion', SchedulingFee: 'e
 // devise inconnue ⇒ aucun symbole. UNE règle pour la carte des annonces et les
 // inactives (§11) — `eurEbay` ajoutait « € » à un prix en dollars (« 95,00 € USD »).
 // (6 nov., v36-visuel-2) La règle unique des euros (`montant`, src/format.js) : les centimes
-// seulement s'ils existent (« 84 € », « 74,50 € ») ; SA devise dite (« 95 USD ») ; devise
+// seulement s'ils existent (« 84 € », « 74,50 € ») ; SA devise dite (« 95,00 $ ») ; devise
 // inconnue ⇒ aucun symbole (« 60 »). Jamais convertie (§1).
-const prixEbayTexte = (n, c) => { const t = montant(Number(n), { devise: c || 'EUR' }); return c ? t : t.replace(/\s€$/, ''); };
+const prixEbayTexte = (n, c) => { if ((c === 'GBP' || c === 'USD') && Number.isFinite(Number(n))) return formaterMontantEbay(Number(n).toFixed(2), c); const t = montant(Number(n), { devise: c || 'EUR' }); return c ? t : t.replace(/\s€$/, ''); };
 // Les lignes à montrer pour une vérification : la programmation TOUJOURS (son
 // montant, ou « pas su » quand eBay ne l'a pas annoncée sur une annonce
 // programmée), la mise en vente, puis tout autre frais non nul.
@@ -3305,7 +3305,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
                 <span>{[nb ? tr('ebx.photos', { n: nb }) : '', compteNom].filter(Boolean).join(' · ')}</span>
               </span>
             </span>
-            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? motSupprimee : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{tr('ebe.a.jours', { n: j })}</small> : null}</span>
+            <span className="ro-eba-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}><i aria-hidden="true"/>{supprimee ? motSupprimee : tr('ebx.enligne').replace(/^./, (c) => c.toUpperCase())}{!supprimee && j != null ? <small>{/* (27 déc.) « En ligne » est déjà écrit devant : « 6 j », pas « En ligne en ligne · 6 j » */ tr('ebe.a.jours', { n: j }).split('·').pop().trim()}</small> : null}</span>
             <span className="ro-eba-obs">{obs != null ? <><Icon name="eye" size={14}/>{obs}</> : '—'}</span>
             <span className="vrm-eb-prix" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : euro(prixCarte)}</span>
           </button>
@@ -5888,7 +5888,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const lignePasSuOnglet = pasSuOnglet.length > 0 ? <p className="vrm-ebe-etat" role="status" data-ebay-pas-su={pasSuOnglet.length} data-ebe-etat-ligne="">{tr(pasSuOnglet.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</p> : null;
   const lignePasSu = partie ? lignePasSuOnglet : pasSu.length > 0 && (
     <div data-ebay-pas-su={pasSu.length} style={{ ...bloc(E.warn), fontSize: 13, color: E.text, lineHeight: 1.5 }}>
-      {tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) })}
+      {tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}
     </div>
   );
   // ── 2 bis. LES VENTES VINTED QUE L'ANTI DOUBLE VENTE NE VOIT PAS (11 octobre)
