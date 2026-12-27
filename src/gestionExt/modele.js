@@ -16,6 +16,9 @@ import { poserFraisHorsVente } from '../ebay/fraisHorsVente.js';
 import { CLE_PAYS } from '../pays.js';
 import { finDuMois } from '../beneficeNoms.js';
 import { livreDesRecettes } from '../registres.js';
+import { porteMonnaieParCompte } from '../porteMonnaie.js';
+import { comptesHorsTotaux } from '../rolesComptes.js';
+import { jourVente } from '../ventesJours.js';
 import { donneesExportComptable, csvExportComptable, csvImportComptable, nomFichierExport, nomFichierImport, bornesPeriode } from '../exportComptable.js';
 import { favorisEtVente } from '../statsVendeur.js';
 import { delaisPar } from '../statsVentes.js';
@@ -37,6 +40,20 @@ export function preparer({ main, pub, ext } = {}) {
   const fe = p && p.fe && Array.isArray(p.fe.lus) ? p.fe : null;
   poserFraisHorsVente(fe ? fe.lus.map((x) => (x ? { ligne: { m: x.mois } } : null)) : []);
   return m;
+}
+// LES QUATRE CARRÉS (27 déc.) : Vendu et Reçu du mois `ym` (ou de l'année 'AAAA'), En attente et Disponible LUS chez Vinted. Les sources sont
+// celles de l'app : la liste VENDU publiée (`s.v`), la ligne `vinted_urssaf_mois` (`recu`, `caAnnee`), les soldes de chaque compte
+// (`porteMonnaieParCompte`) moins les comptes écartés. Pas lu ⇒ null.
+export function quatreCarres({ main, pub, ext, s = null, pm = null, periode, maintenant = Date.now() } = {}) {
+  const m = preparer({ main, pub, ext }), ligne = ligneDe(m), p = String(periode), an = p.length === 4, T = ventesDeStats(s), dans = (l) => jourVente(l.ts).slice(0, p.length) === p;
+  const V = T ? T.filter(dans) : null, hors = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
+  const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r = !ligne ? null : an ? (A ? A.ca : null) : ligne.recu && ligne.recu[p] != null ? nombre(ligne.recu[p]) : 0;
+  const P = pm && Array.isArray(pm.lignes) ? porteMonnaieParCompte({ billing: pm.lignes, releves: [], comptes: (pm.comptes || []).map((c) => ({ uid: c.uid, nom: c.login })), ecarte: (u) => hors.has(String(u)), maintenant }) : null, t = P && P.etat === 'lu' ? P.total : null;
+  const ats = P && P.lignes ? P.lignes.filter((l) => !l.exclu && !l.jamais && l.at).map((l) => l.at) : [];
+  const J = an ? null : Array.from({ length: new Date(Number(p.slice(0, 4)), Number(p.slice(5)), 0).getDate() }, (_, i) => { const j = `${p}-${deuxChiffres(i + 1)}`; return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) }; });
+  return { periode: p, vendu: V ? { v: V.reduce((q, l) => q + Math.round(l.eur * 100), 0) / 100, n: V.length, L: V.slice().sort((a, b) => b.ts - a.ts) } : null,
+    recu: r == null ? null : { v: r, n: an ? A.n : x ? Number(x.n) || 0 : 0, partiel: an ? A.partiel : !!(ligne.aDater && ligne.aDater.parMois && ligne.aDater.parMois[p]) },
+    attente: t && t.attente != null ? { v: t.attente } : null, dispo: t && t.dispo != null ? { v: t.dispo } : null, pm: t ? { lus: t.lus, sur: t.sur, at: ats.length ? Math.min(...ats) : null, L: P.lignes.filter((l) => !l.exclu && !l.jamais) } : null, jours: J };
 }
 const ligneDe = (m) => (m.vinted_urssaf_mois && Array.isArray(m.vinted_urssaf_mois.mois) ? m.vinted_urssaf_mois : null);
 const benefDe = (m) => (m.vrm_benefice_jours && m.vrm_benefice_jours.jours ? m.vrm_benefice_jours : null);

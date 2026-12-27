@@ -36940,7 +36940,8 @@ function AppCoeur() {
         // ⚠️ (5 nov., revue) Un compte « refusé » (`!actif`) n'a PAS ses annonces lues,
         //    exprès : ce n'est pas une lecture ratée. Le compter ici faisait publier au
         //    widget « annonces pas lues (1 compte) » et retirait son « en ligne ».
-        } else if(actif) annKO.push(String(a.vinted_user_id));
+        // (27 déc.) Ni un compte EN PAUSE (son choix) : mesuré, un seul compte en pause gelait « en ligne » du widget depuis 22 jours.
+        } else if(actif && !pauseS.has(String(a.vinted_user_id))) annKO.push(String(a.vinted_user_id));
         // (29 oct.) Les conversations retirées de la liste ne font plus le point
         // « nouveau » de l'onglet Messages (la même règle que la liste, §11).
         if(actif && conv.ok){ ok=true; const ret=load(CONVERSATIONS_RETIREES,{}); for(const c of conv.items){ if(!c.unread) continue; unreadConvs.push({uid:String(a.vinted_user_id),id:c.id,updated_at:c.updated_at}); if(!conversationRetiree(ret,String(a.vinted_user_id),c) && messageRecent(c.updated_at)) unread++; } }

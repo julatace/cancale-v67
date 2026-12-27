@@ -48129,7 +48129,7 @@ async function accueilChiffres() {
 // sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :
 // un mois à la fois, jamais la ligne entière. Hors de l'offre ⇒ refusé, aucune lecture. L'extension n'écrit pas `main` : SES gestes vont
 // dans `vrm_gestion_ext`, que l'app et le rappel du serveur superposent (src/gestionExt/deltas.js).
-const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_gestion_ext_lu', 'vrm_pays'];
+const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_gestion_ext_lu', 'vrm_pays', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
 const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))); };
 async function gestionLire(msg) {
   if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
@@ -48143,9 +48143,11 @@ async function gestionLire(msg) {
     const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s');
     return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null };
   }
-  const [main, p, e] = await Promise.all([lireMain(GESTION_MAIN), sbGet('app_data?id=eq.vrm_gestion&select=v:data->v,at:data->at,pays:data->pays,pc:data->pc,fe:data->fe'), sbGet('app_data?id=eq.vrm_gestion_ext&select=d:data->d,g:data->g')]);
+  // (27 déc.) + le porte-monnaie LU de chaque compte (scalaires, jamais `data` entier) : « En attente » et « Disponible », comme dans l'app.
+  const [main, p, e, pb, pc] = await Promise.all([lireMain(GESTION_MAIN), sbGet('app_data?id=eq.vrm_gestion&select=v:data->v,at:data->at,pays:data->pays,pc:data->pc,fe:data->fe'), sbGet('app_data?id=eq.vrm_gestion_ext&select=d:data->d,g:data->g'),
+    sbGet('app_data?id=like.harvest_*_billing&select=id,cap:data->>capturedAt,main:data->payload->main,escrow:data->payload->escrow,balance:data->payload->balance,pending:data->payload->pending_balance').catch(() => null), sbGet('vinted_accounts?select=vinted_user_id,login').catch(() => null)]);
   if (main === null || p === null || e === null) return { ok: false, code: 'lecture' };
-  return { ok: true, main, pub: p[0] || null, ext: e[0] || null };
+  return { ok: true, main, pub: p[0] || null, ext: e[0] || null, pm: Array.isArray(pb) && Array.isArray(pc) ? { lignes: pb, comptes: pc.map((c) => ({ uid: String(c.vinted_user_id), login: String(c.login || '') })) } : null };
 }
 // <gestion-deltas> COPIE de src/gestionExt/deltas.js (scripts/gestion-extension.cjs --recopie). Ne pas modifier ici.
 var GESTION_DELTAS = (() => {

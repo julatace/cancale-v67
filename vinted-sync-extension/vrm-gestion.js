@@ -31,6 +31,7 @@
   .ge9 .ge-rg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ge9 .ge-bas { margin-top: auto; }
   .ge9 .ge-sg { display: inline-flex; border: 1px solid var(--f2); border-radius: 6px; overflow: hidden; } .ge9 .ge-sg button { min-height: 32px; padding: 0 12px; border: 0; border-left: 1px solid var(--f2); background: transparent; color: var(--n-encre-2); font: 500 13px/18px var(--po); cursor: pointer; font-variant-numeric: tabular-nums; } .ge9 .ge-sg button:first-child { border-left: 0; } .ge9 .ge-sg [aria-pressed="true"] { background: color-mix(in srgb, var(--vif) 18%, transparent); color: var(--n-encre); }
   .ge9 .ge-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); border: 1px solid var(--f); border-radius: 6px; overflow: hidden; } .ge9 .ge-k > div { padding: 10px 12px; box-shadow: 1px 0 0 var(--f), 0 1px 0 var(--f); min-width: 0; } .ge9 .ge-k span { display: block; color: var(--n-encre-2); font: 400 12.5px/17px var(--po); } .ge9 .ge-k b { display: block; font: 600 17px/24px var(--po); font-variant-numeric: tabular-nums; }
+  .ge9 .ge-q4 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @container (min-width: 760px) { .ge9 .ge-q4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .ge9 .ge-q4c { min-width: 0; min-height: 112px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 6px; border: 1px solid var(--f); border-radius: 8px; background: transparent; color: var(--n-encre); font-family: var(--po); cursor: pointer; } .ge9 .ge-q4c:disabled { cursor: default; } .ge9 .ge-q4c:hover:enabled { border-color: var(--f2); } .ge9 .ge-q4c[aria-expanded="true"] { border-color: var(--vif); } .ge9 .ge-q4c span { font: 500 14px/20px var(--po); color: var(--n-encre-2); } .ge9 .ge-q4c b { font: 600 clamp(18px, 6cqi, 26px)/1.2 var(--po); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; } .ge9 .ge-q4c b i { font: 400 12px/16px var(--po); letter-spacing: 0; color: var(--n-encre-2); } @container (min-width: 760px) { .ge9 .ge-q4c b { font-size: 26px; } }
   .ge9 .ge-q { position: relative; } .ge9 .ge-q summary { list-style: none; width: 24px; height: 24px; border: 1px solid var(--f2); border-radius: 50%; display: grid; place-items: center; color: var(--n-encre-2); font: 600 12px/1 var(--po); cursor: pointer; } .ge9 .ge-q summary::-webkit-details-marker { display: none; } .ge9 .ge-q p { position: absolute; right: 0; top: 30px; z-index: 6; width: min(300px, 76vw); padding: 12px; border: 1px solid var(--f2); border-radius: 6px; background: var(--n-fond); color: var(--n-encre); font: 400 13px/19px var(--po); }
   .ge9 .ge-li > li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--f); } .ge9 .ge-li > li:first-child { border-top: 0; } .ge9 .ge-li > li > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ge9 .ge-li b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ge9 .ge-li span b { white-space: normal; }
   .ge9 .ge-fait { display: inline-flex; align-items: center; gap: 6px; color: var(--vif); font: 500 13px/18px var(--po); white-space: nowrap; } .ge9 svg.ge-ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -82,6 +83,29 @@
     if (!(S.d && S.d.pub)) { for (const ym of manque) S.m[G.cleMois(ym)] = null; if (suite) suite(); return true; }
     O.demander({ action: 'gestionLire', quoi: 'mois', mois: manque }, (r) => { for (const ym of manque) S.m[G.cleMois(ym)] = r && r.ok && r.m ? (r.m[G.cleMois(ym)] || { d: [], r: [] }) : null; O.rendre(); if (suite) suite(); });
     return false;
+  }
+
+  // ── LES QUATRE CARRÉS : Vendu · Reçu · En attente · Disponible (27 déc.) — les mêmes mots et les mêmes nombres que l'app. Toucher un carré
+  // ouvre sa liste, dont la somme est ce nombre ; ce que veut dire le carré n'est écrit que là. ──
+  const Q = { cle: '', n: 40 };
+  const luA = (at) => (!at ? '' : new Date(at).toDateString() === new Date().toDateString() ? T('ge_lu_a', { h: new Date(at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) }) : T('ge_lu_le', { d: new Date(at).toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }));
+  function carres(p) {
+    lireStats();
+    const an = String(p).length === 4, X = G.quatreCarres({ main: S.d ? S.d.main : null, pub: pubDe(), ext: S.d ? S.d.ext : null, s: ST.s || null, pm: S.d ? S.d.pm : null, periode: p }), P = X.pm, sousP = P ? (P.sur > P.lus ? T('ge_comptes_sur', { n: nb(P.lus), m: nb(P.sur) }) : luA(P.at)) : '';
+    const L = [['vendu', X.vendu, X.vendu ? nV(X.vendu.n) : ''], ['recu', X.recu, X.recu ? nV(X.recu.n) : ''], ['attente', X.attente, sousP], ['dispo', X.dispo, sousP]];
+    const c = L.map(([k, x, s]) => `<button type="button" class="ge-q4c" data-ge-q4="${k}" data-ge-q4c="${x ? Math.round(x.v * 100) : ''}" aria-expanded="${Q.cle === k}"${x ? '' : ' disabled'}><span>${esc(T('ge_q_' + k))}</span><b>${x && (x.partiel || (P && P.sur > P.lus && (k === 'attente' || k === 'dispo'))) ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i> ` : ''}${esc(x ? eur(x.v) : '—')}</b><small>${esc(s || '\u00a0')}</small></button>`).join('');
+    let detail = '';
+    if (Q.cle) {
+      const jr = (t) => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+      let R = null;   // [[titre, sous, centimes]]
+      if (Q.cle === 'vendu' && X.vendu) R = X.vendu.L.map((l) => [[l.marque, l.taille].filter(Boolean).join(' · ') || l.plateforme, [jr(l.ts), l.plateforme, l.compte].filter(Boolean).join(' · '), Math.round(l.eur * 100)]);
+      if (Q.cle === 'recu') { const yms = an ? mdeN(String(p)).filter((ym) => ym <= new Date().toISOString().slice(0, 7)) : [p]; if (lireMois(yms)) { const D = yms.map((ym) => S.m[G.cleMois(ym)]); if (D.every(Boolean)) R = D.flatMap((d) => (d.d || []).map((t) => [t[10] || t[0], [t[2] ? jr(t[2]) : '', t[9]].filter(Boolean).join(' · '), Math.round((an && t[4] != null ? t[4] : t[3]) * 100)])).concat(an && S.annee && S.annee.sansMois ? [[T('ge_sans_mois'), nV(S.annee.sansMois.n), Math.round(S.annee.sansMois.ca * 100)]] : []); } else R = undefined; }
+      if ((Q.cle === 'attente' || Q.cle === 'dispo') && P) R = P.L.filter((l) => l[Q.cle] != null).map((l) => [l.nom, luA(l.at), Math.round(l[Q.cle] * 100)]).sort((a, b) => b[2] - a[2]);
+      const s = R ? R.reduce((t, l) => t + l[2], 0) : null;
+      detail = `<section class="ge-b" data-ge-q4liste="${Q.cle}" data-ge-q4somme="${s == null ? '' : s}"><header><h2>${esc(T('ge_q_' + Q.cle))}</h2><b>${esc(s == null ? '—' : eur(s / 100))}</b><button type="button" class="ge-bt ge-p ge-nu" data-ge-q4="${Q.cle}">${esc(T('ge_fermer'))}</button></header>${R === undefined ? `<p class="ge-gris" role="status">${esc(T('ge_lecture'))}</p>` : !R ? `<p class="ge-gris">— ${esc(T('ge_detail_non'))}</p>` : `<ul class="ge-li">${R.slice(0, Q.n).map((l) => `<li><span><b>${esc(l[0])}</b><small>${esc(l[1])}</small></span><b>${esc(eur(l[2] / 100))}</b></li>`).join('')}</ul>${R.length > Q.n ? `<div class="ge-rg"><button type="button" class="ge-bt ge-p" data-ge-q4plus>${esc(T('ge_voir_autres', { n: nb(R.length - Q.n) }))}</button></div>` : ''}`}<small>${esc(T('ge_qd_' + Q.cle))}</small></section>`;
+    }
+    const J = X.jours && X.vendu ? bloc(T('ge_par_jour'), colonnes(X.jours.map((j) => ({ lib: String(Number(j.j.slice(8))), v: j.v / 100, w: j.r == null ? null : j.r / 100, tip: jour(j.j + 'T12:00:00') + '\n' + T('ge_q_vendu') + ' ' + eur(j.v / 100) + (j.r == null ? '' : '\n' + T('ge_q_recu') + ' ' + eur(j.r / 100)) })), { h: 170, libs: 16, monnaie: true }) + `<div class="ge-lg"><span><i></i>${esc(T('ge_q_vendu'))}</span><span><i class="ge-a"></i>${esc(T('ge_q_recu'))}</span></div>`, { attrs: 'data-ge-bloc="jours"' }) : '';
+    return `<div class="ge-q4" role="group" aria-label="${esc(T('ge_q_aria'))}">${c}</div>${detail}${J}`;
   }
 
   // ── COMPTABILITÉ ─────────────────────────────────────────────────────────
@@ -176,9 +200,9 @@
     if (S.d === undefined) return `<p class="ge-gris" role="status">${esc(T('ge_lecture'))}</p>`;
     if (S.d === null) return bloc(T('pg9_comptabilite'), `<div class="ge-gr" data-ge-pas-lu>—</div><div class="ge-rg"><button type="button" class="ge-bt" data-ge-relire>${esc(T('ge_relire'))}</button></div>`);
     const c = G.modeleCompta({ main: S.d.main, pub: pubDe(), ext: S.d.ext, annee: S.an || null });
-    const D = declarations(c), A = sansDate(c);
+    S.annee = c; const D = declarations(c), A = sansDate(c);
     if (!c.lu) return calculer() + aDeclarer(c) + documents(c);   // rien de calculé : le geste et le statut, aucun cadre vide
-    return (D ? `<div class="ge-d2">${aDeclarer(c)}${D}</div>` : aDeclarer(c)) + annee(c) + `<div class="ge-d2 ge-l">${cascade(c)}${seuils(c)}</div>` + parMoisEtType(c) + (A ? `<div class="ge-d2">${A}${documents(c)}</div>` : documents(c));
+    return carres(String(c.annee)) + (D ? `<div class="ge-d2">${aDeclarer(c)}${D}</div>` : aDeclarer(c)) + annee(c) + `<div class="ge-d2 ge-l">${cascade(c)}${seuils(c)}</div>` + parMoisEtType(c) + (A ? `<div class="ge-d2">${A}${documents(c)}</div>` : documents(c));
   }
 
   // ── LES GRAPHIQUES : un grand à gauche, la liste des sujets à droite (son petit dessin, sa valeur) — le choix de Julien pour l'app. ──
@@ -267,7 +291,8 @@
     const band = kv([[T('ge_vendu'), eurC(m.c), 'vendu'], [T('ge_k_ventes'), nb(m.n), 'ventes'], [T('ge_moyen'), F && F.moyen != null ? eurC(F.moyen) : '—', 'moyen'], [T('ge_marge_connue'), k && k.k ? eurC(k.reste) : '—', 'marge', k ? T('ge_prix_connus', { n: nb(k.k), m: nb(k.n) }) : ''], [T('ge_g_delai'), E && E.mediane != null ? T('ge_jours', { n: nb(Math.round(E.mediane)) }) : '—', 'delai', T('ge_mediane')]]);
     const cum = de('cumul'), petits = ORD.map(de).filter(Boolean), haut = (x) => { const t = x.grand(150); return 90 + (/ge-ba/.test(t) ? (t.match(/<li/g) || []).length * 44 : /ge-tp/.test(t) ? (t.match(/<li/g) || []).length * 60 : 190); };
     let cols; if (etroit) cols = `<div class="ge-c1">${petits.map((x) => cadre(x, 150)).join('')}</div>`; else { const A = [[], []], H2 = [0, 0]; for (const x of petits) { const q = H2[0] <= H2[1] ? 0 : 1; A[q].push(cadre(x, 150)); H2[q] += haut(x) + 14; } cols = `<div class="ge-c2">${A.map((q) => `<div class="ge-c1">${q.join('')}</div>`).join('')}</div>`; }
-    return tete + band + (cum ? cadre({ ...cum, nom: T('ge_g_cumul') }, 200, true) : '') + cols;
+    const enM = P.type === 'mois' ? `${P.annee}-${String(P.mois + 1).padStart(2, '0')}` : P.type === 'annee' ? String(P.annee) : '';
+    return tete + (enM && !ST.site ? carres(enM) : '') + band + (cum ? cadre({ ...cum, nom: T('ge_g_cumul') }, 200, true) : '') + cols;
   }
 
   // ── STOCK : le dressing que le panneau a lu, et ses numéros (la liste entière et ses gestes : l'onglet Annonces). ──
@@ -306,6 +331,8 @@
   function brancher(R) {
     const s = (q, f) => R.querySelectorAll(q).forEach((b) => b.addEventListener('click', (ev) => f(b, ev))), a = (b, k) => b.getAttribute('data-ge-' + k);
     s('[data-ge-relire]', () => { S.d = undefined; S.at = 0; ST.s = undefined; O.rendre(); });
+    s('[data-ge-q4]', (b) => { const k = a(b, 'q4'); Q.cle = Q.cle === k ? '' : k; Q.n = 40; O.rendre(); });
+    s('[data-ge-q4plus]', () => { Q.n += 200; O.rendre(); });
     s('[data-ge-p]', (b) => { const d = new Date(), t = a(b, 'p'); ST.P = t === 'mois' ? { type: 'mois', annee: d.getFullYear(), mois: d.getMonth() } : t === 'annee' ? { type: 'annee', annee: d.getFullYear() } : { type: 'tout' }; O.rendre(); });
     s('[data-ge-va]', (b) => { const m = G.modeleStats({ s: ST.s, P: ST.P || { type: 'annee', annee: new Date().getFullYear() }, site: ST.site }), v = a(b, 'va') === '1' ? m.suivante : m.precedente; if (v) { ST.P = v; O.rendre(); } });
     s('[data-ge-sujet]', (b) => { const r = R.getRootNode && R.getRootNode().querySelector ? R.getRootNode() : R, C = () => r.querySelector('.corps6'), v = a(b, 'sujet'); if (v) ST.y = C() ? C().scrollTop : 0; ST.g = v; O.rendre(); const c = C(); if (c) c.scrollTop = v ? 0 : ST.y || 0; const f = r.querySelector(v ? '[data-ge-fermer]' : '.ge9'); if (v && f) f.focus({ preventScroll: true }); });
