@@ -113,6 +113,8 @@ export default {
   "pmasse.ebay.etat.cree": "eBay: da preparare",
   "pmasse.ebay.etat.attente": "eBay: in attesa",
   "pmasse.fermer": "Chiudi, continua da solo",
+  "pmasse.refaire.un": "Rifai l’articolo {n}",
+  "pmasse.refaire.rien": "Nulla di più sicuro. Nulla è cambiato.",
   "pmasse.dest.libelleUn": "Cosa fare di questo articolo",
   "pmasse.bilan.crees": "{n} creati, da rimettere in coda"
 };

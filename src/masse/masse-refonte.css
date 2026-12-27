@@ -1,0 +1,74 @@
+/* « PUBLIER EN MASSE » AU NIVEAU DES PAGES ACHATS ET MESSAGES (27 déc., Julien : « c'est pas comme le reste de l'application »)
+   Une ligne d'étapes soulignée, des cartes encadrées d'un filet (rayon 12), le teal en touche, la liste d'abord, un seul plein au pied.
+   Présentation seule : aucune règle, aucun attribut lu par un banc ne change. Couleurs : jetons --n-* ; --ms-vif = le teal du « Nouveau ». */
+:root:root:root .n-feuille[data-se] { --ms-vif: var(--n-teal, #0B7A82); --ms-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --ms-1: color-mix(in srgb, var(--n-encre) 3%, transparent); --ms-2: color-mix(in srgb, var(--n-encre) 7%, transparent); }
+
+/* ── Les étapes ── */
+:root:root:root .n-feuille[data-se] .ms-frise { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; margin: 0 0 16px !important; padding: 0 var(--n-marge) !important; border-bottom: 1px solid var(--ms-f); }
+:root:root:root .n-feuille[data-se] .ms-etape { flex-direction: row !important; justify-content: center; gap: 7px !important; min-height: 46px; border-bottom: 2px solid transparent; text-align: left; transition: border-color 220ms ease, color 220ms ease; }
+:root:root:root .n-feuille[data-se] .ms-etape::before { content: none !important; }
+:root:root:root .n-feuille[data-se] .ms-etape-rond { flex: none; width: 20px !important; height: 20px !important; border: 1px solid var(--n-bord-controle) !important; background: transparent !important; color: var(--n-encre-2) !important; font-size: 11.5px !important; font-weight: 600; box-shadow: none !important; }
+:root:root:root .n-feuille[data-se] .ms-etape-txt { flex-direction: row !important; align-items: baseline; gap: 5px !important; }
+:root:root:root .n-feuille[data-se] .ms-etape-txt b { font: 500 13.5px/20px var(--n-police) !important; color: var(--n-encre-2) !important; }
+:root:root:root .n-feuille[data-se] .ms-etape-txt small { font: 500 12.5px/20px var(--n-police) !important; }
+:root:root:root .n-feuille[data-se] .ms-etape.is-fait .ms-etape-rond { border-color: var(--ms-vif) !important; color: var(--ms-vif) !important; }
+:root:root:root .n-feuille[data-se] .ms-etape.is-ici { border-bottom-color: var(--ms-vif); }
+:root:root:root .n-feuille[data-se] .ms-etape.is-ici .ms-etape-rond { background: var(--ms-vif) !important; border-color: var(--ms-vif) !important; color: var(--n-fond) !important; }
+:root:root:root .n-feuille[data-se] .ms-etape.is-ici .ms-etape-txt :is(b, small) { color: var(--ms-vif) !important; }
+@media (max-width: 480px) { :root:root:root .n-feuille[data-se] .ms-frise { padding: 0 8px !important; } :root:root:root .n-feuille[data-se] .ms-etape { gap: 5px !important; } :root:root:root .n-feuille[data-se] .ms-etape-txt b { font-size: 12.5px !important; } :root:root:root .n-feuille[data-se] .ms-etape-txt small { display: none; } }
+
+/* ── Les cartes : un filet, le même rayon partout ── */
+:root:root:root .n-feuille[data-se] :is(.ms-garde, .ms-studio, .se-carte, .vr-groupe, .ms-prix-liste, .se-file, .se-choisir) { background: var(--ms-1) !important; border: 1px solid var(--ms-f) !important; border-radius: 12px !important; box-shadow: none !important; }
+:root:root:root .n-feuille[data-se] .se-choisir:not(.is-petit) { flex-direction: column; justify-content: center; gap: 8px; min-height: 280px; border: 1px dashed var(--n-bord-controle) !important; text-align: center; transition: border-color 200ms ease; }
+:root:root:root .n-feuille[data-se] .se-choisir:not(.is-petit):is(:hover, :focus-within) { border-color: var(--ms-vif) !important; }
+:root:root:root .n-feuille[data-se] .se-choisir:not(.is-petit) .se-choisir-ic { width: 56px; height: 56px; border: 1px solid var(--ms-f); border-radius: 12px; background: transparent; color: var(--ms-vif); }
+:root:root:root .n-feuille[data-se] .se-choisir:not(.is-petit) .se-choisir-txt { align-items: center; } :root:root:root .n-feuille[data-se] .se-choisir:not(.is-petit) .se-choisir-txt b { font: 600 17px/24px var(--n-police); }
+:root:root:root .n-feuille[data-se] .se-note { margin: 0 var(--n-marge) !important; padding: 0 !important; border: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-encre-2) !important; }
+
+/* ── 2. Les articles trouvés : deux colonnes de cartes, la couverture en grand ── */
+:root:root:root .n-feuille[data-se] .vr-groupe { padding: 0 !important; gap: 0 !important; overflow: hidden; }
+:root:root:root .n-feuille[data-se] .vr-groupe.is-doute { border-color: var(--n-encre-2) !important; }
+:root:root:root .n-feuille[data-se] .vr-groupe.is-cible { border-style: dashed !important; border-color: var(--ms-vif) !important; }
+:root:root:root .n-feuille[data-se] .vr-groupe-tete { min-height: 48px; padding: 2px 14px; border-bottom: 1px solid var(--ms-f); }
+:root:root:root .n-feuille[data-se] .vr-doute { color: var(--n-encre); font-weight: 600; } :root:root:root .n-feuille[data-se] .vr-ici { border-color: var(--ms-vif); background: transparent; color: var(--ms-vif); min-height: 44px; }
+:root:root:root .n-feuille[data-se] .vr-groupe .vr-photos { padding: 12px 14px; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-auto-flow: dense; gap: 6px; flex: 1; align-content: start; }
+:root:root:root .n-feuille[data-se] .vr-groupe .vr-photo { aspect-ratio: 1; border-radius: 8px; } :root:root:root .n-feuille[data-se] .vr-groupe .vr-photo:first-child { grid-area: 1 / 1 / span 2 / span 2; }
+:root:root:root .n-feuille[data-se] .vr-photo.is-choisie { box-shadow: 0 0 0 2px var(--ms-vif); } :root:root:root .n-feuille[data-se] :is(.vr-photo.is-lu, .vr-photo.is-ia) { box-shadow: inset 0 0 0 2px var(--ms-vif); }
+:root:root:root .n-feuille[data-se] .vr-raison { padding: 0 14px 8px; } :root:root:root .n-feuille[data-se] .vr-gestes { min-height: 60px; padding: 8px 14px; border-top: 1px solid var(--ms-f); justify-content: flex-end; }
+:root:root:root .n-feuille[data-se] :is(.vr-geste, .se-accepter, .se-action, .se-retirage) { background: transparent !important; border: 1px solid var(--n-bord-controle) !important; border-radius: 8px !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; }
+:root:root:root .n-feuille[data-se] :is(.vr-barre, .se-prog-barre) { height: 3px; } :root:root:root .n-feuille[data-se] :is(.vr-barre, .se-prog-barre) span { background: var(--ms-vif); }
+:root:root:root .n-feuille[data-se] .vr-actions { border-radius: 12px; border: 1px solid var(--ms-vif); background: var(--n-carte); box-shadow: none; }
+
+/* ── 3. Les fiches : la garde et les réglages en une colonne à l'ordinateur, la grille à côté ── */
+.se-colonnes, .se-cote, .se-liste { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+:root:root:root .n-feuille[data-se] .ms-garde-ic { background: transparent !important; border: 1px solid var(--ms-f); border-radius: 8px; color: var(--ms-vif) !important; }
+:root:root:root .n-feuille[data-se] .ms-studio { padding: 0 !important; gap: 0 !important; overflow: hidden; } :root:root:root .n-feuille[data-se] .ms-studio > :not(.ms-studio-tete) { margin: 0 14px 14px; } :root:root:root .n-feuille[data-se] .ms-studio-tete { padding: 10px 14px; min-height: 60px; }
+:root:root:root .n-feuille[data-se] .se-grille { gap: 12px; margin-bottom: 16px !important; }
+:root:root:root .n-feuille[data-se] .se-art { display: flex; flex-direction: column; border: 1px solid var(--ms-f); border-radius: 12px; background: var(--ms-1); overflow: hidden; transition: border-color 200ms ease; }
+:root:root:root .n-feuille[data-se] .se-art:hover { border-color: var(--n-bord-controle); } :root:root:root .n-feuille[data-se] .se-art.is-pret { border-color: color-mix(in srgb, var(--ms-vif) 55%, transparent); }
+:root:root:root .n-feuille[data-se] .se-art-btn { flex: 1; padding: 0 !important; gap: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root:root:root .n-feuille[data-se] .se-art-photo { aspect-ratio: 1; border-radius: 0; border-bottom: 1px solid var(--ms-f); }
+:root:root:root .n-feuille[data-se] .se-art-n { top: auto; bottom: 8px; right: 8px; border-radius: 6px; background: rgb(10 10 11 / .82); color: #fff; font-weight: 500; }
+:root:root:root .n-feuille[data-se] .se-art-txt { gap: 4px; padding: 12px; } :root:root:root .n-feuille[data-se] .se-art-txt b { min-height: 38px; font: 600 14px/19px var(--n-police); }
+:root:root:root .n-feuille[data-se] .se-etat { font: 400 12.5px/18px var(--n-police); } :root:root:root .n-feuille[data-se] .se-etat.is-pret { color: var(--ms-vif); font-weight: 500; } :root:root:root .n-feuille[data-se] .se-etat.is-pret::before { background: var(--ms-vif); }
+.se-art-pied { display: flex; align-items: center; gap: 8px; padding: 0 12px 12px; }
+:root:root:root .n-feuille[data-se] .se-art-pied .se-art-prix { position: relative; flex: 1; min-width: 0; padding: 0; } :root:root:root .n-feuille[data-se] .se-art-prix input { width: 100%; padding: 0 28px 0 12px; border-radius: 8px; background: transparent; font-weight: 600; } :root:root:root .n-feuille[data-se] .se-art-prix > span { position: absolute; right: 12px; }
+.se-refaire { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--n-bord-controle); border-radius: 8px; background: transparent; color: var(--n-encre); cursor: pointer; transition: color 200ms ease, background-color 200ms ease; }
+.se-refaire:hover:not(:disabled) { color: var(--ms-vif); background: var(--ms-2); } .se-refaire:disabled { opacity: .45; cursor: default; } .se-refaire:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.se-refaire[data-tourne] { opacity: 1; color: var(--ms-vif); } .se-refaire[data-tourne] .n-glyphe { animation: ms-tour 900ms linear infinite; } @keyframes ms-tour { to { transform: rotate(360deg); } }
+.se-refaire-l { margin: 0 var(--n-marge) -8px; display: flex; align-items: center; justify-content: space-between; font: 600 14px/20px var(--n-police); color: var(--n-encre); } .se-refaire-l .se-refaire { border-color: transparent; }
+
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  :root:root:root .n-feuille-couche .n-feuille[data-se] { width: min(1240px, calc(100vw - 64px)) !important; max-width: none !important; height: calc(100vh - 48px) !important; max-height: none !important; }
+  :root:root:root .n-feuille[data-se] .ms-frise { display: flex !important; gap: 26px; } :root:root:root .n-feuille[data-se] .ms-etape { flex: none; }
+  .se-colonnes { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0; align-items: start; } .se-cote { position: sticky; top: 0; }
+  :root:root:root .n-feuille[data-se] .se-liste .se-grille { padding-left: 0; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  :root:root:root .n-feuille[data-se] .vr-groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  :root:root:root .n-feuille[data-se] [data-se-relu] { display: block; columns: 2; column-gap: 0; } :root:root:root .n-feuille[data-se] [data-se-relu] > * { break-inside: avoid; margin-bottom: 14px !important; } :root:root:root .n-feuille[data-se] [data-se-relu] > .se-retour { column-span: all; }
+  :root:root:root .n-feuille[data-se] .se-avap { max-height: 420px; aspect-ratio: 1; }
+}
+@media (max-width: 767px) {
+  /* La liste d'abord : l'état et le fond côte à côte, sur une ligne. */
+  .se-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--n-marge); } .se-cote > * { grid-column: 1 / -1; margin-inline: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .se-refaire .n-glyphe { animation: none !important; } }
