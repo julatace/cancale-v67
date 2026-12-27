@@ -694,13 +694,17 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {!P.n.retours && !nRetoursLitiges ? vide('a3.rienRetour') : null}
   </>);
   // (27 déc.) « Tous » : chaque groupe avec son nombre, du plus pressé au plus ancien (les colis au point restent dans « À retirer »).
+  // (27 déc., audit) …et les colis au point d'abord : l'onglet les compte, il les montre aussi ; « sûrement finalisés » avec les terminés.
+  const nAuPoint = O.n.retirer + O.n.aVerifier;
   const contenuTous = attente ? attenteBloc : (<>
+    {nAuPoint ? <>{lab(tr('a3.o.retirer') + ' · ' + nb(nAuPoint), { 'data-av4-groupe': 'retirer', 'data-av-groupe-n': String(nAuPoint) })}{contenuRetirer}</> : null}
     {groupeRet([...enRoute, ...payes], 'route', 'a3.tousRoute')}
     {groupeRet(aConfirmer, 'confirmer', 'a3.o.confirmerN')}
     {groupeRet([...retRenvoyer, ...retLitiges, ...retAutres], 'retours', 'a3.retoursN')}
+    {groupeRet(probables, 'probables', 'a3.o.probablesN')}
     {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises')}</> : null}
     {P.annules && P.annules.length ? <>{lab(tr('a3.annules') + ' · ' + nb(P.annules.length), { 'data-av4-groupe': 'annules' })}{liste(P.annules, 'annules')}</> : null}
-    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length))}
+    {plus(Math.max(enRoute.length + payes.length, aConfirmer.length, finalises.length, (P.annules || []).length, probables.length))}
     {!O.total ? vide('a3.o.rienRoute') : null}
   </>);
   // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 sont apparus ») UNE LISTE PAS FINIE SE DIT : « en cours » (ou le compte

@@ -329,7 +329,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
           </> : null}
         </div>
       )}
-      {A.etat !== 'passu' ? <ConstatsArgent lignes={lignes} stockPub={stock}/> : null}
+      {A.etat !== 'passu' ? <ConstatsArgent lignes={lignes} stockPub={stock} vendu={vendu} venduNonComptees={live && live.venduNonComptees}/> : null}
     </section>
   );
 }

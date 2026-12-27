@@ -219,7 +219,7 @@ export const jours = (n) => (n == null ? '—' : n < 1 ? dire('dv17.ms.moins1j',
 // « 12 revendus sur 30 achetés · 4 sans prix d'achat »
 export function texteCouvertureSource(s) {
   if (!s) return '';
-  let t = dire('dv17.ms.couv', { r: s.revendus, n: s.articles }, `${s.revendus} revendu${s.revendus > 1 ? 's' : ''} sur ${s.articles} acheté${s.articles > 1 ? 's' : ''}`);
+  let t = dire('dv17.ms.couv', { r: s.revendus, n: s.articles }, `${s.revendus} relié${s.revendus > 1 ? 's' : ''} à une vente sur ${s.articles} acheté${s.articles > 1 ? 's' : ''}`);
   if (s.sansPrix) t += ' · ' + dire('dv17.ms.sansPrix', { n: s.sansPrix }, `${s.sansPrix} sans prix d’achat`);
   if (s.revendus && s.nBenef < s.revendus) t += ' · ' + dire('dv17.ms.benefConnu', { n: s.nBenef }, `bénéfice connu pour ${s.nBenef}`);
   return t;
@@ -242,12 +242,17 @@ export function texteDelai(s) {
 }
 // « 18 pas revendus · 41 j en moyenne · max 94 j » (11 déc., bugs-ordi : traduit, 12 mots au plus ; 19 mots en dur avant,
 // « sans date d'achat » compris — ce nombre reste dans `s.sansDate`).
-export function texteAttente(s) {
+// ⚠️ (27 déc., audit « chiffres ») « Pas relié » n'est pas « pas vendu » : avec des ventes sans achat relié (`toutRelie` faux, le défaut), on ne
+// dit que « N sans vente reliée » — ni « pas revendus », ni une attente moyenne qui daterait des articles peut-être vendus depuis longtemps.
+export function texteAttente(s, { toutRelie = false } = {}) {
   if (!s || !s.pasRevendus) return tr('achats.ms.attente.tout');
+  if (!toutRelie) return tr('achats.ms.attente.sansVente', { n: s.pasRevendus });
   if (s.attenteMoyenne == null) return tr('achats.ms.attente.sans', { n: s.pasRevendus });
   const t = tr(s.pasRevendus > 1 ? 'achats.ms.attente.n' : 'achats.ms.attente.n1', { n: s.pasRevendus, j: Math.round(s.attenteMoyenne) });
   return s.plusVieux != null && s.plusVieux > s.attenteMoyenne ? t + tr('achats.ms.attente.max', { k: Math.round(s.plusVieux) }) : t;
 }
+// Toutes les ventes lues ont leur achat relié : alors seulement « sans vente » veut dire « pas revendu ».
+export const toutRelieDe = (r) => !!r && r.vintedLus !== false && !r.sansAchat && !r.achatPasLu;
 // La phrase du bas de la carte : ce qui n'est compté dans AUCUNE source.
 export function texteHorsSources(r) {
   if (!r) return [];

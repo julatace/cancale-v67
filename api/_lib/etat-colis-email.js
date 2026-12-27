@@ -82,7 +82,7 @@ export const colisPerdu=(sujet)=>/\b(?:perdu|egare|introuvable)\b/.test(normalis
 // roule vers le NOUVEAU point (en route). Lu sur le SUJET d'abord (§5) ; dans le corps,
 // seulement une phrase qui le CONSTATE (jamais « en cas de point indisponible », une
 // condition — « Où vous livrer en cas de point indisponible ? » reste ce qu'il était).
-const SUJET_CHANGEMENT_RELAIS=/\bchange\s+de\s+plan\b|\bchangement\s+de\s+(?:point|relais|lieu\s+de\s+(?:retrait|livraison)|destination)\b|\bnouveau\s+(?:point\s+(?:relais|de\s+retrait)|relais|lieu\s+de\s+(?:retrait|livraison))\b|\b(?:redirige|reachemine|reoriente)e?s?\b/;
+const SUJET_CHANGEMENT_RELAIS=/\bchange\s+de\s+plan\b|\bchangement\s+de\s+(?:(?:votre|ton)\s+)?(?:point|relais|lieu\s+de\s+(?:retrait|livraison)|destination)\b|\bnouveau\s+(?:point\s+(?:relais|de\s+retrait)|relais|lieu\s+de\s+(?:retrait|livraison))\b|\b(?:redirige|reachemine|reoriente)e?s?\b/;
 const CORPS_CHANGEMENT_RELAIS=[
  /\b(?:a|ont)\s+(?:ete\s+)?(?:change|changes)\s+de\s+plan\b/,
  /\b(?:a\s+ete|ont\s+ete|est|sont)\s+(?:redirige|reachemine|reoriente)e?s?\b/,
@@ -92,6 +92,15 @@ const CORPS_CHANGEMENT_RELAIS=[
 // (14 nov.) « il est temps de récupérer ton colis », « récupère ton colis », « t'attend » — une invitation au
 // présent ou à l'impératif, jamais une condition (le sujet n'en porte pas).
 export const SUJET_RECUPERER_AU_NOUVEAU=/\bil\s+est\s+temps\s+de\s+(?:recuperer|retirer)\b|\b(?:recupere|recuperez|retire|retirez)\s+(?:ton|votre)\s+colis\b|\bt'attend\b|\bvous\s+attend\b/;
+// (27 déc., audit des colis) « Important : Changement de VOTRE point Pickup pour votre colis » (Chronopost) : le « votre » faisait rater le
+// motif, le CORPS décidait seul, et deux colis avec leur code et une date limite à venir étaient rangés « retiré » — invisibles. Ce sujet ne
+// dit JAMAIS un retrait. Avec un code ET une date limite pas passée au jour de l'e-mail, le colis attend au nouveau point ; sinon il roule.
+const SUJET_CHANGEMENT_VOTRE_POINT=/\bchangement\s+de\s+(?:votre|ton)\s+point\b/;
+export function attendAuNouveauPoint({sujet='',code='',limite='',le=''}={}){
+ if(!SUJET_CHANGEMENT_VOTRE_POINT.test(normaliser(sujet))||!code||!/^\d{4}-\d{2}-\d{2}/.test(String(limite||'')))return false;
+ const t=Date.parse(le||'');if(!Number.isFinite(t))return false;
+ return String(limite).slice(0,10)>=new Date(t).toISOString().slice(0,10);
+}
 export function changementDeRelais(sujet,texte=''){
  const s=normaliser(sujet);
  if(SUJET_CHANGEMENT_RELAIS.test(s))return true;
@@ -167,7 +176,7 @@ export function etatColisDepuisTexte(sujet,texte='') {
   // (20 déc., Julien : Chronopost « réacheminé », le QR « à présenter à l'accueil de l'agence ») Un RÉACHEMINEMENT dont le corps
   // CONSTATE que le colis est disponible au nouveau point (une phrase au présent, jamais une condition) : il y est — à retirer au
   // nouveau point. « Changé de plan » (Mondial Relay : il roule encore) n'est pas concerné.
-  if(/\breachemine/.test(s)){const c=String(texte||'').split(/(?:message d'origine|original message|forwarded message)/i)[0];if(phrases(c).some(arriveeDansPhrase)&&lire(c)==='available')return 'available';}const l=lire(sujet);return l==='available'||l==='delivered'||l==='retour'?l:'transit';}
+  if(/\breachemine/.test(s)||SUJET_CHANGEMENT_VOTRE_POINT.test(s)){const c=String(texte||'').split(/(?:message d'origine|original message|forwarded message)/i)[0];if(phrases(c).some(arriveeDansPhrase)&&lire(c)==='available')return 'available';}const l=lire(sujet);return l==='available'||l==='delivered'||l==='retour'?l:'transit';}
  if(/entre de bonnes mains|preuve de depot|confirmation du depot|depot de votre colis|colis est depose|bordereau d'envoi/.test(s)&&!/point|consigne|relais/.test(s))return 'transit';
  // Le sujet courant prime ; le texte n'est consulté que si le sujet est neutre.
  const parSujet=lire(sujet);

@@ -124,7 +124,7 @@ export default {
   "gx.g.articles": "Items",
   "gx.g.ou": "Breakdown",
   "gx.n.comparer": "Compare",
-  "gx.n.jours": "By day",
+  "gx.n.jours": "Best day",
   "gx.n.annees": "By year",
   "gx.n.calendrier": "Calendar",
   "gx.n.cascade": "Gross profit",

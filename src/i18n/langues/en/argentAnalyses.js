@@ -133,7 +133,7 @@ export default {
   "argcd.flux.pasSu": "Purchases not read yet",
   "argcd.flux.rangee": "+{e} −{s} = {solde}",
   "argcd.flux.eur": "{e} bought · {s} out",
-  "argcd.flux.pourquoi": "In: purchases of the month, at their purchase date. Out: completed sales of the month. Values at the known purchase price. A bundle purchase counts as one.",
+  "argcd.flux.pourquoi": "In: purchases of the month, at their purchase date. Out: sales of the month, at their sale date. Values at the known purchase price. A bundle purchase counts as one.",
   "argcd.budget.q": "My purchase budget this month?",
   "argcd.budget.aucun": "No budget set",
   "argcd.budget.pasSu": "Purchases not read yet",

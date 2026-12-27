@@ -222,11 +222,13 @@ export function aUnTemoin(t, cmd, temoins, opts = {}) {
 // Relay du même point DÉJÀ RETIRÉ ⇒ classés « sans doute fini » et sortis des retraits.) Un achat que sa propre
 // commande dit ENCORE EN ATTENTE au point (`attendEncore`, par SA conversation — une identité) ne peut pas être un
 // colis déjà retiré : il ne s'apparie qu'à un témoin encore montré ; sinon il est un colis à part, à retirer.
-export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, fenetreJ = FENETRE_DOUTE_J, attendEncore = () => false } = {}) {
+export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, fenetreJ = FENETRE_DOUTE_J, attendEncore = () => false, finApresLecture = () => false } = {}) {
   const items = (cands || []).map((c, i) => {
     let ws = temoinsDe(c.t, c.cmd, c.temoins, { commandeDe, fenetreJ });
     const attend = !!(c.cmd && attendEncore(c.cmd));
-    if (attend) ws = ws.filter((w) => temoinActif(w));
+    // (27 déc., audit : 3 achats comptés « à retirer », retirés depuis) « Encore au point » ne vaut que JUSQU'À l'heure où Vinted l'a dit : un
+    // colis du même point fini APRÈS cette lecture (`finApresLecture(témoin, commande)`) peut être le sien. Fini avant : la règle du 11 nov.
+    if (attend) ws = ws.filter((w) => temoinActif(w) || finApresLecture(w, c.cmd));
     return { ...c, i, ms: arriveeMs(c.t), ws, attend };
   });
   const pris = new Set();
@@ -246,7 +248,7 @@ export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, f
   }
   return out;
 }
-export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }), temoins = null, sansIdentite = null, temoinActif = null, attendEncore = () => false } = {}) {
+export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }), temoins = null, sansIdentite = null, temoinActif = null, attendEncore = () => false, finApresLecture = () => false } = {}) {
   const parTx = new Map(); const garde = []; const cmds = [];
   for (const t of liste || []) {
     const c = commandeDe(t); const k = c && c.transaction_id != null ? String(c.transaction_id) : '';
@@ -267,7 +269,7 @@ export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion =
   if (Array.isArray(temoins) && typeof temoinActif === 'function') {
     const cands = [];
     garde.forEach((t, i) => { if (t.source === 'vinted-commande' && (!cmds[i] || (sansIdentite && sansIdentite(t, cmds[i])))) cands.push({ t, cmd: cmds[i], temoins, i }); });
-    apparierTemoins(cands, { temoinActif, commandeDe, attendEncore }).forEach((r, k) => apparie.set(cands[k].i, r));
+    apparierTemoins(cands, { temoinActif, commandeDe, attendEncore, finApresLecture }).forEach((r, k) => apparie.set(cands[k].i, r));
   }
   garde.forEach((t, i) => {
     if (t.source === 'vinted-commande' && (!cmds[i] || (sansIdentite && sansIdentite(t, cmds[i])))) {

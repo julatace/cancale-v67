@@ -46112,7 +46112,8 @@ async function kopsDansOffre() {
 function etatAchatCarte(o, sv, rt) {
   const s = String((o && o.status) || ''), t = cmdTexte(s), tus = cmdTexte(o && o.transaction_user_status);
   if (!s && !tus) return 'pas_su';
-  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement|suspend/.test(t)) return 'annule';
+  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement/.test(t)) return 'annule';
+  if (/suspend/.test(t)) return 'paye';   // 5.813 : « Transaction suspendue - en attente de vérification » : Vinted vérifie, rien n'est annulé (l'app dit « Payé »)
   if (/\bretour\b|return|non reclam/.test(t)) return 'retour';
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || /finalis|commande terminee/.test(t)) return 'recu';
@@ -46120,7 +46121,7 @@ function etatAchatCarte(o, sv, rt) {
   if (AT_RELAY(s) || /disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'relais';
   if (rt && (rt.arriveLe || rt.code)) return 'relais';   // le message d'arrivée (ou la page du code) de CET achat, par son n°
   if (/bordereau|en attente d.?exp|prepar/.test(t)) return 'paye';
-  if (/transit|achemin|en route|en cours de livraison|expedi|depose|envoye/.test(t)) return 'expedie';
+  if (/transit|achemin|en route|en cours de livraison|expedi|depose|envoye|\bshipped\b|on (?:its|the) way/.test(t)) return 'expedie';
   if (sv && (sv.nu || Number(sv.n) > 0)) return 'expedie';
   if (/paiement|\bpaye|commande (passee|confirmee)/.test(t)) return 'paye';
   return 'pas_su';
@@ -46236,8 +46237,10 @@ async function kopsAchatsLocaux(owner) {
 //   commandes de Vinted, qui ne disent ni le code ni le point. Un colis arrivé APRÈS la dernière publication (jamais vu par l'app) s'ajoute ; un
 //   colis dit retiré depuis sort. Rien de publié ou lecture ratée ⇒ null : l'ancienne liste reste, jamais « rien à retirer ».
 const sansBlancs = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+// 5.813 : le réseau seul (« DPD Pickup », « Relais Pickup ») n'est pas un point (la règle `lieuGenerique` de l'app) ⇒ l'extrait, sinon rien.
+const LIEU_RESEAU = /^(?:(?:dpd|ups|gls|dhl|mondial|relay|chronopost|colissimo|pickup|relais|point|consigne|locker|retrait|vinted|go|votre|un|le|de|access)\s*)+$/i;
 function lieuRetrait(r) {
-  if (r.lieu) return sansBlancs(r.lieu, 140);
+  if (r.lieu && !LIEU_RESEAU.test(String(r.lieu).replace(/[®™©*]/g, ' ').trim())) return sansBlancs(r.lieu, 140);
   const m = String(r.ex || '').split('|').map((x) => x.trim()).filter(Boolean), i = m.findIndex((x) => /^\d{5}\s/.test(x));
   return i > 0 ? sansBlancs(m.slice(0, i + 1).join(', '), 140) : '';
 }
@@ -46277,11 +46280,16 @@ async function relireVintedUn(msg, sender) {
 async function retraitsDeLApp(groupes, parRetrait) {
   const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer').catch(() => null);
   const p = m && m[0] && m[0].p; if (!p || !Array.isArray(p.colis) || !Number.isFinite(Number(p.at))) return null;
-  const SEL = 'select=id,suivi:data->>suivi,conv:data->>conv,st:data->>status,code:data->>code,code2:data->>code2,lieu:data->>lieu,ex:data->>extraitLieu,lim:data->>limite,limAt:data->>limiteAt,tr:data->>carrier,qr:data->>qrUrl,titre:data->>artTitle,recu:data->>receivedAt';
+  const SEL = 'select=id,suivi:data->>suivi,conv:data->>conv,st:data->>status,code:data->>code,code2:data->>code2,lieu:data->>lieu,ex:data->>extraitLieu,lim:data->>limite,limAt:data->>limiteAt,tr:data->>carrier,qr:data->>qrUrl,titre:data->>artTitle,recu:data->>receivedAt,sj:data->>subject';
   const rows = await sbGet(`app_data?id=like.email_track_*&data->>status=in.(available,delivered)&updated_at=gte.${new Date(Date.now() - 21 * 864e5).toISOString()}&order=updated_at.desc&limit=200&${SEL}`).catch(() => null);
   if (!Array.isArray(rows)) return null;
+  // 5.813 (`attendAuNouveauPoint`, api/_lib/etat-colis-email.js) : « Changement de votre point Pickup » rangé « retiré » par erreur, avec son code et une
+  //  date limite pas passée à l'arrivée de l'e-mail ⇒ il attend au nouveau point, comme dans l'app.
+  for (const r of rows) if (r.st === 'delivered' && /changement\s+de\s+(?:votre|ton)\s+point/i.test(String(r.sj || '')) && r.code && String(r.lim || '').slice(0, 10) >= String(r.recu || '9').slice(0, 10)) r.st = 'available';
   const nu = (v) => String(v || '').replace(/\s+/g, '').toUpperCase();
   const parSuivi = new Map(), parLigne = new Map(rows.map((r) => [String(r.id), r]));
+  // 5.813 : le point d'un achat « prêt » sans n° est dans l'e-mail de SA conversation (la même identité que l'app).
+  const parConv = new Map(); for (const r of rows) if (r.conv && r.st === 'available' && lieuRetrait(r) && !parConv.has(String(r.conv).toLowerCase())) parConv.set(String(r.conv).toLowerCase(), r);
   for (const r of rows) if (nu(r.suivi) && !parSuivi.has(nu(r.suivi))) parSuivi.set(nu(r.suivi), r);
   const achats = new Map(); for (const g of groupes) for (const a of g.achats || []) { achats.set(String(a.tx), Object.assign({ compte: g.nom || '' }, a)); for (const n of a._suivis || []) if (!achats.has('s:' + n)) achats.set('s:' + n, Object.assign({ compte: g.nom || '' }, a)); }
   const out = [], vus = new Set();
@@ -46292,13 +46300,13 @@ async function retraitsDeLApp(groupes, parRetrait) {
     const codes = [r && r.code, r && r.code2].map((v) => sansBlancs(v, 24)).filter((v) => ACHAT_CODE_RE.test(v)); if (!codes.length && rt && ACHAT_CODE_RE.test(String(rt.code || ''))) codes.push(String(rt.code));
     const qr = r && /^https?:\/\/[\w.-]+\//.test(String(r.qr || '')) ? String(r.qr).slice(0, 700) : '';
     out.push({ id, tx: a ? a.tx : tx, titre: (a && a.titre) || sansBlancs(c[7] || (r && r.titre), 120), photo: (a && a.photo) || (/^https:\/\/[\w.-]*vinted\.net\//.test(String(X[3] || '')) ? String(X[3]) : ''), prix: a && a.prix != null ? a.prix : Number.isFinite(Number(X[2])) && Number(X[2]) > 0 ? Number(X[2]) : null,
-      compte: (a && a.compte) || '', code: codes.join(' + '), qr, point: r ? lieuRetrait(r) : (rt && rt.lieu ? sansBlancs(rt.lieu, 140) : (a && a.relais) || ''), limite: /^\d{4}-\d{2}-\d{2}/.test(String(c[0] || (r && r.lim) || '')) ? String(c[0] || r.lim).slice(0, 10) : '',
+      compte: (a && a.compte) || '', code: codes.join(' + '), qr, point: (r && lieuRetrait(r)) || (rt && rt.lieu ? sansBlancs(rt.lieu, 140) : '') || (a && a.conv && parConv.has(a.conv) ? lieuRetrait(parConv.get(a.conv)) : '') || (a && a.relais) || '', limite: /^\d{4}-\d{2}-\d{2}/.test(String(c[0] || (r && r.lim) || '')) ? String(c[0] || r.lim).slice(0, 10) : '',
       transporteur: String((r && r.tr) || c[2] || (a && a.transporteur) || ''), suivi: su });
   };
   for (const c of p.colis) { if (!Array.isArray(c)) continue; const id = String(c[3] || ''); if (!id) continue; poser(id, c, id.startsWith('e:') ? parSuivi.get(id.slice(2)) : id.startsWith('k:') ? parLigne.get(id.slice(2)) : null); }
   const dejaVus = new Set([...(Array.isArray(p.vus) ? p.vus : []), ...(Array.isArray(p.finis) ? p.finis : [])].map(nu));
   for (const r of rows) if (r.st === 'available' && nu(r.suivi) && Date.parse(r.recu || '') > Number(p.at) && !dejaVus.has(nu(r.suivi))) poser('e:' + nu(r.suivi), [], r);
-  return { at: Number(p.at), liste: out };
+  return { at: Number(p.at), liste: out, doutes: (Array.isArray(p.doutes) ? p.doutes : []).map(String) };
 }
 // 5.807 : le REÇU de ces achats (`email_achat_*`, l'e-mail « Ton reçu pour la commande » de Vinted), par SON n° de transaction seulement.
 async function recusDesAchats(groupes) {
@@ -46345,7 +46353,7 @@ async function retoursDesAchats(owner, groupes) {
 //   requête chez Vinted.
 async function bordereauRetour(msg, sender) {
   const o = ongletCarte(sender), tx = String((msg && msg.tx) || ''), cpt = String((msg && msg.compte) || '');
-  if (!o || o.fenetre || !/^\d{4,20}$/.test(tx) || !/^\d{1,20}$/.test(cpt)) return { ok: false, code: 'invalide' };
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted' || !/^\d{4,20}$/.test(tx) || !/^\d{1,20}$/.test(cpt)) return { ok: false, code: 'invalide' };
   const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
   let b64 = null, rate = false;
   for (const id of [`email_bordretour_${tx}`, `harvest_${s.user_id}_bordretour_tiers_${tx}`, `harvest_${cpt}_label_${tx}`]) {
@@ -46460,7 +46468,8 @@ async function carteAchats(msg, sender) {
   }
   const [retraitsApp, recus] = await Promise.all([retraitsDeLApp(groupes, parRetrait).catch(() => null), recusDesAchats(groupes).catch(() => null)]);
   // Un colis payé ou expédié il y a plus de 45 jours n'est plus « en livraison » : la lecture de ce compte date (dit « pas su »).
-  for (const g of groupes) for (const a of g.achats) { if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
+  const doutes = new Set((retraitsApp && retraitsApp.doutes) || []);   // 5.813 : « à vérifier » dans l'app (un colis du même point, fini depuis) ⇒ pas « en livraison » ici non plus
+  for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));

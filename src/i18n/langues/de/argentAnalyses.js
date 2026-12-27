@@ -133,7 +133,7 @@ export default {
   "argcd.flux.pasSu": "Käufe noch nicht gelesen",
   "argcd.flux.rangee": "+{e} −{s} = {solde}",
   "argcd.flux.eur": "{e} gekauft · {s} raus",
-  "argcd.flux.pourquoi": "Eingänge: Käufe des Monats, zum Kaufdatum. Ausgänge: abgeschlossene Verkäufe des Monats. Werte zum bekannten Kaufpreis. Ein Paketkauf zählt als einer.",
+  "argcd.flux.pourquoi": "Eingänge: Käufe des Monats, zum Kaufdatum. Ausgänge: Verkäufe des Monats, zum Verkaufsdatum. Werte zum bekannten Kaufpreis. Ein Paketkauf zählt als einer.",
   "argcd.budget.q": "Mein Einkaufsbudget diesen Monat?",
   "argcd.budget.aucun": "Kein Budget festgelegt",
   "argcd.budget.pasSu": "Käufe noch nicht gelesen",

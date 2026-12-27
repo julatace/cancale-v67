@@ -39,8 +39,8 @@ const NEGO = [msg(999, 'Bonjour, vous pouvez faire un prix ?')];
   await essaie('1', async () => {
     for (const [nom, o] of [['négociation, vendu ailleurs', { msgs: NEGO, garder: [String(IT)] }], ['négociation, réservé', { msgs: NEGO, annonce: { is_reserved: true } }], ['négociation, vendu', { msgs: NEGO, annonce: { is_closed: true, item_closing_action: 'sold' } }],
       ['négociation, garde absente', { msgs: NEGO, main: { vinted_offres_garde: null } }], ['« toujours disponible ? », vendu ailleurs', { garder: [String(IT)] }]]) {
-      const f = monter(Object.assign({ sect: RA }, o)); for (let i = 0; i < 3; i++) await f.ctx.raTick(UID);
-      const j = await f.ctx.raJournal(UID); dit(!f.gestes.length && (j || []).some((e) => e.etat === 'au_vendeur'), `1 ${nom} ⇒ rien ne part, la conversation est à lui`, [f.gestes, j]);
+      const f = monter(Object.assign({ sect: RA }, o)); f.ctx.delaiOffreMs = () => H; await f.ctx.raTick(UID); const j1 = await f.ctx.raJournal(UID); f.ctx.delaiOffreMs = () => 0; for (let i = 0; i < 3; i++) await f.ctx.raTick(UID);
+      const j = await f.ctx.raJournal(UID); dit(!f.gestes.length && (j1 || []).some((e) => e.etat === 'au_vendeur') && !(j || []).some((e) => e.etat === 'prevu'), `1 ${nom} ⇒ rien ne part, la conversation est à lui DÈS la décision`, [f.gestes, j1, j]);
     }
     { const f = monter({ sect: RA, msgs: NEGO }); for (let i = 0; i < 3; i++) await f.ctx.raTick(UID); dit(f.gestes.filter((g) => g.g === 'offre').length === 1, '1 en vente, garde fraîche ⇒ la négociation part toujours, une fois', f.gestes); }
     { const f = monter({ sect: RA }); for (let i = 0; i < 3; i++) await f.ctx.raTick(UID); dit(f.gestes.length === 1, '1 en vente ⇒ « toujours disponible » part toujours, une fois', f.gestes); }

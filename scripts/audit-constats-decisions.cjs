@@ -43,6 +43,9 @@ const ARTS = [
   A(9, { item: 'i9', ts: t(11, 1), eur: 40, enLigne: t(8, 2) }),
   A(10, { item: 'i10', ts: t(11, 20), eur: 30, enLigne: t(9, 1) }),
 ];
+// (27 déc., audit « chiffres ») Les ventes FAITES (`ventesFaites`) : les dix finalisées, plus DEUX de décembre pas encore finalisées — le flux et
+// le point mort les comptent (avant : les seules finalisées, « 4 vendus » pour 56). L'attente d'avant (5 en décembre) codait ce défaut.
+const VENDUS = [...ARTS.map((x) => x.ts), t(11, 22), t(11, 23)];
 // La publication des achats (forme `ligneStatsAchat`) : [t, site, compte, centimes, devise, marque, annulé, lue, seul].
 const PUB = { v: 1, owner: 'o', depuis: t(0, 1), L: [
   [t(6, 1), 'vinted', 'a', 4000, 'EUR', '', 0, 0, 0], [t(6, 10), 'vinted', 'a', 3000, 'EUR', '', 0, 0, 0],
@@ -100,12 +103,13 @@ async function verifier(M, prefixe = '') {
   const S = M.moisDeStock({ arts: ARTS, stockPub: STOCK, maintenant: NOW });
   dit(egal(S.lignes.map((l) => [l.cle, l.enLigne, l.vendus90, l.mois]), [['af1|42', 4, 0, null], ['af1|43', 1, 1, 3], ['dunk|', 2, 3, 2]]), P('171 · mois de stock par modèle et pointure'), S.lignes);
   dit(S.sansModele === 5 && M.moisDeStock({ arts: ARTS, stockPub: { dort: {} }, maintenant: NOW }) === null, P('171 · sans publication par modèle : null ; les annonces sans modèle sont dites'));
-  // 172 · flux : juillet +4 −1 = 3 (105 € connus, 1 sans prix ; sorti 40 €) ; décembre +2 −5 = −3 (25 €, 1 sans ; sortis 70 €, 3 sans).
-  const F = M.fluxStock({ arts: ARTS, pubAchats: PUB, maintenant: NOW });
+  // 172 · flux : juillet +4 −1 = 3 (105 € connus, 1 sans prix ; sorti 40 €) ; décembre +2 −7 = −5 (25 €, 1 sans ; sortis 70 €, 5 sans : 2 pas encore finalisées).
+  const F = M.fluxStock({ arts: ARTS, vendus: VENDUS, pubAchats: PUB, maintenant: NOW });
   dit(egal([F[0].entrees, F[0].entreesEur, F[0].entreesSans, F[0].sorties, F[0].sortiesEur, F[0].solde], [4, 105, 1, 1, 40, 3]), P('172 · juillet : +4 −1 = +3, au prix d\'achat connu'), F[0]);
   dit(egal([F[3].entrees, F[3].entreesEur, F[3].sorties, F[3].sortiesEur, F[3].solde], [3, 160, 2, 85, 1]), P('172 · octobre : +3 −2 = +1'), F[3]);
-  dit(egal([F[5].entrees, F[5].entreesEur, F[5].entreesSans, F[5].sorties, F[5].sortiesEur, F[5].sortiesSans, F[5].solde], [2, 25, 1, 5, 70, 3, -3]), P('172 · décembre : +2 −5 = −3, les prix manquants nommés'), F[5]);
-  dit(M.fluxStock({ arts: ARTS, pubAchats: null, maintenant: NOW })[0].entrees === null, P('172 · achats pas lus : entrées null, jamais 0'));
+  dit(egal([F[5].entrees, F[5].entreesEur, F[5].entreesSans, F[5].sorties, F[5].sortiesEur, F[5].sortiesSans, F[5].solde], [2, 25, 1, 7, 70, 5, -5]), P('172 · décembre : +2 −7 = −5 (les pas encore finalisées comprises), les prix manquants nommés'), F[5]);
+  dit(M.fluxStock({ arts: ARTS, vendus: VENDUS, pubAchats: null, maintenant: NOW })[0].entrees === null, P('172 · achats pas lus : entrées null, jamais 0'));
+  dit(((x) => x.sorties === null && x.solde === null)(M.fluxStock({ arts: ARTS, vendus: null, pubAchats: PUB, maintenant: NOW })[5]) && M.pointMort({ arts: ARTS, vendus: null, fixesMois: 10, maintenant: NOW }).faites === null, P('172, 174 · ventes pas lues : pas su, jamais les seules finalisées'));
   // 173 · budget 300 € ; décembre : 25 € lus, 1 achat sans prix ⇒ « au moins », reste 275 €.
   const B = M.budgetAchat({ pubAchats: PUB, budget: 300, maintenant: NOW });
   dit(egal([B.budget, B.depense, B.sansPrix, B.auMoins, B.reste], [300, 25, 1, true, 275]), P('173 · budget : 25 € dépensés (au moins), reste 275 €'), B);
@@ -113,12 +117,12 @@ async function verifier(M, prefixe = '') {
   dit(M.budgetSaisi('300,50') === 300.5 && M.budgetSaisi('') === null && M.budgetSaisi('abc') === undefined && M.budgetSaisi('-5') === undefined, P('173 · la saisie : nombre, vide = retirer, autre = refusé'));
   dit(M.lireBudget({ eur: 300 }) === 300 && M.lireBudget({ eur: 0 }) === null && M.lireBudget(null) === null, P('173 · le budget relu'));
   // 174 · point mort : frais fixes 50 + abonnement 11,98 = 61,98 € ; bénéfice brut moyen des 90 j (n°3 15, n°4 50, n°5 30,
-  //   n°6 20, n°8 25) = 140 ÷ 5 = 28 € ⇒ 61,98 ÷ 28 = 2,21 ⇒ 3 ventes ; décembre : 5 ventes.
+  //   n°6 20, n°8 25) = 140 ÷ 5 = 28 € ⇒ 61,98 ÷ 28 = 2,21 ⇒ 3 ventes ; décembre : 7 ventes faites (dont 2 pas encore finalisées).
   const fx = M.fixesDuMois({ fixes: [{ montant: 50 }, { montant: 'abc' }], depenses: [{ montant: 999, date: '2026-12-01' }] }, 11.98);
   dit(fx === 61.98, P('174 · frais fixes du mois : fixes + abonnements, sans les dépenses ponctuelles'), fx);
-  const PM = M.pointMort({ arts: ARTS, fixesMois: fx, maintenant: NOW });
-  dit(egal([PM.parVente, PM.k, PM.besoin, PM.faites], [28, 5, 3, 5]), P('174 · 3 ventes couvrent les frais fixes, 5 faites ce mois'), PM);
-  dit(M.pointMort({ arts: ARTS, fixesMois: null, maintenant: NOW }).raison === 'fixes' && M.pointMort({ arts: ARTS.slice(6), fixesMois: 10, maintenant: NOW }).raison === 'peu', P('174 · frais pas lus ou trop peu de ventes : la raison, jamais un chiffre'));
+  const PM = M.pointMort({ arts: ARTS, vendus: VENDUS, fixesMois: fx, maintenant: NOW });
+  dit(egal([PM.parVente, PM.k, PM.besoin, PM.faites], [28, 5, 3, 7]), P('174 · 3 ventes couvrent les frais fixes, 7 faites ce mois'), PM);
+  dit(M.pointMort({ arts: ARTS, vendus: VENDUS, fixesMois: null, maintenant: NOW }).raison === 'fixes' && M.pointMort({ arts: ARTS.slice(6), fixesMois: 10, maintenant: NOW }).raison === 'peu', P('174 · frais pas lus ou trop peu de ventes : la raison, jamais un chiffre'));
   // 175 · baisses jugées : i3 (main, non), i9 (main, non), i6 (VRM, oui), i5 (main, oui) ; i8 trop récente ; i4 une hausse.
   const X = M.effetBaisses({ journal: JOURNAL, historiqueVrm: HIST, arts: ARTS, maintenant: NOW });
   dit(egal([X.n, X.vendues, X.taux, X.enAttente], [4, 2, 50, 1]), P('175 · 4 baisses jugées, 2 suivies d\'une vente en 7 j ⇒ 50 %, 1 trop récente'), X);

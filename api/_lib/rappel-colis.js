@@ -22,6 +22,8 @@
 //  rappel ne la refait pas sonner.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { lieuGenerique } from './retrait-colis.js';
+
 const sans = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const FORMES_RAPPEL = [
   ['mondialrelay-temps-file', /\ble\s+temps\s+file\b/],
@@ -77,6 +79,7 @@ export function completerParLignePrecedente(track0, qr0, prev, { plusAncien = fa
   if (!qr.qrB64 && prev.qrB64) { qr.qrB64 = prev.qrB64; qr.qrType = prev.qrType; }
   if (!qr.qrUrl && prev.qrUrl) qr.qrUrl = prev.qrUrl;
   for (const k of GARDES) {
+    if (k === 'lieu' && prev.lieu && lieuGenerique(prev.lieu)) continue;   // (27 déc.) « DPD Pickup » : un réseau, jamais un point à garder
     if (redirige && (k === 'lieu' || k === 'horaires')) continue;
     if (vide(track[k]) && !vide(prev[k])) track[k] = prev[k];
   }

@@ -152,10 +152,18 @@ export function moisDeStock({ arts, stockPub, maintenant = Date.now() } = {}) {
   return { lignes: lignes.slice(0, TOP), n: lignes.length, sansModele: Number(stockPub.sansModele) || 0 };
 }
 
+// Les ventes FAITES : les instants des lignes de `ventesFaites` et de celles dont l'argent ne se lit pas (vendues quand même) ;
+// undefined / null (en cours, pas su) ⇒ null.
+export const instantsVendus = (lignes, nonComptees = []) => (Array.isArray(lignes)
+  ? [...lignes, ...(Array.isArray(nonComptees) ? nonComptees : [])].map((l) => Number(l && l.ts)).filter((t) => Number.isFinite(t) && t > 0) : null);
+const vendusEntre = (vendus, de, a) => (Array.isArray(vendus) ? vendus.filter((t) => t >= de && t < a).length : null);
+
 // ── 172 · LE FLUX DU STOCK, MOIS PAR MOIS ───────────────────────────────────
-// Entrées = les achats du mois (date de l'achat, la règle de « Dépensé ») ; sorties = les ventes finalisées du mois (relevé) ;
+// Entrées = les achats du mois (date de l'achat, la règle de « Dépensé ») ; sorties = les ventes FAITES du mois, à leur date de vente
+// (`vendus` : les instants de `ventesFaites`, LA règle de « Vendu »). ⚠️ (27 déc.) Pas les seules finalisées (`arts`) : une vente se finalise
+// 8 à 11 jours plus tard, le mois en cours disait « 4 vendus » pour 56 ventes. `vendus` pas lu ⇒ sorties et solde null, jamais 0 ;
 // solde en nombre et au prix d'achat CONNU (« au moins » quand un prix manque). Un achat en lot reste UN achat (dit).
-export function fluxStock({ arts, pubAchats, maintenant = Date.now(), nb = NB_MOIS } = {}) {
+export function fluxStock({ arts, pubAchats, vendus = null, maintenant = Date.now(), nb = NB_MOIS } = {}) {
   if (!Array.isArray(arts)) return null;
   const pub = pubAchats && Array.isArray(pubAchats.L) ? pubAchats : null;
   const depuis = pub && Number.isFinite(Number(pub.depuis)) ? Number(pub.depuis) : null;
@@ -165,11 +173,12 @@ export function fluxStock({ arts, pubAchats, maintenant = Date.now(), nb = NB_MO
     const S = arts.filter((x) => x.ts >= m.de && x.ts < m.a);
     const eP = E ? E.filter((l) => l.cent != null) : [];
     const sP = S.filter((x) => x.achat != null);
+    const nS = vendusEntre(vendus, m.de, m.a);
     return {
       cle: m.cle, enCours: m.enCours,
       entrees: E ? E.length : null, entreesEur: E ? (eP.length ? eP.reduce((s, l) => s + l.cent, 0) / 100 : (E.length ? null : 0)) : null, entreesSans: E ? E.length - eP.length : null,
-      sorties: S.length, sortiesEur: sP.length ? sP.reduce((s, x) => s + cents(x.achat), 0) / 100 : (S.length ? null : 0), sortiesSans: S.length - sP.length,
-      solde: E ? E.length - S.length : null,
+      sorties: nS, sortiesEur: nS == null ? null : sP.length ? sP.reduce((s, x) => s + cents(x.achat), 0) / 100 : (nS ? null : 0), sortiesSans: nS == null ? null : Math.max(0, nS - sP.length),
+      solde: E && nS != null ? E.length - nS : null,
     };
   });
 }
@@ -191,11 +200,11 @@ export function budgetAchat({ pubAchats, budget, maintenant = Date.now() } = {})
 
 // ── 174 · LE POINT MORT DU MOIS ─────────────────────────────────────────────
 // Frais fixes du mois ÷ bénéfice moyen par vente (bénéfice brut des ventes RELIÉES des 90 derniers jours, au moins MIN_CAS) =
-// le nombre de ventes qui couvrent les frais fixes ; « tu en es à » = les ventes finalisées du mois.
-export function pointMort({ arts, fixesMois, maintenant = Date.now() } = {}) {
+// le nombre de ventes qui couvrent les frais fixes ; « tu en es à » = les ventes FAITES du mois (`vendus`, comme le flux ; pas lues ⇒ null).
+export function pointMort({ arts, fixesMois, vendus = null, maintenant = Date.now() } = {}) {
   if (!Array.isArray(arts)) return null;
   const m = derniersMois(maintenant, 1)[0];
-  const faites = arts.filter((x) => x.ts >= m.de && x.ts < m.a).length;
+  const faites = vendusEntre(vendus, m.de, m.a);
   const R = arts.filter((x) => x.ts >= maintenant - JOURS_RYTHME * J && x.ts <= maintenant && x.achat != null && x.eur != null);
   const parVente = R.length >= MIN_CAS ? Math.round(R.reduce((s, x) => s + cents(x.eur) - cents(x.achat), 0) / R.length) / 100 : null;
   const f = fini(fixesMois) ? Number(fixesMois) : null;
@@ -501,7 +510,7 @@ export function budgetSaisi(texte) {
 }
 
 // ── L'ENSEMBLE ──────────────────────────────────────────────────────────────
-export function constatsDecisions({ arts, pubAchats, journal, historiqueVrm, stockPub, fixesMois, budget, attentePub = null, offresRefusees = null, maintenant = Date.now() } = {}) {
+export function constatsDecisions({ arts, vendus = null, pubAchats, journal, historiqueVrm, stockPub, fixesMois, budget, attentePub = null, offresRefusees = null, maintenant = Date.now() } = {}) {
   if (arts === undefined) return { etat: 'encours' };
   if (!Array.isArray(arts)) return { etat: 'passu' };
   return {
@@ -510,9 +519,9 @@ export function constatsDecisions({ arts, pubAchats, journal, historiqueVrm, sto
     dehors: argentDehors({ arts }),
     lents: apres60({ arts, journal, stockPub }),
     moisStock: moisDeStock({ arts, stockPub, maintenant }),
-    flux: fluxStock({ arts, pubAchats, maintenant }),
+    flux: fluxStock({ arts, pubAchats, vendus, maintenant }),
     budget: budgetAchat({ pubAchats, budget, maintenant }),
-    pointMort: pointMort({ arts, fixesMois, maintenant }),
+    pointMort: pointMort({ arts, fixesMois, vendus, maintenant }),
     baisses: effetBaisses({ journal, historiqueVrm, arts, maintenant }),
     cede: cedeParMois({ arts, journal, maintenant }),
     premierPrix: ratioPremierPrix({ arts, journal }),

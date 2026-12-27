@@ -84,17 +84,20 @@ async function controler(racine) {
     ok('P10 liste sous l\'article ⇒ à part', a[1]._prixPro.compter === false && a[1].price.amount === '30.00'); }
   ok('P3 relevé = article ⇒ prix de l\'article, liste gardée', pr[2]._prixPro.compter === true && pr[2].price.amount === '15.00' && pr[2]._prixListe.amount === '15.48');
   ok('P4 relevé = liste ⇒ compté tel quel', pr[3]._prixPro.compter === true && pr[3].price.amount === '50.48');
-  ok('P5 transaction pas lue ⇒ mis à part', pr[4]._prixPro.compter === false && /pas lu/.test(pr[4]._prixPro.raison));
+  // (27 déc., audit « chiffres ») L'attente d'avant (« mis à part ») codait le défaut : tout le passé d'un compte devenu Pro sortait du CA. Plus
+  // stricte : comptée, au prix EXACT de la liste, ET marquée « à vérifier » (jamais en silence).
+  ok('P5 transaction pas lue ⇒ comptée au prix de la liste, « à vérifier »', pr[4]._prixPro.compter === true && pr[4]._prixPro.aVerifier === true && pr[4].price.amount === items[4].price.amount && !pr[4]._prixListe && !('ecartC' in pr[4]._prixPro));
   ok('P6 compte particulier ou pas su ⇒ rien ne change', V.appliquerPrixPro(items, { pro: false, txns }) === items && V.appliquerPrixPro(items, { pro: null, txns }) === items);
   const pk = V.appliquerPrixPro(items, { pro: true, txns: null });
-  ok('P7 transactions pas lues ⇒ chaque vente le dit (jamais un prix choisi)', pk.every((x) => x._prixPro && x._prixPro.compter === false));
+  ok('P7 transactions pas lues ⇒ chaque vente comptée au prix de la liste et le dit', pk.every((x, i) => x._prixPro && x._prixPro.compter === true && x._prixPro.aVerifier === true && x.price.amount === items[i].price.amount));
 
   // ── D ── le vrai miroir serveur
   const vers = { 1: '2026-09-10T10:00:00Z', 2: '2026-09-10T10:00:00Z', 3: '2026-09-10T10:00:00Z', 4: '2026-09-10T10:00:00Z', 5: '2026-09-10T10:00:00Z' };
   const d = R.ventesDeclarables({ vinted: pr, versements: vers, declare: {} });
   const total = d.lignes.reduce((x, l) => x + Math.round(l.eur * 100), 0);
-  ok('D1 CA déclaré = 40,00 + 15,00 + 50,48 (les deux mises à part sortent)', total === 10548, `total ${total}`);
-  ok('D2 les ventes mises à part sont NOMMÉES (manque)', d.ecartees.filter((e) => e.manque && /^vinted:(2|5)$/.test(e.id)).length === 2);
+  // (27 déc., audit « chiffres ») la n° 5 (détail pas lu) est COMPTÉE au prix de la liste et marquée ; seule la n° 2 (deux prix contredits) sort.
+  ok('D1 CA déclaré = 40,00 + 15,00 + 50,48 + 12,00 (détail pas lu : comptée, à vérifier)', total === 11748 && d.lignes.filter((l) => l.proAVerif).map((l) => l.id).join() === 'vinted:5', `total ${total}`);
+  ok('D2 la vente mise à part est NOMMÉE (manque), et elle seule', d.ecartees.length === 1 && d.ecartees[0].manque === true && d.ecartees[0].id === 'vinted:2');
   const dd = R.ventesDeclarables({ vinted: pr, versements: vers, declare: { '2026-09': { ids: ['vinted:2'] } } });
   ok('D3 une vente déjà déclarée garde son mois', dd.lignes.some((l) => l.id === 'vinted:2' && l.ym === '2026-09' && l.declaree));
   const dp = R.ventesDeclarables({ vinted: items, versements: vers, declare: {} });
@@ -102,7 +105,7 @@ async function controler(racine) {
   // (7 déc., reglages-donnees) Un prix Pro PAS SU sans date de versement : mis à part et nommé, jamais « à dater » au prix de la liste
   // (sinon il entrait dans le CA de l'année et DAC7 comme une somme sûre) ; déjà déclarée, elle garde son mois.
   const dsv = R.ventesDeclarables({ vinted: pr, versements: {}, declare: {} });
-  ok('D5 prix Pro pas su, sans versement ⇒ mis à part, pas « à dater »', !dsv.aDater.some((l) => /^vinted:(2|5)$/.test(l.id)) && dsv.ecartees.filter((e) => e.manque && /^vinted:(2|5)$/.test(e.id)).length === 2, JSON.stringify(dsv.aDater.map((l) => l.id)));
+  ok('D5 prix Pro contredit, sans versement ⇒ mis à part, pas « à dater » ; détail pas lu ⇒ « à dater », marquée à vérifier', !dsv.aDater.some((l) => l.id === 'vinted:2') && dsv.ecartees.length === 1 && dsv.ecartees[0].id === 'vinted:2' && dsv.aDater.some((l) => l.id === 'vinted:5' && l.proAVerif === true), JSON.stringify(dsv.aDater.map((l) => l.id)));
   const dsd = R.ventesDeclarables({ vinted: pr, versements: {}, declare: { '2026-09': { ids: ['vinted:2'] } } });
   ok('D6 sans versement mais déjà déclarée ⇒ gardée', !dsd.ecartees.some((e) => e.id === 'vinted:2'));
 

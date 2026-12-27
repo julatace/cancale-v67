@@ -33,16 +33,17 @@ export function finPret(x) {
 
 // achats    : [{ tx, uid, achatMs, arriveeMs, borneMs, luMs }] — au point d'après Vinted, sans n° ni code ;
 // finis     : Set de tx (retiré, reparti, coché) · montres : Set de tx (déjà une carte) ;
+// douteux  : Set de tx (un colis du même point, fini APRÈS la lecture de Vinted, est peut-être le leur) ⇒ « à vérifier », jamais compté ;
 // orphelins : [uid | '' | { uid, lieu, nom }] — un par colis COMPTÉ qu'aucune identité ne relie à un achat ('' = compte pas su).
 // Rend { prets: [{ …, compte, fin }], vieux, n, doubles, luMs } — `n` = ceux qui comptent.
-export function pretsVinted({ achats = [], finis = null, montres = null, orphelins = [], maintenant = Date.now() } = {}) {
+export function pretsVinted({ achats = [], finis = null, montres = null, douteux = null, orphelins = [], maintenant = Date.now() } = {}) {
   const vus = new Set(), prets = [], vieux = [];
   for (const a of achats || []) {
     const tx = String((a && a.tx) || ''); if (!tx || vus.has(tx)) continue;
     if ((finis && finis.has(tx)) || (montres && montres.has(tx))) continue;
     vus.add(tx);
     const fin = finPret(a);
-    if (fin != null && maintenant > fin) vieux.push({ ...a, tx, fin, compte: false }); else prets.push({ ...a, tx, fin, compte: true });
+    if ((douteux && douteux.has(tx)) || (fin != null && maintenant > fin)) vieux.push({ ...a, tx, fin, compte: false }); else prets.push({ ...a, tx, fin, compte: true });
   }
   prets.sort((a, b) => (b.achatMs || 0) - (a.achatMs || 0));
   const retirer = (l, o) => {

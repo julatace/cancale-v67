@@ -24,7 +24,7 @@ import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 d�
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
-import { useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats } from '../App.jsx';
+import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats } from '../App.jsx';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
 import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
@@ -186,10 +186,10 @@ import { lienCommande as lienCommandeMarche, lienEtiquette as lienEtiquetteMarch
 // (28 nov., ebay-livraison) La livraison eBay : limite lue, transporteur lu, suivis lus chez eBay, port de l'acheteur (pour info).
 import { limiteEbay, transporteurEbay, etatEnvoiEbay, portAcheteurEbay, idEtiquetteEbay } from '../../api/_lib/ebay-livraison.js';
 import { REQUETE_ETIQUETTES_EBAY, etiquettesEbayDesLignes, peutRecupererEtiquetteEbay, recupererEtiquetteEbay } from '../etiquetteEbay.js';
-import { finDeLigne as finDeLigneSuivi, finDeLigneTransporteur as finDeTranspSuivi } from '../../api/_lib/suivi-colis.js';
+import { finDeLigne as finDeLigneSuivi, finDeLigneTransporteur as finDeTranspSuivi, lieuTransp } from '../../api/_lib/suivi-colis.js';
 import { arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee } from '../../api/_lib/arrivee-colis.js';
 import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../api/_lib/recu-achat.js';
-import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } from '../../api/_lib/retrait-colis.js';
+import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee, lieuGenerique } from '../../api/_lib/retrait-colis.js';
 import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ, limiteDepuisInstant } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
 import { noterPhotos } from '../photoTaille.js';   // (19 déc., photos-nettes-ventes)
@@ -351,7 +351,8 @@ import { listesDesSuivisVinted, liensContredits } from '../memeColis.js';
 import {sourcesDuColis,codeLuDeLigne,verdictCode,codesDesLignes,NOMS_SOURCES,texteVerifie} from '../sourcesRetrait.js';
 import { dateLocale } from '../formatsDate.js';
 import {achatParConversation, regrouperArrivees, temoinsDe, texteDuBrut} from '../../api/_lib/achat-arrive-relais.js';
-import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite, memeColisDeuxNumeros, lieuReuni} from '../retraitPreuves.js';
+import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite, memeColisDeuxNumeros, lieuReuni, nommerParCode} from '../retraitPreuves.js';
+import {etapeFraiche} from '../achats/etapeFraiche.js';
 import { colisAvecNumeros } from '../colis/retraitsNumeros.js';
 // ⟦← App.jsx #17⟧
 import { statutAVerifier } from '../statutAVerifier.js';
@@ -9892,7 +9893,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // « Fini avec le n°…0011 — Mondial Relay : retiré le 6 nov. » (17 h 24, Julien : « aucune hésitation »).
     // Elle reste dite tant que la fin du témoin est récente OU que sa propre arrivée a moins de 10 jours.
     const probables = [];
+    const txDoutes = new Set();   // (27 déc.) leurs commandes : « à vérifier », ni en route ni à retirer (src/achats/etapeFraiche.js, pretsVinted.js)
     const noterProbable = (t, o, w) => {
+      if (o && o.transaction_id != null) txDoutes.add(String(o.transaction_id));
       const kw = w ? suiviDeLigne(w) : '';
       const f = kw ? finDatee([kw], { tpm, lignes: trackingRetrait, estSortant: estSortantL }) : null;
       const coche = !f && !!(w && collected && collected.has(colisKey(w)));
@@ -9907,6 +9910,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         texte: `Fini avec le n°…${String(kw).slice(-4)} — ${coche ? 'coché « J’ai retiré »' : texteSortie(fin, {})}` });
     };
     // Les codes des lignes « disponible » (identités) : une relance sans n° au même code est CE colis.
+    lignesColis.splice(0, lignesColis.length, ...nommerParCode(lignesColis, { codeDe: codeLigne }));   // (27 déc.) le nom écrit dans un autre e-mail du même code
     const codesDispo = new Set(lignesColis.filter((w) => w && w.status === 'available' && !w.sansSuivi).map(codeLigne).filter(Boolean));
     const finVinted = (o, fin) => ({ source: 'vinted', etat: fin, at: null, statut: (o && ((etatTxn(o.transaction_id) || {}).ss || o.status)) || '' });
     for (const t of lignesColis) {
@@ -10031,7 +10035,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // comprises) ; une moitié Vinted dont la commande n'a aucun n° connu est un doute aussi.
       // (9 nov., retraits frais) + les lignes de transporteur dont l'E-MAIL a déjà dit « retiré » (la
       // route garde leur arrivée, `arriveLe`) : elles aussi ont été vues arriver à ce point.
-      const temoins = lignesColis.filter((w) => w && (w.status === 'available' || ((w.status === 'delivered' || w.status === 'retour') && w.arriveLe)) && w.source !== 'vinted-commande' && suiviDeLigne(w) && sensColis(w, suivisEnvoyes) !== 'sortant');
+      const temoins = lignesColis.filter((w) => w && (w.status === 'available' || ((w.status === 'delivered' || w.status === 'retour') && w.arriveLe)) && w.source !== 'vinted-commande' && suiviDeLigne(w) && sensColis(w, suivisEnvoyes) !== 'sortant')
+        .map((w) => { if (w.lieu && !lieuGenerique(w.lieu)) return w; const l = tpm ? lieuTransp(tpm.get(suiviDeLigne(w))) : ''; return l ? { ...w, lieu: l } : w; });   // (27 déc.) le point pas lu dans l'e-mail : celui du transporteur, par SON n°
       const sansIdentite = (t, c) => !suiviDeLigne(t) && !suivisDeAchat(c).length && !((codesSuivis.get(codeLigne(t)) || new Set()).size);
       // (9 nov., retraits frais) Un témoin FINI — son n° dit retiré ou reparti (`finis`, la règle des fins
       // ci-dessus), l'e-mail l'a dit, ou il l'a coché — n'est plus un colis que la moitié Vinted pourrait
@@ -10040,7 +10045,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const commandeDe = (t) => cmdParColis.get(colisKey(t)) || commandeDuColis(t) || null;
       // (11 nov.) Un achat que SA commande Vinted dit encore au point relais n'est jamais « fini » avec un autre colis.
       const attendEncore = (c) => !!c && isAtRelayStatus(c.status);
-      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore });
+      // (27 déc., audit) …jusqu'à l'heure de CETTE lecture : un colis du même point fini APRÈS elle peut être le sien (« à vérifier »).
+      const finApresLecture = (w, c) => { const uid = c && c._acc ? String(c._acc.vinted_user_id) : ''; const lu = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN; if (!(lu > 0)) return false;
+        const f = finDatee([suiviDeLigne(w)], { tpm, lignes: trackingRetrait, estSortant: estSortantL }); const at = f && f.at != null ? f.at : Date.parse((collected && collected.has(colisKey(w)) && collectedAt[colisKey(w)]) || ''); return Number.isFinite(at) && at > lu; };
+      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore, finApresLecture });
       r.liste.forEach((t, i) => { if (r.commandes[i]) cmdParColis.set(colisKey(t), r.commandes[i]); });
       // (9 nov., 17 h 24) « Compté avec » : la moitié et SON témoin (le colis compté) — une ligne tranchée.
       r.doutes.forEach((t, i) => { const w = r.doutesTemoins && r.doutesTemoins[i]; aVerifier.push({ kind: 'email', t, e: { etat: 'doute_meme_relais', avecSuivi: w ? suiviDeLigne(w) : '', avecCarrier: (w && w.carrier) || '' }, o: (r.doutesCommandes && r.doutesCommandes[i]) || null }); });
@@ -10053,7 +10061,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const t = x.kind === 'email' ? x.t : null;
         if (t && t.source === 'vinted-commande' && x.e && estAVerifier(x.e) && sansIdentite(t, x.o || null) && true) {
           const ws = temoinsDe(t, x.o || null, temoins, { commandeDe });
-          if (ws.length && ws.every(temoinFini) && !attendEncore(x.o || null)) { noterProbable(t, x.o || null, ws[0]); continue; }
+          if (ws.length && ws.every(temoinFini) && (!attendEncore(x.o || null) || ws.every((w) => finApresLecture(w, x.o)))) { noterProbable(t, x.o || null, ws[0]); continue; }
         }
         garderV.push(x);
       }
@@ -10418,15 +10426,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const finis21 = new Set([...txFinis, ...txRepartis.keys(), ...txCoches].map(String));
     for (const f of regle21.finis) for (const m of f.membres) if (m.tx) finis21.add(String(m.tx));
     const convDe21 = new Map(); for (const t of (trackingRetrait || [])) if (t && t.conv && t.status === 'available') convDe21.set(String(t.conv), t);
-    const prets21 = pretsVinted({ finis: finis21, montres: montres21, maintenant,
+    const prets21 = pretsVinted({ finis: finis21, montres: montres21, douteux: txDoutes, maintenant,
       // TOUS les achats que Vinted dit au point (avant : seulement ceux qu'aucun e-mail ne citait ; « Commande mise à jour », sans n°, les
       // retirait des deux listes à la fois). Le point et l'arrivée : l'e-mail de SA conversation (`conv` = la conversation de l'achat).
       achats: vintedToPickup.map((o) => { const e = etatColisVinted(o, maintenant, tpm), m = convDe21.get(String(o.conversation_id || '')) || null;
         return { o, tx: String(o.transaction_id), uid: o._acc ? String(o._acc.vinted_user_id) : '', nom: o.title || '', lieu: (m && m.lieu) || '', achatMs: quandCommandeVinted(o) || null, arriveeMs: e.arriveeSure || (m && Date.parse(m.arriveLe || m.emailAt || '')) || null, borneMs: e.borneMs, luMs: e.capMs }; }),
       orphelins: emailList.filter((t) => !achatDe21(t) && !relierColis.has(colisKey(t))).map((t) => ({ uid: uidDuColisEmail(t) || '', lieu: t.lieu || '', nom: t.artTitle || '' })) });
     for (const x of prets21.prets) txAVerifier.delete(x.tx);
+    for (const tx of montres21) txDoutes.delete(tx);   // une carte prouvée gagne sur un doute
+    for (const tx of txFinis) txDoutes.delete(String(tx));
+    for (const tx of txDoutes) txAVerifier.add(tx);
     const lieux21 = [...new Set(emailList.map(t => (cleanLieu(t.lieu).nom || '').trim()).filter(Boolean))];
-    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents: urgents21, sansCode: prets21.n, sansCodeEmail, pretsVinted: prets21, comptesSansCode, lieux: lieux21, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
+    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, txDoutes, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents: urgents21, sansCode: prets21.n, sansCodeEmail, pretsVinted: prets21, comptesSansCode, lieux: lieux21, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
              relierColis, ecartes21: regle21.ecartes.length, finis21: regle21.finis.length,
              prets: (emailList.length - sansCodeEmail) + (extra.length - sansCode),
              total: emailList.length + extra.length + prets21.n };
@@ -10821,14 +10832,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // commande est lu (les codes lus dans les conversations, `panel_colis_relais`,
       // et les n° de suivi des achats) : avant, une liste vide passait pour
       // « aucun fini ». Pas lu ⇒ `null` (« pas su ») — le cron juge alors lui-même.
+      const doutes = [...(pickupUnion.txDoutes || [])].sort().slice(0, 300);   // (27 déc.) les achats « à vérifier » par un colis fini au même point : le panneau de l'extension ne les compte pas en livraison
       const finisLus = colisRelaisLu && suivisVinted != null && Array.isArray(suivisManuels);
       const finis = finisLus ? (pickupUnion.finis || []) : null;
       // (29 oct.) + `enVerification` : les achats « au point relais » qu'aucune
       // identité ne relie (peut-être le même colis qu'un e-mail) — comptés nulle
       // part, le widget dit alors « au moins ».
-      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, at: Date.now() };
+      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, at: Date.now() };
       const avant = load('vrm_colis_retirer', null);
-      const memeChose = avant && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
+      const memeChose = avant && JSON.stringify(avant.doutes || []) === JSON.stringify(doutes) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
         && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
@@ -12338,7 +12350,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const fraiche = Number.isFinite(atAvant) && maintenant - atAvant < URSSAF_REDATE_MS && moisParis(atAvant) === moisParis(maintenant);
       // (27 déc.) Le calcul lancé SEUL par Argent (`only="calculs"`, src/App.jsx `CalculArgentSeul`) ne remplace jamais une ligne encore fraîche
       // (moins de 6 h, publiée ici ou par un autre appareil) : il ne la refait que si elle manque ou a vieilli.
-      if (only === 'calculs' && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
+      // (27 déc., audit « chiffres ») … sauf quand un écran a PROUVÉ qu'elle ne dit plus la même chose (`argentPerime`).
+      if (only === 'calculs' && !argentPerime() && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
       if (!memeChose || !fraiche) save('vinted_urssaf_mois', { ...charge, at: maintenant });
     } catch (_) {}
   }, [sales.items, sales.failedUids, declarables, lbcLu, ebayCmd, declUrssaf, ventesVc, recuNonComptees]);
@@ -16473,6 +16486,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (transpMap) for (const k of suivisAchat(o, indexSuivisAchats).map(normaliserSuivi)) { const t = k ? transpMap.get(k) : null; const v = t && t.etat === 'disponible' ? Date.parse(t.lu || t.etatAt || '') : NaN; if (Number.isFinite(v) && (lu == null || v > lu)) lu = v; }
     return lu;
   };
+  const fraicheurDe = (o) => ({ achatMs: quandCommandeVinted(o) || null, douteux: !!(o && pickupUnion.txDoutes && pickupUnion.txDoutes.has(String(o.transaction_id))) });   // (27 déc.) src/achats/etapeFraiche.js
   const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '', luMs: luAuPointDe(o), gardeJ: 7 /* la garde la plus longue mesurée (GARDE_MAX_J, api/_lib/retrait-colis.js), écrite ici : règle mémorisée, audit-cle-verifier */ });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
@@ -16645,7 +16659,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (aFilter === 'recus') return p === 'recu';
       return true; })
     .filter(o => matchOrd(o) || (!!numDeTx && dansPeriode(o, periode) && numDeTx.get(String(o.transaction_id)) === qNum))
-    .map(o => { const tk = trackForBuy(o); return { o, tk, st: achatStage(o, tk) }; });
+    .map(o => { const tk = trackForBuy(o); return { o, tk, st: etapeFraiche(achatStage(o, tk), fraicheurDe(o)) }; });
     // (17 nov., Julien : les achats ANNULÉS cachés par défaut) Nouveau design : ils ne sont que dans « Annulés · N ».
     // `designV2Actif()` (lu ici, pas le crochet `designV2` déclaré plus bas : piège TDZ, §4.6).
     // (30 nov., lot colis-non-retire) Un colis pas retiré, « Retourné · remboursement en attente » (`nonRetire`), n'est PAS un
@@ -25042,7 +25056,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
               && (depuis == null || ((quandCommandeVinted(o) || 0) >= Date.now() - depuis * 86400000))).map((o) => {
               const tx = String(o.transaction_id);
-              const tk = trackForBuy(o); const st = achatStage(o, tk); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
+              const tk = trackForBuy(o); const st = etapeFraiche(achatStage(o, tk), fraicheurDe(o)); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
               // (29 nov., lot achats-suivi) Le transporteur ÉCRIT par une source reliée PAR IDENTITÉ ; « autre » n'en est pas un (`transporteurDAchat`).
               // (1er déc., achats-suivi-complet — « je veux vraiment tous les transporteurs ») LA règle d'un achat (src/transporteurAchat.js)
               // part de ce transporteur écrit et le complète par SON n° (le transporteur qui a répondu, l'e-mail du même n°, la forme) ;
@@ -25147,7 +25161,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     try { for (const x of listeEnvoyes()) { const sv = suiviVente(x); if (sv && sv.inc.length) ventes.push({ cle: x.cle, photo: x.photo, incoherences: sv.inc }); } } catch (_) {}
     try {
       for (const o of (buysBase || [])) {
-        const tk = trackForBuy(o); const st = achatStage(o, tk);
+        const tk = trackForBuy(o); const st = etapeFraiche(achatStage(o, tk), fraicheurDe(o));
         if (!st || st.step === 0 || st.retour || st.step < 1 || st.step >= 4) continue;
         const e = entreeSuiviAchat(o);
         const su = (tk && tk.suivi) || suivisAchat(o, indexSuivisAchats)[0] || ''; if (!su) continue;
