@@ -20704,6 +20704,7 @@ const TRANSP_FORME = {
   // Vinted Go ouverte (`transpDeAdresse`) et la liste blanche en dérivent.
   vinted: /^(?:\d{16}|VGS\d{13}|[0-9A-Z]{13}|\d{12})$/,
 };
+const transpParForme = (n) => { const v = String(n || '').toUpperCase(); return /^[XZ][WU]\d{9}(?:TS|SP|JF)$/.test(v) ? 'chronopost' : /^VGS\d{13}$/.test(v) ? 'vinted' : /^\d{8}$/.test(v) ? 'mondialrelay' : ''; };
 const TRANSP_CP = /^\d{5}$/;
 const MR_BE_PAGE = 'https://www.mondialrelay.be/fr-be/suivi-de-colis/';
 // Le corps d'une forme, sans ses ancres (`^…$`), pour l'insérer dans une adresse.
@@ -46694,6 +46695,9 @@ async function carteListes(msg, sender) {
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
           for (const x of lignes) if (parTx.has(x.tx)) { x.transporteurCle = parTx.get(x.tx); x.transporteur = TRANSPORTEURS_CARTE[x.transporteurCle]; }
         }
+        // 5.807 : étiquette prête, aucun e-mail de suivi encore ⇒ la forme du n°, seulement celles PROPRES à un transporteur
+        //    (les mêmes que `src/scanColis.js`, mesurées) ; toute autre forme reste « — ».
+        for (const x of lignes) if (!x.transporteurCle && !x.transporteur && x.suivi) { const c = transpParForme(x.suivi); if (c) { x.transporteurCle = c; x.transporteur = TRANSPORTEURS_CARTE[c]; } }
         // 5.478 (Julien, 1er déc. : « un colis déjà déposé sort de à imprimer, comme dans l'app ») : la règle de #1556
         //    (`raisonDepartVente`, api/_lib/depart-vente.js) par le n° de SON bordereau — celui de l'e-mail, sinon celui lu
         //    sur SON étiquette (`vrm_bord_transporteurs.pdf[tx].s`) — et la prise en charge LUE chez le transporteur (ligne

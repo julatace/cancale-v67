@@ -9,6 +9,7 @@
 //  I  L'IA écrit sans message préalable à 19,99 € et plus ; à 9,99 € un message reste demandé ; aucune remise décidée à sa place.
 // --mutation : chaque règle réaffaiblie doit rougir. Autre source : SRC=<background.js>.
 'use strict';
+const vm = require('vm');
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), BG = process.env.SRC || path.join(R, 'vinted-sync-extension', 'background.js');
 const { faireFond } = require('./_fond-vm.cjs');
@@ -88,6 +89,9 @@ async function controler(src, IA) {
   // A
   const au = clair(await f.ctx.automatisationsCarte('111', OWNER).catch((e) => ({ err: String(e) }))); dit(au && au.favoris && au.favoris.auto && au.favoris.auto.actif === true && au.favoris.auto.parHeure === 12, 'A1 allumé au serveur ⇒ montré allumé', au && au.favoris);
   const f2 = await jouer(src); f2.f.__muet = true; const au2 = clair(await f2.f.ctx.automatisationsCarte('111', OWNER).catch(() => null)); dit(au2 && au2.favoris && au2.favoris.auto === null, 'A2 serveur muet ⇒ pas su (null), jamais « éteint »', au2 && au2.favoris);
+  // T : un n° sans e-mail de suivi ⇒ le transporteur de SA forme propre, sinon rien (n° inventés).
+  const mT = /const transpParForme = (\(n\) => \{.*?\});\n/.exec(fs.readFileSync(src, 'utf8')), T = mT ? vm.runInNewContext('(' + mT[1] + ')') : () => 'absent';
+  dit(T('ZW000000000TS') === 'chronopost' && T('VGS0000000000000') === 'vinted' && T('00000000') === 'mondialrelay' && T('000000000000') === '' && T('AB000000000FR') === '' && /const c = transpParForme\(x\.suivi\)/.test(fs.readFileSync(src, 'utf8')), 'T1 transporteur par forme propre, sinon « — »', [T('ZW000000000TS'), T('000000000000')]);
   // I
   const p = IA.prefsIaParDefaut(OWNER, 'pro'), q = IA.prefsIaParDefaut(OWNER, 'extension');
   dit(p && p.message && !p.offreMode && p.pourcentage == null, 'I1 19,99 € : rien à écrire, un secours unique, aucune remise', p); dit(q === null, 'I2 9,99 € : un message reste demandé', q);
@@ -99,7 +103,7 @@ async function controler(src, IA) {
   if (process.argv.includes('--mutation') && !n) {
     const M = [['M uuid jeté', "filter((x) => x && typeof x === 'object' && estIdConv(x.id)).sort(", "filter((x) => x && typeof x === 'object' && RE_N_BOITE.test(String(x.id))).sort("],
       ['N identité', 'm.set(String(x.uu).toLowerCase(), String(x.cid))', '0'], ['M texte', 'await completerConvs(u, cs);', ''], ['C en cours oubliées', 'for (const src of [finB, pubB.encours', 'for (const src of [finB, 0 && pubB.encours'], ['R retiré gardé', "(r && r.st === 'delivered')", 'false'], ['R lecture ratée', "if (!Array.isArray(rows)) return null;\n  const nu =", "if (!Array.isArray(rows)) return { at: 0, liste: [] };\n  const nu ="],
-      ['A muet = éteint', 'return m ? m.v : null;', 'return autoFavNet(null);'], ['R vieux envois', 'maintenant - a.date > 45 * 864e5', 'false']];
+      ['A muet = éteint', 'return m ? m.v : null;', 'return autoFavNet(null);'], ['T forme douteuse', "'mondialrelay' : ''; };", "'mondialrelay' : 'chronopost'; };"], ['R vieux envois', 'maintenant - a.date > 45 * 864e5', 'false']];
     const os = require('os'), tmp = path.join(fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'ext5807-')), 'background.js'), ecrire = (t) => { fs.writeFileSync(tmp, t); return tmp; };
     let mal = 0; muet = true;
     for (const [nom, a, b] of M) { if (!src.includes(a)) { console.log('  KO  mutation introuvable : ' + nom); mal++; continue; } const k = await controler(ecrire(src.replace(a, b)), IA).catch(() => 1); console.log((k ? '  OK  ' : '  KO  ') + 'mutation « ' + nom + ' » ' + (k ? 'rouge' : 'PAS VUE')); if (!k) mal++; }
