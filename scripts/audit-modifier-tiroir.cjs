@@ -69,6 +69,6 @@ const app = async () => { const m = path.join(TMP, 'm.mjs'); fs.writeFileSync(m,
   const u = (n) => `https://images1.vinted.net/${n}.jpg`, a3 = M.photosEtCouleurs([u(1), u(2)], [11, 12], [1]), b3 = M.photosEtCouleurs([u(1), u(2), u(3)], [11, 12], null), c3 = M.photosEtCouleurs([u(1), 'https://ailleurs.test/x.jpg', u(3)], [11, 12, 13], null);
   dit(a3.photos[1].id === '12' && b3.photos.every((p) => p.id === null) && c3.photos.every((p) => p.id === null) && b3.couleurs === null, 'A3 une photo n’a d’identifiant que si la fiche en porte autant que de photos', JSON.stringify({ a3, b3, c3 }));
   const panneau = S.badge.slice(S.badge.indexOf('function tiroirMo6Html('), S.badge.indexOf('function brancherTiroirMo6('));
-  dit(['categorie', 'marque', 'etat'].every((k) => new RegExp(`<Lu quoi="${k}">`).test(S.tiroir)) && /VRM_FORMULAIRE|formMo6\(\)/.test(panneau) && !/ligne\('mo_/.test(panneau), 'A4 l’app : catégorie, marque, état en texte ; le panneau : LE formulaire de l’annonce (vrm-annonce-form.js), sans une seconde copie', '');
+  dit(['categorie', 'marque', 'etat'].every((k) => new RegExp(`<Lu quoi="${k}">`).test(S.tiroir) && new RegExp(`ligne\\('mo_${k}', lu\\(`).test(panneau)), 'A4 catégorie, marque, état : du texte, jamais une case', '');
   console.log(`\n${ko ? '❌' : '✅'} audit-modifier-tiroir : ${ok} verts, ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ P0 ' + e.stack); process.exit(1); });
