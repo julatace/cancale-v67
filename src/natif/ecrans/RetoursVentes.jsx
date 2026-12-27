@@ -13,6 +13,7 @@
 // rangs : [{ cle, num, titre, photo, sous, etape, ancien, action: { cle, libelle, onClick | href } | null,
 //            menu: [{ cle, libelle, onClick | href }], attrs }] · passSu : phrase (ventes pas lues) · Icon · Photo
 import React from 'react';
+import { usePublierMontrees } from '../../litiges/montresVentes.js';
 import { tr } from '../../i18n/index.js';
 import { Groupe } from '../Groupe.jsx';
 import { Rangee, Vignette } from '../Rangee.jsx';
@@ -82,6 +83,8 @@ export default function RetoursVentes({ rangs, passSu = '', Icon = null, Photo =
   const [ouvert, setOuvert] = React.useState(!!ouvertDefaut);   // (21 nov.) ouvert dans la feuille d'accès du téléphone
   const [anciens, setAnciens] = React.useState(false);
   const [feuille, setFeuille] = React.useState(null);
+  // (27 déc.) Les cartes MONTRÉES (ouvertes, au téléphone) : la liste des ventes dessous ne les redit pas.
+  usePublierMontrees(ouvert && !ordinateur && Array.isArray(rangs) ? rangs.filter((r) => !r.ancien || anciens).map((r) => r.tx) : []);
   if (!passSu && (!Array.isArray(rangs) || !rangs.length)) return null;
   const L = Array.isArray(rangs) ? rangs : [];
   const recents = L.filter((r) => !r.ancien), vieux = L.filter((r) => r.ancien);

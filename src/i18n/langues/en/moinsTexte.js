@@ -13,6 +13,7 @@ export default {
   "disc.tout.marche": "One tap stops everything, on all accounts",
   "disc.tout.arreteLigne": "Offers, favourites, reposts, price drops: nothing goes out",
   "attente.feuille": "Opening…",
+  "attente.lente": "It won’t open. Try again.",
   "disc.tout.pourquoi": "Stopping deletes nothing. No automatic action goes out, on any of your accounts, until you switch it back on. Your own actions still go through.",
   "v2.retirer.code": "code {code}",
   "jour.t.vendu": "Sold",

@@ -31,6 +31,7 @@ import './drapeauxRacine.js';
 import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le clavier : les anneaux de focus seulement au clavier
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
+import './toucherCopie.js';   // (27 déc.) un toucher sur la copie d'un écran est refait sur l'écran vrai, jamais perdu
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
 import NavigateurIntegre from './NavigateurIntegre.jsx';   // (24 déc., arrivee-client) TikTok, Instagram, Facebook, Messenger : « ouvre dans Safari / Chrome »

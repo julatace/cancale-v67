@@ -719,10 +719,21 @@ const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
 // (30 nov., apparition fluide) La pastille « Ouverture… » répond à un GESTE : une feuille montée sans qu'on ait rien touché
 // (à l'ouverture de l'app, une feuille rendue d'office pendant que son morceau arrive) ne fait plus surgir puis disparaître
 // une pastille sur la barre d'onglets (vu au banc apparition-fluide, Ventes au chaud : 0,65 s). Un geste = un toucher, un
-// clic ou une touche dans les 3 dernières secondes.
+// clic ou une touche dans les 3 dernières secondes. (27 déc.) FAIRE DÉFILER n'est pas un geste : la pastille surgissait pendant un défilement.
 let _dernierGesteMs = 0;
-try { if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+try { if (typeof window !== 'undefined') for (const ev of ['click', 'keydown']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
 const gesteRecent = () => Date.now() - _dernierGesteMs < 3000;
+// (27 déc., Julien : la pastille « Ouverture… » restait posée sur la barre d'onglets et cachait « Achats ») Elle est AU-DESSUS de la barre, part
+// dès qu'il change d'écran, et ne tourne jamais pour rien : passé 6 s, elle dit que ça ne s'ouvre pas, 4 s, puis s'en va.
+const OUVERTURE_LENTE_MS = 6000, OUVERTURE_FIN_MS = 10000;
+function PastilleOuverture() {
+  const [etape, setEtape] = React.useState('ouvre');
+  React.useEffect(() => { const fin = () => setEtape('fin'), a = setTimeout(() => setEtape('lente'), OUVERTURE_LENTE_MS), b = setTimeout(fin, OUVERTURE_FIN_MS);
+    window.addEventListener('vrm:aller', fin); window.addEventListener('popstate', fin);
+    return () => { clearTimeout(a); clearTimeout(b); window.removeEventListener('vrm:aller', fin); window.removeEventListener('popstate', fin); }; }, []);
+  if (etape === 'fin') return null;
+  return <div role="status" aria-live="polite" aria-busy={etape === 'ouvre' ? 'true' : undefined} data-morceau-attente="" data-morceau-etape={etape} className="vrm-morceau-pastille">{etape === 'ouvre' ? <span className="vrm-morceau-roue" aria-hidden="true"/> : null}{tr(etape === 'ouvre' ? 'attente.feuille' : 'attente.lente')}</div>;
+}
 function MorceauAttente({ feuille = false, ecran = null }) {
   // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
   // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
@@ -733,7 +744,7 @@ function MorceauAttente({ feuille = false, ecran = null }) {
     // Une feuille (portail plein écran) : une pastille discrète en bas, rien d'autre.
     // (30 nov., chargements) Dite dans la langue choisie, aux couleurs du thème (l'encre inversée de VRM natif, clair ET sombre),
     // une petite roue immobile si « réduire les animations » (src/styles-chargement.css `.vrm-morceau-pastille`).
-    ? <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" className="vrm-morceau-pastille"><span className="vrm-morceau-roue" aria-hidden="true"/>{tr('attente.feuille')}</div>
+    ? <PastilleOuverture/>
     // (17 déc., finitions — audit perf « trois squelettes à l'ouverture », UX #21) Un écran qui a SA forme (src/Squelette.jsx
     // `FORMES`) l'attend aussi pendant que son morceau arrive : la même attente que celle de `AttenteEcran` juste avant, au
     // lieu de trois rangées génériques — UNE attente, à la forme de l'écran, rien ne saute entre les deux.

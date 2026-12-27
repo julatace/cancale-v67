@@ -32,6 +32,7 @@ import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
+import { useMontreesVentes } from '../litiges/montresVentes.js';
 import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
@@ -319,7 +320,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
   // (8 déc.) « À vérifier » (Ma journée « N ventes à vérifier sur Vinted › ») : les ventes `douteEnvoi`, par leur n°.
   const garderStatut = (l) => (vFiltre === 'averifier' ? !!l.doute : !statutsV.length || statutsV.includes(catDe(l)));
-  const lignesTel = React.useMemo(() => (caseL ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (27 déc.) Un retour ou un litige déjà montré par SA carte, au-dessus (même n° de transaction) : pas une seconde rangée.
+  const dejaHaut = useMontreesVentes(), cleHaut = caseL === 'retours' || caseL === 'litiges' ? [...dejaHaut].sort().join() : '';
+  const lignesTel = React.useMemo(() => (caseL ? (cleHaut ? lignes.filter((l) => !(l.site === 'vinted' && dejaHaut.has(String(l.id)))) : lignes) : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL, cleHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesAnnul = React.useMemo(() => (caseL ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];

@@ -243,3 +243,11 @@ html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: non
 }
 @layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; width: max-content !important; min-width: max-content !important; max-width: none !important; overflow: visible !important; } }
 @layer vrm-ordi { html body .gx .gx-outils > .gx-outil { width: 36px !important; min-width: 36px !important; flex: none !important; } }
+
+/* (27 déc., lot v18-iphone) Déclarer, au téléphone : « J’ai déclaré novembre » touchait le bord de son bouton (220 px imposés). Toute la largeur. */
+@layer vrm-ordi {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
+  html body .n-dg .n-dg-tableau .n-dg-geste button.n-v4-plein { display: flex !important; width: 100% !important; min-width: 0 !important; }
+  html body .n-dg .n-dg-tableau .n-dg-geste { width: 100% !important; }
+}
+}

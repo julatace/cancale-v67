@@ -45,6 +45,7 @@ import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLecture
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
 import { CarteOffre } from '../agir/CarteOffre.jsx';
 import { BulleOffre } from '../messages/BulleOffre.jsx';
+import { etatCarteOffre } from '../messages/offreCarte.js';
 import { SegmentMessages } from '../messages/SegmentMessages.jsx';   // (21 déc.) Conversations · Favoris en tuiles   // (21 déc., messages-favoris) chaque offre du fil, comme Vinted   // (24 nov., lot messages-pro) la carte d'offre du fil
 // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
 // ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
@@ -24977,7 +24978,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const pt = sv && sv.point ? sv.point : null;
       const sous = [phraseSuivi(sv, l), pt && pt.code ? tr('vr.suivi.code', { code: pt.code }) : '', pseudoAcheteur(l.vente), compte(l), pt && pt.nom ? pt.nom : '',
         l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree') : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
-      out.push({ cle: l.cle, num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
+      out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
         suivi: sv && l.plateforme === 'vinted' ? { etapes: sv.etapes, suivi: sv.suivi, transporteur: sv.transporteur, point: pt, lien: sv.suivi ? trackUrl(carrierKey(sv.transporteur || '') || '', sv.suivi) : '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': l.etape, 'data-retour-num': l.num || '', 'data-retour-plateforme': l.plateforme,
           'data-retour-suivi': sv && sv.suivi ? sv.suivi : undefined, 'data-retour-suivi-etat': sv ? (sv.suivi ? 'lu' : 'pas-lu') : undefined, 'data-retour-colis': sv ? sv.etape : undefined, 'data-retour-code': pt && pt.code ? pt.code : undefined } });
@@ -24997,7 +24998,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (21 nov., lot 77) arrivé PROUVÉ par le transporteur / l'e-mail du même n° : la phrase le dit (« Arrivé chez toi · selon le suivi »).
       const preuveA = l.recuPreuve === 'transporteur' || l.recuPreuve === 'email';
       const sous = [pseudoAcheteur(l.vente), compte(l), preuveA ? tr('vr.suivi.arrive') : '', dateR ? tr('vr.note.retourDu', { date: dateR }) : '', l.remis && l.remis.aNumeroter ? tr('vr.note.aNumeroter') : '', l.remis && l.remis.archive ? tr('vr.note.archive') : ''].filter(Boolean).join(' · ');
-      out.push({ cle: 'r:' + l.cle, num, titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape: auto ? 'averifier' : 'remis', ancien: false, action: enLigne, menu,
+      out.push({ cle: 'r:' + l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), num, titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape: auto ? 'averifier' : 'remis', ancien: false, action: enLigne, menu,
         suivi: l.suiviRetour && l.plateforme === 'vinted' ? { etapes: l.suiviRetour.etapes, suivi: l.suiviRetour.suivi, transporteur: l.suiviRetour.transporteur, point: null, lien: '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': 'remis', 'data-retour-num': num, 'data-retour-plateforme': l.plateforme, 'data-retour-auto': auto ? '1' : undefined, 'data-retour-preuve': l.recuPreuve || undefined, 'data-retour-un-toucher': unToucher ? unToucher.item : undefined } });
     }
@@ -25612,6 +25613,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // (26 déc.) Le bandeau de l'article du fil se montre-t-il ? (la même condition que lui)
   const bandeauArticleDuFil=()=>{ if(!openConv||openConv.loading||openConv.error) return false; const pc=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation); return !!(pc&&(pc.titre||pc.prix!=null||pc.num||pc.etat)); };
+  // (27 déc.) L'état de la négociation du fil (prix accepté, paiement attendu, état de la vente) : une seule règle, dite dans la carte de l'article ou au-dessus.
+  const etatNegoDuFil=(carteOffreLa)=>{ if(!openConv||openConv.loading||openConv.error) return null; const suiviPaire=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation);const vS=suiviPaire&&suiviPaire.tx!=null&&openConv.conversation?.transaction?.current_user_side!=='buyer'?venteParTx.get(String(suiviPaire.tx)):null;const venteFraiche=vS&&String(vS.status||'').trim()?{libelle:String(vS.status).trim()}:null; /* (4 déc.) le statut de la VENTE dans la liste des ventes (la plus fraîche), par SON n° de transaction, gagne sur une offre plus ancienne */ const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted,venteFraiche);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffreLa&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi||null; };
+  // (27 déc., Julien : « le prix en haut dit 49 € alors que 44 € est accepté ») Le montant de l'offre ACCEPTÉE de ce fil, la plus récente ; une vente lue a déjà SON prix.
+  const prixAccepteDuFil=(pc)=>{ if(!openConv||!pc||pc.prixDe==='vente') return null; const L=(openConv.messages||[]).filter((m)=>m&&m.kind==='offer'&&m.offre&&Number(m.offre.montant)>0); const acc=L.filter((m)=>etatCarteOffre(m.offre)==='acceptee').sort((x,y)=>(Number(y.ts)||0)-(Number(x.ts)||0))[0]; return acc?{montant:Number(acc.offre.montant),devise:acc.offre.devise||'EUR'}:null; };
   // (26 déc.) Le temps relatif entre deux groupes de messages (« il y a 3 h »), à l'ordinateur ; l'heure exacte reste sur la bulle.
   const depuisFil=(ts)=>{ const m=Math.floor((Date.now()-ts)/60000); return m<1?tr('verre2.fil.instant'):m<60?tr('verre2.fil.min',{n:m}):m<1440?tr('verre2.fil.h',{n:Math.floor(m/60)}):''; };
   const rendreConversation=()=>{ if(!openConv) return openConv; const carteOffre=carteOffreDuFil(); let carteOffrePosee=false; return (
@@ -25648,7 +25653,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {/* (30 nov., lot facture-acheteur-pro-bouton) La FACTURE de la vente de ce fil (compte Pro seulement : la cellule se tait
                 sinon), par SA transaction (identité, §5) — jamais un achat (côté acheteur). Rien ne part sans son toucher dans la feuille. */}
             {!openConv.loading && !openConv.error && (()=>{ const tF=openConv.conversation&&openConv.conversation.transaction; const txF=tF&&tF.id!=null?String(tF.id):''; if(!/^\d{4,20}$/.test(txF)||(tF.current_user_side&&tF.current_user_side!=='seller')) return null;
-              return <div className="vrm-fil-facture" data-fil-facture={txF}><CelluleFactureVenteC ligne={{ site: 'vinted', id: txF, compteCle: 'vinted:'+String(openConv.acc?.vinted_user_id||''), conv: String(openConv.convId||''), compte: accName(openConv.acc) }} deps={DEPS_FACTURE} forme="fiche"/></div>; })()}
+              return <div className="vrm-fil-facture" data-fil-facture={txF}><CelluleFactureVenteC ligne={{ site: 'vinted', id: txF, compteCle: 'vinted:'+String(openConv.acc?.vinted_user_id||''), conv: String(openConv.convId||''), compte: accName(openConv.acc), etatVinted: { cote: tF.current_user_side||'', statut: tF.status } }} deps={DEPS_FACTURE} forme="fiche"/></div>; })()}
             {/* (19 nov. soir) L'ARTICLE en tête du fil : photo, N°, prix, prix mini — par IDENTITÉ (`paireDeConv`, l'item de la
                 transaction), jamais par le titre ; sans article relié, rien. */}
             {(()=>{ if(openConv.loading||openConv.error) return null; const pcA=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation); const fA=ficheDeConv(pcA,openConv.acc); if(!fA) return null;
@@ -25662,7 +25667,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               </div>; })()}
             {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
             {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
-            {!openConv.loading&&!openConv.error&&(()=>{const suiviPaire=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation);const vS=suiviPaire&&suiviPaire.tx!=null&&openConv.conversation?.transaction?.current_user_side!=='buyer'?venteParTx.get(String(suiviPaire.tx)):null;const venteFraiche=vS&&String(vS.status||'').trim()?{libelle:String(vS.status).trim()}:null; /* (4 déc.) le statut de la VENTE dans la liste des ventes (la plus fraîche), par SON n° de transaction, gagne sur une offre plus ancienne */ const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted,venteFraiche);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>Paiement pas encore confirmé.</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
+            {/* (27 déc.) Au téléphone, quand la carte de l'article est là, l'état est SA dernière ligne : plus de texte posé entre deux cartes. */}
+            {(()=>{const suivi=etatNegoDuFil(!!carteOffre); return suivi&&!(telV4Msg&&bandeauArticleDuFil())?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle==='Prix accepté'?tr('mo.prixAccepte'):suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>{tr('mo.pasPaye')}</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
             {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la
@@ -25681,7 +25687,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       {pc.url && <> <a href={pc.url} target="_blank" rel="noreferrer" style={{color:C.muted}}>Annonce ↗</a></>}
                     </div>
                   </div>
-                  {telV4Msg && pc.prix!=null ? <b className="vrm-chat-paire-v4-p" data-conv-prix="" data-fil-paire-v4-prix={String(pc.prix)}>{prix(pc.prix,pc.devise)}</b> : null}
+                  {telV4Msg ? (()=>{ const pa=prixAccepteDuFil(pc); const v=pa||(pc.prix!=null?{montant:pc.prix,devise:pc.devise}:null); if(!v) return null; const avant=pa&&pc.prix!=null&&pc.devise===pa.devise&&Math.round(Number(pc.prix)*100)!==Math.round(pa.montant*100)?pc.prix:null;
+                    return <span className="vrm-chat-paire-v4-prix" data-fil-prix-accepte={pa?String(pa.montant):undefined}>{avant!=null?<s data-fil-prix-avant={String(avant)}><span className="vmo-cache">{tr('mo.auLieuDe')+' '}</span>{prix(avant,pc.devise)}</s>:null}<b className="vrm-chat-paire-v4-p" data-conv-prix="" data-fil-paire-v4-prix={String(v.montant)}>{prix(v.montant,v.devise)}</b></span>; })() : null}
+                  {telV4Msg ? (()=>{ const sv=etatNegoDuFil(!!carteOffre); return sv?<p className="vrm-chat-negociation-etat vrm-chat-paire-etat" role="status" data-fil-etat-source={sv.source||'offre'}><b>{sv.libelle==='Prix accepté'?tr('mo.prixAccepte'):sv.libelle}</b>{sv.libelle==='Prix accepté'?<span>{tr('mo.pasPaye')}</span>:sv.detail&&sv.detail!==sv.libelle?<span>{sv.detail}</span>:null}</p>:null; })() : null}
                   {pc.num && <Numero n={pc.num} className="vrm-chat-paire-numero"/>}
                   {/* (5 déc., Messages v2) Toucher le carton de l'article ouvre SA fiche (« Tout sur le N° », par le N° — identité). */}
                   {pc.num && <button type="button" className="vrm-chat-paire-ouvrir" data-fil-paire-ouvrir={pc.num} aria-label={tr('messages.ouvrirFiche',{n:pc.num})} onClick={()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(pc.num)})); }catch(_){} }}/>}
@@ -25701,7 +25709,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   boîte (son auteur n'y est pas dit : bulle neutre) et l'offre de la liste —, puis la forme des bulles à venir.
                   Plus jamais « Ouverture de la conversation… » seul au milieu d'un volet vide. */}
               {openConv.loading && <div className="vrm-fil-apercu" role="status" aria-busy="true" aria-label={tr('mparf.fil.lecture')} data-fil-apercu={openConv.extraitBoite?'dernier':'vide'}>
-                <Skeleton variant="row" count={2}/>
+                {/* (27 déc.) l'attente a la forme d'un fil (deux bulles), plus deux rangées de liste avec une photo */}
+                <span className="n-os vrm-fil-os" aria-hidden="true"/><span className="n-os vrm-fil-os is-moi" aria-hidden="true"/>
                 {openConv.offreConnue!=null && <div className="vrm-fil-apercu-offre" data-fil-apercu-offre={String(openConv.offreConnue)}><Icon name="tag" size={14}/><span>{tr('verre2.msg.offreDe',{m:fmtE(openConv.offreConnue)})}</span></div>}
                 {openConv.extraitBoite && <div className="vrm-fil-apercu-dernier" data-fil-apercu-dernier=""><span className="vrm-fil-apercu-texte">{openConv.extraitBoite}</span><small>{tr('mparf.fil.dernierConnu')}</small></div>}
               </div>}

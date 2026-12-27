@@ -1029,9 +1029,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body .stc-rangee-n { color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
 :root body .stc-rangee-coche { display: flex !important; justify-content: center !important; color: var(--n-v3-encre) !important; }
 /* Ventes et Achats au téléphone : la gouttière v4 (22) que l'écran d'Annonces a déjà. */
-:root body :is(.vq-cases-tel, .av3-tel) > .stc:not(.stc-b), :root body .vq-cases-tel > .stc-note { padding-left: 22px !important; padding-right: 22px !important; }
+:root body :is(.vq-cases-tel, .av3-tel) > .stc:not(.stc-b), :root body .vq-cases-tel > .stc-note { padding-left: var(--n-gouttiere, 16px) !important; padding-right: var(--n-gouttiere, 16px) !important; }
 :root body :is(.vq-cases-tel, .av3-tel) > .stc-b { margin-left: 0 !important; margin-right: 0 !important; }
-:root body :is(.vq-cases-tel, .av3-tel) > .stc-b .stc-defile { padding: 0 22px !important; scroll-padding: 0 22px !important; }
+:root body :is(.vq-cases-tel, .av3-tel) > .stc-b .stc-defile { padding: 0 var(--n-gouttiere, 16px) !important; scroll-padding: 0 var(--n-gouttiere, 16px) !important; }
 /* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
 :root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }
 /* (19 déc., onglets-sites — audit de design §1.6) La puce des sites en tête de la ligne des statuts : la même ligne, le même pas. */

@@ -64,5 +64,7 @@ export default {
   "mo.etat.remplacee": "Remplacée",
   "mo.etat.close": "Plus acceptable",
   "mo.auLieuDe": "au lieu de",
+  "mo.prixAccepte": "Prix accepté",
+  "mo.pasPaye": "Pas encore payé",
   "mo.etat.averifier": "À vérifier",
 };
