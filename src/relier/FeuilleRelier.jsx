@@ -82,7 +82,7 @@ function CarteDuel({ libelle, photo, titre, prix, num, meta, Photo, Plaque, cote
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
 // PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, dernier = null, beneficeDe = null, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
+  onFermer, dernier = null, beneficeDe = null, Photo = null, Plaque = null, serie = null, serieAuto = false, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
   const [q, setQ] = React.useState('');
   const [toutVu, setToutVu] = React.useState(false);
   const champ = React.useRef(null);
@@ -144,7 +144,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
     <div className="n-fr" data-fr-feuille={sens} data-fr-charge={charge ? '1' : '0'} data-fr-fait={fait || undefined}>
       <div className="n-fr-tete">
         <span className="n-fr-tete-titre">{titre}</span>
-        {serie && serie.auto ? <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button> : null}
+        {serie && serieAuto ? <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button> : null}
         <button type="button" className="n-fr-fermer" data-relier-fermer="" aria-label={tr('rsf.fermer')} onClick={onFermer}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
@@ -165,7 +165,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
       {note && note.texte ? (note.cle === 'kops-offre'
         ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle}><button type="button" className="n-fr-lien" data-proposer-cible={OFFRE_CIBLE_BOTS} onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} style={{ minHeight: 44, textAlign: 'left' }}>{note.texte} ›</button></div>
         : <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div>) : null}
-      {serie && !serie.auto ? (
+      {serie && !serieAuto ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
           <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
           <button type="button" className="n-fr-lien" data-la-passer="" onClick={serie.onPasser}>{tr('rsf.passer')}</button>

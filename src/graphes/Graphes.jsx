@@ -161,7 +161,7 @@ const BLOCS = {
   },
   categorie(x) {
     if (x.E === undefined || x.familles === undefined) return lecture('categorie', x);
-    const de = (a) => { const it = a.item && x.items ? x.items[a.item] : null, f = it && it.cat && x.familles ? x.familles[String(it.cat)] : ''; return f ? tr('gx.f.' + f) : ''; };
+    const de = (a) => { const it = a.item && x.items ? x.items[a.item] : null, f = it && it.cat && x.familles ? x.familles[String(it.cat)] : ''; return f ? tr(f === 'chaussures' ? 'pmasse.mod.f.chaussures' : 'gx.f.' + f) : ''; };
     const R = x.Ep && x.familles ? K.rangs(x.Ep, de, 8) : null; if (!R || !R.L.length) return passu('categorie', x, tr(R ? 'gx.categorie.rien' : 'gx.passu'));
     const L = [...R.L.map((g) => ({ k: g.k, nom: g.k, v: g.n, ecrit: `${nombre(g.n)} · ${pc((g.n / (R.n - R.sans)) * 100)}` })), ...(R.autres ? [{ k: '_autres', nom: tr('gx.autresN', { n: R.autres.groupes }), v: R.autres.n, ecrit: nombre(R.autres.n), neutre: true }] : [])];
     return lu('categorie', { nom: nomDe('categorie', x), val: L[0].nom, couv: lie(nV(L[0].v), sur(R.n - R.sans, R.n)), aide: [tr('gx.categorie.aide')], mini: { t: 'parts', v: L.map((p, i) => ({ ...p, couleur: i ? DOUX : VIF })) },

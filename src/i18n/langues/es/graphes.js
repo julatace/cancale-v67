@@ -81,7 +81,6 @@ export default {
   "gx.agrandir": "Ampliar: {n}",
   "gx.categorie.aide": "La categoría leída en el anuncio de Vinted.",
   "gx.categorie.rien": "Ninguna categoría leída en estas ventas.",
-  "gx.f.chaussures": "Calzado",
   "gx.f.vetements": "Ropa",
   "gx.f.sacs": "Bolsos",
   "gx.f.lunettes": "Gafas",

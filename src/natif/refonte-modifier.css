@@ -5,7 +5,7 @@
   /* ══ 1 · LE TIROIR « MODIFIER » : à droite, toute la hauteur ; l’article reste visible derrière, entouré ══ */
   .n-feuille-couche .n-feuille.vrm-modif-tiroir.vrm-modif-tiroir { left: auto !important; right: 0 !important; top: 0 !important; bottom: 0 !important; translate: none !important; width: min(620px, 56vw) !important; max-width: none !important; height: 100dvh !important; max-height: none !important; border: 0 !important; border-left: 1px solid var(--ro-filet-2) !important; border-radius: 0 !important; background: var(--ro-page) !important; transform: translate3d(32px, 0, 0); }
   .n-feuille-couche[data-n-etat="ouverte"] .n-feuille.vrm-modif-tiroir.vrm-modif-tiroir { transform: none !important; }
-  .n-feuille-couche:has(> .vrm-modif-tiroir) .n-voile { background: rgb(0 0 0 / .5) !important; backdrop-filter: none !important; }
+  .n-feuille-couche[data-vrm-d116] .n-voile { background: rgb(0 0 0 / .5) !important; backdrop-filter: none !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-tete { flex: none !important; padding: 0 !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-barre { height: 60px !important; padding: 0 16px 0 24px !important; }
   .n-feuille.vrm-modif-tiroir .n-feuille-corps { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; padding: 0 !important; scrollbar-width: thin; scrollbar-color: var(--ro-filet-2) transparent; }

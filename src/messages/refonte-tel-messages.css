@@ -2,7 +2,7 @@
    Un cadre à filet par compte, des avatars et des photos carrés, le N° dans sa petite case, les vues lisibles (le mot choisi était
    sombre sur sombre). Mêmes conversations, mêmes états, mêmes gestes. Chargée avec l'écran. */
 @layer vrm-ordi {
-@media (max-width: 767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] { margin: 8px 16px 0 !important; width: auto !important; }
   .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] .n-groupe-carte { border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] :is(.n-rangee, .n-rangee-corps) { border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }

@@ -36,6 +36,8 @@
 .co-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
 .co .co-nom { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--co-encre); }
 .co-lui { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--co-trait-btn); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--co-texte); white-space: nowrap; }
+.co .co-lui p { margin: 0; font: inherit; color: inherit; }
+.co-tete > .co-lui { margin-right: auto; }
 .co .co-rond { all: unset; box-sizing: border-box; position: relative; flex: none; width: 20px; height: 20px; min-width: 0 !important; min-height: 0 !important; max-height: 20px; border-radius: 50%; border: 1.5px solid var(--co-trait-btn); cursor: pointer; transition: border-color 150ms ease-out; }
 .co .co-rond::before { content: ""; position: absolute; inset: -13px; }
 .co .co-rond::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--co-vif); opacity: 0; transition: opacity 150ms ease-out; }
@@ -90,7 +92,7 @@
 
 /* ── Gratuit : une rangée discrète ── */
 .co-gratuit { display: grid; gap: 16px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--co-trait); border-radius: 10px; }
-.co-gratuit-t p:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 16px; line-height: 24px; color: var(--co-gris); }
+.co-gratuit-ligne { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 16px; line-height: 24px; color: var(--co-gris); }
 .co-gratuit-nom { font-weight: 650; color: var(--co-encre); }
 .co .co-gratuit-l { margin-top: 2px; font-size: 14px; line-height: 21px; color: var(--co-gris); }
 .co-gratuit-l b { font-weight: 600; color: var(--co-texte); }

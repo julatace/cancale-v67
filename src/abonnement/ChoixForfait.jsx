@@ -57,9 +57,11 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
   const annuel = formule === 'annuel';
   const an = !!choix && choix !== 'gratuit' && annuel && !!annuelDe(x, choix);
   const panneau = typeof payer === 'function' && choix && choix !== 'gratuit' ? payer(choix) : null;
+  // L'offre lue par le serveur, dite par du texte sur SA carte.
+  const marque = (cle) => <>{actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}</>;
   return (
     <section className="vf" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-choix={choix || undefined} aria-label={tr('forfait.offres')}>
-      <CartesOffres x={x} choix={choix} onChoix={onChoix} actuelle={actuelle} site={site} onSite={onSite} geste={geste} bientot={bientot} fermee={(c) => !ouverte(c)} titre={titre} essai={essai}
+      <CartesOffres x={x} choix={choix} onChoix={onChoix} actuelle={actuelle} marque={marque} site={site} onSite={onSite} geste={geste} bientot={bientot} fermee={(c) => !ouverte(c)} titre={titre} essai={essai}
         annuel={annuel} annuelPossible={(c) => !!annuelDe(x, c)} periodeEl={formuleEl ? <div className="vf-formule">{formuleEl}</div> : null} avant={avant}
         apres={panneau ? (
           <div className="vf-payer" data-forfait-payer={choix}>
