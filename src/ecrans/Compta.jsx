@@ -129,6 +129,7 @@ const TvaMargeCarte = aLaDemande(() => import('../TvaMargeCarte.jsx'));
 import PorteMonnaie from "../PorteMonnaie.jsx";
 // (6 nov., vitesse 2) Dac7Comptes : à la demande.
 import { dac7ParCompte, indexComptesVentes, emailsFiscaux, blocagesFiscauxVinted, csvDac7, pdfDac7, nomFichierDac7 } from "../dac7Comptes.js";
+import { preuvesAnnees } from '../aDaterAnnee.js';   // (27 déc.) l'année finie garde sa preuve
 import { porteMonnaieParCompte } from "../porteMonnaie.js";
 // ⟦← App.jsx #5⟧
 import { etatFacturation, factureDepuisVente, pdfFacturX, nomFichierFacture, recapEReporting, recapCsv, recapJson, eurDe, frJour } from "../facturationElectronique.js";
@@ -2689,7 +2690,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
       Vestiaire: ETAT_LECTURE(ventesVcER, Array.isArray(ventesVcER)),
     };
     return dac7ParCompte({ decl: calc.decl, annee, compteDe: (id) => index.get(id) || null, comptes, etats,
-      comptesKO: (ko || []).map((uid) => ({ plateforme: 'Vinted', cle: String(uid) })), exclus, numDe: (id) => numParId.get(id) || '' });
+      comptesKO: (ko || []).map((uid) => ({ plateforme: 'Vinted', cle: String(uid) })), exclus, numDe: (id) => numParId.get(id) || '', prouve: preuvesAnnees(load('vinted_urssaf_mois', null)) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calc, annee, versements, ventes, ko, ventesVcER, autres, exclusAutres, accounts, panelOff, lbcVentes, lbcCoqueLu, ebayCommandes]);
   const emails = React.useMemo(() => (emailsLus === undefined ? undefined : emailsFiscaux(emailsLus, annee)), [emailsLus, annee]);

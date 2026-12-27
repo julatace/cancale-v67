@@ -24,6 +24,7 @@ import { tr, date as dateLangue, localeCourante } from '../../i18n/index.js';
 import { StatutsChoix } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import { Pilule, PiluleMenu, IconeV3, LigneAlerte, Compteurs } from '../v3.jsx';
 import { sorteRetour } from '../../achats/troisEtats.js';
+import { publierPartageAchats } from '../../achats/nombresAchatsSites.js';
 import { partagerOnglets, ongletsMontres, ongletOuvert, ONGLETS_TELEPHONE } from '../../achats/ongletsAchats.js';   // (19 déc. soir) les six onglets
 // (20 déc.) Plus de « Photos · Liste » : à l'ordinateur, les cases sont TOUJOURS en rangées de tableau (`enTableau`).   // (10 déc.) les cases
 import { mentionVerif, echeanceColis, dateRangeColis } from '../../retraitsVue.js';
@@ -573,6 +574,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const nRetoursLitiges = retoursLitiges && Number.isFinite(retoursLitiges.n) ? retoursLitiges.n : 0;
   const nRetoursCase = O.n.retours - (P.retours || []).filter(dejaLitige).length + nRetoursLitiges;
   const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, retires: O.n.retires, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase, tous: nCours == null ? null : O.total };
+  const nRouteP = casesN.route, nArrivesP = nCours == null ? null : casesN.confirmer + casesN.termines;
+  React.useEffect(() => { publierPartageAchats({ route: nRouteP, arrives: nArrivesP }); return () => publierPartageAchats(null); }, [nRouteP, nArrivesP]);
   const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), retires: tr('atel.o.retires'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt'), tous: tr('fsc.toutesCourt') };
   const ONGLETS = ongletsMontres({ ...O.n, retours: nRetoursCase }, vue, ordi ? undefined : ONGLETS_TELEPHONE);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });

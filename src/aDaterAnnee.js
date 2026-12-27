@@ -60,6 +60,43 @@ export const aDaterParAnnee = (aDater) => {
   return { annees, de, a, sansDate };
 };
 
+// ── (27 déc., chiffres) LE 1er JANVIER N'EFFACE PAS LA PREUVE DE L'ANNÉE FINIE ──────────────────────────────
+// MESURÉ sur une copie réelle : 888 ventes de 2026 sans date de versement, prouvées « reçues en 2026 » parce qu'on les
+// lit finalisées en 2026. Le 1er janvier 2027, l'instant de lecture change d'année : les 37 500 € sortaient du CA 2026,
+// au moment même où il le déclare. La lecture de décembre, elle, a bien eu lieu : on en garde ce qu'il faut pour la rejouer.
+//   suivi   { y, u: { compte: [vente la plus ancienne lue, la plus récente] (ms) }, o: [transactions vendues en y, PAS encore finalisées] }
+//           écrit à chaque publication ; il change seulement quand les ventes changent.
+//   prouve  { 'AAAA': { u, o } } : le dernier `suivi` publié pendant l'année AAAA, figé au changement d'année.
+// Une vente Vinted « à dater » vendue en AAAA est alors versée en AAAA si cette lecture-là la voyait déjà finalisée :
+// vendue entre la plus ancienne et la plus récente vente lues de SON compte, et absente des ventes en cours. Sinon : « au moins ».
+const txDe = (l) => String((l && l.id) || '').replace(/^vinted:/, '');
+export const suiviAnnee = (ventes, { finie = () => false, perdue = () => false, uidDe = () => '', maintenant = Date.now() } = {}) => {
+  const y = anneeDe(maintenant), u = {}, o = [];
+  for (const v of (ventes || [])) {
+    if (!v) continue;
+    const uid = String(uidDe(v) || ''), t = Date.parse(v.date || '');
+    if (!uid || !(t > 0)) continue;
+    const b = u[uid] || (u[uid] = [t, t]); if (t < b[0]) b[0] = t; if (t > b[1]) b[1] = t;
+    if (anneeDe(t) === y && v.transaction_id != null && !finie(v) && !perdue(v)) o.push(String(v.transaction_id));
+  }
+  return { y, u, o: o.sort() };
+};
+export const preuvesAnnees = (avant, maintenant = Date.now()) => {
+  const ad = (avant && avant.aDater) || {}, out = {};
+  const Y = anneeDe(maintenant);
+  for (const [k, q] of Object.entries(ad.prouve && typeof ad.prouve === 'object' ? ad.prouve : {})) if (Number(k) < Y && Number(k) >= Y - 3 && q) out[k] = q;
+  const s = ad.suivi, at = Number(avant && avant.at);
+  if (s && at > 0 && s.y === anneeDe(at) && s.y < Y && s.u && Array.isArray(s.o)) out[String(s.y)] = { u: s.u, o: s.o };
+  return Object.keys(out).length ? out : null;
+};
+export const prouveeParLecture = (l, prouve) => {
+  if (!l || l.plateforme !== 'Vinted' || !prouve) return null;
+  const t = tsVenteADater(l);
+  if (t == null) return null;
+  const y = anneeDe(t), q = prouve[String(y)], b = q && q.u ? q.u[String(l.compteVinted || '')] : null;
+  return Array.isArray(b) && t >= b[0] && t <= b[1] && Array.isArray(q.o) && !q.o.includes(txDe(l)) ? y : null;
+};
+
 // La part PROUVÉE de l'année dans une ligne publiée : lue par `caAnnee`
 // (src/microEntreprise.js, qui la porte — sa copie d'audit n'a pas d'import).
 export { aDaterSurDansAnnee } from './microEntreprise.js';

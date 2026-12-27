@@ -36807,6 +36807,10 @@ function AppCoeur() {
       //    ventes n'ont pas pu être lues y est dit « pas lu », jamais 0.
       const comptesCa=[];
       const versementsCa=await versP;
+      // (27 déc., chiffres — « En ligne 84 » sur Aujourd'hui et le widget, 83 dans Annonces et Stock) Une annonce qu'un e-mail de vente désigne,
+      // lue avant lui, n'est plus en ligne : LA règle d'Annonces (`venduesParMail`), appliquée ici aussi sans attendre l'ouverture d'Annonces.
+      try{ const mailsEL=await lireVentesEmail(); if(Array.isArray(mailsEL)&&mailsEL.length){ const annEL=[]; for(const { a, list } of perAcc) if(list&&list.ok) for(const it of (list.items||[])) annEL.push({ id:String(it.id), uid:String(a.vinted_user_id), photo:it.photo||null, lu:Number.isFinite(list.lu)?list.lu:null });
+        for(const id of venduesParMail({ ventes:mailsEL, annonces:annEL, liens:load(LIENS_VENTE_MAIL,{})||{}, fiches:numeros||{} }).keys()) soldIds.add(id); } }catch(_){ /* pas su : comme avant */ }
       for(const { a, sold, list, conv, actif } of perAcc){
         const ventesComptees=!compteEcarte(a.vinted_user_id, horsTotS, panelOffRef.current);
         const cc=ventesComptees?{ uid:String(a.vinted_user_id), login:String(a.login||'').trim()||null, lu:!!sold.ok, finalise:0, nFinalise:0, enCours:0, nEnCours:0, nPrixPasLu:0 }:null;
@@ -37184,7 +37188,7 @@ function AppCoeur() {
         // (17 déc., lot stats-tous-sites) Les sites dont la base PROUVE qu'ils sont utilisés (ou pas) : un site prouvé
         // absent n'est jamais « manquant » dans les annonces en ligne de tous les sites (src/enLigneSites.js).
         sitesRelies: sitesLus && typeof sitesLus === 'object' ? { leboncoin: !!sitesLus.leboncoin, vestiaire: !!sitesLus.vestiaire, ebay: !!sitesLus.ebay || (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) } : null,
-        aVenir: aVenirCoque({ vinted: ventesCoque, lbc: lbcCoqueLu === undefined ? undefined : lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null,
+        aVenir: aVenirCoque({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === undefined ? undefined : lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null,
           ebay: ebayCommandes, vestiaire: ventesVcCoque, versements: versementsCoque, cachee: (o) => ecarte(o && o._acc && o._acc.vinted_user_id), excluAutre: excluAutreCoque,
           manqueVinted: ventesKO.filter(uid => !ecarte(uid)).map(loginDe) }) };
     } catch (_) { return liveStats; }

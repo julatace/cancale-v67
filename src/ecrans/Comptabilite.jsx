@@ -432,7 +432,7 @@ import { favorisSansVente, seuilFavorisValide, gestesDormeuse, cartePairesQuiDor
 // ⟦← App.jsx #34⟧
 import { tsLigne, ecranEnApercu } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
 import { raisonsADater, venteDatees, sourcesDeVersement } from "../versementRaisons.js";   // (11 nov., lot DJ7) pourquoi sans date, et le geste
-import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater } from '../aDaterAnnee.js';
+import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater, suiviAnnee, preuvesAnnees, prouveeParLecture } from '../aDaterAnnee.js';
 import { estimationParMois, dateesParAnnee } from '../estimationVersement.js';   // (13 déc.) l'estimation par année de vente
 // (11 nov., lot agent2-veille) La veille : le relevé des chiffres (src/veilleLigne.js) et le contrôle de nuit.
 import { plus30De } from '../controleNuit.js';
@@ -835,7 +835,7 @@ import { BoutonTraduire, TraduireConversation, TraductionAbsente, NoteAcheteurAp
 import { NoteMembreVu, NoteAcheteurOuVu } from '../NoteMembreVuApp.jsx';   // (17 déc., capte-tout) la note d'un membre vu, par SON identifiant   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
-import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
+import { publierAchatsSite, publierComptesAchats, usePartageAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte, voitSite as voitSiteAchats } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { poseEgale, useMemoStable as useMemo, useIdentiteStable } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
@@ -7126,6 +7126,12 @@ const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {
 // tableau », « Photo du ticket ») restent au-dessus d'elle.
 const Z_SAISIE_SERIE = 18500;
 const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
+// (27 déc., chiffres) La bande de chiffres d'Achats : « En livraison » et « Arrivés » sont LES nombres des onglets dessous (une règle, un nombre).
+function CarteStatsAchats({ locaux, ...reste }) {
+  const p = usePartageAchats();
+  const un = (l, n) => (l && l.valeur != null && p ? { ...l, valeur: n, attrs: { ...l.attrs, 'data-n': String(n) } } : l);
+  return <CarteStatsApp {...reste} locaux={p ? { ...locaux, enroute: un(locaux.enroute, p.route), recus: un(locaux.recus, p.arrives) } : locaux}/>;
+}
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -12290,6 +12296,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // le CA de l'année y lit la part PROUVÉE (vendue et lue finalisée la même année), Compta
       // dit « vendues de … à … ». Aucun mois n'en change (§5).
       { const R = aDaterParAnnee(aDater); ad.annees = R.annees; if (R.de != null) { ad.de = R.de; ad.a = R.a; } }
+      // (27 déc., chiffres) Le 1er janvier n'efface pas la preuve de l'année finie : le suivi de l'année en cours, et la part prouvée des années passées.
+      ad.suivi = suiviAnnee((ventesComptees || []).filter((o) => o && !o._venteEmail && !venteOffDeclareOf(o)), { finie: venteFinalisee, perdue: (o) => o.transaction_user_status === 'failed', uidDe: (o) => o._acc && o._acc.vinted_user_id });
+      { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)); if (pv) { ad.prouve = pv; ad.sures = aDaterParAnnee(aDater.filter((l) => prouveeParLecture(l, pv) != null)).annees; } }
       // (11 nov., lot agent2-veille) Celles vendues il y a plus de 30 jours : le contrôle de nuit (src/controleNuit.js) les compte.
       ad.plus30 = plus30De(aDater, tsVenteADater);
       // (22 nov., chasse P1-4) Par MOIS DE VENTE (« AAAA-MM » → nombre) : Argent → Mois dit « au moins · N à dater » sur
@@ -29716,11 +29725,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (4 déc., audit-site-2, robot chaque-bouton) Rien à retirer ⇒ la section est cachée : le toucher le DIT (« Rien à retirer »),
           // il ne reste plus muet (bouton mort au téléphone).
           const allerRetirer = () => { const oR = vitrineAchats ? document.querySelector('[data-av3-tuile="retirer"]') : null; if (oR) { oR.click(); return; } try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } else toast(tr('retraits.v.rien')); } catch (_) {} }, 60); };
-          return <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
+          return <CarteStatsAchats page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
             attrs={{ 'data-achats-hero': '' }}
             locaux={{
               depense: { nom: 'Dépensé du mois', court: tr('achats.depense'), type: 'eur', aide: tr('achats.achatsMoisHors') + (attente && attente.n ? ' ' + tr('rr.rembAttente', { n: String(attente.n) }) : ''), valeur: depense, partiel: depPartiel, manque: depPartiel ? [...(depS.partiel ? [`${depS.manque} prix pas lu${depS.manque > 1 ? 's' : ''}`] : []), ...(comptesKO ? [`${comptesKO} compte${comptesKO > 1 ? 's' : ''} pas relu${comptesKO > 1 ? 's' : ''}`] : [])] : [], couverture: depS && depS.partiel ? `${depS.connus} sur ${depS.n}` : '', ...enLecture, quand: (() => { const m = m0.toLocaleDateString(localeCourante(), { month: 'long' }); return m.charAt(0).toUpperCase() + m.slice(1); })(), attrs: { 'data-n': lu ? String(mois.length) : '', 'data-remb-attente': attente ? String(attente.n) : '' } },
-              enroute: { nom: 'En route', court: tr('achats.route'), type: 'n', aide: tr('achats.achatsPayesExpedies'), valeur: lu && !rienLu ? n.route : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.route) : '' } },
+              enroute: { nom: 'En route', court: tr('a3.o.route'), type: 'n', aide: tr('achats.achatsPayesExpedies'), valeur: lu && !rienLu ? n.route : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.route) : '' } },
               recus: { nom: 'Arrivés', court: tr('achats.arrives'), type: 'n', aide: tr('achats.achatsLivresFinalises'), valeur: lu && !rienLu ? n.recu : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.recu) : '' } },
             }}/>;
         })()}

@@ -523,8 +523,11 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     }
     // (17 déc., lot stats-tous-sites) Sans compte choisi : la règle de TOUS les sites (src/enLigneSites.js) ; un site
     // choisi = sa part ; un site pas su ⇒ « — », un site manquant dans « Tous les sites » ⇒ « au moins » et son nom.
+    // (27 déc., chiffres) Toutes ses annonces sont « à confirmer » (Vinted pas relu depuis 24 h : vacances, week-end) : zéro CONFIRMÉE n'est
+    // pas zéro en ligne ⇒ « — » avec la raison, jamais « En ligne 0 ». La même règle que le widget (`online: null`) et que les masquées.
+    const doute = (u) => Array.isArray(L.annAConfirmer) && L.annAConfirmer.some((x) => x && (!u || String((x._acc && x._acc.vinted_user_id) || '') === u));
     if (!uid) {
-      const E = enLigneTousSites({ vinted: Number.isFinite(L.online) ? L.online : null, pub: S.annoncesSites || null, sitesRelies: L.sitesRelies, maintenant });
+      const E = enLigneTousSites({ vinted: Number.isFinite(L.online) && (L.online > 0 || !doute('')) ? L.online : null, pub: S.annoncesSites || null, sitesRelies: L.sitesRelies, maintenant });
       if (site && site !== 'toutes') {
         const n = E.parSite[site];
         return Number.isFinite(n) ? { valeur: n, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide(n === undefined ? 'aucune' : 'pasSu', { manque: n === undefined ? [] : [NOM_SITE[site]] });
@@ -533,6 +536,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
       return { valeur: E.valeur, partiel: E.partiel, manque: E.manque, hors: '', p: null, raison: '', parSite: E.parSite };
     }
     const n = L.annEnLigne && Object.prototype.hasOwnProperty.call(L.annEnLigne, uid) ? L.annEnLigne[uid] : null;
+    if (n === 0 && doute(uid)) return vide('partiel');
     return Number.isFinite(n) ? { valeur: n, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide('pasSu');
   }
   // (4 nov.) Les masquées par Vinted, LUES il y a moins de 24 h ; les autres sont « à
