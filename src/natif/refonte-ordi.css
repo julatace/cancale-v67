@@ -128,8 +128,8 @@
 
   @media (hover: hover) and (pointer: fine) {
     .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }
-    /* Deux gestes se visent sur 44 px (bancs ce-matin, lbc-boite) ; leur dessin reste celui des boutons voisins (36) : le fond s'arrête au cadre. */
-    .vrm-main .n-bouton:is([data-colis-barre-btn="imprimer"], [data-lbc-boite-ouvrir]) { height: 44px !important; min-height: 44px !important; margin-block: -4px !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; box-shadow: none !important; }
+    /* Trois gestes se visent sur 44 px (bancs ce-matin, lbc-boite, vendue-bandeau) ; leur dessin reste celui des boutons voisins (36) : le fond s'arrête au cadre. */
+    .vrm-main :is(.n-bouton, .sb-touche):is([data-colis-barre-btn="imprimer"], [data-lbc-boite-ouvrir], .rpg-carte-geste) { height: 44px !important; min-height: 44px !important; margin-block: -4px !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; box-shadow: none !important; }
     .n-laterale .n-laterale-entree[data-fgs-menu] { min-height: 44px !important; height: 44px !important; }
     .n-laterale .n-laterale-pli { min-height: 32px !important; }
     .n-laterale .n-laterale-creer { min-height: 36px !important; height: 36px !important; }

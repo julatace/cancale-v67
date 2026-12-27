@@ -38288,7 +38288,10 @@ function AppCoeur() {
     // ⚠️⚠️ (26 déc., Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE (`siteImpose`,
     // src/navigation/espaces.js), quel que soit le chemin : `vueSite` seul se perdait au retour du navigateur, au changement d'onglet et au
     // rechargement, et Ventes redevenait « tous les sites ». Vinted garde l'écran commun (« toutes »), réduit à Vinted par `impose`.
-    const impose = t === 'ventes' ? siteImpose({ sub: platSub, espace: lireEspacePage().espace, sitesLus: Array.isArray(sitesN1) }) : '';
+    const impose0 = t === 'ventes' ? siteImpose({ sub: platSub, espace: lireEspacePage().espace, sitesLus: Array.isArray(sitesN1) }) : '';
+    // (27 déc., banc lbc-vendeur-seul) Un vendeur sans aucun Vinted prouvé, mais un autre site oui : Vinted n'est pas « son » espace — sa vente
+    // Leboncoin lue ne disparaît pas de « En cours ».
+    const impose = impose0 === 'vinted' && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length > 0 && !sitesN1Prouves.includes('vinted') ? '' : impose0;
     const libre = libre0 || vueSiteIci || (!!impose && impose !== 'vinted');
     // (20 nov. soir, plus de sélecteur de plateforme) Une tâche montre TOUJOURS tous ses sites (le défaut de `siteDeTache`) ;
     // seule une SOUS-SECTION propre à un site (eBay : Tableau, À traiter, Offres…) garde son site, et l'écran d'un site

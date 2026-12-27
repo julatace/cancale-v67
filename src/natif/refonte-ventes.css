@@ -33,6 +33,7 @@
   /* ── 3 · LE TABLEAU : N° en filet, statut = un point et un mot, cases nues, vignettes de 44. ── */
   :is(.vrm-main, .n-poussee, .n-feuille, .n-vt-volet) .n-plaque { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 5px !important; box-shadow: none !important; padding: 0 6px !important; color: var(--ro-t) !important; }
   :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque :is(.n-plaque-prefixe, .n-plaque-numero) { color: inherit !important; font: 600 12px/18px var(--n-police) !important; font-variant-numeric: tabular-nums; }
+  .n-tt-td[data-tt-col="numero"] .n-plaque.n-plaque { padding-inline: 4px !important; }   /* « N° B12345 » tient dans la place réservée (80) : la colonne des prix ne bouge pas */
   :is(.vrm-main, .n-poussee, .n-feuille) .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; color: var(--n-doublon) !important; }
   .vrm-main .n-tt-etiquette { display: inline-flex !important; align-items: center !important; gap: 7px !important; height: auto !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; white-space: nowrap; }
   .vrm-main .n-tt-etiquette::before { content: ""; width: 6px; height: 6px; border-radius: 9px; background: var(--ro-t3); flex: none; opacity: .75; }

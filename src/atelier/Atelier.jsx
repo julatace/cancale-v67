@@ -510,6 +510,8 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
                   : c.cle === 'matiere' ? lignePuces('matiere', c.nom || tr('atv.champ.matiere'), c.options.map((o) => o.t), { facultatif: !c.requis })
                   : c.cle === 'mesures' ? <MesuresCategorie proposees={formulaireCategorie(champsCat.champs).mesures} valeur={v.mesuresCm} requis={c.requis} onChange={(m) => setV((o) => ({ ...o, mesuresCm: m }))}/>
                   : c.cle.startsWith('attr:') ? ligneAttribut(c) : null}</React.Fragment>))}
+              {/* … et la matière, facultative : la fiche complète reste enregistrable avant la première lecture de Vinted. */}
+              {!FV ? lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true }) : null}
               </div>
               <div className="atv-champ" data-atv-champ="colis">
                 <span className="atv-champ-lib" id="atv-colis-lib">{tr('atv.champ.colis')}</span>
