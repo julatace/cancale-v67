@@ -12,6 +12,7 @@
 // ⚠️ Ce module ne donne JAMAIS une date : une vente encadrée dans l'année peut rester « à dater » dans le mois.
 // ⚠️ Identité seulement : la date lue vient de `datesDeVersement` (n° de transaction). Règle PURE (app et serveur).
 import { jourParis } from './versementReleve.js';
+import { jourDecale } from './dateParis.js';
 
 // Au-delà du plus long délai mesuré (34 j), avec une marge : sert à DIRE et à ORDONNER (`proches`), jamais à dater.
 export const DELAI_VERSEMENT_MAX_J = 45;
@@ -86,7 +87,7 @@ export function compterPeriode(ventes, p) {
   const b = bornesPeriode(p);
   if (!Array.isArray(ventes) || !b) return null;
   const r = { n: 0, cts: 0, lues: 0, encadrees: 0, sansMontant: 0, pasSu: 0, ctsPasSu: 0, proches: 0, ctsProches: 0 };
-  const seuil = new Date(Date.parse(`${b.de}T00:00:00Z`) - DELAI_VERSEMENT_MAX_J * 86400000).toISOString().slice(0, 10);
+  const seuil = jourDecale(b.de, -DELAI_VERSEMENT_MAX_J);
   for (const v of ventes) {
     if (!v) continue;
     const e = v.eur == null || v.eur === '' ? NaN : Number(v.eur);

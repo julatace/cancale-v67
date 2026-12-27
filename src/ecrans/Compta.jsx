@@ -4624,10 +4624,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     for (let i = 0; i < 12; i++) moisA.push(i > m ? { cle: `${y}-${pad(i + 1)}`, v: null, futur: true } : barreDe(new Date(y, i, 1), m - i));
     const passes = moisA.filter((x) => !x.futur), connus = passes.filter((x) => x.v != null);
     const c = connus.reduce((t, x) => t + Math.round(Number(x.v) * 100), 0);
-    const partiel = connus.length < passes.length || connus.some((x) => x.partiel);
     // (27 déc., Julien : « UNE base par année ») Le total de l'année = `caAnnee` : les mois connus + les ventes finalisées sûres de l'année
     // dont le mois n'est pas lu (`sansMois`), la même base que le plafond micro, la TVA, DAC7 et les cotisations.
     const CA = caAnneeLigne(S.ligneUrssaf, y);
+    // « Au moins » : le même verdict que Déclarer et les seuils (`caAnnee.partiel`) ; un mois sans vente n'est pas un manque.
+    const partiel = CA && CA.ca > 0 ? CA.partiel : connus.length < passes.length || connus.some((x) => x.partiel);
     const recu = CA && CA.ca > 0 ? CA.ca : !connus.length || (partiel && !(c > 0)) ? null : c / 100;
     // (9 déc., coordinateur) La comparaison AU MÊME POINT de l'année d'avant (src/comparaisonMemePoint.js, mode « annee ») : le reçu
     // du 1er janvier au jour J contre l'année d'avant du 1er janvier au même jour. Le reçu entre deux instants : les MOIS ENTIERS

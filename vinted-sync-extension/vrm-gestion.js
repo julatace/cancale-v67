@@ -93,7 +93,7 @@
     lireStats();
     const an = String(p).length === 4, X = G.quatreCarres({ main: S.d ? S.d.main : null, pub: pubDe(), ext: S.d ? S.d.ext : null, s: ST.s || null, pm: S.d ? S.d.pm : null, periode: p }), P = X.pm, sousP = P ? (P.sur > P.lus ? T('ge_comptes_sur', { n: nb(P.lus), m: nb(P.sur) }) : luA(P.at)) : S.d ? T('ge_ouvre_vinted') : '';
     const L = [['vendu', X.vendu, X.vendu ? nV(X.vendu.n) : ''], ['recu', X.recu, X.recu ? nV(X.recu.n) : ''], ['attente', X.attente, sousP], ['dispo', X.dispo, sousP]];
-    const c = L.map(([k, x, s]) => `<button type="button" class="ge-q4c" data-ge-q4="${k}" data-ge-q4c="${x ? Math.round(x.v * 100) : ''}" aria-expanded="${Q.cle === k}"${x ? '' : ' disabled'}><span>${esc(T('ge_q_' + k))}</span><b>${x && (x.partiel || (P && P.sur > P.lus && (k === 'attente' || k === 'dispo'))) ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i> ` : ''}${esc(x ? eur(x.v) : '—')}</b><small>${esc(s || '\u00a0')}</small></button>`).join('');
+    const c = L.map(([k, x, s]) => `<button type="button" class="ge-q4c" data-ge-q4="${k}" data-ge-q4c="${x ? Math.round(x.v * 100) : ''}" aria-expanded="${Q.cle === k}"${x ? '' : ' disabled'}><span>${esc(T('ge_q_' + k))}</span><b>${esc(x ? eur(x.v) : '—')}</b><small>${esc([x && (x.partiel || (P && P.sur > P.lus && (k === 'attente' || k === 'dispo'))) ? T('ge_au_moins', { v: '' }).trim() : '', s].filter(Boolean).join(' · ') || '\u00a0')}</small></button>`).join('');
     let detail = '';
     if (Q.cle) {
       const jr = (t) => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });

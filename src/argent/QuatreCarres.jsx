@@ -35,8 +35,8 @@ export function QuatreCarres({ cases, montant, periode = '' }) {
         return (
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
             <span className="q4-mot">{tr('q4.' + x.cle)}</span>
-            <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : <>{x.auMoins && !passu ? <small>{tr('q4.auMoins')} </small> : null}{texte}</>}</b>
-            <span className="q4-s">{x.sous || '\u00a0'}</span>
+            <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : texte}</b>
+            <span className="q4-s">{[x.auMoins && !passu ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
           </Tag>
         );
       })}</div>

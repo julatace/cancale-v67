@@ -111,6 +111,8 @@ async function controles(A, G) {
   const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), app = lire('src/App.jsx');
   dit(/pmLu=resumePorteMonnaie\(/.test(app) && /walletAttente:pmLu\?/.test(app) && /setWidgetBase\(\{enAttente:pmLu/.test(app) && !/base0\.enAttente = /.test(app), 'la coque et le widget : le porte-monnaie lu, une seule somme');
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
+  // L'Année et Déclarer disent « au moins » par LE MÊME verdict : un mois sans vente n'est pas un manque.
+  dit(/const partiel = CA && CA\.ca > 0 \? CA\.partiel :/.test(lire('src/ecrans/Compta.jsx')), 'l’Année d’Argent est « au moins » comme Déclarer (caAnnee.partiel)');
   for (const [f, re] of [['src/graphes/pieces.jsx', /export function (Grille|Calendrier|Mosaique)\b/], ['src/graphes/Graphes.jsx', /<(Grille|Calendrier|Mosaique)\b/], ['vinted-sync-extension/vrm-gestion.js', /ge-cg|ge-he\b/], ['src/ebay/stats/StatsEbay.jsx', /ebst-ch-case/]]) dit(!re.test(lire(f)), `plus de cases plus ou moins foncées : ${f}`);
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ vendu, reçu, en attente, disponible : un seul nombre partout'); process.exit(ko ? 1 : 0);
 })();
