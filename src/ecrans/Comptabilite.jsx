@@ -19917,7 +19917,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // achats : environ une seconde) ; undefined pendant le calcul, null si elle a échoué (« pas su »).
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait d'Achats (`retraitsOutils`) : il ne montre aucune proposition,
   // et refaisait la même affectation que la liste (3,3 s de calcul au profil d'Achats, 12 comptes, processeur ×4).
-  const vueLiaison = !retraitsOutils && ((curSub === 'annonces' && annSort === 'sansachat') || curSub === 'achats' || glisserOuvert || only === 'completer');
+  const [relierDepuis, setRelierDepuis] = useState(null);   // { tx }
+  const vueLiaison = !retraitsOutils && ((curSub === 'annonces' && annSort === 'sansachat') || (curSub === 'achats' && (!vitrineAchats || !!relierDepuis)) || glisserOuvert || only === 'completer');
+  // (27 déc., Julien : « beaucoup trop longue à charger ») La VITRINE d'Achats ne montre aucune proposition : l'affectation (0,9 s, ~4 s au
+  // téléphone) et la lecture de la couleur de 240 photos (1,2 s, ~5 s) partaient pourtant à chaque ouverture, refaites deux fois. Elles se
+  // font à l'ouverture de « Relier à… » (30 ms après son toucher), où elles se voient ; le tableau détaillé les garde comme avant.
   // Achats : « l'article proposé » a besoin des annonces (relues de la base, comme le délai d'achat).
   useEffect(() => { if (curSub === 'achats' && accounts.length && listings.items === null && !listings.loading) loadListings(); /* eslint-disable-next-line */ }, [curSub, accounts.length]);
   // Les articles par clé (Achats : « article proposé » sous un achat).
@@ -19946,7 +19950,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // à l'ouverture, ventes, achats, annonces, suivis et couleurs arrivent l'un après l'autre et l'affectation (2 500
       // articles × 2 700 achats) se refaisait à chacun (2,4 s de calcul au profil d'Achats, processeur ×4). La première, et
       // celle qui suit un geste (« Ce n'est pas lui », un lien posé), partent tout de suite comme avant.
-    }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer')) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
+    }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer' || !!relierDepuis)) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
     return () => clearTimeout(id);
   }, [vueLiaison, fileAchat, fileVendus, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
   // Les photos à lire : celles des articles qui ont des candidats et de leurs achats candidats (au plus 240 par passe,
@@ -20042,7 +20046,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // La même feuille vue depuis l'achat (src/natif/ecrans/LierArticleGrille.jsx) : ses ventes et annonces SANS achat, la meilleure
   // proposition de l'affectation globale lue dans l'autre sens (`propositionsPourAchat`), « Oui » = les écritures d'avant
   // (`relierAchatVente`, `relierAchatAnnonce`). Un LOT reste ouvert jusqu'à son nombre ; son prix se saisit article par article.
-  const [relierDepuis, setRelierDepuis] = useState(null);   // { tx }
   useEffect(() => { if (!pickerFor && !relierDepuis) setDernierLien(null); }, [pickerFor, relierDepuis]);
   // (22 déc., achats-plateformes — Julien : « relier les achats de chaque plateforme ») Depuis un achat LEBONCOIN, VESTIAIRE ou eBay
   // (`lbc:…`, `vc:…`, `ebay:…`, la forme de la feuille « Relier un achat », src/achatsAutresRelier.js) : le MÊME achat, retrouvé par SON
