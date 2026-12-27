@@ -30666,7 +30666,7 @@ function MoteurCache({ attendre, ecran, children }) {
   React.useEffect(() => {
     if (monte) return undefined;
     if (!attendre) { setMonte(true); return undefined; }
-    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; React.startTransition(() => setMonte(true)); } };
+    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; try { window.__vrmLecturesPartagees.fondPendant(8000); } catch (_) {} React.startTransition(() => setMonte(true)); } };   // (27 déc.) ses lectures : celles que l'écran vient de faire
     apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => { if (!fini) t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); }, REPOS_MOTEUR_MS); });
     const geste = (ev) => { if (fini) return; fini = true; setMonte(true); setTimeout(() => { try { window.dispatchEvent(new ev.constructor(ev.type, ev)); } catch (_) {} }, 60); };
     for (const g of GESTES_MOTEUR_CACHE) window.addEventListener(g, geste);

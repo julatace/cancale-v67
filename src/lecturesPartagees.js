@@ -63,6 +63,13 @@ export const FENETRE_FOND_MS = 15000;
 // que la lecture retirée ait fini (au plus `ATTENTE_VOL_MS`, et jamais une lecture pendue au-delà de `VOL_MAX_MS`), puis part :
 // une réponse NEUVE, partie après l'écriture — rien n'est servi d'avant, une requête de moins en vol.
 export const ATTENTE_VOL_MS = 1500;
+// (27 déc., Julien : « beaucoup trop longue à charger, remettre la priorité ») UN MOTEUR MONTÉ EN COULISSES NE RELIT PAS TOUT. Mesuré (copie
+// de ses données, Achats) : les outils de retrait, montés cachés 7 à 10 s après l'écran, refaisaient TOUTES ses lectures — une
+// centaine d'adresses identiques, hors des 2 s. `fondPendant(ms)` (posé par `MoteurCache`, App.jsx, juste avant de monter) : pendant ce
+// court moment, une lecture identique réussie il y a moins de `FENETRE_MOTEUR_MS` sert. Tout le reste tient : un échec n'est jamais
+// gardé, une écriture ou un signal de l'extension vide, `no-store` et `signal` passent. SON toucher y met fin aussitôt (`finFond`) :
+// « ↻ Actualiser » relit toujours.
+export const FENETRE_MOTEUR_MS = 30000;
 const ENTETES_CLE = ['authorization', 'apikey', 'range', 'range-unit', 'prefer', 'accept', 'accept-profile', 'x-vrm-equipe'];
 
 const lireEntete = (h, nom) => {
@@ -200,6 +207,10 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
   const cache = new Map();   // clé -> { gen, p, debut, fin }
   let gen = 0;
+  let fondJusqua = 0;
+  const fondPendant = (ms) => { fondJusqua = maintenant() + Math.max(0, Math.min(10000, Number(ms) || 0)); };
+  const finFond = () => { fondJusqua = 0; };
+  const garde = Math.max(fenetreFond, opts.fenetreMoteur != null ? opts.fenetreMoteur : FENETRE_MOTEUR_MS);
   // Les lectures EN COURS retirées du partage (écriture, signal) : clé -> { p, debut }. Une lecture identique attend leur fin.
   const retirees = new Map();
   const attenteVol = opts.attenteVol != null ? opts.attenteVol : ATTENTE_VOL_MS;
@@ -292,11 +303,11 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     // Une requête pendue ne doit pas retenir sa réponse et ses en-têtes à vie.
     const date = maintenant();
     for (const [k, v] of cache)
-      if (v.fin == null ? date - v.debut >= volMax : date - v.fin >= fenetreFond) cache.delete(k);
+      if (v.fin == null ? date - v.debut >= volMax : date - v.fin >= garde) cache.delete(k);
     const h = init && init.headers;
     const cle = url + '\n' + ENTETES_CLE.map((n) => lireEntete(h, n)).join('\n');
     const e = cache.get(cle);
-    const accepte = (init && init.vrmFond === true) || ligneDeSite(url.slice(prefixe.length)) ? fenetreFond : fenetre;
+    const accepte = date < fondJusqua ? garde : (init && init.vrmFond === true) || ligneDeSite(url.slice(prefixe.length)) ? fenetreFond : fenetre;
     if (e && e.gen === gen && (strict ? e.fin == null && maintenant() - e.debut <= JOINT_STRICT_MS : e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
       stats.partagees++;
       return e.p.then((r) => r.clone());
@@ -318,11 +329,11 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
       // Un échec n'est JAMAIS gardé : la lecture suivante réessaie.
       if (!r || !r.ok || monGen !== gen) { cache.delete(cle); return; }
       ent.fin = maintenant();
-      setTimeout(() => { if (cache.get(cle) === ent) cache.delete(cle); }, fenetreFond + 50);
+      setTimeout(() => { if (cache.get(cle) === ent) cache.delete(cle); }, garde + 50);
     }, () => { if (cache.get(cle) === ent) cache.delete(cle); });
     return p.then((r) => r.clone());
   };
-  return { fetch: f, invalider, stats, abonner };
+  return { fetch: f, invalider, stats, abonner, fondPendant, finFond };
 }
 
 // Installe la règle sur `window.fetch`, une fois.
@@ -336,6 +347,7 @@ export function installerLecturesPartagees(base) {
     // aucune donnée lue : elle ne vide pas le partage.
     window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'repub') return; lp.invalider(); });
     window.__vrmLecturesPartagees = lp;
+    for (const g of ['pointerdown', 'keydown']) window.addEventListener(g, lp.finFond, { capture: true, passive: true });
     return lp;
   } catch (_) { return null; }
 }
