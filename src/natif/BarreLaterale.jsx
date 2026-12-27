@@ -68,6 +68,11 @@ function useBulleReduite(reduite) {
 
 export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir, pied = null, libelle = '', className = '', attrs = null, reduite = false, onReduire = null, icone = null }) {
   const bulle = useBulleReduite(reduite);
+  // (27 déc., fluidité) L'entrée touchée s'allume tout de suite ; son écran arrive juste après (App.jsx `demanderEcran`). Rien au bout de 4 s ⇒ éteinte.
+  const [visee, viser] = React.useState('');
+  React.useEffect(() => { viser(''); }, [actif]);
+  React.useEffect(() => { if (!visee) return undefined; const t = setTimeout(() => viser(''), 4000); return () => clearTimeout(t); }, [visee]);
+  const allumee = visee || actif;
   const clavier = (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const toutes = [...e.currentTarget.querySelectorAll('.n-laterale-entree')];
@@ -102,8 +107,8 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
                 type="button"
                 className="n-laterale-entree"
                 data-n-entree={o.cle}
-                aria-current={o.cle === actif ? 'page' : undefined}
-                onClick={() => { if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
+                aria-current={o.cle === allumee ? 'page' : undefined}
+                onClick={() => { viser(o.cle); if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
                 {...(g.rangee ? { 'aria-label': o.libelle, 'data-bulle': o.libelle } : {})}
                 {...(o.attrs || {})}
               >

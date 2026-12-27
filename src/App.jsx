@@ -19309,6 +19309,31 @@ const NAV_LARGEUR = 236;   // (31 oct., Vitrine) colonne blanche avec les libell
 // (31 oct.) Ouvrir une entrée de navigation : son écran, et la vue qu'elle
 // demande (Republier, Favoris…). L'écran déjà ouvert l'apprend par
 // l'évènement `vrm:vue` ; un écran qui monte la lit dans DEMANDE_VUE.
+// ── (27 déc., fluidité — Julien : « j'appuie sur des boutons, il se passe rien », « ça fait que recharger ») L'IMAGE D'ABORD, L'ÉCRAN ENSUITE,
+// POUR TOUTES LES BARRES. La barre à deux niveaux (23 déc.) et la colonne de l'ordinateur appelaient `setTab` DANS le toucher : l'écran entier
+// était calculé avant la moindre image (mesuré, vraies données : 2 à 8 s entre le toucher et la réponse), et comme rien ne disait « simple
+// changement d'onglet », un écran gardé (src/ecransGardes.jsx) n'était JAMAIS repris : tout repartait de zéro à chaque onglet.
+// `demanderEcran(tab, faire)` : l'onglet s'allume (peint), puis l'écran est demandé en tâche interruptible (`startTransition`) ; un second
+// toucher remplace le premier ; un filet rejoue la demande d'un bloc si elle n'a pas abouti en 1,5 s (la même règle qu'`allerA`, BottomBar).
+// Déjà sur cet écran (Messages ↔ Favoris) : la zone est posée juste après l'image, d'un bloc.
+const NAV_TACHE = { jeton: 0, filet: 0, montre: '' };
+function apresLImage(faire) {
+  let fait = false; const partir = () => { if (!fait) { fait = true; faire(); } };
+  try { requestAnimationFrame(() => setTimeout(partir, 0)); } catch (_) { partir(); return; }
+  // Une image en retard n'est pas une image qui ne viendra pas : l'écran ne passe devant elle qu'onglet caché, ou après 700 ms.
+  setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
+}
+function demanderEcran(tab, faire) {
+  const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet);
+  noterNavigationSimple(tab);
+  apresLImage(() => {
+    if (NAV_TACHE.jeton !== jeton) return;
+    noterNavigationSimple(tab);
+    if (!NAV_TACHE.montre || NAV_TACHE.montre === tab) { faire(); return; }
+    React.startTransition(faire);
+    NAV_TACHE.filet = setTimeout(() => { if (NAV_TACHE.jeton === jeton && NAV_TACHE.montre !== tab && !window.__vrmSansSecours) { noterSuspens('secours', tab); noterNavigationSimple(tab); try { flushSync(faire); } catch (_) { faire(); } } }, 1500);
+  });
+}
 function ouvrirEntree(t, setTab) {
   // (31 oct., soir) Une entrée « Plateformes » mène à l'endroit que son compteur
   // promet (Leboncoin : le bloc « à retirer de Leboncoin »), comme la cloche.
@@ -19319,7 +19344,7 @@ function ouvrirEntree(t, setTab) {
   }
   // (8 nov.) Une entrée SANS demande est un simple changement d'écran : un écran gardé
   // revient tel quel (src/ecransGardes.jsx). Avec une demande, il est remonté (il la lit au montage).
-  if (!t.vue && typeof t.avant !== 'function') noterNavigationSimple(t.id);
+  if (!t.vue && typeof t.avant !== 'function') { demanderEcran(t.id, () => setTab(t.id)); return; }
   setTab(t.id);
 }
 // L'entrée est-elle « l'écran où l'on est » ? Une entrée qui ouvre une VUE d'un
@@ -20493,7 +20518,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
 // La barre du bas, la colonne de l'ordinateur et la tête de l'espace appellent les MÊMES gestes (une source).
 const NAV_ESPACE = { aller: null, retour: null, plus: null };
-const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet); };
+const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, demanderEcran); };   // SON toucher : l'image d'abord (`demanderEcran`)
 const retourNiveau1 = () => { if (NAV_ESPACE.retour) NAV_ESPACE.retour(); };
 // L'icône d'un site au niveau 1 (maquette validée : le sac pour Vinted, la vitrine pour eBay) ; sa pastille de couleur à côté du nom.
 const ICONE_SITE = { vinted: 'bag', ebay: 'shop', leboncoin: 'tag', vestiaire: 'cintre' };
@@ -20561,8 +20586,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
       demarrer(()=>setTab(id));
       clearTimeout(secoursRef.current);
       secoursRef.current=setTimeout(()=>{ if(enCoursRef.current && !window.__vrmSansSecours){ try{ window.__vrmSecoursOnglet=(window.__vrmSecoursOnglet||0)+1; }catch(_){} noterSuspens('secours', id); try{ flushSync(()=>setTab(id)); }catch(_){ setTab(id); } } },1500); };
-    try{ requestAnimationFrame(()=>setTimeout(partir,0)); }catch(_){ partir(); }
-    setTimeout(partir,120); };   // (17 nov.) l'anneau posé au repos : un toucher ne l'insère plus (ondulation.js)
+    apresLImage(partir); };   // (17 nov.) l'anneau posé au repos : un toucher ne l'insère plus (ondulation.js)
   // (17 nov., chasse-bugs) L'onglet allumé suit l'écran MONTRÉ ; le toucher en cours ne l'emporte que pendant sa transition.
   const tabMontre=(vise&&(enCours||attenteOngletRef.current))?vise:tab;
   const navRef=React.useRef(null);
@@ -20664,6 +20688,8 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const idsNiv=String(idsBarre||'').split(',').filter(Boolean);
   const [viseEsp,setViseEsp]=React.useState('');
   React.useEffect(()=>{ setViseEsp(''); },[espSite,espOnglet]);
+  // (27 déc.) L'onglet touché s'allume au toucher ; s'il n'a mené nulle part (écran fermé par l'offre), il s'éteint.
+  React.useEffect(()=>{ if(!viseEsp) return undefined; const t=setTimeout(()=>setViseEsp(''),4000); return ()=>clearTimeout(t); },[viseEsp]);
   // Le sens du dernier passage (entrée dans un espace, retour au niveau 1) : la poussée latérale courte, une fois.
   const espAvant=React.useRef(espSite); const [sensEsp,setSensEsp]=React.useState('');
   React.useEffect(()=>{ if(espAvant.current===espSite) return; const s0=espSite&&!espAvant.current?'entree':!espSite&&espAvant.current?'sortie':espSite?'entree':''; espAvant.current=espSite; setSensEsp(s0); const id=setTimeout(()=>setSensEsp(''),320); return ()=>clearTimeout(id); },[espSite]);
@@ -34548,6 +34574,7 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
+  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
   // (5 déc., webkit-vert) Où le DERNIER `setTab` mène vraiment (après « Paires », Colis, vues déplacées et redirection) :
   // `goto` le range pour la reprise dès qu'il nettoie l'adresse (voir plus bas) — jamais l'identifiant brut du lien
   // (`cat_ventes` rouvert tel quel par la reprise montrait l'ancien écran de Comptabilité, pas Ventes).
@@ -34741,7 +34768,7 @@ function AppCoeur() {
   const [modBarre, setModBarre] = useState('');   // '' fermée · 'n1' · un site
   useEffect(() => { const f = (e) => { const b = e && e.detail && e.detail.barre; setModBarre(b === 'n1' || SITES_ESPACE.includes(b) ? b : 'n1'); }; window.addEventListener('vrm:barre-modifier', f); return () => window.removeEventListener('vrm:barre-modifier', f); }, []);
   // Entrer dans un espace (ou changer d'onglet dedans) : l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section).
-  NAV_ESPACE.aller = (site, id0) => {
+  NAV_ESPACE.aller = (site, id0, demander = null) => {
     if (!SITES_ESPACE.includes(site)) return;
     const ids = barreEspaceDe(barresRef.current, { appareil: appareilBarre, barre: site, sites: sitesN1Ref.current }).ids;
     let dernier = ''; try { dernier = dernierOnglet(window.localStorage, site); } catch (_) {}
@@ -34749,6 +34776,7 @@ function AppCoeur() {
     if (!o) return;
     setPlusEspOuvert(false);
     const c = o.cible;
+    if (demander) { demander(c.reglagesSite ? 'settings' : c.tab, () => NAV_ESPACE.aller(site, o.id)); return; }
     const estPlus = (PLUS_ESPACE[site] || []).some((x) => x.id === o.id);
     setCollantEsp(estPlus ? { site, tab: c.reglagesSite ? 'settings' : c.tab, onglet: '' } : null);
     if (c.reglagesSite) { demanderReglagesSite(c.reglagesSite); setTab('settings'); return; }
@@ -34760,7 +34788,7 @@ function AppCoeur() {
   NAV_ESPACE.retour = () => {
     setPlusEspOuvert(false);
     const st = (typeof window !== 'undefined' && window.history.state) || {};
-    const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); setTab(dernierN1Ref.current || 'journee'); };
+    const versN1 = () => { revenirSurOnglet(); setCollantEsp(null); noterNavigationSimple(dernierN1Ref.current || 'journee'); setTab(dernierN1Ref.current || 'journee'); };
     if (st.vrmEspaceDepuis) { try { window.history.back(); } catch (_) { versN1(); return; } setTimeout(() => { if (espaceRef.current) versN1(); }, 350); return; }
     versN1();
   };
@@ -34844,7 +34872,8 @@ function AppCoeur() {
       clearTimeout(h.minuteur);
       if(t===h.tab && sub===h.sub) return;
       h.depuisRetour=true;
-      if(t!==h.tab){ subVoulue.current=sub; setTabBrut(t); }
+      // (27 déc., fluidité) « ‹ » et le retour du téléphone sont un simple changement d'écran : l'écran gardé revient tel quel.
+      if(t!==h.tab){ subVoulue.current=sub; noterNavigationSimple(t); setTabBrut(t); }
       else setPlatSub(sub);
     };
     window.addEventListener('popstate',onPop);
