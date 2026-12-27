@@ -34110,6 +34110,7 @@ function styleFavoriPropre(x) {
   const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, s = {};
   for (const k of ['adresse', 'ton', 'longueur']) if (STYLE_FAVORI[k].includes(o[k])) s[k] = o[k];
   if (o.emoji === true) s.emoji = true;
+  if (typeof o.elan === 'boolean') s.elan = o.elan;
   const plus = String(o.plus == null ? '' : o.plus).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, STYLE_FAVORI.plusMax);
   if (plus && !erreurPlusFavori(plus)) s.plus = plus;
   return Object.keys(s).length ? s : null;
@@ -34121,6 +34122,9 @@ function ligneStyleFavori(x) {
   if (s.ton && s.ton !== 'libre') l.push({ chaleureux: 'ton chaleureux et souriant', simple: 'ton simple et naturel', direct: 'ton direct, sans formule' }[s.ton]);
   if (s.longueur && s.longueur !== 'libre') l.push(s.longueur === 'court' ? 'UNE seule phrase courte après le salut' : 'deux phrases');
   l.push(s.emoji ? 'un emoji au plus' : 'aucun emoji');
+  // (27 déc., Julien : « je veux à chaque fois qu'on précipite un peu l'achat, qu'on dise qu'on est pressé ou qu'on va bientôt expédier ») Tant qu'il
+  // n'a pas dit « Non ». Sans rien inventer : ni autre acheteur, ni « dernière chance », ni date.
+  if (s.elan !== false) l.push('donne envie de se décider vite, d’une façon différente à chaque message : tu aimerais le vendre bientôt, ou tu l’expédies rapidement après l’achat ; jamais d’autre acheteur, jamais « dernière chance », aucune date');
   if (s.plus) l.push('dis aussi, avec tes mots : ' + s.plus);
   return 'Style demandé : ' + l.join(' ; ');
 }
@@ -34618,7 +34622,11 @@ async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte
   if (r.version.lot || r.version.defautSansOffre) { noterDiag('favori_ia_lot_modele'); return null; }   // un lot : SON modèle
   if (r.version.cle === 'envoi') return null;   // le texte qu'IL a tapé pour cet envoi part mot pour mot, jamais réécrit
   const offre = op && op.prix ? { prix: Number(op.prix) } : null;
-  const val0 = fpValeurs(fav, offre), pret = await duLotFavori(uid, !!offre).catch(() => null);
+  // 5.817 (Julien : « s'il est sur Chrome, c'est l'IA de Chrome qui prend le relais, c'est gratuit ») L'ORDRE : l'IA de Chrome (gratuite, pour CET
+  //    article), sinon un message du LOT déjà écrit (aucun coût), sinon l'IA en ligne.
+  const style = await styleFavoriLu(uid), travailIa = (moteurs, ex) => messageFavoriFinal({ travail: body, modele: r.version.texte, itemId: body.itemId, fav, offre, exemples: ex, style, moteurs, cache: fiaCache });
+  const chrome1 = await travailIa([fiaMoteurChrome], [r.version.modele]).catch(() => null);
+  const val0 = fpValeurs(fav, offre), pret = chrome1 && chrome1.source === 'ia' ? null : await duLotFavori(uid, !!offre).catch(() => null);
   if (pret && !fpManque(pret, val0).length) {
     const texte = fpPreremplir(pret, val0);
     if (texte.trim() && sur(texte) && !refusee(pret)) { noterDiag('favori_ia_lot'); await noterEcritParIa(body.itemId, body.recipientId); return { texte, modele: pret }; }
@@ -34629,8 +34637,7 @@ async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte
     const g = groupes.find((y) => y.cas === r.cas && (y.regle || null) === (r.regle || null)) || null;
     if (g) exemples = exemples.concat(g.versions.map((v) => v.modele).filter((t) => t && t !== r.version.modele));
   } catch (_) {}
-  const f = await messageFavoriFinal({ travail: body, modele: r.version.texte, itemId: body.itemId, fav, offre, exemples: exemples.slice(0, FAVORI_IA.exemplesMax), style: await styleFavoriLu(uid),
-    moteurs: [fiaMoteurChrome, fiaMoteurEnLigne], cache: fiaCache });
+  const f = chrome1 && chrome1.source === 'ia' ? chrome1 : await travailIa([fiaMoteurEnLigne], exemples.slice(0, FAVORI_IA.exemplesMax));
   noterDiag('favori_ia_' + f.raison);
   if (f.source !== 'ia') return null;
   const val = fpValeurs(fav, offre);
