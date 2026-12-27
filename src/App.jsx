@@ -20053,7 +20053,17 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); };
+      // (27 déc.) Argent : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
+      // le geste à l'écran jusqu'à ce qu'il le prenne, 3 s au plus ; sinon le Menu, comme avant.
+      const menu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
+      if (!pris && ongletV4 === 'argent' && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
+        const fin = Date.now() + 3000, chemin = window.location.href; let n = 0;
+        const t = setInterval(() => { n += 1; if (window.location.href !== chemin) { clearInterval(t); return; }
+          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
+          if (p2) clearInterval(t); else if (n >= 20 || Date.now() > fin) { clearInterval(t); menu(); } }, 150);
+        return;
+      }
+      if (pris) return; menu(); };
   const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille
