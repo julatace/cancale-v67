@@ -345,6 +345,7 @@ import {dernierStatut,incoherencesVente,incoherencesAchat,estEnCours,lienPublic,
 import { LigneSuivi } from '../SuiviCommande.jsx';
 // ⟦← App.jsx #15⟧
 import {achatDuColis,suivisAchat,entreeIndexAchat} from '../liensColis.js';
+import { aComparer, liensParPassages } from '../colis/lienPassages.js';
 import { achatsARelier, ecritureRelierColis } from '../relierColis.js';
 import { achatDuRetrait, contenuDuColis, limiteDuColis } from '../contenuColis.js';
 import { numerosDeListe, codesDeListe, lienContredit } from '../../api/_lib/suivis-multiples.js';
@@ -9221,6 +9222,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (13 nov., source unique) Une copie partagée par tous les moteurs montés (Achats en monte 3).
   const [suivisVinted,setSuivisVinted]=useEtatPartage(_magasinCommandes,cleMagasinCommandes('suivisVinted'),()=>undefined);
   const [suivisManuels,setSuivisManuels]=useEtatPartage(_magasinCommandes,cleMagasinCommandes('suivisManuels'),()=>undefined);
+  // (27 déc., Julien : « tu es obligé de faire le lien entre le numéro de suivi de l'achat et celui du colis arrivé ») { 'uid:tx': n° } — le
+  // n° d'arrivée en France d'un achat venu de l'étranger, prouvé par les passages (src/colis/lienPassages.js). Gardé sur l'appareil : un lien prouvé le reste.
+  const [liensPassages,setLiensPassages]=useEtatPartage(_magasinCommandes,cleMagasinCommandes('liensPassages'),()=>load(cleMagasinCommandes('vrm_liens_passages'),{})||{});
   const indexSuivisAchats = useMemo(() => {
     const out = {};
     // La photo, par transaction (lue dans la transaction de SON compte).
@@ -9249,8 +9253,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const e = out[cle] || (out[cle] = m.uid ? { uid: m.uid } : {});
       e.suivis = [...new Set([...(e.suivis || []), m.suivi])];
     }
+    for (const [cle, n] of Object.entries(liensPassages || {})) if (out[cle] && n) out[cle] = { ...out[cle], suivisP: [n] };
     return out;
-  }, [photosTxAchats, suivisVinted, suivisManuels]);
+  }, [photosTxAchats, suivisVinted, suivisManuels, liensPassages]);
   // Les lectures rendent leur valeur (`null` = pas su) ; les poser se fait à part,
   // pour que Ma journée pose les deux dans le MÊME rendu (§ vitesse : chaque
   // rendu de cet écran coûte au téléphone).
@@ -9677,6 +9682,26 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const txRetourAchat = useMemo(() => txAchatsEnRetour(retoursAchatLus ? retoursAchatLus.bords : null, { demandes: retoursAchatLus ? retoursAchatLus.demandes : null, achats: buysBase }), [retoursAchatLus, buysBase]);
   const auRelaisVus = useMemo(() => buysBase.filter(o => isAtRelayStatus(o.status) && !achatAnnule(o) && !pickupDone[String(o.transaction_id)]), [buysBase, pickupDone]);   // (10 déc.) un achat annulé (SON champ machine) n'est jamais au point relais
   const vintedToPickup = useMemeContenu(useMemo(() => auRelaisVus.filter(o => !achatEnRetour(o, txRetourAchat)), [auRelaisVus, txRetourAchat]));
+  // (27 déc.) Les passages, lus pour CES achats au point et les colis récents que rien ne relie — rien à relier ⇒ aucune lecture.
+  const passagesVus = useRef(new Set());
+  useEffect(() => {
+    if (cache() || !suivisVinted || !Array.isArray(transp) || !vintedToPickup.length) return;
+    const duColis = new Set(); for (const o of buysBase) for (const k of suivisAchat(o, indexSuivisAchats)) duColis.add(k);
+    const q = aComparer({ duColis,
+      achats: vintedToPickup.map((o) => ({ cle: `${(o._acc && o._acc.vinted_user_id) || ''}:${o.transaction_id}`, suivis: suivisAchat(o, indexSuivisAchats) })).filter((a) => suivisVinted[a.cle] && !(liensPassages || {})[a.cle]),
+      colis: transp.map((t) => ({ id: t.id, suivi: normaliserSuivi(t.suivi), ms: Date.parse(t.etatAt || '') })) });
+    const cles = [...q.achats.map((a) => a.cle), ...q.colis.map((c) => c.suivi + c.ms)];
+    if (!cles.some((k) => !passagesVus.current.has(k))) return;   // rien de neuf à comparer
+    passagesVus.current = new Set([...passagesVus.current, ...cles]);
+    (async () => {
+      const [ls, lt] = await Promise.all([lireTout(`id=in.(${q.achats.map((a) => `harvest_${a.cle.replace(':', '_suivi_')}`).join(',')})&select=id,e:data->etapes`), lireTout(`id=in.(${q.colis.map((c) => c.id).join(',')})&select=id,e:data->evenements`)]);
+      if (!Array.isArray(ls) || !Array.isArray(lt)) { passagesVus.current = new Set(); return; }   // pas su : relu au prochain changement
+      const parId = new Map([...ls, ...lt].map((r) => [String(r.id), r.e]));
+      const liens = liensParPassages({ achats: q.achats.map((a) => ({ ...a, etapes: parId.get(`harvest_${a.cle.replace(':', '_suivi_')}`) })), colis: q.colis.map((c) => ({ ...c, evenements: parId.get(String(c.id)) })) });
+      if (!liens.size) return;
+      setLiensPassages((avant) => { const n = { ...(avant || {}) }; for (const [k, v] of liens) n[k] = v.suivi; save(cleMagasinCommandes('vrm_liens_passages'), n); return n; });
+    })();
+  }, [suivisVinted, transp, vintedToPickup, buysBase, indexSuivisAchats, liensPassages]); // eslint-disable-line react-hooks/exhaustive-deps
   // (23 oct.) LES ACHATS QUI PEUVENT RELIER UN COLIS D'E-MAIL À SA COMMANDE (le
   // n° de suivi lu dans la transaction, une identité, §5) : ceux au point relais
   // ET — seulement s'il y a un colis d'e-mail en attente — ceux achetés depuis
@@ -10060,14 +10085,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const commandeDe = (t) => cmdParColis.get(colisKey(t)) || commandeDuColis(t) || null;
       // (11 nov.) Un achat que SA commande Vinted dit encore au point relais n'est jamais « fini » avec un autre colis.
       const attendEncore = (c) => !!c && isAtRelayStatus(c.status);
+      // (27 déc., Julien : « le gros manteau, il a été retiré, je ne sais pas pourquoi il est encore là ») Vinted n'a AUCUN suivi de cet achat (sa ligne
+      // est lue : ni n°, ni étape) : son « au point » ne bougera plus tout seul, il ne prouve rien après l'arrivée (api/_lib/achat-arrive-relais.js).
+      const vintedFige = (c) => { const e = c ? entreeSuiviAchat(c) : null; return !!(e && e.ligne && !e.nv && !e.nvSansDate && !suivisDeAchat(c).length); };
+      const memeReseau = (w, c) => { const e = c ? entreeSuiviAchat(c) : null; const a = carrierKey((e && e.transporteur) || ''), b = carrierKey((w && w.carrier) || ''); return !!a && a !== 'autre' && a === b; };
       // (27 déc., audit) …jusqu'à l'heure de CETTE lecture : un colis du même point fini APRÈS elle peut être le sien (« à vérifier »).
       const finApresLecture = (w, c) => { const uid = c && c._acc ? String(c._acc.vinted_user_id) : ''; const lu = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN; if (!(lu > 0)) return false;
         const f = finDatee([suiviDeLigne(w)], { tpm, lignes: trackingRetrait, estSortant: estSortantL }); const at = f && f.at != null ? f.at : Date.parse((collected && collected.has(colisKey(w)) && collectedAt[colisKey(w)]) || ''); return Number.isFinite(at) && at > lu; };
-      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore, finApresLecture });
+      const r = regrouperArrivees(emailList, { commandeDe, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi, temoins, sansIdentite, temoinActif: (w) => !temoinFini(w), attendEncore, finApresLecture, vintedFige, memeReseau });
       r.liste.forEach((t, i) => { if (r.commandes[i]) cmdParColis.set(colisKey(t), r.commandes[i]); });
       // (9 nov., 17 h 24) « Compté avec » : la moitié et SON témoin (le colis compté) — une ligne tranchée.
       r.doutes.forEach((t, i) => { const w = r.doutesTemoins && r.doutesTemoins[i]; aVerifier.push({ kind: 'email', t, e: { etat: 'doute_meme_relais', avecSuivi: w ? suiviDeLigne(w) : '', avecCarrier: (w && w.carrier) || '' }, o: (r.doutesCommandes && r.doutesCommandes[i]) || null }); });
-      for (const p of (r.probables || [])) noterProbable(p.t, p.commande, p.temoin);
+      for (const p of (r.probables || [])) { noterProbable(p.t, p.commande, p.temoin); if (p.seulPossible && p.commande) { const tx = String(p.commande.transaction_id); txDoutes.delete(tx); txFinis.add(tx); } }
       emailList.splice(0, emailList.length, ...r.liste);
       // …et une moitié Vinted passée « à vérifier » par l'âge seul (garde dépassée), sans identité, dont
       // TOUS les témoins sont finis : la même chose, dite pareil (jamais « à vérifier » d'un colis fini).
