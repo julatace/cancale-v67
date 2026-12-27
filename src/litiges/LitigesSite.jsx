@@ -86,7 +86,7 @@ function gesteSite(f, Icon) {
     onClick: () => { try { window.open(g.url, '_blank', 'noopener'); } catch (_) { /* bloqué : rien */ } }, attrs: { 'data-lsi-geste': 'site', 'data-lsi-url': g.url } };
 }
 
-function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
+export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
   const [etatB, setEtatB] = React.useState('');
   const [etatD, setEtatD] = React.useState('');
   if (!f) return null;

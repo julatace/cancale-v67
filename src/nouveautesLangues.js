@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA: tutto ciò che fa, a colpo d’occhio', 'Ciò che parte, ciò che ti aspetta, ciò che resta questo mese.'],
     de: ['Die KI: alles, was sie tut, auf einen Blick', 'Was rausgeht, was auf dich wartet, was diesen Monat übrig ist.'],
   },
+  'achats-retours-litiges': {
+    en: ['Returns and disputes: one single tab', 'One card per order, its step and deadline.'],
+    es: ['Devoluciones y disputas: una sola pestaña', 'Una tarjeta por pedido, su etapa y su fecha límite.'],
+    it: ['Resi e controversie: una sola scheda', 'Una scheda per ordine, la fase e la scadenza.'],
+    de: ['Rückgaben und Streitfälle: ein einziger Tab', 'Eine Karte pro Bestellung, Schritt und Frist.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
@@ -65,6 +71,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
+  },
+  'ext-panneau-leger': {
+    en: ['Extension: Vinted no longer freezes', 'A lighter panel, and the real reason when it stops.'],
+    es: ['Extensión: Vinted ya no se congela', 'Un panel más ligero, y la razón real cuando se detiene.'],
+    it: ['Estensione: Vinted non si blocca più', 'Un pannello più leggero, e il vero motivo quando si ferma.'],
+    de: ['Erweiterung: Vinted friert nicht mehr ein', 'Ein leichteres Panel, und der wahre Grund, wenn es stoppt.'],
   },
   'etat-son-choix': {
     en: ['The condition of your items: you decide', 'Normal, strict, or always the same. Before starting the AI.'],

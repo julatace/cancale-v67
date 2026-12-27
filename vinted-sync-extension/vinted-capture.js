@@ -366,6 +366,7 @@
     if (!r || !r.ok) { items.forEach((x) => demandes.items.delete(x)); convs.forEach((x) => demandes.convs.delete(x)); txs.forEach((x) => demandes.txs.delete(x)); return; }
     Object.assign(connus.items, r.items || {}); Object.assign(connus.convs, r.convs || {}); Object.assign(connus.txs, r.txs || {});
   }
+  const posees = new WeakMap();   // lien → sa pastille
   function poserSurLiens() {
     suivrePageNumeros();
     for (const a of document.querySelectorAll('a[href*="/items/"], a[href*="/inbox/"], a[href*="/transactions/"]')) {
@@ -376,13 +377,15 @@
       if (!n) { m = /\/transactions\/(\d{4,15})/.exec(h); n = m && connus.txs[m[1]]; }
       if (!n) continue;
       const cle = (m ? m[0] : h);
+      const deja = posees.get(a); if (deja && deja.isConnected && deja.getAttribute('data-vrm-num-pour') === cle) continue;   // (27 déc.) sa pastille est sur la carte : rien à remesurer
       const pa = getComputedStyle(a).position;
       if (a.querySelector('img') || pa === 'absolute' || pa === 'fixed' || a.getBoundingClientRect().height > 80) {
         const c = carteDe(a);
-        if (c !== a && c.querySelector('[data-vrm-num-pour="' + cle + '"]')) continue;   // déjà posée sur la carte
+        const la = c !== a && c.querySelector('[data-vrm-num-pour="' + cle + '"]');
+        if (la) { posees.set(a, la); continue; }   // déjà posée sur la carte
         const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
         e.setAttribute('data-vrm-num-pour', cle);
-        epingler(e, a); c.appendChild(e);
+        epingler(e, a); c.appendChild(e); posees.set(a, e);
       } else {
         const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
         e.style.setProperty('margin-left', '6px', 'important'); e.style.setProperty('vertical-align', 'middle', 'important');
@@ -407,9 +410,16 @@
   }
   let dernierChemin = '';
   // Une paire numérotée pendant qu'on regarde : on redemande ce qui n'était pas connu.
-  minuterieVivante(() => { demandes.items.clear(); demandes.convs.clear(); demandes.txs.clear(); }, 60000);
+  // (27 déc., audit panneau) SEULEMENT ce qui n'était pas connu, et sur un onglet qu'on regarde : chaque onglet masqué faisait relire
+  // toute la base chaque minute. Un N° déjà affiché est revérifié toutes les 10 min (il peut changer : doublon réglé).
+  let tourNumeros = 0;
+  minuterieVivante(() => {
+    if (document.hidden) return;
+    const tout = ++tourNumeros % 10 === 0;
+    for (const f of ['items', 'convs', 'txs']) for (const id of [...demandes[f]]) if (tout || !connus[f][id]) demandes[f].delete(id);
+  }, 60000);
   minuterieVivante(async () => {
-    if (!vivant()) return;
+    if (!vivant() || (document.hidden && !estDepot())) return;   // un dépôt en cours réserve son N° même en arrière-plan
     if (location.pathname !== dernierChemin) { dernierChemin = location.pathname; resaDemandee = estDepot() ? resaDemandee : false; }
     try { await poserNumeroDepot(); await completer(); poserSurLiens(); poserSurPage(); } catch (_) {}
     try { await verifierDepot(); } catch (_) {}

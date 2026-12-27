@@ -270,18 +270,18 @@
     .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
     @media (prefers-reduced-motion: reduce){.bot,.bulle{transition:opacity 200ms ease}.coin[data-parle] .yeux i{animation:none}}
     /* 5.670 (\`robotjournal\`) : sa fiche — « Maintenant », puis « Pourquoi ? » (les chiffres, ce qu'il a fait). */
-    .fiche-rj{pointer-events:auto;position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);padding:4px 4px 14px 14px;opacity:1;transform:none;transition:opacity 200ms ease,transform 240ms ${EASE};transform-origin:0 100%}
+    .fiche-rj{pointer-events:auto;position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:#0B0B0D;color:#F5F5F7;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);padding:4px 16px 16px;opacity:1;transform:none;transition:opacity 200ms ease,transform 240ms ${EASE};transform-origin:0 100%}
     .fiche-rj[data-part]{opacity:0;transform:translateY(8px) scale(.97)}
     .fiche-rj .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px}
     .fiche-rj .titre{font-size:12px;font-weight:600;color:#C9C9CF;letter-spacing:.01em}
     .fiche-rj .x{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7;cursor:pointer}
-    .fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .fiche-rj .haut .x{margin-right:-14px}.fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:8px;background:transparent}.fiche-rj .x:hover::before{background:#202024}
     .fiche-rj .x svg{position:relative;width:16px;height:16px;display:block}
     .fiche-rj .lbl{display:block;font-size:12px;color:#8E8E95;font-weight:500;margin:0 10px 2px 0}
     /* 23 déc. (ext-design) : « Maintenant » porte la diode glacier de l'app (ce qui bouge seul) ; le logo Leboncoin est monochrome, les boutons en rayon 12, la coche « fait » en sauge. */
     .fiche-rj .lbl::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:99px;background:#9BD1E1;vertical-align:middle}
     .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
-    .fiche-rj .pq{align-self:flex-start;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:22px;background:#202024;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .fiche-rj .mtn{margin-bottom:6px}.fiche-rj .pq{align-self:stretch;justify-content:space-between;text-align:left;min-height:44px;margin-top:8px;padding:0 14px;border:1px solid #2C2C32;border-radius:8px;background:transparent;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
     .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
@@ -835,16 +835,17 @@
     const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.innerHTML = CROIX_RJ; x.setAttribute('aria-label', u.fermer || ''); x.title = u.fermer || ''; x.setAttribute('data-rj-fermer', '');
     x.addEventListener('click', () => fermerFicheRj());
     haut.append(ti, x);
-    const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = u.maintenant || '';
     const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
-    ficheRj.append(haut, lb, m);
+    ficheRj.append(haut, m);
     // 23 déc. (5.774, `santejour`) : la ligne du bilan de santé du jour, tant qu'elle tient (rien quand tout va bien).
     if (e.sante && e.sante.texte) { const sa = document.createElement('p'); sa.className = 'rien'; sa.setAttribute('data-rj-sante', e.sante.k || ''); sa.textContent = e.sante.texte; ficheRj.appendChild(sa); }
     // 23 déc. (5.774, « Que s'est-il passé ? ») : chaque action ratée — quoi, parti ou non (prouvé, sinon « pas su »), le geste.
     //   Un toucher ouvre la liste ; aucune action ratée ⇒ aucun bouton (jamais une carte de reproche).
     if (Array.isArray(e.comptesRendus) && e.comptesRendus.length) {
       const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'pq'; bc.setAttribute('data-rj-cr', String(e.comptesRendus.length)); bc.setAttribute('aria-expanded', rjCrDeplie ? 'true' : 'false');
-      bc.textContent = (u.cr || '') + ' (' + e.comptesRendus.length + ')';
+      // « 1 message n’est pas parti · Voir » : ce qui s'est passé, dit ; sinon « N actions n’ont pas abouti · Voir ».
+      const nC = e.comptesRendus.length, msgs = e.comptesRendus.every((x) => ['message', 'reponse', 'favori', 'lot', 'relance'].includes(x.s) && x.parti === 'non');
+      bc.textContent = String((msgs ? (nC > 1 ? u.crMsgN : u.crMsg1) : (nC > 1 ? u.crN : u.cr1)) || '').replace('{x}', String(nC));
       bc.addEventListener('click', (ev) => { const parPointeur = rjPointeur || (ev && ev.detail > 0); rjCrDeplie = !rjCrDeplie; rendreFicheRj(); if (parPointeur) focusRj(true); });   // au clavier, le focus reste sur ce bouton
       ficheRj.appendChild(bc);
       if (rjCrDeplie) {

@@ -221,7 +221,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
     clearTimeout(suite.current); if (j >= 0) suite.current = setTimeout(() => aller(j), 650); };
   const tous = aides.retirerTous && n > 1 && liste.filter((x) => !(etats[x.cle || x.id] || {}).fait).length > 1 ? () => { const reste = liste.filter((x) => !(etats[x.cle || x.id] || {}).fait); let id = null; try { id = aides.retirerTous(reste); } catch (_) { id = null; }
     if (id == null) return; setEtats((e) => { const u = { ...e }; for (const x of reste) u[x.cle || x.id] = { fait: true, id: null }; return u; }); fermerMaintenant(); } : null;
-  const annuler = (x) => { const cle = x.cle || x.id; const e = etats[cle]; if (e && e.id != null && aides.annuler) { try { aides.annuler(e.id); } catch (_) {} } setEtats((s) => { const u = { ...s }; delete u[cle]; return u; }); };
+  const annuler = (x) => { const cle = x.cle || x.id; const e = etats[cle]; if (e && e.id != null && aides.annuler) { let ok = false; try { ok = aides.annuler(e.id, x) !== false; } catch (_) {} if (!ok) return; } setEtats((s) => { const u = { ...s }; delete u[cle]; return u; }); };
   const boite = React.useRef(null);
   React.useLayoutEffect(() => { grandir(boite.current && boite.current.querySelector('[data-gc-diapo][aria-hidden]:not([aria-hidden="true"]), [data-gc-diapo]:not([aria-hidden])')); }, []);
   // Pendant le comptoir, l'atelier d'arrivée attend (Comptabilite.jsx `retraitsANumeroter`) ; il passe à la fermeture.

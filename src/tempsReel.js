@@ -47,6 +47,12 @@ export const REPRISE_FORCEE_MS = 30000;
 // Deux sondes « au réveil » (retour au premier plan, focus, réseau revenu, signal du service worker) : au plus une par…
 export const REVEIL_MIN_MS = 2000;
 export const BUDGET_LIGNE_MS = 10000;
+// (27 déc., panne de la base) UNE FAMILLE BAVARDE COMPTE POUR UNE LIGNE : l'extension range des dizaines de transactions à la suite ; un signal par
+// ligne relisait la famille entière à chaque fois. La première part tout de suite, puis un signal groupé toutes les `BUDGET_FAMILLE_MS` au plus
+// (les autres attendent ce groupe, aucune n'est perdue). Les listes (`orders_sold`…), les colis, les bordereaux gardent leur budget par ligne.
+export const BUDGET_FAMILLE_MS = 30000;
+const RE_BAVARDE = /^(?:harvest_(\d{1,20})_txn|actions_compte_(\d{1,20})|journal_vrm_(\d{1,20})|presence|ext_appareil|capte_journal)_/;
+export const cleBudget = (id) => { const m = RE_BAVARDE.exec(String(id)); return m ? 'famille:' + m[0] : String(id); };
 export const FENETRE_MS = 10 * 60000;
 // ⚠️ (11 déc., Julien : « j'ai reçu un bordereau par mail … ça ne se met pas à jour, je peux pas l'imprimer sur VRM »)
 // La fenêtre seule (« maintenant − 10 min ») perdait tout ce qui avait été écrit pendant une absence plus longue : l'app de
@@ -76,7 +82,13 @@ export function borneSonde(at, derniereLue, fenetreMs = FENETRE_MS) {
 // écrits par l'extension, ne portent que `majAt` — la ligne de fraîcheur et les comptes bloqués relisent sur leur signal.
 export const SEL_VEILLE = 'id,updated_at,cap:meta->>capturedAt,rev:meta->>rev,sup:meta->>supprime,pg:meta->>purgedAt,up:meta->>updatedAt,at:meta->>at,ms:meta->>atMs,mj:meta->>majAt';
 // La requête de la sonde (lignes de CE vendeur écrites depuis X), la même dans l'app et dans les bancs.
-export function requeteVeille(uid, x) {
+// (27 déc.) `parLaBase` : la migration 083 est posée (`vrm_maj_par_la_base_prete()` répond true) — la BASE date chaque écriture (`updated_at`) et
+// l'index (owner, updated_at) la trouve : la même sonde sans relire toutes les lignes du vendeur (53 ms ⇒ 0,2 ms ; en production, 24 s à froid).
+// Pas su, ou pas posée ⇒ la forme d'avant.
+let _parLaBase = false;
+export const noterMajParLaBase = (oui) => { _parLaBase = oui === true; };
+export function requeteVeille(uid, x, parLaBase = _parLaBase) {
+  if (parLaBase) return `owner=eq.${uid}&updated_at=gt.%22${encodeURIComponent(x)}%22&select=${SEL_VEILLE}`;
   const q = `%22${encodeURIComponent(x)}%22`;
   const t = Date.parse(x);
   const ms = Number.isFinite(t) && t > 0 ? `,meta->>atMs.gt.%22${String(Math.floor(t)).padStart(13, '0')}%22` : '';
@@ -181,7 +193,7 @@ const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), 
 // ── La veille ───────────────────────────────────────────────────────────────
 // `lireDepuis(isoX)` → lignes `SEL_VEILLE` écrites depuis X (de CE vendeur) ou `null` (pas su).
 // `diffuser({ ids, quoi:[{quoi,uid}], at })` reçoit les changements, au plus un par ligne / budget.
-export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintenant = Date.now, minuteur = setTimeout, annuler = clearTimeout, budgetMs = BUDGET_LIGNE_MS, fenetreMs = FENETRE_MS }) {
+export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintenant = Date.now, minuteur = setTimeout, annuler = clearTimeout, budgetMs = BUDGET_LIGNE_MS, budgetFamilleMs = Math.max(budgetMs, BUDGET_FAMILLE_MS), fenetreMs = FENETRE_MS }) {
   const t0 = maintenant();
   const vus = new Map();          // id → version vue
   const dernier = new Map();      // id → heure du dernier signal
@@ -189,22 +201,23 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
   let timer = null, vivant = true, premier = true, maxVu = null, enCours = null, derniereLue = null;
   let realtimeProuve = false;
+  const budgetDe = (id) => (cleBudget(id) === String(id) ? budgetMs : budgetFamilleMs);
   const envoyer = (ids) => {
     if (!vivant || !ids.length) return;
     const at = maintenant();
     const quoi = []; const cles = new Set();
-    for (const id of ids) { dernier.set(id, at); const q = quoiDe(id); if (q) { const k = q.quoi + '|' + q.uid; if (!cles.has(k)) { cles.add(k); quoi.push(q); } } }
+    for (const id of ids) { dernier.set(cleBudget(id), at); const q = quoiDe(id); if (q) { const k = q.quoi + '|' + q.uid; if (!cles.has(k)) { cles.add(k); quoi.push(q); } } }
     try { diffuser({ uid, ids, quoi, at }); } catch (_) {}
   };
   const planifier = () => {
     if (timer || !differes.size) return;
     const at = maintenant();
-    let attente = budgetMs;
-    for (const id of differes.keys()) attente = Math.min(attente, Math.max(0, (dernier.get(id) || 0) + budgetMs - at));
+    let attente = Infinity;
+    for (const id of differes.keys()) attente = Math.min(attente, Math.max(0, (dernier.get(cleBudget(id)) || 0) + budgetDe(id) - at));
     timer = minuteur(() => {
       timer = null;
       const t = maintenant();
-      const prets = [...differes.keys()].filter((id) => !dernier.has(id) || t - dernier.get(id) >= budgetMs);
+      const prets = [...differes.keys()].filter((id) => !dernier.has(cleBudget(id)) || t - dernier.get(cleBudget(id)) >= budgetDe(id));
       for (const id of prets) differes.delete(id);
       envoyer(prets);
       planifier();
@@ -237,8 +250,8 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       // Premier sondage : une ligne déjà là AVANT l'ouverture est celle que l'écran
       // vient de lire ; une ligne écrite depuis l'ouverture est du neuf.
       if (avant === undefined && base && !(ts != null && ts >= t0)) continue;
-      const d = dernier.get(id);
-      if ((d === undefined || at - d >= budgetMs) && !differes.has(id)) maintenantIds.push(id);
+      const d = dernier.get(cleBudget(id));
+      if ((d === undefined || at - d >= budgetDe(id)) && !differes.has(id)) maintenantIds.push(id);
       else differes.set(id, true);
     }
     envoyer(maintenantIds);

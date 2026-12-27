@@ -230,11 +230,13 @@
     enAttente.set(id, (d) => { clearTimeout(t); res({ id, tab: monOnglet, status: d.status, ok: d.ok, json: d.json, origine: d.origine }); });
     if (!versPage({ __tag: 'CANCALE_VINTED_REQ', id, p: req.p, h: req.h })) { enAttente.delete(id); clearTimeout(t); res(null); }
   });
+  let annoncerCopie = null;
   try {
     chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       // 5.371 : « Réparer » demande si le canal privé de la page est là, et s'il est sûr.
       // 5.648 : et si la page se VOIT (iOS gèle l'onglet passé derrière : le relais n'y répondrait pas).
       if (m && m.vrm === 'canalEtat') { let visible = true; try { visible = document.visibilityState !== 'hidden'; } catch (_) {} try { sendResponse({ canal: !!canal, douteux: !canalSur(), visible }); } catch (_) {} return false; }
+      if (m && m.vrm === 'copieAnnonce') { let a = false; try { a = !!(annoncerCopie && annoncerCopie()); } catch (_) {} try { sendResponse({ annonce: a }); } catch (_) {} return false; }
       if(m?.vrm==='parcours')return traiterCommandeParcours(m,sender,sendResponse);
       if(m?.vrm==='favoriPage')return traiterFavoriPage(m,sender,sendResponse);
       if (!m || m.vrm !== 'fetchPage') return false;
@@ -347,6 +349,7 @@
     if (window.top === window) {
       const COPIE = 'VRM_COPIE';
       let moi = null, dites = 0;
+      annoncerCopie = () => { if (!moi) return false; dites = Math.min(dites, 5); annoncer(); return true; };   // (27 déc.) le fond demande si l'autre copie est encore là
       const annoncer = () => { if (!moi || dites > 6) return; dites++; try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version }, location.origin); } catch (_) {} };
       window.addEventListener('message', (ev) => {
         try {

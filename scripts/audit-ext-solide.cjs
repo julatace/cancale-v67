@@ -273,7 +273,7 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
     const de = (n) => cr.find((x) => / N° ?/.test(x.quoi) && x.quoi.includes('N° ' + n));
     const c12 = de(12), c7 = de(7), c8 = de(8);
     dit(c12 && c12.parti === 'non' && c12.partiTexte === 'Rien n’est parti (vérifié)' && c12.geste === 'maj' && c12.gesteTexte === 'Mets l’extension à jour', 'C1 un refus de porte ⇒ « Rien n’est parti (vérifié) » + « Mets l’extension à jour »', c12);
-    dit(c7 && c7.parti === 'passu' && c7.geste === 'site' && /pas su/.test(c7.partiTexte), 'C2 incertaine ⇒ « pas su » + « Regarde sur le site »', c7);
+    dit(c7 && c7.parti === 'passu' && c7.geste === 'site' && /^Peut-être parti$/.test(c7.partiTexte), 'C2 incertaine ⇒ « Peut-être parti » (jamais « rien n’est parti ») + « Regarde sur le site »', c7);
     dit(c8 && c8.parti === 'oui' && /Quelque chose est parti/.test(c8.partiTexte), 'C3 un brouillon créé ⇒ « Quelque chose est parti »', c8);
     dit(!de(9) && cr.length === 3, 'C4 une action faite ⇒ aucun compte rendu', cr.map((x) => x.quoi));
     dit(et && et.ui && et.ui.cr === 'Que s’est-il passé ?', 'le titre « Que s’est-il passé ? » vient des textes du robot', et && et.ui);

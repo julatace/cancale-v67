@@ -52,9 +52,11 @@ export async function lireEnvoisVinted(txs, lireTout) {
   if (!l.length) return { expediees: new Map(), lus: new Map() };
   const rows = [];
   for (let i = 0; i < l.length; i += TXS_ENVOI_MAX) {
-    const ou = l.slice(i, i + TXS_ENVOI_MAX).map((t) => `id.like.harvest_*_txn_${t}`).join(',');
+    // (27 déc., panne de la base) Avant : `or=(id.like.harvest_*_txn_N,…)` ×40 — quarante jokers au MILIEU, donc toutes les lignes `harvest…`
+    // relues à chaque fois. Le n° exact (`meta->>id`, écrit par la base) dans la famille des transactions : la même ligne, par identité.
+    const ou = l.slice(i, i + TXS_ENVOI_MAX).join(',');
     let r = null;
-    try { r = await lireTout(`or=(${ou})&select=${SEL_TXN_ENVOI}`, { strict: true }); } catch (_) { r = null; }
+    try { r = await lireTout(`id=like.harvest_%25_txn_%25&meta->>id=in.(${ou})&select=${SEL_TXN_ENVOI}`, { strict: true }); } catch (_) { r = null; }
     if (!Array.isArray(r)) return null;
     rows.push(...r);
   }

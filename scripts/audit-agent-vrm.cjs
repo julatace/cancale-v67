@@ -140,6 +140,7 @@ dit(tb.jour === 5 && tb.attente === 1 && tb.aToi === 1 && tb.taux === 50 && tb.e
   await tick(m, 2);
   const lgn = m.Fd.lignes['harvest_' + UID + '_conv_87001'];
   lgn.payload.conversation.messages = [offreMsg(66, 70, 30), { entity_type: 'offer_message', entity: { user_id: 111, price: { amount: '93' } } }, offreMsg(67, 86)];
+  lgn.capturedAt = new Date(Date.now() + 1000).toISOString();   // 27 déc. (v18-base) : `storeHarvest` date TOUJOURS la ligne ; seule une conversation dont la date bouge est relue
   m.Fd.ctx.offresEnAttente.memo = null;   // 27 déc. : une conversation neuve passe par `storeHarvest`, qui oublie la lecture partagée (audit-favoris-avance D8)
   await tick(m, 2);
   dit(m.gestes.length === 2 && m.gestes[0].g === 'contre' && m.gestes[0].prix === 93 && m.gestes[1].g === 'accept' && m.gestes[1].oid === '67', 'A4 négociation complète : 70 → contre-offre 93 € → 86 acceptée (une fois chacune)', JSON.stringify(m.gestes));

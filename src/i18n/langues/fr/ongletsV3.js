@@ -314,4 +314,22 @@ export default {
   "atel.aussi": "Aussi à ce point, d’après Vinted",
   "atel.numPasLu": "Numéro de suivi pas encore lu",
   "atel.prets.peutEtre": "Peut-être déjà au-dessus",
+  // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.suspendue": "Suspendue",
+  "ru.vendeur": "Le vendeur doit répondre",
+  "ru.sansBordereau": "pas encore de bordereau",
+  "ru.imprimerAvant": "Bordereau à imprimer, à déposer avant le {d}",
+  "ru.lireNumeros": "Ouvre Vinted sur {compte} : VRM lit le n° de suivi.",
+  "ru.demander": "Bordereau à demander",
+  "ru.deposerAvant": "À déposer avant le {d}",
+  "ru.delaiPasse": "Date limite passée le {d}",
+  "ru.avant": "avant le {d}",
+  "ru.initie": "Retour initié",
+  "ru.reparti": "Reparti chez le vendeur",
+  "ru.perime": "Sans nouvelles de ce retour",
+  "ru.obtenir": "Obtenir le bordereau",
+  "ru.litige": "Voir le litige",
+  "ru.conversation": "Ouvrir la conversation",
+  "ru.fiche": "Fiche de l’achat",
+  "atel.remettre": "Remettre à retirer"
 };

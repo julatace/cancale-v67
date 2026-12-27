@@ -118,8 +118,10 @@ function prouver() {
 
   // ════════ B. branchements ════════
   const cp = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
-  const comp = sansCommentaires(lire('src/natif/AchatsAVerifier.jsx'));
-  dit(/achatsAVerifier\(\{ achats: buysBase, livraisons/.test(cp) && /<AchatsAVerifier liste=\{aVerifierRes\.liste\}/.test(cp) && /data-achats-a-verifier/.test(comp) && /href=\{lienSignaler\(o\)\}/.test(comp) && /ton="ambre"/.test(comp), 'B1 Achats : le groupe « à vérifier avant le … » (règle du module), « Signaler un problème » = un lien Vinted');
+  // (27 déc. nuit, Julien : « j'ai les deux styles, c'est débile […] tu m'enlèves tout ce qui est en haut ») plus de bloc : la même règle donne la date limite de
+  // chaque carte de la liste « À valider » ; « Signaler un problème » est dans la fiche de l'achat, un lien vers SA conversation.
+  const tel = sansCommentaires(lire('src/natif/ecrans/AchatsTel.jsx')), fiche = sansCommentaires(lire('src/natif/ArriveAFiche.jsx'));
+  dit(/achatsAVerifier\(\{ achats: buysBase, livraisons/.test(cp) && /limites=\{aVerifierRes \?/.test(cp) && !/<AchatsAVerifier/.test(cp) && /data-av-limite-signaler=/.test(tel) && /lienSignaler\(/.test(fiche), 'B1 Achats : la date limite sur la carte (règle du module), un seul style ; « Signaler un problème » = un lien Vinted, dans la fiche');
   const ca = sansCommentaires(lire('src/ecrans/Compta.jsx'));
   dit(/justificatifsDuMois\(\{ achats: achats\.filter\(\(o\) => !compteEcarteChoix/.test(ca) && /data-justificatifs-mois/.test(ca) && /type === 'mois' \? <JustificatifsMois /.test(ca), 'B2 Argent : « Justificatifs d’achat » du mois (règle du module)');
   const corpsJ = (/function JustificatifsMois\([\s\S]*?\n\}\n/.exec(ca) || [''])[0];

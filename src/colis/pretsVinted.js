@@ -52,11 +52,15 @@ export function pretsVinted({ achats = [], finis = null, montres = null, douteux
     const x = nomme.length === 1 ? nomme[0] : ici.length ? ici[ici.length - 1] : libres[libres.length - 1];
     // (27 déc. soir, Julien : « mon ensemble tailleur est « à vérifier » alors qu'il n'est pas retiré ») Il reste À RETIRER : `avec` = le colis
     // sans identité qui est déjà compté au MÊME point. L'écran le montre DANS la carte de ce colis, avec sa photo ; un carton, une carte.
-    x.compte = false; x.dejaVu = nomme.length === 1 || ici.length > 0; if (x.dejaVu) x.avec = String(o.cle || ''); return true; };
-  const orph = (orphelins || []).map((o) => (o && typeof o === 'object' ? o : { uid: o || '', lieu: '', nom: '', cle: '' }));
+    x.compte = false; if (o.coche) { x.coche = true; return true; }
+    x.dejaVu = nomme.length === 1 || ici.length > 0; if (x.dejaVu) x.avec = String(o.cle || ''); return true; };
+  const orph = (orphelins || []).map((o) => (o && typeof o === 'object' ? o : { uid: o || '', lieu: '', nom: '', cle: '', coche: false }));
   // Ceux qui disent quelque chose d'abord (un nom, une rue), pour que le tirage par défaut ne prenne pas l'achat d'un autre.
   const force = (o) => { const l = prets.filter((x) => !o.uid || String(x.uid) === String(o.uid)); return (o.nom && l.filter((x) => memeNom(x.nom, o.nom)).length === 1 ? 2 : 0) || (rueDuLieu(o.lieu) && l.some((x) => rueDuLieu(x.lieu) === rueDuLieu(o.lieu)) ? 1 : 0); };
   for (const o of orph.map((x) => [x, force(x)]).sort((a, b) => b[1] - a[1] || (b[0].uid ? 1 : 0) - (a[0].uid ? 1 : 0)).map((x) => x[0])) retirer(o.uid ? prets.filter((x) => String(x.uid) === String(o.uid)) : prets, o);
+  // (27 déc., audit : « je touche Retiré, le nombre ne baisse pas et un autre achat réapparaît ») Un colis sans achat qu'il a marqué « Retiré » (`coche`)
+  // garde sa place : l'achat qu'il couvrait reste hors du compte, « à vérifier », tant que Vinted n'a rien dit.
+  for (let i = prets.length - 1; i >= 0; i--) if (prets[i].coche) { vieux.push(prets[i]); prets.splice(i, 1); }
   const n = prets.filter((x) => x.compte).length;
   const lus = prets.map((x) => pos(x.luMs)).filter(Boolean);
   return { prets, vieux, n, doubles: prets.length - n, luMs: lus.length ? Math.min(...lus) : null };

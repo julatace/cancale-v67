@@ -819,7 +819,7 @@ function montrerMiseAJour() {
       try { void chrome.runtime.lastError; } catch (_) {}
       // 5.613 : aussi quand la configuration distante dit CETTE version trop ancienne pour une capacité (`depassees`).
       const depassee = Array.isArray(m && m.depassees) && m.depassees.length > 0;
-      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
+      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !(LIENS_PAQUET_FENETRE.includes(String(m.lien || '')) || /^https:\/\/vrm\.center\/versions\/VRM-extension-\d+\.\d+\.\d+\.zip$/.test(String(m.lien || '')))) return;
       const orion = m.paquet === 'orion';   // 5.691 (`etatunique`) : le PAQUET dit par le fond — un ordinateur n'a jamais le pas à pas d'Orion
       const bloc = document.createElement('section');
       bloc.className = 'maj';
@@ -855,18 +855,19 @@ async function montrerAccordJetons() {
   }
   bloc.setAttribute('data-accord-jetons', choix || 'aucun'); if (choix === 'non') bloc.setAttribute('data-jetons-efface', r.efface === true ? 'oui' : 'non'); else bloc.removeAttribute('data-jetons-efface');
   const t = document.createElement('div'); t.style.fontWeight = '600';
-  t.textContent = choix === 'oui' ? 'Session Vinted partagée avec VRM' : choix === 'non' ? 'Session Vinted gardée ici' : 'Partager ta session Vinted avec VRM ?';
+  const TJ = (k) => { try { return globalThis.VRM_UI.T(k); } catch (_) { return ''; } };   // (27 déc.) les mêmes textes que le panneau, dans SA langue
+  t.textContent = TJ(choix === 'oui' ? 'jt_partagee' : choix === 'non' ? 'jt_gardee' : 'jt_titre');
   const d = document.createElement('div'); d.className = 'gris';
   // (24 déc., Chrome Web Store) dire CE qui part, OÙ, POURQUOI, avant l'accord ; le lien vers la page de confidentialité.
   // (24 déc., banc extension-sobre S4) une phrase courte visible ; CE qui part, OÙ et POURQUOI sous « Pourquoi ? » (§7, ≤ 8 mots).
-  d.textContent = choix === 'non' ? ((k) => (globalThis.VRM_UI && globalThis.VRM_UI.T ? globalThis.VRM_UI.T(k) : ''))(r.efface === true ? 'jt_efface' : 'jt_pas_efface') : choix === 'oui' ? 'Pour agir depuis l’app.' : 'Rien ne part sans ton accord.';
+  d.textContent = TJ(choix === 'non' ? (r.efface === true ? 'jt_efface' : 'jt_pas_efface') : choix === 'oui' ? 'jt_d_oui' : 'jt_d_rien');
   d.setAttribute('data-jetons-quoi', '');
   if (choix !== 'non') {
     const pq = document.createElement('details'); pq.setAttribute('data-jetons-pourquoi', '');
-    const sm = document.createElement('summary'); sm.textContent = 'Pourquoi ?'; sm.style.minHeight = '44px'; sm.style.cursor = 'pointer';
+    const sm = document.createElement('summary'); sm.textContent = TJ('jt_pourquoi'); sm.style.minHeight = '44px'; sm.style.cursor = 'pointer';
     const tx = document.createElement('div');
-    tx.textContent = choix === 'oui' ? 'Tes jetons de connexion Vinted sont dans ton espace VRM, pour agir depuis l’app. ' : 'Tes jetons de connexion Vinted iront dans ton espace VRM, pour agir depuis l’app. ';
-    const a = document.createElement('a'); a.href = 'https://vrm.center/legal/extension.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Confidentialité'; tx.appendChild(a);
+    tx.textContent = TJ(choix === 'oui' ? 'jt_p_oui' : 'jt_p_non') + ' ';
+    const a = document.createElement('a'); a.href = 'https://vrm.center/legal/extension.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = TJ('jt_conf'); tx.appendChild(a);
     pq.append(sm, tx); d.appendChild(pq);
   }
   const boutons = [];
@@ -875,13 +876,13 @@ async function montrerAccordJetons() {
     b.addEventListener('click', async () => {
       boutons.forEach((x) => { x.disabled = true; });
       const ok = await demander('accordJetons', { choix: val }, 20000);
-      if (!ok || !ok.ok) { d.textContent = 'Pas noté. Réessaie dans un moment.'; boutons.forEach((x) => { x.disabled = false; }); return; }
+      if (!ok || !ok.ok) { d.textContent = TJ('jt_ko'); boutons.forEach((x) => { x.disabled = false; }); return; }
       montrerAccordJetons();
     });
     boutons.push(b); return b;
   };
-  if (choix !== 'oui') bouton('Autoriser', 'oui');
-  if (choix !== 'non') bouton(choix === 'oui' ? 'Retirer l’accord' : 'Refuser', 'non');
+  if (choix !== 'oui') bouton(TJ('jt_oui'), 'oui');
+  if (choix !== 'non') bouton(TJ(choix === 'oui' ? 'jt_retirer' : 'jt_non'), 'non');
   bloc.replaceChildren(t, d, ...boutons);
 }
 

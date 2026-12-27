@@ -979,8 +979,9 @@
       if (!hote.isConnected) accrocher();
       if (!action) return;
       if (plein() && document.body && verrou && document.body.style.getPropertyValue('overflow') !== 'hidden') verrouiller();
-      const v = vintedDit(); if (v !== vintedParle) { vintedParle = v; rendre(); }
+      if (!vintedMinut) vintedMinut = setTimeout(() => { vintedMinut = null; if (!action) return; const v = vintedDit(); if (v !== vintedParle) { vintedParle = v; rendre(); } }, 200);   // (27 déc.) un regard par 200 ms au plus : une animation de la page forçait un calcul à chaque image
     });
+    let vintedMinut = null;
     mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   } catch (_) {}
   // Une nouvelle route de Vinted (pushState, retour) : rien n'est redessiné, l'hôte reste.
