@@ -78,6 +78,14 @@
   .co-grille { gap: 22px; }
 }
 
+/* Le paiement : dans la carte au téléphone (il remplace son bouton) ; sous les trois cartes à l'ordinateur. */
+.co-carte { overflow-anchor: none; }
+@container co (max-width: 819px) { .co-carte[data-paiement-ici] .co-pied { display: none; } }
+@container co (min-width: 820px) {
+  .co-grille[style*="--co-payer"] { margin-bottom: calc(var(--co-payer) + 20px); }
+  .co-payer { position: absolute; top: 100%; left: calc(-1 * var(--co-gauche, 0px)); width: var(--co-largeur, 100%); }
+}
+
 /* Un site au choix · les deux ensemble : deux petites touches, la même hauteur sur les trois cartes. */
 .co .vs-court { margin: 0; gap: 8px; }
 .co .vs-court .vs-titre { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; opacity: 1; color: var(--co-gris); }

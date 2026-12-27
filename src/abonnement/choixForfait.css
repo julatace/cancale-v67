@@ -38,7 +38,7 @@
 [data-offres-vtools] .vf-petit { margin: 0; font-size: 13px; line-height: 19px; color: var(--vf-gris); }
 
 /* ── Payer : UN panneau sous les cartes, pour l'offre choisie (les cartes gardent leur hauteur). ── */
-[data-offres-vtools] .vf-payer { display: grid; gap: 16px; margin-top: 20px; padding: 24px 20px; border-radius: 10px; border: 1px solid var(--vf-vif-trait); background: var(--vf-carte); scroll-margin: 90px; }
+[data-offres-vtools] .vf-payer { display: grid; gap: 16px; margin-top: 20px; padding: 24px 20px; border-radius: 10px; border: 1px solid var(--vf-vif-trait); background: var(--vf-carte); scroll-margin: 90px; cursor: default; }
 [data-offres-vtools] .vf-payer-t { margin: 0; font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--vf-encre); }
 [data-offres-vtools] .vf-payer-t small { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--vf-gris); }
 [data-offres-vtools] .vf-payer-c { display: grid; gap: 14px; align-content: start; }
@@ -49,6 +49,11 @@
 @container (min-width: 760px) {
   [data-offres-vtools] .vf-payer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 40px; padding: 26px; }
   [data-offres-vtools] .vf-payer-t { grid-column: 1 / -1; }
+}
+@container co (max-width: 819px) {
+  /* Dans la carte : ni second cadre, ni nom et prix redits (gardés pour le lecteur d'écran et l'arrivée du regard). */
+  [data-offres-vtools] .co-payer .vf-payer { margin-top: 18px; padding: 0; border: 0; background: none; }
+  [data-offres-vtools] .co-payer .vf-payer-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 [data-offres-vtools] .vf-apres { margin-top: 20px; }
 
