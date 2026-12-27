@@ -4680,7 +4680,7 @@ function vrmVerifVisible(sel) {
     // une seconde ligne que le téléphone replie (le message se lit dans « Messages » plus bas, le plancher reste dans « Pourquoi ? »).
     const desc = [r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
     const desc2 = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', TU('afv_plancher')].filter(Boolean).join(' · ');
-    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU('afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
+    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU(enPro9() ? 'ia9_auto_t' : 'afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
     let vivant = '';
     if (on) {
@@ -4691,7 +4691,7 @@ function vrmVerifVisible(sel) {
       const tous = apercuFav ? favTous(apercuFav) : [];
       const jr = Array.isArray(ag.journal) ? ag.journal : [];
       const ligneJ = (x) => { const fv = tous.find((y) => y.id === x.n) || null;
-        const quoi = [heure6(x.at), (fv && fv.pseudo) || TU('fl_acheteur'), (fv && fv.titre) || ('#' + x.item), Number(x.px) > 0 ? TU('afv_j_offre', { p: eurosFav(Number(x.px)) }) : '', x.etat === 'envoye' ? (x.t ? '« ' + x.t + ' »' : TU('f6_e_envoye')) : TU('afv_j_saute', { r: raison6(x.r || '') })].filter(Boolean).join(' · ');
+        const quoi = [heure6(x.at), (fv && fv.pseudo) || TU('fl_acheteur'), (fv && fv.titre) || ('#' + x.item), Number(x.px) > 0 ? TU('afv_j_offre', { p: eurosFav(Number(x.px)) }) : '', x.etat === 'envoye' ? (x.ia ? TU('ia9_par') + ' : ' : '') + (x.t ? '« ' + x.t + ' »' : TU('f6_e_envoye')) : TU('afv_j_saute', { r: raison6(x.r || '') })].filter(Boolean).join(' · ');
         return `<li data-ag-j="${esc(x.etat)}">${esc(quoi)}</li>`; };
       const journal = `<details class="ag6-j" data-ag-journal="${jr.length}"><summary>${esc(TU('afv_journal', { n: jr.length }))}</summary>${jr.length ? `<ul>${jr.map(ligneJ).join('')}</ul>` : `<p class="note5">${esc(TU('afv_journal_vide'))}</p>`}</details>`;
       vivant = tete + bout + journal;
@@ -8853,7 +8853,7 @@ function vrmVerifVisible(sel) {
     const AV_APP = { bordereau: 1, msgVente: 1, msgEvaluation: 1, eval5: 1 };
     const avOrdre = ['bordereau', 'msgVente', 'msgEvaluation', 'eval5'].concat(BM_SECTIONS_DE.apresvente.filter((x) => !AV_APP[x]));
     const items = [
-      { id: 'favoris', titre: 'acx_t_favoris', sous: 'acx_c_favoris', on: fa ? fa.actif : null },
+      { id: 'favoris', titre: 'acx_t_favoris', sous: enPro9() ? 'ia9_auto' : 'acx_c_favoris', on: fa ? fa.actif : null },
       // 5.438 : le lot proposé seul aux favoris, les brouillons préparés seuls (éteints par défaut).
       { id: 'lot', titre: 'acx_t_lot', sous: 'acx_c_lot', on: bmOnItem('lot') },
       { id: 'offres', titre: 'acx_t_offres', sous: 'acx_c_offres', on: o ? o.actif : null },
@@ -8985,7 +8985,7 @@ function vrmVerifVisible(sel) {
           + val7('e10_reduction', taux ? TU('au7_taux', { t: taux }) : TU('fr_sans_offre'), ' data-au7-reduction')
           + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null)
           + lotRangee6(fa))
-        + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(((n) => (n === 0 ? TU('au7_version_zero') : n === 1 ? TU('au7_version_une') : TU('au7_versions', { n })))(tx.filter(Boolean).length))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
+        + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(((n) => (enPro9() ? TU('ia9_versions', { n }) : n === 0 ? TU('au7_version_zero') : n === 1 ? TU('au7_version_une') : TU('au7_versions', { n })))(tx.filter(Boolean).length))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
         + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p data-au7-premier>${esc(TU('au_premier'))} : ${esc(favAgent6 && Array.isArray(favAgent6.premier) && favAgent6.premier[0] > 0 && favAgent6.premier[1] > favAgent6.premier[0] ? TU('au_premier_v', { a: favAgent6.premier[0], b: favAgent6.premier[1] }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p><p data-au7-lot-pq>${esc(TU('afv_lot_pq'))}</p>`, ' data-au7-pourquoi')
         ;
     } else {

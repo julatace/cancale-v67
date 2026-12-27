@@ -44,7 +44,7 @@ export default {
   "rac.sujet.taille": "die Größe",
   "rac.sujet.etat": "der Zustand",
   "rac.sujet.photos": "Fotos",
-  "rac.src.ia": "von VRM vorgeschlagen",
+  "rac.src.ia": "von der KI geschrieben",
   "rac.src.modele": "Vorlage (ohne KI)",
   "rac.raison.lot": "ein Bündel, bei dir",
   "rac.raison.risque": "heikle Nachricht, bei dir",

@@ -34415,6 +34415,14 @@ const fiaCache = {
   },
 };
 // LE TEXTE DE L'IA À LA PLACE DU MODÈLE, ou null (⇒ le modèle part). `r` : le choix de `choisirMessageFavori` (ok).
+// 5.807 (27 déc., Julien : « parle bien de l'IA quand c'est elle qui fait ») Quels messages l'IA a VRAIMENT écrits (article + destinataire), pour que le
+//   journal et la liste le disent ; un modèle parti à sa place ne le dit jamais.
+const FAV_IA_ECRITS = 'vrmFavIaEcrits', cleIaEcrit = (item, qui) => `${item}:${qui}`;
+async function noterEcritParIa(item, qui) {
+  if (!item || !qui) return;
+  try { const m = (await chrome.storage.local.get(FAV_IA_ECRITS))[FAV_IA_ECRITS] || {}; m[cleIaEcrit(item, qui)] = Date.now(); const k = Object.keys(m); if (k.length > 1500) for (const x of k.sort((a, b) => m[a] - m[b]).slice(0, k.length - 1500)) delete m[x]; await chrome.storage.local.set({ [FAV_IA_ECRITS]: m }); } catch (_) { /* le mot « IA » manque, rien d'autre */ }
+}
+async function iaEcritsLus() { try { return (await chrome.storage.local.get(FAV_IA_ECRITS))[FAV_IA_ECRITS] || {}; } catch (_) { return {}; } }
 async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }) {
   if (!r || !r.ok || !r.version) return null;   // la porte (`messageIa === true`) : l'appelant, puis `messageFavoriFinal` (la règle)
   if (r.version.lot || r.version.defautSansOffre) { noterDiag('favori_ia_lot_modele'); return null; }   // un lot : SON modèle
@@ -34434,6 +34442,7 @@ async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur
   if (fpManque(f.texte, val).length) { noterDiag('favori_ia_variable'); return null; }   // une variable pas sue ⇒ le modèle
   const texte = fpPreremplir(f.texte, val);
   if (!texte.trim() || !sur(texte) || refusee(f.texte)) { noterDiag('favori_ia_texte_refuse'); return null; }
+  await noterEcritParIa(body.itemId, body.recipientId);
   return { texte, modele: f.texte };
 }
 // 5.807 (27 déc., Julien : « on ne sait pas ce que fait l'IA ») UN EXEMPLE, sur SON toucher : le message que l'IA écrirait pour CE favori (les mêmes
@@ -40846,7 +40855,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //    lus de CE qui a été fait (le registre écrit au geste), jamais deviné.
     { const fa = (await faitsFavoris(uid))[String(tr.notificationId || '')] || {};
       st.journal = st.journal && typeof st.journal === 'object' ? st.journal : {};
-      st.journal[uid] = [{ at: maintenant, n: String(tr.notificationId || '').slice(0, 160), item: String(tr.itemId || ''), qui: String(tr.recipientId || ''), etat: envoye ? 'envoye' : 'saute', ...(envoye && res.lot && Number(res.lot.n) > 1 ? { lot: Number(res.lot.n) } : {}), ...(raison && !envoye ? { r: raison } : {}), ...(Number(fa.px) > 0 ? { px: Number(fa.px) } : {}), ...(typeof fa.t === 'string' && fa.t ? { t: fa.t } : {}) }, ...(Array.isArray(st.journal[uid]) ? st.journal[uid] : [])].slice(0, 50); }
+      st.journal[uid] = [{ at: maintenant, n: String(tr.notificationId || '').slice(0, 160), item: String(tr.itemId || ''), qui: String(tr.recipientId || ''), etat: envoye ? 'envoye' : 'saute', ...(envoye && res.lot && Number(res.lot.n) > 1 ? { lot: Number(res.lot.n) } : {}), ...(raison && !envoye ? { r: raison } : {}), ...(Number(fa.px) > 0 ? { px: Number(fa.px) } : {}), ...(typeof fa.t === 'string' && fa.t ? { t: fa.t } : {}), ...(envoye && (await iaEcritsLus())[cleIaEcrit(tr.itemId, tr.recipientId)] ? { ia: 1 } : {}) }, ...(Array.isArray(st.journal[uid]) ? st.journal[uid] : [])].slice(0, 50); }
     // Le favori suivant : demandé tout de suite au serveur (qui rend l'espacement tiré au hasard, 20–60 s).
     st.prochain = maintenant + 3000; planifierPilote(3000);
     return fin(envoye ? 'envoye' : 'refuse', { uid, raison });
