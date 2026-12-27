@@ -9,7 +9,7 @@
 //       description) ; une saisie part au fond et revient « Enregistré dans VRM » ; la base a la saisie (`vrm_fiches_modifs`) ;
 //   P3  la catégorie : l'ARBRE servi par Vinted (`vinted_catalogue`), du haut à la feuille ; la recherche ;
 //   P4  « Plus tard » : la tâche attend le robot (rien ne part) ;
-//   R1  le robot, à l'allumage : « 2 articles prêts à publier. Je les publie ? » + la pile + [Publier] [Plus tard] [Voir] ;
+//   R1  le robot, à l'allumage : « 2 articles attendent ce compte. Je les publie ? » + la pile + [Publier] [Plus tard] [Voir] ;
 //       celui d'un autre compte n'est pas proposé ;
 //   R2  « Publier » : « C'est parti… », puis « 1/2 en ligne · N° 41 » (sur l'identifiant rendu), « La suivante vers… »,
 //       puis le bilan « Fini : 2 sur 2 en ligne. » ;
@@ -216,9 +216,9 @@ async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
   try {
     await teinter(t.pg, theme);
     const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && e.fiches.length > 0 && /\?$/.test(e.dit), 15000);
-    dit(!!e1 && e1.pub === 'question' && /^2 articles prêts à publier\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 4[45]/.test(e1.fiches.join(' ')),
-      `${nom} · R1 à l'allumage : « 2 articles prêts à publier. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
-    dit(!!e1 && ['Publier 2', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier 2 · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
+    dit(!!e1 && e1.pub === 'question' && /^2 articles attendent ce compte\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 4[45]/.test(e1.fiches.join(' ')),
+      `${nom} · R1 à l'allumage : « 2 articles attendent ce compte. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
+    dit(!!e1 && ['Publier tout', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier tout · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
     dit(!m.publies.length, `${nom} · R1 rien ne part avant SON « Publier »`, JSON.stringify(m.publies));
     await t.pg.waitForTimeout(800);
     const ev = await t.pg.evaluate(LIRE_ROBOT);
@@ -274,7 +274,7 @@ async function sceneListe(nav, FA, cleNum, cfg, theme, photos) {
   try {
     await teinter(t.pg, theme);
     const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && /\?$/.test(e.dit), 15000);
-    dit(!!e1 && /^3 articles prêts/.test(e1.dit) && e1.oui && e1.oui.t === 'Publier 3' && !e1.listeVue, `${nom} · L1 « 3 articles prêts » + « Publier 3 », la liste repliée`, JSON.stringify(e1 && { d: e1.dit, o: e1.oui, l: e1.listeVue }));
+    dit(!!e1 && /^3 articles attendent ce compte/.test(e1.dit) && e1.oui && e1.oui.t === 'Publier tout' && e1.oui.n !== '0' && !e1.listeVue, `${nom} · L1 « 3 articles attendent ce compte » + « Publier tout », la liste repliée`, JSON.stringify(e1 && { d: e1.dit, o: e1.oui, l: e1.listeVue }));
     await clicRobot(t.pg, '[data-pub-voir]');
     let e = await attendre(t.pg, LIRE_ROBOT, (x) => x.listeVue && x.lignes.length === 3 && x.lignes.every((l) => l.img), 6000);
     const cles = e ? e.lignes.map((l) => l.cle) : [];
@@ -337,10 +337,12 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     await teinter(t.pg, theme);
     let a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 10000);
     if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
-    dit(!!a && a.pret === 'liste' && a.lignes.length === 5 && /N°\s*43/.test(a.lignes.join(' | ')) && /N°\s*45.*Il manque : le prix/.test(a.lignes.join(' | ').split(' | ').find((x) => /N°\s*45/.test(x)) || '') && /N°\s*43.*Il manque : la catégorie/.test(a.lignes.join(' | ')) && /le robot demandera/.test(a.lignes.join(' ')),
-      `${nom} · P1 « page=publier » ouvre « À publier » : 5 articles numérotés, « Prête » ou « Il manque », ce qui manque nommé, « le robot demandera »`, JSON.stringify(a));
+    // (27 déc., publications) Un article déjà dans la file est dans « Publications en attente » (banc publications-attente-ext), jamais écrit deux fois.
+    const fa = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const f = r.querySelector('[data-fa]'); if (f && f.getAttribute('data-fa') === 'ferme') r.querySelector('[data-fa-tete]').click(); return new Promise((ok) => setTimeout(() => ok([...r.querySelectorAll('[data-fa-l]')].map((x) => x.innerText.replace(/\s+/g, ' '))), 600)); });
+    dit(!!a && a.pret === 'liste' && a.lignes.length === 1 && /N°\s*43.*Il manque : la catégorie/.test(a.lignes[0]) && fa.length === 4 && fa.some((x) => /À compléter : le prix/.test(x)) && fa.some((x) => /à toi de dire/.test(x)),
+      `${nom} · P1 « page=publier » ouvre « À publier » : l'article pas encore en attente, ce qui manque nommé ; les 4 autres dans « Publications en attente »`, JSON.stringify({ l: a && a.lignes, fa }));
     await t.pg.waitForTimeout(600);
-    { const x = await t.pg.evaluate(LIRE_PANNEAU); dit(x && x.casses === 0 && x.vides >= 4, `${nom} · P1 photos absentes ou illisibles : l'emplacement neutre dans la liste, jamais l'icône cassée`, JSON.stringify(x && { c: x.casses, v: x.vides })); }
+    { const x = await t.pg.evaluate(LIRE_PANNEAU); dit(x && x.casses === 0 && x.vides >= 1, `${nom} · P1 photos absentes ou illisibles : l'emplacement neutre dans la liste, jamais l'icône cassée`, JSON.stringify(x && { c: x.casses, v: x.vides })); }
     await photo('p1-liste');
     await clic(t.pg, '[data-pret-ouvrir="ea43aaaaa"]');
     a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'fiche', 4000);

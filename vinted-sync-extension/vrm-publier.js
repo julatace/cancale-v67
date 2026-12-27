@@ -123,6 +123,58 @@
     ia_refusee: { fr: 'L’IA n’a rien écrit de sûr. Réessaie.', en: 'The AI wrote nothing safe. Try again.', es: 'La IA no escribió nada seguro.', it: 'L’IA non ha scritto nulla di sicuro.', de: 'Die KI schrieb nichts Sicheres.' },
     ia_faits: { fr: 'Choisis d’abord la marque ou la catégorie.', en: 'First choose the brand or category.', es: 'Elige primero la marca o la categoría.', it: 'Scegli prima la marca o la categoria.', de: 'Wähle zuerst Marke oder Kategorie.' },
     ia_deja: { fr: 'Titre et description déjà écrits.', en: 'Title and description already written.', es: 'Título y descripción ya escritos.', it: 'Titolo e descrizione già scritti.', de: 'Titel und Beschreibung schon geschrieben.' },
+    // (27 déc., publications) « Publications en attente » : la liste de VRM, le compte visé de chaque article, ses gestes.
+    fa_titre: { fr: "Publications en attente", en: "Scheduled listings", es: "Publicaciones en espera", it: "Pubblicazioni in attesa", de: "Wartende Veröffentlichungen" },
+    fa_ici1: { fr: "1 article attend ce compte", en: "1 item is waiting for this account", es: "1 artículo espera esta cuenta", it: "1 articolo aspetta questo account", de: "1 Artikel wartet auf dieses Konto" },
+    fa_iciN: { fr: "{n} articles attendent ce compte", en: "{n} items are waiting for this account", es: "{n} artículos esperan esta cuenta", it: "{n} articoli aspettano questo account", de: "{n} Artikel warten auf dieses Konto" },
+    fa_tout: { fr: "Publier tout", en: "Publish all", es: "Publicar todo", it: "Pubblica tutto", de: "Alle veröffentlichen" },
+    fa_un: { fr: "Publier", en: "Publish", es: "Publicar", it: "Pubblica", de: "Veröffentlichen" },
+    fa_voir: { fr: "Voir", en: "See", es: "Ver", it: "Vedi", de: "Ansehen" },
+    fa_ouvert: { fr: "Compte ouvert : {c}", en: "Open account: {c}", es: "Cuenta abierta: {c}", it: "Account aperto: {c}", de: "Offenes Konto: {c}" },
+    fa_aucun: { fr: "Aucun compte ouvert ici", en: "No account open here", es: "Ninguna cuenta abierta aquí", it: "Nessun account aperto qui", de: "Hier ist kein Konto offen" },
+    fa_select: { fr: "Sélectionner", en: "Select", es: "Seleccionar", it: "Seleziona", de: "Auswählen" },
+    fa_fini: { fr: "Terminé", en: "Done", es: "Listo", it: "Fine", de: "Fertig" },
+    fa_nSel: { fr: "{n} sélectionnés", en: "{n} selected", es: "{n} seleccionados", it: "{n} selezionati", de: "{n} ausgewählt" },
+    fa_toutSel: { fr: "Tout", en: "All", es: "Todo", it: "Tutto", de: "Alle" },
+    fa_gestes: { fr: "Modifier cette publication : {t}", en: "Edit this listing: {t}", es: "Editar esta publicación: {t}", it: "Modifica questa pubblicazione: {t}", de: "Diese Veröffentlichung ändern: {t}" },
+    fa_g_compte: { fr: "Compte", en: "Account", es: "Cuenta", it: "Account", de: "Konto" },
+    fa_g_heure: { fr: "Heure", en: "Time", es: "Hora", it: "Ora", de: "Uhrzeit" },
+    fa_g_programmer: { fr: "Valider l’heure", en: "Set the time", es: "Fijar la hora", it: "Imposta l’ora", de: "Uhrzeit setzen" },
+    fa_g_ouverture: { fr: "Dès que le compte est ouvert", en: "As soon as the account is open", es: "En cuanto se abra la cuenta", it: "Appena l’account è aperto", de: "Sobald das Konto offen ist" },
+    fa_g_maintenant: { fr: "Publier maintenant", en: "Publish now", es: "Publicar ahora", it: "Pubblica ora", de: "Jetzt veröffentlichen" },
+    fa_g_pause: { fr: "Pause", en: "Pause", es: "Pausar", it: "Pausa", de: "Pause" },
+    fa_g_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    fa_g_monter: { fr: "Monter", en: "Move up", es: "Subir", it: "Su", de: "Nach oben" },
+    fa_g_descendre: { fr: "Descendre", en: "Move down", es: "Bajar", it: "Giù", de: "Nach unten" },
+    fa_g_retirer: { fr: "Retirer", en: "Remove", es: "Quitar", it: "Rimuovi", de: "Entfernen" },
+    fa_g_modifier: { fr: "Modifier l’annonce", en: "Edit the listing", es: "Editar el anuncio", it: "Modifica l’annuncio", de: "Anzeige bearbeiten" },
+    fa_e_attend: { fr: "Attend le compte {c}", en: "Waiting for account {c}", es: "Espera la cuenta {c}", it: "Aspetta l’account {c}", de: "Wartet auf Konto {c}" },
+    fa_e_attendSite: { fr: "Attend {s}", en: "Waiting for {s}", es: "Espera {s}", it: "Aspetta {s}", de: "Wartet auf {s}" },
+    fa_e_accord: { fr: "Prêt : à toi de dire « Publier »", en: "Ready: tap “Publish”", es: "Listo: toca «Publicar»", it: "Pronto: tocca «Pubblica»", de: "Bereit: tippe „Veröffentlichen“" },
+    fa_e_part: { fr: "Part bientôt", en: "Going out soon", es: "Sale pronto", it: "Parte a breve", de: "Geht gleich raus" },
+    fa_e_heure: { fr: "Part à {h}", en: "Goes out at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht raus um {h}" },
+    fa_e_jour: { fr: "Part {h}", en: "Goes out {h}", es: "Sale {h}", it: "Parte {h}", de: "Geht raus {h}" },
+    fa_e_plage: { fr: "Heure passée : choisis-en une autre", en: "Time passed: choose another", es: "Hora pasada: elige otra", it: "Ora passata: scegline un’altra", de: "Zeit vorbei: wähle eine andere" },
+    fa_e_pause: { fr: "En pause", en: "Paused", es: "En pausa", it: "In pausa", de: "Pausiert" },
+    fa_e_compte: { fr: "Choisis le compte", en: "Choose the account", es: "Elige la cuenta", it: "Scegli l’account", de: "Konto wählen" },
+    fa_e_completer: { fr: "À compléter : {l}", en: "To complete: {l}", es: "Por completar: {l}", it: "Da completare: {l}", de: "Zu ergänzen: {l}" },
+    fa_e_complete: { fr: "Complété : relance-le", en: "Completed: start it again", es: "Completado: relánzalo", it: "Completato: rilancialo", de: "Ergänzt: neu starten" },
+    fa_e_cours: { fr: "En cours…", en: "In progress…", es: "En curso…", it: "In corso…", de: "Läuft…" },
+    fa_e_brouillon: { fr: "En brouillon : relis-le", en: "Draft: check it", es: "Borrador: revísalo", it: "Bozza: rivedila", de: "Entwurf: prüfen" },
+    fa_e_ligne: { fr: "En ligne", en: "Online", es: "En línea", it: "Online", de: "Online" },
+    fa_e_ecart: { fr: "En ligne, à vérifier", en: "Online, to check", es: "En línea, por revisar", it: "Online, da verificare", de: "Online, prüfen" },
+    "fa_e_pas-su": { fr: "Pas sûr : regarde sur {s}", en: "Not sure: check on {s}", es: "No seguro: mira en {s}", it: "Non sicuro: guarda su {s}", de: "Unsicher: auf {s} prüfen" },
+    fa_e_vendue: { fr: "Vendu entre-temps : annulée", en: "Sold meanwhile: cancelled", es: "Vendido entretanto: cancelada", it: "Venduto nel frattempo: annullata", de: "Inzwischen verkauft: abgebrochen" },
+    fa_e_arret: { fr: "Pas publié", en: "Not published", es: "No publicado", it: "Non pubblicato", de: "Nicht veröffentlicht" },
+    fa_ko: { fr: "Pas enregistré. Réessaie.", en: "Not saved. Try again.", es: "No guardado. Reinténtalo.", it: "Non salvato. Riprova.", de: "Nicht gespeichert. Erneut versuchen." },
+    fa_tard: { fr: "Trop tard : elle est déjà partie.", en: "Too late: it already went out.", es: "Demasiado tarde: ya salió.", it: "Troppo tardi: è già partita.", de: "Zu spät: schon unterwegs." },
+    fa_heureKo: { fr: "Choisis une heure à venir, sous 7 jours.", en: "Choose a future time, within 7 days.", es: "Elige una hora futura, en 7 días.", it: "Scegli un’ora futura, entro 7 giorni.", de: "Wähle eine Zeit in den nächsten 7 Tagen." },
+    fa_telephone: { fr: "Publier se fait à l’ordinateur.", en: "Publishing is done on the computer.", es: "Se publica desde el ordenador.", it: "Si pubblica dal computer.", de: "Veröffentlichen geht am Computer." },
+    fa_fait: { fr: "C’est noté.", en: "Done.", es: "Hecho.", it: "Fatto.", de: "Erledigt." },
+    fa_faitN: { fr: "{n} modifiés, {r} déjà partis.", en: "{n} changed, {r} already out.", es: "{n} cambiados, {r} ya salieron.", it: "{n} modificati, {r} già partiti.", de: "{n} geändert, {r} schon unterwegs." },
+    fa_seule: { fr: "Tout part seul à l’ouverture (réglage dans VRM).", en: "Everything goes out by itself (setting in VRM).", es: "Todo sale solo al abrir (ajuste en VRM).", it: "Tutto parte da solo (impostazione in VRM).", de: "Alles geht von selbst raus (Einstellung in VRM)." },
+    fa_pleine: { fr: "File pleine : 200 articles attendent déjà.", en: "Queue full: 200 items already waiting.", es: "Cola llena: ya esperan 200 artículos.", it: "Coda piena: 200 articoli già in attesa.", de: "Warteschlange voll: schon 200 Artikel." },
+    fa_choisir: { fr: "Choisir…", en: "Choose…", es: "Elegir…", it: "Scegli…", de: "Wählen…" },
     ouvrir: { fr: 'Préparer N° {n}', en: 'Prepare No. {n}', es: 'Preparar N.º {n}', it: 'Prepara N. {n}', de: 'Nr. {n} vorbereiten' },
   };
   // Les valeurs que le dépôt de Vinted reconnaît au libellé exact (src/depot/regles.js : ETATS_DEPOT, COLIS_DEPOT).
@@ -209,6 +261,41 @@
   .pb-qph small { font-size: 13px; color: var(--vu-encre-2, var(--vu-encre)); }
   .pb-qph li { list-style: none; font-size: 13px; color: var(--vu-encre); font-weight: 600; min-height: 22px; }
   .pb-qph ul { margin: 0; padding: 0; }
+
+  /* (27 déc., publications) la liste « Publications en attente » : des rangées encadrées, un seul bouton plein. */
+  .fa.fa { margin: 12px 16px; padding: 0; overflow: hidden; border: 1px solid var(--vu-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  @media (max-width: 760px) { .fa.fa { margin: 8px 12px 12px; } }
+  .fa-qui { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fa-av { flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: var(--vu-teinte); display: grid; place-items: center; font: 600 10px/1 inherit; font-style: normal; color: var(--vu-encre); }
+  .fa-ici { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; border-top: .5px solid var(--vu-filet); }
+  .fa-ici b { flex: 1 1 180px; font-weight: 650; font-size: 15px; }
+  .carte .fa .fa-ici .vu-btn.vu-btn, .carte .fa .fa-barre .vu-btn.vu-btn { flex: none; width: auto; padding: 0 16px; }
+  .fa-ici .vu-btn, .fa-pan .vu-btn, .fa-barre .vu-btn { min-height: 44px; border-radius: 8px !important; }
+  .fa-barre { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 14px; border-top: .5px solid var(--vu-filet); color: var(--vu-muet); font-size: 13px; }
+  .fa-barre span { flex: 1; min-width: 0; }
+  .fa-dit { margin: 0; padding: 10px 14px; border-top: .5px solid var(--vu-filet); font-size: 13px; font-weight: 600; }
+  .fa-l { border-top: .5px solid var(--vu-filet); }
+  .fa-r { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 4px 8px 14px; }
+  .fa-r .pb-ph { width: 48px; height: 48px; border-radius: 8px; }
+  .fa-r .pb-txt { cursor: default; }
+  .fa-r .pb-txt small { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .fa-r[data-fini] { opacity: .72; }
+  .fa-prix { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fa-plus { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--vu-muet); font: inherit; font-size: 18px; cursor: pointer; }
+  .fa-plus[aria-expanded="true"] { background: var(--vu-teinte); color: var(--vu-encre); }
+  .fa-plus:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
+  .fa-case { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
+  .fa-case input { width: 20px; height: 20px; accent-color: var(--vu-encre); }
+  .fa-pan { display: grid; gap: 8px; padding: 4px 14px 14px; }
+  .fa-pan label { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--vu-muet); }
+  .fa-pan select, .fa-pan input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid var(--vu-filet); border-radius: 8px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; padding: 8px 10px; }
+  .fa-pan select:focus-visible, .fa-pan input:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
+  .carte .fa .fa-pan select.fa-ch.fa-ch, .carte .fa .fa-pan input.fa-ch.fa-ch { border: 1px solid var(--vu-filet) !important; border-radius: 8px !important; background-color: transparent !important; min-height: 44px; padding: 8px 10px !important; color-scheme: light dark; }
+  .carte .fa .vu-btn.vu-sec.vu-sec { border: 1px solid var(--vu-filet) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .carte .fa .vu-btn.vu-plein.vu-plein { border-radius: 8px !important; }
+  @media (max-width: 760px) { .fa[data-fa="ferme"] .fa-ici b { flex: 1 1 100%; } .carte .fa[data-fa="ferme"] .fa-ici .vu-btn.vu-btn { flex: 1 1 0; } }
+  .fa-r > .fa-prix:last-child { padding-right: 10px; }
+  .fa-pan .pb-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
   @media (prefers-reduced-motion: reduce) { .pb-bilan, .pb-frise li i { animation: none !important; } }`;
 
   function creer({ demander, rendre }) {
@@ -216,7 +303,100 @@
     const qualPhotos = {};   // 5.782 : N° ⇒ undefined (pas demandé) · 'vol' · null (pas su) · { aRevoir, mesurees, n }
     let articles, site = '', compte = '', erreur = false, ouvert = false, choisi = '', enVol = false, statut = null, arbre = null, envoi = false, focusChamp = '';
     const art = () => (Array.isArray(articles) ? articles.find((a) => a.id === choisi) : null) || null;
+    // ══ (27 déc., publications — Julien : « je veux voir en liste d'attente ce que j'ai, et après je peux modifier sur quel compte
+    //    publier ») LA LISTE : celle de VRM (le fond : `pubListe`), chaque article avec SON compte et son état ; ses gestes (`pubGeste`).
+    let file, fileEnVol = false, fileOuverte = false, fileOccupe = false, filePan = '', fileSel = null, fileDit = null, fileHeure = '';
+    function chargerFile(force) {
+      if (fileEnVol || (!force && file !== undefined)) return;
+      fileEnVol = true;
+      demander({ from: 'vrm-badge', action: 'pubListe' }, (r) => { fileEnVol = false; if (r && r.ok) file = r; else if (file === undefined) file = null; rendre(); });
+    }
+    const nomSite = (s) => NOM_SITE[s] || s;
+    const heureDe = (ms) => { const d = new Date(ms), n = new Date(); const h = d.toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? h : d.toLocaleDateString(LANGUE, { weekday: 'short', day: 'numeric' }) + ' · ' + h; };
+    const champHeure = (ms) => { const d = new Date(ms); const p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+    const FORTS = ['compte', 'completer', 'complete', 'plage', 'accord', 'arret', 'pas-su', 'ecart', 'brouillon'];
+    function etatFile(x) {
+      const e = x.etat || {}, c = e.code;
+      if (c === 'attend') return x.nom ? T('fa_e_attend', { c: x.nom }) : T('fa_e_attendSite', { s: nomSite(x.site) });
+      if (c === 'heure') return T(new Date(e.a).toDateString() === new Date().toDateString() ? 'fa_e_heure' : 'fa_e_jour', { h: heureDe(e.a) });
+      if (c === 'completer') return T('fa_e_completer', { l: MOTS['m_' + e.champ] ? T('m_' + e.champ) : e.champ });
+      if (c === 'arret') return T('fa_e_arret') + (LANGUE === 'fr' && e.raison ? ' : ' + e.raison : '');   // la raison du fond est en français
+      if (c === 'pas-su') return T('fa_e_pas-su', { s: nomSite(x.site) });
+      return MOTS['fa_e_' + c] ? T('fa_e_' + c) : '';
+    }
+    // Les gestes d'une rangée, ou de la sélection (`x` null : ceux que toutes peuvent faire).
+    function panHtml(cles, x) {
+      const l = file.liste.filter((y) => cles.includes(y.cle));
+      const peut = (g) => l.length > 0 && l.every((y) => y.gestes.includes(g));
+      const un = l.length === 1 ? l[0] : null, vinted = l.some((y) => y.site === 'vinted');
+      const memes = l.length && l.every((y) => y.compte === l[0].compte) ? l[0].compte : '';
+      const b = (g, t, cls = 'vu-sec', off = false) => `<button type="button" class="vu-btn ${cls}" data-fa-geste="${g}"${off || fileOccupe ? ' disabled' : ''}>${esc(t)}</button>`;
+      return `<div class="fa-pan" data-fa-pan="${esc(cles.join(' '))}">`
+        + (peut('compte') && vinted && Array.isArray(file.comptes) ? `<label><span>${esc(T('fa_g_compte'))}</span><select class="fa-ch" data-fa-compte aria-label="${esc(T('fa_g_compte'))}"${fileOccupe ? ' disabled' : ''}>${memes && file.comptes.some((c) => c.uid === memes) ? '' : `<option value="">${esc(T('fa_choisir'))}</option>`}${file.comptes.map((c) => `<option value="${esc(c.uid)}"${c.uid === memes ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></label>` : '')
+        + (peut('heure') ? `<label><span>${esc(T('fa_g_heure'))}</span><input class="fa-ch" type="datetime-local" data-fa-heure value="${fileHeure || champHeure(un && un.a > Date.now() ? un.a : Date.now() + 3600000)}" aria-label="${esc(T('fa_g_heure'))}"></label>` : '')
+        + '<div class="pb-btns">' + (peut('heure') ? b('heure', T('fa_g_programmer')) : '') + (l.some((y) => y.gestes.includes('ouverture')) && peut('heure') ? b('ouverture', T('fa_g_ouverture')) : '')
+        + (peut('maintenant') && !file.telephone ? b('maintenant', T('fa_g_maintenant')) : '')
+        + (peut('pause') ? b('pause', T('fa_g_pause')) : peut('reprendre') ? b('reprendre', T('fa_g_reprendre')) : '')
+        + (un && un.bouger && (un.bouger.monter || un.bouger.descendre) ? b('monter', '↑ ' + T('fa_g_monter'), 'vu-sec', !un.bouger.monter) + b('descendre', '↓ ' + T('fa_g_descendre'), 'vu-sec', !un.bouger.descendre) : '')
+        + (un && un.gestes.length && Array.isArray(articles) && articles.some((a) => a.id === un.fiche) ? b('modifier', T('fa_g_modifier')) : '')
+        + (peut('retirer') ? b('retirer', T('fa_g_retirer')) : '') + '</div>'
+        + '</div>';
+    }
+    function rangeeFile(x) {
+      const sel = fileSel && x.gestes.length;
+      return `<li class="fa-l" data-fa-l="${esc(x.cle)}" data-fa-etat="${esc(x.etat.code)}" data-fa-ici="${x.ici ? '1' : '0'}"><div class="fa-r"${x.fini ? ' data-fini' : ''}>`
+        + (sel ? `<label class="fa-case"><input type="checkbox" data-fa-coche="${esc(x.cle)}"${fileSel.has(x.cle) ? ' checked' : ''} aria-label="${esc(x.titre || x.numero)}"></label>` : '')
+        + (x.photo ? `<img class="pb-ph" src="${esc(x.photo)}" alt="" loading="lazy">` : '<i class="pb-ph" aria-hidden="true"></i>')
+        + `<span class="pb-txt"><b>${esc(x.titre || 'N° ' + x.numero)}</b><small data-fa-compte-nom>${x.nom ? `<span class="fa-qui">${x.avatar ? `<img class="fa-av" src="${esc(x.avatar)}" alt="" referrerpolicy="no-referrer">` : `<i class="fa-av" aria-hidden="true">${esc(String(x.nom).replace(/^n°\s*/, '').charAt(0).toUpperCase())}</i>`}${esc(x.nom)}</span> · ` : ''}${esc(nomSite(x.site))}</small><small${FORTS.includes(x.etat.code) ? ' data-fort' : ''} data-fa-dit-etat>${esc(etatFile(x))}</small></span>`
+        + (x.prix != null ? `<span class="fa-prix">${esc(euros(x.prix))}</span>` : '')
+        + (fileSel ? '' : x.gestes.length ? `<button type="button" class="fa-plus" data-fa-plus="${esc(x.cle)}" aria-expanded="${filePan === x.cle ? 'true' : 'false'}" aria-label="${esc(T('fa_gestes', { t: x.titre || 'N° ' + x.numero }))}">⋯</button>` : x.lien ? `<a class="fa-plus" style="display:grid;place-items:center;text-decoration:none" href="${esc(x.lien)}" target="_blank" rel="noopener" aria-label="${esc(T('fa_voir') + ' : ' + (x.titre || x.numero))}">›</a>` : '<span style="width:12px"></span>')
+        + '</div>' + (!fileSel && filePan === x.cle ? panHtml([x.cle], x) : '') + '</li>';
+    }
+    function fileHtml() {
+      if (!file || !file.ok || !file.liste.length) return '';
+      const ici = file.liste.filter((x) => x.ici && x.etat.code === 'accord');
+      const tete = `<button type="button" class="pb-tete" data-fa-tete aria-expanded="${fileOuverte ? 'true' : 'false'}"><b>${esc(T('fa_titre'))}</b><span class="pb-sous" data-fa-n="${file.n}">${file.n}</span><span class="pb-chev" aria-hidden="true">${fileOuverte ? '⌃' : '›'}</span></button>`;
+      const carte = ici.length && !file.telephone ? `<div class="fa-ici" data-fa-carte="${ici.length}"><b>${esc(T(ici.length === 1 ? 'fa_ici1' : 'fa_iciN', { n: ici.length }))}</b>${fileOuverte ? '' : `<button type="button" class="vu-btn vu-sec" data-fa-voir>${esc(T('fa_voir'))}</button>`}<button type="button" class="vu-btn vu-plein" data-fa-tout${fileOccupe ? ' disabled' : ''}>${esc(T(ici.length === 1 ? 'fa_un' : 'fa_tout'))}</button></div>` : '';
+      const dit = fileDit ? `<p class="fa-dit" role="status" data-fa-dit="${esc(fileDit.k)}">${esc(fileDit.t)}</p>` : '';
+      if (!fileOuverte) return `<section class="fa vu-plaque" data-fa="ferme">${tete}${carte}${dit}</section>`;
+      const libres = file.liste.filter((x) => x.gestes.length);
+      const barre = `<div class="fa-barre"><span data-fa-ouvert>${esc(fileSel ? T('fa_nSel', { n: fileSel.size }) : file.compte ? T('fa_ouvert', { c: file.nom }) : T('fa_aucun'))}</span>${fileSel ? `<button type="button" class="vu-btn vu-sec" data-fa-tout-sel>${esc(T('fa_toutSel'))}</button>` : ''}${libres.length > 1 ? `<button type="button" class="vu-btn vu-sec" data-fa-select aria-pressed="${fileSel ? 'true' : 'false'}">${esc(T(fileSel ? 'fa_fini' : 'fa_select'))}</button>` : ''}</div>`;
+      return `<section class="fa vu-plaque" data-fa="liste">${tete}${carte}${dit}${barre}${fileSel && fileSel.size ? panHtml([...fileSel], null) : ''}<ul class="pb-liste">${file.liste.map(rangeeFile).join('')}</ul>`
+        + (file.telephone ? `<p class="pb-vide">${esc(T('fa_telephone'))}</p>` : file.ouverture === 'seule' ? `<p class="pb-vide">${esc(T('fa_seule'))}</p>` : '') + '</section>';
+    }
+    function gesteFile(geste, cles, o = {}) {
+      if (fileOccupe || !cles.length) return;
+      fileOccupe = true; fileDit = null; rendre();
+      demander(Object.assign({ from: 'vrm-badge', action: 'pubGeste', geste, cles }, o), (r) => {
+        fileOccupe = false;
+        const c = String((r && r.code) || '');
+        fileDit = r && r.ok ? { k: 'ok', t: r.refuses ? T('fa_faitN', { n: r.n, r: r.refuses }) : T('fa_fait') } : { k: 'ko', t: c === 'trop-tard' ? T('fa_tard') : c === 'heure' ? T('fa_heureKo') : c === 'compte' ? T('fa_e_compte') : c === 'telephone' ? T('fa_telephone') : T('fa_ko') };
+        if (r && r.ok && geste !== 'monter' && geste !== 'descendre') { filePan = ''; fileHeure = ''; if (fileSel) fileSel = null; }
+        chargerFile(true); rendre();
+      });
+    }
+    function lierFile(R) {
+      const q = (s) => R.querySelector(s), tous = (s, f) => R.querySelectorAll(s).forEach(f);
+      const t = q('[data-fa-tete]'); if (t) t.addEventListener('click', () => { fileOuverte = !fileOuverte; filePan = ''; fileSel = null; fileDit = null; if (fileOuverte) chargerFile(true); rendre(); });
+      const v = q('[data-fa-voir]'); if (v) v.addEventListener('click', () => { fileOuverte = true; chargerFile(true); rendre(); });
+      const pt = q('[data-fa-tout]'); if (pt) pt.addEventListener('click', () => gesteFile('maintenant', file.liste.filter((x) => x.ici && x.etat.code === 'accord').map((x) => x.cle)));
+      const s = q('[data-fa-select]'); if (s) s.addEventListener('click', () => { fileSel = fileSel ? null : new Set(); filePan = ''; rendre(); });
+      const ts = q('[data-fa-tout-sel]'); if (ts) ts.addEventListener('click', () => { const l = file.liste.filter((x) => x.gestes.length).map((x) => x.cle); fileSel = fileSel.size === l.length ? new Set() : new Set(l); rendre(); });
+      tous('[data-fa-coche]', (c) => c.addEventListener('change', () => { const k = c.getAttribute('data-fa-coche'); if (c.checked) fileSel.add(k); else fileSel.delete(k); rendre(); }));
+      tous('[data-fa-plus]', (b) => b.addEventListener('click', () => { const k = b.getAttribute('data-fa-plus'); if (k) { filePan = filePan === k ? '' : k; fileHeure = ''; fileDit = null; rendre(); } }));
+      const pan = q('[data-fa-pan]'); if (!pan) { fileHeure = ''; return; }
+      const ch = pan.querySelector('[data-fa-heure]'); if (ch) ch.addEventListener('input', () => { fileHeure = ch.value; });   // un nouveau rendu garde SA saisie
+      const cles = pan.getAttribute('data-fa-pan').split(' ').filter(Boolean);
+      const cs = pan.querySelector('[data-fa-compte]'); if (cs) cs.addEventListener('change', () => { if (cs.value) gesteFile('compte', cles, { compte: cs.value }); });
+      pan.querySelectorAll('[data-fa-geste]').forEach((b) => b.addEventListener('click', () => {
+        const g = b.getAttribute('data-fa-geste');
+        if (g === 'modifier') { const x = file.liste.find((y) => y.cle === cles[0]); if (x) { ouvert = true; choisi = x.fiche; focusChamp = x.etat.code === 'completer' ? x.etat.champ : ''; arbre = null; statut = null; fileOuverte = false; rendre(); } return; }
+        if (g === 'heure') { const h = pan.querySelector('[data-fa-heure]'); const a = h ? new Date(h.value).getTime() : NaN; if (!(a > Date.now() + 60000)) { fileDit = { k: 'ko', t: T('fa_heureKo') }; rendre(); return; } gesteFile('heure', cles, { a }); return; }
+        gesteFile(g, cles);
+      }));
+    }
     function charger(force) {
+      chargerFile(force);
       if (enVol || (!force && articles !== undefined)) return;
       enVol = true;
       demander({ from: 'vrm-badge', action: 'pretListe' }, (r) => {
@@ -355,17 +535,22 @@
       return `<div class="pb-arbre" data-pret-arbre><input type="search" data-pret-cat-q placeholder="${esc(T('chercher'))}" aria-label="${esc(T('chercher'))}" value="${esc(a.q || '')}">${a.q ? '' : fil}${corps}</div>`;
     }
     function html() {
-      const st = `<style data-vrm-publier-css>${CSS}</style>`;
-      const n = Array.isArray(articles) ? articles.length : 0;
+      const st = `<style data-vrm-publier-css>${CSS}</style>` + fileHtml();
+      // (27 déc.) Un article déjà dans « Publications en attente » n'est pas écrit deux fois : ici, ceux qui n'y sont pas encore.
+      const dansFile = new Set(file && file.ok ? file.liste.filter((x) => !x.fini).map((x) => x.fiche) : []);
+      const reste = Array.isArray(articles) ? articles.filter((a) => !dansFile.has(a.id)) : [];
+      const n = reste.length;
       const sous = articles === undefined ? T('lecture') : articles === null ? T('pasSu') : n === 0 ? T('sous0') : T(n === 1 ? 'sous1' : 'sousN', { n });
       const tete = `<button type="button" class="pb-tete" data-pret-tete aria-expanded="${ouvert ? 'true' : 'false'}"><b>${esc(T('titre'))}</b><span class="pb-sous">${esc(sous)}</span><span class="pb-chev" aria-hidden="true">${ouvert ? '⌃' : '›'}</span></button>`;
+      if (!ouvert && !n && dansFile.size && Array.isArray(articles)) return st;
       if (!ouvert) return `${st}<section class="pb vu-plaque" data-pret="ferme" data-pret-n="${n}">${tete}</section>`;
       if (articles === undefined) return `${st}<section class="pb vu-plaque" data-pret="lecture" role="status">${tete}</section>`;
       if (articles === null || erreur && !n) return `${st}<section class="pb vu-plaque" data-pret="pas-su">${tete}<p class="pb-err">${esc(T('pasSu'))} <button type="button" class="vu-btn vu-sec" data-pret-reessayer>${esc(T('reessayer'))}</button></p></section>`;
       const a = art();
       if (a) return `${st}<section class="pb vu-plaque" data-pret="fiche">${ficheHtml(a)}</section>`;
+      if (!n && dansFile.size) return st;
       if (!n) return `${st}<section class="pb vu-plaque" data-pret="vide">${tete}<p class="pb-vide">${esc(T('vide'))}</p></section>`;
-      return `${st}<section class="pb vu-plaque" data-pret="liste" data-pret-n="${n}">${tete}<ul class="pb-liste">${articles.map(ligne).join('')}</ul></section>`;
+      return `${st}<section class="pb vu-plaque" data-pret="liste" data-pret-n="${n}">${tete}<ul class="pb-liste">${reste.map(ligne).join('')}</ul></section>`;
     }
     function poserStatut(k, t, fort) { statut = { k, t, fort: !!fort }; }
     function enregistrer(champs) {
@@ -399,7 +584,7 @@
       });
     }
     function lier(R) {
-      racine = R;
+      racine = R; lierFile(R);
       // Une photo absente ou qui ne charge pas : l'emplacement neutre (fond + silhouette), jamais l'icône cassée.
       const videPh = (im) => { const i = document.createElement('i'); i.className = im.className; i.setAttribute('aria-hidden', 'true'); i.setAttribute('data-ph-vide', ''); try { im.replaceWith(i); } catch (_) {} };
       R.querySelectorAll('img.pb-ph').forEach((im) => { if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) videPh(im); else im.addEventListener('error', () => videPh(im), { once: true }); });
@@ -481,12 +666,14 @@
         demander({ from: 'vrm-badge', action: 'pretPublier', id: a.id, quand, confirme: true, reponses: Object.assign({}, reps) }, (r) => {
           envoi = false;
           if (r && r.ok) poserStatut(quand === 'maintenant' ? 'parti' : 'garde', '✓ ' + T(quand === 'maintenant' ? 'parti' : 'garde'));
-          else poserStatut('ko', r && r.code === 'deja' ? T('deja') : r && r.code === 'compte' ? T('compte') : T('ko'), true);
+          else poserStatut('ko', r && r.code === 'file-pleine' ? T('fa_pleine') : r && r.code === 'deja' ? T('deja') : r && r.code === 'compte' ? T('compte') : T('ko'), true);
           charger(true); rendre();
         });
       }));
     }
-    return { html, lier, ouvrir, charger };
+    // Le nombre du menu : `null` tant qu'il n'est pas lu (jamais un 0 inventé) ; lu une fois à l'ouverture du panneau.
+    const nombre = () => { if (file === undefined) chargerFile(false); return file && file.ok ? file.n : null; };
+    return { html, lier, ouvrir, charger, nombre };
   }
   globalThis.VRM_PUBLIER = Object.freeze({ creer, MOTS, CSS, T });
 })();
