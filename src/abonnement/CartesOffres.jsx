@@ -74,9 +74,9 @@ function Lignes({ plan, etat }) {
 }
 
 // `x` : la réponse du serveur (Paramètres) ; `annuelPossible(cle)` : l'année n'est montrée que si elle se vend ; `choix` / `onChoix` :
-// l'offre choisie (absents ⇒ gardée ici) ; `actuelle` : la sienne (dite par du texte) ; `site` / `onSite` : Vinted ou eBay, choisi avant de
-// payer ; `prixSien` : { cle, centimes } le prix gelé d'un abonné ; `cacher` : les offres à ne pas montrer.
-export default function CartesOffres({ lien = null, geste = null, annuel: annuelDonne = null, onAnnuel = null, annuelPossible = null, choix: choixDonne = undefined, onChoix = null, actuelle = null, site = '', onSite = null,
+// l'offre choisie (absents ⇒ gardée ici) ; `actuelle` : la sienne (dite par du texte) ; `versions(cle, nom)` : Vinted ou eBay sur la
+// carte — l'écran qui vend y met SON choix du site avant de payer (VersionsSite avec `onChange`) ; absent ⇒ les deux versions sont dites ; `prixSien` : { cle, centimes } le prix gelé d'un abonné ; `cacher` : les offres à ne pas montrer.
+export default function CartesOffres({ lien = null, geste = null, annuel: annuelDonne = null, onAnnuel = null, annuelPossible = null, choix: choixDonne = undefined, onChoix = null, actuelle = null, versions = null,
   bientot = null, x = undefined, titre = true, niveau = 2, periodeEl = undefined, avant = null, apres = null, parrain = null, essai = true, cacher = [], prixSien = null, bas = true, fermee = null }) {
   const [annuelIci, setAnnuelIci] = React.useState(false);
   const annuel = annuelDonne == null ? annuelIci : !!annuelDonne;
@@ -129,7 +129,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         </p>
         <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai ? tr('co.essai3') : tr('co.sansEngagement')}</p>
         <div className="co-site">{cle === 'illimite' ? <DeuxSites/>
-          : <VersionsSite court offre={cle} nom={nom} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); choisir(cle); } : null}/>}</div>
+          : typeof versions === 'function' ? versions(cle, nom) : <VersionsSite court offre={cle} nom={nom}/>}</div>
         <Lignes plan={cle} etat={etat}/>
         <div className="co-pied" data-forfait-pied={cle}>{pied(cle)}</div>
       </article>

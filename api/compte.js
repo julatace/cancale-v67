@@ -1142,6 +1142,11 @@ async function routePlacesLancement(req, res) {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }
+// L'appel de bienvenue (idée 147) : un compte Pro seul, au plan LU chez Stripe, jamais le propriétaire.
+async function appelBienvenueDe({ plan, lu, acc }) {
+  const appelBienvenue = plan === PLAN_PRO && lu && lu.plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
+  return appelBienvenue;
+}
 async function abonnement(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -1185,7 +1190,8 @@ async function abonnement(req, res) {
   const manque = mentionsManquantes(lues);
   // (14 nov., idée 147) L'appel de bienvenue : le lien que Julien a rangé, rendu à un compte PRO seul
   // (le plan lu chez Stripe, jamais un champ du navigateur) ; '' sinon — rien n'apparaît.
-  const appelBienvenue = (planPaye || plan) === PLAN_PRO && lu && lu.plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
+  // (26 déc.) L'offre PAYÉE, pas les droits ouverts : tant que l'abonnement n'est pas exigé, `plan` est null pour tout le monde.
+  const appelBienvenue = await appelBienvenueDe({ plan: planPaye || plan, lu, acc });
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
@@ -2154,10 +2160,11 @@ async function resilier(req, res, reprendre) {
     const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${u.id}-${Math.floor(Date.now() / 60000)}`);
     if (!rel.ok) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   }
+  const effet = { cancel_at_period_end: reprendre ? 'false' : 'true' };   // jamais d'arrêt immédiat ni d'argent rendu : la période payée va à son terme
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`,
-    // (26 déc., ro-prorata) Résilié depuis la page de Stripe : en facturation « flexible », elle pose une DATE d'arrêt (`cancel_at`), pas
+    // (26 déc.) Résilié depuis la page de Stripe : en facturation « flexible », elle pose une DATE d'arrêt (`cancel_at`), pas
     // `cancel_at_period_end` — « Reprendre » doit effacer celle-là, sinon l'abonnement s'arrêterait quand même.
-    reprendre ? (lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : { cancel_at_period_end: 'false' }) : { cancel_at_period_end: 'true' },
+    reprendre && lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : effet,
     `vrm-${reprendre ? 'rep' : 'res'}-${u.id}-${Math.floor(Date.now() / 60000)}`);
   if (!r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis
