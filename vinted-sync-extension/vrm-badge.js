@@ -13519,7 +13519,7 @@ function vrmVerifVisible(sel) {
     if (r === undefined) { hote.remove(); return; }
     if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
     tourVu = tour;
-    if (r || tour === tourEtat) muet = false;
+    if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) muet = false;
     pasSu = r === null;
     if (r) garderConnu(r);
     if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
