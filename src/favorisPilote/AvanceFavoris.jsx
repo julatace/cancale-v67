@@ -25,6 +25,7 @@ export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   const toucher = async () => { if (vol || !geste) return; setVol(true); try { await geste(); } finally { setVol(false); } };
   return (
     <section className="vav" data-vav={a.etat} data-vav-code={a.code} aria-label={tr('favav.titre')}>
+      <h3 className="vav-h">{tr('favav.titre')}</h3>
       <div className="vav-n">
         {[['envoyes', a.envoyes], ['avenir', a.avenir], ['ecartes', a.ecartes]].map(([k, v]) => <div key={k}><b data-vav-n={k}>{v == null ? '—' : v}</b><small>{tr('favav.' + (k === 'ecartes' && v === 1 ? 'ecartes_1' : k))}</small></div>)}
       </div>

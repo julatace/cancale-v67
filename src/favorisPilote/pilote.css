@@ -232,6 +232,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vav { --vav-t: #0B7A80; display: grid; min-width: 0; margin: 0 0 16px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; background: var(--n-carte, transparent); color: var(--n-encre, inherit); overflow: hidden; }
 html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
 .vav small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
+.vav .vav-h { margin: 0; padding: 14px 16px 0; font-size: 15px; line-height: 21px; font-weight: 600; }
 .vav-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 12px; }
 .vav-n > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
 .vav-n b { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -247,7 +248,7 @@ html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
 .vav-p .sb-touche { flex: none; min-height: 44px; }
 .vav-v { margin: 0; padding: 0 16px 12px; font-size: 14px; }
 .vav-e { border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); }
-.vav-e summary { display: flex; align-items: center; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 14px; list-style: none; }
+.vav .vav-e summary { display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 14px; list-style: none; }
 .vav-e summary::-webkit-details-marker { display: none; }
 .vav-e summary::after { content: '›'; margin-left: auto; color: var(--n-encre-2, inherit); }
 .vav-e[open] summary::after { transform: rotate(90deg); }

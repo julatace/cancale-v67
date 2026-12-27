@@ -85,6 +85,7 @@ const TOUS = [
 let ETAT = {};
 function vue() {
   const t = Date.now();
+  if (AUTO) return { active: false, lot: '', prochain: 0, raison: '', jobs: [], auto: AUTO };
   // P7 : la file ne porte que l'envoi AUTOMATIQUE de l'agent (lot « auto », aucun envoi lancé à la main) — 1 écrit, 3 à venir.
   if (DATES) return { active: true, lot: '', prochain: t + 45000, raison: '', jobs: [
     { notificationId: 'n1', etat: 'envoye', lot: 'auto', auto: true, envoyeLe: t - 6 * 60000 },
@@ -95,6 +96,7 @@ function vue() {
     { notificationId: 'n7', etat: 'attente', lot: 'L1' },
     { notificationId: 'n4', etat: 'refuse', raison: 'offre_refusee', aucunEnvoi: true, lot: 'L1' }] };
 }
+let AUTO = null, GESTES_AUTO = [];   // P8 : les favoris automatiques allumés (`vue.auto`, la forme de `vueAuto`), et ce que l'app demande au serveur
 let DATES = false;   // P7 : les favoris datés de cette semaine (la case « Cette semaine » les compte)
 function semer({ presence = 'ok', pause = '', vinted = true, agent = null, pilote = true } = {}) {
   const t = Date.now();
@@ -130,6 +132,7 @@ async function contexte(nav, { mobile, sombre }) {
     const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
     if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, apercu: { etat: 'pret', tous: DATES ? TOUS.map((x, i) => Object.assign({}, x, { date: new Date(Date.now() - (i + 1) * 3600000).toISOString() })) : TOUS, total: 2, reglages: { version: 1 } }, serveur: Date.now() }) });
     if (req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, vue: vue(), serveur: Date.now() }) });
+    if (req.method() === 'POST' && corps && corps.action === 'auto_pause' && AUTO) { GESTES_AUTO.push(corps); AUTO = Object.assign({}, AUTO, { pauseAgent: corps.pause === true ? Date.now() : null }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, vue: vue() }) }); }
     return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'refusé par le banc' }) });
   });
   return ctx;
@@ -255,6 +258,23 @@ async function feuillePlus(pg, mobile) {
         dit(r7 && (!mobile || (r7.semaine >= 4 && r7.ecrits >= 1)) && r7.compteurs === 1, 'P7 les cases de l’écran et le robot disent la même chose (Cette semaine ≥ 4, Écrits ≥ 1, « 1/4 envoyés » une fois)', JSON.stringify(r7 && { semaine: r7.semaine, ecrits: r7.ecrits, compteurs: r7.compteurs }));
         DATES = false;
         await c7.close();
+        // ── P8 (27 déc., Julien : « une vraie barre de progression ») : allumés ⇒ les trois nombres, la barre, le PROCHAIN nommé (l'IA écrit) ;
+        //    en pause ⇒ la raison, l'heure et « Reprendre », JAMAIS de « prochain » ; SON toucher demande `auto_pause: false` et la carte relit.
+        const jP = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }), marche = { etat: 'marche', code: 'prochain', geste: '', depuis: 0, jusqua: 0, prochain: null };
+        AUTO = { reglages: { actif: true, parHeure: 15, parJour: 30 }, pauseAgent: null, journal: [], envois: [], jour: { j: jP, envoyes: 11, verifier: 0, sautes: { contacte_30j: 2, vendu: 1 } }, aVenir: 4, suivant: { n: 'n6', nom: '', itemId: '91000006', at: Date.now() + 25 * 60000 } };
+        semer({ presence: 'ok', vinted: false, pilote: false }); { const r = M.st.tables.app_data.find((x) => x.id === 'presence_' + APP); r.data.agentFavoris = [{ uid: A, avance: marche }]; }
+        const c8 = await contexte(nav, { mobile, sombre }), p8 = await ouvrir(c8);
+        const V = () => { const e = document.querySelector('[data-vav]'); if (!e) return null; const b = e.getBoundingClientRect(), q = (k) => (e.querySelector(`[data-vav-n="${k}"]`) || {}).textContent; return { etat: e.getAttribute('data-vav'), n: [q('envoyes'), q('avenir'), q('ecartes')].join('/'), pro: (e.querySelector('[data-vav-prochain]') || {}).innerText || '', arret: (e.querySelector('[data-vav-arret]') || {}).innerText || '', barre: e.querySelector('[role="progressbar"] i').style.width, deb: b.right > innerWidth + 1 || document.documentElement.scrollWidth > innerWidth }; };
+        const vA = await attendreQue(p8, `(${V})()`, null, 40000).then(async () => { await attendre(1500); return p8.evaluate(V); }).catch(() => null);
+        const capt = async (k) => { if (!CAPT) return; await p8.evaluate(() => { const e = document.querySelector('[data-vav]'); if (e) e.scrollIntoView({ block: 'center' }); }); await attendre(300); try { fs.mkdirSync(CAPT, { recursive: true }); await p8.screenshot({ path: path.join(CAPT, `avance-${k}-${nom}.png`) }); } catch (_) {} };
+        await capt('marche');
+        dit(vA && vA.etat === 'marche' && vA.n === '11/4/3' && vA.barre === '73%' && /jade_m/.test(vA.pro) && /Asics Gel-Kayano 14/.test(vA.pro) && /2[45] min/.test(vA.pro) && !vA.deb, 'P8 la barre : 11 envoyés, 4 à venir, 3 écartés, et le prochain nommé (personne, article, délai)', JSON.stringify(vA));
+        AUTO = Object.assign({}, AUTO, { pauseAgent: Date.now() - 12 * 60000 }); GESTES_AUTO = []; presenceFraiche(); await p8.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' });
+        const vB = await attendreQue(p8, () => (document.querySelector('[data-vav-arret="pause"]') ? 1 : null), null, 40000).then(() => p8.evaluate(V)).catch(() => null); await capt('pause');
+        dit(vB && vB.etat === 'arret' && !vB.pro && /en pause/.test(vB.arret) && /Reprendre/.test(vB.arret), 'P8 en pause : la raison et « Reprendre », aucun « prochain »', JSON.stringify(vB));
+        await toucher(p8, '[data-vav-reprendre]'); const rep = await attendreQue(p8, () => (document.querySelector('[data-vav="marche"]') ? 1 : null), null, 12000);
+        dit(rep && GESTES_AUTO.length === 1 && GESTES_AUTO[0].pause === false, 'P8 « Reprendre » : UNE demande, et la carte dit ce qui est relu', JSON.stringify(GESTES_AUTO));
+        AUTO = null; await c8.close();
       }
       if (!mobile) {
         // ── P6 (7 déc., tableaux-de-bord — « fais comme Vintex ») : à l'ordinateur, les favoris en TABLEAU. Statut Traitée / Non traitée à
