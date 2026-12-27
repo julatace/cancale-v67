@@ -6640,6 +6640,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   //    page seule (15) : les annonces neuves des pages d’avant étaient tues, et le compte « Lu, dans VRM » était faux.
   if (ecrit === true) await capteVinted(uid, type, dressingAssemble || lusCapte);   // 5.377 : seulement RANGÉ
   noterFlux('vinted', ecrit !== false);
+  if (ecrit === true && !identique && type === 'orders_sold') oublierIndexVentes();
   // Des ventes viennent d'être rangées : l'app ouverte les relit TOUT DE SUITE
   // (« presque instantanément dès que je fais une vente », 2 octobre).
   if (ecrit !== false && !identique && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
@@ -9258,11 +9259,42 @@ async function numerosPermisDansPage(sender) {
   return String(uid);
 }
 // Les numéros à AFFICHER sur Vinted, par identité seulement (cache 2 min).
-let _numsAffichage = null;
+// (27 déc., audit panneau) Le LIEN vente → annonce / conversation ne change pas : son index est gardé 15 min (session du navigateur, il
+// survit au sommeil du fond), jeté dès qu'une vente est rangée ici ; les N°, eux, se relisent toutes les 2 min. Une seule lecture en
+// vol, partagée par tous les onglets. Avant : toutes les ventes et transactions relues à chaque réveil, par chaque onglet.
+let _numsAffichage = null, _numsEnVol = null, _indexVentes = null, _indexGen = 0, _indexVieilli = false;   // vieilli : une transaction vient d'être rangée ici ⇒ relu au bout de 2 min, plus de 15
+const INDEX_VENTES = 'vrmIndexVentes', INDEX_VENTES_MS = 15 * 60000;
+const stockIndex = () => { try { return (chrome.storage && chrome.storage.session) || null; } catch (_) { return null; } };
+function oublierIndexVentes() { _indexVentes = null; _numsAffichage = null; _indexGen++; try { const s = stockIndex(); if (s) Promise.resolve(s.remove(INDEX_VENTES)).catch(() => {}); } catch (_) {} }
+async function indexVentes(owner) {
+  const bon = (x) => !!x && x.owner === owner && Array.isArray(x.txs) && Array.isArray(x.convs) && Date.now() - Number(x.at) >= 0 && Date.now() - Number(x.at) < (_indexVieilli ? 120000 : INDEX_VENTES_MS);
+  if (bon(_indexVentes)) return _indexVentes;
+  const s = stockIndex(), gen = _indexGen;
+  if (s) { try { const v = (await s.get(INDEX_VENTES))[INDEX_VENTES]; if (bon(v) && gen === _indexGen) return (_indexVentes = v); } catch (_) {} }
+  _indexVieilli = false;
+  const txItems = await sbGetTout('app_data?id=like.harvest_*_txn_*&select=id,item:meta->>item_id');
+  const ventes = await sbGetTout('app_data?id=like.harvest_*_orders_sold&select=id,o:data->payload->my_orders');
+  const txs = [], convs = [];
+  for (const row of (txItems || [])) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String(row.id || '')); if (m) txs.push([m[2], m[1], row.item ? String(row.item) : '']); }
+  for (const row of (ventes || [])) { const k = /^harvest_(\d+)_orders_sold$/.exec(String(row.id || '')); for (const o of (Array.isArray(row.o) ? row.o : [])) {
+    const tx = o && o.transaction_id != null ? String(o.transaction_id) : '', cv = o && o.conversation_id != null ? String(o.conversation_id) : '';
+    if (tx && cv) convs.push([cv, tx, k ? k[1] : '']);
+  } }
+  const v = { owner, at: Date.now(), txs, convs };
+  // Une lecture ratée (null) ne se garde pas ; une vente rangée pendant la lecture non plus.
+  if (txItems && ventes && gen === _indexGen) { _indexVentes = v; if (s) { try { Promise.resolve(s.set({ [INDEX_VENTES]: v })).catch(() => {}); } catch (_) {} } }
+  return v;
+}
 async function numerosPourAffichage() {
   const owner = String((await loadSession())?.user_id || '');
   if (!owner) return null;
   if (_numsAffichage && _numsAffichage.owner === owner && Date.now() - _numsAffichage.at < 120000) return _numsAffichage;
+  if (_numsEnVol && _numsEnVol.owner === owner) return _numsEnVol.p;
+  const vol = { owner, p: lireNumerosPourAffichage(owner).finally(() => { if (_numsEnVol === vol) _numsEnVol = null; }) };
+  _numsEnVol = vol;
+  return vol.p;
+}
+async function lireNumerosPourAffichage(owner) {
   const main = await lireMain(['vinted_annonce_numeros', 'vinted_sale_overrides']);
   if (main === null) return null;
   const r = await lireResa();
@@ -9273,15 +9305,11 @@ async function numerosPourAffichage() {
   const cItem = {}, cTx = {}, cConv = {};
   for (const [id, e] of Object.entries(main.vinted_annonce_numeros || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim(); if (n) { parItem[id] = n; if (e.accountId != null && String(e.accountId)) cItem[id] = String(e.accountId); } }
   if (r) for (const [id, v] of Object.entries(r.items)) if (!parItem[id]) { parItem[id] = String(v.numero); if (v && v.uid != null && String(v.uid)) cItem[id] = String(v.uid); }
-  const txItems = await sbGetTout('app_data?id=like.harvest_*_txn_*&select=id,item:meta->>item_id');
+  const index = await indexVentes(owner);
   const txCompte = {};
-  for (const row of (txItems || [])) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String(row.id || '')); if (!m) continue; txCompte[m[2]] = m[1]; if (row.item && parItem[String(row.item)]) { parTx[m[2]] = parItem[String(row.item)]; cTx[m[2]] = m[1]; } }
+  for (const [tx, u, item] of index.txs) { txCompte[tx] = u; if (item && parItem[item]) { parTx[tx] = parItem[item]; cTx[tx] = u; } }
   for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim(); if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
-  const ventes = await sbGetTout('app_data?id=like.harvest_*_orders_sold&select=id,o:data->payload->my_orders');
-  for (const row of (ventes || [])) { const k = /^harvest_(\d+)_orders_sold$/.exec(String(row.id || '')); for (const o of (Array.isArray(row.o) ? row.o : [])) {
-    const tx = o && o.transaction_id != null ? String(o.transaction_id) : '', cv = o && o.conversation_id != null ? String(o.conversation_id) : '';
-    if (tx && cv && parTx[tx]) { parConv[cv] = parTx[tx]; if (k) cConv[cv] = k[1]; }
-  } }
+  for (const [cv, tx, u] of index.convs) if (parTx[tx]) { parConv[cv] = parTx[tx]; if (u) cConv[cv] = u; }
   if (String((await loadSession())?.user_id || '') !== owner) return null;
   _numsAffichage = { owner, at: Date.now(), parItem, parTx, parConv, cItem, cTx, cConv };
   return _numsAffichage;
@@ -18695,6 +18723,7 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   if (capturePrevue && ecritRow !== false && type === 'listings') { try { await guetterDressing(uid, (brut && brut.items) || [], Date.parse(maintenant)); } catch (_) {} }
   if (fenetreCmd && ecritRow !== false) await noterFenetreRangee(`harvest_${uid}_${type}`, fenetreCmd);
   if (ecritRow === true) await capteVinted(uid, type, lusCapte);   // 5.377
+  if (ecritRow !== false && !identique && type === 'orders_sold') oublierIndexVentes();
   if (ecritRow !== false && !identique && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
   if (ecritRow !== false && !identique && type === 'orders_purchased') notifierApp({ type: 'maj', quoi: 'achats', uid: String(uid) });
   // 5.409 : un achat qui passe à « expédié » ⇒ son n° de suivi en tête de file (aucune requête ici).
@@ -21375,7 +21404,7 @@ async function relireVentesParDetail(uid, acc) {
     if (!t) { noterDiag(`ventes_detail_refuse_${(rep && rep.status) || 0}`); if (rep && (rep.status === 429 || rep.status === 403)) break; continue; }
     if (String(t.id) !== String(tx)) { noterDiag('ventes_detail_autre_tx'); continue; }   // l'identité prime
     const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
-    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
     if (ok === false) { noterDiag('ventes_detail_ecriture_ratee'); break; }
     ecrits++; noterDiag('ventes_detail_ecrit');
   }
@@ -55254,7 +55283,7 @@ async function capterDatesVersementUn(uid, opts) {
       if (!t || typeof t !== 'object') { noterDiag('versement_sans_transaction'); if ((await parLaConversation()) === 'stop') { arret = 'conversation'; break; } continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr',
         capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
-      const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
+      const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
       // Notre base refuse : la date n'est PAS rangée — relue à la visite suivante
       // (pas dans 24 h), et on s'arrête (la suivante échouerait aussi).
       if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; arret = 'base'; break; }
@@ -55604,7 +55633,7 @@ async function commandesBoiteUn() {
       const t = j.transaction;
       if (!t || typeof t !== 'object' || String(t.id) !== String(it.tx)) { noterDiag('cmd_boite_detail_autre'); e.file.shift(); continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', j) };
-      if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; }
+      if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; } _indexVieilli = true;
       e.file.shift();
       // 5.764 (<declencheurs>) : le détail est RANGÉ ⇒ ce que son changement d'état demande de relire (champs machine seuls).
       const ssT = t.shipment && typeof t.shipment === 'object' && t.shipment.status != null ? String(t.shipment.status) : '';
@@ -56822,7 +56851,7 @@ async function rangerTransaction(uid, acc, tx, json, quoi) {
     if (t.id != null && String(t.id) !== String(tx)) { await noterDiag(`${quoi}_txn_autre`); return false; }
     const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr',
       capturedAt: new Date().toISOString(), payload: alleger('transaction', json) };
-    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
     if (ok === false) { await noterDiag(`${quoi}_txn_ecriture_ratee`); return null; }
     await noterDiag(`${quoi}_txn_rangee`);
     // 5.377 : une date de versement rangée (« Commande finalisée », 450) — « L'extension a capté ».

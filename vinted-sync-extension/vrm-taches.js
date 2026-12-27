@@ -129,17 +129,22 @@
     if (bas > H * 0.6) bas = 16;
     hote.style.bottom = Math.round(bas) + 'px'; hote.style.setProperty('--place', Math.max(220, Math.round(H - bas - 24)) + 'px');
   }
+  let placeVue = '', placeAt = 0;
+  // La place se remesure si quelque chose a pu bouger : le logo, la fenêtre, la page, le défilement (et une fois par 20 s, une barre
+  // du site qui apparaît). (27 déc.) Avant : ~135 mesures toutes les 2 s, même immobile, jusqu'à 24 h pour un seul échec gardé.
+  const signePlace = () => { const b = document.getElementById('vrm-badge'), r = b && b.getBoundingClientRect(); return [innerWidth, innerHeight, location.pathname, Math.round(scrollY), r ? Math.round(r.top) + ':' + Math.round(r.right) + ':' + Math.round(r.width) : '', !!document.getElementById('vrm-action')].join('|'); };
   function rendre() {
     const sur = surPanneau();
     const h = petit() ? '' : html(v, Object.assign({}, ui, { mince: sur, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie) }));
-    if (h !== dernier) {
+    const change = h !== dernier;
+    if (change) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
       dernier = h; c.innerHTML = h;
       const l2 = c.querySelector('.liste'); if (l2) l2.scrollTop = y;
       if (sel) { const e = c.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
     }
     hote.style.display = h ? 'block' : 'none';
-    if (h) placer();
+    if (h) { const s = signePlace(); if (change || s !== placeVue || Date.now() - placeAt > 20000) { placer(); placeVue = signePlace(); placeAt = Date.now(); } }
     const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }
   const CSS_ID = (s) => String(s).replace(/["\\]/g, '\\$&');
@@ -178,5 +183,5 @@
   (document.documentElement || document.body).appendChild(hote);
   lire();
   // Les heures passent sans qu'aucune clé ne change ; la place aussi (logo déplacé, barre de Vinted).
-  const t = setInterval(() => { if (!vivant()) { clearInterval(t); hote.remove(); return; } if (v && v.taches.length) { rendre(); if (v.par.cours + v.par.attente && Date.now() - luAt > 15000) lire(); } }, 2000);
+  const t = setInterval(() => { if (!vivant()) { clearInterval(t); hote.remove(); return; } if (document.hidden) return; if (v && v.taches.length) { rendre(); if (v.par.cours + v.par.attente && Date.now() - luAt > 15000) lire(); } }, 2000);
 })();

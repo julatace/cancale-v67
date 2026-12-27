@@ -5738,7 +5738,7 @@ function vrmVerifVisible(sel) {
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
-  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
+  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
@@ -5872,12 +5872,14 @@ function vrmVerifVisible(sel) {
   function chargerListes(force) {
     if (listesEnVol || !vivant()) return;
     if (!force && listes && Date.now() - listesAt < 60000 && (!porteeTous || Array.isArray(listes.autres))) return;
+    // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
+    if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
     listesEnVol = true; listesErreur = '';
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
         listesEnVol = false;
-        if (r && r.ok) { listes = r; listesAt = Date.now(); } else listesErreur = 'L’extension n’a pas répondu. Réessaie dans un instant.';
+        if (r && r.ok) { listes = r; listesAt = Date.now(); listesRateAt = 0; } else { listesErreur = 'L’extension n’a pas répondu. Réessaie dans un instant.'; listesRateAt = Date.now(); setTimeout(() => { if (carte.classList.contains('on') && !document.hidden) chargerListes(false); }, 8200); }
         // 5.440.4 : la feuille du prix ouverte par le lien de l'app ne garde que les annonces du compte de l'onglet (lues) ;
         //    aucune ⇒ elle se ferme (le lien d'une paire d'un autre compte n'ouvre rien). Une liste vide ne décide rien.
         if (r && r.ok && geste6 && geste6.k === 'prix' && geste6.lien && !geste6.aa) {
@@ -5910,7 +5912,11 @@ function vrmVerifVisible(sel) {
   let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
   const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
   try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; const n = v && typeof v === 'object' ? v : {}; if (vu8 && JSON.stringify(n) === JSON.stringify(vu8)) return; vu8 = n; if (document.hidden) return; ailleurs8 = true; try { rendre(); } catch (_) {} finally { ailleurs8 = false; } }); } catch (_) {}
+  // (27 déc.) Deux panneaux côte à côte : ce qui vient de l'autre fenêtre n'est jamais réécrit en réponse, et une liste PLUS ANCIENNE ne
+  //    remplace pas l'état noté par une lecture plus fraîche (`<liste>@` = l'heure de cette lecture).
+  let ailleurs8 = false;
+  const lu8 = (k) => Number(listes && listes[k] && listes[k].lu) || 0;
   // Les rangées captées, par liste : { cle (compte), items: [[id, signature]] } — `null` quand la liste n'est pas lue.
   function captes8() {
     const out = {};
@@ -5932,8 +5938,9 @@ function vrmVerifVisible(sel) {
   // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
   function nouveaux8(k, c) {
     const n = new Set(); if (!vu8 || !c) return n;
-    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
-    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;
+    const vieille = lu8(k) > 0 && Number(vu8[c.cle][k + '@']) > lu8(k);   // première lecture : rien n'est nouveau
+    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (!vieille && sg && deja[id] && deja[id] !== sg) n.add(id); }
     return n;
   }
   function pageVue8() {
@@ -5969,10 +5976,11 @@ function vrmVerifVisible(sel) {
       if (!regard.includes(k)) continue;
       const neufs = nouveaux8(k, x);
       if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
-      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; } }
+      const l8 = lu8(k), vieille = l8 > 0 && Number(parCpt[k + '@']) > l8;
+      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (!vieille && sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; if (l8 > 0 && !vieille) parCpt[k + '@'] = l8; } }
       const ids = Object.keys(deja); if (ids.length > VU8_MAX) { for (const id of ids.slice(0, ids.length - VU8_MAX)) delete deja[id]; ecrire = true; }
     }
-    if (ecrire) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
+    if (ecrire && !ailleurs8) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
     return refaire;
   }
   // Les rangées montrées « nouvelles » pendant ce regard : fond teinté de l'accent et diode (aucune couleur de plus).
@@ -12466,11 +12474,21 @@ function vrmVerifVisible(sel) {
     });
   }
 
+  let carteFaite = '', carteARefaire = false;
+  const carteVisible = () => CADRE || carte.classList.contains('on') || hote.hasAttribute('data-mini10') || !!formulaireEl || !!cadreEl;
+  const signeCarte = (e) => JSON.stringify([!e, pasSu, perime, !!formulaireDemande, !!changerCompte, !!justeConnecte, e && e.plateforme, e && e.vrm && [e.vrm.connecte, e.vrm.expiree, e.vrm.email], e && e.site && [e.site.id, e.site.choix], !!e && horsLigneVoulu(e), !!e && miniVoulu(e)]);
+  try { new MutationObserver(() => { if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
   function rendre() {
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
-    rendreCarte();
-    try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
+    //    où il s'ouvre (`gardienCarte`). Un état d'une autre nature (connecté, compte, plateforme) le recompose toujours.
+    const signe = signeCarte(etat);
+    if (carteFaite && signe === carteFaite && !carteVisible()) { carteARefaire = true; pt.classList.toggle('on', aFaire(etat) || perime); try { majVu8(); } catch (_) {} }
+    else {
+      carteARefaire = false; rendreCarte(); carteFaite = signe;
+      try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    }
     // 5.817 : sur un écran étroit, le filtre CHOISI reste visible dans sa ligne (elle repartait au début à chaque toucher).
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
@@ -13978,10 +13996,10 @@ function vrmVerifVisible(sel) {
         if (el === hote || el === document.documentElement || el === document.body) continue;
         for (let n = el, i = 0; n && n !== document.documentElement && n !== document.body && i < 15; n = n.parentElement, i++) {
           if (n === hote) break;
-          if (vus.has(n)) break;
+          if (vus.has(n)) break;   // lui et ses parents ont déjà été regardés
+          vus.add(n);
           let cs = null; try { cs = getComputedStyle(n); } catch (_) { cs = null; }
           if (!cs || (cs.position !== 'fixed' && cs.position !== 'sticky')) continue;
-          vus.add(n);
           const r = n.getBoundingClientRect();
           if (cs.visibility !== 'hidden' && cs.display !== 'none' && (parseFloat(cs.opacity) || 0) > 0.05 && r.width >= W * 0.3 && r.height > 0 && r.height < H * 0.4) barres.push(r);
           break;
@@ -14067,11 +14085,13 @@ function vrmVerifVisible(sel) {
     try { requestAnimationFrame(go); } catch (_) { setTimeout(go, 16); }
   };
   try { window.addEventListener('resize', replacerLogo); } catch (_) {}
-  try { window.addEventListener('scroll', replacerLogo, { passive: true }); } catch (_) {}
+  // (27 déc.) Au défilement : UNE mesure, 160 ms après l'arrêt (avant : à chaque image, la page fouillée pendant qu'elle défile).
+  let finDefile = null;
+  try { window.addEventListener('scroll', () => { clearTimeout(finDefile); finDefile = setTimeout(replacerLogo, 160); }, { passive: true }); } catch (_) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', replacerLogo); } catch (_) {}
   try {
     let minut = null;
-    const mo = new MutationObserver(() => { if (!hote.isConnected) replacerHote(); if (minut) return; minut = setTimeout(() => { minut = null; replacerLogo(); }, 300); });
+    const mo = new MutationObserver(() => { if (!hote.isConnected) replacerHote(); if (minut) return; minut = setTimeout(() => { minut = null; if (!document.hidden) replacerLogo(); }, 300); });
     mo.observe(document.documentElement, { childList: true, subtree: true });
   } catch (_) {}
   setTimeout(replacerLogo, 600); setTimeout(replacerLogo, 2000);   // les barres posées après le premier rendu du site
@@ -14181,6 +14201,15 @@ function vrmVerifVisible(sel) {
     if (!dedans) fermerCarte();
   }, true);
 
+  // (27 déc., audit panneau) Les changements se REGROUPENT, et un onglet masqué ne demande ni ne dessine rien : le retour sur l'onglet
+  // relit tout (`visibilitychange` plus bas). Avant : un import dans 5 onglets = 5 lectures et 5 panneaux recomposés par lot.
+  let bientotR = null, bientotA = 0;
+  function rafraichirBientot(ms) {
+    if (document.hidden) return;
+    const a = Date.now() + ms;
+    if (bientotR) { if (a >= bientotA) return; clearTimeout(bientotR); }
+    bientotA = a; bientotR = setTimeout(() => { bientotR = null; if (!document.hidden) rafraichir(); }, ms);
+  }
   // Une connexion réussie, un envoi noté, une bascule : la carte suit, sans
   // interroger qui que ce soit en boucle.
   try {
@@ -14191,7 +14220,8 @@ function vrmVerifVisible(sel) {
       if (o && o.etat === 'erreur' && formulaireEl) { direEtat(''); direErreur(o.message || 'La connexion n’a pas abouti.'); }
       if (o && o.etat === 'mfa' && formulaireEl && modeCx !== 'mfa') { modeCx = 'mfa'; poserFormulaire(true, true); focaliser(); }   // 5.460
       if (ch.vrmApparence) { const m = ch.vrmApparence.newValue; modeApparence = ['clair', 'sombre', 'auto', 'soir'].includes(m) ? m : null; appliquerTeinte(); }
-      if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmFlux || ch.vrmVcCapte || ch.vrmBascule || ch.vrmLbcCompte || ch.vrmChoixComptes || ch.vrmLoginsVus || ch.vrmLogins) rafraichir();
+      if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes || ch.vrmLogins) rafraichirBientot(ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes ? 0 : 400);
+      else if (ch.vrmFlux || ch.vrmVcCapte || ch.vrmLbcCompte || ch.vrmLoginsVus) rafraichirBientot(1500);   // chaque lot capté : au plus un rendu par 1,5 s
     });
   } catch (_) {}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { appliquerTeinte(); rafraichir(); } });
