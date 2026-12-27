@@ -36,7 +36,9 @@ const JULIEN = ['journee', 'paires', 'ventes', 'vinted'];
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 // La barre attendue : Ma journée, les sites prouvés (dans l'ordre Vinted, eBay, Leboncoin, Vestiaire), Stock, Argent ; 5 places au plus.
 // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Ma journée · sites · Argent.
-const attendueN1 = (sites) => ['journee', ...SITES_IDS.filter((s) => sites.includes(s)).slice(0, 2), 'garage', 'compta'];
+// (27 déc., Julien : « ne doit pas avoir Leboncoin et Vestiaire Collective ») Ce banc joue le PROPRIÉTAIRE : eBay, ouvert, est toujours dans SA barre ;
+// Leboncoin et Vestiaire vivent dans le Menu (« Sites »), jamais dans la barre par défaut.
+const attendueN1 = (sites) => ['journee', ...['vinted', 'ebay'].filter((s) => s === 'ebay' || sites.includes(s)), 'garage', 'compta'];
 const prouves = (p) => [...(p.vinted ? ['vinted'] : []), ...(p.sites || [])];
 const copie = (b) => JSON.parse(JSON.stringify(b));
 const SITE_LIGNES = { leboncoin: ['lbc_accounts', 'lbc_listings'], vestiaire: ['vc_session', 'vc_listings'], ebay: ['ebay_orders'] };
@@ -94,7 +96,7 @@ async function un(nav, b0, p, W, erreursTout) {
       await pg.waitForSelector('[data-esp-modifier-feuille]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(600);
     }
     const offre = await pg.evaluate(() => { const f = document.querySelector('[data-esp-modifier-feuille]'); return f ? [...f.querySelectorAll('[data-mb-dans], [data-mb-hors]')].map((x) => x.getAttribute('data-mb-dans') || x.getAttribute('data-mb-hors')) : null; });
-    const nonProuves = (offre || []).filter((x) => SITES_IDS.includes(x) && !prouves(p).includes(x));
+    const nonProuves = (offre || []).filter((x) => SITES_IDS.includes(x) && x !== 'ebay' && !prouves(p).includes(x));
     dit(offre !== null && offre.length >= 3 && nonProuves.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site non prouvé`, offre);
   } else {
     const tete = await colonne(pg);

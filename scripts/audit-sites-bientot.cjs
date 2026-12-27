@@ -120,8 +120,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: bientot \? \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
   dit(/'aria-label': nom \+ ' · ' \+ tr\(bientot \? 'pf\.bientot' : 'esp\.offre\.sup'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
-  // (27 déc.) `plusN1` = `groupePlus(deja)`, `sitesSeuls` = `groupeSites` sans un site déjà écrit plus haut (« Leboncoin » y était deux fois) : leur source est exigée.
-  dit(/return \[\.\.\.groupeProprio, \.\.\.plusN1, \.\.\.sitesSeuls, \.\.\.v4, \.\.\.groupeBientot\]/.test(app) && /const plusN1 = groupePlus\(deja\)/.test(app) && /const sitesSeuls = groupeSites\b/.test(app), 'B le Menu du téléphone porte le groupe');
+  // (27 déc.) `sitesSeuls` = `groupeSites`, `plusN1` = `groupePlus(deja)` sans un site qui y est déjà (« Leboncoin » y était deux fois) : leur source est exigée.
+  dit(/return \[\.\.\.groupeProprio, \.\.\.plusN1, \.\.\.sitesSeuls, \.\.\.v4, \.\.\.groupeBientot\]/.test(app) && /const plusN1 = groupePlus\(deja\)\.map/.test(app) && /const sitesSeuls = groupeSites,/.test(app), 'B le Menu du téléphone porte le groupe');
   // (26 déc.) LA COLONNE de l'ordinateur ne porte plus Leboncoin ni Vestiaire ; un AUTRE site fermé (eBay) y reste.
   dit(/const bientotCol = groupeBientot\.map\([^\n]*SITES_HORS_COLONNE\.includes/.test(app) && /return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.bientotCol\]/.test(app), 'B la colonne de l’ordinateur ne porte plus Leboncoin ni Vestiaire (26 déc.), un autre site fermé y reste');
   try { const E = await imp('src/navigation/espaces.js');

@@ -1584,7 +1584,7 @@ import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
-import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
+import { useCalculsOuverts, useCalculsEtat, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
@@ -20329,9 +20329,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     // (23 déc., parametres-coherence — Julien : « un onglet admin en vrai ») « Admin » a SON groupe, en tête du Menu (propriétaire lu au
     // serveur seul : `administration` est null pour tout autre compte, le groupe vide disparaît).
     const groupeProprio = [{ titre: tr('parametres.g.proprietaire'), cle: 'proprietaire', tuiles: [administration].filter(Boolean) }];
-    // (27 déc.) un site retiré de la barre est déjà dans « Autres écrans » : jamais une 2e fois dans « Sites ».
-    const plusN1 = groupePlus(deja), dansPlus = new Set(plusN1.flatMap((g) => g.tuiles.map((t) => t.cle)));
-    const sitesSeuls = groupeSites.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !dansPlus.has(t.cle)) }));
+    // (27 déc.) un site hors de la barre n'est écrit qu'UNE fois, dans « Sites » (« Leboncoin » y était, et dans « Autres écrans »).
+    const sitesSeuls = groupeSites, dansSites = new Set(sitesSeuls.flatMap((g) => g.tuiles.map((t) => t.cle)));
+    const plusN1 = groupePlus(deja).map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !dansSites.has(t.cle)) }));
     return [...groupeProprio, ...plusN1, ...sitesSeuls, ...v4, ...groupeBientot].filter((g) => g.tuiles.length || g.action);
   }
   // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA
@@ -39979,6 +39979,7 @@ function AppCoeur() {
         {calculsCoque===false&&ECRANS_CALCULS.has(tab)&&<GardeEcran nom="calculs-ferme"><EcranCalculsFerme ecran={tab} titre={tab==='semaine'?tr('ecran.semaine'):tab==='dashboard'?tr('calculs.ecran.stats'):tr('calculs.ecran.argent')}/></GardeEcran>}
         {tab==='semaine'&&calculsCoque&&<PorteArgent tab={tab}><GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran></PorteArgent>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
+        {(tab==='compta'||tab==='dashboard'||tab==='comptabilite'||tab==='semaine')&&calculsCoque===undefined&&<OffrePasLue key={tab} muet={!!baseKO}/>}
         {tab==='compta'&&calculsCoque&&platSub==='factures'&&<PorteArgent tab={tab}><GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran></PorteArgent>}
         {tab==='stockvinted'&&stockCoque==='oui'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),

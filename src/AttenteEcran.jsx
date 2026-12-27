@@ -124,6 +124,8 @@ export function hoteMontrable(el) {
 // Borne : au-delà, l'écran est montré même sans rien (un écran qui n'a vraiment rien à dire ne garde pas la copie).
 // (27 déc.) 12 s : passé 4 s, un téléphone lent voyait un écran noir à la place de ses os ; dès qu'il y a quelque chose, l'écran s'ouvre.
 const PLAFOND_HOTE_VIDE_MS = 12000;
+// (27 déc., audit F2) Base injoignable : rien n'arrivera, la coque dit la panne — ce qui attend s'efface après ce temps, jamais 12 s de blocs gris.
+const PLAFOND_HOTE_VIDE_PANNE_MS = 1500;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -330,7 +332,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     let obs = null, image = 0;
     const voir = () => { image = 0; if (hoteMontrable(el)) setHotePlein(true); };
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true, characterData: true }); } catch (_) {}
-    const borne = setTimeout(() => setHotePlein(true), PLAFOND_HOTE_VIDE_MS);
+    const borne = setTimeout(() => setHotePlein(true), baseKO ? PLAFOND_HOTE_VIDE_PANNE_MS : PLAFOND_HOTE_VIDE_MS);
     return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
   }, [ouvert, hotePlein, plafond, baseKO, enfants]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
