@@ -259,7 +259,8 @@ const TRADUCTEUR = () => {
       // ── N : la note sur la conversation et sur l'offre ──
       const note = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('[data-note-acheteur]')).map((x) => ({ k: x.getAttribute('data-note-acheteur'), ambre: x.getAttribute('data-k') === 'ambre', t: x.textContent, h: Math.round(x.getBoundingClientRect().height) })); });
       dit(note.some((x) => x.k === 'note' && x.ambre && /★ 1,0 · 3 évaluations/.test(x.t)), `${T} N1 — conversation : « ★ 1,0 · 3 évaluations » en ambre`, JSON.stringify(note));
-      dit(note.filter((x) => /★ 1,0/.test(x.t)).length >= 2, `${T} N1 — l’offre en attente porte la même étiquette (offre et conversation)`, JSON.stringify(note));
+      // 5.817 : l'offre vit DANS la conversation, dont l'en-tête porte la note : dite une fois (avant, la seconde venait d'un double caché).
+      dit(note.filter((x) => /★ 1,0/.test(x.t)).length === 1, `${T} N1 — la note de l’acheteur est dite une fois, au-dessus de son offre`, JSON.stringify(note));
       // ── T : la traduction ──
       const etatT = await lire5(t.pg, '[data-conv-ouverte="60000"]');
       if (o.trad) {
