@@ -9,8 +9,8 @@ export const LIEUX_IA = Object.freeze({
   reponses: { compte: 'reponses', seule: true }, offres: { compte: 'reponses', seule: true }, favoris: { compte: 'reponses', seule: true }, relances: { compte: 'reponses', seule: true },
   absence: { compte: '', seule: true }, proposer: { compte: 'reponses', seule: false }, annonce: { compte: 'annonces', seule: false }, texte: { compte: 'annonces', seule: false }, vrac: { compte: 'annonces', seule: false },
   prix: { compte: 'annonces', seule: false }, reecriture: { compte: 'annonces', seule: false }, email: { compte: '', seule: false } });
-// Ce qui se passe quand elle a fini d'écrire : elle envoie, elle propose, elle essaie (rien ne part), ou elle est éteinte.
-export const modeIa = (lieu, { actif = null, essai = false, seule = null } = {}) => (actif === false ? 'eteinte' : essai ? 'essai' : (seule === null ? !!(LIEUX_IA[lieu] || {}).seule : seule) ? 'seule' : 'propose');
+// Ce qui se passe quand elle a fini d'écrire : elle envoie (une annonce : elle est publiée), elle propose, elle essaie (rien ne part), ou elle est éteinte.
+export const modeIa = (lieu, { actif = null, essai = false, seule = null } = {}) => (actif === false ? 'eteinte' : essai ? 'essai' : (seule === null ? !!(LIEUX_IA[lieu] || {}).seule : seule) ? ((LIEUX_IA[lieu] || {}).compte === 'annonces' ? 'publie' : 'seule') : 'propose');
 // QUELLE IA, dans l'ordre du vrai choix (Chrome prêt ⇒ Chrome ; sinon celle de VRM ; sinon aucune). `chrome` : 'disponible' = prête sur cet
 // appareil. `etat` : la réponse du serveur ({ actif, branche, offertes, illimite, reponses, annonces }) ; null = pas lue. `hors` : pas dans
 // son offre. Rend { k, u, t } : k = la phrase (`iaC.moteur.<k>`), u = déjà faites ce mois-ci, t = le total. Pas su ⇒ 'passu', jamais « gratuite ».

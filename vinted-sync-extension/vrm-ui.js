@@ -681,7 +681,7 @@
     rp19_reparation: { fr: "Lecture en réparation…", en: "Reading being repaired…", es: "Lectura en reparación…", it: "Lettura in riparazione…", de: "Lesen wird repariert…" },
     // (26 déc.) « Publier » (photos en vrac), le formulaire d'une annonce, « Parrainage », réécrire à la republication.
     v6_publier: { fr: "Publier", en: "Publish", es: "Publicar", it: "Pubblica", de: "Veröffentlichen" },
-    pg9_activite: { fr: "Activité", en: "Activity", es: "Actividad", it: "Attività", de: "Aktivität" },
+    pg9_activite: { fr: "L’IA", en: "AI", es: "La IA", it: "L’IA", de: "KI" },
     pg9_emails: { fr: "E-mails", en: "Emails", es: "Correos", it: "E-mail", de: "E-Mails" },
     pg9_republier: { fr: "Republier", en: "Relist", es: "Volver a publicar", it: "Ripubblica", de: "Neu einstellen" },
     pg9_bordereaux: { fr: "Bordereaux", en: "Labels", es: "Etiquetas", it: "Etichette", de: "Versandetiketten" },
@@ -1662,6 +1662,7 @@
     iac_lire: { fr: "Lire", en: "Read", es: "Leer", it: "Leggi", de: "Lesen" },
     iac_pourquoi: { fr: "Pourquoi ?", en: "Why?", es: "¿Por qué?", it: "Perché?", de: "Warum?" },
     iac_mode_seule: { fr: "Envoie seule", en: "Sends by itself", es: "Envía sola", it: "Invia da sola", de: "Sendet allein" },
+    iac_mode_publie: { fr: "Publie seule", en: "Publishes by itself", es: "Publica sola", it: "Pubblica da sola", de: "Veröffentlicht allein" },
     iac_mode_propose: { fr: "Propose seulement", en: "Suggests only", es: "Solo propone", it: "Propone soltanto", de: "Schlägt nur vor" },
     iac_mode_essai: { fr: "Essai, rien ne part", en: "Trial, nothing is sent", es: "Prueba, no se envía nada", it: "Prova, non parte nulla", de: "Test, nichts wird gesendet" },
     iac_mode_eteinte: { fr: "Éteinte", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
@@ -1723,6 +1724,7 @@
     iac_v_comptes: { fr: "Tes autres comptes", en: "Your other accounts", es: "Tus otras cuentas", it: "I tuoi altri account", de: "Deine anderen Konten" },
     iac_v_comptes_note: { fr: "Pour changer, ouvre Vinted sur ce compte.", en: "To change it, open Vinted on that account.", es: "Para cambiarlo, abre Vinted en esa cuenta.", it: "Per cambiare, apri Vinted con quell’account.", de: "Zum Ändern Vinted mit diesem Konto öffnen." },
     iac_v_comptes_app: { fr: "Allumée ou éteinte, par compte", en: "On or off, per account", es: "Encendida o apagada, por cuenta", it: "Accesa o spenta, per account", de: "An oder aus, pro Konto" },
+    iac_v_regler: { fr: "Régler", en: "Set up", es: "Ajustar", it: "Imposta", de: "Einstellen" },
     iac_v_on: { fr: "Allumée", en: "On", es: "Encendida", it: "Accesa", de: "An" },
     iac_v_off: { fr: "Éteinte", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
     iac_v_toutoff: { fr: "Tout est éteint", en: "Everything is off", es: "Todo está apagado", it: "È tutto spento", de: "Alles ist aus" },
@@ -1764,7 +1766,7 @@
     iac_a_n4: { fr: "Régler un litige à ta place", en: "Settle a dispute for you", es: "Resolver un litigio por ti", it: "Risolvere una controversia per te", de: "Einen Streit für dich klären" },
     iac_a_s1: { fr: "Elle attend 3 à 20 minutes avant chaque envoi.", en: "It waits 3 to 20 minutes before each send.", es: "Espera de 3 a 20 minutos antes de cada envío.", it: "Aspetta da 3 a 20 minuti prima di ogni invio.", de: "Sie wartet vor jedem Senden 3 bis 20 Minuten." },
     iac_a_s2: { fr: "Tu peux annuler, corriger ou refaire avant.", en: "You can cancel, edit or redo before that.", es: "Antes puedes anular, corregir o rehacer.", it: "Prima puoi annullare, correggere o rifare.", de: "Davor kannst du abbrechen, ändern oder neu schreiben lassen." },
-    iac_a_s3: { fr: "Tout reste noté sur cette page.", en: "Everything stays listed on this page.", es: "Todo queda anotado en esta página.", it: "Tutto resta annotato in questa pagina.", de: "Alles bleibt auf dieser Seite notiert." },
+    iac_a_s3: { fr: "Tout reste noté dans « L’IA ».", en: "Everything stays listed under “AI”.", es: "Todo queda anotado en «La IA».", it: "Tutto resta annotato in «L’IA».", de: "Alles bleibt unter „KI“ notiert." },
     iac_a_suite: { fr: "Suivant", en: "Next", es: "Siguiente", it: "Avanti", de: "Weiter" },
     iac_a_retour: { fr: "Retour", en: "Back", es: "Atrás", it: "Indietro", de: "Zurück" },
     iac_a_allumer: { fr: "Oui, allumer", en: "Yes, turn it on", es: "Sí, encender", it: "Sì, accendi", de: "Ja, einschalten" },
@@ -1781,7 +1783,7 @@
     iac_r_iaabsente_f: { fr: "Réponds toi-même cette fois.", en: "Reply yourself this time.", es: "Responde tú esta vez.", it: "Questa volta rispondi tu.", de: "Antworte dieses Mal selbst." },
     iac_r_quota: { fr: "La limite du mois est atteinte.", en: "The monthly limit is reached.", es: "Se alcanzó el límite del mes.", it: "Il limite del mese è raggiunto.", de: "Das Monatslimit ist erreicht." },
     iac_r_quota_f: { fr: "Réponds toi-même jusqu’au mois prochain.", en: "Reply yourself until next month.", es: "Responde tú hasta el mes que viene.", it: "Rispondi tu fino al mese prossimo.", de: "Antworte bis nächsten Monat selbst." },
-    iac_r_troptard: { fr: "Le bon moment est passé.", en: "The right moment has passed.", es: "Pasó el buen momento.", it: "Il momento giusto è passato.", de: "Der richtige Moment ist vorbei." },
+    iac_r_troptard: { fr: "Elle n’a pas pu l’envoyer à temps.", en: "It could not send it in time.", es: "No pudo enviarlo a tiempo.", it: "Non è riuscita a inviarlo in tempo.", de: "Sie konnte es nicht rechtzeitig senden." },
     iac_r_troptard_f: { fr: "Ouvre la conversation et réponds.", en: "Open the conversation and reply.", es: "Abre la conversación y responde.", it: "Apri la conversazione e rispondi.", de: "Öffne das Gespräch und antworte." },
     iac_r_eviter: { fr: "Tu as choisi d’éviter cet acheteur.", en: "You chose to avoid this buyer.", es: "Elegiste evitar a este comprador.", it: "Hai scelto di evitare questo acquirente.", de: "Du willst diesen Käufer meiden." },
     iac_r_eviter_f: { fr: "Réponds seulement si tu veux.", en: "Reply only if you want to.", es: "Responde solo si quieres.", it: "Rispondi solo se vuoi.", de: "Antworte nur, wenn du willst." },
@@ -5990,8 +5992,8 @@
     reponses: { compte: 'reponses', seule: true }, offres: { compte: 'reponses', seule: true }, favoris: { compte: 'reponses', seule: true }, relances: { compte: 'reponses', seule: true },
     absence: { compte: '', seule: true }, proposer: { compte: 'reponses', seule: false }, annonce: { compte: 'annonces', seule: false }, texte: { compte: 'annonces', seule: false }, vrac: { compte: 'annonces', seule: false },
     prix: { compte: 'annonces', seule: false }, reecriture: { compte: 'annonces', seule: false }, email: { compte: '', seule: false } });
-  // Ce qui se passe quand elle a fini d'écrire : elle envoie, elle propose, elle essaie (rien ne part), ou elle est éteinte.
-  const modeIa = (lieu, { actif = null, essai = false, seule = null } = {}) => (actif === false ? 'eteinte' : essai ? 'essai' : (seule === null ? !!(LIEUX_IA[lieu] || {}).seule : seule) ? 'seule' : 'propose');
+  // Ce qui se passe quand elle a fini d'écrire : elle envoie (une annonce : elle est publiée), elle propose, elle essaie (rien ne part), ou elle est éteinte.
+  const modeIa = (lieu, { actif = null, essai = false, seule = null } = {}) => (actif === false ? 'eteinte' : essai ? 'essai' : (seule === null ? !!(LIEUX_IA[lieu] || {}).seule : seule) ? ((LIEUX_IA[lieu] || {}).compte === 'annonces' ? 'publie' : 'seule') : 'propose');
   // QUELLE IA, dans l'ordre du vrai choix (Chrome prêt ⇒ Chrome ; sinon celle de VRM ; sinon aucune). `chrome` : 'disponible' = prête sur cet
   // appareil. `etat` : la réponse du serveur ({ actif, branche, offertes, illimite, reponses, annonces }) ; null = pas lue. `hors` : pas dans
   // son offre. Rend { k, u, t } : k = la phrase (`iaC.moteur.<k>`), u = déjà faites ce mois-ci, t = le total. Pas su ⇒ 'passu', jamais « gratuite ».
@@ -6029,6 +6031,10 @@
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
+
+
+
 
 
   const iaPqOuverts = new Set(), iaT = (k, v) => T('iac_' + String(k).replace(/\./g, '_'), v), I_ETOILE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM18.500 16.500v4M16.500 18.500h4"/></svg>';

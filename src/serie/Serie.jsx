@@ -13,6 +13,7 @@
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
+import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
@@ -702,7 +703,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
-          : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
+          : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
           {a.champs.titre && !a.edite.titre ? (a.marques.titre === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterTitre} data-se-accepter="titre"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterTitre')}</span></button>

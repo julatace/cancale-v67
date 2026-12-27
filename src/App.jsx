@@ -18076,7 +18076,7 @@ function titreEcran(tab) {
   if (tab === 'semaine') return tr('ecran.semaine');
   if (tab === 'menu') return nomDuMenu();
   if (tab === 'connexions') return tr('cnx.titre');
-  if (tab === 'ia') return tr('iaJ.titre');   // (27 déc.) tout ce que l'IA a fait
+  if (tab === 'ia') return tr('iaC.nom');   // (27 déc.) tout ce que l'IA a fait
   if (tab === 'premierspas') return tr('pp.titre');
   if (tab === 'administration') return tr('adm.titre');   // (22 déc., admin-visible)
   if (tab === 'messites') return tr('ms.titre');   // (17 déc., brancher-sites)   // (15 déc., premier-jour)   // (24 nov.) Paramètres → Connexions de l'extension
@@ -20337,7 +20337,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const administration = proprio === true ? { cle: 'administration', libelle: tr(ordi ? 'adm.titre' : 'adm.menu'),   /* une tuile du téléphone : un mot court, sans coupure */ icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
     onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
-  const journalIa = { cle: 'ia', libelle: tr(ordi ? 'iaJ.titre' : 'iaJ.court'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE
@@ -40080,7 +40080,7 @@ function AppCoeur() {
         {/* (21 nov., onglets-menu) L'écran « Menu » : la 5ᵉ place de la barre du bas (téléphone). */}
         {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
-        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA/></Suspense></GardeEcran>}
+        {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA load={load} comptes={vintedAccounts} labels={accountLabels} lireFavorisAuto={lireFavorisAutoCompte} onRegler={() => setTab('automatisations')}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='messites'&&<GardeEcran nom="messites"><Suspense fallback={<Squelette ecran="extension"/>}><EcranMesSites comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='administration'&&<GardeEcran nom="administration"><Suspense fallback={<Squelette ecran="extension"/>}><EcranAdministration/></Suspense></GardeEcran>}
