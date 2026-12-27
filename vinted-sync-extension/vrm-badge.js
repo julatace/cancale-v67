@@ -2930,6 +2930,16 @@ function vrmVerifVisible(sel) {
   /* (26 déc., 5.806) Achats : onglets, points relais, tableau. Couleurs du panneau (son thème). */
   .ac9-seg { margin: 0 0 4px; } .carte[data-grand] .ac9-p { gap: 14px; }
   .aa9-t > li:has(> .aa9-recu) { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0 12px; } .aa9-t > li > .aa9-recu { justify-content: center; width: 84px; } .aa9-h { margin-right: 96px; }
+  /* 5.808 (iaicimessages) L'IA là où elle agit : un cadre, une diode, SON interrupteur ; le teal dit « allumée » ou « va répondre ». */
+  .ir9 { --ir-f: color-mix(in srgb, var(--n-encre) 14%, transparent); --ir-t: #5BC6CC; margin: 14px 16px 8px; border: 1px solid var(--ir-f); border-radius: 10px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } :host([data-theme="clair"]) :is(.ir9, .ir9-t, .ir9-v) { --ir-t: #0B7A80; } @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])) :is(.ir9, .ir9-t, .ir9-v) { --ir-t: #0B7A80; } }
+  .ir9-l, .ir9-3 li:not(.ir9-lq) { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; } .ir9 span:has(> small) { flex: 1 1 auto; min-width: 0; display: grid; } .ir9 b { font-weight: 600; font-size: 14.5px; } .ir9 small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .ir9 .vu-btn { flex: none; width: auto; margin: 0; } .ir9 .sw7-b { flex: none; }
+  .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"] { background-color: var(--ir-t) !important; } .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"]::after, .carte[data-grand] .ir9 .sw7.sw7-b[aria-checked="true"]::before { background: #FFFFFF; }
+  .ir9-p { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--n-encre-2); } .ir9:is([data-ir9-etat="on"]) .ir9-p, .ir9-3 li[data-on="true"] .ir9-p { background: var(--ir-t); border-color: var(--ir-t); } .ir9[data-ir9-etat="on"] { border-color: color-mix(in srgb, var(--ir-t) 55%, transparent); }
+  .ir9-c { flex: none; display: flex; gap: 6px; } .ir9-c em { padding: 2px 8px; border: 1px solid var(--ir-f); border-radius: 6px; font-style: normal; font-size: 12.5px; line-height: 18px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; } .ir9-c em[data-ir9-n="prevues"] { color: var(--ir-t); border-color: color-mix(in srgb, var(--ir-t) 45%, transparent); }
+  .ir9-q { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--ir-f); } .ir9-q p { margin: 0; } .ir9-q > div { display: flex; flex: none; gap: 8px; } .ir9-3 h3 { margin: 0 !important; padding: 12px 14px 4px; font: 600 15px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; } .ir9-3 ul { list-style: none; margin: 0; padding: 0; } .ir9-3 li + li:not(.ir9-lq) { border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); }
+  .ir9-t { --ir-t: #5BC6CC; justify-self: start; width: fit-content; margin-top: 3px; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 6px; font: 500 12px/18px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .ir9-t[data-ir9-conv="prevu"] { color: var(--ir-t); border-color: color-mix(in srgb, var(--ir-t) 45%, transparent); } .ir9-t[data-ir9-conv="atoi"] { color: var(--n-encre); font-weight: 600; }
+  .ir9-v { --ir-t: #5BC6CC; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 8px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .ir9-v > span { display: grid; gap: 2px; min-width: 0; } .ir9-v b { font-weight: 600; } .ir9-v[data-ir9-dans="prevu"] { border-color: color-mix(in srgb, var(--ir-t) 50%, transparent); } .ir9-v[data-ir9-dans="prevu"] b { color: var(--ir-t); } .ir9-v q { quotes: none; overflow-wrap: anywhere; } .ir9-v small { color: var(--n-encre-2); } .ir9-v .vu-btn { flex: none; width: auto; margin: 0; }
+  @media (max-width: 760px) { .ir9-l { flex-wrap: wrap; } .ir9-c { order: 5; flex: 1 0 100%; } .ir9-q { flex-direction: column; align-items: stretch; } .ir9 [data-ir9-voir] { display: none; } }
   /* 5.808 (iajournal) « Ce que l'IA a fait » — les mêmes cadres que l'app (src/ia/journalIa.css) */
   .ij { --ij-f: color-mix(in srgb, var(--n-encre) 14%, transparent); --ij-t: #5BC6CC; display: grid; gap: 12px; margin: 14px 16px 18px; font-family: var(--n-police, system-ui); color: var(--n-encre); }
   .ij-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ij-n > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--ij-f); border-radius: 10px; } .ij-n small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .ij-n b { font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -4686,6 +4696,8 @@ function vrmVerifVisible(sel) {
   //  aujourd'hui · prochain dans 42 s »), « Pause » / « Reprendre », « Arrêter », et le journal de chaque envoi (heure, personne,
   //  article, offre, message) — lus de l'état du fond (`agentFavorisPour`), jamais devinés. Le chemin d'envoi est celui de la main.
   let favAgent6 = null, agConfirme = false, agEnVol = false;
+  // 5.808 : ce que le fond vient de ranger se montre tout de suite (la relecture confirme ensuite).
+  function poserAutoFav9(actif) { const f = listes && listes.automatisations && listes.automatisations.favoris; if (f) f.auto = Object.assign({}, f.auto || {}, { actif: actif === true }); }
   function autoFavLigneHtml() {
     const r = autoFavResume();
     if (!r) return '';
@@ -5240,7 +5252,7 @@ function vrmVerifVisible(sel) {
     { const n = carte.querySelector('[data-fcl-non]'); if (n) n.addEventListener('click', () => { favGarder = null; rendre(); }); }
     { const am = racine.querySelector('[data-fav-auto-modifier]'); if (am) am.addEventListener('click', () => ouvrirAutoEtapes(apercuFav)); }   // 5.420
     // 5.459.1 : l'agent — l'interrupteur (allumer demande SON « Allumer »), Pause / Reprendre, Arrêter.
-    { const envAuto = (actif) => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (x) => { void chrome.runtime.lastError; agEnVol = false; agConfirme = false; favErreur = x && x.ok ? '' : ((x && x.raison) || TU('ra_ko')); chargerListes(true); rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } };
+    { const envAuto = (actif) => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (x) => { void chrome.runtime.lastError; agEnVol = false; agConfirme = false; favErreur = x && x.ok ? '' : ((x && x.raison) || TU('ra_ko')); if (x && x.ok) poserAutoFav9(actif); chargerListes(true); rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } };
       const sw = racine.querySelector('[data-ag-switch]'); if (sw) sw.addEventListener('click', () => { if (sw.getAttribute('data-ag-switch') === 'on') envAuto(false); else { agConfirme = true; rendre(); } });
       const oui = racine.querySelector('[data-ag-oui]'); if (oui) oui.addEventListener('click', () => envAuto(true));
       const non = racine.querySelector('[data-ag-non]'); if (non) non.addEventListener('click', () => { agConfirme = false; rendre(); });
@@ -8160,7 +8172,7 @@ function vrmVerifVisible(sel) {
   function convHtml(x, ici) {
     const vc = listes && listes.plateforme === 'vestiaire';
     // 21 déc. : l'en-tête d'un fil — avatar, pseudo, heure, la vignette de l'article ; le fil en bulles dessous.
-    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span>${noteConvHtml(x)}</div>${articleFil6(x)}<div class="msg8-m" data-defil="fil8">` + (enPro9() && !vc && !LISTES ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''), true)) : '')
+    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span>${noteConvHtml(x)}</div>${articleFil6(x)}${vc ? '' : convIaHtml9(x)}<div class="msg8-m" data-defil="fil8">` + (enPro9() && !vc && !LISTES ? (chargerAch9(), achHtml9((ach9 && ach9.parConv[x.conv]) || (/^\d+$/.test(String(x.acheteur || '')) ? String(x.acheteur) : ''), true)) : '')
       + (vc ? filVcHtml(x) : (() => {
         // 5.430 : la question de l'acheteur repérée par la règle des réponses rapides (sinon le dernier message), sa langue.
         const rr = rrParConv[x.conv] && rrParConv[x.conv].data, q = rr && rr.question ? String(rr.question) : '';
@@ -8240,13 +8252,13 @@ function vrmVerifVisible(sel) {
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       // 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une rangée de messagerie — avatar, pseudo et
       //    heure sur une ligne, la dernière phrase dessous, la diode des non lus, la vignette de l'article à droite.
-      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
+      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${triOn ? tcRaison(x.conv) : ''}${pucesIa9(x)}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
     const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
       // 14 déc. (extension sobre) : le geste des fils pas lus, UNE fois (il était répété sur chaque rangée).
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && horsPro9() ? bande9([[TU('ve9_historique'), 'historique']]) : ''}${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${iaMessagesHtml9()}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
@@ -11210,6 +11222,75 @@ function vrmVerifVisible(sel) {
     const c = (t, b) => `<div><span>${esc(t)}</span><b>${esc(b)}</b></div>`;
     return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
+  // ══ 5.808 (`iaicimessages`, 27 déc., Julien : « je veux que l'on voie lorsque l'IA est activée et qu'elle va répondre aux messages… il faut qu'on
+  //    puisse activer ça ») — L'IA LÀ OÙ ELLE AGIT ═══════════════════════════════════════════════════════════════════════════════════════════
+  //    Messages : SON interrupteur et l'état LU (allumée · éteinte · arrêtée · pas prête) ; chaque conversation dit ce que l'IA va y faire (l'heure
+  //    prévue, « Annuler »), y a fait, ou lui laisse. Activité : les trois (favoris, messages, offres). Rien n'est deviné : tout vient du journal du fond.
+  let iaR9, iaR9At = 0, iaR9Conf = false, iaR9Vol = false, iaR9Ko = '', iaO9, iaO9At = 0, iaO9Conf = false, iaO9Vol = false, iaO9Ko = '', iaF9Conf = false, iaF9Vol = false, iaF9Ko = '', iaL9 = 0;
+  function lireIaR9(frais) {
+    if (iaR9Vol || (!frais && Date.now() - iaR9At < 20000)) return; iaR9At = Date.now();
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { if (iaR9Vol) return; const n = r && r.ok ? r : iaR9 || null; if (JSON.stringify(n) === JSON.stringify(iaR9)) return; iaR9 = n; if (carte.hasAttribute('data-grand') && ['messages', 'activite'].includes(ongletListe)) rendre(); });
+  }
+  function lireIaO9(frais) {
+    if (iaO9Vol || (!frais && Date.now() - iaO9At < 60000)) return; iaO9At = Date.now();
+    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'lire' }, (r) => { if (iaO9Vol) return; const n = r && r.ok ? { actif: r.actif || r.paliers, ia: !!(r.ia && r.ia.actif && !r.ia.essai), nego: r.porte && r.porte.nego === 'oui', porteIa: r.porte && r.porte.ia, regle: r.regle && r.regle.pct } : iaO9 || null; if (JSON.stringify(n) === JSON.stringify(iaO9)) return; iaO9 = n; if (ongletListe === 'activite') rendre(); });
+  }
+  const interIa9 = (quoi, on, lib) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(lib)}" data-ir9="${quoi}"></button>`;
+  const confIa9 = (quoi, texte) => `<div class="ir9-q" role="alertdialog" data-ir9-confirme="${quoi}"><p>${esc(texte)}</p><div><button type="button" class="vu-btn vu-plein" data-ir9-oui="${quoi}">${esc(TU('ir9_allumer'))}</button><button type="button" class="vu-btn" data-ir9-non>${esc(TU('ra_annuler'))}</button></div></div>`;
+  const horsIa9 = () => !enPro9() || (iaR9 && iaR9.porte === 'non');
+  function etatIaR9() {
+    if (horsIa9()) return { k: 'pro', t: TU('ir9_pro') }; if (iaR9 === undefined) return { k: 'lecture', t: TU('ir9_lecture') }; if (!iaR9) return { k: 'pas-su', t: TU('ir9_passu') };
+    const on = !!(iaR9.reglage && iaR9.reglage.actif === true);
+    if (on && iaR9.arrete) return { k: 'arret', t: TU('ir9_arret'), on }; if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU('ir9_absente'), on };
+    return { k: on ? 'on' : 'off', t: TU(on ? 'ir9_on' : 'ir9_off'), on };
+  }
+  function iaMessagesHtml9() {
+    if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
+    lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => x.etat === 'au_vendeur' && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
+    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${iaR9Conf ? confIa9('messages', TU('ir9_conf')) : ''}</section>`;
+  }
+  // La dernière décision de l'IA pour CETTE conversation (par identité : son n° ou son uuid).
+  function decisionIa9(conv) { const c = String(conv || '').toLowerCase(); return c && iaR9 && iaR9.decisions ? iaR9.decisions.find((x) => String(x.conv || '').toLowerCase() === c || (x.alias && x.alias === c)) || null : null; }
+  function motIa9(x, lu) {
+    if (!x || x.essai) return null; const vieux = Number(lu) > 0 && Number(lu) > Math.max(Number(x.finAt) || 0, Number(x.at) || 0) + 60000;
+    if (x.etat === 'prevu') return { k: 'prevu', t: Number(x.du) > Date.now() ? TU('ir9_c_prevu', { h: heureFl(Number(x.du)) }) : TU('ir9_c_encours') }; if (x.etat === 'envol') return { k: 'prevu', t: TU('ir9_c_encours') };
+    if (x.etat === 'incertain') return { k: 'atoi', t: TU('ir9_c_incertain') }; if (vieux) return null;
+    if (x.etat === 'fait') return { k: 'fait', t: TU('ir9_c_fait') }; return x.etat === 'au_vendeur' || x.geste === 'au_vendeur' ? { k: 'atoi', t: TU('ir9_c_atoi') } : null;
+  }
+  const pucesIa9 = (x) => { const m = motIa9(decisionIa9(x.conv), typeof x.at === 'number' ? x.at : Date.parse(x.at || '')); return m ? `<em class="ir9-t" data-ir9-conv="${m.k}">${esc(m.t)}</em>` : ''; };
+  function convIaHtml9(x) {
+    const d = decisionIa9(x.conv), m = motIa9(d, typeof x.at === 'number' ? x.at : Date.parse(x.at || '')); if (!m) return '';
+    return `<div class="ir9-v" data-ir9-dans="${m.k}"><span><b>${esc(m.t)}</b>${d.texte && m.k !== 'fait' ? `<q>${esc(d.texte)}</q>` : d.manque && m.k === 'atoi' ? `<small>${esc(TU('rac_manque', { s: d.manque }))}</small>` : ''}</span>${d.etat === 'prevu' ? `<button type="button" class="vu-btn" data-ir9-annuler="${esc(d.id)}">${esc(TU('ra_annuler'))}</button>` : ''}</div>`;
+  }
+  // Les trois, réunis (Activité) : l'état lu de chacun, SON interrupteur, et la page où il se règle.
+  function iaTroisHtml9() {
+    if (LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaO9(false); if (!listes.automatisations && Date.now() - iaL9 > 20000) { iaL9 = Date.now(); chargerListes(true); }
+    const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, sw, page) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_' + k))}</b><small>${esc(t)}</small></span><button type="button" class="vu-btn vu-sec" data-ir9-page="${page}">${esc(TU('ir9_regler'))}</button>${sw}</li>`;
+    const dit = (on) => TU(on === true ? 'ir9_allumee' : on === false ? 'ir9_eteinte' : 'ir9_lecture');
+    return `<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${rang('messages', e.on === true, iaR9Ko || e.t, pro || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${confIa9('messages', TU('ir9_conf'))}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'offres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul></section>`;
+  }
+  function reglerIaR9(actif) {
+    if (iaR9Vol) return; iaR9Vol = true; iaR9Conf = false; iaR9Ko = ''; const avant = iaR9; iaR9 = Object.assign({}, iaR9 || {}, { reglage: Object.assign({}, (iaR9 || {}).reglage || {}, { actif }), arrete: null }); rendre();
+    demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'regler', actif, confirme: true }, (r) => { iaR9Vol = false; iaR9At = Date.now(); if (r && r.ok) iaR9 = r; else { iaR9 = avant; iaR9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } rendre(); });
+  }
+  function reglerIaO9(actif) {
+    if (iaO9Vol) return; iaO9Vol = true; iaO9Conf = false; iaO9Ko = ''; const avant = iaO9 || {}; iaO9 = Object.assign({}, avant, { actif }); rendre();
+    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'regler', actif, mode: avant.nego ? 'paliers' : 'simple', ia: avant.porteIa === 'oui' ? 'oui' : 'non', confirme: true }, (r) => { iaO9Vol = false; iaO9At = 0; if (!(r && r.ok)) { iaO9 = avant; iaO9Ko = (r && r.raison) || TU(r && r.code === 'horsoffre' ? 'ir9_pro' : 'ra_ko'); setTimeout(() => { iaO9Ko = ''; rendre(); }, 8000); } _offresV9 = undefined; rendre(); });
+  }
+  const REGLER_IA9 = { messages: (x) => reglerIaR9(x), offres: (x) => reglerIaO9(x), favoris: (x) => reglerIaF9(x) };
+  function reglerIaF9(actif) {
+    if (iaF9Vol) return; iaF9Vol = true; iaF9Conf = false; iaF9Ko = ''; poserAutoFav9(actif); rendre();
+    demanderLong({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (r) => { iaF9Vol = false; if (!(r && r.ok)) { poserAutoFav9(!actif); iaF9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaF9Ko = ''; rendre(); }, 8000); } chargerListes(true); rendre(); });
+  }
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.ir9 button, [data-ir9-annuler]') : null; if (!b) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
+    if (b.hasAttribute('data-ir9')) { const on = a('aria-checked') === 'true', q = a('data-ir9'); if (on) return REGLER_IA9[q](false); iaR9Conf = q === 'messages' && !iaR9Conf; iaO9Conf = q === 'offres' && !iaO9Conf; iaF9Conf = q === 'favoris' && !iaF9Conf; return rendre(); }
+    if (b.hasAttribute('data-ir9-oui')) return REGLER_IA9[a('data-ir9-oui')](true); if (b.hasAttribute('data-ir9-non')) { iaR9Conf = iaO9Conf = iaF9Conf = false; return rendre(); }
+    if (b.hasAttribute('data-ir9-reprendre')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-pro')) return ouvrirOffres8('pro');
+    if (b.hasAttribute('data-ir9-voir')) return aller9('activite'); if (b.hasAttribute('data-ir9-page')) return aller9(a('data-ir9-page'));
+    if (b.hasAttribute('data-ir9-annuler')) { b.disabled = true; demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: a('data-ir9-annuler') }, () => lireIaR9(true)); }
+  });
   // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — « CE QUE L'IA A FAIT » ═════════════
   // <ia-journal-regle> — recopiée telle quelle de src/ia/journalIa.js (audit-ia-journal compare) ; ne pas modifier ici.
   const FILTRES_IA = Object.freeze({ tout: null, messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
@@ -11263,7 +11344,7 @@ function vrmVerifVisible(sel) {
     else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer' }, (r) => { void chrome.runtime.lastError; if (r && r.ok) iaJ9 = { l: [], depuis: new Date().toISOString() }; rendre(); }); } catch (_) {} return; } }
     rendre();
   });
-  function activiteHtml9() { return `<div data-activite9>${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
+  function activiteHtml9() { return `<div data-activite9>${iaTroisHtml9()}${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
   let sortir9 = false, sortirVol9 = false;
   function page9(k, e) {
     const P = globalThis.VRM_PAGES; if (!P) return '';

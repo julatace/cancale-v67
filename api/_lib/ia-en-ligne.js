@@ -165,6 +165,8 @@ export function lireIdentite(article, sorte) {
   if (!m || !(TYPES_PERMIS[sorte] || []).includes(m[1])) return null;
   if (m[1] === 'brouillon') return /^[a-z0-9_-]{8,40}$/i.test(m[2]) ? { type: 'brouillon', valeur: m[2] } : null;
   if (m[1] === 'num') { const v = cleNumIa(m[2]); return /^[A-Z]{0,3}\d{1,7}$/.test(v) ? { type: 'num', valeur: v } : null; }
+  // (27 déc.) une conversation de la nouvelle messagerie est nommée par son uuid (elle n'a plus de n°).
+  if (m[1] === 'conv' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(m[2])) return { type: 'conv', valeur: m[2].toLowerCase() };
   return /^\d{1,15}$/.test(m[2]) ? { type: m[1], valeur: m[2] } : null;
 }
 const hasard = () => randomBytes(12).toString('hex');

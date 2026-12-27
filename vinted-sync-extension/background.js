@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.808.0';
+const CODE_VERSION = '5.809.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -21784,7 +21784,7 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   // 5.414 (`toutinterface`) : la contre-offre par l'INTERFACE — « Faire une offre » dans CETTE conversation, le prix tapé,
   //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part
   //    (5.529 : vu AVANT la porte, aucune place prise).
-  if (!ID_INTERFACE.test(String((o && o.conv) || ''))) return { ok: false, code: 'conversation', raison: 'conversation de l’offre inconnue — rien n’est parti', rienParti: true };
+  if (!ID_CONV.test(String((o && o.conv) || ''))) return { ok: false, code: 'conversation', raison: 'conversation de l’offre inconnue — rien n’est parti', rienParti: true };
   // (revue du 22 déc.) L'HISTORIQUE D'OFFRES partagé par les trois moteurs (palier, agent, réponses), EN BASE : l'offre est
   //    RÉSERVÉE avant de partir ; une offre déjà faite à cette transaction aussi basse ou plus basse (par VRM, n'importe quel
   //    moteur ou Chrome, ou à la main dans le fil) ⇒ rien ne part, c'est la garde qui refuse. Pas su ⇒ rien ne part.
@@ -25815,13 +25815,14 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
   const domain = acc.domain || 'www.vinted.fr';
   // 5.806 (<fil-messagerie-regle>) : une conversation demandée à l'ANCIENNE adresse, dont l'uuid est connu, est lue à l'adresse de sa page
   //   (`…/messaging/main/conversations/{uuid}`) et rendue dans la forme d'avant ; une réponse pas comprise ⇒ dite illisible, jamais devinée.
-  { const mF = /^\/api\/v2\/conversations\/([1-9]\d{0,19})$/.exec(String(endpoint || '')), uF = mF && acc && acc.vinted_user_id != null ? await uuidDuFil(acc.vinted_user_id, mF[1]) : '';
+  { const mF = /^\/api\/v2\/conversations\/([1-9]\d{0,19}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(String(endpoint || '')), parU = !!mF && RE_UUID_BOITE.test(mF[1]), uF = mF && acc && acc.vinted_user_id != null ? await uuidDuFil(acc.vinted_user_id, mF[1]) : '';
     const adrF = uF ? adresseMessagerieVinted(domain, uF) : '';
     if (adrF) {
       const rF = await vintedPage(acc, 'GET', adrF, null, options);
       if (!rF || !rF.ok || !rF.json) return rF;
       const vF = filAncienneForme(rF.json);
-      if (!vF || String(vF.conversation.id) !== mF[1]) { noterDiag('fil_forme_illisible'); return { ...rF, ok: false, json: null }; }
+      if (parU && vF && vF.conversation.uuid === uF) vF.conversation.id = uF;   // 5.808 : demandée par son uuid ⇒ nommée par lui (la même identité partout)
+      if (!vF || String(vF.conversation.id) !== (parU ? uF : mF[1])) { noterDiag('fil_forme_illisible'); return { ...rF, ok: false, json: null }; }
       return { ...rF, json: await poserAnnonceDuFil(String(acc.vinted_user_id), vF) };
     } }
   // 5.410.5 : chaque ENVOI (et les lectures d'une séquence d'envoi, `travail: true`) part de l'onglet de travail VRM,
@@ -29542,6 +29543,9 @@ const GESTES_INTERFACE = Object.freeze({
   vacances: { route: (d) => pageVacancesSure(d.page), re: (d) => new RegExp(`^${pageVacancesSure(d.page)}/?$`) },   // lettres, tirets et / seulement (RE_PAGE_VACANCES)
 });
 const ID_INTERFACE = /^[1-9]\d{0,19}$/;
+// 5.808 (<conv-id-regle>) : une CONVERSATION est nommée par son ancien n° OU par son uuid (les conversations de la nouvelle messagerie n'ont
+//    plus de n°). Tout geste dans une conversation (répondre, accepter, contre-offrir, bordereau) accepte les deux ; jamais un titre.
+const ID_CONV = { test: (v) => estIdConv(v) };
 // Le chemin de « Voir tout » : lettres, chiffres, tirets, / — et il parle de notifications ; sinon la page connue.
 function pageNotificationsSure(p) { const c = String(p || '').replace(/\/+$/, ''); return /^\/[\w\-/]{1,80}$/.test(c) && /notif/i.test(c) && !/\.\./.test(c) ? c : '/member/notifications'; }
 // 5.523 : un message que Vinted n'a pas pris (« Envoyer » touché, rien vu partir, le texte toujours dans le champ) dit le geste.
@@ -29615,7 +29619,7 @@ async function offreParRequete(acc, uid, geste, x, uuid) {
   const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
   const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
   const lire = () => vintedPage(acc, 'GET', adresseMessagerieVinted(dom, uuid), null, { timeoutMs: 12000, travail: false });
-  const messages = (r) => { const v = r && r.ok ? filAncienneForme(r.json) : null; return v && String(v.conversation.id) === String(x.conv) ? v.conversation.messages : null; };
+  const messages = (r) => { const v = r && r.ok ? filAncienneForme(r.json) : null; return v && (String(v.conversation.id) === String(x.conv) || v.conversation.uuid === String(x.conv).toLowerCase()) ? v.conversation.messages : null; };
   const etat = (l) => { const m = (l || []).filter((q) => q.entity && String(q.entity.offer_request_id) === oid && String(q.entity.transaction_id) === tx).pop(); return m ? m.entity : null; };
   const r1 = await lire();
   if (frein(r1)) return pauseDit(r1);
@@ -29740,9 +29744,9 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     if (!ticketGardeValide(t, 'vinted', Math.round(Number(x.prix) * 100))) { noterDiag('garde_prix_absente_' + geste); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'garde', gardeAbsente: true, raison: RAISON_GARDE_ABSENTE }; }
   } else delete x.garde;
   if (x.route != null && !RE_UUID_CONV.test(String(x.route))) delete x.route;
-  if (x.conv != null && !x.route && ['ouvrir', 'message', 'offre', 'repondreOffre', 'bordereau', 'evaluation'].includes(geste)) { const r0 = await routeDeConv(x.conv); if (r0) x.route = r0; }
+  if (x.conv != null && !x.route && ['ouvrir', 'message', 'offre', 'repondreOffre', 'bordereau', 'evaluation'].includes(geste)) { const r0 = RE_UUID_BOITE.test(String(x.conv)) ? String(x.conv).toLowerCase() : await routeDeConv(x.conv); if (r0) x.route = r0; }
   const ids = ['conv', 'tx', 'oid', 'itemId', 'receiverId'].filter((k) => x[k] != null);
-  if (!g || !/^\d{1,20}$/.test(uid) || ids.some((k) => !ID_INTERFACE.test(String(x[k]))) || (x.id != null && !/^\d{4,15}$/.test(String(x.id)))) return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'geste', raison: PHRASE_ELEMENT('geste') };
+  if (!g || !/^\d{1,20}$/.test(uid) || ids.some((k) => !(k === 'conv' ? ID_CONV : ID_INTERFACE).test(String(x[k]))) || (x.id != null && !/^\d{4,15}$/.test(String(x.id)))) return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', manque: 'geste', raison: PHRASE_ELEMENT('geste') };
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
   // 5.806 (<message-requete-regle>) : répondre = LA requête de la page, sans ouvrir la conversation (rapport du 26 déc.) ; uuid pas su ⇒ comme avant.
   if (geste === 'message' && !x.favori && !x.taper && x.conv != null && typeof x.texte === 'string' && x.texte.trim()) {
@@ -29811,7 +29815,7 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
 }
 // « Marquer lue » comme le site : la conversation OUVERTE dans l'onglet de travail (Vinted la marque lue lui-même).
 async function ouvrirConversationTravail(acc, conv) {
-  if (!ID_INTERFACE.test(String(conv || ''))) return null;
+  if (!ID_CONV.test(String(conv || ''))) return null;
   const r = await interfaceVinted(acc, 'ouvrir', { conv: String(conv), chemin: `^/inbox/${String(conv)}/?$` });
   if (r && typeof r === 'object') r.luAt = r.ok ? Date.now() : 0;
   return r;
@@ -29820,10 +29824,10 @@ async function ouvrirConversationTravail(acc, conv) {
 // qui porte CETTE transaction, sinon la commande captée (`conversation_id`). Rien ⇒ '' (rien ne part).
 async function convDeTransaction(uid, tx, acc = null) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !ID_INTERFACE.test(String(tx || ''))) return '';
-  try { const o = (await offresEnAttente(String(uid))).find((x) => String(x.tx) === String(tx)); if (o && ID_INTERFACE.test(String(o.conv))) return String(o.conv); } catch (_) {}
+  try { const o = (await offresEnAttente(String(uid))).find((x) => String(x.tx) === String(tx)); if (o && ID_CONV.test(String(o.conv))) return String(o.conv); } catch (_) {}
   try {
     const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&select=cid:data->payload->conversation->>id,tx:data->payload->conversation->transaction->>id`);
-    const l = (Array.isArray(rows) ? rows : []).filter((r) => r && String(r.tx || '') === String(tx) && ID_INTERFACE.test(String(r.cid || '')));
+    const l = (Array.isArray(rows) ? rows : []).filter((r) => r && String(r.tx || '') === String(tx) && ID_CONV.test(String(r.cid || '')));
     const cs = [...new Set(l.map((r) => String(r.cid)))];
     if (cs.length === 1) return cs[0];
   } catch (_) {}
@@ -29844,7 +29848,7 @@ async function convDeTransaction(uid, tx, acc = null) {
         const c = lu && lu.ok && lu.json && lu.json.conversation;
         const n = c && c.id != null ? String(c.id) : '';
         const t = c && c.transaction && c.transaction.id != null ? String(c.transaction.id) : '';
-        if (ID_INTERFACE.test(n) && t === String(tx)) return n;
+        if (ID_CONV.test(n) && t === String(tx)) return n;
         noterDiag('conv_uuid_pas_resolue');
         return '';
       }
@@ -29871,7 +29875,7 @@ async function gardeAcceptationMain(acc, conversation, d, main) {
   return null;
 }
 async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = false, main = null }) {
-  if (!ID_INTERFACE.test(String(conv || ''))) return { status: 0, ok: false, json: { message: 'conversation inconnue — rien n’est parti' }, rienParti: true, sansPage: 'identite', raison: 'la conversation de cette offre n’est pas connue de VRM : rien n’est parti.' };
+  if (!ID_CONV.test(String(conv || ''))) return { status: 0, ok: false, json: { message: 'conversation inconnue — rien n’est parti' }, rienParti: true, sansPage: 'identite', raison: 'la conversation de cette offre n’est pas connue de VRM : rien n’est parti.' };
   // Le moteur vient de relire CE fil (CETTE offre attend, même n°, même prix, même article) : le geste suit directement ;
   // la page refuse d'elle-même un bouton ambigu, et la réponse lue doit porter CETTE offre (`autre`).
   if (relue === true) {
@@ -29929,7 +29933,7 @@ function contreDeja(f0) {
 async function contreOffreVintedMain(acc, uid, a) {
   const conv = String(a.conv || ''), tx = String(a.tx || ''), oid = String(a.oid || ''), prixC = Number(a.prixC);
   const rien = (code, raison, plus) => Object.assign({ status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', code, raison }, plus || {});
-  if (!ID_INTERFACE.test(conv) || !ID_INTERFACE.test(tx) || !ID_INTERFACE.test(oid) || !(Number.isInteger(prixC) && prixC >= 100 && prixC < 10000000)) return rien('invalide', "contre-offre illisible — rien n'est parti");
+  if (!ID_CONV.test(conv) || !ID_INTERFACE.test(tx) || !ID_INTERFACE.test(oid) || !(Number.isInteger(prixC) && prixC >= 100 && prixC < 10000000)) return rien('invalide', "contre-offre illisible — rien n'est parti");
   const cle = 'vinted:' + tx + ':' + oid;
   if (_contreEnVol.has(cle)) return rien('en-cours', "ta contre-offre à cette offre part déjà — une seule fois");
   _contreEnVol.add(cle);
@@ -29981,7 +29985,7 @@ async function contreOffreVintedMain(acc, uid, a) {
 async function offreVintedMain(acc, uid, a) {
   const conv = String(a.conv || ''), tx0 = String(a.tx || ''), prixC = Number(a.prixC);
   const rien = (code, raison, plus) => Object.assign({ status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', code, raison }, plus || {});
-  if (!ID_INTERFACE.test(conv) || (tx0 && !ID_INTERFACE.test(tx0)) || !(Number.isInteger(prixC) && prixC >= 100 && prixC < 10000000)) return rien('invalide', "offre illisible — rien n'est parti");
+  if (!ID_CONV.test(conv) || (tx0 && !ID_INTERFACE.test(tx0)) || !(Number.isInteger(prixC) && prixC >= 100 && prixC < 10000000)) return rien('invalide', "offre illisible — rien n'est parti");
   const cle = 'vinted:offre:' + conv + ':' + prixC;
   const vol = 'vinted:offre:' + conv;
   if (_contreEnVol.has(vol)) return rien('en-cours', "ton offre dans cette conversation part déjà — une seule fois");
@@ -33650,7 +33654,7 @@ async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
   }
   m = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/offer_requests\/([1-9]\d{0,19})\/(accept|reject)$/.exec(endpoint);
   if (methode === 'PUT' && m) {
-    const conv = ID_INTERFACE.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
+    const conv = ID_CONV.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
     // 5.463 (`accepteroffre`) : ce chemin est SON geste (app, panneau, à distance) — la garde du prix à la main sur l'acceptation.
     return repondreOffreInterface(acc, { conv, tx: m[1], oid: m[2], accepter: m[3] === 'accept', main: m[3] === 'accept' ? { prixVu: msg && msg.prix != null ? msg.prix : null, confirmeC: msg && msg.gardeConfirmeC, item: msg && msg.item } : null });
   }
@@ -33658,7 +33662,7 @@ async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
   if (methode === 'POST' && m) {
     const prix = Number(msg && msg.body && msg.body.offer && msg.body.offer.price);
     if (!(prix > 0)) return rien('prix de l’offre illisible — rien n’est parti');
-    const conv = ID_INTERFACE.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
+    const conv = ID_CONV.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
     if (!conv) return { ...rien('la conversation de cette transaction n’est pas connue de VRM : rien n’est parti'), sansPage: 'identite' };
     // 5.472 (`contreoffrepage`) : SA contre-offre à UNE offre reçue (l'app dit laquelle : `oid`) — la chaîne complète d'une
     //    acceptation (fil relu, offre changée, vendue ailleurs, garde du prix, une tentative par offre, « fait » sur preuve).
@@ -53394,7 +53398,7 @@ async function genererBordereau(uid, tx, opts = {}) {
   //    devinée) dans l'onglet de travail, touche SON bouton « bordereau » puis la confirmation de Vinted — jamais un choix
   //    à sa place (le dépôt « boîte aux lettres » seulement s'il l'a appris de SA commande à la main) ; la PAGE envoie.
   //    `adresse` ne sert qu'aux bancs (la fausse page) : la vraie page prend la sienne.
-  const conv = ID_INTERFACE.test(String(opts.conv || '')) ? String(opts.conv) : await convDeTransaction(uid, tx, acc);
+  const conv = ID_CONV.test(String(opts.conv || '')) ? String(opts.conv) : await convDeTransaction(uid, tx, acc);
   if (!conv) { noterDiag('bordereau_sans_conversation'); return { ok: false, deja: false, status: 0, pasParti: true, error: "VRM ne connaît pas la conversation de cette vente : ouvre-la une fois sur vinted.fr (rien n'est parti)" }; }
   const ri = await interfaceVinted(acc, 'bordereau', { conv, tx: String(tx), depot: depot.dropOff || '', adresse: adr });
   if (ri && (ri.rienParti || ri.pause)) { noterDiag('bordereau_interface_pas_parti'); return { ok: false, deja: false, status: 0, pasParti: true, error: `${ri.raison || raisonSansPage(ri) || "ouvre vinted.fr dans ce Chrome, connecté sur ce compte"} — rien n'est parti` }; }
@@ -57196,7 +57200,7 @@ function lrRelances(ratees, ctx) {
   const planchers = typeof x.planchers === 'function' ? x.planchers : () => null;
   const une = new Map();
   for (const r of Array.isArray(ratees) ? ratees : []) {
-    if (!r || !/^\d{1,20}$/.test(String(r.acheteur)) || !/^\d{1,20}$/.test(String(r.item)) || !/^[1-9]\d{0,19}$/.test(String(r.conv))) continue;
+    if (!r || !/^\d{1,20}$/.test(String(r.acheteur)) || !/^\d{1,20}$/.test(String(r.item)) || !/^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(r.conv))) continue;
     const k = r.acheteur + '|' + r.item, av = une.get(k);
     if (!av || (Number(r.at) || 0) > (Number(av.at) || 0)) une.set(k, r);
   }
@@ -59015,7 +59019,7 @@ async function noterBilanAuto(uid, e) {
   try {
     const m = (await chrome.storage.local.get(BILAN_AUTO))[BILAN_AUTO] || {};
     const l = (Array.isArray(m[String(uid)]) ? m[String(uid)] : []).filter((x) => x && Date.now() - Number(x.at) < 60 * 864e5);
-    l.push({ sorte: e.sorte === 'lot' ? 'lot' : 'relance', tx: /^\d{1,20}$/.test(String(e.tx || '')) ? String(e.tx) : '', conv: /^\d{1,20}$/.test(String(e.conv || '')) ? String(e.conv) : '', item: String(e.item || '').slice(0, 20),
+    l.push({ sorte: e.sorte === 'lot' ? 'lot' : 'relance', tx: /^\d{1,20}$/.test(String(e.tx || '')) ? String(e.tx) : '', conv: estIdConv(e.conv) ? String(e.conv) : '', item: String(e.item || '').slice(0, 20),
       items: Array.isArray(e.items) ? e.items.map(String).slice(0, 10) : undefined, prix: Number.isInteger(e.prix) ? e.prix : null, source: e.source === 'auto' ? 'auto' : 'clic', sansAchat: e.sansAchat === true, at: Date.now() });
     m[String(uid)] = l.slice(-300);
     await chrome.storage.local.set({ [BILAN_AUTO]: m });
@@ -59234,7 +59238,7 @@ async function agentTick(uid) {
     if (A.repondre) {
       const rr = await rrReglageLu();
       const lm = rr ? await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`) : null;
-      const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter((v) => /^[1-9]\d{0,19}$/.test(v)))].slice(0, 15) : [];
+      const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
       const rep = new Set(journal.filter((e) => e && e.sorte === 'message' && e.cle).map((e) => e.cle));
       for (const conv of ids) {
         const f = await filVintedRange(String(uid), conv);
@@ -59393,7 +59397,7 @@ async function absenceTick(uid) {
     if (!acc) return 0;
     const lm = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
     if (!Array.isArray(lm)) return 0;                                           // boîte pas lue : rien (jamais « personne n'a écrit »)
-    const ids = lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter((v) => /^[1-9]\d{0,19}$/.test(v)))].slice(0, 15) : [];
+    const ids = lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
     const tout = (await chrome.storage.local.get(ABSENCE_MEMO))[ABSENCE_MEMO] || {};
     let memo = tout[String(uid)];
     if (!memo || memo.sejour !== actif.parti) memo = { sejour: actif.parti, base: false, c: {}, r: {} };
@@ -59494,7 +59498,7 @@ async function raNoter(uid, e, si = null) {
     return Object.assign({}, d || {}, { v: 1, j: l.slice(-RAC_MAX) });
   });
   // 5.808 (`iajournal`) : la réponse écrite par l'IA est PARTIE (« fait » = confirmé par Vinted), jamais un essai.
-  if (r === true && !refuse && e.etat === 'fait' && note && note.source === 'ia' && note.texte && /^\d{1,15}$/.test(String(note.conv || ''))) iaDeposer({ sorte: 'reponse', article: 'conv:' + note.conv, sortie: JSON.stringify({ message: String(note.texte) }), issue: 'envoye', titre: String(note.titre || ''), qui: String(note.pseudo || '') });
+  if (r === true && !refuse && e.etat === 'fait' && note && note.source === 'ia' && note.texte && estIdConv(note.conv)) iaDeposer({ sorte: 'reponse', article: 'conv:' + note.conv, sortie: JSON.stringify({ message: String(note.texte) }), issue: 'envoye', titre: String(note.titre || ''), qui: String(note.pseudo || '') });
   if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
   return refuse ? false : r === true ? true : null;
 }
@@ -59509,7 +59513,7 @@ async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret 
 // résumé d'une ligne (`raResume`). Rend true si elle part.
 async function raPrevenir(uid, e, resume, langueV = null) {
   const conv = String((e && e.conv) || '');
-  if (!/^[1-9]\d{0,19}$/.test(conv)) return false;
+  if (!estIdConv(conv)) return false;
   let deja = false;
   const r = await modifierLigneCas(RAC_ID(uid), (d) => {
     const prev = Object.assign({}, d && d.prev && typeof d.prev === 'object' ? d.prev : {});
@@ -59728,7 +59732,7 @@ async function raEnLigneActive() {
 async function raTourEnLigne(systeme, texte, schema, article) {
   const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) {}
   // La consigne est celle du SERVEUR : la nôtre (profil, ton, langue) part comme mémoire du vendeur ; l'article = `conv:<id>`.
-  const c = String(article || ''), art = /^\d{1,15}$/.test(c) ? 'conv:' + c : '';
+  const c = String(article || ''), art = estIdConv(c) ? 'conv:' + c : '';
   const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: art, generation: Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''), texte, images: [], schema: schema || null, contexte: null, memoire: String(systeme || '').slice(0, 2000) });
   return j && j.ok === true && typeof j.texte === 'string' ? raLireJson(j.texte) : null;
 }
@@ -59739,7 +59743,7 @@ async function raDemanderIA(systeme, texte, schema, langue = 'fr', article = '')
   const etat = await raEtatIA(langue);
   // (train ext 14, décision de Julien du 22 déc.) hors de Tout VRM, AUCUNE IA — ni Chrome ni en ligne ; « pas su » ne vaut pas oui.
   if (etat === 'horsoffre' || etat === 'offrepassu') return null;
-  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) { iaDeposer({ sorte: 'reponse', article: /^\d{1,15}$/.test(String(article || '')) ? 'conv:' + article : '', donnees: String(texte || '').slice(0, 2000), sortie: JSON.stringify(o) }); return o; } }
+  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) { iaDeposer({ sorte: 'reponse', article: estIdConv(article) ? 'conv:' + article : '', donnees: String(texte || '').slice(0, 2000), sortie: JSON.stringify(o) }); return o; } }
   if (await raEnLigneActive()) return await raTourEnLigne(systeme, texte, schema, article);
   return null;
 }
@@ -59858,7 +59862,7 @@ async function raTick(uid) {
     const deja = journal.filter((e) => e && e.texte && (e.etat === 'fait' || e.etat === 'essai')).slice(-20).map((e) => e.texte);
     const lm = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
     if (lm === null) return 0;
-    const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter((v) => /^[1-9]\d{0,19}$/.test(v)))].slice(0, 15) : [];
+    const ids = lm && lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter(estIdConv))].slice(0, 15) : [];   // 5.808 : uuid compris (les récentes)
     const d = ids.length ? await donneesInfosPage(String(uid)).catch(() => null) : null;
     const etats = ids.length ? await etatsAnnonces(String(uid), maintenant).catch(() => null) : null;
     const reg = ids.length ? await offreAutoReglages().catch(() => null) : null;
@@ -60047,11 +60051,26 @@ async function raCarte(msg, sender) {
     const ok = await raNoter(o.uid, { id, etat: 'annule', finAt: Date.now() }, 'prevu');
     return ok === true ? { ok: true } : { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
   }
+  // 5.808 (`iaicimessages`, 27 déc., Julien : « il faut qu'on puisse activer ça ») SON interrupteur, ICI (Messages, Activité) : la même écriture que
+  //    l'app (`reglageAutoCarte`, comparer-et-échanger, relue) ; allumer = SA confirmation. Arrêtée par un frein de Vinted ⇒ « Reprendre » pose une
+  //    nouvelle heure d'allumage (éteindre puis allumer), la seule qui lève l'arrêt.
+  if (quoi === 'regler') {
+    const B0 = await bleamCompte(o.uid).catch(() => null); if (!B0) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
+    const actif = msg.actif === true, ecrire = (a) => reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: o.uid, section: 'repondreAcheteurs', valeur: Object.assign({}, B0.repondreAcheteurs || {}, { actif: a, essai: false }) }, confirme: msg.confirme === true }, sender);
+    if (actif && msg.confirme !== true) return { ok: false, code: 'confirmation' };
+    if (actif && B0.repondreAcheteurs && B0.repondreAcheteurs.actif === true) { const e0 = await ecrire(false); if (!e0.ok) return e0; }
+    const e = await ecrire(actif); if (!e.ok) return e;
+    if (actif) offresTick().catch(() => {});   // elle regarde tout de suite ce qui attend (délais et gardes inchangés)
+    return raCarte({ quoi: 'lire' }, sender);
+  }
   const B = await bleamCompte(o.uid).catch(() => null);
   if (!B) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
   const R = B.repondreAcheteurs, st = await raArrete(o.uid);
-  return { ok: true, uid: o.uid, reglage: R, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
-    decisions: j.slice(-40).reverse().map((e) => ({ id: e.id, at: e.at, sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
+  // Une conversation a deux noms (son uuid, son ancien n°) : la liste du panneau peut porter l'un, le journal l'autre.
+  const recents = j.slice(-40).reverse(), noms = await numerosDesUuid(o.uid, [recents.map((e) => ({ id: e.conv }))]).catch(() => new Map());
+  const porte = await iaDansOffre().catch(() => 'pas-su');
+  return { ok: true, uid: o.uid, reglage: R, porte, enLigne: porte === 'oui' ? await raEnLigneActive().catch(() => false) : false, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
+    decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
 }
 
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
@@ -69131,7 +69150,7 @@ async function reglageAutoCarte(msg, sender) {
   if (!n.ok) return n;
   // (26 déc., Julien) La négociation par paliers et l'IA des offres sont dans Pro : le SERVEUR le dit avant de les allumer (éteindre et régler restent libres).
   if (cle === 'vinted_offres_paliers' && n.valeur.actif === true && !(avant[cle] && avant[cle].actif === true)) { const u = await compteVintedDeLOnglet(sender); if (!(await negociationPermise(u && u.uid))) return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.negocier }; }
-  if (cle === 'vinted_bleam' && msg.valeur && msg.valeur.section === 'offresIA' && msg.valeur.valeur && msg.valeur.valeur.actif === true && (await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.plan };
+  if (cle === 'vinted_bleam' && msg.valeur && ['offresIA', 'repondreAcheteurs'].includes(msg.valeur.section) && msg.valeur.valeur && msg.valeur.valeur.actif === true && (await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.plan };
   const r = await modifierLigneCas(REGLAGES_AUTO_ID, (d) => ligneAvecReglage(d, cle, n.valeur, 'extension', Date.now()));
   if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
   const apres = await lireMain([cle]);
@@ -73848,8 +73867,8 @@ async function offreAcheteurCarte(msg, sender) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const conv = String(msg.conv || '');
   const pc = centimesPoses(msg.prix);
-  if (!/^[1-9]\d{0,19}$/.test(conv) || pc == null || pc < 100) return { ok: false, code: 'prix', raison: 'Prix illisible : rien n’est parti.' };
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${conv}&select=tx:data->payload->conversation->transaction->>id,it:data->payload->conversation->transaction->>item_id`);
+  if (!estIdConv(conv) || pc == null || pc < 100) return { ok: false, code: 'prix', raison: 'Prix illisible : rien n’est parti.' };
+  const rows = await sbGet(`app_data?${RE_UUID_BOITE.test(conv) ? `id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=eq.${conv.toLowerCase()}` : `id=eq.harvest_${uid}_conv_${conv}`}&select=tx:data->payload->conversation->transaction->>id,it:data->payload->conversation->transaction->>item_id`);
   if (!Array.isArray(rows)) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
   const tx = rows[0] && /^[1-9]\d{0,19}$/.test(String(rows[0].tx || '')) ? String(rows[0].tx) : '';
   if (!tx) return { ok: false, code: 'sans-article', raison: "cette conversation n'est rattachée à aucun article : rien n'est parti." };
@@ -78000,7 +78019,7 @@ function apresVenteAFaire({ ventes, reglage, memo, litiges, maintenant }) {
       if (attend) continue;                                          // pas encore l'heure : rien noté, il viendra
       if (litige) { e[d] = 'litige'; continue; }                      // litige ⇒ RIEN, jamais
       if (!sec || sec.actif !== true || (d !== 'stock' && d !== 'eval5' && !(sec.textes && sec.textes.length)) || (d === 'eval5' && !(sec.textes && sec.textes.length))) { e[d] = 'eteint'; continue; }
-      if ((d === 'vente' || d === 'finalise' || d === 'relais' || d === 'evaluation') && !/^[1-9]\d{0,19}$/.test(String(v.conv || ''))) { e[d] = 'sans-conversation'; continue; }
+      if ((d === 'vente' || d === 'finalise' || d === 'relais' || d === 'evaluation') && !estIdConv(v.conv)) { e[d] = 'sans-conversation'; continue; }
       actions.push({ tx, conv: String(v.conv || ''), item: String(v.item || ''), sorte: d });
     }
     m.tx[tx] = e;
@@ -78178,7 +78197,7 @@ async function evaluationGeste(uid, a, R, texteDonne = null) {
   //    requête. VRM ouvre la conversation de CETTE vente (par identité, jamais devinée), « Laisser une évaluation », la
   //    5ᵉ étoile, SON texte tapé, « Envoyer » ; la PAGE envoie. Ce qu'il a fait lui-même une fois (méthode + chemin) ne
   //    sert plus qu'à reconnaître la réponse de la page. Conversation inconnue ⇒ rien ne part.
-  const conv = ID_INTERFACE.test(String(a.conv || '')) ? String(a.conv) : await convDeTransaction(uid, a.tx, acc);
+  const conv = ID_CONV.test(String(a.conv || '')) ? String(a.conv) : await convDeTransaction(uid, a.tx, acc);
   if (!conv) { noterDiag('bleam_eval_sans_conversation'); return { pasParti: true, code: 'conversation' }; }
   const c = corpsEvaluation(appris, a.tx, tx.texte);
   const recu = {};
@@ -79151,7 +79170,7 @@ async function relancesLire(uid, opts = {}) {
   const lignes = [];
   let litigesN = 0;
   for (const o of cand) {
-    const tx = String(o.transaction_id), conv = /^[1-9]\d{0,19}$/.test(String(o.conversation_id == null ? '' : o.conversation_id)) ? String(o.conversation_id) : '';
+    const tx = String(o.transaction_id), conv = estIdConv(o.conversation_id) ? String(o.conversation_id) : '';
     const f = conv ? fils.get(conv) : null;
     const s = String(o.status || '');
     const motifVu = /commande\s+livr[ée]e/i.test(s) ? 'livre' : AT_RELAY(s) ? 'relais' : '';
@@ -79227,7 +79246,7 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
       if (fils === null) return null;
       const factures = R.regles.merci ? await facturesEnvoyees(fins.map((o) => o.transaction_id)) : new Set();
       for (const o of fins) {
-        const tx = String(o.transaction_id), conv = /^[1-9]\d{0,19}$/.test(String(o.conversation_id == null ? '' : o.conversation_id)) ? String(o.conversation_id) : '';
+        const tx = String(o.transaction_id), conv = estIdConv(o.conversation_id) ? String(o.conversation_id) : '';
         const f = conv ? fils.get(conv) : null;
         const v0 = Object.assign({}, vu[tx] || {}); if (!v0.fin) v0.fin = t; vu[tx] = v0;
         const ef = rlEtatFin({ statut: o.status, txStatus: f ? f.txStatus : null, prouvee: preuves.tx.has(tx), litige: litigesTx.has(tx), msgs: f ? f.msgs : [], opp: f ? f.opp : '', vu: v0 });

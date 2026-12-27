@@ -88,6 +88,11 @@ export const depsIaEnLigne = () => ({
       const nums = l[0] && Array.isArray(l[0].nums) ? l[0].nums : [];
       return nums.some((x) => (typeof x === 'string' || typeof x === 'number') && cleNumIa(x) === idt.valeur);
     }
+    if (idt.type === 'conv' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(idt.valeur || ''))) {
+      const [l, b] = await Promise.all([lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_${idt.valeur}&select=id&limit=1`), lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_*&data->payload->conversation->>uuid=eq.${idt.valeur}&select=id&limit=1`)]);
+      if ((l && l.length) || (b && b.length)) return true;
+      return l === undefined || b === undefined ? undefined : false;
+    }
     if (!/^\d{1,15}$/.test(String(idt.valeur || ''))) return false;
     if (idt.type === 'conv') {
       const l = await lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_${idt.valeur}&select=id&limit=1`);

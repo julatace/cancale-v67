@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
     de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
   },
+  'ia-messages-extension': {
+    en: ['AI replies: turn it on, see it work', 'A switch in Messages, the time of its reply.'],
+    es: ['La IA responde: la enciendes y lo ves', 'Un interruptor en Mensajes, la hora de su respuesta.'],
+    it: ['L’IA risponde: la accendi e lo vedi', 'Un interruttore in Messaggi, l’ora della risposta.'],
+    de: ['Die KI antwortet: einschalten und sehen', 'Ein Schalter in Nachrichten, die Uhrzeit der Antwort.'],
+  },
   'ia-journal': {
     en: ['See everything the AI does', 'What it reads, what it writes, what is sent.'],
     es: ['Ves todo lo que hace la IA', 'Lo que lee, lo que escribe, lo que envía.'],
