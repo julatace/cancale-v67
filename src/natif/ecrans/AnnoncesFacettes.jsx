@@ -94,7 +94,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
           des plateformes deux fois au même endroit ») UN filtre : la plateforme d'abord (sa marque, droite, la même boîte), puis les
           comptes de la plateforme CHOISIE seulement, sans logo (la plateforme est dite juste au-dessus) — jamais deux fois. Un vendeur
           d'une seule plateforme voit ses comptes directement. Changer de plateforme retire les comptes qui n'y sont pas. */}
-      {sitesVus.length > 1 || comptesVus.length > 1 ? <Section titre={sitesVus.length > 1 ? tr('v4a.f.plateforme') : tr('v4a.compte')} cle="plateforme" n={choixSites.length + choixComptes.length}>
+      {sitesVus.length > 1 || comptesVus.length > 1 ? <Section titre={sitesVus.length > 1 ? tr('v4a.f.plateforme') : tr('v4a.compte')} cle="plateforme" n={(relie ? 0 : choixSites.length) + choixComptes.length}>
         {/* Les repères de la rangée Plateformes (`data-fsc`, scripts/bancs/_fsc.cjs) : le même choix retenu, à choix multiples. */}
         {sitesVus.length > 1 ? <div className="n-af-puces" data-fsc="annonces" data-fp-choix={choixSites.length ? choixSites.join(',') : 'toutes'}
           data-fsc-options={['toutes', ...sitesVus.map((s) => s.cle)].map((c) => c + ':').join('|')}>
