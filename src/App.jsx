@@ -30629,6 +30629,25 @@ const RESERVE_RETIRER_MS = 15000;
 // (19 nov., capture iPhone de Julien) `siteFiltre` (Achats · Leboncoin, eBay, Vestiaire) : la ligne disait le nombre de
 // TOUS les sites (« À retirer · 2 › » au-dessus de « À retirer · 0 ») ; sous un site, pas de ligne : la section s'ouvre et
 // sa tête dit le nombre de CE site (src/retirerSite.js), « Aucun colis {site} à retirer » quand il n'y en a pas.
+// (27 déc., vitesse — Julien : « 20-30 secondes pour charger la moindre page ») UN MOTEUR CACHÉ ATTEND L'ÉCRAN. Achats au téléphone montre sa
+// vitrine ; la section d'avant (deux autres moteurs entiers : la liste « À retirer » et ses outils) restait montée CACHÉE dès l'ouverture, pour
+// ce qu'elle publie : trois fois le calcul avant de rien montrer. Elle se monte quand l'écran est PRÊT (`apresEcran`) et le téléphone au repos,
+// au plus 15 s après ; un geste qui la vise (`GESTES_MOTEUR_CACHE`) la monte aussitôt et est rejoué. Montrée (pas de vitrine) ⇒ tout de suite.
+const GESTES_MOTEUR_CACHE = ['vrm:retirer-ouvrir', 'vrm:retrouver', 'vrm:arrivee-ouvrir'];
+const REPOS_MOTEUR_MS = 2500;
+function MoteurCache({ attendre, ecran, children }) {
+  const [monte, setMonte] = React.useState(!attendre);
+  React.useEffect(() => {
+    if (monte) return undefined;
+    if (!attendre) { setMonte(true); return undefined; }
+    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; React.startTransition(() => setMonte(true)); } };
+    apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => { if (!fini) t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); }, REPOS_MOTEUR_MS); });
+    const geste = (ev) => { if (fini) return; fini = true; setMonte(true); setTimeout(() => { try { window.dispatchEvent(new ev.constructor(ev.type, ev)); } catch (_) {} }, 60); };
+    for (const g of GESTES_MOTEUR_CACHE) window.addEventListener(g, geste);
+    return () => { fini = true; clearTimeout(t); for (const g of GESTES_MOTEUR_CACHE) window.removeEventListener(g, geste); };
+  }, [monte, attendre, ecran]);
+  return monte ? children() : null;
+}
 function RepliRetirerAchats({ children, sansLigne = false, siteFiltre = false }) {
   if (siteFiltre) return <div className="vrm-achats-retirer-repli" data-retirer-repli="site">{children}</div>;
   return <RepliRetirerAchatsTous sansLigne={sansLigne}>{children}</RepliRetirerAchatsTous>;
@@ -38554,7 +38573,7 @@ function AppCoeur() {
             ouvrent l'écran ; la bande du mois passe JUSTE SOUS les colis (en tête de « Toutes », qui replie les colis). */}
         {/* (4 déc., chantier A2) En vitrine, la section « À retirer » reste MONTÉE (elle publie ses points à la vitrine,
             src/achats/vitrineRetraits.js) mais n'est pas montrée : la vitrine dit ses colis, une fois. « Tableau détaillé » la rend. */}
-        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && !sansEbay && (!sous || sec==='ventes')) ? rendreColisSection(t,site,'toutes',impose) : null}
+        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}><MoteurCache attendre={vitrineAchatsCoque} ecran="achats">{() => rendreColisSection(t,site,effAchats)}</MoteurCache></div></> : (t==='ventes' && !sansEbay && (!sous || sec==='ventes')) ? rendreColisSection(t,site,'toutes',impose) : null}
         {/* (20 nov., Julien : « tu dois appliquer les mêmes dispositions sur toutes les plateformes ») Ventes · eBay ouvre la MÊME
             liste que Ventes · Vinted (l'écran natif : À envoyer · En route · Terminées) ; ce qu'eBay a EN PLUS (tableau, à traiter,
             offres, argent, santé) est un groupe de rangées sous la liste, chacune ouvre sa section (rien n'est perdu, §4.11). */}
