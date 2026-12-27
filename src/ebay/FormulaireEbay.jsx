@@ -15,7 +15,7 @@ export function ChampEbay({ nom, pour = '', conseille = false, verifier = false,
   return (
     <div className="ebf-champ" {...reste}>
       <label className="ebf-lab" htmlFor={pour || idChamp(nom)} {...(labelAttrs || {})}>
-        <span>{nom}</span>{conseille ? <span className="ebf-lu"> · {tr('ebpub.asp.conseillee')}</span> : null}
+        {nom}{conseille ? <span className="ebf-lu"> · {tr('ebpub.asp.conseillee')}</span> : null}
         {verifier ? <small className="ebf-verifier" data-ebay-a-verifier=""> {tr('ebf.verifier')}</small> : null}
       </label>
       {children}
