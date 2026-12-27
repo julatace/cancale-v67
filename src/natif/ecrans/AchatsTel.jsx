@@ -237,20 +237,26 @@ export const Couverture = ({ c }) => (c && c.dire ? <div className="apt-couvertu
 
 // « PRÊTS, D'APRÈS VINTED » : des achats que Vinted dit au point, sans n° ni code lu (src/colis/pretsVinted.js). La MÊME carte, sous leur point (celui
 // de LEUR conversation) : la photo de l'achat, et à droite « Code dans Vinted », qui ouvre la commande. Le code lu, la vraie carte la remplace.
-export function GroupesPrets({ liste, Photo, titreDe, avatarDe, arriveDe, plusieursComptes = false, onToucher, onRetire = null }) {
-  const n = liste.filter((t) => t.ligne.pretVinted.compte).length;
-  const lus = liste.map((t) => Number(t.ligne.pretVinted.luMs)).filter((v) => v > 0);
-  const age = lus.length ? ageLecture(Math.min(...lus)) : null;
-  const carte = (t, mode = {}) => { const l = t.ligne, p = l.pretVinted, quand = quandRelatif(t.t);
+// (27 déc. soir) La carte d'un tel achat, partagée : dans son groupe, ou dans la carte du MÊME point (même code postal et même rue) quand un colis y attend déjà.
+export const cartePret = ({ Photo, titreDe, avatarDe, arriveDe, plusieursComptes = false, onToucher, onRetire = null }) => (t, mode = {}) => { const l = t.ligne, p = l.pretVinted, quand = quandRelatif(t.t);
     const tp = l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
     const pastille = !p.compte ? tr('atel.prets.peutEtre') : p.arriveeMs ? arriveDe(p.arriveeMs) : '';
     return <GlisserRetire key={t.cle} cle={t.cle} note={mode.note} actif={!!onRetire && !mode.bouton && !mode.dessous} onRetire={() => onRetire(l)} libelle={tr('retraits.g.retire') + ' · ' + (t.titre || '')}><CarteColis bas={mode.bouton && onRetire ? <BoutonRetire cle={t.cle} libelle={tr('retraits.g.retire') + ' · ' + (t.titre || '')} onRetire={() => onRetire(l)}/> : null} classe="apt-retrait apt-pret" onToucher={onToucher ? onToucher(t) : null} titre={titreDe(t)} vendeur={l.vendeur}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-pret': p.compte ? '1' : '0', 'data-av-tuile-compte': t.compteCle || '' }}
       photo={<PhotoCarre src={t.photo} Photo={Photo}/>} logo={tp ? <LogoColis cle={tp.cle} nom={tp.nom}/> : null} pastille={pastille ? <span className="apt-pastille">{pastille}</span> : null}
-droite={<div className="apt-cote"><span className="apt-cote-code"><span className="apt-pas-recu">{tr('atel.codePasRecu')}</span></span>
-        {l.conv ? <a className="apt-cote-lieu" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={22}/><b>{tr('atel.prets.code')}</b></a> : null}</div>}
+droite={<div className="apt-cote"><span className="apt-cote-code"><span className="apt-pas-recu">{tr('atel.numPasLu')}</span></span>
+        {l.conv ? <a className="apt-cote-lieu" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={22}/><b>{tr('atel.prets.ouvrir')}</b></a> : null}</div>}
       prix={<span className="apt-prix"><b>{t.prix || '—'}</b></span>}
       meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}/></GlisserRetire>; };
+// (27 déc. soir, Julien : son achat « à retirer » disparaissait derrière le code du même point) Un colis au code que rien ne nomme et un achat que Vinted dit
+// au MÊME point : UNE carte, un carton compté. L'achat s'y voit (photo, titre, prix), sous « Aussi à ce point » : rien n'affirme que ce code est le sien.
+export const AussiAuPoint = ({ liste, Photo, titreDe, onToucher }) => (liste && liste.length ? <div className="apt-aussi" data-av-aussi={String(liste.length)}><span className="apt-aussi-lib">{tr('atel.aussi')}</span>
+  {liste.map((t) => <button key={t.cle} type="button" className="apt-aussi-l" data-av-aussi-tx={String(t.ligne.cle)} onClick={onToucher ? onToucher(t) : undefined}><PhotoCarre src={t.photo} Photo={Photo}/><span><b>{titreDe(t)}</b>{t.prix ? <i>{t.prix}</i> : null}</span></button>)}</div> : null);
+export function GroupesPrets({ liste, Photo, titreDe, avatarDe, arriveDe, plusieursComptes = false, onToucher, onRetire = null }) {
+  const n = liste.filter((t) => t.ligne.pretVinted.compte).length;
+  const lus = liste.map((t) => Number(t.ligne.pretVinted.luMs)).filter((v) => v > 0);
+  const age = lus.length ? ageLecture(Math.min(...lus)) : null;
+  const carte = cartePret({ Photo, titreDe, avatarDe, arriveDe, plusieursComptes, onToucher, onRetire });
   return (
     <div className="apt-liste apt-prets" data-av-prets={String(n)} data-av-prets-doubles={String(liste.length - n)} data-av-prets-age={age == null ? '' : String(age)}>
       {groupesArrivee(liste).map((g) => <GroupePoint key={g.cle} g={{ ...g, n: g.l.length, arrive: true }}><PilePoint items={g.l} rendre={carte}/></GroupePoint>)}

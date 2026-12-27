@@ -138,6 +138,14 @@
 .apt-colis.est-double > :is(.apt-colis-textes, .apt-colis-bas) { grid-column: auto; padding: 10px; }
 .apt-colis-bas { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-width: 0; }
 .apt-dernier { font: 600 13px/18px var(--n-police); color: var(--apt-encre); text-align: center; }
+/* (27 déc. soir) L'achat que Vinted dit au même point que ce colis : dans la même carte, sous un filet. */
+.apt-aussi { grid-column: 1 / -1; display: grid; gap: 4px; padding: 10px 12px 8px; border-top: 1px solid var(--apt-trait, var(--n-separateur)); }
+.apt-aussi-lib { font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
+.apt-aussi-l { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 52px; padding: 4px 0; border: 0; background: none; text-align: start; color: inherit; cursor: pointer; }
+.apt-aussi-l > .apt-photo { width: 44px; height: 44px; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.apt-aussi-l > span:last-child { display: grid; min-width: 0; }
+.apt-aussi-l b { font: 600 14px/19px var(--n-police); color: var(--apt-encre); overflow-wrap: anywhere; }
+.apt-aussi-l i { font: 400 13px/18px var(--n-police); font-style: normal; color: var(--apt-gris); font-variant-numeric: tabular-nums; }
 .apt-sous { font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
 .av3-cr-sans-image > .av3-cr-photo { aspect-ratio: auto !important; height: 60px; }
 .av3-cr-sans-image > .av3-cr-photo .av3-sans-photo { visibility: hidden; }

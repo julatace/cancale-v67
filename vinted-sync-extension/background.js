@@ -46509,6 +46509,9 @@ async function relireVintedUn(msg, sender) {
     try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
     try { await captureDomain(dom); } catch (_) {}
     const r = await runActive().catch(() => false);
+    // 5.817 : puis les codes et les n° de suivi des achats au point. MESURÉ : 8 achats « prêts » et aucun n° lu depuis 6 jours — sans SON n°, le code reçu du
+    //  transporteur ne peut pas rejoindre SON achat. Mêmes gardes, mêmes plafonds de lecture ; sans attendre (la carte se relit seule).
+    if (r === true) capterRetraits(uid).catch(() => {}).then(() => capterSuivisAchats(uid)).catch(() => {});
     noterDiag('relire_clic_tout'); return { ok: true, fait: r === true, code: r === true ? 'lu' : String(r || 'pas-lu') };
   }
   if (t - der < RELIRE_CLIC_MS) return { ok: true, fait: false, code: 'frais' };
@@ -46552,7 +46555,8 @@ async function retraitsDeLApp(groupes, parRetrait) {
   for (const c of p.colis) { if (!Array.isArray(c)) continue; const id = String(c[3] || ''); if (!id) continue; poser(id, c, id.startsWith('e:') ? parSuivi.get(id.slice(2)) : id.startsWith('k:') ? parLigne.get(id.slice(2)) : null); }
   const dejaVus = new Set([...(Array.isArray(p.vus) ? p.vus : []), ...(Array.isArray(p.finis) ? p.finis : [])].map(nu));
   for (const r of rows) if (r.st === 'available' && nu(r.suivi) && Date.parse(r.recu || '') > Number(p.at) && !dejaVus.has(nu(r.suivi))) poser('e:' + nu(r.suivi), [], r);
-  return { at: Number(p.at), liste: out, doutes: (Array.isArray(p.doutes) ? p.doutes : []).map(String) };
+  // `avec` : les achats à retirer que l'app compte déjà avec un colis ([n° de transaction, identité du colis ou '']) ; `points` : le point écrit dans LEUR e-mail.
+  return { at: Number(p.at), liste: out, avec: new Map((Array.isArray(p.avec) ? p.avec : []).filter(Array.isArray).map((x) => [String(x[0]), String(x[1] || '')])), points: Object.fromEntries([...parConv].map(([k, r]) => [k, lieuRetrait(r)])), doutes: (Array.isArray(p.doutes) ? p.doutes : []).map(String) };
 }
 // 5.807 : le REÇU de ces achats (`email_achat_*`, l'e-mail « Ton reçu pour la commande » de Vinted), par SON n° de transaction seulement.
 async function recusDesAchats(groupes) {
@@ -46681,14 +46685,17 @@ function preuveDuRetrait({ suivis = [], fins = null, transp = null, emails = nul
 }
 // </retrait-prouve-regle>
 // `aRetirer` : la liste « À retirer » de l'app le porte ; `listeLue` : cette liste a répondu (un « au point » qu'elle ne porte pas ⇒ pas su).
-function caseDAchat(etat, { retrait = null, aRetirer = false, listeLue = false } = {}) {
+// 5.817 (Julien : « mon ensemble tailleur est « à vérifier » alors qu'il n'est pas retiré ») `relais` : Vinted le dit AU POINT, rien ne le dit retiré ⇒ À RETIRER, que
+//  la liste de l'app le porte ou non (elle ne le portait pas quand un colis à code du même point le comptait déjà, ou quand il venait d'arriver). « À
+//  vérifier » seulement si l'app le dit (`doutes`, l'état est alors `pas_su`) ou si l'achat a plus de 30 jours (aucun point ne garde un colis si longtemps).
+function caseDAchat(etat, { retrait = null, aRetirer = false, vieux = false } = {}) {
   if (etat === 'annule') return 'annules';
   if (etat === 'litige') return 'litiges';
   if (etat === 'retour') return 'retours';
   if (etat === 'recu') return retrait ? 'retires' : 'termines';
   if (aRetirer) return 'retirer';
   if (etat === 'livre') return 'confirmer';
-  if (etat === 'relais') return retrait ? 'confirmer' : listeLue ? 'passu' : 'retirer';
+  if (etat === 'relais') return retrait ? 'confirmer' : vieux ? 'passu' : 'retirer';
   if (etat === 'paye' || etat === 'expedie') return retrait ? 'confirmer' : 'route';
   return retrait ? 'retires' : 'passu';   // retiré prouvé, la validation n'est pas relue
 }
@@ -46722,9 +46729,17 @@ function poserCases(groupes, R) {
   const lue = !!(R && Array.isArray(R.liste)), dans = new Set(lue ? R.liste.map((c) => String(c.tx || '')).filter(Boolean) : []), par = new Map();
   for (const g of groupes) for (const a of g.achats || []) {
     const depuis = !!(a.retrait && a.retrait.ms && R && a.retrait.ms > Number(R.at));
-    a.case = caseDAchat(a.etat, { retrait: a.retrait || null, aRetirer: dans.has(String(a.tx)) && !depuis, listeLue: lue }); par.set(String(a.tx), a.case);
+    a.case = caseDAchat(a.etat, { retrait: a.retrait || null, aRetirer: dans.has(String(a.tx)) && !depuis, vieux: !!(a.date && Date.now() - a.date > 30 * 864e5) }); par.set(String(a.tx), a.case);
   }
-  if (lue) R.liste = R.liste.filter((c) => !c.tx || !par.has(String(c.tx)) || par.get(String(c.tx)) === 'retirer');
+  if (!lue) return;
+  R.liste = R.liste.filter((c) => !c.tx || !par.has(String(c.tx)) || par.get(String(c.tx)) === 'retirer');
+  // Ceux que la liste ne porte pas : DANS la carte du colis qui les compte déjà (`avec`, le même point), sinon leur carte. Un carton compté une fois.
+  const carte = new Map(R.liste.map((c) => [String(c.id), c]));
+  for (const g of groupes) for (const a of g.achats || []) if (a.case === 'retirer' && !dans.has(String(a.tx))) {
+    const av = R.avec && R.avec.has(String(a.tx)) ? R.avec.get(String(a.tx)) : null, c = av ? carte.get(av) : null, v = { tx: a.tx, titre: a.titre, photo: a.photo, prix: a.prix };
+    if (c && !c.tx) { (c.aussi = c.aussi || []).push(v); continue; }
+    R.liste.push(Object.assign(v, { id: 'v:' + g.id + ':' + a.tx, compte: g.nom || '', code: a.code || '', qr: '', point: (R.points && R.points[a.conv]) || a.relais || '', limite: '', transporteur: a.transporteur || '', suivi: a.suivi || '', peutEtre: av === '' || undefined }));
+  }
 }
 async function carteAchats(msg, sender) {
   const s = await loadSession().catch(() => null);
@@ -46836,6 +46851,7 @@ async function carteAchats(msg, sender) {
   const doutes = new Set((retraitsApp && retraitsApp.doutes) || []);   // 5.813 : « à vérifier » dans l'app (un colis du même point, fini depuis) ⇒ pas « en livraison » ici non plus
   for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; else if (a.etat === 'livre' && a.date && maintenant - a.date > 21 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   poserCases(groupes, retraitsApp);
+  if (retraitsApp) { delete retraitsApp.avec; delete retraitsApp.points; }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
@@ -54300,6 +54316,8 @@ const suiviColis = (o, derniers, tete) => rangSuivi(o, derniers, tete) <= 1;
 function ordreSuivi(a, b, derniers, tete) {
   const r = rangSuivi(a, derniers, tete) - rangSuivi(b, derniers, tete);
   if (r) return r;
+  // 5.817 : à rang égal, celui qui ATTEND au point (son code dépend de ce n°) avant celui déjà livré (`needs_action` porte aussi « Commande livrée ! »).
+  const at = (AT_RELAY(String(b.status || '')) ? 1 : 0) - (AT_RELAY(String(a.status || '')) ? 1 : 0); if (at) return at;
   const la = derniers.get(String(a.transaction_id)), lb = derniers.get(String(b.transaction_id));
   const ma = la && Number.isFinite(la.ms) ? la.ms : 0, mb = lb && Number.isFinite(lb.ms) ? lb.ms : 0;
   if (ma !== mb) return ma - mb;

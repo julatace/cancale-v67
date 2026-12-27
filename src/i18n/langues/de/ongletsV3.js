@@ -147,7 +147,7 @@ export default {
   "v4.aj.objectif": "{pct} % des Ziels",
   "a3.o.retirer": "Abholen",
   "a3.o.route": "Unterwegs",
-  "a3.o.confirmer": "Bestätigen",
+  "a3.o.confirmer": "Zu bestätigen",
   "a3.o.litiges": "Streitfälle",
   "a3.o.rienLitige": "Kein Streitfall.",
   "a3.o.retiresN": "Abgeholt · {n}",
@@ -310,6 +310,8 @@ export default {
   "atel.point.n": {"one": "{n} Kauf kommt hier an", "other": "{n} Käufe kommen hier an"},
   "atel.couverture": "Abholpunkt bekannt für {n} von {t}",
   "atel.couverturePq": "Der Abholpunkt erscheint, sobald Vinted ihn der Erweiterung gibt. Öffne die Bestellung auf vinted.fr, um ihn sofort zu lesen.",
-  "atel.prets.code": "Code in Vinted",
+  "atel.prets.ouvrir": "Bestellung öffnen",
+  "atel.aussi": "Auch an diesem Punkt, laut Vinted",
+  "atel.numPasLu": "Sendungsnummer noch nicht gelesen",
   "atel.prets.peutEtre": "Vielleicht schon oben",
 };

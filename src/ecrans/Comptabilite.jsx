@@ -10444,7 +10444,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // retirait des deux listes à la fois). Le point et l'arrivée : l'e-mail de SA conversation (`conv` = la conversation de l'achat).
       achats: vintedToPickup.map((o) => { const e = etatColisVinted(o, maintenant, tpm), m = convDe21.get(String(o.conversation_id || '')) || null;
         return { o, tx: String(o.transaction_id), uid: o._acc ? String(o._acc.vinted_user_id) : '', nom: o.title || '', lieu: (m && m.lieu) || '', achatMs: quandCommandeVinted(o) || null, arriveeMs: e.arriveeSure || (m && Date.parse(m.arriveLe || m.emailAt || '')) || null, borneMs: e.borneMs, luMs: e.capMs }; }),
-      orphelins: emailList.filter((t) => !achatDe21(t) && !relierColis.has(colisKey(t))).map((t) => ({ uid: uidDuColisEmail(t) || '', lieu: t.lieu || '', nom: t.artTitle || '' })) });
+      orphelins: emailList.filter((t) => !achatDe21(t) && !relierColis.has(colisKey(t))).map((t) => ({ uid: uidDuColisEmail(t) || '', lieu: t.lieu || '', nom: t.artTitle || '', cle: normaliserSuivi(t.suivi) ? 'e:' + normaliserSuivi(t.suivi) : 'k:' + colisKey(t) })) });
     for (const x of prets21.prets) txAVerifier.delete(x.tx);
     for (const tx of montres21) txDoutes.delete(tx);   // une carte prouvée gagne sur un doute
     for (const tx of txFinis) txDoutes.delete(String(tx));
@@ -10848,15 +10848,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const doutes = [...(pickupUnion.txDoutes || [])].sort().slice(0, 300);   // (27 déc.) les achats « à vérifier » par un colis fini au même point : le panneau de l'extension ne les compte pas en livraison
       // …et ceux que l'app sait EN RETOUR (leur bordereau reçu) ou RETIRÉS (son toucher, SON n°) alors que la liste de Vinted ne le dit pas encore : le panneau les range pareil.
       const txDe = (f) => buysBase.filter((o) => o && o.transaction_id != null && f(o)).map((o) => String(o.transaction_id)).sort().slice(0, 300);
-      const retours = txDe((o) => achatEnRetour(o, txRetourAchat)), retires = txDe((o) => isAtRelayStatus(o.status) && !achatAnnule(o) && (pickupDone[String(o.transaction_id)] || pickupUnion.txFinis.has(String(o.transaction_id))));
+      const retours = txDe((o) => achatEnRetour(o, txRetourAchat)), avec = pickupUnion.pretsVinted.prets.filter((x) => !x.compte).map((x) => [String(x.tx), x.avec || '']).sort((a, b) => a[0].localeCompare(b[0])).slice(0, 300), retires = txDe((o) => isAtRelayStatus(o.status) && !achatAnnule(o) && (pickupDone[String(o.transaction_id)] || pickupUnion.txFinis.has(String(o.transaction_id))));
       const finisLus = colisRelaisLu && suivisVinted != null && Array.isArray(suivisManuels);
       const finis = finisLus ? (pickupUnion.finis || []) : null;
       // (29 oct.) + `enVerification` : les achats « au point relais » qu'aucune
       // identité ne relie (peut-être le même colis qu'un e-mail) — comptés nulle
       // part, le widget dit alors « au moins ».
-      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, retours, retires, at: Date.now() };
+      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, doutes, retours, retires, avec /* (27 déc. soir) À RETIRER aussi, déjà comptés avec ce colis du même point : l'extension les disait « à vérifier » */, at: Date.now() };
       const avant = load('vrm_colis_retirer', null);
-      const memeChose = avant && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || []]) === JSON.stringify([doutes, retours, retires]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
+      const memeChose = avant && JSON.stringify([avant.doutes || [], avant.retours || [], avant.retires || [], avant.avec || []]) === JSON.stringify([doutes, retours, retires, avec]) && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
         && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
@@ -25145,7 +25145,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
                 retrait: st.step === 0 || st.retour || st.nonRetire ? null : preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
                   fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }),
-                pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
+                pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, avec: x.avec || '', luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
                 periode: (e && e.periode) || null,   // l'arrivée écrite par Vinted (« 28 déc. - 30 déc. »), dite telle quelle
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo, cleStat: trA.cleStat } : trA.dit ? { cle: trA.cle || car, nom: trA.nom, logo: trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>, cleStat: trA.cleStat }
