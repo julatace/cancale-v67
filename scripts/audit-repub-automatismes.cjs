@@ -215,8 +215,12 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
     const att = f.store.vrmRepubAttente; att['9101'].du = Date.now() - 1;
     f.store.vrmPauseVinted = undefined;
     f.ctx.lireFreinRepub = async () => ({ jusqua: Date.now() + 3600000, code: 422 });
-    await f.ctx.miseEnLigneTick();
-    dit(!(f.store.vrmRepubAttente || {})['9101'], 'C4 le frein de refus reste un ARRÊT (pas de report)', JSON.stringify(Object.keys(f.store.vrmRepubAttente || {}))); }
+    const nAvant = f.j.vinted.length, finF = Date.now() + 3600000;
+    await f.ctx.miseEnLigneTick(); await f.ctx.miseEnLigneTick();
+    // (27 déc., audit v18) Le frein (posé par le refus d'un AUTRE article) arrête tout envoi jusqu'à sa fin, mais n'abandonne plus les
+    //    annonces déjà supprimées : elles gardent leur place et repartent seules APRÈS lui.
+    const j = (f.store.vrmRepubAttente || {})['9101'];
+    dit(f.j.vinted.length === nAvant && j && j.du >= finF - 5000 && !j.enCoursLe, 'C4 le frein de refus : RIEN ne part avant sa fin, et la mise en ligne n’est pas abandonnée', JSON.stringify({ envois: f.j.vinted.length - nAvant, du: j && j.du - finF })); }
 
   console.log('C5 · l’atelier suit la mise en ligne planifiée');
   async function atelierDeux(o = {}) {
