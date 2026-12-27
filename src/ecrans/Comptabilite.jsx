@@ -8416,7 +8416,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Regroupe par NOM propre du point (plusieurs colis au même relais → 1 point)
     const parPoint = {};
     avail.forEach(t => { const c = cleanLieu(t.lieu); if (c.nom) parPoint[c.nom] = c; });
-    for (const nom in parPoint) {
+    // (27 déc., fluidité) Les adresses trouvées sont posées par LOTS (2 s) : une par une, chacune redessinait tout l'écran.
+    let lotGeo = {}, lotPoints = [], poseA = Date.now();
+    const poserLot = () => { const l = lotGeo, pts = lotPoints; lotGeo = {}; lotPoints = []; poseA = Date.now(); if (Object.keys(l).length) setGeo(prev => { const u = { ...prev, ...l }; save('vrm_geo_cache_v2', u); return u; }); for (const p of pts) ensureSavedPoint(...p); };
+    try { for (const nom in parPoint) {
       const c = parPoint[nom];
       const cache = load('vrm_geo_cache_v2', {});
       const cached = cache[nom];
@@ -8439,10 +8442,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (dejaTente && Date.now() - dejaTente < 3600e3) continue;
       GEO_TENTES.set(nom, Date.now());
       const hit = (c.adresse && await geocode(c.adresse, cpLu[0])) || await geocode(c.display, cpLu[0]);
-      setGeo(prev => { const u = { ...prev, [nom]: hit || { failedAt: Date.now() } }; save('vrm_geo_cache_v2', u); return u; });
-      if (hit) ensureSavedPoint(nom, c.adresse, hit.lat, hit.lon);
+      lotGeo[nom] = hit || { failedAt: Date.now() };
+      if (hit) lotPoints.push([nom, c.adresse, hit.lat, hit.lon]);
+      if (Date.now() - poseA > 2000) poserLot();
       await new Promise(r2 => setTimeout(r2, 400));
-    }
+    } } finally { poserLot(); }
   })(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackingRetrait]);
   // Ajoute/complète un point (issu d'un email) dans les points enregistrés.
@@ -16904,6 +16908,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     if (!cloudReady || !Array.isArray(listings.items) || !eaMarques || horsLigneMaintenant() || numeroEcritActif()) return undefined;
     let vivant = true;
+    // (27 déc., fluidité) Posées par LOTS (1,5 s) : chaque couverture lue redessinait tout l'écran (15 fois à l'ouverture, mesuré). Rien n'est
+    // perdu : la fin de la lecture, une panne ou un écran quitté posent ce qui reste.
+    let lotCouv = {}, minuteurCouv = null;
+    const poserCouv = () => { clearTimeout(minuteurCouv); minuteurCouv = null; const l = lotCouv; lotCouv = {}; if (Object.keys(l).length) setEaCouv((v) => ({ ...v, ...l })); };
     (async () => {
       const M = await import('../enAttente/lectureCouverture.js');
       const ouvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {});
@@ -16916,9 +16924,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const liste = M.couverturesALire({ annonces: listings.items, numeroDe: (it) => (numeros[it.id] || {}).numero, creeDe: (it) => dateMiseEnLigneMs(it, listingDates), fiches: ouvertes, deja, forcer, max: restent });
       const cle = (load('vrm_cle_marque', null) || {}).cle; if (!liste.length) return;
       const [P, E] = await Promise.all([import('../enAttente/photos.js'), import('../photosComptes.js')]);
-      await M.lireCouvertures({ liste, fiches: ouvertes, cle, octets: chargerPhotoBoite, lireMarque: P.lireMarqueCleImage, empreinte: E.empreinteImageLocale, continuer: () => vivant, surUne: (id, x) => { eaCouvVues.current.set(String(id), signe); if (x.etat !== 'pas-su' || x.hex) setEaCouv((v) => ({ ...v, [String(id)]: x })); } });
-    })().catch(() => {});
-    return () => { vivant = false; };
+      await M.lireCouvertures({ liste, fiches: ouvertes, cle, octets: chargerPhotoBoite, lireMarque: P.lireMarqueCleImage, empreinte: E.empreinteImageLocale, continuer: () => vivant, surUne: (id, x) => { eaCouvVues.current.set(String(id), signe); if (x.etat !== 'pas-su' || x.hex) { lotCouv[String(id)] = x; if (!minuteurCouv) minuteurCouv = setTimeout(poserCouv, 1500); } } });
+      poserCouv();
+    })().catch(() => { poserCouv(); });
+    return () => { vivant = false; poserCouv(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudReady, listings.items, listingDates, eaMarques, eaMarquesSans, eaTick, propositionsRepub]);
   // Les propositions « N°42 republiée ? » (Ma journée) et le signal d'une réponse (relance la numérotation).

@@ -17,8 +17,10 @@ export const CLES_PUBLICATIONS = [
   'vinted_offres_garde', 'vinted_masquer_ailleurs', 'vrm_retirer_partout',
   'vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_stats_ventes', 'vrm_stats_transporteurs_ventes_ebay',
   'vrm_achats_jours', 'vrm_achats_stats', 'vrm_achats_releve', 'vrm_geo_cache_v2',
+  'vrm_argent_a_revenir', 'vrm_attente_vente', 'vrm_stats_non_retires', 'vrm_atelier_achats', 'vrm_planchers_ebay', 'vrm_sante', 'vrm_pub_retours_litiges',
   // Mémoires de la cloche (ce qui a déjà été annoncé) : lues par la coque seule.
   'vinted_notif_seen_convs', 'vinted_notif_seen_ventes', 'vinted_notif_last_sales', 'vinted_notif_last_invoices',
 ];
 const ENSEMBLE = new Set(CLES_PUBLICATIONS);
-export const estPublication = (k) => ENSEMBLE.has(String(k || ''));
+// Une publication par site (`vrm_stats_transporteurs_achats`, `…_ventes_vestiaire`…) : la même règle, sans les nommer une à une.
+export const estPublication = (k) => ENSEMBLE.has(String(k || '')) || /^vrm_stats_transporteurs(_|$)/.test(String(k || ''));
