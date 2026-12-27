@@ -376,9 +376,13 @@ export async function routeFavoris(req,res){
         targets=ordreRecents(targets,t=>{const n=parId.get(t.notificationId);return n&&(n.updated_at||n.created_at);});
         // 5.455.7 : le message par défaut PARTAGÉ d'avant (jamais écrit par lui) ⇒ SON jeu unique (graine = son compte VRM).
         {const u=defautUniqueSiPartage(p,owner);if(u){p.message=u.message;p.variantes=u.variantes;}}
-        const message=preparerMessageFavori(p.message,p.pourcentage).message;
-        const lot=randomUUID();const offre=p.offreMode?{mode:p.offreMode,valeur:p.offreMode==='pct'?p.pourcentage:p.offreValeur,arrondi:p.arrondi===true}:null;
-        decision=d=>lancerFile(d,{owner,targets,message,variantes:p.variantes||null,intervalleMinutes:p.intervalleMinutes,intervalleMax:p.intervalleMaxMinutes,maintenant,lot,pourcentage:p.pourcentage,offre,
+        // (27 déc., audit) L'offre de CE lot (un prix choisi dans la feuille) : elle ne touche jamais le réglage du compte, que le mode auto lit.
+        const oL=c.offre==null?null:c.offre;
+        if(oL!=null&&(typeof oL!=='object'||Array.isArray(oL)||!(oL.mode==='aucune'||oL.mode==='prix'&&Number(oL.valeur)>=1&&Number(oL.valeur)<=99999)))throw new RefusFavoris('L’offre de cet envoi n’est pas valide. Rien n’est parti.',400);
+        const pourcentage=oL?null:p.pourcentage;
+        const message=preparerMessageFavori(p.message,pourcentage).message;
+        const lot=randomUUID();const offre=oL?oL.mode==='aucune'?null:{mode:'prix',valeur:Math.round(Number(oL.valeur)*100)/100,arrondi:false}:p.offreMode?{mode:p.offreMode,valeur:p.offreMode==='pct'?p.pourcentage:p.offreValeur,arrondi:p.arrondi===true}:null;
+        decision=d=>lancerFile(d,{owner,targets,message,variantes:p.variantes||null,intervalleMinutes:p.intervalleMinutes,intervalleMax:p.intervalleMaxMinutes,maintenant,lot,pourcentage,offre,
           // (19 nov., 5.409) Le rythme : celui choisi pour CET envoi (étape « Rythme » de la carte), sinon ses réglages ;
           // absent (réglages d'avant) ⇒ « normal » (40–90 s au hasard, sa décision) ; `perso` ⇒ ses minutes.
           rythme:['normal','prudent'].includes(c.rythme)?c.rythme:p.rythme==='perso'?null:p.rythme==='prudent'?'prudent':'normal',
@@ -411,9 +415,9 @@ export async function routeFavoris(req,res){
         // (5.376) La carte du logo rend la réponse BRUTE de l'extension : la traduction est
         // celle de l'app (traduireResultatFavori), une seule règle, faite ici.
         const t=c.brut&&typeof c.brut==='object'&&!Array.isArray(c.brut)?traduireResultatFavori(c.brut):{resultat:c.resultat,raison:c.raison,ecrits:c.ecrits,variante:c.variante};
-        const rienParti=!['envoye','incertain'].includes(t.resultat)&&t.ecrits===0;
+        const rienParti=!['envoye','incertain'].includes(t.resultat)&&(t.ecrits===0||t.aucunEnvoi===true||t.offreFaite===true||t.resultat==='ignore');   // (27 déc.) aucun MESSAGE n'est parti : il ne compte pas
         decision=d=>{const e=d&&d.enCours;rendrePlace=rienParti&&e&&e.owner===owner&&e.jeton===c.jeton?c.jeton:'';   // la tentative EN COURS seulement : un ancien jeton ne rend rien
-          return terminerFile(d,{owner,jeton:c.jeton,resultat:t.resultat,raison:t.raison,maintenant,ecrits:Number.isInteger(t.ecrits)?t.ecrits:null,variante:Number.isInteger(t.variante)?t.variante:null,apresMs:Number.isSafeInteger(t.apresMs)?t.apresMs:null,etape:t.etape||null,cause:t.cause||null,aucunEnvoi:t.aucunEnvoi===true});};
+          return terminerFile(d,{owner,jeton:c.jeton,resultat:t.resultat,raison:t.raison,maintenant,ecrits:Number.isInteger(t.ecrits)?t.ecrits:null,variante:Number.isInteger(t.variante)?t.variante:null,apresMs:Number.isSafeInteger(t.apresMs)?t.apresMs:null,etape:t.etape||null,cause:t.cause||null,aucunEnvoi:t.aucunEnvoi===true,offreFaite:t.offreFaite===true});};
       }else if(c.action==='consommer'){
         const v=typeof c.version==='string'&&c.version.length<32?/^(\d+)\.(\d+)\.(\d+)$/.exec(c.version):null;
         if(!v||!(Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=217))throw new RefusFavoris('Recharge l’extension 5.217 pour vérifier l’historique avant tout envoi.');

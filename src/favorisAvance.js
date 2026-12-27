@@ -5,6 +5,7 @@
 //   · un message ne compte « envoyé » que relu chez Vinted (le journal du serveur : `etat: 'envoye'`) ;
 //   · arrêté ⇒ JAMAIS de « prochain » ni d'heure de départ : la vraie raison, et le geste qui relance ;
 //   · « pas su » (aucun tour récent, compte pas lu) se dit, jamais « tout va bien ».
+import { jourParis } from './dateParis.js';
 
 // <favoris-avance-regle>
 // Au-delà, le dernier tour de l'agent ne dit plus rien de maintenant (il passe toutes les 2 à 5 min).
@@ -13,16 +14,18 @@ export const AVANCE_FRAIS_MS = 20 * 60000;
 const AV_ARRETS = { 'tout-arrete': 'tout', tout_arrete: 'tout', pause_agent: 'pause', session_vinted: 'session', vrm_attend: 'session', session: 'session', compte_vinted_absent: 'session', compte_vinted_different: 'compte',
   verification: 'captcha', vinted_robot: 'captcha', pause: 'vinted', pause_vinted: 'vinted', vinted_frein: 'vinted', quota_heure: 'heure', quota_extension: 'heure', quota_jour: 'jour', hors_horaires: 'horaires',
   onglet: 'onglet', onglet_vinted: 'onglet', extension: 'vrm', extension_indisponible: 'vrm', session_extension: 'vrm', precieux: 'precieux', a_verifier: 'verifier', reglages: 'message', message_risque: 'message',
-  destinataire_non_prouve: 'cloche', capture: 'cloche', capture_ancienne: 'cloche', reseau: 'reseau', stockage: 'reseau', vrm: 'serveur', eteint: 'eteint' };
+  destinataire_non_prouve: 'cloche', capture: 'cloche', capture_ancienne: 'cloche', reseau: 'reseau', stockage: 'reseau', vrm: 'serveur', 'permis-pas-su': 'serveur', vrm_muet: 'serveur', exclusion_pas_sue: 'serveur', lecture: 'serveur', offre: 'offre', vacances: 'vacances', eteint: 'eteint' };
+// Une GARDE de l'extension (elle repart seule, à l'heure dite) : la vraie limite, jamais « maintenant ».
+const AV_GARDES = { jour: 'jour', heure: 'heure', sorte: 'heure', 'file-pause': 'file' };
 // Le geste qui relance, quand il y en a un : `reprendre` (SA pause) · `reprendre_tout` (« Tout arrêter ») · `vinted` (ouvrir Vinted)…
-const AV_GESTES = { pause: 'reprendre', tout: 'reprendre_tout', session: 'vinted', compte: 'vinted', captcha: 'vinted', onglet: 'vinted', cloche: 'cloche', message: 'message', vrm: 'vrm' };
+const AV_GESTES = { pause: 'reprendre', tout: 'reprendre_tout', session: 'vinted', compte: 'vinted', captcha: 'vinted', onglet: 'vinted', cloche: 'cloche', message: 'message', vrm: 'vrm', offre: 'offre' };
 // Les raisons d'un favori écarté, regroupées par ce qu'elles veulent dire (un seul mot par sens).
 const AV_ECARTS = { contacte_30j: 'contacte_30j', conversation_existante: 'conversation_existante', conversation_deja_contactee: 'conversation_existante', historique_non_verifie: 'conversation_existante', acheteur_a_repondu: 'conversation_existante',
   vendue: 'vendu', vendue_ailleurs: 'vendu', vendueailleurs: 'vendu', fermee: 'vendu', reservee: 'vendu', en_pause: 'vendu', annonce_absente: 'vendu', article_vendu: 'vendu', annonce_indisponible: 'vendu', expire: 'expire',
-  destinataire_non_prouve: 'destinataire_non_prouve', identite_non_confirmee: 'destinataire_non_prouve', offre_sous_plancher: 'mini', conversation_refusee: 'refus', offre_refusee: 'refus', texte_refuse: 'refus' };
+  destinataire_non_prouve: 'destinataire_non_prouve', identite_non_confirmee: 'destinataire_non_prouve', offre_sous_plancher: 'mini', sous_prix_mini: 'mini', offre_garde_prix: 'mini', offre_sans_plancher: 'sans_mini', filtre: 'filtre', exclu: 'filtre', conversation_refusee: 'refus', offre_refusee: 'refus', texte_refuse: 'refus' };
 export const avanceRaison = (c) => AV_ECARTS[String(c || '').replace(/-/g, '_')] || 'autre';
 const avEnt = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
-const avJour = (t) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return new Date(t).toISOString().slice(0, 10); } };
+const avJour = (t) => jourParis(t);
 // Le bilan du JOUR (heure de Paris), lu au journal du serveur : une personne compte une fois, son dernier état gagne.
 // `reprise` : rien n'est parti et le favori repassera — ni envoyé ni écarté.
 export function avanceJour(journal, maintenant) {
@@ -52,7 +55,7 @@ export function favorisAvance(f, maintenant) {
   if (!d || t - avEnt(d.at) > AVANCE_FRAIS_MS) return Object.assign(r, { etat: 'passu', code: 'endormi', geste: 'vinted', depuis: d ? avEnt(d.at) : 0 });
   const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
   let code = (d.etat === 'onglet' && AV_ARRETS[d.raison]) || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || '';
-  if (d.etat === 'garde') code = d.quoi === 'jour' ? 'jour' : d.quoi === 'heure' ? 'heure' : '';
+  if (d.etat === 'garde') code = AV_GARDES[d.quoi] || (jusqua ? 'attente' : '');
   if (code === 'eteint') return Object.assign(r, { etat: 'eteint', code });
   if (code) return arret(code, { jusqua });
   if (d.etat === 'occupe') return Object.assign(r, { code: 'occupe' });

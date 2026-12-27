@@ -27,6 +27,7 @@ export default {
   "robotfav.arret_precieux": "Gestoppt: Vinted schränkt dieses Konto ein. Solange geht nichts raus.",
   "robotfav.arret_onglet": "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen.",
   "robotfav.arret_geste": "Gestoppt: Im VRM-Panel → Favoriten wartet ein Schritt auf dich.",
+  "robotfav.arret_offre": "Gestoppt: Limit deines Tarifs erreicht.",
   "robotfav.arret_eteint": "Gestoppt: automatisches Senden ist aus.",
   "robotfav.titre": "Automatisches Senden",
   "robotfav.eteint": "Aus",

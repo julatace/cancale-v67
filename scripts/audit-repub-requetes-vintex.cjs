@@ -55,7 +55,7 @@ const MUTATIONS = {
   'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);\n        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>", "        const differe = false; if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>"],
   'sans-relecture-id': ["if (vu !== true && idRendu && (await annonceParId(acc, nouvelIdV)) === 'en-ligne') vu = true;", ''],
   'verif-a-reprendre': ["const reussi = verif || (sorte === 'republier'", "const reussi = (sorte === 'republier'"],
-  'suivi-delai-fixe': ['const suiviVerifDelai = () => tirerEntre(180000, 480000);', 'const suiviVerifDelai = () => 300000;'],
+  'suivi-delai-fixe': ['const suiviVerifDelai = (n) => (Number(n) >= SUIVI_VERIF_MAX ? tirerEntre(2 * 3600000, 4 * 3600000) : tirerEntre(180000, 480000));', 'const suiviVerifDelai = () => 300000;'],
   'push-up': ['return { draft: d, parcel: null, push_up: false, upload_session_id: temp };', 'return { draft: d, parcel: null, push_up: true, upload_session_id: temp };'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();

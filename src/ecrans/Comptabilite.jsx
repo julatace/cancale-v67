@@ -303,7 +303,7 @@ import BilanSynchronisation from '../BilanSynchronisation.jsx';
 import VendusAilleurs, { useVerifVendusAilleurs, VendusAilleursDetail } from '../VendusAilleurs.jsx';
 // ⟦← App.jsx #5⟧
 import { articlesVendusAilleurs } from '../bilanSynchronisation.js';
-import { gardeOffres, avisAcceptationManuelle } from '../offresGarde.js';
+import { gardeOffres, avisAcceptationManuelle, leboncoinUtilise, ebayPasUtilise } from '../offresGarde.js';
 import {comparerComptes,diagnosticConnexion} from '../outilsArticlesVinted.js';
 import { attrsAttente } from '../natif/outils.js';   // (25 nov., chargement propre) un fait EN COURS de lecture se dessine en squelette
 import {correspondRechercheMessage} from '../rechercheMessagesVinted.js';
@@ -2504,6 +2504,8 @@ const posteSansDepart = ({ o, cocheLe, captureAt, joursLimite, vuParTransporteur
 // action_message) qu'on affiche comme evenements. Pour distinguer "moi" de
 // "l'acheteur" on compare entity.user_id a opposite_user.id (fiable meme si
 // l'id vendeur differe du vinted_user_id du compte).
+// (27 déc.) UNE conversation a deux noms chez Vinted, son n° et son uuid : elle se reconnaît sous l'un OU l'autre.
+const nomsDeConv = c => [c?.id, c?.uuid].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
 const fetchVintedConversationDetail = async (account, conversationId, {force=false}={}) => {
   // Chaque canal peut être indisponible sans condamner les autres.
   const correspond = c => c && Array.isArray(c.messages) && (c.id==null || String(c.id)===String(conversationId) || String(c.uuid||'').toLowerCase()===String(conversationId).toLowerCase());   // (27 déc.) son n° OU son uuid : la même conversation
@@ -17669,7 +17671,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const uid=String(d.uid);
       _rowCache.delete(`h:${uid}:inbox`);
       const precedente=captures.get(uid);
-      captures.set(uid,{uid,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),String(d.conv)])});
+      captures.set(uid,{uid,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),...nomsDeConv({id:d.conv,uuid:d.uuid})])});
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const batch=[...captures.values()];captures.clear();
@@ -17692,9 +17694,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               setResumesConv(p=>fusion(p,resumes));setOffresConv(p=>fusion(p,offres));
             }
           }
-          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || capture.conv.has(String(openConv.convId)))) {
+          if (openConv && String(openConv.acc?.vinted_user_id)===capture.uid && (capture.conv===null || [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConv.conversation)].some(n=>capture.conv.has(n)))) {
             const h = await fetchHarvestConversation(capture.uid,openConv.convId);
-            if (!arrete && Array.isArray(h?.conversation?.messages) && (h.conversation.id==null || String(h.conversation.id)===String(openConv.convId)) && openConv.owner===(AUTH.user?.id||'') && conversationRequest.current===openConv.request) {
+            if (!arrete && Array.isArray(h?.conversation?.messages) && (h.conversation.id==null || nomsDeConv(h.conversation).includes(String(openConv.convId).toLowerCase())) && openConv.owner===(AUTH.user?.id||'') && conversationRequest.current===openConv.request) {
               lectureConversationRequest.current++;
               setOpenConv(prev=>{
                 if (prev?.request!==openConv.request) return prev;
@@ -25808,9 +25810,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       items = rows.find((r) => r.id === "lbc_listings")?.items || {};
       ventesL = rows.find((r) => r.id === "lbc_ventes")?.ventes || {};
       comptesL = rows.find((r) => r.id === "lbc_accounts")?.accounts || {};
-      if (!rows.some((r) => r.id === "lbc_listings"))
+      const lbcUtilise = leboncoinUtilise(rows, load("vrm_lbc_liens", {}));   // (27 déc.) pas utilisé ⇒ rien ne manque
+      if (lbcUtilise && !rows.some((r) => r.id === "lbc_listings"))
         manques.push("annonces Leboncoin jamais reçues");
-      if (!rows.some((r) => r.id === "lbc_ventes"))
+      if (lbcUtilise && !rows.some((r) => r.id === "lbc_ventes"))
         manques.push("ventes Leboncoin jamais reçues");
     } else manques.push("Leboncoin non relu");
     const liens = load("vrm_lbc_liens", {}) || {},
@@ -25865,16 +25868,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         });
     const ea = resultats[1].status === "fulfilled" ? resultats[1].value : null,
       ev = resultats[2].status === "fulfilled" ? resultats[2].value : null;
+    const liensE = load("vrm_ebay_liens", {}), sansEbay = ebayPasUtilise(ea, liensE) && ebayPasUtilise(ev, liensE);
     if (
-      !ea ||
+      !sansEbay &&
+      (!ea ||
       ea.illisibles?.length ||
-      ea.lignes?.some((l) => !l.ligne || l.ligne.complet !== true)
+      ea.lignes?.some((l) => !l.ligne || l.ligne.complet !== true))
     )
       manques.push("annonces eBay non entièrement relues");
     if (
-      !ev ||
+      !sansEbay &&
+      (!ev ||
       ev.illisibles?.length ||
-      ev.lignes?.some((l) => !l.ligne || l.ligne.complet !== true)
+      ev.lignes?.some((l) => !l.ligne || l.ligne.complet !== true))
     )
       manques.push("commandes eBay non entièrement relues");
     for (const a of ea?.items || [])
@@ -25955,6 +25961,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onglet: "cat_annonces",
           preuve: preuveVinted(it, { complete: Array.isArray(listings.items) && !listings.incomplet, lu: Number(listings.lues?.[String(it._acc?.vinted_user_id)]) || null, maintenant: maintenantP }),
         });
+    // (27 déc.) Les annonces MASQUÉES restent connues, hors ligne (`masquee`) : sans elles, une annonce masquée PARCE QUE vendue ailleurs
+    // sortait de la liste « vendue ailleurs », et l'extension la remettait en vue (src/reglesAuto.js `listeMasquerAilleurs`).
+    for (const it of listings.masquees || [])
+      if (it && it.id != null && !acctOffOf(it) && !blockedAccts.has(String(it._acc?.vinted_user_id)))
+        annonces.push({ id: String(it.id), numero: numeros[it.id]?.numero, plateforme: "Vinted", compte: String(it._acc?.vinted_user_id || ""), compteNom: accNameOf(it._acc || {}), titre: it.title, photo: it.photo, prix: it.price,
+          capture: listings.lues?.[String(it._acc?.vinted_user_id)], active: false, masquee: true, onglet: "cat_annonces", preuve: false });
     // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
     const montantVinted = new Map();
     for (const o of sales.items || []) if (txnItem[String(o.transaction_id)]) { const m = montantCommandeLu(o); if (m != null && m > 0) montantVinted.set(String(txnItem[String(o.transaction_id)]), m); }
@@ -26045,7 +26057,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let dataRp = null;
       // (22 déc., décision de Julien) Vendu sur un compte Vinted ⇒ masqué sur ses AUTRES comptes Vinted (par identité seulement,
       // src/reglesAuto.js) — même réglage que « retirer partout », allumé par défaut (`vintedComptes`).
-      try { const data = await chargerRetraitsMulti(); dataRp = data; const vintedComptes = autresComptesVinted(load(RETIRER_REGLAGE_CLE, null)); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data), Date.now(), { vintedComptes }); rp = listeRetirerPartout(data, Date.now(), { vintedComptes }); }
+      try { const data = await chargerRetraitsMulti(); dataRp = data; const vintedComptes = autresComptesVinted(load(RETIRER_REGLAGE_CLE, null)); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data), Date.now(), { vintedComptes, calculer: articlesVendusAilleurs }); rp = listeRetirerPartout(data, Date.now(), { vintedComptes }); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (11 déc., eBay sans extension) une vente eBay vue en SECONDES par le serveur (notification signée, commande relue) :
       // l'app la joint à ses deux listes (le chemin habituel fait le reste). (18 déc.) La ligne `ebay_tokens_vendu_direct` est

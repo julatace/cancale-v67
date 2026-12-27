@@ -132,7 +132,7 @@
 
   /* ── 7 · REVUE DES BOUTONS (27 déc., avant l'ouverture) ── « À régler », « En attente de publication » : la même rangée encadrée que
      « Retours et litiges », sur la même colonne que le tableau (elles débordaient de 16 px de chaque côté, ou flottaient sans cadre). */
-  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe:is([data-v2-regler], [data-ea-dossier]) { margin: 0 16px 14px !important; }
+  .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe:is([data-v2-regler], [data-ea-dossier], [data-pub-entree]) { margin: 0 16px 14px !important; }
   .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; background: transparent !important; }
   .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] > .n-groupe-tete { display: flex !important; align-items: center !important; min-height: 48px !important; margin: 0 !important; padding: 0 !important; }
   .vrm-main.vrm-main.vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-groupe[data-v2-regler] > .n-groupe-tete > .n-groupe-titre { flex: 1 1 auto !important; margin: 0 !important; }

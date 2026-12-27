@@ -27,6 +27,7 @@ export default {
   "robotfav.arret_precieux": "Arrêté : Vinted restreint ce compte. Rien ne part tant que ça dure.",
   "robotfav.arret_onglet": "En attente : garde un onglet vinted.fr ouvert sur ce compte.",
   "robotfav.arret_geste": "Arrêté : un geste t’attend dans le panneau VRM → Favoris.",
+  "robotfav.arret_offre": "Arrêté : limite de ton offre atteinte.",
   "robotfav.arret_eteint": "Arrêté : envoi automatique éteint.",
   "robotfav.titre": "Envoi automatique",
   "robotfav.eteint": "Éteint",

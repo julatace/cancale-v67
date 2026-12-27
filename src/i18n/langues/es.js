@@ -45,6 +45,7 @@ import ecran_pilotage from './es/pilotage.js';   // (18 déc.) « Pilotage » : 
 import ecran_adminTechnique from './es/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './es/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './es/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
+import ecran_risques_filigrane from './es/risquesFiligrane.js';   // (27 déc.) le risque des plateformes, la découverte du filigrane
 import ecran_scanner_colis from './es/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
 import ecran_ticket_prix_achat from './es/ticketPrixAchat.js';   // (22 déc., ticket-achat) « Photo du ticket » ⇒ prix d'achat proposés
 import ecran_ordreSites from './es/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
@@ -144,6 +145,7 @@ import ecran_pauseVacances from './es/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_finitions22 from './es/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './es/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './es/serie.js';
+import ecran_publications from './es/publications.js';
 import ecran_masse from './es/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './es/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './es/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
@@ -2680,6 +2682,9 @@ export default {
   "rp.manque.plafond-passu": "Acciones de la hora no leídas — no salió nada.",
   "rp.manque.jour": "Solo quedan {n} republicaciones hoy en esta cuenta — elige menos.",
   "rp.manque.jour-passu": "Republicaciones del día no contadas — no salió nada.",
+  "rp.manque.partielle": "{n} republicados, el resto espera.",
+  "rp.manque.arret": "La serie se detuvo a mitad.",
+  "rp.carte.partielle": "Detenida a mitad · {quand}",
   "rp.manque.occupe": "Otro trabajo estaba en curso en VRM — vuelve a programar.",
   "rp.manque.ferme": "VRM no estaba abierto con vinted.fr en esta cuenta a la hora prevista.",
   "rp.manque.vide": "Ninguno de los anuncios elegidos sigue en línea.",
@@ -2733,6 +2738,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_publications,
   ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
@@ -3034,7 +3040,7 @@ export default {
   ...ecran_stock_a_ranger,
   ...ecran_pays_22dec,
   ...ecran_fisc_23dec,
-  ...ecran_scanner_filigrane,
+  ...ecran_scanner_filigrane, ...ecran_risques_filigrane,
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,

@@ -69,7 +69,7 @@ let ok = 0, ko = 0; const dit = (c, m, d) => { c ? ok++ : ko++; console.log(`${c
       await t.ouvre({ 'data-offre-passer': 'pro' }); await t.clic('[data-of8-changer="pro"]'); const ph = await t.R("() => (q('[data-of8-phrase]') || {}).innerText || ''"); await t.R("() => { const e = q('.of8-payer'); if (e) e.scrollIntoView({ block: 'end' }); }"); await t.pg.waitForTimeout(200); await t.cap('changer');
       let chg = await t.pg.evaluate(() => window.__chg); dit(/6,43/.test(ph) && /19,99/.test(ph) && /janv/.test(ph) && chg.length === 1 && !chg[0].confirme, 'C1 l’aperçu d’abord : la phrase dit le montant exact, la suite et la date', [ph, chg]);
       await t.clic('[data-of8-changer-oui]'); chg = await t.pg.evaluate(() => window.__chg); dit(chg.length === 1, 'C1 sans SES deux cases, rien ne part', chg);
-      for (const s2 of ['[data-of8-cgv]', '[data-of8-acces]']) await t.clic(s2);
+      for (const s2 of ['[data-of8-cgv]', '[data-of8-acces]', '[data-of8-risques]']) await t.clic(s2);
       await t.pg.evaluate((ap) => { window.__file = [{ ok: true, note: 'montant-change', apercu: { ...ap, aujourdhui: 700, montantVu: 700, dateProrata: 2000 } }, { ok: true, effet: 'immediat', le: null }]; }, AP);
       await t.clic('[data-of8-changer-oui]'); chg = await t.pg.evaluate(() => window.__chg); dit(chg.length === 2 && chg[1].confirme === true && chg[1].dateProrata === 1000 && chg[1].montantVu === 643 && chg[1].cgv === true && chg[1].accesImmediat === true, 'C1 le changement part à la date et au montant montrés', chg);
       dit(/7,00/.test(await t.R("() => (q('[data-of8-phrase]') || {}).innerText || ''")), 'C2 montant changé : le nouveau est montré et redemandé');

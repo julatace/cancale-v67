@@ -30,14 +30,17 @@ Lo que hace por ti
 • Con tu clic en VRM: volver a publicar o editar un anuncio de Vinted, bajar o restablecer un precio, ocultar o mostrar un anuncio, activar el modo vacaciones, responder a un mensaje, aceptar, rechazar o hacer una oferta, generar una etiqueta de envío.
 • Solo si las activas en VRM (desactivadas por defecto): aceptar ofertas de Vinted por encima del precio mínimo que fijaste, responder a las ofertas por tramos sin bajar nunca de tu suelo, bajar un precio según TU regla tras unos días sin venta, ocultar en Vinted un anuncio cuya venta está probada en otro sitio, enviar tu mensaje a quienes marcan tu anuncio como favorito.
 • Para algunas acciones (volver a publicar, rellenar el formulario de un anuncio), hace clic ella misma en la página del sitio, a petición tuya y ante tus ojos. Mientras actúa por ti en el sitio, una pantalla lo indica, con « Detener todo ».
+• Con la IA, si tu plan la incluye y la pides o la activas: redactar un anuncio, proponer una respuesta, escribir un mensaje a los favoritos. Primero la IA integrada en Chrome, en tu dispositivo; si no, la IA en línea de VRM, que envía a Google (API Gemini) la foto, el anuncio o la conversación correspondiente.
 
 Sus salvaguardas
 • Solo actúa en nombre de la cuenta conectada en la pestaña, nunca de otra.
 • Como máximo 50 acciones por hora y por cuenta (ajuste por defecto), una petición a la vez; se detiene cuando el sitio pide una pausa, y en seco ante la primera verificación anti-robot.
 • Nunca lee la contraseña de tus cuentas de reventa ni tu historial de navegación.
-• Lo que lee va únicamente a TU cuenta VRM. Nada se vende, nada se usa para publicidad.
+• Lo que lee va a TU cuenta VRM; la IA en línea, solo si la usas, envía a Google el extracto útil. Nada se vende, nada se usa para publicidad.
 
 Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
+
+Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: Vinted puede limitar o suspender una cuenta. Activas los automatismos tú y aceptas este riesgo.
 
 VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, Leboncoin o Vestiaire Collective.
 <!-- /description -->
@@ -66,11 +69,11 @@ Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y 
 | `storage` | Conservar el estado de la extensión entre dos despertares del service worker: sesión VRM, contadores del límite de acciones por hora, órdenes pendientes, fechas de las tareas. |
 | `unlimitedStorage` | No perder nunca ese estado porque el almacenamiento local de 10 MB esté lleno: una escritura rechazada olvidaría una pausa o un límite de seguridad. No se envía nada a otro sitio por ello. |
 | `alarms` | Relanzar las tareas periódicas: lectura de las cuentas (cada 10 a 20 minutos), fotos pendientes, renovación de la sesión VRM. |
-| `offscreen` | Abrir un documento invisible de la extensión para usar el modelo de lenguaje integrado en Chrome (en el dispositivo) cuando el service worker no lo ofrece: redactar una respuesta a un comprador, si el vendedor lo activó y su plan lo incluye. No se carga ninguna página web, no se envía nada a otro sitio. |
+| `offscreen` | Abrir un documento invisible de la extensión para usar el modelo de lenguaje integrado en Chrome (en el dispositivo) cuando el service worker no lo ofrece: redactar una respuesta a un comprador, si el vendedor lo activó y su plan lo incluye. No se carga ninguna página web. El modelo funciona en el dispositivo y nada va a un proveedor de IA; solo el texto que ha escrito se anota en el registro de la IA del vendedor, en su espacio VRM (30 días). |
 | `scripting` | Ejecutar, en la pestaña de Vinted, Leboncoin o Vestiaire Collective que el usuario ya abrió, las lecturas y acciones que pide, desde la propia página (mismo origen, mismas cookies). Solo se ejecutan archivos y funciones del paquete. Para Leboncoin y Vestiaire Collective, accesos opcionales: sus scripts de página se registran (`chrome.scripting.registerContentScripts`) solo cuando el usuario concede el acceso, y se retiran si lo revoca. |
 | `tabs` | Encontrar la pestaña del sitio o de VRM ya abierta, abrir la página útil (VRM, formulario de anuncio) cuando el usuario lo pide, y decir a VRM qué sitios de reventa están abiertos en este navegador (sí o no, sin su dirección); la dirección de las pestañas no se guarda ni se envía. |
 | `downloads` | Reconocer el PDF de una etiqueta de envío que el usuario descarga de Vinted, para guardarlo con la venta, y guardar los archivos que él mismo pide (etiquetas PDF, copia de sus ajustes); cualquier otra descarga se ignora. |
-| `contextMenus` | Añadir al clic derecho sobre el icono de la extensión « Conectarse a VRM » y « Estado de la extensión ». Ningún otro menú, ninguna lectura de página. |
+| `contextMenus` | Añadir al clic derecho sobre el icono de la extensión « Estado de la extensión ». Ningún otro menú, ninguna lectura de página. |
 | `power` | Mantener el ordenador despierto (la pantalla puede apagarse) solo mientras una automatización que el usuario activó está en marcha y su ajuste « Mantener el ordenador despierto » está activado; liberado en caso contrario. |
 | `notifications` | Avisar al usuario en su ordenador de un evento en SUS cuentas (por ejemplo, Vestiaire Collective que valida o rechaza uno de sus anuncios, una cuenta pausada por seguridad); un clic abre VRM. Ninguna publicidad. |
 
@@ -88,7 +91,7 @@ Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y 
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Leer el estado público de los paquetes que el usuario espera (número de seguimiento) cuando el servidor de VRM no puede; como máximo 12 lecturas por hora y por transportista. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (solo scripts de contenido) | En una página de seguimiento que el usuario abrió, leer solo la dirección de la página (el número de seguimiento), nunca su contenido. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de datos de VRM, donde se guarda el espacio del usuario (Unión Europea). |
-| `https://vrm.center/*` | La app VRM, que dirige la extensión; el número de la última versión; una configuración firmada hecha solo de DATOS (rutas de lectura, nombres de campos, traducciones de estados), leída como máximo cada 6 horas. |
+| `https://vrm.center/*` | La app VRM, que dirige la extensión; el número de la última versión; una configuración firmada hecha solo de DATOS (rutas de lectura, nombres de campos, traducciones de estados) ; una lista de direcciones de lectura de Vinted, sin firmar, cuya forma comprueba la extensión y que solo puede apuntar a Vinted ; leída como máximo cada 6 horas. |
 | opcionales (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://v-tools.com/*`, `https://*.v-tools.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Solicitados SOLO cuando el usuario lo activa (ajustes de la extensión y luego « Permitir » de Chrome): leer, en su propio espacio de la herramienta de compra que usa, sus compras y números de seguimiento para guardarlos en VRM. Desactivado ⇒ permiso devuelto a Chrome. |
 
 ### Código remoto

@@ -27,6 +27,7 @@ export default {
   "robotfav.arret_precieux": "Stopped: Vinted restricts this account. Nothing goes out meanwhile.",
   "robotfav.arret_onglet": "Waiting: keep a vinted.fr tab open on this account.",
   "robotfav.arret_geste": "Stopped: an action awaits you in the VRM panel → Favourites.",
+  "robotfav.arret_offre": "Stopped: your plan’s limit is reached.",
   "robotfav.arret_eteint": "Stopped: automatic sending is off.",
   "robotfav.titre": "Automatic sending",
   "robotfav.eteint": "Off",

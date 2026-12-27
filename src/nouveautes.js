@@ -42,6 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'risque-plateformes', date: '2026-12-27', titre: 'Conditions de vente et confidentialité mises à jour', phrase: 'Le risque avec Vinted est dit, et accepté une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'marque-invisible', date: '2026-12-27', titre: 'La marque invisible, montrée sur ta photo', phrase: 'Avant, après, et la preuve qu’elle est relue.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'publications-attente', date: '2026-12-27', titre: 'Publications en attente, compte par compte', phrase: 'Change le compte, l’heure, le prix ; rien ne part ailleurs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'], cible: '[data-pub-menu]' },
   { id: 'favoris-barre', date: '2026-12-27', titre: 'Favoris automatiques : où ça en est', phrase: 'Envoyés, à venir, écartés ; ou pourquoi c’est arrêté.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'achats-outil-notif', date: '2026-12-27', titre: 'Kops et V-Tools : une notification par série d’achats', phrase: 'Et chaque achat capté s’allume jusqu’à ce que tu le voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ext-panneau-leger', date: '2026-12-27', titre: 'Extension : Vinted ne se fige plus', phrase: 'Panneau plus léger, et la vraie raison quand ça s’arrête.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

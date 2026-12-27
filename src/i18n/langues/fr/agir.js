@@ -59,6 +59,7 @@ export default {
   "agir.envoi.distance": "Parti vers ton ordinateur",
   "agir.envoi.deja": "Déjà en attente",
   "agir.envoi.base": "Pas envoyé : réessaie",
+  "agir.envoi.forme": "Pas envoyé : fais-le sur le site",
   "agir.suivi.attente": "En file : pas encore parti vers Vinted",
   "agir.suivi.attend": "Pas encore parti : {raison}",
   "agir.suivi.pris": "Envoi en cours sur Vinted…",

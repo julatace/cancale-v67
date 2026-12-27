@@ -72,6 +72,11 @@ export default function MomentPro({ deps, retenu = false }) {
         const lus = typeof deps.logins === 'function' ? await Promise.resolve().then(() => deps.logins()).catch(() => null) : null;
         if (mort || fermeCetteSession) return;
         if (occupe()) { t = setTimeout(essai, DELAI_MS); return; }   // (24 déc.) un geste ouvert pendant la lecture des noms : on attend
+        // (27 déc., Julien : « c'est une fois ») Retenu dès l'AFFICHAGE, plus à la fermeture : recharger la page ne le fait pas revenir.
+        fermeCetteSession = true;
+        const vues = montres.map((c) => c.cle);
+        if (typeof deps.noterQuestion === 'function') for (const k of vues) deps.noterQuestion('comptePro:' + k, 'vu');
+        deps.save(CLE_COMPTES_PRO, noterReponse(registre, vues, 'vu'));
         setEtat({ comptes: montres, nom, connue, nuage, lignes, logins: lus && typeof lus === 'object' ? lus : {} });
       } catch (_) {}
     };

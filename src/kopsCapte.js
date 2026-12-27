@@ -16,7 +16,7 @@
 //   · « pas su » ≠ vide : une lecture ratée rend `null`, rien n'est montré comme « aucun ».
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { fusionnerRec, identitesRec } from './importAchatsCsv.js';
+import { fusionnerRec, identitesRec, indexAchats } from './importAchatsCsv.js';
 import { estAdresseCollectrice } from '../api/_lib/proprietaire-email.js';
 import { conflitAdresseCompte } from './receptionEmail.js';
 
@@ -92,7 +92,7 @@ export function recCapte(r, via = '') {
 // Les lignes captées (`[{ id, achats }]`) ⇒ { [cle]: rec } fusionnés par identité ; `null` (pas su) ⇒ `null`.
 export function achatsDeLignesTiers(lignes) {
   if (!Array.isArray(lignes)) return null;
-  const out = {}; const idx = new Map();
+  const out = {}; const idx = indexAchats();
   for (const l of lignes) {
     const via = viaDeLigne(l && l.id);
     const a = l && l.achats && typeof l.achats === 'object' && !Array.isArray(l.achats) ? l.achats : {};
@@ -108,10 +108,10 @@ export function achatsDeLignesTiers(lignes) {
     for (const brut of Object.values(a)) {
       const r = recCapte(brut, via); if (!r) continue;
       if (!r.compteId && r.compte && idsParPseudo.has(r.compte) && idsParPseudo.get(r.compte).size === 1) r.compteId = [...idsParPseudo.get(r.compte)][0];
-      const k = identitesRec(r).map((x) => idx.get(x)).find(Boolean);
+      const k = idx.trouver(identitesRec(r)); if (k === null) continue;
       const fus = k ? fusionnerRec(out[k], r) : r;
       if (k && k !== fus.cle) delete out[k];
-      out[fus.cle] = fus; for (const x of identitesRec(fus)) idx.set(x, fus.cle);
+      out[fus.cle] = fus; idx.poser(identitesRec(fus), fus.cle, k);
     }
   }
   return out;
@@ -121,15 +121,15 @@ export function achatsDeLignesTiers(lignes) {
 // complète le fichier (une case vide ne vide rien, un statut ne recule pas : `fusionnerRec`).
 export function fusionImportesEtCaptes(importes, captes) {
   if (importes == null && captes == null) return null;
-  const out = { ...(importes || {}) }; const idx = new Map();
-  for (const [k, r] of Object.entries(out)) for (const x of identitesRec(r)) idx.set(x, k);
+  const out = { ...(importes || {}) }; const idx = indexAchats();
+  for (const [k, r] of Object.entries(out)) idx.poser(identitesRec(r), k);
   for (const r of Object.values(captes || {})) {
-    const k = identitesRec(r).map((x) => idx.get(x)).find(Boolean);
-    if (!k) { out[r.cle] = r; for (const x of identitesRec(r)) idx.set(x, r.cle); continue; }
+    const k = idx.trouver(identitesRec(r)); if (k === null) continue;
+    if (k === undefined) { out[r.cle] = r; idx.poser(identitesRec(r), r.cle); continue; }
     const fus = fusionnerRec(out[k], r);
     if (out[k].via || r.via) fus.via = out[k].via || r.via;
     if (k !== fus.cle) delete out[k];
-    out[fus.cle] = fus; for (const x of identitesRec(fus)) idx.set(x, fus.cle);
+    out[fus.cle] = fus; idx.poser(identitesRec(fus), fus.cle, k);
   }
   return out;
 }

@@ -119,6 +119,42 @@ async function cas(src) {
     const l = (f.ecrits[0] || [])[0] || {};
     dit(f.ecrits.length === 1 && !aJeton(l), 'renouvellement sans accord : aucun jeton écrit');
   }
+  // 7. (27 déc., audit) L'ACCORD EST CELUI D'UN COMPTE VRM : A dit oui, B se connecte dans le même Chrome ⇒ aucun jeton, la question se pose.
+  {
+    const f = monter(src, { preuve: true });
+    const s0 = await f.ctx.loadSession();
+    dit(!!(s0 && s0.user_id), 'banc : une session VRM existe');
+    dit((await vm.runInContext("noterAccordJetons('oui')", f.ctx)) === true, 'compte A : « oui » noté');
+    const A = await f.ctx.accordJetons();
+    await f.ctx.saveSession(Object.assign({}, s0, { user_id: '22222222-2222-4222-8222-222222222222' }));
+    const B = await f.ctx.accordJetons();
+    dit(A === 'oui' && B === null, `compte B dans le même Chrome : pas répondu (${B}), la question se pose`);
+    await f.ctx.captureDomain('www.vinted.fr');
+    dit(f.ecrits.flat().every((l) => !aJeton(l)) && f.liaisons.length === 0, 'compte B : aucun jeton ne part');
+    await f.ctx.saveSession(s0);
+    dit((await f.ctx.accordJetons()) === 'oui', 'retour au compte A : SA réponse est gardée');
+  }
+  // 8. L'ancien accord, sans propriétaire : rattaché UNE fois au compte connecté, jamais au suivant.
+  {
+    const f = monter(src, { accord: 'oui' });
+    const s0 = await f.ctx.loadSession(), un = await f.ctx.accordJetons();
+    await f.ctx.saveSession(Object.assign({}, s0, { user_id: '33333333-3333-4333-8333-333333333333' }));
+    dit(un === 'oui' && (await f.ctx.accordJetons()) === null, 'ancien format : au compte connecté, pas au suivant');
+  }
+  // 9. « Retirer l'accord » depuis la FENÊTRE : tous ses comptes Vinted effacés en base ; base en panne ⇒ jamais dit effacé, retenté.
+  for (const panne of [false, true]) {
+    const f = monter(src, { accord: 'oui' });
+    const patchs = []; let casse = panne; const fetch1 = f.ctx.fetch;
+    f.ctx.fetch = async (url, o = {}) => { if (/\/rest\/v1\/vinted_accounts/.test(String(url)) && o.method === 'PATCH') { patchs.push({ url: String(url), corps: JSON.parse(o.body) }); return { ok: !casse, status: casse ? 503 : 204, headers: { get: () => '' }, json: async () => null, text: async () => '' }; } return fetch1(url, o); };
+    const s0 = await f.ctx.loadSession();
+    const envoyer = (m) => new Promise((ok) => { let fini = false; const rep = (r) => { if (!fini) { fini = true; ok(r); } }; const ex = { id: f.ctx.chrome.runtime.id, url: f.ctx.chrome.runtime.getURL('popup.html') };
+      for (const l of f.ecouteurs || f.listeners || []) l(m, ex, rep); setTimeout(() => rep(null), 4000); });
+    const r = f.envoyer ? await f.envoyer({ from: 'cancale-popup', action: 'accordJetons', choix: 'non' }, { id: f.ctx.chrome.runtime.id, url: f.ctx.chrome.runtime.getURL('popup.html') }) : await envoyer({ from: 'cancale-popup', action: 'accordJetons', choix: 'non' });
+    const p = patchs[0];
+    dit(!!p && p.url.includes('owner=eq.' + encodeURIComponent(s0.user_id)) && !/vinted_user_id=/.test(p.url) && JETONS.every((k) => p.corps[k] === null), `fenêtre, « non » : TOUS ses comptes Vinted effacés en base (${patchs.length} écriture(s))`);
+    dit(!!r && r.ok === true && r.efface === !panne, panne ? 'base en panne : jamais dit « effacé »' : '« effacé » dit après la réponse de la base');
+    if (panne && f.ctx.effacerJetonsRefuses) { casse = false; vm.runInContext('_effaceJetonsAt = 0', f.ctx); await f.ctx.effacerJetonsRefuses(); dit(patchs.length === 2 && (await f.ctx.effacerJetonsRefuses()) === true && patchs.length === 2, 'effacement retenté seul, puis plus rien à refaire'); }
+  }
   // 6. Le geste existe : carte du logo et fenêtre.
   const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
   const popup = fs.readFileSync(path.join(EXT, 'popup.js'), 'utf8');

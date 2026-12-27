@@ -12,6 +12,7 @@ import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { regleDuCompte, PALIERS_PCT, PALIERS_JOURS, REGLE_CLE } from '../reglesAuto.js';
 import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme, actifDuCompte, EDITION } from './regle.js';
+import { avecRisques } from '../abonnement/risques.jsx';
 import ReglagesRegle from './ReglagesRegle.jsx';
 import ReglagesReponses from './ReglagesReponses.jsx';   // (22 déc.) répondre aux acheteurs : essai, profils, négociation, ce que l'IA a appris
 
@@ -71,7 +72,8 @@ export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, al
   const serveur = a.sorte === 'serveur';
   const reglable = a.sorte === 'simple' || a.sorte === 'site' || (parCompte && uids.length > 0);
   const cibles = parCompte ? uids.filter((u) => choisis.has(u)) : [];
-  const confirmer = () => { setEnvoi('envoi'); const ok = onConfirmer({ uids: cibles, regle }); setEnvoi(ok ? 'ok' : ''); };
+  // (27 déc.) Avant le PREMIER automatisme allumé : le risque lié aux plateformes, accepté une fois (src/abonnement/risques.jsx).
+  const confirmer = async () => { if (!await avecRisques(entetes)) return; setEnvoi('envoi'); const ok = onConfirmer({ uids: cibles, regle }); setEnvoi(ok ? 'ok' : ''); };
   const nGardes = GARDES[a.cle] || 0;
   // La baisse ALLUMÉE : un nouveau % ou un nouveau délai s'applique tout de suite aux comptes allumés (le moteur le relit).
   const changerRegle = (maj) => {
@@ -119,7 +121,7 @@ export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, al
           {uids.map((u) => {
             const actifU = actifDuCompte(a, load(a.reglage, null), u);
             return <Rangee key={u} titre={nomDe(u)}
-              interrupteur={on ? { actif: actifU, onChange: (v) => (v ? onConfirmer({ uids: [u], regle, rester: true }) : onEteindre({ uids: [u] })), libelle: nomDe(u), attrs: { 'data-auto-compte': u } }
+              interrupteur={on ? { actif: actifU, onChange: async (v) => (v ? (await avecRisques(entetes)) && onConfirmer({ uids: [u], regle, rester: true }) : onEteindre({ uids: [u] })), libelle: nomDe(u), attrs: { 'data-auto-compte': u } }
                 : { actif: choisis.has(u), onChange: (v) => setChoisis((s) => { const n = new Set(s); if (v) n.add(u); else n.delete(u); return n; }), libelle: nomDe(u), attrs: { 'data-auto-compte': u } }}/>;
           })}
         </Groupe>

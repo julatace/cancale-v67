@@ -29,7 +29,7 @@ export const RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 60000), Math.round(AU
 export const RF_MAINTENANT_MS = AUTO_ECART_MS[1];
 // L'attente avant le premier message d'un favori, en secondes (20 à 60 s) : le panneau la dit dans « Pourquoi ? ».
 export const RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1000), Math.round(AUTO_PREMIER_MS[1] / 1000)];
-export const RF_CODES_ARRET = ['vinted', 'captcha', 'tout', 'pause', 'quota', 'jour', 'horaires', 'precieux', 'onglet', 'geste', 'eteint'];
+export const RF_CODES_ARRET = ['vinted', 'captcha', 'tout', 'pause', 'quota', 'jour', 'horaires', 'precieux', 'onglet', 'geste', 'offre', 'eteint'];
 const RF_FINI_GARDE_MS = 30 * 60000, RF_VIE_MS = 24 * 3600000;
 const rfEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
 const rfActive = (s) => !!s && ['annonce', 'cours', 'arret'].includes(s.etat);
@@ -122,6 +122,6 @@ export function rfDans(d, maintenant) { const x = Number(d) - Number(maintenant)
 // Le code d'arrêt d'un état de l'agent (le tour du fond ou la réponse du serveur) ; '' = ce n'est pas un arrêt à dire.
 export function rfCodeArret(etat) {
   return ({ verification: 'captcha', 'tout-arrete': 'tout', pause: 'vinted', pause_vinted: 'vinted', pause_agent: 'pause', quota_heure: 'quota', quota_jour: 'jour', hors_horaires: 'horaires',
-    precieux: 'precieux', onglet: 'onglet', a_verifier: 'geste', extension: 'geste', destinataire_non_prouve: 'geste', reglages: 'geste', message_risque: 'geste', capture: 'geste', eteint: 'eteint' })[String(etat || '')] || '';
+    precieux: 'precieux', onglet: 'onglet', a_verifier: 'geste', extension: 'geste', destinataire_non_prouve: 'geste', reglages: 'geste', message_risque: 'geste', capture: 'geste', offre: 'offre', eteint: 'eteint' })[String(etat || '')] || '';
 }
 // </robot-favoris-regle>

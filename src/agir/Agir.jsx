@@ -127,6 +127,7 @@ export function issueTexte(r) {
   if (r.ok) return tr(r.voie === 'distance' ? 'agir.envoi.distance' : 'agir.envoi.ici');
   if (r.raison === 'deja') return tr('agir.envoi.deja');
   if (r.verdict) return texteRaison(r.verdict);
+  if (r.raison === 'forme') return tr('agir.envoi.forme');
   return tr('agir.envoi.base');
 }
 

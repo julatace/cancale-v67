@@ -10,7 +10,7 @@ const aH = (t, m) => { if (!(Number(t) > 0)) return ''; const d = new Date(Numbe
   return tr('favav.a_hj', { j: new Intl.DateTimeFormat(localeCourante(), Math.abs(m - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(d), h: h(t) }); };
 const dans = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
 const mot = (k, v) => tr('favav.' + k, v);   // une clé choisie par un code fermé (raison, arrêt)
-const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur'];
+const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'];
 function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
   return { t: mot(['tout', 'pause', 'endormi'].includes(c) && quand ? `a_${c}_h` : `a_${c}`, { h: quand }), g: SEULS.includes(c) ? (a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul')) : c === 'passu' ? '' : mot('g_' + c) };

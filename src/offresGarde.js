@@ -27,7 +27,7 @@ export function gardeOffres(data, calcul, maintenant = Date.now()) {
     if (l && l.plateforme === 'Vinted' && l.id != null) items.add(String(l.id));
   // 2. Vendue sur Vinted même (vente prouvée) : l'annonce n'est plus active.
   for (const a of (data && data.annonces) || [])
-    if (a && a.plateforme === 'Vinted' && a.active === false && a.id != null) items.add(String(a.id));
+    if (a && a.plateforme === 'Vinted' && a.active === false && a.masquee !== true && a.id != null) items.add(String(a.id));
   const manques = Array.isArray(data && data.manques) ? data.manques.map(String) : ['rien lu'];
   return {
     v: GARDE_OFFRES_VERSION,
@@ -101,4 +101,16 @@ export function avisAcceptationManuelle(garde, item, maintenant = Date.now()) {
   if (r == null) return null;
   if (r === 'vendue-ailleurs') return { bloque: true, texte: "Déjà vendue sur un autre site : je n'accepte pas. Retire l'annonce Vinted." };
   return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie qu'elle n'y est pas vendue." };
+}
+
+// (27 déc., audit) UN SITE QU'IL N'UTILISE PAS N'EST PAS UN MANQUE. Leboncoin est fermé aux clients : sans aucune ligne, « jamais reçu » rendait la garde
+// incomplète à chaque passage, et AUCUNE offre n'était jamais acceptée ni contrée chez un vendeur qui n'a que Vinted. Une lecture RÉUSSIE sans rien (ni ligne,
+// ni lien posé) = pas utilisé ; une lecture ratée reste « pas su », donc un manque.
+const plein = (o) => !!o && typeof o === 'object' && Object.keys(o).length > 0;
+export const leboncoinUtilise = (lignes, liens) => (Array.isArray(lignes) && lignes.length > 0) || plein(liens);
+// eBay : le seul compte est le principal SOUS-ENTENDU (aucun compte au registre, lu), et rien n'a jamais été rangé pour lui.
+export function ebayPasUtilise(lecture, liens) {
+  const l = lecture && Array.isArray(lecture.lignes) ? lecture.lignes : null;
+  if (!l || !l.length || (lecture.illisibles && lecture.illisibles.length) || plein(liens)) return false;
+  return l.every((x) => x && x.compte && x.compte.implicite === true && x.ligne == null);
 }
