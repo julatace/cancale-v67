@@ -45,3 +45,4 @@ const LOT = mots.map((m) => `Bonjour {pseudo}. ${m} pour votre favori sur {artic
       if (!s.includes(a)) { console.log('  ❌ mutation introuvable : ' + n); mal++; continue; } const p = path.join(d, 'background.js'); fs.writeFileSync(p, s.split(a).join(b)); const x = cp.spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_BG: p }, encoding: 'utf8' }); if (x.status === 0) mal++; console.log((x.status ? '  ✅ ' : '  ❌ ') + 'mutation rouge : ' + n); }
     fs.rmSync(d, { recursive: true, force: true }); process.exit(mal ? 1 : 0); }
   process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });
