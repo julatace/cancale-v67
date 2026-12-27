@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.811.0';
+const CODE_VERSION = '5.812.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -45422,7 +45422,7 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
 //   propriétaire NEUTRE : lue en direct dans la base elle rend toujours RIEN (RLS), et l'interrupteur restait « éteint » alors qu'il était
 //   allumé. Il se lit donc par la route du serveur (la même que l'écriture), au plus une fois par minute ; pas lu ⇒ null (« pas su »).
 const _autoFavMemo = new Map();
-const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false }; };
+const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false, ia: !a || a.ia !== false }; };
 async function autoFavorisLu(u) {
   const k = String(u), m = _autoFavMemo.get(k); if (m && Date.now() - m.at < 60000) return m.v;
   const g = await apiFavorisCarte(k, null).catch(() => null);
@@ -64575,7 +64575,7 @@ ${lettre[1]}`;
     const parJour = entier(v2.parJour, 1, 50, "Messages par 24 h : entre 1 et 50.");
     const parHeure = entier(v2.parHeure, 1, 15, "Messages par heure : entre 1 et 15 (la limite de Vinted).");
     if (parHeure > parJour) throw Error("Le nombre par heure ne peut pas dépasser le nombre par 24 h.");
-    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v2.lot !== false };
+    return { version: 1, actif: v2.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v2.lot !== false, ...v2.ia === false ? { ia: false } : {} };
   }
   var FMT_PARIS = (() => {
     try {

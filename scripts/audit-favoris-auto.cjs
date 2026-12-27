@@ -71,7 +71,7 @@ function faireBase() {
     if (u.pathname.endsWith('/auth/v1/user')) return json({ id: U });
     // (22 déc., train ext 11) `vrm_acces` au nom du vendeur : sa VRAIE forme (migration 027, { obligatoire, proprietaire, acces, lecture }) — sans elle,
     // la porte des gestes (offres finales) dit « pas su » et rien ne part. Abonnement pas obligatoire : la production aujourd'hui.
-    if (u.pathname.endsWith('/rpc/vrm_acces')) return json({ obligatoire: false, proprietaire: false, acces: true, lecture: true });
+    if (u.pathname.endsWith('/rpc/vrm_acces')) return json({ obligatoire: false, proprietaire: etat.proprietaire === true, acces: true, lecture: true });
     if (u.pathname.endsWith('/vinted_accounts')) return json([{ owner: U, vinted_user_id: UID }]);
     const service = o.headers && (o.headers.apikey === 'sb_secret_banc');
     const m = o.method || 'GET';
@@ -173,6 +173,20 @@ async function scenarios() {
       const encore = await call('auto');
       dit(encore.body.ajoute === false, "un seul message par personne et par article, pour toujours (aucun second envoi)", JSON.stringify(encore.body).slice(0, 160));
       dit(b.etat.appels.every((u) => !/vinted/.test(u.hostname)), "le serveur n'appelle jamais Vinted"); }
+
+    // 2 bis. (27 déc., Julien : « les messages favoris automatiques, ça peut être avec ou sans IA ») SON choix, tenu par le serveur.
+    for (const [nom, regl, reglages, attendu] of [
+      ['avec l’IA', {}, true, { ajoute: true, ia: true }],
+      ['« Mon message »', { ia: false }, true, { ajoute: true, ia: false }],
+      ['avec l’IA, aucun message écrit', {}, false, { ajoute: true, ia: true }],
+      ['« Mon message », aucun message écrit', { ia: false }, false, { ajoute: false, etat: 'reglages' }],
+    ]) {
+      horloge = T0; const { b, call } = neuf(); b.etat.proprietaire = true; const al = await allumer(call, regl); horloge = T0 + 2 * H;
+      monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]], reglages });
+      const t = await call('auto'), s = t.body.ajoute ? await call('suivant') : null, tr = s && s.body.travail;
+      dit((al.body.vue?.auto?.reglages?.ia === false) === (regl.ia === false) && t.body.ajoute === attendu.ajoute && (attendu.ajoute ? !!tr && (tr.messageIa === true) === attendu.ia : t.body.etat === attendu.etat && !file(b)?.groupes?.[U]?.jobs?.length),
+        `${nom} ⇒ ${attendu.ajoute ? (attendu.ia ? 'l’IA écrit' : 'SON message part tel quel') : 'rien ne part, aucun texte inventé'}`, JSON.stringify({ t: t.body.etat, a: t.body.ajoute, tr: tr && { ia: tr.messageIa, m: tr.message } }));
+    }
 
     // 3. Paire réservée, vendue, en pause, vendue ailleurs : jamais.
     for (const [nom, dressing, garde, raison] of [
@@ -405,6 +419,8 @@ async function principal() {
 
 // ── §6.1 : le code d'AVANT doit être rouge, et chaque mutation aussi ─────────
 const MUTATIONS = [
+  ['api/_lib/favoris-auto.js', "...(g.auto.reglages?.ia===false?{sansIa:true}:{}),", '', '« Mon message » oublié (l’IA écrit quand même)'],
+  ['api/_lib/favoris.js', "const parIa=!sansIa&&", "const parIa=", 'un texte inventé à la place du sien'],
   ['api/_lib/favoris-auto.js', "if(!a?.reglages?.actif)return {etat:'eteint'};", "if(false)return {etat:'eteint'};", 'mode éteint ignoré'],
   ['api/_lib/favoris-auto.js', "if(pause>maintenant)return {etat:'pause',jusqua:pause};", '', 'pause 24 h ignorée'],
   ['api/_lib/favoris-auto.js', "if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};", '', 'horaires ignorés'],
