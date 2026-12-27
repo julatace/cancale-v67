@@ -43,6 +43,6 @@
 /* (27 déc.) La refonte encadre chaque champ d'une feuille : ici le cadre est celui de la LIGNE (un seul anneau au focus). Le texte des
    tuiles tient sur une ligne (« Micro-entreprise » se coupait au trait d'union). */
 @layer vrm-ordi {
-  :root:root:root:root body .vrm-cps .n-champ-ligne > .n-champ-saisie { border: 0 !important; outline: none !important; box-shadow: none !important; }
+  :root:root:root:root body .vrm-cps .n-champ-ligne > .n-champ-saisie:not(#_) { border: 0 !important; outline: none !important; box-shadow: none !important; }
   :root:root:root:root body .vrm-cps .vrm-cps-choix { grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)) !important; }
 }
