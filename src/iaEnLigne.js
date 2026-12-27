@@ -39,6 +39,8 @@ async function appeler(corps, { fetcher, entetes }) {
 }
 
 // L'état du mois. Rend { actif, illimite, annonces?, reponses?, branche } ou `null` (pas su).
+// (27 déc.) un dépôt au journal « Ce que l'IA a fait » (action `journal`) : ce que Chrome a écrit, ou `effacer`.
+export const deposerJournalIa = (corps, { fetcher, entetes } = {}) => appeler({ action: 'journal', ...corps }, { fetcher, entetes });
 export async function etatEnLigne({ fetcher, entetes } = {}) {
   const j = await appeler({ action: 'etat' }, { fetcher, entetes });
   return j && j.ok === true ? j : null;
@@ -121,6 +123,7 @@ export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoir
     async create() {
       const generation = nouvelleGeneration();
       return {
+        vrmTemoin: true,   // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
         async prompt(entree, { responseConstraint = null } = {}) {
           const { texte, images } = await aplatir(entree);
           const j = await appeler({ action: 'demande', sorte: s, article: id, generation, texte, images: s !== 'reponse' ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });

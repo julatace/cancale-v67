@@ -38,6 +38,11 @@ async function lireJson(chemin) {
     return Array.isArray(j) ? j : undefined;
   } catch (_) { return undefined; }
 }
+function modifierJournal(id, owner, modifier) {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!S || !UUID.test(String(owner || ''))) return Promise.resolve(null);
+  return modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(S), owner, id, modifier });
+}
 export const depsIaEnLigne = () => ({
   utilisateurDe,
   cle: cleIaEnLigne(),
@@ -110,6 +115,7 @@ export const depsIaEnLigne = () => ({
   },
   fournisseur: (d) => fournisseurGemini(d),
   proprietaire: () => proprietaireInstallation(),
+  modifierJournal,   // (27 déc.) le journal de l'IA, SA ligne `vrm_ia_journal`
 });
 
 // (22 déc., lot ia-banc-prod) LE BANC QUALITÉ, CÔTÉ SERVEUR (api/_lib/ia-banc.js) : propriétaire seul, budget dur, découpé.

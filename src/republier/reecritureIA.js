@@ -42,6 +42,7 @@ export async function proposerTitre({ titre, marque = '', langue = 'fr', porte, 
   const etat = await I.etatModele({ langue });
   if (etat !== 'disponible' && etat !== 'telechargeable') return { ok: false, raison: 'absente' };
   const session = await I.ouvrirSession({ systeme: consigne(langue), langue });
+  try { if (session) session.vrmDit = { sorte: 'annonce' }; } catch (_) { /* le journal de l'IA seulement */ }
   if (!session) return { ok: false, raison: 'panne' };
   try {
     const r = await I.demanderJSON(session, origine, SCHEMA);

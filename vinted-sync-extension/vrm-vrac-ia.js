@@ -851,6 +851,7 @@ var __VRM_VRAC_IA = (() => {
   var TITRE_MAX, DESCRIPTION_MAX, MATIERES_VINTED, COULEURS_VINTED, ETATS_VINTED, CATEGORIES_DEPOT, MARQUES_DEPOT, s3, norm3, echapper2, EMOJI, EMOJIS, optionsChamp, valeursObjet, TAILLE_LIBRE, PLURIEL_GARDE, sansEmoji, contient, MOTS_DEFAUT2, PROMESSES, CHAMPS_ANNONCE, MOTS_CLES_MIN, MOTS_CLES_MAX, SYNONYMES, PUBLIC, MOTS_LIENS, detailsVrais, marqueValidee, ligneMotsCles, MOTS_VIDES;
   var init_annonceVinted = __esm({
     "src/publier/annonceVinted.js"() {
+      init_iaNavigateur();
       init_etatTolerant();
       init_defauts();
       init_i18n_reduit();
@@ -987,6 +988,8 @@ var __VRM_VRAC_IA = (() => {
       async create() {
         const generation = nouvelleGeneration();
         return {
+          vrmTemoin: true,
+          // (27 déc.) notée au journal de l'IA par le SERVEUR (ia-journal.js) : le navigateur ne la redit pas
           async prompt(entree, { responseConstraint = null } = {}) {
             const { texte: texte2, images } = await aplatir(entree);
             const j = await appeler({ action: "demande", sorte: s5, article: id, generation, texte: texte2, images: s5 !== "reponse" ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });
@@ -1192,6 +1195,7 @@ var __VRM_VRAC_IA = (() => {
     chromePermisIci: () => chromePermisIci,
     demanderJSON: () => demanderJSON,
     demanderJSONImage: () => demanderJSONImage,
+    direTemoin: () => direTemoin,
     etatChromeCourt: () => etatChromeCourt,
     etatIaEnLigne: () => etatIaEnLigne,
     etatModele: () => etatModele,
@@ -1200,12 +1204,30 @@ var __VRM_VRAC_IA = (() => {
     fermerSession: () => fermerSession,
     iaPermiseParOffre: () => iaPermiseParOffre,
     imageDisponible: () => imageDisponible,
+    marquerSession: () => marquerSession,
     ouvrirSession: () => ouvrirSession,
     ouvrirSessionImage: () => ouvrirSessionImage,
-    poserPorteIA: () => poserPorteIA
+    poserPorteIA: () => poserPorteIA,
+    poserTemoinIA: () => poserTemoinIA
   });
   function poserPorteIA(f) {
     if (typeof f === "function") _porteIA = f;
+  }
+  function poserTemoinIA(f) {
+    _temoin = typeof f === "function" ? f : null;
+  }
+  function marquerSession(s5, dit) {
+    try {
+      if (s5 && typeof s5 === "object") s5.vrmDit = dit;
+    } catch (_) {
+    }
+    return s5;
+  }
+  function direTemoin(entree, sortie, plus = null) {
+    try {
+      if (_temoin && typeof sortie === "string" && sortie) _temoin({ donnees: texteEntree(entree), images: imagesEntree(entree), sortie, ...plus || {} });
+    } catch (_) {
+    }
   }
   function apiModele(w = typeof window !== "undefined" ? window : null, porte = iaPermiseParOffre) {
     try {
@@ -1277,6 +1299,7 @@ var __VRM_VRAC_IA = (() => {
     } catch (_) {
       return { ok: false, raison: "panne" };
     }
+    if (!session.vrmTemoin) direTemoin(texte2, sortie, session.vrmDit || null);
     const o = extraireJson(sortie);
     return o ? { ok: true, objet: o } : { ok: false, raison: "forme" };
   }
@@ -1322,6 +1345,7 @@ var __VRM_VRAC_IA = (() => {
     } catch (_) {
       return { ok: false, raison: "panne" };
     }
+    if (!session.vrmTemoin) direTemoin([{ role: "user", content: contenu }], sortie, session.vrmDit || null);
     const o = extraireJson(sortie);
     return o ? { ok: true, objet: o } : { ok: false, raison: "forme" };
   }
@@ -1362,7 +1386,7 @@ var __VRM_VRAC_IA = (() => {
     const enLigne = etatIaEnLigne(enLigneBrut, sorte);
     return { chrome, enLigne, moteur: choisirMoteur({ etatChrome: chrome, enLigne, sorte }), etatEnLigne: enLigneBrut == null ? null : enLigneBrut };
   }
-  function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null } = {}) {
+  function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null, temoin = null } = {}) {
     const repliOk = enLignePermise === true && typeof fabriqueEnLigne === "function";
     return {
       availability: async (o) => {
@@ -1398,10 +1422,14 @@ var __VRM_VRAC_IA = (() => {
         };
         if (!sc && !repliOk) throw new Error("aucun-moteur");
         return {
+          vrmTemoin: true,
+          // cette session dit elle-même ce que Chrome a écrit (demanderJSON ne le redit pas)
           async prompt(entree, o = {}) {
             if (sc && !passe) {
               try {
-                return await sc.prompt(entree, o);
+                const s1 = await sc.prompt(entree, o);
+                direTemoin(entree, s1, temoin);
+                return s1;
               } catch (e) {
                 if (!repliOk) throw e;
                 passe = true;
@@ -1425,7 +1453,7 @@ var __VRM_VRAC_IA = (() => {
       }
     };
   }
-  var _porteIA, iaPermiseParOffre, LANGUES_MODELE, optionsLangue, ETATS, CHROME_DE, etatChromeCourt;
+  var _porteIA, iaPermiseParOffre, _temoin, texteEntree, imagesEntree, LANGUES_MODELE, optionsLangue, ETATS, CHROME_DE, etatChromeCourt;
   var init_iaNavigateur = __esm({
     "src/iaNavigateur.js"() {
       init_iaEnLigne();
@@ -1437,6 +1465,9 @@ var __VRM_VRAC_IA = (() => {
           return false;
         }
       };
+      _temoin = null;
+      texteEntree = (e) => typeof e === "string" ? e : (Array.isArray(e) ? e : []).flatMap((m) => m && Array.isArray(m.content) ? m.content.filter((c) => c && c.type === "text").map((c) => c.value) : [m && m.content]).filter((x) => typeof x === "string").join("\n");
+      imagesEntree = (e) => (Array.isArray(e) ? e : []).reduce((n, m) => n + (m && Array.isArray(m.content) ? m.content.filter((c) => c && c.type === "image").length : 0), 0);
       LANGUES_MODELE = ["en", "es", "ja", "fr", "de", "it"];
       optionsLangue = (langue) => {
         const l = LANGUES_MODELE.includes(langue) ? langue : "en";
@@ -1645,12 +1676,17 @@ var __VRM_VRAC_IA = (() => {
       }
       if (!session) session = apiDonnee ? await apiDonnee.create({ initialPrompts: [{ role: "system", content: CONSIGNE3 }] }).catch(() => null) : await ouvrirSession({ systeme: CONSIGNE3, surProgres, w });
       if (!session) return { ok: false, raison: "absente" };
+      try {
+        if (!session.vrmTemoin) session.vrmDit = { sorte: "annonce" };
+      } catch (_) {
+      }
       let r;
       if (image && session.prompt) {
         const contenu = [{ type: "text", value: "Seller notes: " + (court3(texte2, 800) || "(none)") }, ...images.slice(0, 3).map((b) => ({ type: "image", value: b }))];
         try {
           const s5 = await session.prompt([{ role: "user", content: contenu }], { responseConstraint: SCHEMA });
-          const { extraireJson: extraireJson2 } = await Promise.resolve().then(() => (init_iaNavigateur(), iaNavigateur_exports));
+          const { extraireJson: extraireJson2, direTemoin: direTemoin2 } = await Promise.resolve().then(() => (init_iaNavigateur(), iaNavigateur_exports));
+          if (!session.vrmTemoin) direTemoin2([{ role: "user", content: contenu }], s5, { sorte: "annonce" });
           const ob = extraireJson2(s5);
           r = ob ? { ok: true, objet: ob } : { ok: false, raison: "forme" };
         } catch (_) {
@@ -1672,6 +1708,9 @@ var __VRM_VRAC_IA = (() => {
 
   // src/publier/iaPublier.js
   init_consignesModele();
+
+  // src/publier/categoriePropose.js
+  init_iaNavigateur();
 
   // src/publier/arbres.js
   var SITES_ARBRE = Object.freeze(["vinted", "leboncoin", "vestiaire", "ebay"]);
@@ -1811,6 +1850,7 @@ var __VRM_VRAC_IA = (() => {
       } catch (_) {
         return [];
       }
+      if (!session.vrmTemoin) direTemoin(entree, sortie, { sorte: "categorie" });
       const o = lireJson(sortie);
       if (!o) return [];
       const brut = multi ? Array.isArray(o.choix) ? o.choix : [] : [o.choix];

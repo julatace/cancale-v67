@@ -39,6 +39,8 @@ export const DEBITS = {
   photo: { parMinute: 120, parHeure: 1500 },
   // (22 déc., ia-en-ligne) les questions au modèle de l'IA en ligne (payante pour Julien) : un frein de plus que le débit tenu en base.
   'ia-en-ligne': { parMinute: 20, parHeure: 400 },
+  // (27 déc.) les dépôts au journal de l'IA (ia-journal.js) : de petites écritures, une par action de l'IA de Chrome ou par envoi.
+  'ia-journal': { parMinute: 40, parHeure: 600 },
   // ── (24 déc., prop. 43 « charge », lancement — accord de Julien : « balance les 50 ») LES ROUTES COÛTEUSES QUI N'AVAIENT
   // AUCUN FREIN PAR VENDEUR. Plafonds LARGES : un usage réel (plusieurs Chrome, l'app, le téléphone, comptes illimités) reste
   // loin dessous ; seule une boucle (onglet dupliqué qui s'emballe, script, extension dans dix profils) les touche.

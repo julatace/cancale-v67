@@ -17,6 +17,7 @@
 // Module PUR : l'API du modèle est passée (`api`) ; scripts/audit-categorie-proposee.cjs l'EXÉCUTE (faux modèle, vrais arbres
 // de forme réelle construits par arbres.js).
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { direTemoin } from '../iaNavigateur.js';
 import { feuillesArbre, choixFeuille, normArbre, valeurChamp } from './arbres.js';
 
 export const AUCUNE = 'aucune';
@@ -133,6 +134,7 @@ export async function choisirDansListe(session, question, options, { multi = fal
     }
     let sortie;
     try { sortie = await q.prompt(entree, opts); } catch (_) { return []; }
+    if (!session.vrmTemoin) direTemoin(entree, sortie, { sorte: 'categorie' });   // (27 déc.) le journal de l'IA
     const o = lireJson(sortie); if (!o) return [];
     const brut = multi ? (Array.isArray(o.choix) ? o.choix : []) : [o.choix];
     const out = [];

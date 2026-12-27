@@ -43,6 +43,7 @@
 //   lireGlobal(periode), lireAlertes(periode), articleConnu(owner, { type, valeur }) ⇒ true | false | undefined,
 //   rpc(nom, params), fournisseur(demande), proprietaire(), cle, modele, maintenant }.
 // ═══════════════════════════════════════════════════════════════════════════
+import { noterIa, entreeIa, depotJournal, ID_JOURNAL_IA } from './ia-journal.js';   // (27 déc.) tout ce que l'IA fait, visible
 import {
   IA_EN_LIGNE, IA_SORTES, IA_GENERATIONS_PAR_CREDIT, IA_DEMANDES_PAR_GENERATION, IA_DEMANDES_PAR_MINUTE,
   IA_PLAFOND_GLOBAL_CENTIMES, IA_BORNES, droitsIa, periodeIa, coutReserveMicro, coutReelMicro,
@@ -277,7 +278,7 @@ export function lireDemande(corps) {
 //      l'ancien plafond. Un schéma non borné garde l'ancien plafond.
 //   3. LES RÉPONSES IDENTIQUES EN MÉMOIRE : même vendeur (cloisonné : son identifiant est DANS la clé), même article, même
 //      consigne, même modèle, même sortie maximale, mêmes données, mêmes photos ⇒ la réponse déjà rendue, sans rappeler le
-//      fournisseur, pendant 30 min. EN MÉMOIRE de l'instance seulement : rien n'est écrit en base ni dans un journal
+//      fournisseur, pendant 30 min. EN MÉMOIRE de l'instance seulement : la réponse n'est écrite que dans SON journal (ia-journal.js, 27 déc.)
 //      (confidentialité inchangée) ; seulement ce que le fournisseur a rendu OK ; `nouvelle: true` ⇒ jamais lue. Le crédit est
 //      pris comme avant (même règle) ; la dépense réservée est rendue (coût réel 0, `vrm_ia_regler`).
 //   4. LE CACHE DU FOURNISSEUR : Gemini 2.5 met SEUL en cache un début de demande commun (« implicit caching », aucun code, à
@@ -431,6 +432,16 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     }
     return repondre(res, 200, { ok: true, credit: prisC.data.credit === true, compte: true, utilise: prisC.data.utilise ?? null, total: droitsC.annonces });
   }
+  // (27 déc., Julien : « On doit voir tout ce que l'IA fait ») LE JOURNAL (ia-journal.js) : l'appareil dépose ce que l'IA de
+  // Chrome a écrit, la suite d'une action (message parti, fiche écrite), ou efface SON journal. Rien n'est jamais bloqué par lui.
+  if (action === 'journal') {
+    const f = prendreDebit('ia-journal', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS });
+    const dj = depotJournal(corps, maintenant);
+    if (!dj || typeof deps.modifierJournal !== 'function') return repondre(res, 400, { ok: false, raison: 'demande' });
+    if (dj.effacer) { const w = await Promise.resolve(deps.modifierJournal(ID_JOURNAL_IA, u.id, () => ({ v: 1, depuis: new Date(maintenant).toISOString(), l: [] }))).catch(() => null); return repondre(res, w === true ? 200 : 503, { ok: w === true }); }
+    const ok = await noterIa({ modifier: deps.modifierJournal, owner: u.id, entree: dj.entree, suite: dj.suite });
+    return repondre(res, ok ? 200 : 503, { ok });
+  }
   if (action !== 'demande') return repondre(res, 400, { ok: false, raison: 'action' });
 
   if (!branche) return repondre(res, 503, { ok: false, raison: 'pas-branche', message: 'L’IA en ligne n’est pas encore branchée.' });
@@ -479,6 +490,8 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   const article = connu ? `${idt.type}:${idt.valeur}` : 'inconnu:' + hasard();
   const generation = connu ? d.generation : 'u' + hasard();
   const reserve = coutReserveMicro({ images: d.images.length, caracteres: d.caracteres, sortieMax: d.sortieMax });
+  // (27 déc.) chaque demande laisse sa trace dans SON journal, réussie ou ratée (attendue 4 s au plus, jamais bloquante).
+  const noter = (sortieIa, rate) => noterIa({ modifier: deps.modifierJournal, owner: u.id, entree: entreeIa({ sorte: d.consigne, article: connu ? `${idt.type}:${idt.valeur}` : '', cle: d.generation, donnees: String((corps && corps.texte) || ''), sortie: sortieIa, rate, maintenant, images: d.images.length }) });
   const pris = await deps.rpc('vrm_ia_prendre', {
     p_owner: u.id, p_sorte: d.sorte, p_periode: periode, p_article: article, p_generation: generation,
     p_total: total, p_budget_micro: droits.budgetCentimes * 10000, p_gen_par_credit: connu && idt.type === 'brouillon' ? Math.min(droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT, IA_GENERATIONS_BROUILLON) : (droits.generationsParCredit || IA_GENERATIONS_PAR_CREDIT),
@@ -510,12 +523,14 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
     if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
       if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
+      await noter(null, true);
       return repondre(res, 502, { ok: false, raison: 'fournisseur', message: 'L’IA n’a pas répondu. Ton crédit n’est pas perdu : réessaie.' });
     }
     if (cache) cache.ecrire(cleC, sortie.texte.slice(0, 20000), maintenant);
     reel = coutReelMicro(sortie.usage);
   }
   if (reel != null && reel < reserve) await Promise.resolve(deps.rpc('vrm_ia_regler', { p_owner: u.id, p_periode: periode, p_reserve: reserve, p_reel: reel })).catch(() => null);
+  await noter(sortie.texte, false);
   const r = { ok: true, texte: sortie.texte.slice(0, 20000), credit: pris.data.credit === true };
   if (!droits.illimiteAffiche) { r.utilise = pris.data.utilise ?? null; r.total = total; }
   return repondre(res, 200, r);

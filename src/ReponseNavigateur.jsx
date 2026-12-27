@@ -4,7 +4,7 @@
 import { Glyphe } from './natif/index.js';   // (3 déc., messages-beaux 2) la même rangée que les réponses rapides : icône + mot
 import React from 'react';
 import { tr, langueCourante } from './i18n/index.js';
-import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
+import { etatModele, ouvrirSession, demanderJSON, fermerSession, marquerSession } from './iaNavigateur.js';
 import { iaHorsOffreIci, raisonIaHorsOffre, offreIa } from './abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { consigneReponse, SCHEMA_REPONSE_MESSAGE, messageReponse, aRepondre, lireReponse } from './reponseNavigateur.js';
 
@@ -25,6 +25,7 @@ export default function ReponseNavigateur({ messages = [], vars = {}, sur, onCho
     if (etat === 'charge') return;
     setEtat('charge');
     const s = await ouvrirSession({ systeme: consigneReponse(langueCourante()), langue: langueCourante() });
+    marquerSession(s, { sorte: 'reponse' });   // (27 déc.) le journal de l'IA
     const j = s ? await demanderJSON(s, messageReponse({ messages, vars }), SCHEMA_REPONSE_MESSAGE) : { ok: false };
     fermerSession(s);
     const t = j.ok ? lireReponse(j.objet, { sur }) : null;

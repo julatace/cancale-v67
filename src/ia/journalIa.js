@@ -1,0 +1,27 @@
+// LE JOURNAL DE L'IA, CÔTÉ LECTURE (27 déc., Julien : « On doit voir tout ce que l'IA fait ») — règles pures, sans écran.
+// La ligne `vrm_ia_journal` du vendeur (écrite par le serveur : api/_lib/ia-journal.js). Rien n'est deviné : « Envoyé » seulement si
+// la suite est PROUVÉE (`i`) ; « Écrit » = l'IA a répondu, la suite n'est pas connue.
+export const FILTRES_IA = Object.freeze({ tout: null, messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
+export const MOTS_CHAMPS_IA = Object.freeze({ message: 'message', texte: 'message', reponse: 'message', titre: 'titre', description: 'description', categorie: 'categorie', choix: 'choix', marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat',
+  couleur: 'couleur', couleurs: 'couleur', couleur2: 'couleur', matiere: 'matiere', matieres: 'matiere', prix: 'prix', prixEstime: 'prix', min: 'min', max: 'max', confiance: 'confiance', raison: 'raison', motsCles: 'mots', defautsVus: 'defauts',
+  code: 'code', suivi: 'suivi', lieu: 'lieu', limite: 'limite', transaction: 'transaction', montant: 'montant' });
+export const etatIa = (x) => (x && x.i === 'envoye' ? 'envoye' : x && x.i === 'fiche' ? 'fiche' : x && x.r === 'rate' ? 'rate' : 'ecrit');
+export function actionsIa(liste, filtre = 'tout') {
+  const f = FILTRES_IA[filtre] || null;
+  return (Array.isArray(liste) ? liste : []).filter((x) => x && Number(x.at) > 0 && (!f || f.includes(x.s))).sort((a, b) => Number(b.at) - Number(a.at));
+}
+// Le texte principal d'une action : ce qui est VRAIMENT parti, sinon le message, sinon la description ou le titre écrits.
+export function texteIa(x) {
+  if (!x) return ''; if (x.p) return String(x.p);
+  const e = Array.isArray(x.e) ? x.e : [];
+  if (x.s === 'prix') { const v = (k) => Number((e.find((y) => y[0] === k) || [])[1]); const p = v('prix'), c = (e.find((y) => y[0] === 'raison') || [])[1] || ''; if (p > 0) return `${p} €${v('min') > 0 && v('max') > 0 ? ` (${v('min')} – ${v('max')} €)` : ''}${c ? ' · ' + c : ''}`; }
+  for (const k of ['message', 'texte', 'reponse', 'description', 'titre']) { const c = e.find((y) => y[0] === k); if (c) return String(c[1]); }
+  return e.slice(0, 4).map((c) => c[1]).join(' · ');
+}
+export function champsIa(x) {
+  const vus = new Set();
+  return (Array.isArray(x && x.e) ? x.e : []).filter((c) => { const k = c.join('\u0001'); if (vus.has(k)) return false; vus.add(k); return true; }).map(([k, v]) => ({ cle: MOTS_CHAMPS_IA[k] || 'autre', valeur: String(v) }));
+}
+export function comptesIa(liste, debutJour) {
+  const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length };
+}

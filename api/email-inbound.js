@@ -1081,7 +1081,8 @@ export const depsIaEmail = () => ({
 async function secoursIa(mail, connus = {}, recuLe = null) {
   const owner = proprietaireCourant();
   if (!owner || !mail) return null;
-  const r = await lireParIa({ owner, from: mail.from || '', subject: mail.subject || '', texte: texteUtile(mail), connus, recuLe }, depsIaEmail());
+  const { noterIa, entreeIa } = await import('./_lib/ia-journal.js');
+  const r = await lireParIa({ owner, from: mail.from || '', subject: mail.subject || '', texte: texteUtile(mail), connus, recuLe }, { ...depsIaEmail(), noterJournal: (e) => noterIa({ owner, entree: entreeIa(e), modifier: (id, o, modifier) => modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(SUPABASE_KEY), owner: o, id, modifier }) }) });
   const st = contexteVendeur.getStore();
   if (st) st.ia = { appele: !!r.appele, raison: r.raison || '' };
   const prop = propositionIa(r);

@@ -10,10 +10,12 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { apiModele, etatMoteurs, apiAvecRepli, imageDisponible, etatModele, etatChromeCourt } from '../iaNavigateur.js';
 import { apiEnLigne, etatEnLigne, identiteArticle, prendreChrome, nouvelleGeneration } from '../iaEnLigne.js';
+import { poserTemoinIA } from '../iaNavigateur.js';
+import { temoinJournal } from '../ia/temoin.js';
 import { USAGES_IA_OFFERTE } from '../../api/_lib/plan-regle.js';
 
 let entetesIA = null;
-export function poserEntetesIA(fn) { entetesIA = typeof fn === 'function' ? fn : null; }
+export function poserEntetesIA(fn) { entetesIA = typeof fn === 'function' ? fn : null; poserTemoinIA(entetesIA ? temoinJournal(() => entetesIA()) : null); }   // (27 déc.) + le journal de l'IA
 const entetes = () => (entetesIA ? entetesIA() : {});
 export const entetesSession = entetes;
 
@@ -41,7 +43,7 @@ export async function moteurIA({ sorte = 'annonce', numero = null, annonce = nul
   const fabrique = () => apiEnLigne({ sorte, article, fetcher, entetes });
   if (m.moteur === 'chrome') {
     let image = false; try { image = await imageDisponible({ w }); } catch (_) { image = false; }
-    return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: apiModele(w), fabriqueEnLigne: fabrique, enLignePermise: abonne }), image: image || abonne, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte: null };
+    return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: apiModele(w), fabriqueEnLigne: fabrique, enLignePermise: abonne, temoin: { sorte, article } }), image: image || abonne, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte: null };
   }
   // (24 déc.) 9,99 € : la porte globale ferme Chrome ; les ANNONCES offertes l'ouvrent pour CET usage (porteIaOffertes.js,
   // règle `porteIaChrome`), la place prise au serveur dans le même compteur avant toute session.
@@ -64,7 +66,7 @@ export async function moteurIA({ sorte = 'annonce', numero = null, annonce = nul
       }
     } catch (_) { offerte = 'pas-su'; chromeOff = null; }
   }
-  if (chromeOff && chromeOff.chrome === 'pret') return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: chromeOff.api, fabriqueEnLigne: fabrique, enLignePermise: abonne }), image: chromeOff.image || abonne, abonne, chrome: chromeOff.chrome, enLigne: m.enLigne, offerte };
+  if (chromeOff && chromeOff.chrome === 'pret') return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: chromeOff.api, fabriqueEnLigne: fabrique, enLignePermise: abonne, temoin: { sorte, article } }), image: chromeOff.image || abonne, abonne, chrome: chromeOff.chrome, enLigne: m.enLigne, offerte };
   if (m.moteur === 'en-ligne') return { moteur: 'en-ligne', api: fabrique(), image: true, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte };
   // Chrome à télécharger, pas d'abonnement : l'API n'est rendue que pour un appel fait sous SON geste (Chrome refuse sans).
   if (chromeOff) return { moteur: 'telecharger', api: chromeOff.api, image: false, abonne, chrome: chromeOff.chrome, enLigne: m.enLigne, telecharger: true, offerte };

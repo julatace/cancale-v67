@@ -2,10 +2,10 @@
   "format": 1,
   "versions": [
     {
-      "version": "5.807.0",
-      "fichier": "VRM-extension-5.807.0.zip",
-      "sha256": "6db582a249ecc769419e49b0c1b7f09171513c12b3dc7c45525270cfc54f0222",
-      "octets": 3883537
+      "version": "5.808.0",
+      "fichier": "VRM-extension-5.808.0.zip",
+      "sha256": "58d40dc6d52ba3df9373d000c0a83315d87d5140c80a46af16a8c6957d6f5b3a",
+      "octets": 3890231
     },
     {
       "version": "5.806.0",

@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
     de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
   },
+  'ia-journal': {
+    en: ['See everything the AI does', 'What it reads, what it writes, what is sent.'],
+    es: ['Ves todo lo que hace la IA', 'Lo que lee, lo que escribe, lo que envía.'],
+    it: ['Vedi tutto quello che fa l’IA', 'Cosa legge, cosa scrive, cosa parte.'],
+    de: ['Du siehst alles, was die KI tut', 'Was sie liest, schreibt und sendet.'],
+  },
   'favoris-ia-claire': {
     en: ['Favourites: see what the AI writes', 'An example before sending, nothing to write yourself.'],
     es: ['Favoritos: ves lo que escribe la IA', 'Un ejemplo antes de enviar, nada que escribir.'],

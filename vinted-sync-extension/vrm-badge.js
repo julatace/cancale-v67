@@ -2930,6 +2930,21 @@ function vrmVerifVisible(sel) {
   /* (26 déc., 5.806) Achats : onglets, points relais, tableau. Couleurs du panneau (son thème). */
   .ac9-seg { margin: 0 0 4px; } .carte[data-grand] .ac9-p { gap: 14px; }
   .aa9-t > li:has(> .aa9-recu) { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0 12px; } .aa9-t > li > .aa9-recu { justify-content: center; width: 84px; } .aa9-h { margin-right: 96px; }
+  /* 5.808 (iajournal) « Ce que l'IA a fait » — les mêmes cadres que l'app (src/ia/journalIa.css) */
+  .ij { --ij-f: color-mix(in srgb, var(--n-encre) 14%, transparent); --ij-t: #5BC6CC; display: grid; gap: 12px; margin: 14px 16px 18px; font-family: var(--n-police, system-ui); color: var(--n-encre); }
+  .ij-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ij-n > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--ij-f); border-radius: 10px; } .ij-n small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .ij-n b { font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ij-f { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .ij-f button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 1px solid var(--ij-f); border-radius: 10px; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .ij-f i { font-style: normal; color: var(--ij-t); font-variant-numeric: tabular-nums; } .ij-f button[aria-pressed="true"] { border-color: var(--ij-t); color: var(--n-encre); background: color-mix(in srgb, var(--ij-t) 14%, transparent); }
+  .ij-l { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ij-f); border-radius: 10px; overflow: hidden; } .ij-a + .ij-a { border-top: 1px solid var(--ij-f); }
+  .ij-t { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 12px 14px; border: 0; background: transparent; color: inherit; text-align: left; font: 400 14px/20px var(--n-police, system-ui); cursor: pointer; }
+  .ij-h { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; } .ij-h b { font-weight: 600; font-size: 15px; } .ij-h time { flex: none; font-size: 13px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .ij-q { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+  .ij-m { grid-column: 1; margin-top: 4px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .ij-e { grid-column: 2; align-self: end; justify-self: end; padding: 2px 8px; border: 1px solid var(--ij-f); border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--n-encre-2); white-space: nowrap; } .ij-e[data-e="envoye"], .ij-e[data-e="fiche"] { border-color: color-mix(in srgb, var(--ij-t) 50%, transparent); color: var(--ij-t); }
+  .ij-d { display: grid; gap: 12px; padding: 0 14px 14px; } .ij-d section { padding: 10px 12px; border: 1px solid var(--ij-f); border-radius: 8px; } .ij-d h4 { margin: 0 0 4px; font: 600 13px/18px var(--n-police, system-ui); color: var(--ij-t); } .ij-d p { margin: 0; font-size: 14px; line-height: 20px; white-space: pre-line; overflow-wrap: anywhere; } .ij-d dl { margin: 0; display: grid; gap: 6px; } .ij-d dl > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; } .ij-d dt { font-size: 13px; line-height: 20px; color: var(--n-encre-2); } .ij-d dd { margin: 0; font-size: 14px; line-height: 20px; white-space: pre-line; overflow-wrap: anywhere; } .ij-d > small { font-size: 12px; color: var(--n-encre-2); }
+  .ij-v { margin: 0; padding: 24px 14px; border: 1px solid var(--ij-f); border-radius: 10px; text-align: center; font-size: 14px; color: var(--n-encre-2); } .ij-p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+  .ij-b { flex: none; height: 44px; padding: 0 14px; border: 1px solid var(--ij-f); border-radius: 8px; background: transparent; color: var(--n-encre); font: 600 14px/20px var(--n-police, system-ui); cursor: pointer; } .ij button:focus-visible { outline: 2px solid var(--ij-t); outline-offset: -2px; }
+  :host([data-theme="clair"]) .ij { --ij-t: #0B7A80; } @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])) .ij { --ij-t: #0B7A80; } }
+  .ij > h3 { margin: 0 !important; font: 600 15px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; }
   .ia9 { display: grid; gap: 12px; margin: 12px 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 10px; }
   .ia9 > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ia9 > header b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .ia9 .vu-btn { flex: none; width: auto; }
   .ia9-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .ia9-f > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); border-radius: 8px; } .ia9-f b { font: 600 13px/18px var(--n-police, system-ui); color: var(--vrm-vif, #5EC8CF); } .ia9-f span { font: 400 13.5px/19px var(--n-police, system-ui); color: var(--n-encre-2); }
@@ -11195,7 +11210,60 @@ function vrmVerifVisible(sel) {
     const c = (t, b) => `<div><span>${esc(t)}</span><b>${esc(b)}</b></div>`;
     return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LANGUE_P(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
-  function activiteHtml9() { return `<div data-activite9>${fileHtml()}${annulablesHtml6()}</div>`; }
+  // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — « CE QUE L'IA A FAIT » ═════════════
+  // <ia-journal-regle> — recopiée telle quelle de src/ia/journalIa.js (audit-ia-journal compare) ; ne pas modifier ici.
+  const FILTRES_IA = Object.freeze({ tout: null, messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
+  const MOTS_CHAMPS_IA = Object.freeze({ message: 'message', texte: 'message', reponse: 'message', titre: 'titre', description: 'description', categorie: 'categorie', choix: 'choix', marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat',
+    couleur: 'couleur', couleurs: 'couleur', couleur2: 'couleur', matiere: 'matiere', matieres: 'matiere', prix: 'prix', prixEstime: 'prix', min: 'min', max: 'max', confiance: 'confiance', raison: 'raison', motsCles: 'mots', defautsVus: 'defauts',
+    code: 'code', suivi: 'suivi', lieu: 'lieu', limite: 'limite', transaction: 'transaction', montant: 'montant' });
+  const etatIa = (x) => (x && x.i === 'envoye' ? 'envoye' : x && x.i === 'fiche' ? 'fiche' : x && x.r === 'rate' ? 'rate' : 'ecrit');
+  function actionsIa(liste, filtre = 'tout') {
+    const f = FILTRES_IA[filtre] || null;
+    return (Array.isArray(liste) ? liste : []).filter((x) => x && Number(x.at) > 0 && (!f || f.includes(x.s))).sort((a, b) => Number(b.at) - Number(a.at));
+  }
+  // Le texte principal d'une action : ce qui est VRAIMENT parti, sinon le message, sinon la description ou le titre écrits.
+  function texteIa(x) {
+    if (!x) return ''; if (x.p) return String(x.p);
+    const e = Array.isArray(x.e) ? x.e : [];
+    if (x.s === 'prix') { const v = (k) => Number((e.find((y) => y[0] === k) || [])[1]); const p = v('prix'), c = (e.find((y) => y[0] === 'raison') || [])[1] || ''; if (p > 0) return `${p} €${v('min') > 0 && v('max') > 0 ? ` (${v('min')} – ${v('max')} €)` : ''}${c ? ' · ' + c : ''}`; }
+    for (const k of ['message', 'texte', 'reponse', 'description', 'titre']) { const c = e.find((y) => y[0] === k); if (c) return String(c[1]); }
+    return e.slice(0, 4).map((c) => c[1]).join(' · ');
+  }
+  function champsIa(x) {
+    const vus = new Set();
+    return (Array.isArray(x && x.e) ? x.e : []).filter((c) => { const k = c.join('\u0001'); if (vus.has(k)) return false; vus.add(k); return true; }).map(([k, v]) => ({ cle: MOTS_CHAMPS_IA[k] || 'autre', valeur: String(v) }));
+  }
+  function comptesIa(liste, debutJour) {
+    const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length };
+  }
+  // </ia-journal-regle>
+  let iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
+  function lireIaJ9(frais) {
+    if (!frais && Date.now() - iaJ9At < 15000) return; iaJ9At = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournal' }, (r) => { void chrome.runtime.lastError; const n = r && r.ok ? { l: r.l || [], depuis: r.depuis || '' } : iaJ9 || null; if (JSON.stringify(n) === JSON.stringify(iaJ9)) return; iaJ9 = n; if (carte.hasAttribute('data-grand') && ongletListe === 'activite') rendre(); }); } catch (_) {}
+  }
+  const quandIaJ9 = (at) => { const d = new Date(Number(at)), h = d.toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString(LANGUE_P(), { day: '2-digit', month: '2-digit' }) + ' · ' + h; };
+  function ligneIaJ9(x, k) {
+    const e = etatIa(x), t = texteIa(x), ch = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), on = iaJ9O === k, q = [x.q, x.t, num ? 'N° ' + num[1] : ''].filter(Boolean).join(' · ');
+    return `<li class="ij-a" data-ij="${esc(x.s)}" data-ij-etat="${e}"><button type="button" class="ij-t" aria-expanded="${on}" data-ij-ouvrir="${esc(k)}"><span class="ij-h"><b>${esc(TU('ij_s_' + x.s))}</b><time>${esc(quandIaJ9(x.i ? x.iAt || x.at : x.at))}</time></span>${q ? `<span class="ij-q">${esc(q)}</span>` : ''}${t && !on ? `<span class="ij-m">${esc(t)}</span>` : ''}<span class="ij-e" data-e="${e}">${esc(TU('ij_i_' + e))}</span></button>`
+      + (on ? `<div class="ij-d">${x.lu || x.ph ? `<section><h4>${esc(TU('ij_lu'))}</h4>${x.ph ? `<p>${esc(TU('ij_photos', { n: x.ph }))}</p>` : ''}${x.lu ? `<p>${esc(x.lu)}</p>` : ''}</section>` : ''}${ch.length ? `<section><h4>${esc(TU('ij_ecrit'))}</h4><dl>${ch.map((c) => `<div><dt>${esc(TU('ij_c_' + c.cle))}</dt><dd>${esc(c.valeur)}</dd></div>`).join('')}</dl></section>` : ''}${x.p && !ch.some((c) => c.valeur === x.p) ? `<section><h4>${esc(TU('ij_parti'))}</h4><p>${esc(x.p)}</p></section>` : ''}<small>${esc(TU(x.m === 'chrome' ? 'ij_chrome' : 'ij_ligne'))}</small></div>` : '') + '</li>';
+  }
+  function iaJournalHtml9() {
+    lireIaJ9(false);
+    const j = iaJ9, tous = j ? j.l : [], d0 = new Date(); d0.setHours(0, 0, 0, 0); const c = comptesIa(tous, d0.getTime()), L = actionsIa(tous, iaJ9F), n = (v) => (j ? v : '—');
+    return `<section class="ij" data-ij-page="${j === undefined ? 'lecture' : j ? 'lu' : 'pas-su'}"><h3>${esc(TU('ij_titre'))}</h3><div class="ij-n"><div><small>${esc(TU('ij_aujourdhui'))}</small><b>${n(c.jour)}</b></div><div><small>${esc(TU('ij_envoyes'))}</small><b>${n(c.envoyes)}</b></div><div><small>${esc(TU('ij_tout'))}</small><b>${n(c.total)}</b></div></div>
+      <div class="ij-f" role="group" aria-label="${esc(TU('ij_titre'))}">${Object.keys(FILTRES_IA).map((k) => `<button type="button" aria-pressed="${iaJ9F === k}" data-ij-filtre="${k}">${esc(TU(k === 'tout' ? 'ij_tout' : 'ij_f_' + k))}${j ? `<i>${actionsIa(tous, k).length}</i>` : ''}</button>`).join('')}</div>
+      ${j === null ? `<p class="ij-v" role="status">${esc(TU('ij_passu'))}</p>` : j && !L.length ? `<p class="ij-v" data-ij-vide>${esc(TU('ij_vide'))}</p>` : ''}${L.length ? `<ol class="ij-l">${L.slice(0, iaJ9N).map((x) => ligneIaJ9(x, x.at + ':' + x.s + ':' + (x.a || ''))).join('')}</ol>` : ''}
+      ${L.length > iaJ9N ? `<button type="button" class="ij-b" data-ij-plus>${esc(TU('ij_plus'))}</button>` : ''}${j && j.depuis ? `<footer class="ij-p"><span>${esc(TU('ij_depuis', { d: new Date(j.depuis).toLocaleDateString(LANGUE_P(), { day: '2-digit', month: '2-digit' }) }))}</span>${tous.length ? `<button type="button" class="ij-b" data-ij-effacer>${esc(TU(iaJ9Eff ? 'ij_effacer_t' : 'ij_effacer'))}</button>` : ''}</footer>` : ''}</section>`;
+  }
+  // Un seul écouteur (délégué) : les filtres, une action dépliée, la suite, effacer (deux touchers).
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.ij button') : null; if (!b) return; ev.stopPropagation();
+    if (b.hasAttribute('data-ij-filtre')) { iaJ9F = b.getAttribute('data-ij-filtre'); iaJ9N = 20; } else if (b.hasAttribute('data-ij-ouvrir')) { const k = b.getAttribute('data-ij-ouvrir'); iaJ9O = iaJ9O === k ? '' : k; } else if (b.hasAttribute('data-ij-plus')) iaJ9N += 20;
+    else if (b.hasAttribute('data-ij-effacer')) { if (!iaJ9Eff) { iaJ9Eff = true; setTimeout(() => { iaJ9Eff = false; }, 6000); } else { iaJ9Eff = false; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'iaJournalEffacer' }, (r) => { void chrome.runtime.lastError; if (r && r.ok) iaJ9 = { l: [], depuis: new Date().toISOString() }; rendre(); }); } catch (_) {} return; } }
+    rendre();
+  });
+  function activiteHtml9() { return `<div data-activite9>${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
   let sortir9 = false, sortirVol9 = false;
   function page9(k, e) {
     const P = globalThis.VRM_PAGES; if (!P) return '';

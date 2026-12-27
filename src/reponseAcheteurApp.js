@@ -9,7 +9,7 @@
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
-import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur } from './iaNavigateur.js';
+import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur, marquerSession } from './iaNavigateur.js';
 import { apiEnLigne, etatEnLigne, identiteArticle } from './iaEnLigne.js';
 import { etatIaEnLigne } from './iaNavigateur.js';
 import { construireContexte, iacManques } from './iaContexte.js';
@@ -51,7 +51,7 @@ async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, 
   if (moteur === 'chrome') {
     let s = null, objet = null;
     // demanderJSON (src/iaNavigateur.js) rend { ok, objet } : l'objet seul ; un refus (« panne », « forme ») = null, jamais l'enveloppe.
-    try { s = await I.ouvrirSession({ systeme, langue }); if (s) objet = objetIA(await I.demanderJSON(s, texte, schema)); }
+    try { s = marquerSession(await I.ouvrirSession({ systeme, langue }), { sorte: 'reponse', article: /^\d{1,15}$/.test(String(article || '')) ? 'conv:' + article : '' }); if (s) objet = objetIA(await I.demanderJSON(s, texte, schema)); }
     catch (_) { objet = null; }
     finally { try { I.fermerSession(s); } catch (_) {} }
     if (objet || !enLigne) return { etat, objet, moteur: objet ? 'chrome' : null };

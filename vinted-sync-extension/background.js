@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.807.0';
+const CODE_VERSION = '5.808.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7418,6 +7418,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
+    if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
@@ -26105,6 +26106,7 @@ async function noterFaitFavori(uid, nid, quoi) {
     u[nid] = Object.assign({}, u[nid], quoi);
     const cles = Object.keys(u); if (cles.length > 3000) for (const c of cles.slice(0, cles.length - 3000)) delete u[c];
     await chrome.storage.local.set({ [FAITS_FAVORIS]: m }); } catch (_) {}
+  if (quoi && Number(quoi.m) > 0) suiteFavoriIa(nid);   // 5.808 (`iajournal`)
 }
 // 5.459.1 (Julien, 28 nov. : « si Vinted refuse, montre son propre message ») : la phrase d'un REFUS de Vinted (`message`, sinon
 //    la 1re erreur de champ), texte seul, borné — rangée sur CE favori (`faits`), dite sur sa rangée du panneau.
@@ -34383,14 +34385,16 @@ async function fiaMoteurChrome(demande) {
     if (a !== 'available') return null;
     let s = null;
     try { s = await api.create(Object.assign({ initialPrompts: [{ role: 'system', content: demande.consigne }] }, opts)); } catch (_) { return null; }
-    try { const o = await s.prompt(String(demande.donnees || ''), { responseConstraint: demande.schema }); return typeof o === 'string' ? o : null; }
+    try { const o = await s.prompt(String(demande.donnees || ''), { responseConstraint: demande.schema }); if (typeof o !== 'string') return null; iaDeposer({ sorte: 'favori', article: String(demande.article || ''), donnees: String(demande.donnees || ''), sortie: o }); return o; }
     catch (_) { return null; }
     finally { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} }
   }
   const e = await raHorsEcran({ quoi: 'etat', options: opts });
   if (!(e && e.etat === 'available')) return null;
   const r = await raHorsEcran({ quoi: 'demande', systeme: demande.consigne, texte: demande.donnees, schema: demande.schema, options: opts });
-  return r && r.ok === true && typeof r.sortie === 'string' ? r.sortie : null;
+  if (!(r && r.ok === true && typeof r.sortie === 'string')) return null;
+  iaDeposer({ sorte: 'favori', article: String(demande.article || ''), donnees: String(demande.donnees || ''), sortie: r.sortie });
+  return r.sortie;
 }
 async function fiaMoteurEnLigne(demande) {
   const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) { for (let i = 0; i < g.length; i++) g[i] = Math.floor(Math.random() * 256); }
@@ -34444,6 +34448,7 @@ async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur
   const texte = fpPreremplir(f.texte, val);
   if (!texte.trim() || !sur(texte) || refusee(f.texte)) { noterDiag('favori_ia_texte_refuse'); return null; }
   await noterEcritParIa(body.itemId, body.recipientId);
+  await retenirTexteIa(body.notificationId, { item: String(body.itemId), texte: texte.slice(0, 600), titre: String((fav && fav.article) || '').slice(0, 120), pseudo: String((fav && fav.pseudo) || '').slice(0, 40) });
   return { texte, modele: f.texte };
 }
 // 5.807 (27 déc., Julien : « on ne sait pas ce que fait l'IA ») UN EXEMPLE, sur SON toucher : le message que l'IA écrirait pour CE favori (les mêmes
@@ -39682,6 +39687,7 @@ async function prIaRediger(msg) {
   if (!Object.keys(champs).length) { noterDiag('redigeria_refusee'); return { ok: false, code: 'ia-refusee', utilise: place.utilise, total: place.total }; }
   // 5. Écrit par `pretModifier` (le prix n'est jamais dans `champs`).
   const w = await prModifierFiche({ id, champs });
+  iaDeposer({ sorte: 'annonce', article, donnees: priaDonnees(faits, langue), sortie: JSON.stringify(champs), moteur: 'chrome', titre: champs.titre || faits.titre || '', ...(w && w.ok === true ? { issue: 'fiche' } : {}) });
   if (!w || w.ok !== true) return Object.assign({ ok: false, code: 'ecriture' }, w || {}, { ok: false });
   noterDiag('redigeria_ok');
   return { ok: true, champs, utilise: place.utilise, total: place.total };
@@ -39893,6 +39899,7 @@ async function vracIa(msg) {
     const out = await fiaAvecDelai(raHorsEcran({ quoi: 'vrac-remplir', moteur, images, brouillon: id, catalogue: _catVinted || null, marques: l.marques, couleurs: l.couleurs }), 110000);
     if (!out || out.ok !== true || !out.champs) { const c = out && out.code; noterDiag('vrac_ia_' + (c || 'muette')); return { ok: false, code: c === 'epuise' || c === 'hors-offre' ? c : 'ia-muette', ...(place ? { utilise: place.utilise, total: place.total } : {}) }; }
     noterDiag('vrac_ia_ok');
+    if (moteur === 'chrome') iaDeposer({ sorte: 'annonce', article, sortie: JSON.stringify(out.champs), titre: String(out.champs.titre || ''), images: images.length });
     return { ok: true, champs: out.champs, sur: out.sur || {}, utilise: place ? place.utilise : out.utilise, total: place ? place.total : out.total };
   } finally { _vracIaEnVol = false; }
 }
@@ -39999,6 +40006,7 @@ async function repubTexteApercu(msg, sender) {
     place = priaPlace(await raAppelEnLigne({ action: 'chrome', sorte: 'annonce', article, generation: vracGeneration() }));
     if (!place.ok) { noterDiag('repubtexte_' + place.code); return { ...place, avant }; }
     brut = await fiaAvecDelai(priaChrome(langue, donnees, systeme, GARDES_APP.SCHEMA_REECRITURE), 40000);
+    if (typeof brut === 'string') iaDeposer({ sorte: 'annonce', article, donnees, sortie: brut, titre });
   } else {
     const e = await raAppelEnLigne({ action: 'etat' });
     if (!e || e.ok !== true) return { ok: false, code: 'pas-su', avant };
@@ -59472,7 +59480,7 @@ async function raJournal(uid) { const l = await raLigne(uid); return l ? l.j : n
 // (`si`) — « prévue » → « en vol » ne réussit qu'une fois, sur un seul Chrome. Rend true (écrit) · false (refusé : déjà fait
 // ailleurs, ou état changé) · null (base injoignable).
 async function raNoter(uid, e, si = null) {
-  let refuse = false;
+  let refuse = false, note = null;
   const r = await modifierLigneCas(RAC_ID(uid), (d) => {
     const l = Array.isArray(d && d.j) ? d.j.slice() : [];
     const i = l.findIndex((x) => x && x.id === e.id);
@@ -59482,8 +59490,11 @@ async function raNoter(uid, e, si = null) {
       if (!si && e.nouveau) { refuse = true; return undefined; }
       l[i] = Object.assign({}, l[i], e);
     }
+    note = i < 0 ? e : l[i];
     return Object.assign({}, d || {}, { v: 1, j: l.slice(-RAC_MAX) });
   });
+  // 5.808 (`iajournal`) : la réponse écrite par l'IA est PARTIE (« fait » = confirmé par Vinted), jamais un essai.
+  if (r === true && !refuse && e.etat === 'fait' && note && note.source === 'ia' && note.texte && /^\d{1,15}$/.test(String(note.conv || ''))) iaDeposer({ sorte: 'reponse', article: 'conv:' + note.conv, sortie: JSON.stringify({ message: String(note.texte) }), issue: 'envoye', titre: String(note.titre || ''), qui: String(note.pseudo || '') });
   if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
   return refuse ? false : r === true ? true : null;
 }
@@ -59685,6 +59696,29 @@ async function raAppelEnLigne(corps) {
     return j && typeof j === 'object' ? j : null;
   } catch (_) { return null; }
 }
+// ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — LE JOURNAL DE L'IA ══════════════════════
+// L'IA en ligne est notée par le SERVEUR ; l'IA de Chrome tourne ici : ce qu'elle a écrit est déposé dans la même ligne
+// (`vrm_ia_journal`, api/_lib/ia-journal.js), et la SUITE (message parti, fiche écrite) seulement quand elle est prouvée.
+// Jamais attendu, jamais bloquant : une panne du journal ne change rien au geste.
+function iaDeposer(d) {
+  try { Promise.resolve(raAppelEnLigne(Object.assign({ action: 'journal' }, d))).then((j) => { if (!(j && j.ok === true)) noterDiag('ia_journal_pas_pris'); }, () => {}); } catch (_) { /* rien */ }
+}
+const FAV_IA_TEXTES = 'vrmFavIaTextes';
+async function retenirTexteIa(nid, x) {
+  if (typeof nid !== 'string' || !nid || nid.length > 160) return;
+  try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}; m[nid] = Object.assign({ at: Date.now() }, x); const k = Object.keys(m); if (k.length > 300) for (const c of k.sort((a, b) => m[a].at - m[b].at).slice(0, k.length - 300)) delete m[c]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m }); } catch (_) { /* la suite manque, rien d'autre */ }
+}
+// Le message de CE favori est PARTI (dit par `noterFaitFavori`, `m`) : s'il venait de l'IA, son journal le dit.
+async function suiteFavoriIa(nid) {
+  try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}, x = m[nid]; if (!x) return; delete m[nid]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m });
+    iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, sortie: JSON.stringify({ message: x.texte }), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
+}
+async function iaJournalVue() {
+  const rows = await sbGet('app_data?id=eq.vrm_ia_journal&select=l:data->l,depuis:data->>depuis');
+  if (!Array.isArray(rows)) return { ok: false, code: 'lecture' };
+  return { ok: true, l: rows[0] && Array.isArray(rows[0].l) ? rows[0].l : [], depuis: (rows[0] && rows[0].depuis) || '' };
+}
+async function iaJournalEffacer() { const j = await raAppelEnLigne({ action: 'journal', effacer: true }); return { ok: !!(j && j.ok === true) }; }
 async function raEnLigneActive() {
   if (Date.now() - _raEnLigne.at < 10 * 60000) return _raEnLigne.actif;
   const j = await raAppelEnLigne({ action: 'etat' });
@@ -59705,7 +59739,7 @@ async function raDemanderIA(systeme, texte, schema, langue = 'fr', article = '')
   const etat = await raEtatIA(langue);
   // (train ext 14, décision de Julien du 22 déc.) hors de Tout VRM, AUCUNE IA — ni Chrome ni en ligne ; « pas su » ne vaut pas oui.
   if (etat === 'horsoffre' || etat === 'offrepassu') return null;
-  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) return o; }
+  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) { iaDeposer({ sorte: 'reponse', article: /^\d{1,15}$/.test(String(article || '')) ? 'conv:' + article : '', donnees: String(texte || '').slice(0, 2000), sortie: JSON.stringify(o) }); return o; } }
   if (await raEnLigneActive()) return await raTourEnLigne(systeme, texte, schema, article);
   return null;
 }

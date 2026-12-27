@@ -142,10 +142,11 @@ export async function remplirFiche({ texte = '', images = [], surProgres = null,
     }
     if (!session) session = apiDonnee ? await apiDonnee.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }] }).catch(() => null) : await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
     if (!session) return { ok: false, raison: 'absente' };
+    try { if (!session.vrmTemoin) session.vrmDit = { sorte: 'annonce' }; } catch (_) { /* le journal de l'IA seulement */ }
     let r;
     if (image && session.prompt) {
       const contenu = [{ type: 'text', value: 'Seller notes: ' + (court(texte, 800) || '(none)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
-      try { const s = await session.prompt([{ role: 'user', content: contenu }], { responseConstraint: SCHEMA }); const { extraireJson } = await import('../iaNavigateur.js'); const ob = extraireJson(s); r = ob ? { ok: true, objet: ob } : { ok: false, raison: 'forme' }; }
+      try { const s = await session.prompt([{ role: 'user', content: contenu }], { responseConstraint: SCHEMA }); const { extraireJson, direTemoin } = await import('../iaNavigateur.js'); if (!session.vrmTemoin) direTemoin([{ role: 'user', content: contenu }], s, { sorte: 'annonce' }); const ob = extraireJson(s); r = ob ? { ok: true, objet: ob } : { ok: false, raison: 'forme' }; }
       catch (_) { r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA); }
     } else {
       if (!court(texte, 10)) return { ok: false, raison: 'texte' };

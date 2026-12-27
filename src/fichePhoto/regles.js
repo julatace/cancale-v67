@@ -13,7 +13,7 @@
 //     le titre est retiré, une clé prix rendue par le modèle est ignorée.
 //   · JAMAIS d'identité par ressemblance (§5) : la proposition ne relie l'article à aucune annonce, aucun achat, aucun N°.
 // Module PUR (hors l'appel au modèle) : exécuté par scripts/audit-modeles-fiche-photo.cjs.
-import { apiModele, imageDisponible, ouvrirSessionImage, demanderJSONImage, fermerSession } from '../iaNavigateur.js';
+import { apiModele, imageDisponible, ouvrirSessionImage, demanderJSONImage, fermerSession, marquerSession } from '../iaNavigateur.js';
 import { appareilMobile } from '../atelier/iaFiche.js';
 
 export const CHAMPS_PHOTO = Object.freeze(['marque', 'type', 'couleur', 'titre']);
@@ -59,7 +59,7 @@ export async function proposerDepuisPhoto({ image, w, n, surProgres = null } = {
   const etat = await etatPhoto({ w, n });
   if (etat !== 'pret') return { ok: false, raison: etat };
   if (!image) return { ok: false, raison: 'photo' };
-  const session = await ouvrirSessionImage({ systeme: CONSIGNE_PHOTO, surProgres, w });
+  const session = marquerSession(await ouvrirSessionImage({ systeme: CONSIGNE_PHOTO, surProgres, w }), { sorte: 'annonce' });
   if (!session) return { ok: false, raison: 'absente' };
   try {
     const r = await demanderJSONImage(session, 'Propose la fiche de cet article.', [image], SCHEMA_PHOTO);
