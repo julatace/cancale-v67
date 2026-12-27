@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT v18 « PANNEAU » (27 déc.) — la lenteur du panneau et de la page Vinted, EXÉCUTÉE.
+//  AUDIT v18 « PANNEAU » (27 déc.) — la lenteur du panneau et de la page Vinted, et ce que le panneau dit, EXÉCUTÉS.
 //  Les VRAIS scripts de page de l'extension tournent dans Chromium (une page vinted.fr inventée, `chrome` doublé), le vrai
 //  background.js dans le vm commun. On COMPTE le travail (relectures de la page, panneaux recomposés, lectures de la base), jamais
 //  une durée : une machine chargée ne change pas le verdict. Aucune donnée réelle.
@@ -124,9 +124,67 @@ async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.
     const vu = await p.evaluate(async () => { const f = document.createElement('div'); f.id = 'datadome-captcha'; f.style.cssText = 'position:fixed;left:10px;top:10px;width:400px;height:300px'; document.body.append(f); window.__n.verif = 0; await new Promise((r) => setTimeout(r, 400)); return { o: document.documentElement.style.overflow }; });
     dit(vu.o !== 'hidden', 'G2 une vraie vérification rend toujours la page, en moins d’une demi-seconde', vu); await p.close();
   }
+  if (veut('H')) {   // 0, 10, 11, 12, 13, 14, 24, 25, 9 · background.js : la vraie raison, le bon compte, la bonne langue
+    const vm = require('vm'), ev = (f, x) => { try { return vm.runInContext(x, f.ctx); } catch (_) { return undefined; } };
+    const src = path.join(EXT, 'background.js'), sender = (u) => ({ id: 'x', tab: { id: 7, url: u }, url: u }), H = 3600000;
+    const tente = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, nom + ' — exception', String(e && e.message)); } };
+    await tente('H1', async () => {
+      const f = faireFond({ src, store: { vrmMoissons: { 111: [1, 2, 3, 4].map((k) => Date.now() - k * 600000) } } }); f.ctx.gardeRelectureDressing = async () => null; f.ctx.captureDomain = async () => {}; f.ctx.compteConnecte = async () => '111';
+      const r = await f.ctx.relireVintedUn({ tout: true }, sender('https://www.vinted.fr/'));
+      dit(r.fait === false && r.code === 'plafond-heure' && Math.abs(r.reprise - (Date.now() - 2400000 + H)) < 5000, 'H1 au-delà de 4 lectures par heure : le code et l’heure de reprise', r);
+      dit(!JSON.stringify(f.store).includes('111:tout'), 'H1 … un essai raté ne ferme pas le bouton 3 min');
+    });
+    await tente('H2', async () => {
+      const maj = async (dep) => { const f = faireFond({ src }); f.ctx.chrome.runtime.getManifest = () => ({ version: '5.817.0' }); const f0 = f.ctx.fetch; f.ctx.fetch = async (u, o) => { const rend = (b) => ({ ok: true, status: 200, json: async () => b }); u = String(u); if (/extension-version\.json/.test(u)) return rend({ version: '5.818.0' }); if (/quoi=pilotage/.test(u)) return rend({ charge: JSON.stringify({ format: 1, deploiement: dep }) }); if (/versions\/index/.test(u)) return rend({ versions: [{ version: '5.816.0' }, { version: '5.817.0' }] }); return f0(u, o); }; await f.ctx.versionServieConnue({ attendre: true }); return f.ctx.etatMiseAJour({ attendre: true }); };
+      const a = await maj({ tous: '5.818.0', retour: '5.816.0' }), b = await maj({ tous: '5.818.0', retour: '5.817.0' }), c = await maj({ tous: '5.817.0' }), d = await maj({ tous: '5.818.0' });
+      dit(a.nouvelle === true && a.servie === '5.816.0' && /versions\/VRM-extension-5\.816\.0\.zip$/.test(a.lien), 'H2 un retour demandé : la version d’avant et SON paquet', a); dit(b.nouvelle === false, 'H2 le retour installé : plus rien à proposer (aucune boucle)', b);
+      dit(c.nouvelle === false, 'H2 une version pas encore proposée à tous n’est pas proposée'); dit(d.nouvelle === true && d.servie === '5.818.0' && /VRM-extension\.zip$/.test(d.lien), 'H2 proposée à tous : comme avant');
+    });
+    await tente('H3', async () => {
+      const f = faireFond({ src, store: { vrm_repub_choix: { choix: 'brouillon' }, vrmReglagesExtMeta: { vrm_repub_choix: { at: Date.now(), h: 'x' } }, vrmReglagesExtProprio: 'owner-a' } });   // la session du banc : « owner-banc », un autre compte
+      await f.ctx.synchroReglagesExt('test'); const l = f.lignes.vrm_reglages_ext; dit(!l && f.store.vrm_repub_choix === undefined, 'H3 un autre compte VRM : le « brouillon » du premier ne part pas chez le second', l);
+      const g = faireFond({ src, store: { vrm_repub_choix: { choix: 'brouillon' }, vrmReglagesExtMeta: { vrm_repub_choix: { at: Date.now(), h: 'x' } }, vrmReglagesExtProprio: 'owner-banc' } }); await g.ctx.synchroReglagesExt('test'); dit(!!g.lignes.vrm_reglages_ext && !!g.store.vrm_repub_choix, 'H3 … le même compte : ses réglages sont bien rangés');
+    });
+    await tente('H4', async () => {
+      const f = faireFond({ src }); const L = ev(f, 'LANGUE_DOMAINE') || (() => ''); dit(L('www.vinted.ie') === 'en' && L('www.vinted.pt') === 'en' && L('www.vinted.fr') === 'fr' && L('www.vinted.be') === 'fr' && L('') === 'fr' && L('www.vinted.at') === 'de', 'H4 un pays sans langue gérée : l’anglais, jamais du français');
+      f.ctx.compteConnecte = async () => '111'; let ecrit = null; f.ctx.modifierLigneCas = async (id, fn) => { ecrit = fn({}); return true; };
+      await f.ctx.reglagesFavorisCarte({ offre: null }, sender('https://www.vinted.it/')); dit(!!ecrit && !/\b(bonjour|merci|votre|vous)\b/i.test(ecrit.message + ' ' + (ecrit.variantes || []).join(' ')), 'H4 « Sans offre » sur vinted.it : aucun texte français rangé', ecrit && ecrit.message);
+      const T = ev(f, 'texteAccepte'), A = ev(f, 'accepteMsgReglage'); dit(!!T && /Angebot/.test(T(A(null), 'www.vinted.de')) && T(A({ texte: 'Mon mot' }), 'www.vinted.de') === 'Mon mot' && /accepter votre offre/.test(T(A(null), 'www.vinted.fr')), 'H4 offre acceptée : le message par défaut dans la langue du site, SON texte intact');
+      dit(/demain/.test(f.ctx.phrasePrudence({ jusqua: Date.now() + 24 * H })), 'H5 une prudence de 24 h finit « demain »');
+    });
+    await tente('H6', async () => {
+      const id = 'b'.repeat(32), fond = (relaie, revient) => { const f = faireFond({ src, store: { vrmCopiesVues: { [id]: { origine: 'boutique', version: '9.0.0', at: Date.now() - 5 * 60000 } } } }); f.ctx.chrome.runtime.id = 'c'.repeat(32); f.ctx.chrome.tabs.sendMessage = async () => { if (revient) f.store.vrmCopiesVues[id].at = Date.now(); return relaie ? { annonce: true } : null; }; return f; };
+      dit((await fond(true, false).ctx.copieEnRetrait()) === null, 'H6 l’autre extension supprimée : celle qui reste travaille tout de suite'); dit(!!(await fond(true, true).ctx.copieEnRetrait()), 'H6 … toujours là : le retrait tient'); dit(!!(await fond(false, false).ctx.copieEnRetrait()), 'H6 … personne pour demander : pas su, le retrait tient');
+    });
+    await tente('H7', async () => {
+      const f = faireFond({ src }); const inj = []; f.ctx.chrome.scripting.executeScript = async (x) => { inj.push(x.func && x.func.name); return [{}]; }; for (const g of f.j.surInstalle || []) { try { g({ reason: 'update' }); } catch (_) {} } await att(200); dit(inj.includes('afficherRappelVinted'), 'H7 après une mise à jour, l’onglet Vinted dit de recharger', inj);
+    });
+  }
+  if (veut('I')) {   // 1, 3, 4, 15, 16, 19, 0 · ce que le panneau dit
+    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
+    const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: S.choix === undefined ? 'oui' : S.choix, jetons: S.jetons, jauge: { h: 1, maxH: 50, j: 1, maxJ: 200, complet: true } }, flux: S.flux || { okAt: T0 }, liens: [] };
+      if (m.action === 'carteListes') return { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: { lu: T0 - 3e6, liste: [], toutes: [] }, ventes: { lu: T0 - 3e6, total: 0, liste: [] }, messages: { lu: T0 - 3e6, liste: [] }, offres: [], autres: null };
+      if (m.action === 'relireVinted') return m.tout ? { ok: true, fait: false, code: 'plafond-heure', reprise: T0 + 1800000 } : { ok: true, fait: true, code: 'lu' };
+      return null; };
+    const cas = async (c, langue) => { const p = await nav.newPage({ viewport: { width: 1400, height: 900 }, locale: langue || 'fr-FR' }); await p.close(); const q = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/', html: 'x', scripts: [], rep }); await q.evaluate(([x, l]) => { window.__cas = x; if (l) window.chrome.i18n = { getUILanguage: () => l }; }, [c, langue]); for (const s of js) await q.addScriptTag({ content: fs.readFileSync(path.join(EXT, s), 'utf8') }); await att(1500); q.txt = (sel) => q.evaluate((k) => { const e = window.__racines['vrm-badge'].querySelector(k); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel); q.clic = (sel) => q.evaluate((k) => { const e = window.__racines['vrm-badge'].querySelector(k); if (e) e.click(); return !!e; }, sel); return q; };
+    const T0 = Date.now(), ouvre = (q) => q.evaluate(() => { const h = document.getElementById('vrm-badge').getBoundingClientRect(); return [h.right - 20, h.bottom - 20]; }).then(([x, y]) => q.mouse.click(x, y)).then(() => att(900));
+    let q = await cas({ jetons: null }, 'en'); const jt = (await q.txt('[data-jetons-question]')) || ''; dit(/Share your Vinted session/.test(jt) && /Allow/.test((await q.txt('[data-jetons="oui"]')) || ''), 'I1 la question des jetons, dans la langue du navigateur', jt); await q.close();
+    q = await cas({ flux: { koAt: T0, koStatut: '403' } }); await ouvre(q); const b = (await q.txt('[data-etat-panneau="envoi"]')) || ''; dit(/abonnement/.test(b) && !/ne paie pas/.test(b), 'I2 envoi refusé : une consigne que chaque client peut suivre', b);
+    dit(!!(await q.txt('[data-refus-offre]')) && !!(await q.txt('[data-refus-changer]')), 'I2 … avec ses deux gestes'); await q.close();
+    q = await cas({}); await ouvre(q); await q.clic('[data-vx-maj]'); await att(700); const m = (await q.txt('[data-vx-maj]')) || ''; dit(/\d\d:\d\d/.test(m) && /Messages relus/.test(m), 'I3 « Mis à jour » au plafond : ce qui est lu, et l’heure de la suite', m);
+    dit(!q.errs.length, 'I aucune erreur de page', q.errs); await q.close();
+  }
 }
 
 const MUTATIONS = {
+  'raison-perdue': ['H', 'background.js', "_moissonRefus = { code: 'plafond-heure'", "const rien = { code: 'plafond-heure'"],
+  'pilotage-ignore': ['H', 'background.js', '    if (g && g.dep) {', '    if (false) {'],
+  'reglages-melanges': ['H', 'background.js', 'if (pris && pris !== String(s.user_id))', 'if (false)'],
+  'copie-fantome': ['H', 'background.js', '  if (!relais) return false;', '  return false;'],
+  'copie-tuee-sans-savoir': ['H', 'background.js', '  if (!relais) return false;', ''],
+  'francais-partout': ['H', 'background.js', "/^$|\\.(?:fr|be|lu)$/.test(d) ? 'fr' : 'en'; };", "'fr'; };"],
+  'maj-muette': ['H', 'background.js', 'rappelerMiseAJourVinted();} });', '} });'],
+  'relire-muet': ['I', 'vrm-badge.js', "c === 'plafond-heure' ? TU(", "c === 'plafond-heure' ? '' && TU("],
   'infos-au-carre': ['A', 'vinted-infos.js', 'ancetres.get(p) === MELE) break;', "[...p.querySelectorAll('a[href*=\"/items/\"]')].some((x) => idDe(x) && idDe(x) !== idDe(a))) break;"],
   'infos-cellule-fausse': ['A', 'vinted-infos.js', 'v === undefined ? id : MELE', 'id'],
   'capture-tout-redemande': ['C', 'vinted-capture.js', 'if (tout || !connus[f][id]) demandes', 'demandes'],
