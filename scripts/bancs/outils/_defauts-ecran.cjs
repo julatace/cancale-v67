@@ -63,6 +63,8 @@ const BOUTONS = (opt) => {
     const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || s.pointerEvents === 'none' || Number(s.opacity) < 0.05) continue;
     const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || x > innerWidth || y < o.haut || y > o.bas) continue;
     const t = document.elementFromPoint(x, y); const bon = !!t && (t === e || e.contains(t)); const dedans = !bon && t && t.contains(e);
+    // Derrière une feuille ou une conversation ouverte : pas un défaut, il n'est pas à toucher.
+    const devant = !bon && !dedans && t && t.closest('[aria-modal="true"], .vrm-chat-overlay, .n-poussee, .n-feuille'); if (devant && !devant.contains(e)) continue;
     const id = 'b' + (k++); e.setAttribute('data-banc-b', id);
     out.push({ id, x, y, w: Math.round(r.width), h: Math.round(r.height), t: ((e.innerText || '').trim() || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 40), cl: String(e.getAttribute('class') || '').slice(0, 60), eteint: e.disabled || e.getAttribute('aria-disabled') === 'true', actif: ['aria-selected', 'aria-pressed', 'aria-current', 'aria-checked'].some((a) => e.getAttribute(a) && e.getAttribute(a) !== 'false'), lien: e.tagName === 'A' ? e.getAttribute('href') : '',
       recouvert: bon || dedans ? '' : t ? (t.tagName.toLowerCase() + '.' + String(t.getAttribute('class') || '').split(/\s+/).slice(0, 2).join('.')).slice(0, 80) : 'rien' });

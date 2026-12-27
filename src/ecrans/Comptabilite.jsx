@@ -25605,7 +25605,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   boîte (son auteur n'y est pas dit : bulle neutre) et l'offre de la liste —, puis la forme des bulles à venir.
                   Plus jamais « Ouverture de la conversation… » seul au milieu d'un volet vide. */}
               {openConv.loading && <div className="vrm-fil-apercu" role="status" aria-busy="true" aria-label={tr('mparf.fil.lecture')} data-fil-apercu={openConv.extraitBoite?'dernier':'vide'}>
-                <Skeleton variant="row" count={2}/>
+                {/* (27 déc.) l'attente a la forme d'un fil (deux bulles), plus deux rangées de liste avec une photo */}
+                <span className="n-os vrm-fil-os" aria-hidden="true"/><span className="n-os vrm-fil-os is-moi" aria-hidden="true"/>
                 {openConv.offreConnue!=null && <div className="vrm-fil-apercu-offre" data-fil-apercu-offre={String(openConv.offreConnue)}><Icon name="tag" size={14}/><span>{tr('verre2.msg.offreDe',{m:fmtE(openConv.offreConnue)})}</span></div>}
                 {openConv.extraitBoite && <div className="vrm-fil-apercu-dernier" data-fil-apercu-dernier=""><span className="vrm-fil-apercu-texte">{openConv.extraitBoite}</span><small>{tr('mparf.fil.dernierConnu')}</small></div>}
               </div>}
