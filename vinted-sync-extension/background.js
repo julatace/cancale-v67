@@ -40992,8 +40992,11 @@ async function favorisPersoCarte(msg, sender) {
       offres.push({ itemId: String(x.itemId), prix, offre: d.prix ? Number(d.prix) : null, base: d.base != null ? d.base : null, remontee: d.remontee === true, de: d.de || null, raison: d.raison || null });
     }
     const texte = typeof msg.texte === 'string' && msg.texte.trim() ? msg.texte.trim().slice(0, 4000) : null;
-    const reg = texte ? { un: [{ id: 'envoi', texte }], lot: [], regles: [] } : await favPersoCompte(String(uid));
-    const anc = msg.ancien && typeof msg.ancien === 'object' ? { message: String(msg.ancien.message || ''), variantes: Array.isArray(msg.ancien.variantes) ? msg.ancien.variantes.map(String) : [], lot: '' } : null;
+    // 27 déc. (audit) « Envoyer sans offre » : l'aperçu ne montre que ce qui partira — jamais une version qui annonce une offre (`choixMessageSansOffre`).
+    const dit = (t) => msg.sansOffre !== true || !annonceOffreFavori(t), sansDit = (R) => (R && msg.sansOffre === true && !texte ? Object.assign({}, R, { un: (R.un || []).filter((v) => dit(v && v.texte != null ? v.texte : v)), lot: [], regles: [] }) : R);
+    const reg = texte ? { un: [{ id: 'envoi', texte }], lot: [], regles: [] } : sansDit(await favPersoCompte(String(uid)));
+    const ancDit = msg.ancien && typeof msg.ancien === 'object' ? [String(msg.ancien.message || '')].concat(Array.isArray(msg.ancien.variantes) ? msg.ancien.variantes.map(String) : []).filter((t) => t && dit(t)) : [];
+    const anc = msg.sansOffre === true ? (ancDit.length ? { message: ancDit[0], variantes: ancDit.slice(1), lot: '' } : null) : msg.ancien && typeof msg.ancien === 'object' ? { message: String(msg.ancien.message || ''), variantes: Array.isArray(msg.ancien.variantes) ? msg.ancien.variantes.map(String) : [], lot: '' } : null;
     // 5.420 (parcours en étapes) : l'aperçu du message pour le favori n° `index` (le 1er par défaut) — « voir les suivants ».
     const ix = Number.isInteger(Number(msg.index)) && Number(msg.index) >= 0 && Number(msg.index) < items.length ? Number(msg.index) : 0;
     const x0 = items[ix] || null, o0 = offres[ix] || null;
@@ -41015,7 +41018,7 @@ async function favorisPersoCarte(msg, sender) {
       const a2 = fpApercu(regP ? fpReglage(regP) : null, anc, { pseudo: x.pseudo, titre: x.titre, prix: x.prix }, o && o.offre ? { prix: o.offre } : null, false, null);
       return { id, itemId: String(x.itemId), perso: !!tp, ok: !!(a2 && a2.ok), texte: a2 && a2.ok ? String(a2.texte || '').slice(0, 2000) : '', raison: a2 && !a2.ok ? String(a2.raison || '') : '', juge: tp ? fpJugerTexte(tp) : null };
     });
-    return { ok: true, uid: String(uid), offres, index: ix, message: ap, modele: modele || null, cle: ap && ap.ok ? ap.cle : null, juge: texte ? fpJugerTexte(texte) : null, versions, apercus };
+    return { ok: true, uid: String(uid), offres, index: ix, message: ap, modele: modele || null, cle: ap && ap.ok ? ap.cle : null, ...(msg.sansOffre === true && !(ap && ap.ok) ? { texteVrm: true } : {}), juge: texte ? fpJugerTexte(texte) : null, versions, apercus };
   }
   if (quoi === 'enregistrer') {
     const R = fpReglage(msg.reglage && typeof msg.reglage === 'object' ? msg.reglage : {});

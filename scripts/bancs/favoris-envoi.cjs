@@ -137,14 +137,16 @@ let PERSO = null;   // SES versions écrites (null = les textes d'avant)
 let FP_CTX = null;
 try {
   const code = [blocBG('// <reglages-auto-ligne>', '// </reglages-auto-ligne>'), blocBG('// <message-sur-regle>', '// </message-sur-regle>'), blocBG('// <favoris-perso-regle>', '// </favoris-perso-regle>'),
-    fonctionBG('prixTexteFavori'), fonctionBG('personnaliserMessageFavori'), fonctionBG('fpJugerTexte'), fonctionBG('fpApercu'), fonctionBG('favorisPersoCarte'),
+    BG.slice(Math.max(0, BG.indexOf('const annonceOffreFavori')), BG.indexOf('\n', BG.indexOf('const annonceOffreFavori'))), fonctionBG('prixTexteFavori'), fonctionBG('personnaliserMessageFavori'), fonctionBG('fpJugerTexte'), fonctionBG('fpApercu'), fonctionBG('favorisPersoCarte'),
     fonctionBG('prixOffreFavori'), fonctionBG('offreFavoriDetail'), fonctionBG('plancherFavori'), fonctionBG('plancherBaisse'), fonctionBG('centimesPoses'), fonctionBG('favPersoCompte'),
     // 5.437 : `plancherFavori` superpose le prix mini posé à la publication (`pmSuperposer`, ligne des réglages) — le vrai bloc.
-    blocBG('// <prix-mini-pose-regle>', '// </prix-mini-pose-regle>'), fonctionBG('prixMiniPoseLu'), fonctionBG('cleNum')].join('\n');
+    blocBG('// <prix-mini-pose-regle>', '// </prix-mini-pose-regle>'), fonctionBG('prixMiniPoseLu'), fonctionBG('cleNum'), blocBG('// <plancher-prix-regle>', '// </plancher-prix-regle>')].join('\n');
   if (!/offreFavoriDetail/.test(code) || !/quoi === 'envoi'/.test(code)) throw new Error('la feuille d’envoi (favorisPerso · envoi) est absente du fond');
   const ctx = { Intl, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, isFinite, encodeURIComponent, FAVORIS_CARTE_MAX: 15, REGLE_MARGE_ACHAT: 110, noterDiag: () => {},
     ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), compteConnecte: async () => '111', chrome: { storage: { local: { get: async () => ({}) } } },
     bleamCompte: async () => ({ favMessages: PERSO }),
+    // (27 déc.) la règle générale du prix et le prix de référence, lus par `plancherFavori` : aucune règle posée dans ce banc.
+    REGLE_PRIX_CLE: 'vrm_regle_prix', domOnglet: () => 'www.vinted.fr', lireMain: async () => ({}), prixReference: async (_, c) => c,
     sbGet: async (u) => { const m = /vinted_annonce_numeros->"(\d+)"/.exec(decodeURIComponent(u)); if (m) return [{ f: FICHES[m[1]] || null }]; const b = /vinted_buyprice_by_num/.test(u); if (b) return [{ b: null }]; return []; } };
   vm.runInNewContext(code + '\n;globalThis.__f = { favorisPersoCarte, fpReglage, fpApercu, offreFavoriDetail };', ctx);
   FP_CTX = ctx;
@@ -244,6 +246,9 @@ const lireS = (pg) => pg.evaluate(() => {
       // 5.459.1 (Julien, 28 nov. : « tout prend du temps ») : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4, « Lancer ») ;
       //    les étapes 1 à 3 restent atteignables par « Retour » (on y remonte pour les juger comme avant).
       dit(e.f && e.etape === '4' && e.lancer !== null, `${T} E0 — « Envoyer » ouvre directement le récapitulatif et « Lancer »`, JSON.stringify({ et: e.etape, l: e.lancer }));
+      // (27 déc.) f0 et f2 n'ont pas de prix mini : aucune offre, dit avant d'envoyer, avec les deux sorties.
+      const sm = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, x = r.querySelector('[data-sm17]'); return { n: x && x.getAttribute('data-sm17'), b: x ? x.querySelectorAll('button').length : 0, l: r.querySelectorAll('[data-fav-c6-sans]').length }; });
+      dit(sm.n === '2' && sm.b === 2 && sm.l === 2, `${T} E0b — sans prix mini : dit avant l’envoi, « Envoyer sans offre » ou « Poser un prix mini »`, JSON.stringify(sm));
       for (let k = 0; k < 3; k++) { await clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); }
       e = await lireS(t.pg);
       // 5.420 — LE PARCOURS EN ÉTAPES : 1 Sélection · 2 Réduction · 3 Message · 4 Lancer.
@@ -279,8 +284,8 @@ const lireS = (pg) => pg.evaluate(() => {
       await t.pg.evaluate(() => { const i = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fav-env-libre]'); i.focus(); i.value = '7'; i.dispatchEvent(new Event('input', { bubbles: true })); });
       await t.pg.waitForTimeout(700);
       e = await lireS(t.pg);
-      const d7 = await FP_CTX.__f.offreFavoriDetail('7002', AP2.tous.find((y) => y.id === 'f2').prix, { mode: 'pct', valeur: 7, arrondi: false });
-      dit(e.taux === '7' && !e.presses.length && Number((e.lignes.find((l) => l.id === '7002') || {}).offre) === Number(d7.prix), `${T} S4 — un autre taux (7 %) s’applique`, JSON.stringify([e.taux, e.lignes]));
+      const d7 = await FP_CTX.__f.offreFavoriDetail('7001', AP2.tous.find((y) => y.id === 'f1').prix, { mode: 'pct', valeur: 7, arrondi: false });
+      dit(e.taux === '7' && !e.presses.length && Number((e.lignes.find((l) => l.id === '7001') || {}).offre) === Number(d7.prix), `${T} S4 — un autre taux (7 %) s’applique`, JSON.stringify([e.taux, e.lignes]));
       // « Valider la réduction » ⇒ étape 3 « Message »
       await clic(t.pg, '[data-fav-etape-suivant]'); await t.pg.waitForTimeout(800);
       e = await lireS(t.pg);
