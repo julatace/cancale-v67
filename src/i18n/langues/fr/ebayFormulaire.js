@@ -4,6 +4,7 @@ export default {
   "ebf.obligatoires": "Obligatoires",
   "ebf.conseillees": "Conseillées",
   "ebf.choisir": "À choisir",
+  "ebf.ecrire": "Écrire",
   "ebf.chercher": "Chercher",
   "ebf.verifier": "à vérifier",
   "ebf.offres": "Offres · facultatif",

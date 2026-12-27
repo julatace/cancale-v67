@@ -1328,7 +1328,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // d'eBay ; « Vérifier » refuse ce qui n'en est pas.
     const id = idChamp(a.nom), requis = a.requis === true;
     if (n === 0) return (
-      <input id={id} data-ebf-valeur="" value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : ''} />
+      <input id={id} data-ebf-valeur="" value={asp[a.nom] || ''} aria-required={requis || undefined} onChange={e => poserAsp(a, e.target.value)} placeholder={/pointure|taille|size/i.test(a.nom) ? tr('ebx.texte3') : /marque|brand/i.test(a.nom) ? tr('ebx.zara') : /couleur|color/i.test(a.nom) ? tr('ebx.bleu') : tr('ebf.ecrire')} />
     );
     if (n > 12) {
       const dlId = 'dl-' + a.nom.replace(/[^a-z0-9]/gi, '');

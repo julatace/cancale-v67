@@ -118,8 +118,8 @@ const mesurer = (pg) => pg.evaluate((F) => {
   const ombres = tout.filter((e) => { const s = getComputedStyle(e).boxShadow; return s !== 'none' && !e.closest('button, input, .n-switch, [role="switch"]') && e.getBoundingClientRect().width > 200 && /\d+px \d+px (?:[1-9]\d)px/.test(s); }).length;
   const petits = [...f.querySelectorAll('button, select, input, summary, a[href]')].filter(vis).filter((e) => { const r = e.getBoundingClientRect(), l = e.closest('label') || (e.closest('.n-rangee')); return r.height < 43.5 && !(l && l.getBoundingClientRect().height >= 43.5); }).map((e) => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 24) + ' ' + Math.round(e.getBoundingClientRect().height));
   const pleins = [...f.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
-  const fr = f.getBoundingClientRect();
-  return { emojis, coupes: [...new Set(coupes)], travers, niveaux, quels, bleus, ombres, petits, pleins, deborde: document.documentElement.scrollWidth > innerWidth + 1 || fr.right > innerWidth + 1, hauteur: Math.round(fr.height) };
+  const fr = f.getBoundingClientRect(); const dehors = [...f.querySelectorAll('button, input, select, p')].filter(vis).filter((e) => !e.closest('[data-ebay-photos-bande], .vrm-rangee') && e.getBoundingClientRect().right > fr.right + 1).map((e) => (e.textContent || e.tagName).trim().slice(0, 30));
+  return { emojis, coupes: [...new Set(coupes)], travers, niveaux, quels, dehors, bleus, ombres, petits, pleins, deborde: document.documentElement.scrollWidth > innerWidth + 1 || fr.right > innerWidth + 1, hauteur: Math.round(fr.height) };
 }, F);
 
 (async () => {
@@ -131,6 +131,7 @@ const mesurer = (pg) => pg.evaluate((F) => {
       const { pg, errs } = await page(b, W, sombre);
       await ouvrir(pg, '801');
       await pg.screenshot({ path: path.join(SHOTS, `${nom}-choix.png`) });
+      { const m0 = await mesurer(pg); dit(!m0.coupes.length && !m0.deborde && !m0.dehors.length, `${nom} · B. le choix de l'article : rien de coupé, rien hors du cadre`, m0.coupes.concat(m0.dehors).join(' · ')); }
       await choisir(pg, '801');
       const v = await valeurs(pg);
       dit(v['Marque'] === 'Paraboot', `${nom} · D. la marque de Vinted est écrite, même hors des 200 marques lues`, JSON.stringify(v));
@@ -144,7 +145,7 @@ const mesurer = (pg) => pg.evaluate((F) => {
       if (m.niveaux > 1) console.log('   ' + m.quels.join(' | '));
       dit(m.niveaux <= 1, `${nom} · F. un seul niveau de cadre`, String(m.niveaux));
       dit(!m.bleus.length && !m.ombres, `${nom} · F. ni texte bleuté ni ombre`, m.bleus.join(' · ') + ' ombres ' + m.ombres);
-      dit(m.pleins === 1 && !m.deborde, `${nom} · F. un seul bouton plein, rien ne déborde`, JSON.stringify([m.pleins, m.deborde]));
+      dit(m.pleins === 1 && !m.deborde && !m.dehors.length, `${nom} · F. un seul bouton plein, rien ne déborde`, JSON.stringify([m.pleins, m.deborde]));
       if (W < 700) dit(!m.petits.length, `${nom} · F. 44 px au doigt`, m.petits.join(' · '));
       if (W < 700) console.log('   hauteur du formulaire : ' + m.hauteur + ' px');
       await captures(pg, nom, W);
