@@ -20235,7 +20235,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // L'icône : la tuile de logo partagée (src/natif/LogoSite.jsx), 18 px.
   // (23 déc., navigation « comme Boursorama ») Un site déjà dans SA barre du niveau 1 n'est pas répété ici (rien en double).
   const groupeSites = (() => { const horsOffre = new Set(sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).map((x) => x.site));   /* (24 déc.) un site hors offre est flouté plus bas */
-    const t = sitesEspaces().filter((id) => !lireEspacePage().ids.includes(id) && !horsOffre.has(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
+    // (27 déc., audit) Un SEUL site, hors de la barre (Leboncoin ou Vestiaire seul) : `sitesEspaces` se tait (règle « globale »), et ce vendeur n'avait plus aucune porte vers son site.
+    const connus = sitesEspaces().length ? sitesEspaces() : (Array.isArray(contexteOnglets().sites) ? contexteOnglets().sites : []);
+    const t = connus.filter((id) => !lireEspacePage().ids.includes(id) && !horsOffre.has(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
   // ⚠️ (23 déc., Julien, mot pour mot : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
   // LE GROUPE « ARRIVE BIENTÔT » : pour un compte à qui Leboncoin et Vestiaire Collective sont FERMÉS (fermeture du 22 déc.,
   // src/plateformesOuvertesApp.js), leur bouton d'entrée reste VISIBLE, sous le titre « Arrive bientôt », jamais caché ; le
@@ -20331,7 +20333,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const groupeProprio = [{ titre: tr('parametres.g.proprietaire'), cle: 'proprietaire', tuiles: [administration].filter(Boolean) }];
     // (27 déc.) un site hors de la barre n'est écrit qu'UNE fois, dans « Sites » (« Leboncoin » y était, et dans « Autres écrans »).
     const sitesSeuls = groupeSites, dansSites = new Set(sitesSeuls.flatMap((g) => g.tuiles.map((t) => t.cle)));
-    const plusN1 = groupePlus(deja).map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !dansSites.has(t.cle)) }));
+    const plusN1 = groupePlus(deja).map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !dansSites.has(t.cle)) })).filter((g) => g.tuiles.length);   // vide ⇒ absent : la rangée « Modifier la barre » reprend sa place (elle avait disparu avec lui)
     return [...groupeProprio, ...plusN1, ...sitesSeuls, ...v4, ...groupeBientot].filter((g) => g.tuiles.length || g.action);
   }
   // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA

@@ -31,7 +31,7 @@ const txDe = (cle) => { const m = String(cle || '').match(/(\d{6,20})/g); return
 const deroulerTout = async (pg) => pg.evaluate(async () => { for (let i = 0; i < 30; i++) { document.scrollingElement.scrollBy(0, 700); document.querySelectorAll('.vrm-main, .n-page').forEach((x) => { x.scrollTop += 700; }); await new Promise((r) => setTimeout(r, 100)); } });
 // (20 déc., train 4) La ligne des statuts peut porter en tête la puce des sites (onglets-sites, `avant`) : les statuts sont alors dans
 // un groupe `display: contents` (`.stc-radios`) — on juge les STATUTS (role="radio"), pas les enfants directs. Achats (refonte du
-// 19 déc.) : sa ligne est `.av3-onglets` (À retirer · En route · À confirmer · Terminés · Annulés).
+// 19 déc.) : sa ligne est `.av3-onglets` (À retirer · En livraison · À confirmer · Terminés · Annulés).
 const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { const l = document.querySelector(s); if (!l) return null;
   return [...l.querySelectorAll('[role="radio"]')].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); }, sel);
 
@@ -75,7 +75,7 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       const grille = !!pa && !!ga && ga.cols > 1 && pa.every((x, k) => x.y === pa[k - (k % ga.cols)].y) && ga.bords.every(([l, r]) => l >= 0 && r <= ga.W);
       dire(!!pa && pa.length >= 4 && (uneLigne || grille) && new Set(pa.map((x) => x.h)).size === 1 && pa.every((x) => x.h >= 44), `${vue} · T3 Achats : les statuts sur une ligne ou en grille alignée, tous à l’écran (${pa ? pa.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
       // Les achats EN ROUTE sont sous leur statut (la refonte ouvre sur « À retirer »).
-      await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En route/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
+      await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En livraison/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
       await o.pg.waitForTimeout(1500);
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
       const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p = el.querySelector('[data-av-relais]:not([data-av-relais="inconnu"]) .n-v4-relais-nom');
