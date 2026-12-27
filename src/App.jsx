@@ -38485,7 +38485,7 @@ function AppCoeur() {
         </div>}
         {/* (19 nov., décision de Julien) « À régler · N » : ce qui était dans « À faire » d'Aujourd'hui, en tête de SON onglet (replié s'il ne presse pas).
             Ventes natif le pose lui-même sous ses segments (`avant`). */}
-        {designV2App && !baseKO && !natifV && !lbcNatif && (t === 'ventes' || t === 'achats' || t === 'annonces') ? <ARegler onglet={t} Icon={Icon} Photo={PhotoVinted} sans={t === 'achats' && vitrineAchatsCoque ? SANS_REGLER_VITRINE : null}/> : null}
+        {designV2App && !baseKO && !natifV && !lbcNatif && (t === 'ventes' || t === 'achats' || t === 'annonces') ? <ARegler onglet={t} Icon={Icon} Photo={PhotoVinted} site={site === 'ebay' && lireEspacePage().espace && lireEspacePage().espace.site === 'ebay' ? 'ebay' : ''} sans={t === 'achats' && vitrineAchatsCoque ? SANS_REGLER_VITRINE : null}/> : null}
         <CacheSiV2 si={natifV || (designV2App && !sous)}>
         <div className="vrm-tache-filtres" style={{padding:'0 16px'}}>
           {/* (20 nov.) Plus de filtre de site local : le sélecteur de plateforme global, en tête de l'écran. */}
@@ -38673,6 +38673,8 @@ function AppCoeur() {
     // (26 déc., refonte de l'ordinateur) Annonces : « Ventes payées », « Relier », « liens à vérifier », « À faire » et « Importer » tiennent dans
     // UNE barre (`tete` d'EbayAnnonces) au lieu de quatre cadres empilés ; mêmes composants, mêmes gestes.
     const teteAnn = ordi && sec==='annonces' && !baseKO && !opts.partie;
+    // (27 déc.) Au téléphone, « Relier » va dans « À faire » et les ventes payées sous la liste : la 1re annonce dans la première moitié de l'écran.
+    const telAnnEbay = !ordi && sec==='annonces' && !baseKO && !opts.partie;
     const resumeEbay = (() => {
             const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
             const tous = ebayCmdTous && Array.isArray(ebayCmdTous.items);
@@ -38705,7 +38707,7 @@ function AppCoeur() {
           {/* (9 octobre) PLUSIEURS COMPTES eBAY : le résumé porte sur le compte
               choisi, ou sur TOUS — et dit alors sur combien. Un compte illisible
               est NOMMÉ, jamais un total partiel présenté comme complet (§5). */}
-          {teteAnn ? null : resumeEbay}
+          {teteAnn || telAnnEbay ? null : resumeEbay}
           {/* Le SÉLECTEUR DE COMPTE : seulement à partir de deux comptes reliés
               (un seul compte : rien ne change). La même forme que la liste des
               comptes Vinted (§11). Il ne change que ce qu'on VOIT. */}
@@ -38772,8 +38774,8 @@ function AppCoeur() {
           {sec==='retours'&&<div className="vrm-ebay-panneau" style={{padding:16}}>
             <Natif.Groupe><Natif.Rangee titre={tr('ebe.litiges')} fin="chevron" onClick={()=>{ setSiteLitiges('ebay'); setTab('litiges'); }} attrs={{ 'data-ebe-litiges': '' }}/></Natif.Groupe>
             <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay}/>}</EbayActionCompte></div>}
-          {sec==='annonces'&&!baseKO&&!teteAnn&&(!opts.partie||opts.partie==='enligne')&&<div className="vrm-liae-gouttiere"><LigneLiaison site="eBay"/></div>}
-          {sec==='annonces'&&<EbayAnnonces baseKO={baseKO} comptes={vintedAccounts} vue={ebayVueEff} comptesEbay={comptesEbay} partie={opts.partie||''} pilules={opts.pilules||null} tete={teteAnn ? <>{resumeEbay}<LigneLiaison site="eBay"/></> : null}/>}
+          {sec==='annonces'&&!baseKO&&!teteAnn&&!telAnnEbay&&(!opts.partie||opts.partie==='enligne')&&<div className="vrm-liae-gouttiere"><LigneLiaison site="eBay"/></div>}
+          {sec==='annonces'&&<EbayAnnonces baseKO={baseKO} comptes={vintedAccounts} vue={ebayVueEff} comptesEbay={comptesEbay} partie={opts.partie||''} pilules={opts.pilules||null} tete={teteAnn ? <>{resumeEbay}<LigneLiaison site="eBay"/></> : null} relier={telAnnEbay ? <LigneLiaison site="eBay"/> : null} resume={telAnnEbay ? resumeEbay : null}/>}
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
   const ebayCompteReglage=(
