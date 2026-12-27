@@ -22644,15 +22644,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (le code, le point, la date limite seulement). Une carte faite de la commande elle-même (aucune ligne d'e-mail) reste la sienne.
     const suivisParTx = new Map();
     for (const l of (trackingRetrait || [])) { const tx = l && l.transaction != null ? String(l.transaction) : ''; const k = tx ? normaliserSuivi(l.suivi) : ''; if (k) suivisParTx.set(tx, (suivisParTx.get(tx) || new Set()).add(k)); }
-    // (26 déc.) + le n° que porte l'e-mail MÊME de SA conversation (n° et `conv` sur UNE seule ligne reçue). Un CODE égal entre deux e-mails ne nomme
+    // (26 déc.) + le n° que porte l'e-mail MÊME de SA conversation (n° et `conv` sur UNE seule ligne reçue), si Vinted ne donne pas UN AUTRE n° à cet achat. Un CODE égal entre deux e-mails ne nomme
     // jamais l'article : six chiffres peuvent revenir, et une mauvaise photo envoie chercher le mauvais colis (banc retrait-contenu-code).
     const suivisParConv = new Map();
     for (const l of (trackingRetrait || [])) { const v = l && l.conv ? String(l.conv) : ''; const k = v ? normaliserSuivi(l.suivi) : ''; if (k) suivisParConv.set(v, (suivisParConv.get(v) || new Set()).add(k)); }
     const memeSuivi = (t, o) => {
       const k = normaliserSuivi(suiviDeLigne(t)); if (!k || !o || o.transaction_id == null) return false;
-      if (suivisAchat(o, indexSuivisAchats).some((n) => normaliserSuivi(n) === k)) return true;
+      const sesNumeros = suivisAchat(o, indexSuivisAchats);
+      if (sesNumeros.some((n) => normaliserSuivi(n) === k)) return true;
       if ((suivisParTx.get(String(o.transaction_id)) || new Set()).has(k)) return true;
-      return !!o.conversation_id && (suivisParConv.get(String(o.conversation_id)) || new Set()).has(k);
+      return !sesNumeros.length && !!o.conversation_id && (suivisParConv.get(String(o.conversation_id)) || new Set()).has(k);
     };
     // L'achat relié par une autre identité (conversation, transaction, code) mais PAS par le même n° : jamais nommé sur la carte ;
     // sa tuile « au point d'après Vinted » ne se montre pas à côté (src/achats/troisEtats.js) — un colis, une carte.

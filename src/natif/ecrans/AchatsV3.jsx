@@ -239,7 +239,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       {anneau || <span className="av3-anneau-vide" aria-hidden="true" data-anneau-estimee={dateEst ? '' : undefined}>{dateEst ? '≈' : '—'}</span>}
       <span className="av3-date-texte" data-av-limite-texte={etatDate}>{texteDate}</span>
     </span>);
-  const pourquoiDate = null;
+  const pourquoiDate = c.compte && dateEst ? <Pourquoi attrs={{ 'data-av-date-pourquoi': c.cle, className: 'n-pourquoi av3-date-pourquoi apt-date-pourquoi' }}>{tr('r23.pq.estimee', { t: nomT || tr('r23.leTransporteur'), n: gardeEst })}</Pourquoi> : null;
   const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : '', !c.compte && ordi ? tr(GESTE_VERIF[raison] || GESTE_VERIF.autre) : '', ordi ? prix : ''].filter(Boolean).join(' · ');
   const sous = !sousTxt ? '' : <span className="av3-limite">{sousTxt}</span>;
   const code = codeLisible(c.code);
@@ -336,7 +336,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
       bas={dateLue || dateEst || (mode.bouton && retirer && c.compte) ? <>{dateLue || dateEst ? <span className={'apt-delai' + (dateLue && ech.jours === 0 ? ' est-dernier' : '')} data-av-date-bloc={etatDate}>
         {part != null ? anneau : dateEst ? <span className="apt-anneau-vide" aria-hidden="true" data-anneau-estimee="">≈</span> : null}<span data-av-limite-texte={etatDate}>{dateLue ? tr('atel.jour.le', { date: jourSemaine(jourLim).replace(/ /g, '\u00a0') }) : texteDate}</span></span> : null}
-        {dateEst ? <Pourquoi attrs={{ 'data-av-date-pourquoi': c.cle, className: 'n-pourquoi apt-date-pourquoi' }}>{tr('r23.pq.estimee', { t: nomT || tr('r23.leTransporteur'), n: gardeEst })}</Pourquoi> : null}
+        {pourquoiDate}
         {mode.bouton && retirer && c.compte ? <BoutonRetire cle={c.cle} libelle={tr('retraits.g.retire') + ' · ' + titre} onRetire={() => retirer(c)}/> : null}</> : null}/></GlisserRetire>;
   }
   // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) LA CARTE D'UN COLIS : la photo carrée (le logo du transporteur en haut à
@@ -875,7 +875,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
       {/* (19 déc. soir) UNE rangée de puces identiques (StatutsChoix, celles de Mes chiffres), plus jamais les tuiles. */}
       {/* (26 déc., Julien : « trop de cadres ») UNE ligne basse : À retirer · En route · Retirés, et « Filtres » (qui porte À confirmer, Terminés,
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
-      <div className="apt-barre" data-achats-tete="" data-achats-tete-n={nCours == null ? '' : String(casesN.retirer)}>
+      <div className="apt-barre" data-achats-tete="" data-achats-tete-n={casesN.retirer == null ? '' : String(casesN.retirer)}>
         <StatutsChoix forme="b" ligneClasse="av3-onglets" attrs={{ 'data-attente-tot': '', 'data-av3-onglets': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
           options={ONGLETS.map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
         <button type="button" className="sb-touche apt-rond apt-filtres" aria-haspopup="dialog" aria-label={tr('av3.filtres')} title={tr('av3.filtres')} aria-pressed={nAfa ? 'true' : undefined} onClick={plusDActions} data-achats-filtres-ouvrir="">
