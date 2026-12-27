@@ -59,7 +59,10 @@ function ParCompte({ uids, nomDe, load, lireFavorisAuto, onRegler }) {
   const [fav, setFav] = React.useState({});
   const cle = uids.join(',');
   React.useEffect(() => { let vif = true; if (typeof lireFavorisAuto === 'function') uids.slice(0, 12).forEach((u) => { lireFavorisAuto(u).then((v) => { if (vif) setFav((o) => ({ ...o, [u]: v })); }, () => {}); }); return () => { vif = false; }; }, [cle]);   // eslint-disable-line react-hooks/exhaustive-deps
-  let bleam; let offres = null; try { bleam = load('vinted_bleam', null); offres = load('vinted_offres_auto', false) === true; } catch (_) { bleam = undefined; }
+  // LA ligne des réglages (une clé qui y est gagne sur `main`, comme partout) ; pas lue ⇒ « — », jamais « Éteinte ».
+  const [ligne, setLigne] = React.useState(undefined);
+  React.useEffect(() => { let vif = true; lireTout('id=eq.vrm_reglages_auto&select=b:data->cles->vinted_bleam,o:data->cles->vinted_offres_auto', { strict: true }).then((l) => { if (vif) setLigne(Array.isArray(l) ? l[0] || {} : null); }, () => { if (vif) setLigne(null); }); return () => { vif = false; }; }, []);
+  let bleam, offres = null; if (ligne) { try { bleam = ligne.b != null ? ligne.b : load('vinted_bleam', null); offres = (ligne.o != null ? ligne.o : load('vinted_offres_auto', false)) === true; } catch (_) { bleam = undefined; } }
   if (!uids.length) return null;
   const etat = (k, v) => <i key={k} data-on={v === true ? 'true' : 'false'}>{tr('iaC.v.q.' + k)} · {v == null ? '—' : tr(v ? 'iaC.v.on' : 'iaC.v.off')}</i>;
   return (
