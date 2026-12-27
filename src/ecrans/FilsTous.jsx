@@ -13,6 +13,7 @@
 // message dans son propre fil (règles d'envoi de ce site, recettes APPRISES, 50/h).
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
+import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 import React from 'react';
 import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { motsVendeur } from '../profilVendeur.js';
@@ -709,7 +710,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: chPilules()[k] > 0 ? '\u2007'.repeat(Math.min(5, chPilules()[k])) : null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
-            <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
+            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>

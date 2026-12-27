@@ -729,9 +729,10 @@
       .vrm-boot-sq .fe-nu{left:17px;right:17px;box-shadow:inset 0 1px 0 var(--fe-filet)}
       .vrm-boot-sq .fe-al{display:flex;align-items:center;gap:14px;box-sizing:border-box;padding:0 10px 0 15px;border-radius:8px;color:var(--fe-faible)}
       .vrm-boot-sq .fe-al i{width:110px;height:12px;margin-right:auto}
+      .vrm-boot-sq .fe-seg b{font-weight:600}
       .vrm-boot-sq .fe-fin{justify-content:flex-end}
       .vrm-boot-sq .fe-ac{right:66px;padding:0 0 0 16px}
-      .vrm-boot-sq .fe-ac .fe-p{flex:1 1 auto;padding:0 8px;gap:5px;font-size:13.5px;line-height:18px;font-weight:600;color:var(--bs-tete-encre)}
+      .vrm-boot-sq .fe-ac .fe-p{flex:1 1 0;min-width:max-content;padding:0 5px;gap:5px;font-size:13.5px;line-height:18px;font-weight:600;color:var(--bs-tete-encre)}
       .vrm-boot-sq .fe-ac .fe-p b{width:8px}
       .vrm-boot-sq .fe-ap{left:17px;right:17px;height:178px}
       .vrm-boot-sq .fe-ap i{position:absolute;left:0;top:0;width:50%;height:178px;border-radius:9px 0 0}
@@ -744,7 +745,7 @@
     /* À l'ordinateur (la même condition que la coque, src/natif/natif.css) : la barre latérale de 240 px, l'écran à côté. */
     @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
       .vrm-boot-sq .bs-onglets,.vrm-boot-sq .bs-haut,.vrm-boot-sq .bs-titre{display:none}
-      .vrm-boot-sq .bs-lat{display:flex;flex-direction:column;position:absolute;left:0;top:0;bottom:0;width:240px;padding:12px;box-sizing:border-box;background:var(--bs-lat);border-right:1px solid var(--bs-bord)}
+      .vrm-boot-sq .bs-lat{display:flex;flex-direction:column;position:absolute;left:0;top:0;bottom:0;width:232px;padding:12px;box-sizing:border-box;background:var(--bs-lat);border-right:1px solid var(--bs-bord)}
       .vrm-boot-sq .bs-lat-tete{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 50px 0 7px;margin-bottom:10px}
       .vrm-boot-sq .bs-lat-tete i{width:30px;height:30px;border-radius:7px}
       .vrm-boot-sq .bs-lat-tete b{width:44px;height:44px;border-radius:50%;background:var(--bs-encre)}
@@ -753,7 +754,7 @@
       .vrm-boot-sq .bs-lat > span i:last-child{width:84px;height:11px}
       .vrm-boot-sq .bs-lat > span:nth-child(3n) i:last-child{width:64px}
       .vrm-boot-sq .bs-lat > hr{height:30px;margin:0;border:0}
-      .vrm-boot-sq .bs-ecran{left:240px;padding:14px 28px 0 32px}
+      .vrm-boot-sq .bs-ecran{left:232px;padding:14px 28px 0 40px}
       .vrm-boot-sq .bs-faits{grid-template-columns:repeat(3,minmax(0,1fr))}
       .vrm-boot-sq .bs-carte{border-radius:12px}
       /* (19 déc., chargement-noir — photo de Julien, Mac, sombre : « c'est encore gris ») L'écran large est en v4 depuis le
@@ -798,7 +799,7 @@
       html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets > span[data-bs-actif]{color:var(--bs-tete-encre)}
     }
     @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-      .vrm-boot-sq .bs-t{letter-spacing:-.8px}
+      .vrm-boot-sq .bs-t{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.17px}
       html[data-vrm-boot-ecran]:not([data-vrm-boot-ecran="emails"]) .vrm-boot-sq .bs-titre{display:block;height:70px;padding:0}
     }
     @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{animation:none;background-image:none} }

@@ -44,15 +44,15 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 //       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
-  ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: { y: 28, c: 1180 } },
-  achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: { y: 23.5, c: 880 } },
-  annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: { y: 28, c: 1180 } },
-  compta: { k: 'nav.compta', a: 1, b: ['message', 'plus', 'grille'], u: 1, o: { y: 27.5, c: 880 } },
-  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: { y: 28, c: 1180 } },
-  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], e: ['points'], o: { y: 28, c: 1180 } },
+  journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'message', 'grille'], o: 1 },
+  ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: 1 },
+  achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: 1 },
+  annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: 1 },
+  compta: { k: 'nav.compta', a: 1, b: ['message', 'plus', 'grille'], u: 1, o: 1 },
+  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: 1 },
+  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], e: ['points'], o: 1 },
   emails: { k: 'nav.emails', d: 70, b: ['points'], u: 1, o: null },
-  garage: { k: 'nav.garage', b: ['loupe', 'plus'], u: 1, o: { y: 28, c: 880 } },
+  garage: { k: 'nav.garage', b: ['loupe', 'plus'], u: 1, o: 1 },
 };
 // Les traceIcones des ronds de la tête v3 (src/natif/v3.jsx TRACES_V3). La barre du bas, elle, n'est redessinée que d'après SA copie
 // notée (src/barreDessin.js) : aucune icône de barre écrite ici.
@@ -115,6 +115,9 @@ function formes() {
   var nb = function (v, d, min) { v = Number(v); return v > 0 && v < 8 ? Math.max(min || 1, v) : d; };
   // Plusieurs comptes liés, ou pas encore su ⇒ la puce des sites est là (la règle de src/natif/FiltrePlateformes.jsx `fusion`).
   var plusieurs = function () { var c = js('vrm_comptes_lies'); return !(c.uids && c.uids.length !== undefined) || c.uids.length > 1; };
+  // (27 déc.) La réponse de la première image vaut pour toute la page : l'écran vrai garde la puce que la forme a montrée (il sait, lui,
+  // une seconde plus tard, qu'il n'y a qu'un compte : la rangée reculait de 80 px).
+  var puceSites = plusieurs(); plusieurs = function () { return puceSites; }; try { window.__vrmPuceSites = puceSites; } catch (e) {}
   var vue = function (tab) { var v = js('vrm_formes_vues')[tab]; return v && typeof v === 'object' ? v : {}; };
   // Les rangées de la liste : à la dernière place vue ([y, h] de chacune), sinon au défaut mesuré ; la suite au même pas.
   var liste = function (V, def, rangee) {
@@ -323,11 +326,9 @@ function corps() {
       }
     }
   } else if (E.o && mm(ORDI)) {
-    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-    // La colonne de l'écran (barre latérale 240, marges 32 / 28 de la coque) : centrée à sa largeur c, puis son retrait.
-    var x = 272 + (E.o.d || 0) + Math.max(0, (vw - 300 + (E.o.e || 0) - E.o.c) / 2) + (E.o.p || 0);
-    titre.style.left = x + 'px';
-    titre.style.top = E.o.y + 'px';
+    // (27 déc.) La refonte de l'ordinateur pose tous les titres au même endroit (272, ligne de 24 à 18 du haut), quelle que soit la largeur.
+    titre.style.left = '272px';
+    titre.style.top = '18px';
     tete.appendChild(titre);
     sq.appendChild(tete);
     h.setAttribute('data-vrm-boot-entete', 'ordi');
@@ -474,9 +475,9 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit(!reg.tete && msg.titre === D.fr['nav.messages'] && msg.attrs['data-vrm-boot-entete'] === 'd' && msg.top === '16px' && 'data-vrm-boot-une' in msg.attrs && msg.ronds === 3 && !msg.cases.some((c) => c.actif),
     'E7 écran sans forme ⇒ rien ; Messages ⇒ le titre sur la ligne de la barre (une seule ligne, refonte du téléphone), retour + 2 ronds, aucun onglet allumé', { reg: !!reg.tete, msg });
   const ordi = executer(code, { ls: session, search: '?tab=achats', largeur: 1512 });
-  const places = [['achats', 1280, '322px'], ['journee', 1512, '328px'], ['journee', 1100, '296px'], ['ventes', 1512, '288px'], ['messages', 1280, '272px'], ['garage', 1100, '272px']].map(([t, w, x]) => { const r = executer(code, { ls: session, search: '?tab=' + t, largeur: w }); return { t, w, x, vu: r.left }; }).filter((r) => r.vu !== r.x);
+  const places = [['achats', 1280, '272px'], ['journee', 1512, '272px'], ['journee', 1100, '272px'], ['ventes', 1512, '272px'], ['messages', 1280, '272px'], ['garage', 1100, '272px']].map(([t, w, x]) => { const r = executer(code, { ls: session, search: '?tab=' + t, largeur: w }); return { t, w, x, vu: r.left }; }).filter((r) => r.vu !== r.x);
   const mail = executer(code, { ls: session, search: '?tab=emails', largeur: 1512 });
-  dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
+  dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '272px' && ordi.top === '18px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
   // E9 · (26 déc., chargement à sa place) LA FORME DES ÉCRANS D'UN SITE : leurs boutons et leurs onglets, écrits dans la langue de l'app,
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.

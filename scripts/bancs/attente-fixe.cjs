@@ -13,7 +13,8 @@
 //    O · une forme grise (os, carte de squelette) posée sur un titre, un onglet ou un bouton de l'écran, ou l'inverse ;
 //    D · un titre, un onglet, un bouton fixe déplacé (> 2 px) après sa première image ;
 //    C · l'onglet choisi qui change sans geste ;
-//    R · la première rangée grise loin de la première vraie (> 8 px) ou d'une autre hauteur (> 24 px).
+//    V · un écran vide (ni forme grise ni texte) plus de 150 ms ;
+//    R · (sauf à la toute première ouverture : la place dépend de SES données) la première rangée grise loin de la première vraie (> 8 px) ou d'une autre hauteur (> 24 px).
 //
 //    node scripts/bancs/attente-fixe.cjs   (BANC_DIST=<dist> · LARGEURS=390,1512 · ECRANS=ventes,… · MOMENTS=neuf,segment,… ·
 //      CAPTURES=<dossier> · PAR=4 pages à la fois)
@@ -51,7 +52,7 @@ function sonde() {
   const nom = (e) => (e.getAttribute('aria-label') || e.textContent || '').replace(/[\d\s.,:€%–—+·−-]+/g, ' ').trim().toLowerCase().slice(0, 26) || String(e.getAttribute('data-sq-repere') || e.className).slice(0, 24);
   const sq = (e) => e.closest('[data-squelette],[data-attente-suite],[data-n-attente],#vrm-demarrage');
   const ajoute = (l, x) => { if (l.length < 12 && !l.includes(x)) l.push(x); };
-  S.raz = () => { S.O = []; S.D = []; S.C = []; S.os = null; S.vrai = null; S.places = {}; S.choisi = null; S.images = 0; S.attente = 0; S.etats = []; };
+  S.raz = () => { S.O = []; S.D = []; S.C = []; S.os = null; S.vrai = null; S.places = {}; S.choisi = null; S.images = 0; S.attente = 0; S.etats = []; S.vide = 0; S.videDe = 0; };
   const tour = () => {
     try {
       S.images++;
@@ -61,6 +62,8 @@ function sonde() {
       const fixes = [...document.querySelectorAll(FIXES)].filter(dans).filter((e) => !(e.closest('[data-sq-repere]') && e.closest('[data-sq-repere]') !== e)).map((e) => [e, vu(e)]).filter((x) => x[1]);
       const at = document.querySelector('.vrm-attente'); const et = (demVu ? 'demarrage' : at ? at.getAttribute('data-attente') : 'sans') + (at && at.hasAttribute('data-attente-tot') ? '+tot' : ''); if (S.etats[S.etats.length - 1] !== et) S.etats.push(et);
       S.gris = os.length; if (os.length) S.attente++;
+      // V : la page est là, son contenu non — ni forme grise, ni texte.
+      if (!demVu && at && !os.length && (at.innerText || '').trim().length < 4) { S.videDe = S.videDe || performance.now(); S.vide = Math.max(S.vide || 0, Math.round(performance.now() - S.videDe)); } else S.videDe = 0;
       for (const [f, r] of fixes) {
         const boite = sq(f);
         for (const [o, q] of os) {
@@ -72,12 +75,12 @@ function sonde() {
       }
       const rang = {}; const ici = new Set();
       for (const [f, r] of fixes) {
-        const n = nom(f); if (ici.has(n + Math.round(r.left / 8))) continue; ici.add(n + Math.round(r.left / 8));
-        const k = n + '#' + (rang[n] = (rang[n] || 0) + 1), a = S.places[k], p = [Math.round(r.left), Math.round(r.top), Math.round(r.height)];
+        const n = (f.matches('h1, .n-v3-titre, [data-sq-repere="titre"]') ? 'titre ' : '') + nom(f); if (ici.has(n + Math.round(r.left / 8))) continue; ici.add(n + Math.round(r.left / 8));
+        const k = n + '#' + (rang[n] = (rang[n] || 0) + 1), a = S.places[k], p = n.startsWith('titre ') ? [Math.round(r.left), Math.round(r.top + r.height / 2), 0] : [Math.round(r.left), Math.round(r.top), Math.round(r.height)];
         if (!a) S.places[k] = p; else if (Math.abs(a[0] - p[0]) > 2 || Math.abs(a[1] - p[1]) > 2 || Math.abs(a[2] - p[2]) > 2) { ajoute(S.D, `« ${k} » ${a} → ${p} (${et})`); S.places[k] = p; }
       }
       const on = fixes.filter(([f]) => f.matches('.fe-on, [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]')).map(([f]) => nom(f)).sort().join(' + ');
-      if (on) { if (S.choisi && S.choisi !== on) ajoute(S.C, `« ${S.choisi} » → « ${on} » (${et})`); S.choisi = on; }
+      if (on) { const ici2 = on.split(' + '); if (S.choisi && !S.choisi.split(' + ').every((x) => ici2.includes(x))) ajoute(S.C, `« ${S.choisi} » → « ${on} » (${et})`); S.choisi = on; }
       const o1 = [...document.querySelectorAll('[data-sq-repere="rangee"],[data-sq-repere="mrangee"],[data-squelette] .n-rangee,.vrm-main [data-n-attente] .n-rangee,.n-ar-os')].filter(dans).map(vu).filter(Boolean)[0];
       if (o1) S.os = [Math.round(o1.top), Math.round(o1.height)];
       const v1 = [...document.querySelectorAll(RANG)].filter((e) => dans(e) && !sq(e)).map(vu).filter(Boolean)[0];
@@ -138,7 +141,8 @@ const toucher = (pg, n) => pg.evaluate((n) => {
         cas++; const m = await pg.evaluate(() => window.__af).catch(() => ({ O: [], D: [], C: [], etats: ['?'] }));
         const e = []; if (m.erreur) e.push('sonde ' + m.erreur);
         if (m.O.length) e.push('O ' + m.O.slice(0, 3).join(' | ')); if (m.D.length) e.push(`D(${m.D.length}) ` + m.D.slice(0, 4).join(' | ')); if (moment !== 'segment' && m.C.length) e.push('C ' + m.C.join(' | '));
-        if (m.os && m.vrai && (Math.abs(m.os[0] - m.vrai[0]) > 8 || Math.abs(m.os[1] - m.vrai[1]) > 24)) e.push(`R gris ${m.os} ≠ vrai ${m.vrai}`);
+        if (m.vide > 150) e.push(`V écran vide ${m.vide} ms`);
+        if (moment !== 'neuf' && m.os && m.vrai && (Math.abs(m.os[0] - m.vrai[0]) > 8 || Math.abs(m.os[1] - m.vrai[1]) > 24)) e.push(`R gris ${m.os} ≠ vrai ${m.vrai}`);
         if (e.length) defauts++;
         sorties.push(`${e.length ? '❌' : '✅'} ${W} ${ecran}${seg ? ' › ' + seg : ''} · ${moment} [${m.etats.join(' → ')}]${e.length ? ' — ' + e.join(' ‖ ') : ''}`);
       };

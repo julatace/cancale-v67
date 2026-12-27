@@ -22,7 +22,7 @@
 
   /* La liste qui se lit encore : les rangées du démarrage seules (les boutons vrais sont déjà là). */
   .fe-suite { pointer-events: none !important; }
-  .fe-suite :is(.fe-l, .fe-t, .fe-plein) { display: none !important; }
+  .fe-suite :is(.fe-l, .fe-t, .fe-plein, .fe-al) { display: none !important; }
 
   /* ═══ 2 · ANNONCES ═══ */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-eg-ecran] .n-page-recherche { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
