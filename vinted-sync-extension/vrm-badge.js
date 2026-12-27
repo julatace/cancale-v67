@@ -3092,6 +3092,7 @@ function vrmVerifVisible(sel) {
   .vx6 .side6 { scrollbar-width: thin; scrollbar-color: var(--ro-3, transparent) transparent; } .side6 .nav6, .side6 .grp6, .side6 .marque6 { flex: none; }
   .nav6 .cad9 { flex: none; margin-left: auto; color: var(--n-encre-2); } .nav6 .n9 { flex: none; margin-left: auto; min-width: 20px; padding: 0 6px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 5px; font: 600 12px/18px var(--n-police); text-align: center; color: var(--n-encre); } .nav6 .n9 + .nv8n { margin-left: 4px; }
   .vx6[data-reduit] .nav6 :is(.cad9, .n9) { display: none; }
+  @media (max-width: 760px) { .side6 > .nav6 { position: relative; } .side6 > .nav6 .n9 { position: absolute; top: 4px; left: calc(50% + 8px); margin: 0; min-width: 16px; padding: 0 4px; font-size: 11px; line-height: 16px; background: var(--ro-1, var(--n-carte, #0B0B0D)); } }   /* (27 déc.) au téléphone, le nombre sur l'icône : rien ne se décale */
   @media (max-width: 760px) { .vx6[data-plus] .plus6g { max-height: calc(100dvh - 130px); overflow-y: auto; } .vx6[data-plus] .plus6g > :not(.bas6) { flex: none; } .vx6[data-plus] .plus6g .grp6 { display: block !important; padding: 14px 12px 4px; } }
   /* LA CASE « N° VRM » de chaque article : toujours là, encadrée ; vide = ce que l'offre au-dessus attribue seule. */
   .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(220px, 1fr) 88px minmax(0, max-content) 44px; }
@@ -11684,7 +11685,7 @@ function vrmVerifVisible(sel) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
     const ici9 = actif9();
     // Un cadenas (hors de son offre) : le même onglet, à la même place ; le toucher ouvre les offres, Pro déjà choisi.
-    const nav = (k, cl) => { const v = verrou9(k), t = v ? TU('pg9_verrou', { nom: nomPage6(k) }) : nomPage6(k), n = k === 'bordereaux' && listes && listes.ventes && Array.isArray(listes.ventes.liste) ? listes.ventes.liste.filter(imprimable).length : 0;
+    const nav = (k, cl) => { const v = verrou9(k), t = v ? TU('pg9_verrou', { nom: nomPage6(k) }) : nomPage6(k), n = k === 'bordereaux' && listes && listes.ventes && Array.isArray(listes.ventes.liste) ? listes.ventes.liste.filter(imprimable).length : k === 'annonces' && !v && publierVue() && publierVue().nombre ? publierVue().nombre() || 0 : 0;   // (27 déc.) + ses publications en attente
       return `<button type="button" class="nav6${cl ? ' ' + cl : ''}" ${NAV9[k] ? 'data-nav9' : 'data-onglet-b'}="${k}"${v ? ' data-verrou9' : ''} aria-current="${ici9 === k || (k === 'parametres' && ici9 === 'automatisations' && (tel10() || window.innerWidth <= 760)) ? 'page' : 'false'}" title="${esc(t)}"${v ? ` aria-label="${esc(t)}"` : ''}>${ico6(k)}<span>${esc(nomPage6(k))}</span>${n ? `<em class="n9" data-n9="${n}">${n}</em>` : ''}${v ? '<svg class="cad9" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>' : ''}${badge8(k, true)}</button>`; };
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);

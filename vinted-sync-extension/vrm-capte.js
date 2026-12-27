@@ -115,10 +115,11 @@
     lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
     lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
     // 5.656 (`publierpret`) : le robot qui DEMANDE avant de publier ce qui a été préparé pour CE compte.
-    pub_q: { fr: ['1 article prêt à publier. Je le publie ?', '{n} articles prêts à publier. Je les publie ?'], en: ['1 item ready to publish. Shall I publish it?', '{n} items ready to publish. Shall I publish them?'], es: ['1 artículo listo para publicar. ¿Lo publico?', '{n} artículos listos para publicar. ¿Los publico?'], it: ['1 articolo pronto da pubblicare. Lo pubblico?', '{n} articoli pronti da pubblicare. Li pubblico?'], de: ['1 Artikel bereit. Soll ich ihn veröffentlichen?', '{n} Artikel bereit. Soll ich sie veröffentlichen?'] },
+    pub_q: { fr: ['1 article attend ce compte. Je le publie ?', '{n} articles attendent ce compte. Je les publie ?'], en: ['1 item is waiting for this account. Shall I publish it?', '{n} items are waiting for this account. Shall I publish them?'], es: ['1 artículo espera esta cuenta. ¿Lo publico?', '{n} artículos esperan esta cuenta. ¿Los publico?'], it: ['1 articolo aspetta questo account. Lo pubblico?', '{n} articoli aspettano questo account. Li pubblico?'], de: ['1 Artikel wartet auf dieses Konto. Soll ich ihn veröffentlichen?', '{n} Artikel warten auf dieses Konto. Soll ich sie veröffentlichen?'] },
     pub_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
     pub_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
     pub_replier: { fr: 'Replier', en: 'Hide', es: 'Ocultar', it: 'Chiudi', de: 'Einklappen' },
+    pub_oui_tout: { fr: 'Publier tout', en: 'Publish all', es: 'Publicar todo', it: 'Pubblica tutto', de: 'Alle veröffentlichen' },   // (27 déc.) tous cochés
     pub_oui_n: { fr: 'Publier {k}', en: 'Publish {k}', es: 'Publicar {k}', it: 'Pubblica {k}', de: '{k} veröffentlichen' },
     pub_aucun: { fr: 'Coche au moins un article.', en: 'Tick at least one item.', es: 'Marca al menos un artículo.', it: 'Seleziona almeno un articolo.', de: 'Wähle mindestens einen Artikel.' },
     pub_reste: { fr: ['1 autre reste en attente.', '{n} autres restent en attente.'], en: ['1 more stays on hold.', '{n} more stay on hold.'], es: ['1 más queda en espera.', '{n} más quedan en espera.'], it: ['1 altro resta in attesa.', 'Altri {n} restano in attesa.'], de: ['1 weiterer bleibt wartend.', '{n} weitere bleiben wartend.'] },
@@ -1013,15 +1014,16 @@
     let repondre; const attente = new Promise((ok) => { repondre = ok; });
     let reponse = '', ouvert = false;
     const coches = new Set(prets.map((p) => p.cle));
+    const motOui = (k) => (k > 1 && k === prets.length ? T('pub_oui_tout') : T('pub_oui_n', { k }));
     const choisir = (x) => () => {
       if (reponse || (x === 'oui' && !coches.size)) return;
       reponse = x; acts.querySelectorAll('button').forEach((b) => { b.disabled = true; }); liste.querySelectorAll('input').forEach((c) => { c.disabled = true; }); repondre();
     };
-    const bOui = bouton(T('pub_oui_n', { k: prets.length }), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
+    const bOui = bouton(motOui(prets.length), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
     const bTard = bouton(T('pub_tard'), choisir('tard')); bTard.setAttribute('data-pub-tard', ''); bTard.className = 'act sec';
     const bVoir = bouton(T('pub_voir'), () => basculer()); bVoir.setAttribute('data-pub-voir', ''); bVoir.className = 'act sec'; bVoir.setAttribute('aria-expanded', 'false');
     const majOui = () => {
-      bOui.textContent = T('pub_oui_n', { k: coches.size }); bOui.disabled = !coches.size || !!reponse; bOui.setAttribute('data-pub-n', String(coches.size));
+      bOui.textContent = motOui(coches.size); bOui.disabled = !coches.size || !!reponse; bOui.setAttribute('data-pub-n', String(coches.size));
       note.textContent = coches.size ? '' : T('pub_aucun'); note.hidden = !!coches.size; coin.setAttribute('data-pub-coches', String(coches.size));
     };
     const ligne = (p) => {

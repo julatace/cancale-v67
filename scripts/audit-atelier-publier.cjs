@@ -150,16 +150,18 @@ async function mutations() {
     ['reconnue partout dès un site', 'pub', 'return c.n > 0 && c.k === c.n;', 'return c.k > 0;'],
     ['deux demandes pour un N°', 'pub', 'if (t && ACTIVES.includes(t.etat)) continue;', ''],
     ['vu par le TITRE', 'pub', "const idsN = Object.entries((lu && lu.numerosVinted) || {}).filter(([, e]) => e && k && cle(e.numero) === k).map(([id]) => id);", "const idsN = Object.entries((lu && lu.numerosVinted) || {}).filter(([, e]) => e && String(e.titre || '') === String(f.titre || '')).map(([id]) => id);"],
-    ['un autre compte publie', 'bg', "if (p.job.compte && String(p.job.compte) !== String(ici)) return null;", ''],
+    // (27 déc., publications) Le compte visé est gardé DEUX fois (la prochaine tâche du compte ouvert, puis le dépôt) par UNE règle :
+    ['un autre compte publie', 'bg', "const faPourCompte = (job, compte) => (faCompte(job && job.compte) ? faMemeCompte(job.compte, compte) :", "const faPourCompte = (job, compte) => (faCompte(job && job.compte) ? true :"],
     ['pas d’« en cours » avant', 'bg', "const pris = await faEcrire(p.cle, (y) => (y.etat === 'attente' ? Object.assign(y, { etat: 'en-cours', maj: Date.now() }) : null));\n  if (pris !== true) return null;", 'const pris = true;'],
-    ['sans onglet, part quand même', 'bg', "if (!/^\\d{1,20}$/.test(String(ici || ''))) return null;", ''],
+    ['sans onglet, part quand même', 'bg', ["if (!/^\\d{1,20}$/.test(String(ici || ''))) return null;\n  if (!faPourCompte(p.job, ici)) return null;", "c = { ok: /^\\d{1,20}$/.test(String(v || '')), compte: String(v || '') };"], ['', "c = { ok: true, compte: String(v || p0.job.compte) };"]],
   ];
   const res = [];
   for (const [nom, cible, de, vers] of M) {
     const src = cible === 'pub' ? pubT : bgT;
-    if (!src.includes(de)) { res.push([nom, -1]); continue; }
+    const des = [].concat(de), verss = [].concat(vers);
+    if (des.some((d) => !src.includes(d))) { res.push([nom, -1]); continue; }
     const f = path.join(dir, cible === 'pub' ? 'publier-' + res.length + '.mjs' : 'bg-' + res.length + '.js');
-    fs.writeFileSync(f, src.replace(de, vers));
+    fs.writeFileSync(f, des.reduce((t, d, i) => t.replace(d, () => verss[i]), src));
     const r = await controles(cible === 'pub' ? { pub: f } : { bg: f });
     res.push([nom, r.ko]);
   }
