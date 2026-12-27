@@ -54,7 +54,7 @@ function banc({ ventes = [], labels = [], mails = [], commandeRepond = null }) {
       // Supabase : génération explicitement activée par ce vendeur.
       if (/id=eq\.vrm_bordereaux_auto/.test(u)) return J([{data:{active:true}}]);
       if (/orders_sold/.test(u)) return J([{ data: { payload: { my_orders: ventes } } }]);
-      if (/email\\?_bord\\?_/.test(u)) return J(mails.map(t => ({ tx: t })));
+      if (/email\\?_bord\\?_/.test(u)) return J(mails.map(t => ({ tx: t, pdf: true })));   // l’e-mail PORTE le PDF (5.818 : sans PDF, la vente reste à chercher)
       if (/_label_/.test(u)) return J(labels.map(t => ({ tx: t })));
       if (/vinted_accounts/.test(u)) return J([{ vinted_user_id: '111', domain: 'www.vinted.fr', access_token: 'x' }]);
       if (/rest\/v1\//.test(u)) return J([]);

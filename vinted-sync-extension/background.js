@@ -9745,24 +9745,30 @@ async function lireDressingsEnLigne() {
 const BORD_ATTENDU = 'vrmBordAttendu';
 const BORD_ATTENDU_MS = 15 * 60 * 1000;
 
+// 5.818 : PLUSIEURS rendez-vous à la fois (A, B et C commandés de suite). Une seule case, écrasée, rangeait le PDF de A sous C : l'étiquette de A partait
+//  sur le colis C. Identité lue dans l'adresse d'abord ; sans elle, un rendez-vous ne vaut que s'il est SEUL.
+async function bordereauxAttendus(uid) {
+  try {
+    const v = (await chrome.storage.local.get(BORD_ATTENDU))[BORD_ATTENDU], l = (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter((a) => a && a.tx && Date.now() - Number(a.at || 0) <= BORD_ATTENDU_MS);
+    return uid === undefined ? l : l.filter((a) => String(a.uid) === String(uid)).map((a) => String(a.tx));
+  } catch (_) { return []; }
+}
 async function attendreBordereau(uid, tx) {
   if (!uid || !tx) return { ok: false };
-  try { await chrome.storage.local.set({ [BORD_ATTENDU]: { uid: String(uid), tx: String(tx), at: Date.now() } }); } catch (_) {}
+  const l = (await bordereauxAttendus()).filter((a) => !(String(a.uid) === String(uid) && String(a.tx) === String(tx)));
+  try { await chrome.storage.local.set({ [BORD_ATTENDU]: [...l, { uid: String(uid), tx: String(tx), at: Date.now() }].slice(-30) }); } catch (_) {}
   return { ok: true };
 }
+// Usage unique : retiré en le consommant, pour qu'un PDF suivant ne reprenne pas la même identité.
+async function finirAttente(uid, tx) {
+  const l = await bordereauxAttendus(); try { await chrome.storage.local.set({ [BORD_ATTENDU]: l.filter((a) => !(String(a.uid) === String(uid) && String(a.tx) === String(tx))) }); } catch (_) {}
+}
 
-// Le rendez-vous vaut-il pour ce compte, et est-il encore frais ? Usage unique :
-// on l'efface en le consommant, pour qu'un PDF suivant ne reprenne pas la même
-// identité.
+// Le SEUL rendez-vous vivant de ce compte ; plusieurs ⇒ rien n'est relié, et c'est dit.
 async function bordereauAttendu(uid) {
-  try {
-    const s = await chrome.storage.local.get(BORD_ATTENDU);
-    const a = s && s[BORD_ATTENDU];
-    if (!a || String(a.uid) !== String(uid)) return null;
-    if (Date.now() - (a.at || 0) > BORD_ATTENDU_MS) return null;
-    await chrome.storage.local.remove(BORD_ATTENDU);
-    return String(a.tx);
-  } catch (_) { return null; }
+  const l = await bordereauxAttendus(uid); if (l.length === 1) return l[0];
+  if (l.length > 1) { await noterDiag('label_plusieurs_attendus'); logActivity(`📄 Bordereau lu, pas relié : ${l.length} ventes en attendent un, et son adresse ne dit pas laquelle`); }
+  return null;
 }
 
 // ⚠️ UN BORDEREAU EST UN PDF (4 octobre). Les trois portes de capture ne
@@ -9808,8 +9814,9 @@ async function storeLabel(domain, url, b64) {
   //    (une vente neuve pas encore lue ⇒ le PDF de la neuve relié à l'ancienne, mauvais N° tamponné), et une
   //    lecture ratée des bordereaux déjà captés valait « aucun ». Désormais : identité de la vente ou rien ; et une
   //    lecture ratée de la liste des ventes est « pas su » : RIEN n'est écrit (pas même `label_latest`).
-  let tx = await bordereauAttendu(uid);
-  if (!tx) {
+  const attendus = await bordereauxAttendus(uid);
+  let tx = '', retourDe = '', identite = false;
+  {
     let txUrl = txDeLAdresseBordereau(url);
     // L'adresse porte le n° d'EXPÉDITION (`/shipments/{id}/…`) : la transaction rangée qui porte CE n° (une seule), sinon rien.
     const shipUrl = !txUrl ? shipDeLAdresseBordereau(url) : '';
@@ -9819,14 +9826,30 @@ async function storeLabel(domain, url, b64) {
       const ids = (tr || []).map((r) => /_txn_(\d{4,20})$/.exec(String((r && r.id) || ''))).filter(Boolean).map((m) => m[1]);
       if (ids.length === 1) txUrl = ids[0];
     }
-    if (txUrl) {
+    identite = !!(txUrl || shipUrl);
+    if (txUrl && attendus.includes(txUrl)) tx = txUrl;
+    else if (txUrl) {
       // §4.4 : la liste des ventes seulement, jamais la ligne entière.
       const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
       if (rows === null) { await noterDiag('label_ventes_pas_su'); logActivity('⚠️ Bordereau lu, mais la liste des ventes n\'a pas pu être relue : rien n\'est rangé (réessaie)'); return false; }
       const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
       if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;
+      else {
+        // 5.818 : l'étiquette de RETOUR d'un achat de ce compte (SON n°) : jamais une vente, jamais « le dernier bordereau ».
+        const ach = await achatsDuCompte(uid);
+        if (ach === null) { await noterDiag('label_achats_pas_su'); logActivity('⚠️ Bordereau lu, mais tes achats n\'ont pas pu être relus : rien n\'est rangé (réessaie)'); return false; }
+        if (ach.has(txUrl)) retourDe = txUrl;
+      }
     }
   }
+  if (retourDe) {
+    const w = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_bordretour_tiers_${retourDe}`, data: { type: 'bordretour', v: 1, transaction: retourDe, sens: 'achat', source: 'vinted', uid: String(uid), url, receivedAt: new Date().toISOString(), capturedAt: new Date().toISOString(), version: CODE_VERSION, pdfB64: b64 } }], 'id');
+    await noterDiag(w === false ? 'label_retour_rate' : 'label_retour_range'); logActivity(w === false ? '⚠️ Bordereau de retour lu, mais la base ne l\'a pas enregistré' : '📎 Bordereau de retour rangé avec son achat');
+    return w !== false;
+  }
+  // Rien dans l'adresse : le rendez-vous, s'il est le SEUL.
+  if (!tx && !identite) tx = (await bordereauAttendu(uid)) || '';
+  if (tx) await finirAttente(uid, tx);
   const data = { uid, url, capturedAt: new Date().toISOString(), pdfB64: b64, ...(tx ? { tx } : {}) };
   const lignes = [{ id: `harvest_${uid}_label_latest`, data }];
   if (tx) lignes.unshift({ id: `harvest_${uid}_label_${tx}`, data });
@@ -10926,12 +10949,16 @@ async function noterUrlLabel(url, ok) {
 // transporteur connu ET la page de départ est Vinted (ancré) ; sinon null (ce n'est pas un bordereau de Vinted).
 const HOTE_VINTED_BORD = /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|net)$/i;
 const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|vintedgo\.com|inpost\.(fr|eu|pl)|laposte\.fr|colissimo\.fr|relaiscolis\.com|dpd\.(fr|com)|ups\.com|shop2shop\.fr)$/i;
-function origineTelechargementBordereau(url, ref) {
+// Le PDF que Vinted fabrique est servi par CET hôte de stockage (mesuré, voir `recupererLabel`) : accepté si la page de départ est Vinted, ou si un
+// bordereau est attendu (`attendu`) ; aucun autre hôte de ce service.
+const HOTE_STOCKAGE_BORD = /^svc-shipping-labels\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/i;
+function origineTelechargementBordereau(url, ref, attendu = false) {
   let h = '', hr = '';
   try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
   try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
   if (HOTE_VINTED_BORD.test(h)) return 'vinted';
   if (hr && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
+  if (HOTE_STOCKAGE_BORD.test(h) && (attendu || HOTE_VINTED_BORD.test(hr))) return 'stockage';
   return null;
 }
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
@@ -10950,7 +10977,7 @@ async function capterTelechargement(item) {
     //    dans l'adresse ou le référent : `…/guide-vinted.fr.pdf`, une recherche Google « vinted.fr bordereau »,
     //    `notvinted.fr` passaient pour Vinted, et leur PDF devenait « le bordereau ».
     const ref = String((item && item.referrer) || '');
-    const origineBord = origineTelechargementBordereau(url, ref);
+    const origineBord = origineTelechargementBordereau(url, ref, (await bordereauxAttendus()).length > 0);
     if (!origineBord) return;
     // Un reçu / une facture n'est pas un bordereau (même distinction qu'inject.js).
     const estRecu = /invoice|receipt|facture|re[çc]u|billing/i.test(url);
@@ -10961,7 +10988,7 @@ async function capterTelechargement(item) {
       // l'URL apprise sert quand même (c'est elle qui manquait).
       // 17 déc. (constat 5) : une adresse de Vinted se relit PAR LA FILE (`requeteVinted` : une à la fois, pause
       //    429/403, arrêt anti-robot, prudence) ; celle d'un transporteur (lien venu de Vinted) directement.
-      const relire = async () => { const res = await fetch(url, { credentials: 'include' }); let buf = null; if (res.ok) { try { buf = await res.arrayBuffer(); } catch (_) { buf = null; } } return { status: res.status, ok: res.ok, json: null, buf, retryAfter: (res.headers && typeof res.headers.get === 'function' && res.headers.get('retry-after')) || null }; };
+      const relire = async () => { const res = await fetch(url, origineBord === 'stockage' ? undefined : { credentials: 'include' }); let buf = null; if (res.ok) { try { buf = await res.arrayBuffer(); } catch (_) { buf = null; } } return { status: res.status, ok: res.ok, json: null, buf, retryAfter: (res.headers && typeof res.headers.get === 'function' && res.headers.get('retry-after')) || null }; };
       let hoteBord = 'www.vinted.fr'; try { hoteBord = new URL(url).hostname; } catch (_) {}
       const lu = origineBord === 'vinted'
         ? await requeteVinted('bordereau', () => relire().catch(() => ({ status: 0, ok: false, json: null, buf: null })), { domain: hoteBord }, formeRequete('GET', url))
@@ -10979,8 +11006,11 @@ async function capterTelechargement(item) {
     } catch (_) { /* lien à usage unique, CORS, hors permissions… */ }
     await noterUrlLabel(url, !!b64);
     if (!b64) { logActivity('📄 Bordereau vu (URL apprise, PDF non relu)'); return; }
-    if (estRecu) await storeReceipt('www.vinted.fr', url, b64);
-    else await storeLabel('www.vinted.fr', url, b64);
+    // 5.818 : le compte du SITE d'où vient le fichier (vinted.it, .com…), jamais vinted.fr en dur.
+    let dom = ''; for (const x of [ref, url]) { try { const h = new URL(x).hostname; if (!dom && VINTED_DOMAINS.includes(h)) dom = h; } catch (_) {} }
+    if (!dom) dom = await domaineVintedOuvert();
+    if (estRecu) await storeReceipt(dom, url, b64);
+    else await storeLabel(dom, url, b64);
   } catch (_) {}
 }
 
@@ -46227,13 +46257,10 @@ async function bordereauxCommanderCarte(msg, sender) {
   const uid = await compteConnecte(dom);
   if (!uid) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est parti.' };
   const u = String(uid);
-  const lv = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', CARTE_LISTE_MAX)}`);
-  const bords = lv === null ? null : await sbGetTout(`app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
-  if (lv === null || bords === null) return { ok: false, code: 'lecture', raison: 'VRM n’a pas relu tes ventes : rien n’est parti. Réessaie.' };
-  const r0 = (lv && lv[0]) || null;
-  const os = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && x.transaction_id != null) : [];
+  const bords = await sbGetTout(`app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
+  if (bords === null) return { ok: false, code: 'lecture', raison: 'VRM n’a pas relu tes ventes : rien n’est parti. Réessaie.' };
   const avecPdf = new Set((bords || []).map((b) => String((b && b.tx) || '')).filter(Boolean));
-  const aExp = new Set(os.filter((x) => etatVenteCarte(x) === 'a_expedier').map((x) => String(x.transaction_id)));
+  // 5.818 : TOUTES ses ventes (300), comme le panneau : une 2e lecture bornée aux 40 premières refusait la 41e à tort.
   // ⚠️ 5.583 (revue du panneau, défaut 5) : les MÊMES lignes que le panneau (état le plus frais, colis DÉPOSÉ prouvé par le
   //    transporteur) — une vente déposée, finalisée depuis, ou dont l'état n'est pas relu ne reçoit JAMAIS un bordereau.
   let vues = null; try { const cl = await carteListes({}, sender); vues = cl && cl.ventes && Array.isArray(cl.ventes.liste) ? new Map(cl.ventes.liste.map((x) => [String(x.tx), x])) : null; } catch (_) { vues = null; }
@@ -46243,7 +46270,6 @@ async function bordereauxCommanderCarte(msg, sender) {
     const vx = vues.get(tx);
     if (vx && vx.depose) { refus.push({ tx, raison: 'colis déjà déposé : rien à commander' }); continue; }
     if (!vx || vx.etat !== 'a_expedier') { refus.push({ tx, raison: 'pas une vente à expédier de ce compte' }); continue; }
-    if (!aExp.has(tx)) { refus.push({ tx, raison: 'pas une vente à expédier de ce compte' }); continue; }
     if (avecPdf.has(tx)) { refus.push({ tx, raison: 'bordereau déjà rangé : imprime-le' }); continue; }
     // 5.583 : le geste découle de l'état SEUL (la règle partagée) — commander seulement « bordereau à créer ».
     if (!vx.actions || vx.actions.commander !== true) { refus.push({ tx, raison: 'pas un bordereau à créer' }); continue; }
@@ -46328,11 +46354,12 @@ async function annoncesDesVentes(u, txs, fiches) {
   const ids = [...new Set((txs || []).map(String).filter((x) => /^\d{1,20}$/.test(x)))].slice(0, BORDEREAU_CARTE_MAX);
   if (!/^\d{1,20}$/.test(u) || !ids.length) return null;
   const [lv, tr, lb] = await Promise.all([
-    sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', CARTE_LISTE_MAX)}`),
+    sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', VENTES_PART)}`),
     sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,it:data->payload->transaction->>item_id,ti:data->payload->transaction->>item_title,lot:data->payload->transaction->>is_bundle`),
     sbGet(`app_data?id=in.(${ids.map((t) => `harvest_${u}_label_${t}`).join(',')})&select=id,it:data->>item,its:data->items`)]);
   if (lv === null || tr === null || lb === null) return null;
-  const os = new Map(); if (lv[0]) for (let i = 0; i < CARTE_LISTE_MAX; i++) { const x = lv[0]['o' + i]; if (x && x.transaction_id != null) os.set(String(x.transaction_id), x); }
+  if (lv[0]) Object.assign(lv[0], await ventesSuite(u, lv[0].cap, lv[0].n).catch(() => ({})));   // les mêmes que le panneau (300)
+  const os = new Map(); if (lv[0]) for (let i = 0; i < VENTES_LUES_MAX; i++) { const x = lv[0]['o' + i]; if (x && x.transaction_id != null) os.set(String(x.transaction_id), x); }
   const par = (l, sep) => new Map((l || []).map((x) => [String(x.id || '').split(sep)[1] || '', x])), T = par(tr, '_txn_'), L = par(lb, '_label_');
   const out = {}, items = new Set();
   for (const tx of ids) {
@@ -46786,13 +46813,13 @@ async function retoursDesAchats(owner, groupes) {
   const A = new Map(); for (const r of Array.isArray(avis) ? avis : []) if (r && r.conv && (!r.sens || r.sens === 'achat') && !A.has(String(r.conv).toLowerCase())) A.set(String(r.conv).toLowerCase(), r);
   const enRetour = vifs.filter(({ a }) => a.etat === 'retour' || a.etat === 'litige' || B.has(a.tx) || T.has(a.tx) || autres.outil.has(a.tx) || (a.conv && A.has(a.conv)));
   // Le PDF que SA page Vinted a déjà ouvert pour CET achat, sur SON compte (jamais celui d'une vente : un achat n'a que l'étiquette du retour).
-  const vus = enRetour.length ? await sbGet(`app_data?id=in.(${enRetour.slice(0, 60).map(({ g, a }) => `harvest_${g.id}_label_${a.tx}`).join(',')})&select=id,pdf:meta->>_pdf`).catch(() => null) : [];
+  const vus = enRetour.length ? await sbGet(`app_data?id=in.(${enRetour.slice(0, 60).flatMap(({ g, a }) => [`harvest_${g.id}_label_${a.tx}`, `harvest_${g.id}_bordretour_tiers_${a.tx}`]).join(',')})&select=id,pdf:meta->>_pdf`).catch(() => null) : [];
   const P = new Set((Array.isArray(vus) ? vus : []).filter((r) => r && oui(r.pdf)).map((r) => String(r.id)));
   for (const { g, a } of enRetour) {
     const b = B.get(a.tx), t = T.get(a.tx), v = a.conv ? A.get(a.conv) : null, k = autres.outil.get(a.tx) || null, lim = Date.parse((b && b.lim) || (v && v.lim) || (k && k.limite ? k.limite + 'T22:59:00Z' : ''));
     // 5.817 (« c'est de l'argent perdu si on retourne pas à temps ») : un litige qui a SON bordereau, SON avis ou SA date limite EST un retour à faire.
     if (a.etat !== 'litige' || b || t || v || k) a.etat = 'retour';
-    a.retour = { pdf: (b && oui(b.pdf)) || (t && oui(t.pdf)) || P.has(`harvest_${g.id}_label_${a.tx}`) || false, limite: Number.isFinite(lim) ? new Date(lim).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '', suivi: achatTxt((b && b.suivi) || '', 40), transporteur: achatTxt((b && b.tr) || (k && k.transporteur) || '', 40), pasLu: rate || !Array.isArray(vus), ...(k ? { via: k.via, lien: k.lien, point: k.point } : {}), depose: autres.deposes['r:' + a.tx] || '' };
+    a.retour = { pdf: (b && oui(b.pdf)) || (t && oui(t.pdf)) || P.has(`harvest_${g.id}_label_${a.tx}`) || P.has(`harvest_${g.id}_bordretour_tiers_${a.tx}`) || false, limite: Number.isFinite(lim) ? new Date(lim).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) : '', suivi: achatTxt((b && b.suivi) || '', 40), transporteur: achatTxt((b && b.tr) || (k && k.transporteur) || '', 40), pasLu: rate || !Array.isArray(vus), ...(k ? { via: k.via, lien: k.lien, point: k.point } : {}), depose: autres.deposes['r:' + a.tx] || '' };
   }
   for (const { a } of vifs) if (['livre', 'pas_su'].includes(a.etat) && autres.litiges.has(a.tx)) a.etat = 'litige';   // l'outil dit « Problème après la livraison » pour CE n°
   return retoursSansAchat(autres, tous);
@@ -46847,7 +46874,7 @@ async function bordereauRetour(msg, sender) {
   if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted' || !/^\d{4,20}$/.test(tx) || !/^\d{1,20}$/.test(cpt)) return { ok: false, code: 'invalide' };
   const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
   let b64 = null, rate = false;
-  for (const id of [`email_bordretour_${tx}`, `harvest_${s.user_id}_bordretour_tiers_${tx}`, `harvest_${cpt}_label_${tx}`]) {
+  for (const id of [`email_bordretour_${tx}`, `harvest_${s.user_id}_bordretour_tiers_${tx}`, `harvest_${cpt}_bordretour_tiers_${tx}`, `harvest_${cpt}_label_${tx}`]) {
     const r = await sbGet(`app_data?id=eq.${id}&select=pdf:data->>pdfB64`).catch(() => null); if (!Array.isArray(r)) { rate = true; continue; }
     if (r[0] && typeof r[0].pdf === 'string' && r[0].pdf.length > 100 && r[0].pdf.startsWith('JVBERi0')) { b64 = r[0].pdf; break; }
   }
@@ -54178,7 +54205,7 @@ async function genererBordereau(uid, tx, opts = {}) {
   const conv = ID_CONV.test(String(opts.conv || '')) ? String(opts.conv) : await convDeTransaction(uid, tx, acc);
   if (!conv) { noterDiag('bordereau_sans_conversation'); return { ok: false, deja: false, status: 0, pasParti: true, error: "VRM ne connaît pas la conversation de cette vente : ouvre-la une fois sur vinted.fr (rien n'est parti)" }; }
   const ri = await interfaceVinted(acc, 'bordereau', { conv, tx: String(tx), depot: depot.dropOff || '', adresse: adr });
-  if (ri && (ri.rienParti || ri.pause)) { noterDiag('bordereau_interface_pas_parti'); return { ok: false, deja: false, status: 0, pasParti: true, error: `${ri.raison || raisonSansPage(ri) || "ouvre vinted.fr dans ce Chrome, connecté sur ce compte"} — rien n'est parti` }; }
+  if (ri && (ri.rienParti || ri.pause)) { noterDiag('bordereau_interface_pas_parti'); return { ok: false, deja: false, status: 0, pasParti: true, page: true, error: `${ri.raison || raisonSansPage(ri) || "ouvre vinted.fr dans ce Chrome, connecté sur ce compte"} — rien n'est parti` }; }
   if (ri && ri.incertain) { noterDiag('bordereau_interface_incertain'); return { ok: false, deja: false, status: 0, incertain: true, error: "Vinted n'a pas répondu clairement : regarde la vente sur Vinted (rien ne sera renvoyé avant 6 h)" }; }
   const r = ri || { status: 0, ok: false, json: null };
   logActivity(r.ok ? '📄 Bordereau généré' : `⚠️ Bordereau : Vinted a refusé (${r.status})`);
@@ -57390,10 +57417,10 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     // tourner pour aller chercher les bordereaux DÉJÀ émis (c'est le cas le plus
     // fréquent — 2 des 3 colis de Julien).
     // Un bordereau reçu par email prouve qu'il existe déjà : on ne regénère pas.
-    const dejaMail = new Set();
+    const dejaMail = new Set(), mailPdf = new Set();   // un bordereau ÉMIS (jamais regénéré) · un PDF RANGÉ (ou purgé : jamais redemandé)
     try {
-      const mails = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction`); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
-      for (const m of (mails || [])) if (m && m.tx) dejaMail.add(String(m.tx));
+      const mails = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=tx:meta->>transaction,pdf:meta->>_pdf,pg:meta->>pdfPurged`); // §4.5 : les bordereaux s'accumulent au-delà de 1000 — sbGet tronquait en silence
+      for (const m of (mails || [])) if (m && m.tx) { dejaMail.add(String(m.tx)); if (String(m.pdf) === 'true' || String(m.pg) === 'true') mailPdf.add(String(m.tx)); }
     } catch (_) { /* sans cette lecture on retombe sur le statut Vinted, qui suffit */ }
     const memo = (await chrome.storage.local.get('vrmBordFaits')).vrmBordFaits || {};
     let faits = 0;
@@ -57407,12 +57434,23 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
       // 26 déc. (Julien : « sauf s'il y a un mot négatif ») : la conversation de CETTE vente, relue juste avant (<garde-bordereau>).
       const gd = await jugerVenteAuto(uid, acc, o, reglageGarde);
       if (gd.etat !== 'ok') { logActivity(gd.etat === 'arrete' ? `✋ Bordereau non généré : « ${String(gd.mot).slice(0, 40)} » dans la conversation — ${String(o.title || '').slice(0, 40)}` : `⏳ Bordereau : conversation pas relue, rien n’est parti — ${String(o.title || '').slice(0, 40)}`); if (gd.raison === 'vinted-pause') break; continue; }
+      const memoAvant = memo[tx];
       memo[tx] = { t: Date.now(), ok: false };   // noté AVANT le geste : un fond tué ne le rejoue pas
       await chrome.storage.local.set({ vrmBordFaits: memo });
       const r = await genererBordereau(uid, tx, { automatique: true });
       // ⚠️ « Déjà commandé » (409) compte comme un SUCCÈS pour la suite : le
       //    bordereau existe, c'est le PDF qu'on veut. Et on ne bloque pas la
       //    vente 6 h sur un « c'est déjà fait ».
+      // 5.818 : rien n'est parti (une garde, la page pas prête, la conversation pas connue) ⇒ pas un essai : la vente ne perd pas 6 h. La page :
+      //  30 min (rouvrir la conversation à chaque passage serait trop). Ce qui vaut pour tout le compte arrête la boucle, sans marquer les suivantes.
+      if (!r.ok && !r.deja && (r.pasParti || r.code)) {
+        if (r.page) memo[tx] = { t: Date.now() - BORD_RETRY_MS + 30 * 60000, ok: false }; else if (memoAvant) memo[tx] = memoAvant; else delete memo[tx];
+        await chrome.storage.local.set({ vrmBordFaits: memo });
+        await majGardeBord(uid, tx, { sig: '', etat: 'passu', titre: String(o.title || '').slice(0, 120), raison: String(r.code || (r.page ? 'page' : 'conversation')), dit: String(r.error || '').slice(0, 200) });
+        logActivity(`⏳ Bordereau : rien n’est parti — ${r.error || 'réessai bientôt'}`);
+        if (r.code || r.page) { dernierBlocage[String(uid)] = { code: r.code || 'page', error: r.error || '', at: Date.now() }; break; }
+        continue;
+      }
       memo[tx] = { t: Date.now(), ok: !!r.ok || !!r.deja };
       if (r.ok || r.deja) {
         if (r.ok) faits++;
@@ -57423,12 +57461,6 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
                        : `📄 ${quoi} — ${String(o.title || '').slice(0, 40)} (le PDF arrivera par email)`);
       } else {
         logActivity(`⚠️ Bordereau non généré : ${r.error || 'refus Vinted'}`);
-        // Compte connecté ailleurs / plafond atteint : inutile d'insister sur
-        // les suivantes, elles échoueront pareil.
-        if (r.code === 'autre-compte' || r.code === 'trop-d-actions' || r.code === 'vinted-pause') {
-          dernierBlocage[String(uid)] = { code: r.code, error: r.error || '', at: Date.now() };
-          break;
-        }
       }
     }
     // ── 2ᵉ PASSE : LE BORDEREAU EXISTE DÉJÀ, ON VA LE CHERCHER ──────────────
@@ -57463,7 +57495,7 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     const aRecupererTout = ventes.filter(o => {
       if (!o || o.transaction_id == null) return false;
       const tx = String(o.transaction_id);
-      if (dejaMail.has(tx) || dejaCapte.has(tx)) return false;   // on a déjà le PDF
+      if (mailPdf.has(tx) || dejaCapte.has(tx)) return false;   // on a déjà le PDF
       // l'étiquette n'existe pas encore — sauf si c'est VRM qui l'a générée (état pas encore relu) : son PDF se cherche, 10 min après.
       if (aGenererBordereau(o.status) && !(memo[tx] && memo[tx].ok === true && Date.now() - Number(memo[tx].t || 0) > 600000)) return false;
       if (/annul|cancel|refus|rembours/i.test(String(o.status || ''))) return false;
