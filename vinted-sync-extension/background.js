@@ -33782,6 +33782,11 @@ const lecteursPrioritaires = () => ({ versement: VERSEMENT_PART_VISITE, releve: 
 //    (`noterLecturesDues(uid, 'enligne', …)`) ; « pas su » garde sa réserve.
 // 5.344 : l'import de départ aussi (`importerHistorique`) — les photos lui laissent un passage.
 const lecteursAvantPhotos = () => ({ enligne: ENLIGNE_MAX_PAR_VISITE, import: IMPORT_PAGES_PAR_PASSAGE });
+// 27 déc. (lot v18-releves) — LE RATTRAPAGE DES DATES PASSE AVANT LES PHOTOS. MESURÉ : ~4 dates par heure lues sur le grand compte (1 885
+//  restantes), arrêt « trop-de-lectures » : les photos et les relectures ne lui laissaient que 5 places. Tant qu'il NOTE un reste, sa part
+//  gardée est de 10. Le plafond du compte ne bouge pas (20/h) ; pas noté ⇒ 5, comme avant.
+const VERSEMENT_RESERVE_RATTRAPAGE = 10;
+const maxReserve = (k, max, d) => (k === 'versement' && Number(d.reste) > max[k] ? VERSEMENT_RESERVE_RATTRAPAGE : max[k]);
 async function noterLecturesDues(uid, quoi, reste, plus) {
   try {
     const cur = (await chrome.storage.local.get(LECTURES_DUES))[LECTURES_DUES] || {};
@@ -33817,7 +33822,7 @@ async function reserveLectures(uid, classe = 'photos') {
     const connu = d && Date.now() - Number(d.at || 0) < LECTURES_DUES_VALIDITE_MS;
     // 5.344 : l'import ne réserve que ce qu'il a NOTÉ (chaque passage le note) ;
     // un compte sans import en cours ne prive pas les photos.
-    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : ((k === 'import' || k === 'commandes') ? 0 : max[k]);   // pas su ⇒ réserve entière (5.570 : sauf les commandes par la boîte, jamais notées ⇒ rien)
+    r += connu ? Math.min(Number(d.reste) || 0, maxReserve(k, max, d)) : ((k === 'import' || k === 'commandes') ? 0 : max[k]);   // pas su ⇒ réserve entière (5.570 : sauf les commandes par la boîte, jamais notées ⇒ rien)
   }
   return r;
 }
@@ -55616,6 +55621,52 @@ function ordrePlusRecentes(liste) {
     return (b[2] - a[2]) || (a[1] - b[1]);
   }).map((x) => x[0]);
 }
+// 27 déc. (lot v18-releves) — L'ORDRE QUI REND UN TOTAL JUSTE AU PLUS VITE. L'année d'un versement est PROUVÉE sans lecture quand la vente et la
+//  liste qui la dit finalisée sont de la même année (src/versementPeriode.js). Restent À CHEVAL les ventes des 45 jours avant le 1er janvier (34 j
+//  au plus mesurés entre vente et versement) : elles seules empêchent de clore l'année. ⇒ 1) les 62 derniers jours (le mois qui se déclare),
+//  2) les ventes à cheval sur le début de l'année en cours puis de la précédente, 3) le reste, du plus récent au plus ancien (2026, puis 2025…).
+const VERSEMENT_RECENTES_MS = 62 * 86400000, VERSEMENT_CHEVAL_MS = 45 * 86400000;
+function ordreVersementsUtiles(liste, t0 = Date.now()) {
+  const an = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric' }).format(t0));
+  const debuts = [an, an - 1].map((a) => Date.UTC(a, 0, 1) - 3600000);        // le 1er janvier, minuit à Paris (UTC+1 en hiver)
+  const rang = (o) => {
+    const t = Date.parse((o && (o.date || o.created_at)) || '');
+    if (!Number.isFinite(t)) return 3;
+    if (t0 - t < VERSEMENT_RECENTES_MS) return 0;
+    return debuts.some((d) => t < d && d - t <= VERSEMENT_CHEVAL_MS) ? 1 : 2;
+  };
+  return ordrePlusRecentes(liste).map((o, i) => [o, i, rang(o)]).sort((a, b) => (a[2] - b[2]) || (a[1] - b[1])).map((x) => x[0]);
+}
+// Une vente finalisée, dite par le champ MACHINE (`completed`) : MESURÉ, 97 ventes portent « Order completed successfully… » (compte
+//  lu en anglais) et n'étaient jamais mises dans la file. Annulée, remboursée, suspendue l'emporte toujours. Même règle : `estFinalisee`.
+const venteFinalisee = (o) => { if (!o || /annul|cancel|refus|rembours|refund|retour|return|suspen|[ée]chou|failed/i.test(String(o.status || ''))) return false;
+  const m = String(o.transaction_user_status || ''); return m ? m === 'completed' : /finalis/i.test(String(o.status || '')); };
+// LE VRAI RYTHME : les dates écrites par heure où un passage a eu lieu (7 jours, chrome.storage.local, §4.9). Moins de 3 heures vues ⇒ null
+//  (« pas su »), jamais une durée inventée.
+const VERSEMENT_RYTHME = 'vrmVersementRythme', VERSEMENT_RYTHME_MS = 7 * 86400000, VERSEMENT_RYTHME_MIN_H = 3;
+async function rythmeVersements(uid, ecrites) {
+  try {
+    const tout = (await chrome.storage.local.get(VERSEMENT_RYTHME))[VERSEMENT_RYTHME] || {};
+    const t = Date.now(), h = String(Math.floor(t / 3600000)), u = tout[String(uid)] || {}, garde = {};
+    for (const k of Object.keys(u)) if (t - Number(k) * 3600000 < VERSEMENT_RYTHME_MS && Number(k) * 3600000 <= t) garde[k] = Number(u[k]) || 0;
+    garde[h] = (garde[h] || 0) + Math.max(0, Number(ecrites) || 0);
+    tout[String(uid)] = garde;
+    await chrome.storage.local.set({ [VERSEMENT_RYTHME]: tout });
+    const v = Object.values(garde), som = v.reduce((a, b) => a + b, 0);
+    return v.length >= VERSEMENT_RYTHME_MIN_H && som > 0 ? Math.round((som / v.length) * 10) / 10 : null;
+  } catch (_) { return null; }
+}
+// Où en est chaque mois de VENTE : { 'AAAA-MM': [finalisées, sans date] } (36 mois au plus, des nombres seulement).
+function moisVersements(finalisees, datees) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }), m = {};
+  for (const o of finalisees) {
+    const t = Date.parse(String((o && o.date) || '')); if (!Number.isFinite(t)) continue;
+    const p = {}; for (const x of f.formatToParts(t)) p[x.type] = x.value;
+    const q = m[`${p.year}-${p.month}`] || (m[`${p.year}-${p.month}`] = [0, 0]);
+    q[0]++; if (!datees.has(String(o.transaction_id))) q[1]++;
+  }
+  return Object.fromEntries(Object.entries(m).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 36));
+}
 // 5.376 — LA DATE DU VERSEMENT DANS LA CONVERSATION D'UNE VENTE. Rend { tx, at, cid }
 // ou null. Seulement : la conversation porte une transaction (n° en chiffres), vue du
 // côté VENDEUR, au statut 450 (finalisée), et UN message système « vente finalisée »
@@ -55734,7 +55785,9 @@ async function publierEtatDates(uid, e) {
       nonDatees: Math.max(0, Math.round(Number(e && e.nonDatees) || 0)), lus, ecrites: Math.max(0, Number(e && e.ecrites) || 0),
       // La dernière lecture RÉELLE d'un détail (une requête partie) — c'est elle qui fait « lecture en cours ».
       dernierLuMs: lus > 0 ? t : (Number(av.dernierLuMs) || 0),
-      arret: /^[a-z0-9-]{0,24}$/.test(String((e && e.arret) || '')) ? String((e && e.arret) || '') : 'autre' };
+      arret: /^[a-z0-9-]{0,24}$/.test(String((e && e.arret) || '')) ? String((e && e.arret) || '') : 'autre',
+      // 27 déc. : le rythme MESURÉ (dates par heure de Vinted ouvert, `null` = pas encore su) et chaque mois de vente [finalisées, sans date].
+      parHeure: Number(e && e.parHeure) > 0 ? Number(e.parHeure) : null, mois: (e && e.mois) || {} };
     const sig = JSON.stringify([data.nonDatees, data.arret, lus > 0]);
     if (sig === av.sig && lus === 0 && t - Number(av.at || 0) < DATES_ETAT_RAFRAICHIR_MS) return false;
     const ok = await supabaseUpsert('app_data', [{ id: `ext_dates_${uid}`, data }], 'id');
@@ -55757,8 +55810,7 @@ async function capterDatesVersementUn(uid, opts) {
     const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders,cap:data->>capturedAt`);
     if (!Array.isArray(rows)) return 0;                                   // pas su
     const ventes = (rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [];
-    const finalisees = ordrePlusRecentes(ventes.filter(o => o && o.transaction_id != null
-      && /finalis/i.test(String(o.status || '')) && !/annul|cancel|refus|rembours|retour|suspend/i.test(String(o.status || ''))));
+    const finalisees = ordreVersementsUtiles(ventes.filter(o => o && o.transaction_id != null && venteFinalisee(o)));
     const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`);
     if (det === null) return 0;                                           // pas su
     // 5.478 : les détails que la liste contredit, les retours en cours, les 230 périmés — relus d'abord.
@@ -55862,7 +55914,7 @@ async function capterDatesVersementUn(uid, opts) {
     const resteMaintenant = finalisees.filter(aLire).length;
     await noterLecturesDues(uid, 'versement', resteMaintenant, { nonDatees });
     // 5.624 : l’état du rattrapage, publié pour l'app (« N ventes à dater · lecture en cours »).
-    await publierEtatDates(uid, { nonDatees, lus: n, ecrites, arret: arret || (resteMaintenant ? '' : 'fini') });
+    await publierEtatDates(uid, { nonDatees, lus: n, ecrites, parHeure: await rythmeVersements(uid, ecrites), mois: moisVersements(finalisees, datees), arret: arret || (resteMaintenant ? '' : 'fini') });
     if (ecrites) {
       logActivity(`💶 ${ecrites} date${ecrites > 1 ? 's' : ''} de versement récupérée${ecrites > 1 ? 's' : ''}`);
       notifierApp({ type: 'maj', quoi: 'versements', uid: String(uid) });
