@@ -11,6 +11,7 @@ export default {
   "etatia.dit.toujours": "Tu estado, sin hablar de defectos.",
   "etatia.lequel": "¿Qué estado?",
   "etatia.garder": "Guardar para después",
+  "etatia.comme": "Como el lote",
   "etatia.garde": "Guardado",
   "etatia.gardeKo": "No guardado. Inténtalo de nuevo.",
   "etatia.regarder": "Para mirar · foto {n}",

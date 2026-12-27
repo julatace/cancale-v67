@@ -11,6 +11,7 @@ export default {
   "etatia.dit.toujours": "Your condition, no flaw mentioned.",
   "etatia.lequel": "Which condition?",
   "etatia.garder": "Keep for next time",
+  "etatia.comme": "Same as the batch",
   "etatia.garde": "Kept",
   "etatia.gardeKo": "Not kept. Try again.",
   "etatia.regarder": "Worth a look · photo {n}",

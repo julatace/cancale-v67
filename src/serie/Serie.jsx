@@ -713,7 +713,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           {a.champs.description && !a.edite.description ? (a.marques.description === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterDesc} data-se-accepter="description"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterDesc')}</span></button>
             : <p className="se-accepte" data-se-accepte="description"><Glyphe nom="check" taille={14}/><span>{tr('se.descAcceptee')}</span></p>) : null}
         </div>
-        <ChoixEtatIA titre={tr('etatia.article')} valeur={etatIADe(a)} onChange={choisirArticle} attrs={{ 'data-se-etat-ia': 'article' }}/>
+        {a.etatIA ? <ChoixEtatIA titre={tr('etatia.article')} valeur={a.etatIA} onChange={choisirArticle} onComme={() => choisirArticle(null)} attrs={{ 'data-se-etat-ia': 'article' }}/>
+          : <button type="button" className="se-accepter" onClick={() => choisirArticle(etatIADe(null))} data-se-etat-ouvrir=""><Glyphe nom="spark" taille={16}/><span>{tr('etatia.article')}</span></button>}
         <RepereDefaut defautsVus={a.defautsVus} etatIA={etatIADe(a)}/>
         {etatIADe(a).mode === 'toujours' ? null : <CarteDefauts defauts={a.defautsVus || []} photos={a.photos.map((ip) => photos[ip] && (photos[ip].vig || photos[ip].src))} onDecider={deciderUnDefaut}/>}
         <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>

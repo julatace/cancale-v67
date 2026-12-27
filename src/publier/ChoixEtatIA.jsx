@@ -2,7 +2,7 @@
 // Normal · Critique · Toujours, un segmenté compact et UNE phrase (≤ 8 mots) ; « Toujours » ouvre SES cinq états. Le même bloc
 // dans les photos en vrac, un nouvel article, un article relu et Réglages → Mise en ligne (règle : src/publier/etatChoisi.js).
 // `valeur` : { mode, etat } ; `onChange(v)` ; `defaut` + `onGarder(v)` : « Garder pour la suite » quand son choix diffère du
-// défaut rangé ; `titre` : le nom du bloc (« Pour ce lot », « Pour cet article »).
+// défaut rangé ; `titre` : le nom du bloc (« Pour ce lot », « Pour cet article ») ; `onComme` : « Comme le lot » (l'article relu).
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Segmente } from '../natif/Segmente.jsx';
@@ -21,7 +21,7 @@ export function useEtatIA(M = null) {
   return { valeur: v, garder: (x) => garderEtatIA(x, M) };
 }
 
-export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGarder = null, attrs = null }) {
+export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGarder = null, onComme = null, attrs = null }) {
   const v = lireEtatIA(valeur);
   const [garde, setGarde] = React.useState('');
   const garder = async () => { setGarde('cours'); const ok = await Promise.resolve(onGarder(v)).catch(() => false); setGarde(ok ? 'ok' : 'ko'); };
@@ -37,6 +37,7 @@ export function ChoixEtatIA({ valeur, onChange, titre = '', defaut = null, onGar
           <span>{nomEtat(e)}</span></button>)}</div> : null}
       {differe || garde ? <button type="button" className="ceia-garder" disabled={garde === 'cours' || garde === 'ok'} onClick={garder} data-etat-ia-garder={garde || 'pret'}>
         {garde === 'ok' ? <Glyphe nom="check" taille={14}/> : null}<span>{tr(garde === 'ok' ? 'etatia.garde' : garde === 'ko' ? 'etatia.gardeKo' : 'etatia.garder')}</span></button> : null}
+      {onComme ? <button type="button" className="ceia-garder" onClick={onComme} data-etat-ia-comme=""><span>{tr('etatia.comme')}</span></button> : null}
     </section>
   );
 }

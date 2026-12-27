@@ -11,6 +11,7 @@ export default {
   "etatia.dit.toujours": "Le tue condizioni, senza citare difetti.",
   "etatia.lequel": "Quali condizioni?",
   "etatia.garder": "Tieni per le prossime",
+  "etatia.comme": "Come il lotto",
   "etatia.garde": "Salvato",
   "etatia.gardeKo": "Non salvato. Riprova.",
   "etatia.regarder": "Da guardare · foto {n}",

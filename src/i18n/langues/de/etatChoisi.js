@@ -11,6 +11,7 @@ export default {
   "etatia.dit.toujours": "Dein Zustand, ohne Mängel zu nennen.",
   "etatia.lequel": "Welcher Zustand?",
   "etatia.garder": "Für später behalten",
+  "etatia.comme": "Wie die Serie",
   "etatia.garde": "Behalten",
   "etatia.gardeKo": "Nicht behalten. Versuch es erneut.",
   "etatia.regarder": "Ansehen · Foto {n}",

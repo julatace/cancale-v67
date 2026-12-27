@@ -11,6 +11,7 @@ export default {
   "etatia.dit.toujours": "Ton état, sans parler de défaut.",
   "etatia.lequel": "Quel état ?",
   "etatia.garder": "Garder pour la suite",
+  "etatia.comme": "Comme le lot",
   "etatia.garde": "Gardé",
   "etatia.gardeKo": "Pas gardé. Réessaie.",
   "etatia.regarder": "À regarder · photo {n}",
