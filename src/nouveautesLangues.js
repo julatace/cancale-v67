@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA: tutto ciò che fa, a colpo d’occhio', 'Ciò che parte, ciò che ti aspetta, ciò che resta questo mese.'],
     de: ['Die KI: alles, was sie tut, auf einen Blick', 'Was rausgeht, was auf dich wartet, was diesen Monat übrig ist.'],
   },
+  'achats-retours-litiges': {
+    en: ['Returns and disputes: one single tab', 'One card per order, its step and deadline.'],
+    es: ['Devoluciones y disputas: una sola pestaña', 'Una tarjeta por pedido, su etapa y su fecha límite.'],
+    it: ['Resi e controversie: una sola scheda', 'Una scheda per ordine, la fase e la scadenza.'],
+    de: ['Rückgaben und Streitfälle: ein einziger Tab', 'Eine Karte pro Bestellung, Schritt und Frist.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],

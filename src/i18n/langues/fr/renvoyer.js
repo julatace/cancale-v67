@@ -109,7 +109,7 @@ export default {
   "rt.p.depose": "Attends le suivi du transporteur",
   "rt.p.route": "Rien à faire : le colis roule",
   "rt.p.recu": "Remboursement attendu sous 2 jours",
-  "rt.k.montant": "À récupérer",
+  "rt.k.montant": "Montant payé",
   "rt.k.montantRevenu": "Remboursé",
   "rt.k.depot": "Où déposer",
   "rt.k.suivi": "Suivi",

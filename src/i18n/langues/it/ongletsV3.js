@@ -314,4 +314,22 @@ export default {
   "atel.aussi": "Anche in questo punto, secondo Vinted",
   "atel.numPasLu": "Numero di tracking non ancora letto",
   "atel.prets.peutEtre": "Forse è già sopra",
+  // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.suspendue": "Sospesa",
+  "ru.vendeur": "Il venditore deve rispondere",
+  "ru.sansBordereau": "ancora nessuna etichetta",
+  "ru.imprimerAvant": "Etichetta da stampare, da consegnare entro {d}",
+  "ru.lireNumeros": "Apri Vinted con {compte}: VRM legge il numero di tracking.",
+  "ru.demander": "Etichetta da richiedere",
+  "ru.deposerAvant": "Da consegnare entro {d}",
+  "ru.delaiPasse": "Scaduto il {d}",
+  "ru.avant": "entro {d}",
+  "ru.initie": "Reso avviato",
+  "ru.reparti": "Tornato al venditore",
+  "ru.perime": "Nessuna notizia del reso",
+  "ru.obtenir": "Ottieni l’etichetta",
+  "ru.litige": "Vedi la controversia",
+  "ru.conversation": "Apri la conversazione",
+  "ru.fiche": "Scheda dell’acquisto",
+  "atel.remettre": "Rimetti da ritirare"
 };

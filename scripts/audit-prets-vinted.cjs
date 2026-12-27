@@ -56,7 +56,7 @@ async function controles(mut = {}) {
   const C = sansCom(mut.compta ? lire('src/ecrans/Comptabilite.jsx').replace(mut.compta[0], mut.compta[1]) : lire('src/ecrans/Comptabilite.jsx'));
   ok(/total:\s*emailList\.length \+ extra\.length \+ prets21\.n/.test(C), 'D1 `pickupUnion.total` (Aujourd’hui, onglet, badge, publication) compte les prêts');
   ok(/pickupUnion\.extra\.map\(tupleVinted\), pickupUnion\.pretsVinted\.prets\.filter\(\(x\) => x\.compte\)/.test(C), 'D2 la liste publiée (widget) les porte, comptés seulement');
-  ok(/montres: montres21/.test(C) && /finis: finis21/.test(C) && /orphelins: emailList/.test(C) && /achats: vintedToPickup\.map/.test(C) && /convDe21\.get\(String\(o\.conversation_id/.test(C), 'D3 règle nourrie par les identités : cartes montrées, fins, colis non reliés, au point d’après Vinted');
+  ok(/montres: montres21/.test(C) && /finis: finis21/.test(C) && /orphelins: (?:\[\.\.\.)?emailList/.test(C) && /achats: vintedToPickup\.map/.test(C) && /convDe21\.get\(String\(o\.conversation_id/.test(C), 'D3 règle nourrie par les identités : cartes montrées, fins, colis non reliés, au point d’après Vinted');
   const V3 = sansCom(lire('src/natif/ecrans/AchatsV3.jsx')); ok(!/data-av-propose|atel\.cestLui|apt-propose/.test(V3) && /const gauche = photo \?/.test(V3), 'Q1 (Julien : « ne demande pas si c’est l’achat ») aucune photo proposée, aucune question : la photo d’un achat prouvé, ou rien');
   ok(/conversationVinted\(mail\) \|\| \(prevLigne/.test(lire('api/email-inbound.js')), 'Q2 l’e-mail qui porte le n° ET la conversation prouve l’achat');
   const S = lire('api/_lib/statuts-regle.js'); const f = /const isAtRelayStatus = (.*?);\n/.exec(S); const at = f ? eval(f[1]) : () => false;   // eslint-disable-line no-eval

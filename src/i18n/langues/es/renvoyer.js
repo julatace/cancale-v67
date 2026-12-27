@@ -109,7 +109,7 @@ export default {
   "rt.p.depose": "Espera el seguimiento del transportista",
   "rt.p.route": "Nada que hacer: el paquete va en camino",
   "rt.p.recu": "Reembolso previsto en 2 días",
-  "rt.k.montant": "Por recuperar",
+  "rt.k.montant": "Importe pagado",
   "rt.k.montantRevenu": "Reembolsado",
   "rt.k.depot": "Dónde depositar",
   "rt.k.suivi": "Seguimiento",

@@ -11088,20 +11088,26 @@ function vrmVerifVisible(sel) {
       + (t.length > retMax11 ? `<div class="ven-plus9"><button type="button" class="vu-btn" data-ret-plus>${esc(TU('ven_plus', { n: t.length - retMax11 }))}</button></div>` : '');
   }
   // La case d'un achat : posée par le fond (`caseDAchat`) ; un fond d'avant ⇒ son état seul.
-  const CASE_ETAT11 = { paye: 'route', expedie: 'route', relais: 'retirer', livre: 'confirmer', recu: 'termines', annule: 'annules', retour: 'retours', litige: 'litiges' };
-  const caseAc11 = (a) => a.case || CASE_ETAT11[a.etat] || 'passu';
+  const CASE_ETAT11 = { paye: 'route', expedie: 'route', relais: 'retirer', livre: 'confirmer', recu: 'termines', annule: 'annules', retour: 'retours', litige: 'retours' };
+  const caseAc11 = (a) => (a.case === 'litiges' ? 'retours' : a.case) || CASE_ETAT11[a.etat] || 'passu';   // 5.818 : UN onglet « Retours et litiges »
   // 5.813 (Julien : « on doit voir les bordereaux de retour, sur les achats à retourner ») Une carte par achat EN RETOUR : sa photo, où il en est, sa date
   //   limite, ce qui lui revient, et SON bordereau. Pas encore créé par Vinted ⇒ le lien vers SA conversation (c'est là qu'il choisit où déposer) ;
   //   pas su ⇒ dit, jamais « pas de bordereau ».
   function cartesRetour11(l) {
     return `<div class="ca11" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
-      const etape = r.pdf ? 'rt11_pret' : r.pasLu ? 'rt11_passu' : 'rt11_choisir', ou = r.pdf || r.pasLu ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
+      // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
+      const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
+      const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
+      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
+      const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
+      const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
       const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
+        : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
-      return carteCas11({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''}`, photo: a.photo, titre: a.titre || TU('rt11_article'), sous: [(g && g.nom) || a.compte, a.statutVinted || (r.via ? TU('rt11_lu_sur', { via: r.via }) : '')],
-        faits: [[TU('rt11_t'), TU(etape)], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('rt11_attendu'), ou, '', true], [TU('rt11_depot'), r.point || '', '', true], [TU('rt11_suivi'), '', r.suivi || logo ? `${logo}<span>${esc(r.suivi || r.transporteur)}</span>` : '', true]],
-        pied: r.depose ? `<span class="rt11-l">${esc(TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }))}</span>` : anneau11(r.limite) || `<span class="rt11-l">${esc(TU('rt11_sans_limite'))}</span>`, geste }); }).join('')}</div>`;
+      return carteCas11({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''}`, photo: a.photo, titre: a.titre || TU('rt11_article'), sous: [(g && g.nom) || a.compte, a.statutVinted || (r.via ? TU('rt11_lu_sur', { via: r.via }) : '')],
+        faits: [[TU('rt11_t'), etape], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('rt11_attendu'), ou, '', true], [TU('rt11_depot'), r.point || '', '', true], [TU('rt11_suivi'), '', r.suivi || logo ? `${logo}<span>${esc(r.suivi || r.transporteur)}</span>` : '', true]],
+        pied: r.depose || suspendu || reparti || litige ? '' : anneau11(r.limite) || `<span class="rt11-l">${esc(TU('rt11_sans_limite'))}</span>`, geste }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
@@ -11109,7 +11115,7 @@ function vrmVerifVisible(sel) {
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
-    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours', 'litiges'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
+    const l = on === 'retirer' ? colis : ['route', 'confirmer', 'retours'].includes(on) ? gs.flatMap((g) => g.achats || []).filter((a) => caseAc11(a) === on) : [];   // jamais un annulé ni un fini : cet argent n'est plus en jeu
     const c = l.filter((x) => Number(x.prix) > 0); if (!c.length) return '';
     return `<p class="aa11-e" data-ac11-argent><b>${esc(eur9(c.reduce((s, x) => s + Number(x.prix), 0)))}</b> ${esc(c.length < l.length ? TU('pg9_prix_connus', { n: c.length, m: l.length }) : TU('ac11_paye'))}</p>`;
   }
@@ -11834,11 +11840,11 @@ function vrmVerifVisible(sel) {
     const de = (k) => gs.flatMap((g) => (g.achats || []).filter((a) => caseAc11(a) === k).map((a) => ({ a, g })));
     // Les retours : le plus pressé d'abord (date limite LUE), puis sans date, puis ceux qu'il a déjà déposés.
     const presse = (x) => ((x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
-    const L = { route: de('route'), confirmer: de('confirmer'), retires: de('retires'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), litiges: de('litiges'), annules: de('annules'), termines: de('termines') };
+    const L = { route: de('route'), confirmer: de('confirmer'), retires: de('retires'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: de('termines') };
     const aRelier = kopsOk && !horsPro9() ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
     // Sans choix de sa part : « À retirer » s'il y a un colis à aller chercher, sinon « Tous ». « Pas su » (aucune lecture) ⇒ « — », jamais 0.
     const su = gs.some(lectureLue9);
-    const on = ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
+    const on = ac9Onglet === 'litiges' ? 'retours' : ac9Onglet && (ac9Onglet !== 'relier' || aRelier.length) ? ac9Onglet : colis.length ? 'retirer' : 'tous';
     const total = gs.reduce((n, g) => n + (Number(g.total) || (g.achats || []).length), 0), sansPlus = (n) => (Number(n) || 0).toLocaleString('fr-FR');
     const enPlus = gs.some((g) => Number(g.total) > (g.achats || []).length) ? '+' : '';   // tous ses achats ne sont pas lus ici : « 12+ », jamais un total qui n'en est pas un
     // UN achat, UNE case (`caseDAchat`) : « Tous » est la seule vue qui les montre tous.
@@ -11855,12 +11861,11 @@ function vrmVerifVisible(sel) {
       : on === 'confirmer' ? (L.confirmer.length ? `<p class="aa11-dit">${esc(TU('ac11_confirmer_t'))}</p>` + cartesCas11(L.confirmer, 'confirmer') : rien('ac11_rien_confirmer'))
       : on === 'retires' ? (L.confirmer.some((x) => x.a.retrait) ? `<button type="button" class="vu-lien rc11-va" data-ac9-onglet="confirmer">${esc(TU('rc11_encore', { n: L.confirmer.filter((x) => x.a.retrait).length }))}</button>` : '') + (L.retires.length ? retires11(L.retires) : rien('rc11_rien_retires'))
       : on === 'retours' ? (L.retours.length ? cartesRetour11(L.retours) : rien('ac11_rien_retours'))
-      : on === 'litiges' ? (L.litiges.length ? cartesCas11(L.litiges, 'litiges') : rien('rc11_rien_litiges'))
       : on === 'annules' ? liste('annules', 'ac11_rien_annules')
       : on === 'termines' ? liste('termines', 'rc11_rien_termines')
       : on === 'relier' ? `<ul class="aa9-t aa9-rel">${aRelier.map(ligneKopsAc9).join('')}</ul>`
       : vide12Achats || gs.map((g) => groupeAc9(g, kopsOk)).join('') + kopsAc9(v.kops);
-    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'litiges', 'annules', 'termines'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
+    return `<div class="ac9-p" data-achats data-ac9-vue="${on}" data-kops-offre="${esc((v.kops && v.kops.etat) || 'pas-su')}">${horsPro9() ? bandeAchats9(gs, colis) : ''}${vide}<div class="vu-seg seg6 ac9-seg" role="group">${['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines'].map(tab).join('')}${horsPro9() ? `<button type="button" data-verrou-case="achats" data-offres-ouvrir="pro" data-offres-sujet="achats" title="${esc(TU('pg9_verrou', { nom: TU('ac9_o_relier') }))}"><span>${esc(TU('ac9_o_relier'))}</span> ${CAD9}</button>` : aRelier.length ? tab('relier') : ''}</div>${enPro9() ? argentAc11(on, gs, colis) : ''}${corps}</div>`;
   }
   // (27 déc., v18) CE QUI ATTEND, sur l'onglet lui-même : bordereaux prêts, messages non lus, colis à retirer. Pas lu ⇒ rien (jamais « 0 »).
   function attend12(k) {

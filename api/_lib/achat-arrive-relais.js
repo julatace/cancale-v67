@@ -222,22 +222,41 @@ export function aUnTemoin(t, cmd, temoins, opts = {}) {
 // Relay du même point DÉJÀ RETIRÉ ⇒ classés « sans doute fini » et sortis des retraits.) Un achat que sa propre
 // commande dit ENCORE EN ATTENTE au point (`attendEncore`, par SA conversation — une identité) ne peut pas être un
 // colis déjà retiré : il ne s'apparie qu'à un témoin encore montré ; sinon il est un colis à part, à retirer.
-export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, fenetreJ = FENETRE_DOUTE_J, attendEncore = () => false, finApresLecture = () => false } = {}) {
+// (27 déc., Julien : « le gros manteau a été retiré, il est encore là ») LE SEUL COLIS POSSIBLE. Vinted ne reçoit aucun suivi de certains envois
+// (`vintedFige` : sa ligne de suivi lue, ni n° ni étape) : « au point » y reste écrit pour toujours, il ne prouve rien après l'arrivée. Alors — et
+// alors seulement — UN colis fini le ferme, si tout concorde : même point, même compte, même réseau (`memeReseau`), arrivé à moins de 24 h de
+// l'e-mail de Vinted, et une seule possibilité DES DEUX CÔTÉS (un autre achat ou un autre colis possible ⇒ on ne tranche pas).
+export const SEUL_POSSIBLE_MS = 24 * 3600000;
+export function seulsPossibles(items, { temoinActif, memeReseau = () => false } = {}) {
+  const proche = (x, w) => { const aw = arriveeMs(w); return Number.isFinite(x.ms) && Number.isFinite(aw) && Math.abs(aw - x.ms) <= SEUL_POSSIBLE_MS; };
+  const out = new Map();
+  for (const x of items) {
+    if (!x.fige) continue;
+    const ws = x.tous.filter((w) => proche(x, w));
+    if (ws.length !== 1 || temoinActif(ws[0]) || !memeReseau(ws[0], x.cmd)) continue;
+    if (items.some((y) => y !== x && y.tous.includes(ws[0]) && proche(y, ws[0]))) continue;
+    out.set(x.i, ws[0]);
+  }
+  return out;
+}
+export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, fenetreJ = FENETRE_DOUTE_J, attendEncore = () => false, finApresLecture = () => false, vintedFige = () => false, memeReseau = () => false } = {}) {
   const items = (cands || []).map((c, i) => {
     let ws = temoinsDe(c.t, c.cmd, c.temoins, { commandeDe, fenetreJ });
-    const attend = !!(c.cmd && attendEncore(c.cmd));
+    const attend = !!(c.cmd && attendEncore(c.cmd)), tous = ws;
     // (27 déc., audit : 3 achats comptés « à retirer », retirés depuis) « Encore au point » ne vaut que JUSQU'À l'heure où Vinted l'a dit : un
     // colis du même point fini APRÈS cette lecture (`finApresLecture(témoin, commande)`) peut être le sien. Fini avant : la règle du 11 nov.
     if (attend) ws = ws.filter((w) => temoinActif(w) || finApresLecture(w, c.cmd));
-    return { ...c, i, ms: arriveeMs(c.t), ws, attend };
+    return { ...c, i, ms: arriveeMs(c.t), ws, attend, tous, fige: attend && !!vintedFige(c.cmd) };
   });
-  const pris = new Set();
+  const seuls = seulsPossibles(items, { temoinActif, memeReseau });
+  const pris = new Set(seuls.values());
   // Les achats prouvés en attente d'abord (ils ne peuvent prendre qu'un témoin encore montré) : sinon une moitié
   // sans commande, arrivée plus tôt, leur prend ce témoin et ils seraient comptés une seconde fois.
   const ordre = [...items].sort((a, b) => (a.attend === b.attend ? 0 : a.attend ? -1 : 1) || (Number.isFinite(a.ms) ? a.ms : Infinity) - (Number.isFinite(b.ms) ? b.ms : Infinity) || a.i - b.i);
   const ecart = (x, w) => { const aw = arriveeMs(w); return Number.isFinite(x.ms) && Number.isFinite(aw) ? Math.abs(aw - x.ms) : Infinity; };
   const out = new Array(items.length);
   for (const x of ordre) {
+    if (seuls.has(x.i)) { out[x.i] = { sorte: 'probable', temoin: seuls.get(x.i), seulPossible: true }; continue; }
     if (!x.ws.length) { out[x.i] = { sorte: 'aucun', temoin: null }; continue; }
     const libres = x.ws.filter((w) => !pris.has(w)).sort((a, b) => ecart(x, a) - ecart(x, b));
     if (libres.length) { const w = libres[0]; pris.add(w); out[x.i] = { sorte: temoinActif(w) ? 'doute' : 'probable', temoin: w }; continue; }
@@ -248,7 +267,7 @@ export function apparierTemoins(cands, { temoinActif, commandeDe = () => null, f
   }
   return out;
 }
-export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }), temoins = null, sansIdentite = null, temoinActif = null, attendEncore = () => false, finApresLecture = () => false } = {}) {
+export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }), temoins = null, sansIdentite = null, temoinActif = null, attendEncore = () => false, finApresLecture = () => false, vintedFige = () => false, memeReseau = () => false } = {}) {
   const parTx = new Map(); const garde = []; const cmds = [];
   for (const t of liste || []) {
     const c = commandeDe(t); const k = c && c.transaction_id != null ? String(c.transaction_id) : '';
@@ -269,14 +288,14 @@ export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion =
   if (Array.isArray(temoins) && typeof temoinActif === 'function') {
     const cands = [];
     garde.forEach((t, i) => { if (t.source === 'vinted-commande' && (!cmds[i] || (sansIdentite && sansIdentite(t, cmds[i])))) cands.push({ t, cmd: cmds[i], temoins, i }); });
-    apparierTemoins(cands, { temoinActif, commandeDe, attendEncore, finApresLecture }).forEach((r, k) => apparie.set(cands[k].i, r));
+    apparierTemoins(cands, { temoinActif, commandeDe, attendEncore, finApresLecture, vintedFige, memeReseau }).forEach((r, k) => apparie.set(cands[k].i, r));
   }
   garde.forEach((t, i) => {
     if (t.source === 'vinted-commande' && (!cmds[i] || (sansIdentite && sansIdentite(t, cmds[i])))) {
       const a = apparie.get(i);
       if (a) {
         if (a.sorte === 'doute') { doutes.push(t); doutesCommandes.push(cmds[i] || null); doutesTemoins.push(a.temoin); return; }
-        if (a.sorte === 'probable') { probables.push({ t, commande: cmds[i] || null, temoin: a.temoin }); return; }
+        if (a.sorte === 'probable') { probables.push({ t, commande: cmds[i] || null, temoin: a.temoin, ...(a.seulPossible ? { seulPossible: true } : {}) }); return; }
       } else {
         const doute = Array.isArray(temoins)
           ? aUnTemoin(t, cmds[i], temoins, { commandeDe })

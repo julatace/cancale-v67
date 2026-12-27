@@ -12500,6 +12500,8 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifi
   //    Motif précis (comme venteStage) pour ne pas attraper « Retournée à
   //    l'expéditeur », qui est autre chose.
   if (ACHAT_A_RENVOYER.test(s)) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
+  // (27 déc., sa photo) « Transaction suspendue - en attente de vérification » : le problème est signalé, le vendeur doit répondre. Rien à faire, et surtout pas « Payé ».
+  if (/suspend|on hold/i.test(s)) return { label: 'Suspendue', step: 1, color: C.muted, litige: true, suspendue: true };
   if (/annul|rembours|refus|cancel|refund/i.test(s) || tusDe(o) === 'failed') return { label: 'Annulé', step: 0, color: C.danger };   // (10 déc.) + Vinted en anglais et le champ machine `failed` (src/registres.js `achatAnnule`)   // (17 nov.) le motif de `achatAnnule` (src/registres.js), celui du filtre « Annulés » (gardé en ligne : les audits exécutent cette fonction seule)
   // (5 nov.) Mots retenus (revue du 5 nov.) : « Arrivé » (« Reçu » est réservé à l'argent),
   // « En route ». Et « à retirer » SEULEMENT si la règle des colis à retirer le compte

@@ -99,6 +99,11 @@ function chargeApp(noms, injecte) {
     return { id: 'e:' + t.suivi, nom: lu.lieuNom, adresse: lu.lieuAdresse, transporteur: t.carrier, sorte: t.consigne ? 'consigne' : 'comptoir', code: t.code, titre: t.artTitle || '' };
   }) }).points;
 
+  // (27 déc. nuit, Julien : « un colis arrivé à … supérette, pas de code, rien ») Dérouté par le transporteur (son code, son point), puis Vinted réécrit le point de la commande.
+  { const tr = { suivi: 'XY1', carrier: 'chronopost', code: '5123', lieu: 'Consigne Supérette Test, 1 rue du Port, 99002 PORTVILLE', receivedAt: '2026-12-26T11:00:00Z' }, vi = { suivi: '', conv: 'c1', source: 'vinted-commande', code: null, lieu: 'Consigne Hangar Test, 2 rue du Bois, 99003 BOISVILLE', receivedAt: '2026-12-27T09:00:00Z' };
+    const ici = (t) => t.suivi === 'XY1', a = app.fusionLignesMemeSuivi(vi, tr, { ici }), b = app.fusionLignesMemeSuivi(vi, tr);
+    dit(a.code === '5123' && /PORTVILLE/.test(a.lieu) && a.suivi === 'XY1' && a.conv === 'c1' && /BOISVILLE/.test(a.ancienLieu), 'le transporteur le dit disponible à SON point : ce point, son code et son n° restent, même si l’e-mail de Vinted est plus récent', JSON.stringify(a));
+    dit(/BOISVILLE/.test(b.lieu), 'sans cette preuve : le plus récent (règle du 20 déc.)'); }
   // ── A. Vinted Go : deux e-mails, deux n°, le même code, le même point chez le transporteur ────────────────────────
   const consigne = () => ({ id: 'email_track_vinted_VGS0000000000001', suivi: 'VGS0000000000001', carrier: 'vinted', account: 'compte_test', status: 'available', code: 'C10001',
     lieu: 'Consigne Vinted Go, Épicerie Test, Le Hameau', qrUrl: 'https://banc.test/qr_codes/A?email_code=X', consigne: true, receivedAt: '2026-12-18T11:53:00Z' });
