@@ -9,6 +9,8 @@ const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 6841;
 const h = (x) => new Date(Date.now() - x * 3600e3).toISOString();
 const b = { rows: [] }; require('./_base-ebay-tel.cjs')(b);
+for (const r of b.rows) if (r.id === 'ebay_orders') r.data.orders = r.data.orders.map((o) => ({ ...o, paymentSummary: { totalDueSeller: { value: (Number(o.pricingSummary.total.value) - 4).toFixed(2), currency: 'EUR' } }, totalMarketplaceFee: { value: '0.00', currency: 'EUR' } }));
+for (const r of b.rows) if (r.id === 'ebay_listings') r.data.items = r.data.items.map((x) => ({ ...x, currency: 'EUR' }));
 const EUR = (value) => ({ value, currency: 'EUR' });
 const LISTES = {
   retours: [
