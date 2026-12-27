@@ -137,7 +137,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-robot-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .vfp-robot-t b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .vfp-robot-t small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
-@media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } }
+@media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } :root:root body .vfp.vfp-v4 .vav { margin: 0 0 24px !important; } }
 
 /* (15 déc., revue parfaite C) La feuille « ⋯ » des Favoris au téléphone : comptes, état, gestes et « Messages » collaient au bord
    gauche de l'écran (x = 0) quand « Mode automatique » et « Menu » sont à 16 px. Tout prend la même gouttière. */
@@ -227,3 +227,32 @@ label.vfp-rangee-in { cursor: pointer; }
    de chaque côté, dans une colonne déjà en retrait). */
 :root:root body .vrm-main .vfc-liste .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 :root:root body .vfp.vfp-v4 > .vfp-tete { margin: 0 0 12px !important; }
+
+/* (27 déc.) La barre des favoris automatiques : trois nombres, une barre teal, puis le prochain OU la raison de l'arrêt. */
+.vav { --vav-t: #0B7A80; display: grid; min-width: 0; margin: 0 0 16px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; background: var(--n-carte, transparent); color: var(--n-encre, inherit); overflow: hidden; }
+html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
+.vav small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
+.vav .vav-h { margin: 0; padding: 14px 16px 0; font-size: 15px; line-height: 21px; font-weight: 600; }
+.vav-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px 16px 12px; }
+.vav-n > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.vav-n b { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vav-b { height: 8px; margin: 0 16px 16px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+.vav-b i { display: block; height: 100%; border-radius: 4px; background: var(--vav-t); transition: width 240ms cubic-bezier(.23,1,.32,1); }
+.vav[data-vav="arret"] .vav-b i, .vav[data-vav="passu"] .vav-b i { background: var(--n-encre-2, currentColor); }
+.vav-p { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 16px; border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); font-size: 15px; line-height: 21px; }
+.vav-p > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.vav-p b { font-weight: 600; }
+.vav-p em { display: block; font-style: normal; font-size: 14px; line-height: 19px; color: var(--n-encre-2, inherit); }
+.vav-a { display: grid; }
+.vav-t { flex: none; font-weight: 600; color: var(--vav-t); font-variant-numeric: tabular-nums; }
+.vav-p .sb-touche { flex: none; min-height: 44px; }
+.vav-v { margin: 0; padding: 0 16px 12px; font-size: 14px; }
+.vav-e { border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); }
+.vav .vav-e summary { display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 14px; list-style: none; }
+.vav-e summary::-webkit-details-marker { display: none; }
+.vav-e summary::after { content: '›'; margin-left: auto; color: var(--n-encre-2, inherit); }
+.vav-e[open] summary::after { transform: rotate(90deg); }
+.vav-e ul { list-style: none; margin: 0; padding: 0 16px 12px; }
+.vav-e li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 14px; color: var(--n-encre-2, inherit); }
+.vav-e li b { color: var(--n-encre, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .vav-b i { transition: none; } }

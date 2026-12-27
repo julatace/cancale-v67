@@ -15,7 +15,7 @@
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
 import {initialiserFile,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
-import {AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
+import {parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {gardeRefuse} from '../../src/offresGarde.js';
 import {favorisDepuisNotifications} from '../../src/favorisVinted.js';
 
@@ -102,8 +102,8 @@ export function etatAuto(d,owner,maintenant){
   if(a.pauseAgent)return {etat:'pause_agent'};
   if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};
   const env=(Array.isArray(d.autoEnvois)?d.autoEnvois:[]).filter(t=>t>maintenant-AUTO_JOUR_MS);
-  if(env.filter(t=>t>maintenant-AUTO_HEURE_MS).length>=a.reglages.parHeure)return {etat:'quota_heure',jusqua:Math.min(...env.filter(t=>t>maintenant-AUTO_HEURE_MS))+AUTO_HEURE_MS};
-  const lim=limiteJourAuto(a.reglages,a.allumeLe,maintenant);
+  if(env.filter(t=>t>maintenant-AUTO_HEURE_MS).length>=parHeureAuto(a.reglages))return {etat:'quota_heure',jusqua:Math.min(...env.filter(t=>t>maintenant-AUTO_HEURE_MS))+AUTO_HEURE_MS};
+  const lim=limiteJourAuto(a.reglages);
   if(env.length>=lim)return {etat:'quota_jour',limite:lim,jusqua:Math.min(...env)+AUTO_JOUR_MS};
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(prochain>maintenant)return {etat:'espacement',jusqua:prochain};
@@ -146,23 +146,23 @@ export function stopAuto(d,{owner,maintenant}){
 // `resoudre(notificationId)` rend la cible prouvée ou lève (jamais devinée).
 export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
   const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
-  const sauts=[],prets=[];let prochainFavori=null;
+  const sauts=[],prets=[];let prochainFavori=null,prochaineLigne=null;
   for(const l of [...lignes].sort((x,y)=>(Date.parse(x.date)||0)-(Date.parse(y.date)||0))){
     const t=Date.parse(l.date||'');
     if(!Number.isFinite(t)||t<allumeLe)continue;                    // avant l'allumage, ou date inconnue : jamais repris
     if(maintenant-t>AUTO_FAVORI_MAX_MS){sauts.push({l,raison:'expire'});continue;}
     const quand=t+attenteFavoriMs(l.id,a.reglages);
-    if(quand>maintenant){prochainFavori=prochainFavori==null?quand:Math.min(prochainFavori,quand);continue;}
+    if(quand>maintenant){if(prochainFavori==null||quand<prochainFavori){prochainFavori=quand;prochaineLigne=l;}continue;}
     let cible;try{cible=resoudre(l.id);}catch{sauts.push({l,raison:'destinataire_non_prouve'});continue;}
     if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;   // déjà fait, ou écarté (14 déc.) : rien à dire de neuf
     if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}
     prets.push({l,cible});
   }
-  return {sauts,prets,prochainFavori};
+  return {sauts,prets,prochainFavori,prochaineLigne};
 }
 // Dans le comparer-et-échanger : revérifie sur l'état RELU et pose au plus un
 // message. `choisi` = { l, cible } (ou null), `sauts` = à noter au journal.
-export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,extension=null,demande=null,captureAncienne=false,cibles=null}){
+export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,prochaineLigne=null,extension=null,demande=null,captureAncienne=false,cibles=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   const e=etatAuto(d,owner,maintenant);
   if(!g?.auto)return {valeur:{...e,vue:vueFile(d,owner)}};
@@ -196,12 +196,20 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   else if(etat!=='extension'&&g.auto.demande&&(ajoute||['veille','attente_favori'].includes(etat))){delete g.auto.demande;change=true;}
   const prochain=e.jusqua||(etat==='attente_favori'?prochainFavori:null);
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
+  // 27 déc. (la barre des favoris) : QUI est le prochain — le message posé, sinon le favori retenu à ce tour, sinon celui dont l'attente
+  //    finit la première — et combien attendent. Rangés avec la file : l'extension et l'app disent la même chose.
+  const enFile=g.jobs.find(x=>x.auto===true&&['attente','reserve'].includes(x.etat));
+  const lSuiv=enFile?{id:enFile.notificationId,nom:enFile.nom,item:enFile.itemId}:choisi?{id:choisi.l.id,nom:choisi.l.nom,item:choisi.cible.itemId}:prochaineLigne?{id:prochaineLigne.id,nom:prochaineLigne.nom,item:String(prochaineLigne.identiteNotification||'').split(':')[0]}:null;
+  const suivantAt=lSuiv?(enFile?Math.max(Number(g.prochain)||0,d.prochainGlobal||0):choisi?Number(e.jusqua)||0:Number(prochainFavori)||0):0;
+  const suivant=lSuiv?{n:String(lSuiv.id||'').slice(0,160),nom:String(lSuiv.nom||'').slice(0,80),itemId:String(lSuiv.item||'').slice(0,20),at:suivantAt}:null;
+  const nAvenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  if(JSON.stringify(g.auto.suivant||null)!==JSON.stringify(suivant)||(g.auto.aVenir??null)!==nAvenir){g.auto.suivant=suivant;g.auto.aVenir=nAvenir;change=true;}
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
   // 15 déc. (le robot dit tout) : combien de NOUVEAUX favoris attendent encore leur message — lu sur l'état RELU, les mêmes
   //    règles que le tri (après l'allumage, moins de 3 jours, identité prouvée, couple jamais traité, pas écarté, personne pas
   //    contactée ces 30 jours, pas sauté à ce tour). `null` : pas su (aucune cible fournie) — jamais 0 à la place.
-  const aVenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  const aVenir=nAvenir;
   // (15 déc., revue) QUAND part le prochain message — le robot le dit (« J'envoie le premier maintenant », sinon « dans N min ») : un message posé ⇒ dès
   //    que l'écart entre deux messages le permet ; sinon l'heure où l'attente du prochain favori finit (`attenteFavoriMs`, la
   //    même graine que le tri), ou la fin de l'écart en cours. Rien de daté ⇒ absent (« — » chez le robot), jamais deviné.

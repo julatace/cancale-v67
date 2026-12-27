@@ -1,14 +1,23 @@
 // LE JOURNAL DE L'IA, CÔTÉ LECTURE (27 déc., Julien : « On doit voir tout ce que l'IA fait ») — règles pures, sans écran.
 // La ligne `vrm_ia_journal` du vendeur (écrite par le serveur : api/_lib/ia-journal.js). Rien n'est deviné : « Envoyé » seulement si
-// la suite est PROUVÉE (`i`) ; « Écrit » = l'IA a répondu, la suite n'est pas connue.
-export const FILTRES_IA = Object.freeze({ tout: null, messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
+// la suite est PROUVÉE (`i`) ; « Préparé » = un message écrit dont l'envoi n'est pas prouvé ;
+// « Écrit » = l'IA a répondu, la suite n'est pas connue.
+export const FILTRES_IA = Object.freeze({ tout: null, envoyes: 'envoye', prepares: 'prepare', messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
 export const MOTS_CHAMPS_IA = Object.freeze({ message: 'message', texte: 'message', reponse: 'message', titre: 'titre', description: 'description', categorie: 'categorie', choix: 'choix', marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat',
   couleur: 'couleur', couleurs: 'couleur', couleur2: 'couleur', matiere: 'matiere', matieres: 'matiere', prix: 'prix', prixEstime: 'prix', min: 'min', max: 'max', confiance: 'confiance', raison: 'raison', motsCles: 'mots', defautsVus: 'defauts',
   code: 'code', suivi: 'suivi', lieu: 'lieu', limite: 'limite', transaction: 'transaction', montant: 'montant' });
-export const etatIa = (x) => (x && x.i === 'envoye' ? 'envoye' : x && x.i === 'fiche' ? 'fiche' : x && x.r === 'rate' ? 'rate' : 'ecrit');
+export const etatIa = (x) => (x && x.i === 'envoye' ? 'envoye' : x && x.i === 'fiche' ? 'fiche' : x && x.r === 'rate' ? 'rate' : x && ['favori', 'reponse'].includes(x.s) ? 'prepare' : 'ecrit');
+// L'heure qui compte : celle de l'envoi (ou de la fiche) quand il est prouvé, sinon celle où l'IA a écrit.
+export const quandIa = (x) => Number((x && x.i && x.iAt) || (x && x.at)) || 0;
 export function actionsIa(liste, filtre = 'tout') {
   const f = FILTRES_IA[filtre] || null;
-  return (Array.isArray(liste) ? liste : []).filter((x) => x && Number(x.at) > 0 && (!f || f.includes(x.s))).sort((a, b) => Number(b.at) - Number(a.at));
+  return (Array.isArray(liste) ? liste : []).filter((x) => x && Number(x.at) > 0 && (!f || (Array.isArray(f) ? f.includes(x.s) : etatIa(x) === f))).sort((a, b) => quandIa(b) - quandIa(a));
+}
+// Par jour (celui de l'écran), le plus récent d'abord : [{ jour: minuit en ms, l: [...] }].
+export function joursIa(l) {
+  const r = [];
+  for (const x of l) { const d = new Date(quandIa(x)); d.setHours(0, 0, 0, 0); const j = d.getTime(), der = r[r.length - 1]; if (der && der.jour === j) der.l.push(x); else r.push({ jour: j, l: [x] }); }
+  return r;
 }
 // Le texte principal d'une action : ce qui est VRAIMENT parti, sinon le message, sinon la description ou le titre écrits.
 export function texteIa(x) {
@@ -23,5 +32,6 @@ export function champsIa(x) {
   return (Array.isArray(x && x.e) ? x.e : []).filter((c) => { const k = c.join('\u0001'); if (vus.has(k)) return false; vus.add(k); return true; }).map(([k, v]) => ({ cle: MOTS_CHAMPS_IA[k] || 'autre', valeur: String(v) }));
 }
 export function comptesIa(liste, debutJour) {
-  const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length };
+  const l = actionsIa(liste); return { jour: l.filter((x) => Number(x.at) >= debutJour).length, envoyes: l.filter((x) => x.i === 'envoye').length, total: l.length,
+    envoyesJour: l.filter((x) => etatIa(x) === 'envoye' && quandIa(x) >= debutJour).length, preparesJour: l.filter((x) => etatIa(x) === 'prepare' && quandIa(x) >= debutJour).length };
 }

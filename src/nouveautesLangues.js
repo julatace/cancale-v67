@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-barre': {
+    en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
+    es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
+    it: ['Preferiti automatici: a che punto è', 'Inviati, da inviare, esclusi; o perché è fermo.'],
+    de: ['Automatische Favoriten: der Stand', 'Gesendet, ausstehend, übersprungen; oder warum gestoppt.'],
+  },
   'kops-prix-annulees': {
     en: ['Kops: prices and cancelled orders, read by themselves', 'Open Kops, any page: your purchases follow.'],
     es: ['Kops: los precios y los cancelados, leídos solos', 'Abre Kops, cualquier página: tus compras siguen.'],

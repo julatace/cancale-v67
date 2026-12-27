@@ -3,7 +3,8 @@
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
-import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
+import {avanceJour} from '../../src/favorisAvance.js';
+import {parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
 // Tirage du temps avant le message suivant, entre le minimum et le maximum
@@ -76,7 +77,8 @@ function vueAuto(d,g){
   const pause=Number(d?.pauseAutoJusqua)||0;
   if(!g?.auto&&!pause)return null;
   const env=Array.isArray(d?.autoEnvois)?d.autoEnvois:[];
-  return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
+  const rg=g?.auto?.reglages||null;
+  return {reglages:rg?{...rg,parHeure:parHeureAuto(rg)}:null,jour:avanceJour(g?.auto?.journal,Date.now()),suivant:g?.auto?.suivant&&!(g.auto.journal||[]).slice(0,5).some(x=>x.notificationId===g.auto.suivant.n&&x.reprise!==true)?g.auto.suivant:null,aVenir:Number.isInteger(g?.auto?.aVenir)?g.auto.aVenir:null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
 }
 // (27 déc., revue) LE REGISTRE DES TRAITÉS : la file gardait tous ses envois et se bloquait pour toujours au 500e (17 jours à 30 par jour).
 // Au-delà de GARDES_FILE, les plus anciens TERMINÉS passent dans `g.traites` = { 'article:personne': [heure, état] } — compact, jamais
@@ -284,6 +286,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // Combien d'écritures sont parties chez Vinted (5.309) : 0 ⇒ rien n'est parti,
   // le mode auto pourra reprendre ce favori. Inconnu ⇒ jamais repris.
   if(Number.isInteger(ecrits)&&ecrits>=0&&ecrits<=3)j.ecrits=ecrits;
+  // (27 déc., Julien : « ils n'ont plus l'air de partir ») Un refus où RIEN n'est parti (0 écriture dite) rend sa place au quota du mode auto :
+  // deux sessions expirées comptaient comme deux messages (8 envoyés, « limite du jour » atteinte). Réponse perdue ou inconnue : jamais rendue.
+  if(j.auto&&resultat==='refuse'&&j.ecrits===0&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
   // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
   //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
   //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).

@@ -35,6 +35,8 @@ const ROND = {
 const Rond = ({ s }) => <svg className="rond" data-rond={s} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">{ROND[s] || ROND.attente}</svg>;
 const Chevron = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>;
 
+// Un échec sur Vinted : la conversation, sinon l'annonce, à un toucher (l'identité de la tâche, jamais cherchée).
+const voir = (x) => (x.statut !== 'echec' || x.site !== 'vinted' ? '' : /^[\w-]{4,40}$/.test(String(x.conv || '')) ? 'https://www.vinted.fr/inbox/' + x.conv : /^\d{4,20}$/.test(String(x.itemId || '')) && x.geste !== 'reprendre_retiree' ? 'https://www.vinted.fr/items/' + x.itemId : '');
 function Ligne({ x }) {
   const [rate, setRate] = React.useState(false);   // une photo qui ne s'ouvre pas : la case neutre
   const r = raison(x), dite = r && (x.statut === 'echec' || x.statut === 'annule');
@@ -45,7 +47,8 @@ function Ligne({ x }) {
       <span className="txt"><b title={nom(x)}>{nom(x)}</b>
         <small>{[mot('t_' + (TYPES.includes(x.type) ? x.type : 'autre')), x.compte].filter(Boolean).join(' · ')}</small>
         <small className="etape">{etape(x)}{dite ? ' · ' + r : ''}</small>
-        {x.geste ? <small>{mot('g_' + x.geste)}</small> : null}</span>
+        {x.geste ? <small>{mot('g_' + x.geste)}</small> : null}
+        {voir(x) ? <a className="b" data-voir="" href={voir(x)} target="_blank" rel="noopener noreferrer">{tr('taches.voir')}</a> : null}</span>
     </li>
   );
 }
@@ -60,7 +63,7 @@ export function BlocTaches({ v, ui, poser, geste, style, refBloc }) {
   return (
     <section ref={refBloc} className={'tac' + (ui.plie ? ' plie' : '')} data-taches={v.n} aria-label={tr('taches.titre')} style={style}
       onKeyDown={(e) => { if (e.key === 'Escape' && ui.menu) { e.stopPropagation(); poser({ menu: '' }); } }} onClick={(e) => { if (ui.menu && !e.target.closest('button')) poser({ menu: '' }); }}>
-      <header><b className="t">{tr('taches.titre')}</b><span className="n">{v.n}</span>
+      <header><b className="t">{tr(v.echecs ? 'taches.titre_echec' : 'taches.titre')}</b><span className="n">{v.n}</span>
         <span className="g">
           {ui.plie ? null : v.annulables ? <span className="double"><button type="button" className="b" data-geste="annuler" disabled={ui.vol} onClick={() => geste('annuler')}>{n1('annuler', v.annulables)}</button>
             {effacer ? <button type="button" className="b fl" data-menu="plus" aria-haspopup="menu" aria-expanded={ui.menu === 'plus'} aria-label={tr('taches.plus')} disabled={ui.vol} onClick={() => menu('plus')}><Chevron/></button> : null}</span>
@@ -69,9 +72,9 @@ export function BlocTaches({ v, ui, poser, geste, style, refBloc }) {
         </span>
         {ui.menu === 'plus' && !ui.plie && effacer && v.annulables ? <div className="menu droite" role="menu"><button type="button" role="menuitem" data-geste="effacer" onClick={() => geste('effacer')}>{effacer}</button></div> : null}
       </header>
-      {ui.plie ? <>{avance}{cours ? <p className="mini">{titre(cours)} · {etape(cours)}</p> : null}</> : <>
-        <div className="barre">{p.cours + p.attente ? avance : null}
-          <div className="filtre"><button type="button" className="b" data-menu="filtre" aria-haspopup="menu" aria-expanded={ui.menu === 'filtre'} aria-label={tr('taches.filtre') + ' : ' + mot('f_' + f)} onClick={() => menu('filtre')}>{mot('f_' + f)}<Chevron/></button>
+      {ui.plie ? <>{v.echecs ? null : avance}{cours ? <p className="mini">{titre(cours)} · {etape(cours)}</p> : null}</> : <>
+        <div className="barre" hidden={!!v.echecs && !ui.mot}>{p.cours + p.attente ? avance : null}
+          <div className="filtre" hidden={!!v.echecs}><button type="button" className="b" data-menu="filtre" aria-haspopup="menu" aria-expanded={ui.menu === 'filtre'} aria-label={tr('taches.filtre') + ' : ' + mot('f_' + f)} onClick={() => menu('filtre')}>{mot('f_' + f)}<Chevron/></button>
             {ui.menu === 'filtre' ? <div className="menu" role="menu">{['tous', ...STATUTS].map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === f} data-filtre={s} onClick={() => poser({ filtre: s, menu: '' })}><span>{mot('f_' + s)}</span><em>{s === 'tous' ? v.n : p[s]}</em></button>)}</div> : null}</div>
           {prets ? <p className="note" data-gardees={prets}>{n1('gardees', prets)}</p> : null}
           {ui.mot ? <p className="note" role="status" data-mot="">{ui.mot}</p> : null}

@@ -63,11 +63,12 @@ export function AlerteVerification({ uid, captcha, arret = 'captcha', nom = '' }
 // d'irréversible : arrêter ne supprime rien, relancer rend ce qui était — la règle d'avant). Plus de bouton plein ni d'ambre
 // (§7 : un plein par écran, pas d'orange). Après « relancer » à Aujourd'hui, la carte dit « relancés » 2,4 s puis s'en va.
 const RELANCE_MS = 2400;
-function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
+function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer, mot = '' }) {
   return (
     <button type="button" role="switch" aria-checked={!arrete} aria-label={tr('disc.tout.interrupteur')} className="vrm-ga-bascule" onClick={onBasculer} {...attrs}>
       <span className="vrm-ga-disque" aria-hidden="true"><Glyphe nom="eclair" taille={18}/><span className="vrm-ga-diode"/></span>
       <span className="vrm-ga-texte">{titre}{ligne}</span>
+      {mot ? <span className="vrm-ga-mot">{mot}</span> : null}
       <InterrupteurVRM dessin actif={!arrete} className="vrm-ga-inter"/>
     </button>
   );
@@ -101,6 +102,12 @@ function DetailArret({ d }) {
     </span>
   );
 }
+// (27 déc.) « Reprendre » touché ailleurs que sur l'interrupteur (la barre des favoris) : la même levée, datée après l'arrêt vu.
+export function reprendreTout(at) {
+  const t = heureReprise({ on: true, at: Number(at) || 0 });
+  save(CLE_DISCRETION, avecToutArrete(brutDiscretion(), false, t));
+  try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {}
+}
 export function ToutArreter({ rows, variante = 'panneau' }) {
   const [reg, ecrire] = useReglageDiscretion();
   const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent
@@ -130,7 +137,7 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
       // l'arrêt vu, vaut pour tous les navigateurs du compte.
       <section className="vrm-gestes-auto" data-gestes-etat={on ? 'arrete' : 'relance'} aria-live="polite"
         {...(on ? { 'data-tout-arrete': String(etat.at), 'data-tout-quoi': 'offres favoris republications', 'data-tout-depuis': depuis || undefined } : { 'data-tout-relance': '' })}>
-        <BasculeGestes arrete={on} onBasculer={() => { poser(!on); setRelance(on ? Date.now() : 0); }}
+        <BasculeGestes arrete={on} mot={on ? tr('disc.tout.reprendre') : ''} onBasculer={() => { poser(!on); setRelance(on ? Date.now() : 0); }}
           attrs={on ? { 'data-tout-reprendre': '' } : { 'data-tout-relance-bouton': '' }}
           titre={<b className="vrm-ga-titre" data-tout-titre="">{tr(on ? 'disc.tout.titre' : 'disc.tout.relances')}</b>}
           ligne={<span className="vrm-ga-ligne" data-tout-ligne="">{on ? tr('disc.tout.ligne') + (depuis ? ' · ' + tr('disc.tout.depuis', { heure: depuis }) : '') : tr('disc.tout.relancesLigne')}</span>}/>

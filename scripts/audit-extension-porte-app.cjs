@@ -189,7 +189,7 @@ const AUTO_ON = { version: 1, actif: true, attenteMin: 10, attenteMax: 60, heure
     const a1 = await g.envoyer({ from: 'vrm-badge', action: 'favorisAuto', actif: true }, TAB);
     dit(a1 && a1.code === 'confirmation' && !e.regle, 'mode auto : allumer sans « Oui, allumer » ⇒ rien n’est envoyé', JSON.stringify(a1));
     const a2 = await g.envoyer({ from: 'vrm-badge', action: 'favorisAuto', actif: true, confirme: true }, TAB);
-    dit(a2 && a2.ok && e.regle && e.regle.reglages.actif === true && e.regle.confirme === true && e.regle.reglages.parHeure === 12, 'mode auto : confirmé ⇒ `auto_regler` validé (ses horaires et quotas gardés)', JSON.stringify(e.regle));
+    dit(a2 && a2.ok && e.regle && e.regle.reglages.actif === true && e.regle.confirme === true && e.regle.reglages.parHeure === 15 && e.regle.reglages.parJour === AUTO_ON.parJour && e.regle.reglages.heureFin === AUTO_ON.heureFin, 'mode auto : confirmé ⇒ `auto_regler` validé (ses horaires et quotas gardés ; 12 par heure, l’ancien défaut jamais choisi, vaut 15 depuis le 27 déc.)', JSON.stringify(e.regle));
   });
   // ── H. LES GESTES DU PANNEAU ───────────────────────────────────────────
   await essai('gestes', async () => {

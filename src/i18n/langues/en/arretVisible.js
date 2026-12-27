@@ -1,7 +1,7 @@
 // en · « Tout arrêter » se voit partout : d'où, depuis quand, « Reprendre » (23 déc., ext. 5.794 `arretvisible`) — docs/passation/2026-12-23-arret-fantome.md
 export default {
-  "arret.ici": "Tapped on {d} in VRM.",
-  "arret.autre": "Tapped {d} · {ap}.",
+  "arret.ici": "Stopped from VRM on {d}.",
+  "arret.autre": "Stopped from {ap} on {d}.",
   "arret.autreNav": "another browser",
   "arret.muet": "Browser silent ({age}).",
   "arret.depasse": "Old extension ({v}).",
