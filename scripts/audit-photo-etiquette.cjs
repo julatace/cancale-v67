@@ -51,7 +51,7 @@ async function juger(mutation) {
     dit(bon && bon.retirerPhoto === '123456' && mal === null, 'P5 changesModif : identifiant de photo vérifié (mal formé ⇒ rien)', { bon, mal });
   } else dit(false, 'P5 changesModif existe');
   const s = fs.readFileSync(src, 'utf8');
-  dit(/if \(Object\.keys\(ch\)\.some\(\(k\) => k !== 'prix' && k !== 'titre'\)\) return \{ accepte: false, code: 'chemin-formulaire'/.test(s), 'P6 le chemin de réserve (formulaire) refuse le retrait d’une photo');
+  dit(/\|\| ch\.retirerPhoto != null\) return \{ accepte: false, code: 'chemin-formulaire'/.test(s), 'P6 le chemin de réserve (formulaire) refuse le retrait d’une photo');
   return ko;
 }
 

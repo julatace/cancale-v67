@@ -25072,7 +25072,7 @@ async function modifierAnnonceVinted(msg) {
   const chemin = await cheminModif();
   if (chemin === 'interface') {
     // Le formulaire (réserve) ne sait taper que le prix et le titre.
-    if (Object.keys(ch).some((k) => k !== 'prix' && k !== 'titre')) return { accepte: false, code: 'chemin-formulaire', raison: "le chemin par le formulaire (réglage de réserve) ne change que le prix et le titre — rien n’est parti" };
+    if (Object.keys(ch).some((k) => k !== 'prix' && k !== 'titre') || ch.retirerPhoto != null) return { accepte: false, code: 'chemin-formulaire', raison: "le chemin par le formulaire (réglage de réserve) ne change que le prix et le titre — rien n’est parti" };
     return republierVinted({ uid, id, confirme: true, prix: ch.prix != null ? ch.prix : avantC / 100, ...(ch.titre != null ? { titre: ch.titre } : {}), num: msg.num, gardeConfirmeC: msg.gardeConfirmeC });
   }
   // La garde du prix (un prix qui change) : ⚠️ 7 déc. (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai
