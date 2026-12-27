@@ -14,7 +14,7 @@ const DEFAUTS = (opt) => {
   const vu = (e) => { if (!e || e === document) return true; if (cache.has(e)) return cache.get(e); const s = st(e); const v = s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05 && !(e.getAttribute && e.getAttribute('aria-hidden') === 'true' && s.pointerEvents === 'none' && Number(s.opacity) < 0.05) && vu(e.parentElement); cache.set(e, v); return v; };
   // Le rectangle réellement peint : coupé par chaque ancêtre qui cache ce qui dépasse. `par` : celui qui coupe SANS défiler.
   const coupe = (e, r) => { let { left, top, right, bottom } = r, par = null, defile = false; let fixe = st(e).position === 'fixed';
-    for (let p = e.parentElement; p && p !== document.documentElement && !fixe; p = p.parentElement) { const s = st(p); fixe = s.position === 'fixed';
+    for (let p = e.parentElement; p && p !== document.documentElement && !fixe; p = p.parentElement) { const s = st(p); if (s.display === 'contents' || s.display === 'inline') continue; fixe = s.position === 'fixed';
       if (s.clip !== 'auto' || (s.clipPath !== 'none' && /inset\((50|100)%/.test(s.clipPath))) return null;
       const hx = s.overflowX !== 'visible', hy = s.overflowY !== 'visible'; if (!hx && !hy) continue; const b = p.getBoundingClientRect();
       const roule = /auto|scroll/.test(s.overflowX + s.overflowY);

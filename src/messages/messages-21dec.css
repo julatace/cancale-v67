@@ -80,6 +80,12 @@ html:root body .vrm-chat-panel .vmo-moi.vrm-chat-offer-event { align-self: flex-
   html:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-v4-c { overflow: visible !important; }
   /* Peu de messages : ils sont au-dessus du champ, comme dans une messagerie ; plus de vide sous le dernier. */
   html:root:root:root:root:root body .vrm-chat-panel .vrm-chat-history > :first-child { margin-top: auto !important; }
+  /* La zone du haut est au panneau seul : la tête la comptait aussi, le nom et « ‹ » n'étaient plus sur la même ligne. */
+  html:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head { height: 60px !important; min-height: 60px !important; padding: 8px !important; }
+  /* L'offre a la forme des bulles : même coin, même fond, sans contour. */
+  html:root:root:root:root:root body .vrm-chat-panel .vmo .vmo-carte { min-width: 200px !important; padding: 10px 14px 8px !important; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; }
+  html:root:root:root:root:root body .vrm-chat-panel .vmo-eux .vmo-carte { background: var(--ro-2, var(--n-carte-2)) !important; border-bottom-left-radius: 3px !important; }
+  html:root:root:root:root:root body .vrm-chat-panel .vmo-moi .vmo-carte { border-bottom-right-radius: 3px !important; }
   /* La zone du bas de l'iPhone n'est comptée qu'une fois (le panneau ET le pied la comptaient). */
   html:root:root:root:root:root body .vrm-chat-overlay .vrm-chat-panel { padding-bottom: 0 !important; }
 }
