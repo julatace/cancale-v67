@@ -27751,7 +27751,6 @@ async function verifierRepub(msg) {
   if (stop0) return { accepte: false, code: stop0.code, raison: stop0.error };
   const reponses = msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses) ? msg.reponses : {};
   const total = Number.isInteger(msg.total) && msg.total > 0 ? Math.min(msg.total, 60) : ids.length;
-  // Une lecture par annonce GARDÉE pour le départ de chacune (au plus 10 dans l'heure).
   // 27 déc. (<lectures-demandees-regle>) : c'est LUI qui lance la vérification ⇒ chaque annonce est lue (VERIF_REPUB_MAX au plus, une à la fois).
   let permis = ids.length;
   // 5.621 (`repubclair`) : les paires jugées sont rangées AU FIL de la vérification (`msg.recu`) — l'atelier garde celles
