@@ -1,7 +1,7 @@
 /* (15 déc., premier-jour) « Premiers pas » : la page et la carte d'Aujourd'hui. Jetons natifs seulement (src/natif/jetons.css) :
    aucun orange, aucun violet, aucun aplat noir. Le robot de VRM dit l’étape en cours ; hauteurs fixes (CLS 0) ; mouvement réduit ⇒ tout est posé. */
 @layer vrm-natif {
-  .pp-logo { display: inline-grid; place-items: center; width: 28px; height: 28px; }
+  .pp-logo { display: inline-grid; place-items: center; width: 28px; height: 28px; } .n-rangee .pp-logo { transform: scale(.78); }   /* (27 déc.) le logo collait au texte */
   /* LE BLOC DE L'ÉTAPE EN COURS : une hauteur FIXE (lecture, étape, fini) — rien ne saute quand une étape arrive ou part. */
   .pp-courante { display: grid; grid-template-rows: 64px 44px; gap: 14px; padding: 16px; height: 170px; box-sizing: border-box; }
   .pp-conseil { display: flex; align-items: center; gap: 12px; min-width: 0; height: 64px; }
