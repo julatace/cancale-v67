@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.816.0';
+const CODE_VERSION = '5.817.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -65211,6 +65211,7 @@ ${lettre[1]}`;
     const o = x && typeof x === "object" && !Array.isArray(x) ? x : {}, s2 = {};
     for (const k of ["adresse", "ton", "longueur"]) if (STYLE_FAVORI[k].includes(o[k])) s2[k] = o[k];
     if (o.emoji === true) s2.emoji = true;
+    if (typeof o.elan === "boolean") s2.elan = o.elan;
     const plus = String(o.plus == null ? "" : o.plus).replace(/[\u0000-\u001f\u007f{}<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, STYLE_FAVORI.plusMax);
     if (plus && !erreurPlusFavori(plus)) s2.plus = plus;
     return Object.keys(s2).length ? s2 : null;
