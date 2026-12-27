@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 082 — RENDRE UNE PLACE DU MOIS NON UTILISÉE, ET LA GARDE DES FLUX LÉGERS (27 déc. 2026, audit serveur) — ⚠️ ÉCRITE, PAS APPLIQUÉE
+-- 082 — RENDRE UNE PLACE DU MOIS NON UTILISÉE, ET LA GARDE DES FLUX LÉGERS (27 déc. 2026, audit serveur) — APPLIQUÉE le 27 déc. 2026
 -- ════════════════════════════════════════════════════════════════════════════
 -- 1. `vrm_quota_rendre` : au Gratuit, la place d'un message aux favoris est prise AVANT l'envoi (`vrm_quota_prendre`, 063). Quand
 --    l'extension répond que RIEN n'est parti (annonce vendue, onglet Vinted absent, plafond de l'heure…), la place de CETTE clé est
