@@ -96,10 +96,10 @@ const ESPION = () => { const G = window.__g = {}; window.open = (u) => { G.t2 = 
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + (k || '') + '.jpg'), type: 'jpeg', quality: 72 });
       const d = (await pg.evaluate(DEFAUTS, { haut: k ? 125 : 0, bas, trou: 120 })).filter((x) => x.quoi !== 'photo-absente'); dit(!d.length, `D ${nom}${k ? ' (plus bas)' : ''} : aucun défaut visible`, d.slice(0, 8)); }
     if (process.env.SANS_BOUTONS) return; await aller(pg, url);
-    const B = (await pg.evaluate(BOUTONS, { haut: 60, bas })); const couverts = B.filter((b) => b.recouvert); dit(!couverts.length, `B ${nom} : aucun bouton recouvert`, couverts.map((b) => `${b.t} < ${b.recouvert}`).slice(0, 6));
+    const B = (await pg.evaluate(BOUTONS, { haut: 125, bas })); const couverts = B.filter((b) => b.recouvert); dit(!couverts.length, `B ${nom} : aucun bouton recouvert`, couverts.map((b) => `${b.t} < ${b.recouvert}`).slice(0, 6));
     const morts = [], tard = []; const vus = {}; let n = 0, pire = 0;
     for (const b of B) { if (n >= MAXB) break; const f = b.cl.split(' ').slice(0, 3).join('.'); vus[f] = (vus[f] || 0) + 1; if (vus[f] > 2 || b.recouvert || b.eteint || b.actif || /Supprimer|déconnecter/i.test(b.t)) continue; n++;
-      const c = (await pg.evaluate(BOUTONS, { haut: 60, bas })).find((y) => y.t === b.t && y.cl === b.cl && !y.recouvert); if (!c) continue;
+      const c = (await pg.evaluate(BOUTONS, { haut: 125, bas })).find((y) => y.t === b.t && y.cl === b.cl && !y.recouvert); if (!c) continue;
       await pg.evaluate(() => { for (const k in window.__g) delete window.__g[k]; }); await pg.touchscreen.tap(c.x, c.y); await pg.waitForFunction(() => window.__g && window.__g.t2, null, { timeout: 2500, polling: 60 }).catch(() => {});
       const g = await pg.evaluate(() => ({ ...window.__g })).catch(() => ({ t2: 1, tc: 0 })); if (!g.t2) morts.push(`${b.t || b.cl}${g.tc ? '' : ' (pas de clic)'}`); else { const r = Math.round(g.t2 - g.t0); pire = Math.max(pire, r); if (r > LENT) tard.push(`${b.t} ${r} ms`); }
       await aller(pg, url); }

@@ -62,6 +62,7 @@ const BOUTONS = (opt) => {
   for (const e of document.querySelectorAll('button, a[href], [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="menuitem"], summary, label:has(input[type="checkbox"])')) {
     const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || s.pointerEvents === 'none' || Number(s.opacity) < 0.05) continue;
     const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || x > innerWidth || y < o.haut || y > o.bas) continue;
+    let cache = false; for (let p = e.parentElement; p; p = p.parentElement) { const q = p.getBoundingClientRect(); if ((q.width <= 2 || q.height <= 2) && getComputedStyle(p).overflow === 'hidden') { cache = true; break; } } if (cache) continue;   // rangé dans un hôte d'un pixel : pas dessiné
     const t = document.elementFromPoint(x, y); const bon = !!t && (t === e || e.contains(t)); const dedans = !bon && t && t.contains(e);
     // Derrière une feuille ou une conversation ouverte : pas un défaut, il n'est pas à toucher.
     const devant = !bon && !dedans && t && t.closest('[aria-modal="true"], .vrm-chat-overlay, .n-poussee, .n-feuille'); if (devant && !devant.contains(e)) continue;
