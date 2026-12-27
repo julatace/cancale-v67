@@ -126,7 +126,7 @@ const lire = (pg) => pg.evaluate(() => {
     const t = await ouvrir(nav, Object.assign({}, o, { AP }));
     try {
       await montrer(t.pg, o.mobile);
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]');
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]');
       await t.pg.waitForTimeout(450);
       const a = await lire(t.pg);
       if (k === 'pret') {

@@ -52,7 +52,9 @@ const RA_MEMOIRE_MAX = 200000;
 const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };
 // (22 nov., ext. 5.437 — Julien : « Vinted bloque au-delà de 15 messages aux favoris par heure ») : le maximum réglable
 // des favoris passe de 60 à 15 (la limite de Vinted) ; le défaut reste 15, les actions/h (50, max 100) ne bougent pas.
-const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50] };
+// 5.817 (27 déc., Julien : « il faut qu'on puisse régler l'intervalle entre les messages aux favoris ») `pauseAuto` : 1 ⇒ SA pause vaut aussi pour les
+//   favoris AUTOMATIQUES (absent : 1 à 2 min, inchangé). Plus court que cette minute ⇒ SA confirmation. Toujours au hasard, plafonds inchangés.
+const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50], pauseAuto: [0, 1] };
 // La cadence d'UN compte, toujours complète (défauts pour ce qui n'est pas posé ou pas lisible).
 function cadenceDe(regle, uid) {
   const c = regle && typeof regle === 'object' && regle.comptes && typeof regle.comptes === 'object' ? regle.comptes[String(uid)] : null;
@@ -376,7 +378,9 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const repAvant = Number.isInteger(Number(avantC.repubJour)) && Number(avantC.repubJour) >= RA_CADENCE_BORNES.repubJour[0] && Number(avantC.repubJour) <= RA_CADENCE_BORNES.repubJour[1] ? Number(avantC.repubJour) : null;
     if (c.repubJour == null && repAvant != null) c.repubJour = repAvant;
     const repubPlus = c.repubJour != null && c.repubJour > RA_CADENCE_DEFAUT.repubJour && c.repubJour > (repAvant != null ? repAvant : RA_CADENCE_DEFAUT.repubJour);
-    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus;
+    if (c.pauseAuto == null && Number(avantC.pauseAuto) === 1) c.pauseAuto = 1;
+    const autoVite = c.pauseAuto === 1 && pm < 60 && !(Number(avantC.pauseAuto) === 1 && Number(avantC.pauseMin) > 0 && Number(avantC.pauseMin) <= pm);
+    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus || autoVite;
     if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
     comptes[uid] = Object.assign(c, { at: Number(maintenant) || 0 });
     return { ok: true, valeur: { v: 1, comptes } };

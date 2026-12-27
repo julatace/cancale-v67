@@ -29,8 +29,9 @@ async function monter(nav, { plan, ligne, largeur = 1440, clair = false, fiches 
   const R = (f, a) => t.pg.evaluate(f, a), att = (ms) => t.pg.waitForTimeout(ms), Q = `const r = document.getElementById('vrm-badge').shadowRoot;`;
   const clic = async (s) => { const ok = await R(new Function('s', Q + 'const e = r.querySelector(s); if (e) e.click(); return !!e;'), s); await att(450); return ok; };
   const b = await R(new Function(Q + `const x = r.querySelector('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2];`)); await t.pg.mouse.move(...b); await t.pg.mouse.click(...b); await att(900);
-  if (largeur < 600) await clic('[data-vx-plus]');
-  await clic('[data-onglet-b="offres"]' + (largeur < 600 ? '.tel7' : '')); await att(700);
+  // 5.817 : la règle des offres vit dans Automatisations (les offres elles-mêmes, dans Messages).
+  if (largeur < 600) { await clic('[data-vx-plus]'); await clic('.plus6g [data-onglet-b="parametres"]'); await clic('[data-auto-groupe="offres"]'); await clic('[data-auto-choix="offres"]'); } else await clic('.side6 [data-onglet-b="automatisations"]');
+  await clic('[data-ar17-page="regleoffres"]'); await att(700);
   const etat = () => R(new Function(Q + `const p = r.querySelector('[data-of9]'), T = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); if (!p) return null; const vis = (e) => e.getClientRects().length > 0; const L = p.getBoundingClientRect();
     return { nego: p.dataset.nego, allume: p.dataset.allume, texte: T(p), blocs: [...p.querySelectorAll('[data-of9-bloc]')].map((x) => x.dataset.of9Bloc), modes: p.querySelectorAll('[data-of9-mode]').length, ia: p.querySelectorAll('[data-of9-ia]').length, apercu: p.querySelectorAll('[data-of9-apercu-de]').length, pro: p.querySelectorAll('[data-of9-pro]').length, exemple: T(p.querySelector('[data-of9-exemple]')),
       offres: [...p.querySelectorAll('[data-offre]')].map((x) => ({ k: x.dataset.offre, q: x.dataset.of9Quoi, f: T(x.querySelector('.of9-f')), boutons: [...x.querySelectorAll('button')].filter(vis).map(T) })).sort((a, b) => (a.k < b.k ? -1 : 1)), confirme: T(p.querySelector('[data-of9-confirme]')), dit: T(p.querySelector('.of9-dit')), sans: (p.querySelector('[data-of9-bloc="planchers"]') || { dataset: {} }).dataset.sans, textes: [...p.querySelectorAll('[data-of9-apercu] span')].map(T),

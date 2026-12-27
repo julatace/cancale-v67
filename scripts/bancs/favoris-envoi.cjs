@@ -233,7 +233,7 @@ const lireS = (pg) => pg.evaluate(() => {
     const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L_P }));
     await essaie(T, async () => {
       await montrer(t.pg, o.mobile);
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]');
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]');
       await t.pg.waitForTimeout(400);
       // Il coche trois favoris : f0 (7000 : achat 30 €), f1 (7001 : prix mini 46 €), f2 (7002 : rien de posé).
       const choisis = ['f0', 'f1', 'f2'];
@@ -421,7 +421,7 @@ const lireS = (pg) => pg.evaluate(() => {
     const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L_A }));
     await essaie(T, async () => {
       await montrer(t.pg, o.mobile);
-      await clic(t.pg, '.side6 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(500);
+      await clic(t.pg, '.side6 [data-onglet-b="messages"]'); await clic(t.pg, '.om17 [data-onglet-b="favoris"]'); await t.pg.waitForTimeout(500);
       const ligne = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const l = r.querySelector('[data-fav-auto-etat]'); return l ? { etat: l.getAttribute('data-fav-auto-etat'), taux: l.getAttribute('data-taux'), texte: l.innerText } : null; });
       dit(ligne && ligne.etat === 'on' && ligne.taux === '10' && /−10 %/.test(ligne.texte) && /15\/h/.test(ligne.texte), `${T} A1 — « Automatique : allumé · −10 % · … · 15/h » toujours visible`, JSON.stringify(ligne));
       await cap(t.pg, N('1-etat'));
@@ -446,7 +446,7 @@ const lireS = (pg) => pg.evaluate(() => {
     const t2 = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L_OFF }));
     await essaie(T + ' allumer', async () => {
       await montrer(t2.pg, o.mobile);
-      await clic(t2.pg, '.side6 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(600);
+      await clic(t2.pg, '.side6 [data-onglet-b="messages"]'); await clic(t2.pg, '.om17 [data-onglet-b="favoris"]'); await t2.pg.waitForTimeout(600);
       const off = await t2.pg.evaluate(() => { const l = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fav-auto-etat]'); return l ? l.getAttribute('data-fav-auto-etat') : null; });
       dit(off === 'off', `${T} A6 — éteint : « Automatique : éteint » (rien ne part sans « Lancer »)`, off);
       await clic(t2.pg, '[data-onglet-b="automatisations"]'); await t2.pg.waitForTimeout(500);

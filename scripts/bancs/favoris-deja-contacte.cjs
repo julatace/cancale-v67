@@ -136,7 +136,7 @@ async function panneau(nav, { largeur, hauteur = 900, mobile = false, theme }) {
   const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
   if (mobile) await pg.touchscreen.tap(b.x, b.y); else { await pg.mouse.move(b.x, b.y); await pg.mouse.click(b.x, b.y); }
   await pg.waitForTimeout(450);
-  await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 [data-onglet-b="favoris"]'); if (x) x.click(); });
+  await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const q of ['.side6 [data-onglet-b="messages"]', '.om17 [data-onglet-b="favoris"]']) { const x = r.querySelector(q); if (x) x.click(); } });
   await pg.waitForTimeout(700);
   return { ctx, pg, erreurs };
 }

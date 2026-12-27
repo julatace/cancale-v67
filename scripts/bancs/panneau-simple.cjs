@@ -97,7 +97,7 @@ const ECRANS = [
       const t = await P.ouvrir(nav, m, Object.assign({ scheme: 'dark' }, TAILLE, c.url ? { url: c.url } : {}));
       try {
         await t.montrer(); await t.pg.waitForTimeout(1000);
-        const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, p);
+        const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); }   /* 5.817 : Favoris est la seconde vue de Messages */ let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, p);
         if (c.groupe) {
           await aller('parametres'); await t.pg.waitForTimeout(900);
           const g = await sr(t, (s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-groupe="${s}"]`); if (!b) return false; b.click(); return true; }, c.groupe);
@@ -121,10 +121,10 @@ const ECRANS = [
         const me = await sr(t, MESURE);
         if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}.png`) });
         if (c.nom === 'vinted-accueil') {
-          const att = ['accueil', 'favoris', 'annonces', 'ventes', 'achats', 'messages'];
+          const att = ['accueil', 'annonces', 'ventes', 'achats', 'messages', 'automatisations'];   // 5.817 : Favoris et les offres sont DANS Messages ; Automatisations juste dessous (demande du 27 déc.)
           if (MOB) me.nav = me.navTout;
-          dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === att.length, 'N1 · Vinted : six onglets, Achats compris (+ Paramètres)', me.nav);
-          dit(!me.nav.some((k) => ['automatisations', 'file', 'sante'].includes(k)), 'N1 · ni « Automatisations », ni « File d’actions », ni « Santé » dans la barre', me.nav);
+          dit(att.filter((k) => !MOB || k !== 'automatisations').every((k) => me.nav.includes(k)) && !me.nav.includes('favoris') && !me.nav.includes('offres'), 'N1 · Vinted : Messages porte les offres et les favoris ; Automatisations dessous', me.nav);
+          dit(!me.nav.some((k) => ['file', 'sante'].includes(k)), 'N1 · ni « File d’actions », ni « Santé » dans la barre', me.nav);
         }
         if (c.url) {
           dit(!(MOB ? me.navTout : me.nav).some((k) => ['annonces', 'ventes', 'messages'].includes(k)), `N2 · ${c.nom} : aucun onglet sans liste lue`, me.nav);

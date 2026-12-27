@@ -446,7 +446,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       ${carreau('mz-4', T('t_afaire'), '', aFaire, 'data-mz-afaire')}
       ${pro}${avec}
       ${carreau('mz-8', T('t_dernieres'), `<span class="mz-duo">${d.nouvelles ? `<em class="mz-neuf" data-mz-nouvelles="${d.nouvelles}">${T(d.nouvelles > 1 ? 'nouvelles' : 'nouvelle', { n: d.nouvelles })}</em>` : ''}${lien('ventes', T('toutes'))}</span>`, dernieres)}
-      ${carreau('mz-4', T('t_autos'), H.pageOffres ? lien('offres', T('t_offres')) : lien('parametres', T('regler')), autos)}
+      ${carreau('mz-4', T('t_autos'), H.pageOffres ? lien('automatisations', T('regler')) : lien('parametres', T('regler')), autos)}
       ${carreau('mz-4', T('t_activite'), '', activite, 'data-accueil-sante')}
       ${carreau('mz-4', T('t_lus'), '', lus)}
       ${offre}

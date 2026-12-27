@@ -48,7 +48,7 @@ export const RYTHME = Object.freeze({
 });
 // Les bornes et défauts de VRM (copie de RA_CADENCE_BORNES / RA_CADENCE_DEFAUT, src/reglagesAutoLigne.js — l'audit compare).
 // (train ext 16) + repubJour (ext-pays-repub : 30 par jour par défaut, 50 au plus ; plus de 30 ⇒ confirmation, comme le panneau).
-export const BORNES = Object.freeze({ favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50] });
+export const BORNES = Object.freeze({ favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50], pauseAuto: [0, 1] });
 export const DEFAUTS = Object.freeze({ favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 });
 // Les variables des autres outils ⇒ celles de VRM (src/favorisModeles.js VARIABLES_MODELE).
 export const VARIABLES = Object.freeze({
