@@ -28,6 +28,7 @@ import { comptesProAMontrer, noterReponse, lierCompte, unirRegistres, lignesMome
 import { entrepriseConnue } from '../compteProSiret.js';
 import { precompteCommence } from '../urssafPrecompte.js';
 import './moment-pro.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay' };
 const DELAI_MS = 5000;   // après la feuille « Bravo » (4 s) : jamais l'une sur l'autre

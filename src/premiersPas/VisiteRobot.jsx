@@ -18,6 +18,7 @@ import '../mentor/conseiller.css';
 import { elementVisible } from '../visiteBulles.js';
 import { VISITE_ONGLETS, selecteurOnglet, placerRobot } from './accueilSites.js';
 import './accueil-sites.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const TAILLE = 44, BW = 280, BH = 112;
 

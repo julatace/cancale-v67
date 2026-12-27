@@ -23,6 +23,7 @@ import { CLE_ECRANS_VUS, premiereListe, marquerVu, signalerEcransVus } from '../
 import { VAPID_PUBLIC_KEY, cleVapid } from '../vapid.js';
 import { estInstallee } from '../guideIphone.js';
 import './accueil-nouveaux.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const moinsDeMouvement = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const estIos = () => { try { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (_) { return false; } };

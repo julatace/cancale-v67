@@ -22,6 +22,7 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { CLE_MEMO_ANIM, apprendre, normaliserMemo, origineAnim, grouper, photosDesComptes } from './regle.js';
 import { abonnerComptes } from './bus.js';
 import './compte-ajoute.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 export const DUREE_ANIM_MS = 4600;
 const SORTIE_MS = 320;

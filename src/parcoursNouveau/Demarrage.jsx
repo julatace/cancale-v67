@@ -23,6 +23,7 @@ import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « T
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Compte et abonnement → Abonnement
 import './demarrage.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 // (20 déc., premiers-pas-sites) La bienvenue du robot (les 4 sites) et « comment brancher » sous un site coché.
 import { AccueilSites, RobotDit, phraseBrancher } from '../premiersPas/AccueilSites.jsx';
 import IaOrdinateur from './IaOrdinateur.jsx';   // (22 déc.) les fonctions IA dites une fois : ordinateur et Chrome
