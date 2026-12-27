@@ -516,3 +516,11 @@
     .n-segmente.ro-seg-colonne .n-segmente-choix[aria-checked="true"] { background: var(--vrm-vif-fond) !important; color: var(--rg-actif) !important; }
   }
 }
+/* (27 déc.) Fenêtre étroite ou zoom 200 % (moins de 1024 px) : UNE colonne — à deux, « Installe l'extension » s'écrivait lettre par lettre
+   et les noms de comptes étaient coupés. */
+@layer vrm-ordi {
+  @media (max-width: 1023px) {
+    .vrm-main.vrm-main:is([data-ecran="messites"], [data-ecran="connexions"], [data-ecran="extension"], [data-ecran="adistance"], [data-ecran="etiquetage"]) .n-page-contenu.n-page-contenu { grid-template-columns: minmax(0, 1fr) !important; columns: 1 !important; }
+    .vrm-main.vrm-main[data-ecran="extension"] .n-groupe-titre-texte { white-space: normal !important; }
+  }
+}

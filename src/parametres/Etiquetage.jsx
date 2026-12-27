@@ -96,7 +96,7 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
               );
             })}
           </div>
-          {toutes ? null : <BoutonNatif variante="texte" taille="compact" onClick={() => setToutes(true)} attrs={{ 'data-etiq-regles-autres': '' }}>{tr('etiq.regle.autres')}</BoutonNatif>}
+          {toutes ? null : <div style={{ marginTop: 8 }}><BoutonNatif variante="texte" taille="compact" onClick={() => setToutes(true)} attrs={{ 'data-etiq-regles-autres': '' }}>{tr('etiq.regle.autres')}</BoutonNatif></div>}
           <div style={aide}>{ditRegle(e.regle)}</div>
           {e.regle === 'mots_titre' || e.regle === 'mots_desc' ? (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
