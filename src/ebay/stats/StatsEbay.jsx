@@ -169,21 +169,17 @@ function Classement({ lignes, valeur = (l) => l.ca, format = eurs, nom = (l) => 
     </ol>
   );
 }
-// La carte heure × jour : une teinte, du clair au foncé (5 marches) ; chaque case a son nom accessible.
+// Les ventes par jour de la semaine, puis par tranche de trois heures : des barres (plus de cases plus ou moins foncées, Julien, 27 déc.).
+function Barrettes({ L, cle }) {
+  const max = Math.max(1, ...L.map((x) => x.v));
+  return <div className="ebst-bar" role="list" data-ebst-barres={cle}>{L.map((x) => <span key={x.lib} role="listitem" aria-label={x.lib + ' · ' + x.v} title={x.lib + ' · ' + x.v}><b>{x.v || ''}</b><i style={{ height: x.v ? Math.max(3, Math.round((x.v / max) * 84)) : 1 }}/><small>{x.lib}</small></span>)}</div>;
+}
 function Chaleur({ g }) {
   const jours = ['ebst.j.1', 'ebst.j.2', 'ebst.j.3', 'ebst.j.4', 'ebst.j.5', 'ebst.j.6', 'ebst.j.0'].map((k) => tr(k));
-  const marche = (v) => (!v || !g.max ? 0 : Math.min(4, Math.ceil((v / g.max) * 4)));
-  return (
-    <div className="ebst-chaleur" role="table" aria-label={tr('ebst.ventes.chaleur')} data-ebst-chaleur={g.n}>
-      {g.grille.map((ligne, j) => (
-        <div key={jours[j]} className="ebst-ch-ligne" role="row">
-          <span className="ebst-ch-jour" role="rowheader">{jours[j]}</span>
-          {ligne.map((v, h) => <span key={h} role="cell" className="ebst-ch-case" data-m={marche(v)} aria-label={jours[j] + ' ' + h + ' h · ' + v} title={jours[j] + ' ' + h + ' h · ' + v}/>)}
-        </div>
-      ))}
-      <div className="ebst-ch-heures" aria-hidden="true"><span/>{[0, 6, 12, 18].map((h) => <span key={h} style={{ gridColumn: (h + 2) + ' / span 6' }}>{h} h</span>)}</div>
-    </div>
-  );
+  return <div data-ebst-chaleur={g.n}>
+    <Barrettes cle="jours" L={g.grille.map((l, j) => ({ lib: jours[j], v: l.reduce((a, b) => a + b, 0) }))}/>
+    <Barrettes cle="heures" L={Array.from({ length: 8 }, (_, k) => ({ lib: k * 3 + ' h', v: g.grille.reduce((t, l) => t + l[k * 3] + l[k * 3 + 1] + l[k * 3 + 2], 0) }))}/>
+  </div>;
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────

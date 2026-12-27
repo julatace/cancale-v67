@@ -103,21 +103,10 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 .gx-parts-nom { overflow-wrap: anywhere; }
 .gx-parts b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gx-parts-pct { text-align: right; color: var(--gx-second); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* la grille de chaleur */
-.gx-case { fill: var(--vrm-vif); fill-opacity: .06; }
-.gx-case.is-vide { fill: transparent; stroke: var(--gx-trait); }
-.gx-case.is-choisi { stroke: var(--gx-encre); stroke-width: 2; }
-.gx-echelle { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; font: 400 12px/16px var(--n-police); color: var(--gx-second); }
-.gx-echelle i { width: 96px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--vrm-vif) 8%, transparent), var(--vrm-vif)); }
-/* l'entonnoir, la mosaïque */
+/* l'entonnoir */
 .gx-gros { font-size: 22px; font-weight: 700; letter-spacing: -.02em; fill: var(--gx-encre); }
 .gx-dedans { font-size: 13px; fill: var(--gx-encre); }
 .is-fin :is(.gx-gros, .gx-dedans) { fill: var(--vrm-sur-vif); }
-.gx-tuile, .gx-tuile-gros, .gx-tuile-n { fill: #08090B; font-weight: 600; font-size: 13px; }
-.gx-tuile-gros { font-size: 17px; font-weight: 700; }
-.gx-tuile-n { font-weight: 500; }
-.gx-groupe:not([data-ton="fort"]):is([data-gx-tuile]) :is(text, tspan) { fill: var(--gx-encre); }
-.gx-groupe[data-ton="fort"] :is(text, tspan) { fill: var(--vrm-sur-vif); }
 /* la fin du mois, les articles, les comptes côte à côte */
 .gx-voile { fill: var(--vrm-vif); fill-opacity: .16; }
 .gx-objectif { stroke: var(--gx-encre); stroke-width: 1.5; stroke-dasharray: 2 4; }

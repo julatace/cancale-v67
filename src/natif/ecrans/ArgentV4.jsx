@@ -87,11 +87,11 @@ export function EntreePartageMois({ V, montant }) {
 }
 
 // (26 déc.) Les graphiques de chaque vue d'Argent (src/graphes/Graphes.jsx) et leur période.
-// Quatre blocs courts, l'essentiel d'abord ; un sujet qui n'a pas de sens dans une période n'y est pas (la fin du mois, le calendrier d'une année).
+// Quatre blocs courts, l'essentiel d'abord ; un sujet qui n'a pas de sens dans une période n'y est pas (la fin du mois).
 const G_ARGENT = {
   mois: [['ventes', ['cumul', 'finMois', 'colonnes', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
-  annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'calendrier', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
-  tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'matrice', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  annee: [['ventes', ['cumul', 'comparer', 'colonnes', 'semaine', 'prix']], ['argent', ['cascade', 'recu', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
+  tout: [['ventes', ['cumul', 'annees', 'comparer', 'colonnes', 'semaine', 'prix']], ['argent', ['cascade', 'avenir', 'meilleurs', 'margeMarque', 'margeAchat', 'vrm']], ['stock', ['stock', 'delai', 'auPlus']], ['ou', ['comptes', 'marque', 'site', 'chaleur']]],
 };
 // (26 déc., mise en ligne) Six sujets déjà écrits (src/graphes/argentPlus.jsx) attendent d'avoir été vus sur de vrais chiffres : ils ont besoin du
 // relevé des articles de l'appareil. Retirer un nom d'ici suffit à le montrer.

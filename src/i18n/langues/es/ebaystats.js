@@ -124,7 +124,7 @@ export default {
   "ebst.axe.pays": "País",
   "ebst.ventes.meilleures": "Más vendidos",
   "ebst.ventes.chaleur": "Día y hora de las ventas",
-  "ebst.ventes.chaleurPied": "Hora de París. Más oscuro = más pedidos.",
+  "ebst.ventes.chaleurPied": "Hora de París.",
   "ebst.j.0": "dom.",
   "ebst.j.1": "lun.",
   "ebst.j.2": "mar.",

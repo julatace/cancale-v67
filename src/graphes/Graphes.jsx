@@ -26,7 +26,7 @@ import { createPortal } from 'react-dom';
 import { sujetsArgent } from './argentPlus.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import * as K from './calculs.js';
-import { Cadre, Mini, useLargeur, Courbe, Colonnes, Anneau, Grille, Barres, Cascade, Entonnoir, Piles, Mosaique, Calendrier } from './pieces.jsx';
+import { Cadre, Mini, useLargeur, Courbe, Colonnes, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
 
 const SITES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire', 'Ailleurs'];
@@ -128,21 +128,6 @@ const BLOCS = {
       corps: (h) => <Colonnes h={h} aria={tr('gx.annees.sous')} court={court} attrs={{ 'data-gx-annees': A.map((a) => a.c).join(',') }} lire={(g) => lie(g.lib, mC(g.a.c), nV(g.a.n))}
         groupes={A.map((a) => ({ k: a.annee, lib: String(a.annee), a, fort: a.enCours, ecrit: A.length <= 6 ? court(a.c / 100) : '', barres: [{ v: a.c / 100, couleur: a.annee === best.annee ? VIF : DOUX }] }))}/> });
   },
-  matrice(x) {
-    const A = K.parAnnee(x.V, x.now); if (!A.some((a) => a.n)) return passu('matrice', x);
-    const f = K.meilleurMois(A);
-    return lu('matrice', { nom: nomDe('matrice', x), val: f ? (moisAn(f.de)) : '—', couv: f ? mC(f.c) : '', aide: [f ? tr('gx.matrice.best', { q: nomMois(f.de) }) : ''], mini: { t: 'grille', v: A.map((a) => a.mois.map((m) => m.c)) },
-      table: { tetes: [tr('gx.t.mois'), tr('gx.t.vendu'), tr('gx.t.ventes')], lignes: A.flatMap((a) => a.mois).filter((m) => m.n).sort((p, q) => q.c - p.c).slice(0, 24).map((m) => ({ k: m.de, c: [moisAn(m.de), mC(m.c), nombre(m.n)] })) },
-      corps: (h) => <Grille aria={tr('gx.matrice.titre')} hCase={Math.max(26, Math.min(96, Math.round((h - 50) / A.length)))} lignes={A.map((a) => String(a.annee))} colonnes={Array.from({ length: 12 }, (_, m) => dateLoc(new Date(2024, m, 1), { month: 'narrow' }))} attrs={{ 'data-gx-matrice': '' }}
-        cases={A.map((a) => a.mois.map((m) => (m.futur || (m.avant && !m.n) ? null : { v: m.c, lire: lie((moisAn(m.de)), mC(m.c), nV(m.n)) })))}/> });
-  },
-  calendrier(x) {
-    const an = x.P.type === 'tout' ? new Date(x.now).getFullYear() : x.P.annee, R = K.calendrier(x.V, an, x.now); if (!R.n) return passu('calendrier', x);
-    const sem = []; R.jours.forEach((j, i) => { const k = i + R.decale, l = k % 7, c = Math.floor(k / 7); (sem[l] = sem[l] || Array(54).fill(0))[c] = j.c; });
-    return lu('calendrier', { nom: nomDe('calendrier', x), val: R.fort ? mC(R.fort.c) : mC(R.max), couv: R.fort ? `${jourCourt(R.fort.de)} ${an}` : String(an), aide: [R.fort ? tr('gx.colonnes.jour', { q: dateLoc(R.fort.de, { weekday: 'long', day: 'numeric', month: 'long' }), m: mC(R.fort.c) }) : ''], mini: { t: 'grille', v: sem },
-      table: { tetes: [tr('gx.t.jour'), tr('gx.t.vendu'), tr('gx.t.ventes')], lignes: R.jours.filter((j) => j.n).sort((p, q) => q.c - p.c).slice(0, 31).map((j) => ({ k: j.de, c: [dateLoc(j.de, { weekday: 'short', day: 'numeric', month: 'long' }), mC(j.c), nombre(j.n)] })) },
-      corps: (h) => <Calendrier R={R} h={h} aria={tr('gx.n.calendrier')} moisCourt={moisCourt} lire={(j) => lie(dateLoc(j.de, { weekday: 'short', day: 'numeric', month: 'short' }), mC(j.c), nV(j.n))}/> });
-  },
   site(x) {
     const R = K.parts(x.Vp, (l) => l.plateforme); if (!R.n) return passu('site', x);
     const L = R.parts.map((p) => ({ ...p, nom: p.k === '_sans' ? tr('gx.sansSite') : p.k === '_autres' ? tr('gx.autresN', { n: p.autres }) : nomSite(p.k), couleur: p.k.startsWith('_') ? GRIS : ton(TON_SITE[p.k] || 6) }));
@@ -194,7 +179,7 @@ const BLOCS = {
     const L = [...R.L.map((g, i) => ({ k: g.k, nom: g.k, v: g.n, g, ecrit: nombre(g.n), ton: i < 2 ? 'fort' : 'doux', couleur: teinte(i) })), ...(R.autres ? [{ k: '_autres', nom: tr('gx.autresN', { n: R.autres.groupes }), v: R.autres.n, ecrit: nombre(R.autres.n), couleur: GRIS }] : [])];
     return lu('marque', { nom: nomDe('marque', x), val: L[0].nom, couv: lie(nV(L[0].v), sur(R.n - R.sans, R.n)), aide: [R.sans ? tr('gx.marque.sans', { n: R.sans }) : ''], mini: { t: 'parts', v: L },
       table: { tetes: [tr('gx.t.marque'), tr('gx.t.ventes'), tr('gx.t.vendu')], lignes: L.map((p) => ({ k: p.k, c: [p.nom, p.ecrit, p.g && p.g.lus ? mC(p.g.c) : '—'] })) },
-      corps: (h) => <Mosaique aria={tr('gx.marque.titre')} L={L} lire={(p) => lie(p.nom, nV(p.v), p.g && p.g.lus ? mC(p.g.c) : '')} h={h}/> });
+      corps: () => <Barres aria={tr('gx.marque.titre')} L={L.map((p) => ({ k: p.k, nom: p.nom, v: p.v, ecrit: p.g && p.g.lus ? `${nombre(p.v)} · ${mC(p.g.c)}` : nombre(p.v), neutre: p.k.startsWith('_') }))}/> });
   },
   taille(x) {
     if (x.E === undefined) return lecture('taille', x);
@@ -240,13 +225,15 @@ function parAnneau(id, x, R, L, tete, aria, phrase) {
   return lu(id, { nom: nomDe(id, x), val: L[0].nom, couv: `${L[0].pct}\u00a0%`, aide: [phrase], mini: { t: 'parts', v: L }, table: { tetes: [tete, tr('gx.t.vendu'), tr('gx.t.ventes'), '%'], lignes: L.map((p) => ({ k: p.k, c: [p.nom, mC(p.c), nombre(p.n), `${p.pct}\u00a0%`] })) },
     corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={aria} parts={L} centre={court(R.c / 100)} sousCentre={nV(R.n)} valeurDe={(p) => mC(p.c)}/> });
 }
+// LES HEURES DE VENTE en barres (27 déc., Julien : « les carrés plus ou moins foncés, tu enlèves ; des graphiques plus simples ») : huit
+// tranches de trois heures, tous les jours ensemble. Le jour de la semaine a ses propres barres (`semaine`).
 function dChaleur(V) {
   const R = K.chaleur(V); if (!R || !R.n) return passu('chaleur', null, R && R.sansHeure ? tr('gx.chaleur.sans', { n: R.sansHeure }) : '');
-  const f = R.fort, J7 = R.grille.map((r, j) => ({ j, n: r.reduce((s, v) => s + v, 0) })), T7 = J7.slice().sort((a, b) => b.n - a.n), jf = R.n >= K.MIN_PHRASE && T7[0].n > T7[1].n ? T7[0] : null, h3 = (k) => `${tr('gx.heure', { h: k * 3 })}–${tr('gx.heure', { h: k * 3 + 3 })}`;
-  return lu('chaleur', { nom: nomDe('chaleur'), val: f ? `${maj(nomJour(f.jour))} ${tr('gx.moment.' + f.moment)}` : jf ? maj(nomJour(jf.j)) : tr('gx.pareil'), couv: sur(R.n, R.n + R.sansHeure),
-    table: { tetes: [tr('gx.t.jour'), tr('gx.t.ventes'), '%'], lignes: J7.map((d) => ({ k: d.j, c: [maj(nomJour(d.j)), nombre(d.n), pc((d.n / R.n) * 100)] })) }, aide: [f ? tr('gx.chaleur.fort', { j: nomJour(f.jour), m: tr('gx.moment.' + f.moment) }) : '', R.sansHeure ? tr('gx.chaleur.sans', { n: R.sansHeure }) : ''], mini: { t: 'grille', v: R.grille },
-    corps: (h) => <Grille hCase={Math.max(28, Math.min(64, Math.round((h - 50) / 7)))} aria={tr('gx.chaleur.titre')} lignes={Array.from({ length: 7 }, (_, j) => maj(nomJour(j, 'short')))} colonnes={Array.from({ length: 8 }, (_, k) => tr('gx.heure', { h: k * 3 }))} attrs={{ 'data-gx-chaleur': R.grille.map((r) => r.join(' ')).join(',') }}
-      cases={R.grille.map((r, j) => r.map((v, k) => ({ v, lire: lie(maj(nomJour(j)), h3(k), nV(v)) })))}/> });
+  const H = Array.from({ length: 8 }, (_, k) => ({ k, n: R.grille.reduce((t, l) => t + l[k], 0) })), T = H.slice().sort((a, b) => b.n - a.n), f = R.n >= K.MIN_PHRASE && T[0].n > T[1].n ? T[0] : null, h3 = (k) => `${tr('gx.heure', { h: k * 3 })}–${tr('gx.heure', { h: k * 3 + 3 })}`;
+  return lu('chaleur', { nom: nomDe('chaleur'), val: f ? h3(f.k) : tr('gx.pareil'), couv: f ? nV(f.n) : sur(R.n, R.n + R.sansHeure),
+    table: { tetes: [tr('gx.n.chaleur'), tr('gx.t.ventes'), '%'], lignes: H.map((d) => ({ k: d.k, c: [h3(d.k), nombre(d.n), pc((d.n / R.n) * 100)] })) }, aide: [R.sansHeure ? tr('gx.chaleur.sans', { n: R.sansHeure }) : ''], mini: { t: 'barres', v: H.map((d) => d.n), i: f ? f.k : -1 },
+    corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.n.chaleur')} court={(v) => nombre(v)} attrs={{ 'data-gx-heures': H.map((d) => d.n).join(',') }} lire={(g) => lie(h3(g.k), nV(g.d.n))}
+      groupes={H.map((d) => ({ k: d.k, lib: tr('gx.heure', { h: d.k * 3 }), d, barres: [{ v: d.n, couleur: f && f.k === d.k ? VIF : DOUX }] }))}/> });
 }
 // `depuis` : le relevé des prix d'achat ne remonte qu'à cette année (l'année d'avant et celle-ci) ; `hors` : la période est plus ancienne.
 function dCascade(A, { onPrix = null, depuis = 0, hors = false } = {}) {
@@ -291,7 +278,7 @@ Object.assign(BLOCS, sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, su
 const AVEC_RELEVE = new Set(['categorie', 'meilleurs', 'margeMarque', 'margeAchat', 'auPlus', 'comptes', 'stock', 'cascade', 'entonnoir', 'delai', 'marque', 'taille', 'pays']);
 const AVEC_COLIS = new Set(['transporteurs', 'points']);
 // L'ORDRE ET LES NOMS DES SUJETS sont ceux de la page Statistiques de l'extension (vrm-gestion.js), dans le même ordre ; ce que l'app sait en plus suit.
-export const GROUPES_STATS = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees', 'matrice', 'calendrier']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'points', 'transporteurs', 'compte', 'site']]];
+export const GROUPES_STATS = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'points', 'transporteurs', 'compte', 'site']]];
 export const BLOCS_STATS = GROUPES_STATS.flatMap(([, L]) => L);
 
 // ── LES COLIS : les publications de cet appareil, du même vendeur (4 mois). ──
@@ -352,7 +339,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchats, onPrix, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
-  const vus = blocs.filter((k) => BLOCS[k] && !((k === 'annees' || k === 'matrice') && P.type !== 'tout') && !(k === 'calendrier' && P.type === 'mois') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
+  const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
   const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => BLOCS[k]({ ...x, pub, anC, setAnC, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }))),
     [x, V, pub, anC, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const choisir = (t) => { setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
@@ -383,7 +370,7 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
   // de lu reste dans la liste seulement (jamais un mur de tirets).
   const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
-  const grille = w && autres.length ? <div className="gx gx-suite" data-gx-suite={String(autres.length)}><div className="gx-grille">{autres.map((q) => <div key={q.id} className={q.id === 'calendrier' ? 'gx-cadre is-large' : 'gx-cadre'} data-gx-cadre={q.id} onClick={(e) => { if (!e.target.closest('button, a, select')) monter(q.id); }}>
+  const grille = w && autres.length ? <div className="gx gx-suite" data-gx-suite={String(autres.length)}><div className="gx-grille">{autres.map((q) => <div key={q.id} className="gx-cadre" data-gx-cadre={q.id} onClick={(e) => { if (!e.target.closest('button, a, select')) monter(q.id); }}>
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)}/></div>)}</div></div> : null;
   return (<>
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>

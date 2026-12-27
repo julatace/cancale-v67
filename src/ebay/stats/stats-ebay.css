@@ -58,12 +58,13 @@
 .ebst-cl-barre { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--n-gris-fond, rgb(127 127 127 / .12)); overflow: hidden; }
 .ebst-cl-barre i { display: block; height: 100%; border-radius: 3px; background: var(--n-graphe-barre-fort, #3D4B5B); }
 
-/* Heure × jour : une teinte, cinq marches (opacité), 2 px d'écart. */
-.ebst-chaleur { display: grid; gap: 2px; min-width: 0; font-size: 11px; color: var(--n-encre-3, #71717A); }
-.ebst-ch-ligne, .ebst-ch-heures { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
-.ebst-ch-case { aspect-ratio: 1; border-radius: 2px; background: var(--n-graphe-barre-fort, #3D4B5B); opacity: .08; min-height: 8px; }
-.ebst-ch-case[data-m="1"] { opacity: .3; } .ebst-ch-case[data-m="2"] { opacity: .5; } .ebst-ch-case[data-m="3"] { opacity: .72; } .ebst-ch-case[data-m="4"] { opacity: 1; }
-.ebst-ch-heures span { font-variant-numeric: tabular-nums; }
+/* Les ventes par jour, puis par heure : des barres simples, la valeur au-dessus. */
+.ebst-bar { display: flex; align-items: flex-end; gap: 6px; height: 128px; min-width: 0; }
+.ebst-bar + .ebst-bar { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--n-filet, rgb(127 127 127 / .2)); height: 145px; }
+.ebst-bar span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.ebst-bar b { font: 600 12px/16px inherit; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 16px; }
+.ebst-bar i { width: 100%; max-width: 40px; border-radius: 3px 3px 0 0; background: var(--vrm-vif, #5CC8D0); }
+.ebst-bar small { font-size: 12px; color: var(--n-encre-3, #71717A); white-space: nowrap; }
 
 .ebst-criteres { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ebst-criteres li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 14px; }
@@ -71,4 +72,4 @@
 .ebst-criteres small { grid-column: 1 / -1; font-size: 12px; color: var(--n-encre-3, #71717A); }
 
 @media (prefers-reduced-motion: reduce) { .ebst-barre { transition: none; } }
-@media (forced-colors: active) { .ebst-barre, .ebst-cl-barre i, .ebst-ch-case { background: CanvasText; fill: CanvasText; } }
+@media (forced-colors: active) { .ebst-barre, .ebst-cl-barre i , .ebst-bar i { background: CanvasText; fill: CanvasText; } }
