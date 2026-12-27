@@ -1340,7 +1340,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
   const illisibles = photos.filter((p) => p.etat === 'erreur' && !p.img);
   const nPerdues = perdues + illisibles.length;
-  const remettre = (l) => { for (const p of illisibles) retirer(p.cle); setPerdues(0); if (illisibles.length) refPhotos.current = refPhotos.current.filter((p) => !illisibles.some((x) => x.cle === p.cle)); ajouter(l); };
+  const remettre = (l) => { for (const p of illisibles) retirer(p.cle); setPerdues(0); if (illisibles.length) refPhotos.current = refPhotos.current.filter((p) => !illisibles.some((x) => x.cle === p.cle)); ajouter(l); if (etape === 'details') lancerAnalyse(); };   // les photos revenues sont lues : ce que le robot n'avait pas pu remplir l'est, SA saisie ne bouge pas
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
     : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr(an.bilan.verifier === 1 ? 'na.phrase.verifier1' : 'na.phrase.verifierN', { n: an.bilan.verifier }) : tr('na.phrase.details'))
       : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');

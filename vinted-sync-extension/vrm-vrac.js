@@ -141,15 +141,15 @@
       } catch (_) {}
     }
     const texteManque = (m) => T('vc9_manque', { l: m.slice(0, 2).map((x) => x.nom).join(', ') + (m.length > 2 ? '…' : '') });
-    // `seul` : un champ (« refaire ce champ », remplacé), '*' (« refaire l'article » : ce que l'IA avait posé, jamais SA saisie), rien (les champs vides).
-    const CLE_F = { couleur: 'couleurs', matiere: 'matieres' }, CLE_V = { couleurs: 'couleur', matieres: 'matiere' };
-    function remplir(id, fin, seul = '') {
     // 5.818 (`iaclair`) : quelle IA travaille ici, et comment (la bande partagée) ; ce qu'elle a rempli : `iaChamps`, dit en tête de la fiche.
     const IC = U.iaClair; let moteurs, moteursAt = 0;
     function bandeIA() {
       if (!IC) return ''; if (Date.now() - moteursAt > 60000) { moteursAt = Date.now(); dem({ action: 'iaVue' }, (r) => { moteurs = r && r.ok ? r : moteurs || null; rendre(); }); }
       const v = moteurs; return IC.bande({ lieu: 'vrac', mode: 'propose', moteur: v ? IC.moteur({ lieu: 'vrac', chrome: v.chromePhotos, etat: v.etat, hors: v.porte === 'non' && !(v.etat && v.etat.offertes) }) : { k: 'passu' } });
     }
+    // `seul` : un champ (« refaire ce champ », remplacé), '*' (« refaire l'article » : ce que l'IA avait posé, jamais SA saisie), rien (les champs vides).
+    const CLE_F = { couleur: 'couleurs', matiere: 'matieres' }, CLE_V = { couleurs: 'couleur', matieres: 'matiere' };
+    function remplir(id, fin, seul = '') {
       const f = art(id), avantUn = seul && seul !== '*' ? JSON.stringify(f[CLE_F[seul] || seul] || '') : ''; clearTimeout(tmRang);
       ranger()((ok) => { if (!ok) { fin('stockage'); return; } dem(Object.assign({ action: 'vracIa', id }, seul ? { refaire: true } : {}), (r) => {
         if (!r || !r.ok) { if (r && r.code === 'ia-muette') f.ia = 'refusee'; fin(r ? r.code : 'pas-su', r); return; }
