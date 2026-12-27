@@ -60,7 +60,7 @@ import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // (15 nov., chantier « ouverture ») Un morceau de l'app qui ne se charge pas : relancé une fois, puis
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
 // `undefined … default` (src/chargementSur.js).
-import { lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
+import { travailEnCours, lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
 import MettreAJourVRM, { useCarteUnique } from './composants/MettreAJourVRM.jsx';
 // (16 nov., lot vitesse-lectures) Le journal lui-même (src/plantages.js) arrive après l'accueil ; un tampon
 // minuscule écoute dès maintenant et lui rend tout (src/plantagesTampon.js).
@@ -566,7 +566,7 @@ if ('serviceWorker' in navigator) {
       demarrageVisible: !!(demarrage && !demarrage.hasAttribute('data-sortie')),
       saisieEnCours: estSaisie(document.activeElement),
       // (5 déc.) Une feuille ou une fenêtre ouverte : on ne la ferme pas sous ses yeux (« Mettre à jour » à la place).
-      feuilleOuverte: (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
+      feuilleOuverte: travailEnCours() || (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
       cacheeDepuisMs: cacheeA == null ? null : Date.now() - cacheeA,
     });
     cacheeA = null;

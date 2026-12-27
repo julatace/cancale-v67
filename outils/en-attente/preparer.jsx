@@ -65,6 +65,8 @@ if (new URLSearchParams(location.search).get('ventes') === '1') {
   if (Object.keys(r).length) store.vrm_publier_reglages = r; }
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 const deps = {
+  // (27 déc., vers-ebay) la question de confirmation : comptée ; `window.__confirmerOui` = SA réponse.
+  askConfirm: async () => { window.__confirmations = (window.__confirmations || 0) + 1; return window.__confirmerOui === true; },
   load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },
   emettreClesRelues: () => {}, cleNum, STUDIO_BASE: { url: location.origin, auth: () => ({}) },
   // Le N° : le plus haut des N° servis + 1 (jamais un trou, jamais redonné : le pool ne fait que grandir).

@@ -49,10 +49,13 @@ export function ordrePhotos(ids, couverture) {
 // Les photos du studio (`studio_photos_{N°}` : [{ id, img }]) rangées pour le dépôt : SON ordre (`depot.photos`) s'il l'a
 // posé, sinon l'ordre du studio ; la couverture en 1re. Une photo de son ordre qui n'est plus au studio ⇒ `erreur`
 // (jamais une autre photo à sa place). Rend { photos: [{ id, img }], erreur }.
+// (27 déc.) Un ORIGINAL (`…-orig-0`, gardé à côté de la photo retouchée) ne se publie jamais : la même vue partirait deux fois.
+const ORIGINAL = /-orig-\d+$/;
 export function photosDepot(fiche, studio) {
-  const st = (Array.isArray(studio) ? studio : []).filter((p) => p && str(p.id) && typeof p.img === 'string');
+  const st = (Array.isArray(studio) ? studio : []).filter((p) => p && str(p.id) && typeof p.img === 'string' && !ORIGINAL.test(str(p.id)));
   const d = (fiche && fiche.depot) || {};
-  const voulu = Array.isArray(d.photos) && d.photos.length ? d.photos : st.map((p) => p.id);
+  const pose = (Array.isArray(d.photos) ? d.photos : []).filter((x) => !ORIGINAL.test(str(x)));
+  const voulu = pose.length ? pose : st.map((p) => p.id);
   const ordre = ordrePhotos(voulu, d.couverture).slice(0, PHOTOS_DEPOT_MAX);
   const out = [];
   for (let i = 0; i < ordre.length; i++) {

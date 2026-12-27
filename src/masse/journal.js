@@ -124,25 +124,27 @@ export function bilanMasse(articles, etatDe = () => 'attente', tous = DESTINATIO
 const ACTIVES = ['attente', 'en-cours', 'brouillon', 'fait', 'pas-su', 'a-choisir'];
 //   ebay    : les articles qui ont leur fiche, eBay choisi, et pas encore de brouillon eBay (jamais deux : la route refuse aussi un
 //             second brouillon pour le même N°).
-export function envoyables(articles, jobs, { etatDe = () => 'attente', tous = DESTINATION_DEFAUT, groupesValides = true, cleNum = cleParDefaut, sitesTous = ['vinted'] } = {}) {
+export function envoyables(articles, jobs, { etatDe = () => 'attente', tous = DESTINATION_DEFAUT, groupesValides = true, cleNum = cleParDefaut, sitesTous = ['vinted'], programme = false } = {}) {
+  // (27 déc., audit) `programme` : il vient de choisir les HEURES ⇒ « Plus tard » vaut son accord pour ces heures-là.
+  const plusTard = (a) => !programme && destinationDe(a, tous) === 'plusTard';
   const out = { creer: [], remettre: [], ebay: [], prixAttente: [], raison: '' };
   if (!groupesValides) { out.raison = 'groupes'; return out; }
   if (jobs == null || typeof jobs !== 'object') { out.raison = 'file-pas-lue'; return out; }
   for (const a of articles || []) {
     if (!a) continue;
     const sites = sitesDe(a, sitesTous);
-    if (sites.includes('ebay') && s(a.ficheId) && s(a.numero) && !s(a.ebayBrouillonId) && !s(a.ebayItemId) && destinationDe(a, tous) !== 'plusTard') out.ebay.push(a);
+    if (sites.includes('ebay') && s(a.ficheId) && s(a.numero) && !s(a.ebayBrouillonId) && !s(a.ebayItemId) && !plusTard(a)) out.ebay.push(a);
     if (!sites.includes('vinted')) {                                             // eBay seul : la fiche, puis le brouillon eBay
-      if (!s(a.ficheId) && etatDe(a) === 'pret' && destinationDe(a, tous) !== 'plusTard') { if (!prixAccorde(a)) out.prixAttente.push(a); else out.creer.push(a); }
+      if (!s(a.ficheId) && etatDe(a) === 'pret' && !plusTard(a)) { if (!prixAccorde(a)) out.prixAttente.push(a); else out.creer.push(a); }
       continue;
     }
     if (s(a.itemId) || s(a.brouillonId)) continue;                         // déjà en ligne / en brouillon : jamais
     const j = tacheDe(a, jobs, cleNum);
     if (s(a.ficheId) || s(a.numero)) {
-      if ((!j || !ACTIVES.includes(j.etat)) && destinationDe(a, tous) !== 'plusTard' && s(a.ficheId) && s(a.numero)) out.remettre.push(a);
+      if ((!j || !ACTIVES.includes(j.etat)) && !plusTard(a) && s(a.ficheId) && s(a.numero)) out.remettre.push(a);
       continue;
     }
-    if (etatDe(a) !== 'pret' || destinationDe(a, tous) === 'plusTard') continue;
+    if (etatDe(a) !== 'pret' || plusTard(a)) continue;
     if (!prixAccorde(a)) { out.prixAttente.push(a); continue; }
     out.creer.push(a);
   }

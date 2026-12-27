@@ -49,6 +49,10 @@ export default {
     "one": "{n} à la même photo qu'une autre",
     "other": "{n} à la même photo qu'une autre"
   },
+  "eimp.raison.photosManquent": {
+    "one": "{n} : photos à lire, ouvre Vinted sur l’ordinateur",
+    "other": "{n} : photos à lire, ouvre Vinted sur l’ordinateur"
+  },
   "eimp.raison.sansPhoto": {
     "one": "{n} sans photo",
     "other": "{n} sans photo"

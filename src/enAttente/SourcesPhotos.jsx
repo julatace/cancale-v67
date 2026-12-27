@@ -31,9 +31,11 @@ export async function photosDeLArticle(M, fiche) {
   if (!fiche || !fiche.numero || !M || !M.STUDIO_BASE) return [];
   let imgs = [];
   try { const { lireStudioTout } = await import('../studioPhoto.js'); const lu = await lireStudioTout(M.STUDIO_BASE, M.cleNum(fiche.numero));
-    imgs = lu && Array.isArray(lu.photos) ? lu.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { imgs = []; }
+    imgs = lu && Array.isArray(lu.photos) ? lu.photos.filter((p) => p && typeof p.img === 'string') : []; } catch (_) { imgs = []; }
   const out = [];
-  for (const u of imgs) { try { const b = await (await fetch(u)).blob(); if (b && b.size) out.push(b.type ? b : new Blob([b], { type: 'image/jpeg' })); } catch (_) {} }
+  for (const p of imgs) { try { const b0 = await (await fetch(p.img)).blob(); if (!b0 || !b0.size) continue; const b = b0.type ? b0 : new Blob([b0], { type: 'image/jpeg' });
+    b.vrmPhoto = p.id != null ? String(p.id) : '';   // (27 déc.) SON identité dans le dossier : la retirer, la ranger la désigne, elle
+    out.push(b); } catch (_) {} }
   return out;
 }
 
