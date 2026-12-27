@@ -72,7 +72,8 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     const LECT = D(2026, 10, 6);
     if (A) dit(A.anneeSureDeVente(D(2026, 1, 3), LECT) === 2026, 'A1 · vendue en février 2026, lue finalisée en novembre 2026 ⇒ versée en 2026');
     if (A) dit(A.anneeSureDeVente(D(2025, 11, 28), LECT) === null, 'A1 · vendue fin décembre 2025 ⇒ versement en 2025 OU 2026 : pas su');
-    if (A) dit(A.anneeSureDeVente(D(2026, 1, 3), D(2027, 0, 2)) === null, 'A1 · lue en 2027 : une vente de 2026 peut avoir été versée en 2027 ⇒ pas su');
+    // (27 déc.) Une année passée : sûre 45 jours après la vente (34 au plus mesurés sur 504 ventes), « pas su » pour la fin de l'année.
+    if (A) dit(A.anneeSureDeVente(D(2026, 1, 3), D(2027, 0, 2)) === 2026 && A.anneeSureDeVente(D(2026, 11, 3), D(2027, 0, 2)) === null, 'A1 · lue en 2027 : une vente de février 2026 est de 2026 ; une vente de décembre ⇒ pas su');
     if (A) dit(A.anneeSureDeVente(D(2026, 10, 20), LECT) === null, 'A1 · une date de vente APRÈS la lecture est illisible ⇒ pas su');
     if (A) dit(A.anneeSureDeVente(NaN, LECT) === null && A.anneeSureDeVente(null, LECT) === null, 'A1 · date de vente illisible ⇒ pas su (jamais deviné)');
 
@@ -125,7 +126,7 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     dit(/anneeSureDeVente\(tsVenteADater\(l\), Date\.now\(\)\)/.test(app), 'A6 · la case « CA de l’année » de Ventes applique la MÊME règle (même nombre partout)');
     dit(/data-micro-adater-sur=/.test(app), 'A6 · Compta DIT la part prouvée (« Dont N ventes vendues en … »)');
     const dac = sans(lire('src/dac7Comptes.js'));
-    dit(/anneeSureDeVente\(tsV, maintenant\) === annee/.test(dac), 'A6 · DAC7 compte par compte : la même règle');
+    dit(/anneeVersee\(l, \{ prouve, vues, maintenant \}\) === annee/.test(dac), 'A6 · DAC7 compte par compte : la même règle');
 
     // ── B. DÉCLARER : LE GUIDE (17 déc., urssaf-accompagne — remplace les trois étapes de `PrevisionUrssafCarte`) ──
     // Le guide en cinq étapes : `GuideDeclarerCompta` (Compta.jsx) prépare, `DeclarerGuide.jsx` dessine.

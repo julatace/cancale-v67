@@ -14,6 +14,7 @@
 //  (« — ») · la valeur. Une phrase par étape (≤ 8 mots), le reste sous « Pourquoi ? ». Jamais « encaissé », jamais « ≥ ».
 //  Chargé à la demande (morceau à part) ; sa place est réservée par la même boîte (`.n-dg`) : rien ne bouge quand il arrive.
 // ════════════════════════════════════════════════════════════════════════════
+import '../../argent/quatre.css';
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Pourquoi, useOrdinateur } from '../index.js';
@@ -90,30 +91,34 @@ function CadreT({ titre, droite = null, classe = '', attrs = null, children }) {
 }
 function AnneeRecue({ T, montant }) {
   const [an, setAn] = React.useState(T.an), [lu, setLu] = React.useState('');
-  const M = T.annees[an] || [], P = T.annees[an - 1] || null, som = (L) => (L ? L.reduce((s, m) => s + (m.c || 0), 0) : 0), tot = som(M), part = M.some((m) => m.partiel), eur = (c) => montant(c / 100), nomM = (m) => dateLoc(new Date(m.ym + '-15T12:00'), { month: 'long', year: 'numeric' });
-  const connu = M.some((m) => m.c != null), prec = P && som(P) > 0;
+  const M = T.annees[an] || [], P = T.annees[an - 1] || null, som = (L) => (L ? L.reduce((s, m) => s + (m.c || 0), 0) : 0), A = (T.totaux || {})[an] || null, AV = (T.totaux || {})[an - 1] || null, sans = A && A.aDaterSur ? A.aDaterSur : null, tot = A ? Math.round(A.ca * 100) : som(M), part = A ? A.partiel : M.some((m) => m.partiel), eur = (c) => montant(c / 100), nomM = (m) => dateLoc(new Date(m.ym + '-15T12:00'), { month: 'long', year: 'numeric' });
+  const connu = !!A || M.some((m) => m.c != null), prec = P && som(P) > 0;
   return <CadreT titre={tr('dg.t.recu', { a: String(an) })} classe="is-large" attrs={{ 'data-dg-annee-recue': connu ? String(tot) : '' }}
     droite={<span className="gx-seg">{[T.an, T.an - 1].map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} onClick={() => { setAn(a); setLu(''); }}>{a}</button>)}</span>}>
     <p className="gx-val" aria-live="polite">{lu ? <span className="gx-lu">{lu}</span> : <><b>{connu && tot > 0 ? eur(tot) : '—'}</b>{part ? <span className="gx-couv">{tr('gx.partielC')}</span> : null}</>}</p>
+    {sans ? <Carres attrs={{ 'data-dg-sans-mois': String(Math.round(sans.ca * 100)) }} L={[[tr('q4.moisConnu'), eur(Math.round(A.date.ca * 100)), tr('q4.nVentes', { n: A.date.n })], [tr('q4.aDater'), eur(Math.round(sans.ca * 100)), tr('q4.nVentes', { n: sans.n })]]}/> : null}
     <LectureCtx.Provider value={setLu}><Colonnes h={250} aria={tr('dg.t.recu', { a: String(an) })} court={court} groupes={M.map((m, i) => ({ k: m.ym, m, p: prec ? P[i] : null, lib: dateLoc(new Date(2024, i, 1), { month: 'short' }).replace(/\.$/, ''), fort: m.courant, sous: m.declare ? '✓' : '',
       barres: [...(prec ? [{ k: 'p', v: (P[i].c || 0) / 100, couleur: 'var(--gx-avant)' }] : []), { k: 'c', v: (m.c || 0) / 100, couleur: m.courant ? 'var(--vrm-vif)' : 'var(--gx-doux)', hachure: m.partiel }] }))}
       lire={(g) => [nomM(g.m), g.m.c == null ? '—' : eur(g.m.c), g.m.declare ? tr('dg.t.declare') : '', g.m.partiel ? tr('gx.partielC') : ''].filter(Boolean).join(' · ')}/></LectureCtx.Provider>
-    <Legende L={[{ k: 'c', nom: String(an), couleur: 'var(--gx-doux)' }, ...(prec ? [{ k: 'p', nom: `${an - 1} · ${eur(som(P))}`, couleur: 'var(--gx-avant)' }] : []), ...(part ? [{ k: 'h', nom: tr('dg.t.partiel'), couleur: 'repeating-linear-gradient(135deg, var(--gx-doux) 0 2px, transparent 2px 4px)' }] : [])]}/>
+    <Legende L={[{ k: 'c', nom: String(an), couleur: 'var(--gx-doux)' }, ...(prec ? [{ k: 'p', nom: `${an - 1} · ${eur(AV ? Math.round(AV.ca * 100) : som(P))}`, couleur: 'var(--gx-avant)' }] : []), ...(part ? [{ k: 'h', nom: tr('dg.t.partiel'), couleur: 'repeating-linear-gradient(135deg, var(--gx-doux) 0 2px, transparent 2px 4px)' }] : [])]}/>
   </CadreT>;
 }
+// Des carrés : un mot, un nombre, un petit mot dessous.
+const Carres = ({ L, attrs = null }) => <div className="n-dg-carres" {...(attrs || {})}>{L.map(([t, v, x]) => <div key={t}><span>{t}</span><b>{v}</b><small>{x || '\u00a0'}</small></div>)}</div>;
 function Reste({ T, montant }) {
   const R = T.reste, C = (v) => Math.round(Number(v || 0) * 100), eur = (c) => `${c < 0 ? '−' : ''}${montant(Math.abs(c) / 100)}`, titre = tr('dg.t.reste', { a: String(T.an) });
-  const prix = R && R.n > R.nCout ? <button type="button" className="gx-choix" onClick={T.onPrix} data-dg-prix="">{tr('dg.t.prix', { k: nombre(R.nCout), n: nombre(R.n) })}</button> : null;
-  if (!R || R.valeur == null || R.base == null) return <CadreT titre={titre} classe="is-reste" droite={prix}><p className="gx-val"><b>—</b></p></CadreT>;
-  const ca = C(R.ca), base = C(R.base), fin = C(R.valeur), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('dg.site.ventes', { n: R.n }), a: 0, b: ca }];
-  let x = ca; const moins = (k, t, v, sous = '') => { if (!(v > 0)) return; L.push({ k, t, v: -v, sous, a: x - v, b: x }); x -= v; };
-  moins('sans', tr('dg.t.sansPrix'), ca - base, tr('dg.site.ventes', { n: R.n - R.nCout })); moins('achats', tr('dg.t.achats'), C(R.cout));
-  // Les retraits détaillés ne sont montrés que s'ils retombent, au centime, sur LE montant affiché ; sinon une seule ligne les réunit.
-  const det = [C(R.frais), C(R.charges), C(R.cotis)], juste = Math.abs(base - C(R.cout) - det.reduce((s, v) => s + v, 0) - fin) <= 1;
-  if (juste) { moins('frais', tr('dg.t.frais'), det[0]); moins('depenses', tr('dg.t.depenses'), det[1]); moins('cotis', tr('dg.t.cotis'), det[2]); } else moins('autres', tr('dg.t.autres'), base - C(R.cout) - fin);
+  const prix = R && R.manque ? <button type="button" className="gx-choix" onClick={T.onPrix} data-dg-prix="">{tr('dg.t.prix', { k: nombre(R.connus), n: nombre(R.n) })}</button> : null;
+  if (!R) return <CadreT titre={titre} classe="is-reste" droite={prix}><p className="gx-val"><b>—</b></p></CadreT>;
+  // (27 déc., Julien : « aucune rigueur ») Un prix d'achat qui manque n'est pas une dépense : le reste attend, ce qui est sûr tient dans des carrés.
+  if (!R.complet) return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': '', 'data-dg-recu': String(C(R.recu)) }}><p className="gx-val"><b>—</b><span className="gx-couv">{tr('q4.pasCalculable')}</span></p>
+    <Carres L={[[tr('dg.t.recuC'), eur(C(R.recu)), tr('q4.nVentes', { n: R.n })], ...(R.sansCotis ? [] : [[tr('dg.t.cotis'), R.cotisations == null ? '—' : '≈ ' + eur(C(R.cotisations)), '']]), [tr('dg.t.achats'), R.achats == null ? '—' : eur(C(R.achats)), tr('q4.nVentes', { n: R.connus })],
+      ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.n)}` : '']]}/></CadreT>;
+  const ca = C(R.recu), fin = C(R.reste), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('q4.nVentes', { n: R.n }), a: 0, b: ca }];
+  let x = ca; const moins = (k, t, v) => { if (!(v > 0)) return; L.push({ k, t, v: -v, a: x - v, b: x }); x -= v; };
+  moins('achats', tr('dg.t.achats'), C(R.achats)); moins('frais', tr('dg.t.frais'), C(R.frais)); moins('depenses', tr('dg.t.depenses'), C(R.charges)); if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
   L.push({ k: 'reste', t: tr('dg.t.resteC'), v: fin, a: Math.min(0, fin), b: Math.max(0, fin) });
   const mx = Math.max(1, ca), p = (c) => `${Math.max(0, Math.min(100, (c / mx) * 100))}%`;
-  return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
+  return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin), 'data-dg-recu': String(ca) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
 }
 function Seuils({ T, montant }) {
   const S = T.seuils; if (!S) return null;

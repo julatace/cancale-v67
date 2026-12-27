@@ -1,5 +1,9 @@
 // es · Les graphiques d’Argent et des Statistiques (26 déc.). La source : fr/graphes.js. Mêmes clés, mêmes {variables}.
 export default {
+  "q4.moisConnu": "Mes conocido",
+  "q4.aDater": "Por fechar",
+  "q4.pasCalculable": "Aún no se puede calcular",
+  "q4.benefConnu": "Beneficio conocido",
   "q4.aria": "Tu dinero",
   "q4.vendu": "Vendido",
   "q4.recu": "Recibido",

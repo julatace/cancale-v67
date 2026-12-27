@@ -469,6 +469,7 @@ import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
 import {resumePorteMonnaie} from './porteMonnaie.js';
+import {VERSEMENT_VUES_SELECT,vuesFinalisees} from './versementPeriode.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
 import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
 import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
@@ -11127,16 +11128,20 @@ const fetchVersementsVinted = async () => {
     // « Transaction finalisée » qui porte son n° : LA règle `datesDeVersement` (au-dessus),
     // la même que le serveur (api/_lib/ventes-regle.js, refabriquée par --recopie).
     // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
-    const [releveL, convL, emailsL] = await Promise.all([
+    // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
+    const [releveL, convL, emailsL, vuesL] = await Promise.all([
       lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
       lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
       lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
+      lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
     ]);
     // (15 nov.) Le relevé ne date une vente que sur un compte VÉRIFIÉ (src/versementReleve.js :
     // ≥ 5 accords au jour près avec le détail 450, aucun désaccord) ; le verdict suit la carte.
     let releve = null;
     try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
-    return porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
+    const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
+    try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
+    return carteV;
   } catch (_) { return null; }
 };
 // ⟦→ ecrans/Comptabilite.jsx #153⟧

@@ -24,3 +24,7 @@
 .q4-dit { margin: 14px 0 0; font-size: 13px; line-height: 19px; color: var(--n-encre-2); }
 .q4-plus { min-height: 44px; margin: 4px 0 20px; padding: 0 16px; border: 1px solid var(--n-filet, rgb(127 127 127 / .3)); border-radius: 6px; background: transparent; color: var(--n-encre); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; }
 .q4-lu { margin: 0 0 8px; min-height: 20px; font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.n-dg-carres { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin: 12px 0; }
+.n-dg-carres > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border: 1px solid var(--n-filet, rgb(127 127 127 / .22)); border-radius: 8px; }
+.n-dg-carres span, .n-dg-carres small { font-size: 12.5px; line-height: 17px; color: var(--n-encre-2); }
+.n-dg-carres b { font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }

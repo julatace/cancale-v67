@@ -17,36 +17,37 @@
 // src/seuilsAnnee.js, src/dac7Comptes.js) et `scripts/audit-onglets-d.cjs`
 // l'appellent (§11 : une règle, un propriétaire).
 
-const anneeDe = (t) => new Date(t).getFullYear();
+const anneeDe = (t) => Number(jourParis(new Date(t).toISOString()).slice(0, 4)) || new Date(t).getFullYear();   // l'année de PARIS
 
-// ⚠️ (27 déc., Julien : « aucune rigueur dans les calculs, le plafond de la micro 9 % ») UNE ANNÉE PASSÉE. MESURÉ sur 504 ventes
-//    dont on lit les deux dates : l'argent arrive 9 jours après la vente (médiane), 30 jours pour 99 % d'elles, 34 jours au plus.
-//    Vendue au moins `MARGE_VERSEMENT_J` jours avant le 31 décembre et finalisée ⇒ versée la même année. Vendue après (mi-novembre
-//    à fin décembre) ⇒ l'une ou l'autre année : « à dater », comptée dans AUCUNE des deux, et dite.
-export const MARGE_VERSEMENT_J = 45;
+// ⚠️ (27 déc., Julien : « aucune rigueur dans les calculs, le plafond de la micro 9 % ») LA RÈGLE EST CELLE DE src/versementPeriode.js, la seule :
+//    versement ≥ vente, et ≤ l'instant où la liste a dit « finalisée ». Les deux dans la même année ⇒ PROUVÉ. Une année PASSÉE dont on n'a
+//    pas gardé cette vue : la borne haute est le plus long délai admis (`DELAI_VERSEMENT_MAX_J`, 45 j ; mesuré sur 504 ventes : 34 au plus,
+//    9 de médiane). Vendue le 20 août 2025 et finalisée ⇒ 2025 ; vendue le 10 décembre ⇒ l'une ou l'autre année : « à dater », dite.
+import { jourParis } from './versementReleve.js';
+import { fenetreVersement, dansPeriode, DELAI_VERSEMENT_MAX_J } from './versementPeriode.js';
 
-// L'année SÛRE du versement d'une vente finalisée sans date de versement, sinon `null`.
-export const anneeSureDeVente = (tsVente, tsLecture) => {
+// L'année SÛRE du versement d'une vente finalisée sans date de versement, sinon `null`. `vueA` : la première vue « finalisée » si on l'a.
+export const anneeSureDeVente = (tsVente, tsLecture, vueA = null) => {
   const v = Number(tsVente), l = Number(tsLecture);
   if (!(v > 0) || !(l > 0) || v > l) return null;
-  const y = anneeDe(v);
-  return y === anneeDe(l) || new Date(y + 1, 0, 1).getTime() - v >= MARGE_VERSEMENT_J * 86400000 ? y : null;
+  const y = String(anneeDe(v)), iso = (t) => new Date(t).toISOString(), dit = (a) => dansPeriode(fenetreVersement({ vente: iso(v), vueA: iso(a) }), y) === 'dedans', vu = Date.parse(vueA || '');
+  return dit(vu > 0 && vu < l ? vu : l) || dit(Math.min(l, v + DELAI_VERSEMENT_MAX_J * 86400000)) ? Number(y) : null;
 };
 // La même question pour une ligne « à dater » de `ventesDeclarables`, avec la preuve d'une lecture faite pendant l'année finie.
-export const anneeVersee = (l, { prouve = null, maintenant = Date.now() } = {}) => {
-  const y = anneeSureDeVente(tsVenteADater(l), maintenant);
+export const anneeVersee = (l, { prouve = null, vues = null, maintenant = Date.now() } = {}) => {
+  const y = anneeSureDeVente(tsVenteADater(l), maintenant, vues && l && l.plateforme === 'Vinted' ? vues.get(txDe(l)) : null);
   return y != null ? y : prouveeParLecture(l, prouve);
 };
 // TOUTES les ventes à dater, réparties une seule fois :
 //   · `sures[AAAA]` : comptées dans l'année AAAA (la base du plafond micro, de la TVA, de DAC7, des cotisations et du reste) ;
 //   · `peut[AAAA]`  : elles PEUVENT être de AAAA (vendues en AAAA ou l'année d'avant, pas sûres) : jamais comptées, dites ;
 //   · `sansDate`    : date de vente illisible (peut être de n'importe quelle année).
-export const repartirADater = (aDater, { prouve = null, maintenant = Date.now() } = {}) => {
+export const repartirADater = (aDater, { prouve = null, vues = null, maintenant = Date.now() } = {}) => {
   const sur = [], doute = {}, Y = anneeDe(maintenant); let sansDate = 0;
   for (const l of (aDater || [])) {
     if (!l || !Number.isFinite(caLigneADater(l))) continue;
     const t = tsVenteADater(l); if (t == null) { sansDate += 1; continue; }
-    if (anneeVersee(l, { prouve, maintenant }) != null) { sur.push(l); continue; }
+    if (anneeVersee(l, { prouve, vues, maintenant }) != null) { sur.push(l); continue; }
     for (const y of [anneeDe(t), anneeDe(t) + 1]) if (y <= Y) (doute[y] || (doute[y] = [])).push(l);
   }
   return { sures: aDaterParAnnee(sur).annees, peut: Object.fromEntries(Object.entries(doute).map(([y, L]) => { const q = { n: 0, ca: 0, par: {} }; for (const l of L) { const v = caLigneADater(l), p = q.par[l.plateforme] || (q.par[l.plateforme] = { n: 0, ca: 0 }); q.n += 1; q.ca += v; p.n += 1; p.ca += v; } q.ca = r2(q.ca); for (const p of Object.values(q.par)) p.ca = r2(p.ca); return [y, q]; })), sansDate };

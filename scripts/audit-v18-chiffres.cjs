@@ -13,8 +13,8 @@ const NOW = Date.parse('2026-12-27T19:00:00+01:00'), J = 864e5, c = (x) => (x ==
 let ko = 0, muet = false; const dit = (ok, t, d) => { if (!ok) ko++; if (!muet) console.log(`  ${ok ? '✅' : '❌'} ${t}${ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 260)}`); };
 const HORLOGE = class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 const MUT = {
-  'année passée jamais sûre (la marge oubliée)': [/>= MARGE_VERSEMENT_J \* 86400000/, '>= 1e18'],
-  'marge effacée (décembre compté dans l’année d’avant)': [/>= MARGE_VERSEMENT_J \* 86400000/, '>= 0'],
+  'année passée jamais sûre (le délai le plus long oublié)': [/\|\| dit\(Math\.min\(l, v \+ DELAI_VERSEMENT_MAX_J \* 86400000\)\)/, ''],
+  'marge effacée (décembre compté dans l’année d’avant)': [/Math\.min\(l, v \+ DELAI_VERSEMENT_MAX_J \* 86400000\)/, 'v'],
   'les ventes sans mois oubliées dans l’année': [/if \(sur\) \{\s*ca \+= sur\.ca; ?n \+= sur\.n;?\s*\}/, ';'],
   'cotisations sur les seules ventes datées': [/base \+ \(A\.aDaterSur \? A\.aDaterSur\.ca : 0\)/, 'base'],
   'bénéfice de l’année sans les ventes sans mois': [/if \(enPlus\)\s*cumulerBenefice\(acc, enPlus\);/, ''],
@@ -32,7 +32,7 @@ async function charger(mut) {
     export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export { calculerBilan } from './api/_lib/bilan-semaine.js'; export { parCompteEtSite } from './src/aujourdhui/modele.js'; export { valeurChiffre } from './src/design/carteChiffres.js';`;
   const r = await esbuild.build({ stdin: { contents: e, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', define: { localStorage: 'undefined' }, logLevel: 'error', plugins: [{ name: 'a', setup(b) {
     b.onResolve({ filter: /^app-regles$/ }, () => ({ path: 'a', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: mod(R.texte), resolveDir: path.join(RACINE, 'src'), loader: 'jsx' }));
-    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/]quatre|gestionExt[\\/]modele)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' })); } }] });
+    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/](?:quatre|reste)|gestionExt[\\/]modele)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' })); } }] });
   if (!touche) throw new Error('mutation sans prise');
   const m = { exports: {} }; new Function('module', 'exports', 'require', 'Date', r.outputFiles[0].text)(m, m.exports, require, HORLOGE); return m.exports;
 }

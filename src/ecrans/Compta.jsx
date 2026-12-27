@@ -52,6 +52,7 @@ import { comparaisonVendu } from '../comparaisonVendu.js';   // (22 déc., concu
 import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argentGraphes.js';   // (10 déc. après-midi) Argent : le graphique, le bénéfice en tête
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
+import { cascadeDe } from '../argent/reste.js';
 import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
 import { heureLue } from '../argent/QuatreCarres.jsx';
 import { moisVente } from '../ventesJours.js';
@@ -68,7 +69,7 @@ import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.j
 import { signalerArgentPerime, beneficeAnneePub, achatDuNumeroLu, Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
-import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
+import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,cotisationsAnnee,caAnnee as caAnneeLigne} from '../microEntreprise.js';
 import { moisAtteinte, dac7ParPlateforme } from '../seuilsAnnee.js';
 import { previsionUrssaf } from '../previsionUrssaf.js';
 import TresorerieCas from '../TresorerieCas.jsx';   // (24 déc., lot tresorerie-cas-24dec)
@@ -4796,7 +4797,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
       const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
       const poser = (V, de, a) => {
-        const vendu = VL ? listeVendu(VL, { de, a }, titreDe) : null, recu = decl ? listeRecu(decl, V.cle, { prouve, titreDe }) : null, vV = V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const vendu = VL ? listeVendu(VL, { de, a }, titreDe) : null, recu = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null, vV = V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
         V.quatre = [
           { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
           { cle: 'recu', valeur: V.recu.valeur, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
@@ -4889,7 +4890,9 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const recuAn = (an) => { const ymC = ymCourant(), AD = ligne && ligne.aDater && ligne.aDater.parMois ? ligne.aDater.parMois : {}; return Array.from({ length: 12 }, (_, i) => { const ym = `${an}-${String(i + 1).padStart(2, '0')}`, futur = ym > ymC, R = futur || !ligne ? { valeur: null } : recuPublieEntre(ligne, { ym, complet: true });
     return { ym, c: R.valeur == null ? null : Math.round(R.valeur * 100), futur, courant: ym === ymC, partiel: !!R.partiel || Number(AD[ym]) > 0, declare: !!(regPret && moisDeclare(regLu, ym)) }; }); };
   const yG = new Date().getFullYear(), BAn = React.useMemo(() => (pubB && comptaB !== undefined ? beneficeAnneePub({ pub: pubB, compta: comptaB, ligneUrssaf: ligne, regime }) : null), [pubB, comptaB, ligne, regime]);
-  const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), reste: BAn ? { ...herosBenefice(BAn), ca: BAn.ca, n: BAn.n, nCout: BAn.nCout, caCouvert: BAn.caCouvert, cout: BAn.cout, frais: BAn.frais, charges: BAn.charges, cotis: BAn.sansCotis ? 0 : BAn.cotis } : null, onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
+  const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), totaux: { [yG]: caAnneeLigne(ligne, yG), [yG - 1]: caAnneeLigne(ligne, yG - 1) },
+    // (27 déc.) UNE base : l'année de `caAnnee` (la même qu'aux seuils), les cotisations sur elle, le reste par la règle de l'extension (src/argent/reste.js).
+    reste: (() => { const A = caAnneeLigne(ligne, yG), k = regime === 'micro' ? cotisationsAnnee({ ligne, annee: yG, taux: tauxUrssaf, payer: aPayerUrssaf }) : null; return cascadeDe(BAn, A ? { ca: A.ca, n: A.n, cotis: k ? k.total : null } : null); })(), onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
     seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.annuel }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au

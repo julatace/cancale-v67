@@ -48,7 +48,8 @@
 //     tard le 31 janvier, ce qu'elle a transmis pour l'année d'avant.
 // ─────────────────────────────────────────────────────────────────────────────
 import { DAC7, verdictDac7, PLATEFORMES } from './seuilsAnnee.js';
-import { anneeSureDeVente, prouveeParLecture } from './aDaterAnnee.js';
+import { DELAI_VERSEMENT_MAX_J as VERSEMENT_MAX_J } from './versementPeriode.js';
+import { anneeVersee } from './aDaterAnnee.js';
 import { eurosTexte, jourFr } from './registres.js';
 import { compteDeVente, SANS_COMPTE_VC } from '../api/_lib/comptes-exclus.js';
 import { anneeParis } from './dateParis.js';
@@ -57,7 +58,7 @@ import { trOu } from './i18n/index.js';   // (19 déc., clic partout) les noms p
 export { DAC7, PLATEFORMES };
 // Le versement suit la vente de près (au plus 25 jours mesurés le 6 oct.) : la
 // même borne que la carte « Ce que Vinted transmet » (App.jsx) — l'audit l'exige.
-export const VERSEMENT_MAX_J = 45;   // = MARGE_VERSEMENT_J (src/aDaterAnnee.js), 34 jours au plus mesurés le 27 déc.
+export { DELAI_VERSEMENT_MAX_J as VERSEMENT_MAX_J } from './versementPeriode.js';   // (27 déc.) une seule constante : 34 jours au plus mesurés
 export const SANS_COMPTE = '';
 const JOUR = 86400e3;
 
@@ -124,7 +125,7 @@ const peutEtreDe = (tsVente, annee, maintenant) => {
 // comptesKO : [{ plateforme, cle }] dont la lecture a échoué (« — »)
 // exclus    : [{ plateforme, cle, nom }] écartés des totaux par SON choix : DITS, pas comptés
 // numDe     : (id) → le N° de la vente (relevé de Ventes, par identité) pour l'export
-export function dac7ParCompte({ decl, annee, compteDe = () => null, comptes = [], etats = {}, comptesKO = [], exclus = [], numDe = () => '', prouve = null, maintenant = Date.now() } = {}) {
+export function dac7ParCompte({ decl, annee, compteDe = () => null, comptes = [], etats = {}, comptesKO = [], exclus = [], numDe = () => '', prouve = null, vues = null, maintenant = Date.now() } = {}) {
   if (decl === undefined) return { etat: 'encours', annee };
   if (!decl || !Array.isArray(decl.lignes)) return { etat: 'passu', annee };
   const ko = new Set((comptesKO || []).map((c) => cleCarte(c.plateforme, String(c.cle ?? ''))));
@@ -169,7 +170,7 @@ export function dac7ParCompte({ decl, annee, compteDe = () => null, comptes = []
     const k = carte(q.plateforme, q.cle, q.nom);
     // (6 nov.) Vendue cette année et lue finalisée cette année ⇒ versée cette
     // année (src/aDaterAnnee.js) : comptée, jamais « peut-être ».
-    if (anneeSureDeVente(tsV, maintenant) === annee || prouveeParLecture(l, prouve) === annee) { k.n += 1; k.centimes += c; k.lignes.push({ ...ligneExport({ ...l, ts: tsV }, c / 100, 'vendue cette année, argent reçu pas encore daté'), date: jourFr(tsV) }); continue; }
+    if (anneeVersee(l, { prouve, vues, maintenant }) === annee) { k.n += 1; k.centimes += c; k.lignes.push({ ...ligneExport({ ...l, ts: tsV }, c / 100, 'vendue cette année, argent reçu pas encore daté'), date: jourFr(tsV) }); continue; }
     k.nAd += 1; k.ctsAd += c;
     k.aDater.push({ ...ligneExport({ ...l, ts: tsV || null }, c / 100, 'pas encore datée'), date: tsV ? jourFr(tsV) : '' });
   }

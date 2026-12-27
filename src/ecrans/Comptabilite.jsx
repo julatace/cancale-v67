@@ -12306,7 +12306,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       ad.suivi = suiviAnnee((ventesComptees || []).filter((o) => o && !o._venteEmail && !venteOffDeclareOf(o)), { finie: venteFinalisee, perdue: (o) => o.transaction_user_status === 'failed', uidDe: (o) => o._acc && o._acc.vinted_user_id });
       { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)); if (pv) ad.prouve = pv;
         // (27 déc., Julien : « plus pointu ») Chaque vente à dater dans UNE année sûre, ou « peut être de » : la seule base de l'année.
-        const R2 = repartirADater(aDater, { prouve: pv }); ad.sures = R2.sures; ad.peut = R2.peut; ad.sansDateVente = R2.sansDate; }
+        const R2 = repartirADater(aDater, { prouve: pv, vues: (versements && versements.__vrmVues) || null }); ad.sures = R2.sures; ad.peut = R2.peut; ad.sansDateVente = R2.sansDate; }
       // (11 nov., lot agent2-veille) Celles vendues il y a plus de 30 jours : le contrôle de nuit (src/controleNuit.js) les compte.
       ad.plus30 = plus30De(aDater, tsVenteADater);
       // (22 nov., chasse P1-4) Par MOIS DE VENTE (« AAAA-MM » → nombre) : Argent → Mois dit « au moins · N à dater » sur
@@ -18065,7 +18065,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // de daté (pas de `versees` publié : « pas su », jamais la date de vente à la place).
         versement: versements && typeof versements === 'object' ? (o) => (o && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : '') : null,
         // (27 déc.) L'année sûre d'une finalisée sans date de versement : la même règle que la ligne URSSAF (src/aDaterAnnee.js).
-        anneeDe: (() => { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)), m = Date.now(); return (l) => anneeVersee(l, { prouve: pv, maintenant: m }); })(),
+        anneeDe: (() => { const pv = preuvesAnnees(chargerPublie('vinted_urssaf_mois', null)), m = Date.now(); return (l) => anneeVersee(l, { prouve: pv, vues: (versements && versements.__vrmVues) || null, maintenant: m }); })(),
         ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
       // (14 déc.) Les dates de versement encore EN LECTURE : on attend (sinon `versees` disparaîtrait un instant de la ligne).
       if (versements === undefined) return;

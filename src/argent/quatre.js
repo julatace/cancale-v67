@@ -20,11 +20,11 @@ export function listeVendu(lignes, { de, a }, titreDe = null) {
 }
 // Les ventes REÇUES : `periode` = 'AAAA-MM' (au mois du versement, `recu[ym]` de la ligne publiée) ou 'AAAA' (`caAnnee` : l'année des
 // mois + les finalisées sûres de l'année sans date de versement). `decl` pas lu ⇒ null.
-export function listeRecu(decl, periode, { prouve = null, maintenant = Date.now(), titreDe = null } = {}) {
+export function listeRecu(decl, periode, { prouve = null, vues = null, maintenant = Date.now(), titreDe = null } = {}) {
   if (!decl || !Array.isArray(decl.lignes)) return null;
   const p = String(periode), an = p.length === 4, un = (l, ts, sansDate) => ({ id: String(l.id), ts, site: l.plateforme, compte: (l.o && l.o._acc && l.o._acc.login) || '', c: cts(an && l.ca != null ? l.ca : l.eur), titre: l.titre || (titreDe ? titreDe(String(l.id)) : '') || '', ...(sansDate ? { sansDate: true } : {}) });
   const L = decl.lignes.filter((l) => l && (an ? String(l.ym || '').slice(0, 4) === p : l.ts && moisVente(l.ts) === p)).map((l) => un(l, l.ts || null, false));
-  if (an) for (const l of decl.aDater || []) if (l && String(anneeVersee(l, { prouve, maintenant })) === p) L.push(un(l, tsVenteADater(l), true));
+  if (an) for (const l of decl.aDater || []) if (l && String(anneeVersee(l, { prouve, vues, maintenant })) === p) L.push(un(l, tsVenteADater(l), true));
   return L.filter((x) => x.c != null).sort(parDate);
 }
 // Les barres « Vendu par jour » et « Reçu par jour » d'un mois : les MÊMES lignes, au jour de Paris. Rien après aujourd'hui.
