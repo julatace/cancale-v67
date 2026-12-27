@@ -6,7 +6,7 @@ let _enVol = null;
 export const reprendreGestion = () => _enVol || (_enVol = (isCloudReady() ? reprendreGestesPanneau({ ctx: contexteGestion, load, save }) : Promise.resolve([])).catch(() => []).finally(() => { _enVol = null; }));
 // (27 déc.) L'envoi et ses calculs (graphiques, catégories, points relais) ne pèsent plus sur l'ouverture de l'app : ils arrivent une fois
 // l'écran posé, puis `planifierGestion` (publier.js) garde sa règle (4 s de calme, une écriture au plus toutes les 10 minutes).
-const APRES_OUVERTURE_MS = 12000;
+const APRES_OUVERTURE_MS = 25000;
 let pret = null;
 export function planifierGestion(entree) {
   let annuler = null, fini = false;
