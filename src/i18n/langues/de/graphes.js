@@ -16,7 +16,7 @@ export default {
   "q4.sansMois": "undatiert",
   "q4.suite": "Die anderen {n} zeigen",
   "q4.dit.vendu": "Deine Verkäufe, am Tag des Verkaufs.",
-  "q4.dit.recu": "Deine abgeschlossenen Verkäufe, am Auszahlungstag.",
+  "q4.dit.recu": "Deine abgeschlossenen Verkäufe, am Tag, an dem das Geld ankommt.",
   "q4.dit.attente": "Vinted-Guthaben, ausstehender Betrag.",
   "q4.dit.dispo": "Vinted-Guthaben, verfügbarer Betrag.",
   "q4.parJour": "Verkauft und erhalten, pro Tag",

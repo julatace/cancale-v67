@@ -38,8 +38,9 @@ export const resumeBenefice = (acc) => {
     })() };
 };
 
-export const beneficeDesJours = (jours, de, a) => {
+export const beneficeDesJours = (jours, de, a, enPlus = null) => {
   const acc = beneficeVide();
+  if (enPlus) cumulerBenefice(acc, enPlus);
   const k0 = jourClef(de), k1 = jourClef(a);
   for (const [k, b] of Object.entries(jours || {})) if (k >= k0 && k < k1) cumulerBenefice(acc, b);
   return resumeBenefice(acc);

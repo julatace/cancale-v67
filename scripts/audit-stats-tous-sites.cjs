@@ -407,7 +407,7 @@ function prouver() {
     ['en ligne = Vinted seul', 'src/enLigneSites.js', 'const valeur = sus.reduce((t, s) => t + parSite[s], 0);', 'const valeur = parSite.vinted || 0;'],
     ['un site pas lu compté 0', 'src/enLigneSites.js', '    parSite[s] = null;\n  }', '    parSite[s] = 0;\n  }'],
     ['publication vieille acceptée', 'src/enLigneSites.js', 'maintenant - at < PUB_ANNONCES_MAX_MS', 'true'],
-    ['la carte revient au dressing Vinted', 'src/design/carteChiffres.js', "      if (E.valeur == null) return vide('pasSu', { manque: E.manque });", "      if (Number.isFinite(L.online)) return { valeur: L.online, partiel: false, manque: [], hors: '', p: null, raison: '' };\n      if (E.valeur == null) return vide('pasSu', { manque: E.manque });"],
+    ['la carte revient au dressing Vinted', 'src/design/carteChiffres.js', "      if (E.valeur == null || (ko.length && !(E.valeur > 0))) return vide('pasSu', { manque: [...ko, ...E.manque] });", "      if (Number.isFinite(L.online)) return { valeur: L.online, partiel: false, manque: [], hors: '', p: null, raison: '' };\n      if (E.valeur == null || (ko.length && !(E.valeur > 0))) return vide('pasSu', { manque: [...ko, ...E.manque] });"],
     ['vues sans part par site', 'src/vuesFavoris.js', "      if (ps) { ps.n += 1;", "      if (false) { ps.n += 1;"],
     ['Vestiaire « fournit » des vues', 'src/vuesFavoris.js', 'vestiaire: false });', 'vestiaire: true });'],
     ['Tes comptes : Vinted seul', 'src/comptesVinted.js', "    if (!SITES_AUTRES.includes(l.plateforme)) continue;", "    continue;"],

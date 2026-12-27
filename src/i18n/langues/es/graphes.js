@@ -16,7 +16,7 @@ export default {
   "q4.sansMois": "por fechar",
   "q4.suite": "Ver los otros {n}",
   "q4.dit.vendu": "Tus ventas, el día de la venta.",
-  "q4.dit.recu": "Tus ventas finalizadas, el día del pago.",
+  "q4.dit.recu": "Tus ventas finalizadas, el día en que llega el dinero.",
   "q4.dit.attente": "Monedero Vinted, importe pendiente.",
   "q4.dit.dispo": "Monedero Vinted, importe disponible.",
   "q4.parJour": "Vendido y recibido, por día",

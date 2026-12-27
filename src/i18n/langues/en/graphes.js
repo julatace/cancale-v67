@@ -16,7 +16,7 @@ export default {
   "q4.sansMois": "undated",
   "q4.suite": "See the other {n}",
   "q4.dit.vendu": "Your sales, on the day of the sale.",
-  "q4.dit.recu": "Your completed sales, on the payout day.",
+  "q4.dit.recu": "Your completed sales, on the day the money arrives.",
   "q4.dit.attente": "Vinted wallet, pending amount.",
   "q4.dit.dispo": "Vinted wallet, available amount.",
   "q4.parJour": "Sold and received, per day",
