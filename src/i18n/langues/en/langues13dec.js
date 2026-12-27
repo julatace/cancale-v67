@@ -391,7 +391,7 @@ export default {
   "l13.pe.colis": "Print labels, drop off parcels, pick up purchases.",
   "l13.pe.messages": "Reply to your buyers and their offers.",
   "l13.pe.achats": "What you bought: on the way, received, price paid.",
-  "l13.pe.emails": "Your platforms' emails, sorted: codes, labels, sales.",
+  "l13.pe.emails": "Codes, labels and sales from your platforms.",
   "l13.pe.compta": "What you sold, received, earned, and must declare.",
   "l13.pe.dashboard": "What sells best, and at what price.",
   "l13.pe.garage": "Where each item is stored: search a No.",
