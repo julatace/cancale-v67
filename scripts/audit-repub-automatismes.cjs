@@ -33,7 +33,7 @@ const MUTATIONS = {
   'c3-rafale': ['if (t - d < ecart) { cur[j.id] = { ...j, du: d + ecart, espaceDe: d };', 'if (false) { cur[j.id] = { ...j, du: d + ecart, espaceDe: d };'],
   'c3-dernier-oublie': ['if (r && !r.file && !(r.refaire === true && r.passager === true)) await noterDerniereMiseEnLigne(job.uid);', ''],
   'c3-place-pas-redatee': ['if (job.placeRendue === true || (Number(job.tRes) > 0 && Date.now() - Number(job.tRes) > REDATER_PLACE_MS)) {', 'if (job.placeRendue === true) {'],
-  'c4-job-efface': ['if (r && r.refaire === true && r.passager === true) {\n          const t = Date.now()', 'if (false) {\n          const t = Date.now()'],
+  'c4-job-efface': ['if (r && r.refaire === true && r.passager === true) {\n          // (27 déc.)', 'if (false) {\n          // (27 déc.)'],
   'c4-autre-compte-pas-passager': ["const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'vinted-autre', 'tour'];", "const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'tour'];"],
   'c5-atelier-ignore': ['try { await atelierApresMiseEnLigne(job, r); } catch (_) {}', ''],
   'c5-sans-dernier': ['if (/^\\d{4,15}$/.test(nouvelId)) a.dernier = {', 'if (false) a.dernier = {'],

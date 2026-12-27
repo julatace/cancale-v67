@@ -28,7 +28,7 @@ const MUTATIONS = {
   deuxFois: ["  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); return { saute: 'stockage' }; }\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
   delaiRelais: ["      if (attend) continue;                                          // pas encore l'heure : rien noté, il viendra\n", ''],
   eteint: ["  if (!allume) return { saute: 'eteint' };", "  if (false) return { saute: 'eteint' };"],
-  appris: ["  if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, code: 'pas-appris' }; }", "  const appris0 = appris || { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n  { const appris = appris0;"],
+  appris: ["  if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, pasParti: true, code: 'pas-appris' }; }", "  const appris0 = appris || { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n  { const appris = appris0;"],
   boite: ["  return v == null ? { refus:", "  return v == null ? { dropOff: null, r:"],
   plancherCycle: ["      if (v < plancherC) v = plancherC;\n", ''],
   creneau: ["  if (!creneauOuvert(plan.rythme, t)) return { saute: 'creneau' };", ''],

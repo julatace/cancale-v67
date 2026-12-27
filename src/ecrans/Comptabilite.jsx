@@ -25955,6 +25955,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onglet: "cat_annonces",
           preuve: preuveVinted(it, { complete: Array.isArray(listings.items) && !listings.incomplet, lu: Number(listings.lues?.[String(it._acc?.vinted_user_id)]) || null, maintenant: maintenantP }),
         });
+    // (27 déc.) Les annonces MASQUÉES restent connues, hors ligne (`masquee`) : sans elles, une annonce masquée PARCE QUE vendue ailleurs
+    // sortait de la liste « vendue ailleurs », et l'extension la remettait en vue (src/reglesAuto.js `listeMasquerAilleurs`).
+    for (const it of listings.masquees || [])
+      if (it && it.id != null && !acctOffOf(it) && !blockedAccts.has(String(it._acc?.vinted_user_id)))
+        annonces.push({ id: String(it.id), numero: numeros[it.id]?.numero, plateforme: "Vinted", compte: String(it._acc?.vinted_user_id || ""), compteNom: accNameOf(it._acc || {}), titre: it.title, photo: it.photo, prix: it.price,
+          capture: listings.lues?.[String(it._acc?.vinted_user_id)], active: false, masquee: true, onglet: "cat_annonces", preuve: false });
     // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
     const montantVinted = new Map();
     for (const o of sales.items || []) if (txnItem[String(o.transaction_id)]) { const m = montantCommandeLu(o); if (m != null && m > 0) montantVinted.set(String(txnItem[String(o.transaction_id)]), m); }
@@ -26045,7 +26051,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let dataRp = null;
       // (22 déc., décision de Julien) Vendu sur un compte Vinted ⇒ masqué sur ses AUTRES comptes Vinted (par identité seulement,
       // src/reglesAuto.js) — même réglage que « retirer partout », allumé par défaut (`vintedComptes`).
-      try { const data = await chargerRetraitsMulti(); dataRp = data; const vintedComptes = autresComptesVinted(load(RETIRER_REGLAGE_CLE, null)); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data), Date.now(), { vintedComptes }); rp = listeRetirerPartout(data, Date.now(), { vintedComptes }); }
+      try { const data = await chargerRetraitsMulti(); dataRp = data; const vintedComptes = autresComptesVinted(load(RETIRER_REGLAGE_CLE, null)); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data), Date.now(), { vintedComptes, calculer: articlesVendusAilleurs }); rp = listeRetirerPartout(data, Date.now(), { vintedComptes }); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (11 déc., eBay sans extension) une vente eBay vue en SECONDES par le serveur (notification signée, commande relue) :
       // l'app la joint à ses deux listes (le chemin habituel fait le reste). (18 déc.) La ligne `ebay_tokens_vendu_direct` est
