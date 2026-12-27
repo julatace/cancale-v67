@@ -32781,7 +32781,7 @@ const ecrireReglage = async (id, data, avant) => {
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » (src/CompteProSiret.jsx) : les outils de l'app,
 // jamais une copie — la règle Pro (`typeCompteVinted`), la recherche au registre (`chercherEntreprise`, route serveur), la fiche
 // « Ma facture » par lire-fusionner-réécrire (`lireReglage` / `ecrireReglage`), les réglages URSSAF par `save`.
-const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, isCloudReady, z: Z_CONFIRMATION };
+const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, isCloudReady, noterQuestion: (id, r) => noterQuestion(id, r), z: Z_CONFIRMATION };
 // (22 déc.) Le moment « compte pro détecté » (src/vu/MomentPro.jsx) : les types LUS (Vinted, eBay), la fiche « Ma facture »
 // (l'entreprise saisie UNE fois), le registre synchronisé des comptes reliés.
 const DEPS_MOMENT_PRO = { typesVinted: () => lireTypesVinted(false), typesEbay: () => lireComptesEbay(false).then((e) => (e ? typesEbayDuRegistre(e) : null)).catch(() => null), lireFiche: () => lireReglageMontage('vrm_pro_facture'), load, save, isCloudReady, estRelie: (k) => !!(lireRegistreComptesPro(load(CLE_COMPTES_PRO, null)).liens[k]), z: Z_CONFIRMATION,

@@ -18,7 +18,7 @@ import { Feuille, Groupe, Rangee, Bouton, Champ, TuileRadio } from './natif/inde
 import './compte-pro-siret.css';
 import {
   siretSaisi, revueRegistre, ecritureCestMoi, toutRenseigner, comptesProAFeliciter,
-  CLE_BRAVO_LIGNE, bravoAMontrer, etatFerme, etatFait, CLE_BRAVO_ATTENTE, attenteValide, etatDepuisAttente,
+  CLE_BRAVO_LIGNE, bravoAMontrer, proDejaDit, etatFerme, etatFait, CLE_BRAVO_ATTENTE, attenteValide, etatDepuisAttente,
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
@@ -87,7 +87,9 @@ export default function CompteProSiretHote({ deps, retenu = false, autresFeuille
         // (22 déc.) Son entreprise sous une ANCIENNE clé (réglages de reçu d'avant « Ma facture », ligne `main`) compte aussi.
         let anciennes = null; try { anciennes = deps.load ? { invoiceSettings: deps.load('vinted_invoice_settings', null), entreprises: deps.load('vinted_entreprises', null) } : null; } catch (_) { anciennes = null; }
         // UNE invitation par vendeur : le premier compte Pro seulement, jamais un deuxième après qu'il a fermé la première.
-        setListe(bravoAMontrer({ fiche, etat, vuLocal, anciennes }) ? pros.slice(0, 1) : []);
+        // (27 déc.) … ni après « Compte pro détecté » ou le robot : le sujet est dit UNE fois, par une seule voix.
+        let dejaDit = false; try { dejaDit = !!(deps.load && proDejaDit({ registre: deps.load('vrm_comptes_pro', null), questions: deps.load('vrm_questions_posees', null), robot: deps.load('vrm_robot_guide', null) })); } catch (_) { dejaDit = false; }
+        setListe(bravoAMontrer({ fiche, etat, vuLocal, anciennes, dejaDit }) ? pros.slice(0, 1) : []);
       }).catch(() => {});
     }, DELAI_LECTURE_MS);
     return () => { mort = true; clearTimeout(t); };
@@ -95,6 +97,13 @@ export default function CompteProSiretHote({ deps, retenu = false, autresFeuille
   const compte = Array.isArray(liste) && liste.length ? liste[0] : null;
   const attend = doitAttendre({ retenu, autres: autresFeuilles, montree });
   React.useEffect(() => { if (compte && !ferme && !attend && !montree) setMontree(true); }, [compte, ferme, attend, montree]);
+  // (27 déc., « c'est une fois ») Retenu dès qu'elle est VUE : page rechargée ou téléphone verrouillé sans la fermer ⇒ elle ne revient pas.
+  const vue = !!(compte && !ferme && !retenu && montree), uidVu = compte ? String(compte.uid) : '';
+  React.useEffect(() => {
+    if (!vue) return;
+    if (typeof deps.noterQuestion === 'function') { try { deps.noterQuestion('comptePro:vinted:' + uidVu, 'vu'); } catch (_) {} }
+    marquerBravo(deps, (e) => etatFerme(e), { at: new Date().toISOString(), quoi: 'fermee' });
+  }, [vue, uidVu]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!compte || ferme) return null;
   const suivant = () => { setListe((l) => (Array.isArray(l) ? l.slice(1) : l)); };
   return <FeuilleComptePro key={compte.uid} compte={compte} deps={deps} ouverte={!retenu && montree}

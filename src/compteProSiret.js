@@ -338,7 +338,15 @@ export function etatDepuisAttente(etat, a) {
   const t = Date.parse(a.at);
   return a.quoi === 'fait' && a.uid ? etatFait(etat, a.uid, t) : etatFerme(etat, t);
 }
-export function bravoAMontrer({ fiche, etat, vuLocal = null, anciennes = null, attente = null }) {
+// (27 déc., Julien : « le bravo, j'ai vu que tu avais un compte pro, tout le temps […] c'est une fois ») TROIS voix disaient la même chose
+// (cette feuille, « Compte pro détecté », le robot) et chacune ne retenait que SA fermeture. `dejaDit` : l'une d'elles l'a DÉJÀ dit
+// (registre des comptes pro, questions posées, mémoire du robot) ⇒ plus jamais. Et c'est retenu dès l'AFFICHAGE, plus à la fermeture.
+export function proDejaDit({ registre = null, questions = null, robot = null } = {}) {
+  const r = objet(registre) ? registre : {}, q = objet(questions) && objet(questions.q) ? questions.q : {}, m = objet(robot) && objet(robot.m) ? robot.m : {};
+  return nonVide(r.vus) || nonVide(r.liens) || Object.keys(q).some((k) => k.startsWith('comptePro:')) || objet(m.pro);
+}
+export function bravoAMontrer({ fiche, etat, vuLocal = null, anciennes = null, attente = null, dejaDit = false }) {
+  if (dejaDit === true) return false;
   if (!objet(fiche) || !objet(etat)) return false;            // pas su ⇒ rien
   if (entrepriseConnue(fiche, anciennes)) return false;
   if (attenteValide(attente)) return false;                   // son choix attend d'être renvoyé : déjà tranché
