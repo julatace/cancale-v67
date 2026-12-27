@@ -26666,8 +26666,8 @@ async function gardeJourRepub(uid) {
   const l = base.length > loc.length ? base : loc;
   const plafond = await plafondRepubJour(uid);
   if (l.length < plafond) return null;
-  const h = Math.max(1, Math.ceil((Math.min(...l) + 86400000 - Date.now()) / 3600000));
-  return { code: 'quota-jour', plafond, raison: `${plafond} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h. Rien n'a été touché.` };
+  const ms = libreDansMs(l, plafond, 86400000), h = Math.max(1, Math.ceil(ms / 3600000));
+  return { code: 'quota-jour', plafond, raison: `${plafond} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h, ${heureRepriseDite(ms)}. Rien n'a été touché.` };
 }
 function idPhotoReponse(j) {
   const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : ((typeof v === 'string' && /^\d{1,15}$/.test(v)) ? Number(v) : null);
@@ -33274,6 +33274,8 @@ async function captchaEnCours(uid, autres) {
 const PHRASE_CAPTCHA = 'Vinted demande une vérification : ouvre vinted.fr dans cet onglet, ouvre une annonce, réponds à la vérification qui s’affiche. VRM reprend seul dès que Vinted répond normalement. Rien n’est parti.';   // 5.775 : COMMENT la faire, en mots simples   // 5.520 : levée seule (captchaEnCours)
 // L'heure EXACTE de reprise, avec le jour quand il change : « à 18:42 », « lun. à 00:00 ».
 function heureRepriseDite(ms) { const h = GARDES_APP.rjHeure(Date.now() + Math.max(1000, Number(ms) || 0), 'fr-FR', Date.now()), m = /^(\D+)\s(\d.*)$/.exec(h); return m ? `${m[1].trim()} à ${m[2]}` : 'à ' + h; }
+// Dans combien de temps une place se libère (`l` : les heures des gestes, `max` : la limite, sur `duree`).
+function libreDansMs(l, max, duree = 3600000) { const t = (l || []).map(Number).filter(Number.isFinite).sort((a, b) => a - b); return t.length < max ? 0 : Math.max(0, t[t.length - max] + duree - Date.now()); }
 // Le refus du compteur dû à la discrétion (jour, vérification, compte neuf), ou `null`.
 function phraseRefusDiscretion(c) {
   if (!c || c.ok) return null;
@@ -33604,12 +33606,12 @@ const LECTURES_FILS_FOND_MAX = 30;
 // <lectures-demandees-regle> 27 déc. soir (Julien : « Fais attention aux plafonds inutiles ») : la première visite vidait les 20 lectures communes en
 //  quelques secondes, puis VRM refusait des lectures que Vinted fait de toute façon. Quand le compte commun est plein :
 //   · SON clic n'est JAMAIS refusé (la pause 403/429, la vérification, le compte de l'onglet, une requête à la fois restent) ;
-//   · codes de retrait, versements et historique ont chacun leur réserve ; une lecture nécessaire à un ENVOI a la sienne, hors du commun.
+//   · les codes de retrait et l'historique ont leur réserve (les versements gardent leur place dans le commun, comme avant) ; une lecture nécessaire à un ENVOI a la sienne, hors du commun.
 //  Aucun plafond d'ACTION ne change ici.
-const LECTURES_RESERVES = Object.freeze({ clic: { cle: 'cli', max: Infinity }, colis: { cle: 'col', max: 40 }, argent: { cle: 'arg', max: 20 }, import: { cle: 'imp', max: 12 } });
+const LECTURES_RESERVES = Object.freeze({ clic: { cle: 'cli', max: Infinity }, colis: { cle: 'col', max: 40 }, import: { cle: 'imp', max: 12 } });
 const LECTURES_ENVOI_MAX_HEURE = 120;   // au moins deux relectures pour chacun des gestes d'une heure
-const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'arg', 'imp']);
-const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|arg|imp)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
+const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'imp']);
+const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|imp)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
 const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE },
   suiviachat: { cle: 'sui', max: SUIVI_MAX_HEURE }, suivicolis: { cle: 'sui', max: SUIVI_MAX_HEURE } });
 // `plafond` : la part du budget que CETTE lecture a le droit d'atteindre (les
@@ -33804,9 +33806,8 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   const plafond = prioritaire ? Math.min(LECTURES_MAX_HEURE, Number(plafondMax) || LECTURES_MAX_HEURE) : LECTURES_MAX_HEURE - (await reserveLectures(uid, (classe === 'enligne' || classe === 'suivi' || classe === 'import') ? 'enligne' : 'photos'));
   const c = await compterLecture(String(uid), plafond, { partage: !prioritaire });
   if (!c.ok && c.code === 'stockage') return { ok: false, code: 'stockage', error: RAISON_STOCKAGE };
-  // <lectures-demandees-regle> : le commun est plein ⇒ la réserve de CETTE sorte (son clic : sans limite). Le rattrapage des versements
-  //  (`plafondMax` abaissé) laisse sa place aux autres, comme avant : il n'y touche pas.
-  if (!c.ok && LECTURES_RESERVES[classe] && !(classe === 'argent' && Number(plafondMax) < LECTURES_MAX_HEURE)) {
+  // <lectures-demandees-regle> : le commun est plein ⇒ la réserve de CETTE sorte (son clic : sans limite).
+  if (!c.ok && LECTURES_RESERVES[classe]) {
     const cr = await compterLecture(LECTURES_RESERVES[classe].cle + String(uid));
     if (cr.ok) return null;
     if (cr.code === 'stockage') return { ok: false, code: 'stockage', error: RAISON_STOCKAGE };
@@ -39216,7 +39217,7 @@ async function supprimerVintedCoeur(uid, id, msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmVintedSuppressions')).vrmVintedSuppressions || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= VINTED_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VINTED_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie plus tard` };
+    if (journal.length >= VINTED_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VINTED_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, VINTED_SUPPRIME_MAX_HEURE))}` };
     const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, secu: { sorte: 'autre', mode: 'clic' } });
     if (stop) return { accepte: false, code: stop.code, raison: `${stop.error} — rien n'est parti` };
     { const s = await arretFormulaire(uid, acc); if (s) return { accepte: false, code: s.code, raison: `${s.raison} — rien n'est parti` }; }
@@ -40876,7 +40877,7 @@ async function publierUnAussi(jobId, uid, art, site) {
   if (secu) return arret(secu.code, { raison: secu.error });
   if (site === 'leboncoin') { const fr = await pauseLbcMsg(); if (fr) return arret('lbc-pause', { raison: 'Leboncoin a demandé de ralentir — rien n’est parti, réessaie plus tard' }); }
   const cpt = await compterAction(cleCompte, ACTIONS_MAX_HEURE);
-  if (!cpt.ok) return arret(cpt.code === 'stockage' ? 'stockage' : 'plafond', { raison: cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` });
+  if (!cpt.ok) return arret(cpt.code === 'stockage' ? 'stockage' : 'plafond', { raison: cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` });
   let publie = false;
   const rendre = async () => { if (!publie && cpt.at) await rendreActions(cleCompte, cpt.at, 1); };
   await aussiEtape(jobId, art.id, site, 'verifie');
@@ -53808,7 +53809,7 @@ async function garde(uid, acc, opts = {}) {
     if (refusDiscretion) return refusDiscretion;
     if (c.prudence) return { ok: false, code: 'trop-d-actions', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357 : le plafond de la prudence
     return { ok: false, code: 'trop-d-actions',
-             error: `${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions automatiques sur ce compte dans l'heure — les ${RESERVE_GESTES} dernières sont gardées pour tes gestes. Réessaie plus tard.` };
+             error: `${Number(c.max) || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions automatiques sur ce compte dans l'heure — les ${RESERVE_GESTES} dernières sont gardées pour tes gestes. Reprise seule ${heureRepriseDite(c.resteMs)}.` };
   }
   return null;
 }
@@ -54236,7 +54237,7 @@ async function etiquetteEbayCommande(msg) {
   if (Number(e.pause) > t) return { accepte: false, code: 'captcha', raison: RAISONS_ETIQ_EBAY.captcha };
   if (e.enCours && t - Number(e.enCours.at || 0) < ETIQ_EBAY_VERROU_MS) return { accepte: false, code: 'en-cours', raison: 'Une étiquette eBay est déjà en cours : attends qu’elle finisse.' };
   const heure = (Array.isArray(e.heure) ? e.heure : []).filter((x) => t - Number(x) >= 0 && t - Number(x) < 3600000);
-  if (heure.length >= ETIQ_EBAY_PAR_HEURE) return { accepte: false, code: 'plafond', raison: `Déjà ${ETIQ_EBAY_PAR_HEURE} étiquettes eBay cette heure-ci : réessaie plus tard.` };
+  if (heure.length >= ETIQ_EBAY_PAR_HEURE) return { accepte: false, code: 'plafond', raison: `Déjà ${ETIQ_EBAY_PAR_HEURE} étiquettes eBay cette heure-ci : réessaie ${heureRepriseDite(libreDansMs(heure, ETIQ_EBAY_PAR_HEURE))}.` };
   // Jamais deux fois : l'étiquette de CETTE commande déjà rangée (e-mail ou extension) ⇒ rien ne part.
   const lignes = await sbGet(`app_data?id=in.(email_bordebay_${orderId},ebay_label_${orderId})&select=id,pdf:meta->>_pdf`);
   if (lignes === null) return { accepte: false, code: 'lecture', raison: 'VRM n’a pas relu tes étiquettes : rien n’est parti. Réessaie.' };
@@ -72307,7 +72308,7 @@ async function publierFicheSiteBrut(msg) {
     if (site === 'leboncoin') { const fr = await pauseLbcMsg(); if (fr) return { accepte: false, code: 'lbc-pause', raison: 'Leboncoin a demandé de ralentir — rien n’est parti, réessaie plus tard' }; }
     const cpt = await compterAction((site === 'leboncoin' ? 'lbc:' : 'vc:') + o.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     ad.account = o.compte; ad.publier = true;
     let tab = null;
     try { tab = await chrome.tabs.create({ url: site === 'leboncoin' ? 'https://www.leboncoin.fr/deposer-une-annonce' : VC_PAGE_VENDRE, active: true }); } catch (_) { tab = null; }
@@ -73277,7 +73278,7 @@ async function repondreVestiaire(msg, opts = {}) {
     if (secuVc) return { accepte: false, code: secuVc.code, raison: secuVc.error };
     const cpt = await compterAction('vc:' + o.compte, autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);   // SES places (X8)
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(o.tabId, { from: 'vrm-fond', action: 'vcEcrireUI', conv, texte, compte: o.compte }, { frameId: 0 }), 45000 + texte.length * 250, null); } catch (_) { rep = null; }
@@ -73470,7 +73471,7 @@ async function repondreOffreVestiaire(msg) {
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcOffre', nego, geste, prixCents: geste === 'contre' ? prixCents : 0, recette, compte: ot.compte }, { frameId: 0 }), 25000, null); } catch (_) { rep = null; }
@@ -73702,7 +73703,7 @@ async function repondreOffreVcInterface(msg, opts = {}) {
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
     const cpt = await compterAction('vc:' + ot.compte, auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     depuis = Number(cpt.at) || (Date.now() - 5); place = true;
     const tabId = await ongletTravailVc(adr.url, ot.tabId, geste === 'accepter' ? 'VRM accepte une offre sur Vestiaire' : geste === 'contre' ? 'VRM fait ta contre-offre sur Vestiaire' : 'VRM refuse une offre sur Vestiaire');
     if (tabId == null) { await rendre(); return { accepte: false, code: 'onglet', raison: "l'onglet de travail Vestiaire ne s'est pas ouvert — rien n'a été touché" }; }
@@ -74710,7 +74711,7 @@ async function baisserPrixVestiaire(msg) {
     if (secuBp) return { accepte: false, code: secuBp.code, raison: secuBp.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcPrix', produit, avantCents: avant, apresCents: apres, recette, compte: ot.compte }, { frameId: 0 }), 30000, null); } catch (_) { rep = null; }
@@ -74938,7 +74939,7 @@ async function repondreLeboncoin(msg, opts = {}) {
     const plafondR = serie || autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
     const cpt = await compterAction('lbc:' + compte, plafondR);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondR} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || plafondR} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     // 5.416 : le geste par la PAGE (onglet de travail sur CETTE conversation, compte revérifié dans la page).
     const g = await gesteLbcInterface('message', compte, url, { conv, texte }, 45000 + texte.length * 1300);
@@ -75135,7 +75136,7 @@ async function repondreOffreLbc(msg, opts = {}) {
     const plafondO = auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
     const cpt = await compterAction('lbc:' + compte, plafondO);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondO} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || plafondO} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     await noterLbcOffreFaite(cle, 'envol');   // AVANT le geste : un worker tué en vol laisse l'offre « peut-être faite »
     const g = await gesteLbcInterface('offre', compte, url, Object.assign({ conv, offre, verbe, c: prixC, garde: billet }, verbe === 'contrer' ? { contreC } : {}), 60000);
@@ -76551,7 +76552,7 @@ async function pauseLbcDepuisApp(msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmLbcPauses')).vrmLbcPauses || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= LBC_PAUSE_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_PAUSE_MAX_HEURE} mises en pause cette heure-ci — réessaie plus tard` };
+    if (journal.length >= LBC_PAUSE_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_PAUSE_MAX_HEURE} mises en pause cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, LBC_PAUSE_MAX_HEURE))}` };
     // L'annonce, relue EN BASE (l'app n'envoie qu'un identifiant, jamais un compte).
     const [rows, accRows] = await Promise.all([
       sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`),   // clé ENTRE GUILLEMETS : nu, PostgREST le lit comme un index de tableau (X4, comme `lireFicheAnnonce`)
@@ -76588,7 +76589,7 @@ async function pauseLbcDepuisApp(msg) {
     if (!url) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc('pause') };
     const cptLbc = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
     if (!cptLbc.ok && cptLbc.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min` };
+    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cptLbc.max || ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min, ${heureRepriseDite(cptLbc.resteMs)}` };
     const depuisLbc = Number(cptLbc.at) || (Date.now() - 5);
     // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
     try { await chrome.storage.local.set({ vrmLbcPauses: [...journal, Date.now()] }); } catch (_) {}
@@ -76656,7 +76657,7 @@ async function supprimeLbcDepuisApp(msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmLbcSuppressions')).vrmLbcSuppressions || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= LBC_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie plus tard` };
+    if (journal.length >= LBC_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, LBC_SUPPRIME_MAX_HEURE))}` };
     // L'annonce, relue EN BASE juste avant (l'app n'envoie qu'un identifiant).
     const [rows, accRows] = await Promise.all([
       sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`),   // clé ENTRE GUILLEMETS : nu, PostgREST le lit comme un index de tableau (X4, comme `lireFicheAnnonce`)
@@ -76695,7 +76696,7 @@ async function supprimeLbcDepuisApp(msg) {
     if (!url) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc('supprime') };
     const cptLbc = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
     if (!cptLbc.ok && cptLbc.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min` };
+    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cptLbc.max || ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min, ${heureRepriseDite(cptLbc.resteMs)}` };
     const depuisLbc = Number(cptLbc.at) || (Date.now() - 5);
     // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
     try { await chrome.storage.local.set({ vrmLbcSuppressions: [...journal, Date.now()] }); } catch (_) {}
@@ -77465,7 +77466,7 @@ async function supprimeVcDepuisApp(msg) {
     if (pause) return { accepte: false, code: 'vc-pause', raison: `Vestiaire a demandé de ralentir (${pause.statut || 'refus'}) — rien n'est parti` };
     let journal;
     try { journal = ((await chrome.storage.local.get(VC_SUPPR_JOURNAL))[VC_SUPPR_JOURNAL] || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
-    if (journal.length >= VC_SUPPR_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VC_SUPPR_MAX_HEURE} suppressions Vestiaire cette heure-ci — réessaie plus tard` };
+    if (journal.length >= VC_SUPPR_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VC_SUPPR_MAX_HEURE} suppressions Vestiaire cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, VC_SUPPR_MAX_HEURE))}` };
     // L'annonce, relue EN BASE (l'app et le panneau n'envoient qu'un identifiant) : son compte.
     const rows = await sbGet(`app_data?id=eq.vc_listings&select=a:data->items->"${produit}"`);
     if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
@@ -77480,7 +77481,7 @@ async function supprimeVcDepuisApp(msg) {
     if (secu) return { accepte: false, code: secu.code, raison: secu.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     depuis = Number(cpt.at) || (Date.now() - 5); place = true;
     const ap = await apprisPour('vestiaire');
     let adr = null; try { adr = (await chrome.storage.local.get(VC_SUPPR_ADRESSE))[VC_SUPPR_ADRESSE] || null; } catch (_) { adr = null; }
@@ -77638,7 +77639,7 @@ async function baisserPrixLbc(msg) {
     if (!url || !url.includes(id)) return { accepte: false, code: 'pas-rejouable', raison: "la page où tu as changé le prix ne porte pas l'annonce dans son adresse — VRM ne pourrait pas vérifier qu'il est sur la bonne fiche : change-le sur Leboncoin, rien n'est parti" };
     const cpt = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     // 5.416 : le geste par la PAGE — la fiche ouverte à l'adresse apprise (l'annonce dans l'adresse), le prix
     // affiché RELU (celui de l'aperçu, sinon rien n'est touché), le nouveau tapé lettre à lettre, puis les boutons.

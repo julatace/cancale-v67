@@ -182,7 +182,7 @@ async function budget() {
 async function limites() {
   await essaie('L1', async () => { const m = monde({ store: { vrmLectures: { [UID]: heure(20) } } }); let n = 0; for (let i = 0; i < 45; i++) if (await m.ctx.gardeLecture(UID, m.acc, 'clic') === null) n++;
     dit(n === 45, 'L1 le compte commun plein (première visite) : toutes SES lectures passent', n);
-    dit(await m.ctx.gardeLecture(UID, m.acc, 'colis') === null && await m.ctx.gardeLecture(UID, m.acc, 'import') === null && await m.ctx.gardeLecture(UID, m.acc, 'argent') === null, 'L1 codes de retrait, historique et versements ont leur réserve');
+    dit(await m.ctx.gardeLecture(UID, m.acc, 'colis') === null && await m.ctx.gardeLecture(UID, m.acc, 'import') === null, 'L1 codes de retrait et historique des ventes ont leur réserve');
     const p = monde({}); p.ctx.pauseVinted = async () => ({ jusqua: Date.now() + H, resteMs: H, statut: 429 }); dit(!!(await p.ctx.gardeLecture(UID, p.acc, 'clic')), 'L1 une pause demandée par Vinted arrête aussi ses clics, comme avant'); });
   await essaie('L2', async () => { const m = monde({ store: { vrmLectures: { [UID]: heure(20), ['fil' + UID]: heure(40) } }, vinted: () => ({ status: 200, body: { conversation: { id: 701, messages: [], opposite_user: { id: 9 } } } }) });
     const r = await m.ctx.raFilFrais(UID, m.acc, '701', Date.now()); dit(!(r && r.budget) && m.j.vinted.length === 1, 'L2 la relecture d’avant un envoi a sa propre réserve', { r: r && r.budget, n: m.j.vinted.length });
