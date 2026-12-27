@@ -133,6 +133,21 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       dit(h && Number(h.jetons || 0) === 0 && Number(h.contours) === 10 && Number(h.n) === 10 && h.etat === 'carte', 'B4 mouvement réduit : aucun jeton, les contours et le compteur restent', JSON.stringify(h));
       await ctx.close();
     }
+    // ── B7 (27 déc. soir, Julien : « elle n'a pas l'identité VRM », « un gros chiffre », « aucun « 1 listes » ») la carte, pour Kops ET V-Tools ──
+    for (const [source, nom] of [['t3', 'Kops'], ['t2', 'V-Tools']]) for (const [cas, plus] of [['huit', { nouveaux: { achats: 8 }, maj: 1, comptes: 1, ecartes: {}, anomalies: [{ code: 'lecture-partielle', n: 1 }] }], ['un', { nouveaux: { achats: 1 }, maj: 0, comptes: 3, ecartes: {}, anomalies: [], complet: true }], ['muette', { nouveaux: { achats: null }, maj: null, pasSu: 'lecture-ratee', ecartes: {}, anomalies: [{ code: 'lecture-ratee' }] }]]) {
+      const { ctx, pg } = await ouvrir(nav, { largeur: 390, hauteur: 844, theme: 'light', echelle: 2, mouvement: 'reduce' });
+      await envoyer(pg, BIL({ source, premier: false, comptesZero: 0, ...plus }), []);
+      await attendreEtat(pg, 'carte');
+      const c = await pg.evaluate(() => { const o = window.__ombreBilan, k = o.querySelector('.boite.carte'), g = o.querySelector('[data-bilan-gros]'), cs = getComputedStyle(k), D = o.querySelector('[data-bilan-details]'), q = (e) => (e && e.getClientRects().length ? e.innerText : '');
+        const vu = k.innerText.replace(/\s+/g, ' '); const avant = { cache: D ? D.hidden : null }; const b = o.querySelector('[data-bilan-details-ouvrir]'); if (b) b.click();
+        return { gros: g && g.getAttribute('data-bilan-gros'), taille: g ? parseFloat(getComputedStyle(g.querySelector('b')).fontSize) : 0, h2: q(g && g.querySelector('h2')), phrases: [...o.querySelectorAll('[data-bilan-phrase]')].map((e) => e.textContent), logo: !!k.querySelector('.logo svg'), fond: cs.backgroundColor, rayon: parseFloat(cs.borderRadius), bord: cs.borderTopColor, vu, cache: avant.cache, ouvert: D ? !D.hidden : null, tout: k.innerText.replace(/\s+/g, ' ') }; });
+      await pg.screenshot({ path: path.join(SORTIE, `6-carte-${source}-${cas}.png`) });
+      dit(c.logo && c.fond === 'rgb(11, 11, 13)' && c.rayon <= 8 && c.bord === 'rgb(110, 214, 214)' && c.vu.includes(nom), `B7 ${nom} ${cas} : noir, carré, encadré de teal, la marque VRM`, JSON.stringify([c.fond, c.rayon, c.bord, c.logo]));
+      dit(cas === 'muette' ? c.gros === 'g_pas_su' && !/\b0\b/.test(c.vu) : c.gros === (cas === 'un' ? '1' : '8') && c.taille >= 44 && c.h2 === (cas === 'un' ? 'nouvel achat dans VRM' : 'nouveaux achats dans VRM'), `B7 ${nom} ${cas} : un seul grand chiffre et son mot (pas su ⇒ dit, jamais 0)`, JSON.stringify([c.gros, c.taille, c.h2]));
+      dit(c.phrases.length <= 2 && c.cache === true && c.ouvert === true, `B7 ${nom} ${cas} : le reste en deux lignes au plus, le détail sur son toucher`, JSON.stringify([c.phrases, c.cache, c.ouvert]));
+      dit(!/(^|\D)1 (nouveaux|listes|comptes|achats|états|points|prix pas lus)\b/.test(c.tout), `B7 ${nom} ${cas} : jamais « 1 listes »`, c.tout.slice(0, 200));
+      await ctx.close();
+    }
     // ── B5 : rien de neuf ⇒ aucune carte ──
     {
       const { ctx, pg } = await ouvrir(nav, { mouvement: 'reduce' });

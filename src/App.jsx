@@ -5125,6 +5125,7 @@ const SYNC_KEYS = [
   // le premier colis accompagné vu (src/premierColis.js), la réponse à la question des
   // notifications (src/notifsBonMoment.js).
   CLE_ECRANS_VUS, CLE_BILAN_MINUTE, CLE_PREMIER_COLIS, CLE_NOTIFS_DEMANDE,
+  'vrm_achats_captes',   // (27 déc., src/vu/captureAchats.js) quand chaque achat récent est entré dans VRM : la surbrillance « Nouveau » d'Achats
   CLE_CAPTES_VUS,   // (21 déc., src/vu/nouveaute.js) ce qu'il a VU de ce qui est capté : vu sur un appareil, éteint partout
   CLE_PREMIERE_VENTE_EBAY,   // (9 déc.) la première vente eBay déjà fêtée (une fois, tous appareils)
   // (28 oct., 5.252) Les brouillons qu'il a retirés de la liste (« plus sur Vinted »).

@@ -56,6 +56,8 @@ export default {
   "notifChoix.ex.envois.c": "Espera a tu comprador · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted pide una verificación",
   "notifChoix.ex.pannes.c": "mon_compte: hazla en vinted.fr y luego toca Reanudar en VRM. …",
+  "notifChoix.ex.achatsoutil.t": "Kops: 8 compras nuevas añadidas",
+  "notifChoix.ex.achatsoutil.c": "En tus compras, en VRM",
   "notifChoix.ex.favoris.t": "Mensaje enviado a lea.exemple",
   "notifChoix.ex.favoris.c": "Chaqueta vaquera T. M · con oferta 25 €",
   "notifChoix.ex.automatismes.t": "Oferta de 35 € aceptada",

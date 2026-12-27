@@ -6825,6 +6825,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     botsReferent(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
+  // 5.817 : l'adresse d'une liste d'achats que la PAGE de l'outil a demandée (gardée), et celles déjà apprises (rendues à une autre page de l'outil).
+  if (msg && msg.from === 'vrm-tiers' && (msg.action === 'adresse' || msg.action === 'adresses')) {
+    tiersAdressesApprises(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-tiers' && msg.action === 'discussions') {
     tiersRecevoirDiscussions(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -31707,6 +31712,40 @@ async function envoyerGestesAuto(maintenant = Date.now()) {
   try { const cur = (await chrome.storage.local.get(GESTES_AUTO_PUSH))[GESTES_AUTO_PUSH] || {}; for (const k of Object.keys(cur)) if (!(k in m) && Number(cur[k]) <= maintenant - GESTES_AUTO_CALME_MS) delete cur[k]; await chrome.storage.local.set({ [GESTES_AUTO_PUSH]: cur }); } catch (_) {}
   return n;
 }
+// ══ 5.817 (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS : UNE NOTIFICATION PAR SÉRIE ══════════
+//  Les identités rangées pour la PREMIÈRE fois sont gardées par outil (`aDire`, même si notre base n'a pas répondu), puis, la ligne ÉCRITE et une
+//  minute sans nouvelle identité ⇒ `/api/push { action: 'achats-outil', outil, ids }`. Le serveur relit la ligne, ne dit chaque achat qu'une fois.
+//  Une mise à jour seule n'a pas d'identité neuve : rien. La première lecture de l'outil (TIERS_PREMIERE_MS) ne sonne pas : ce sont ses achats
+//  d'avant, il est devant l'écran. Un réveil manqué est rattrapé au tour du bilan ; la note reste tant que le serveur n'a pas répondu 200.
+const TIERS_NOTIF = 'vrmTiersNotif';   // { [code]: { owner, ids: [], at } }
+const TIERS_NOTIF_CALME_MS = 60000, TIERS_PREMIERE_MS = 45 * 60000;
+let _tiersNotifMinuteur = null, _tiersNotifFil = Promise.resolve();
+function tiersNotifNoter(owner, code, ids) {
+  _tiersNotifFil = _tiersNotifFil.then(async () => {
+    const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}, a = m[code] && m[code].owner === owner ? m[code].ids : [];
+    m[code] = { owner, ids: [...new Set([...a, ...ids])].slice(-500), at: Date.now() };
+    await chrome.storage.local.set({ [TIERS_NOTIF]: m });
+  }).catch(() => {});
+  try { clearTimeout(_tiersNotifMinuteur); _tiersNotifMinuteur = setTimeout(() => { tiersNotifEnvoyer().catch(() => {}); }, TIERS_NOTIF_CALME_MS + 2000); } catch (_) {}
+  return _tiersNotifFil;
+}
+async function tiersNotifEnvoyer(maintenant = Date.now()) {
+  await _tiersNotifFil;
+  const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}; let n = 0;
+  for (const [code, x] of Object.entries(m)) {
+    if (!x || !Array.isArray(x.ids) || !x.ids.length || maintenant - Number(x.at) > 24 * 3600000) { delete m[code]; continue; }
+    if (maintenant - Number(x.at) < TIERS_NOTIF_CALME_MS) continue;
+    try {
+      const s = await loadSession(); if (!s || !s.access_token || String(s.user_id) !== x.owner) continue;   // un autre compte VRM : rien ne part pour lui
+      const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'achats-outil', outil: code, ids: x.ids }), signal: signalDelai(20000) });
+      if (r && r.status === 200) { delete m[code]; n++; }
+    } catch (_) {}
+  }
+  const cur = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {};
+  for (const k of Object.keys(cur)) if (!(k in m) && Number((cur[k] || {}).at) <= maintenant - TIERS_NOTIF_CALME_MS) delete cur[k];
+  await chrome.storage.local.set({ [TIERS_NOTIF]: cur });
+  return n;
+}
 function noterJournal(uid, sorte, extra) {
   const u = String(uid || '');
   // (5.366) Vinted (n° du compte) et Vestiaire (`vc:{compte}` ⇒ ligne `journal_vc_{compte}_{nav}`,
@@ -44155,6 +44194,7 @@ async function bilanSemaineCompte(uid, maintenant = Date.now()) {
   return out;
 }
 async function bilanSemaineTick(maintenant = Date.now()) {
+  try { await tiersNotifEnvoyer(maintenant); } catch (_) {}   // 5.817 : des achats nouveaux de Kops / V-Tools, réveil manqué rattrapé
   try { await envoyerGestesAuto(maintenant); } catch (_) {}   // 5.791 : un réveil de « ce que VRM a fait seul » manqué, rattrapé
   const uid = await compteConnecte('www.vinted.fr').catch(() => null);
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'compte' };
@@ -46655,6 +46695,9 @@ async function relireVintedUn(msg, sender) {
     try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, st[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {}
     try { await captureDomain(dom); } catch (_) {}
     const r = await runActive().catch(() => false);
+    // 5.817 : puis les codes et les n° de suivi des achats au point. MESURÉ : 8 achats « prêts » et aucun n° lu depuis 6 jours — sans SON n°, le code reçu du
+    //  transporteur ne peut pas rejoindre SON achat. Mêmes gardes, mêmes plafonds de lecture ; sans attendre (la carte se relit seule).
+    if (r === true) capterRetraits(uid).catch(() => {}).then(() => capterSuivisAchats(uid)).catch(() => {});
     noterDiag('relire_clic_tout'); return { ok: true, fait: r === true, code: r === true ? 'lu' : String(r || 'pas-lu') };
   }
   if (t - der < RELIRE_CLIC_MS) return { ok: true, fait: false, code: 'frais' };
@@ -46698,7 +46741,8 @@ async function retraitsDeLApp(groupes, parRetrait) {
   for (const c of p.colis) { if (!Array.isArray(c)) continue; const id = String(c[3] || ''); if (!id) continue; poser(id, c, id.startsWith('e:') ? parSuivi.get(id.slice(2)) : id.startsWith('k:') ? parLigne.get(id.slice(2)) : null); }
   const dejaVus = new Set([...(Array.isArray(p.vus) ? p.vus : []), ...(Array.isArray(p.finis) ? p.finis : [])].map(nu));
   for (const r of rows) if (r.st === 'available' && nu(r.suivi) && Date.parse(r.recu || '') > Number(p.at) && !dejaVus.has(nu(r.suivi))) poser('e:' + nu(r.suivi), [], r);
-  return { at: Number(p.at), liste: out, doutes: (Array.isArray(p.doutes) ? p.doutes : []).map(String) };
+  // `avec` : les achats à retirer que l'app compte déjà avec un colis ([n° de transaction, identité du colis ou '']) ; `points` : le point écrit dans LEUR e-mail.
+  return { at: Number(p.at), liste: out, avec: new Map((Array.isArray(p.avec) ? p.avec : []).filter(Array.isArray).map((x) => [String(x[0]), String(x[1] || '')])), points: Object.fromEntries([...parConv].map(([k, r]) => [k, lieuRetrait(r)])), doutes: (Array.isArray(p.doutes) ? p.doutes : []).map(String) };
 }
 // 5.807 : le REÇU de ces achats (`email_achat_*`, l'e-mail « Ton reçu pour la commande » de Vinted), par SON n° de transaction seulement.
 async function recusDesAchats(groupes) {
@@ -46827,14 +46871,17 @@ function preuveDuRetrait({ suivis = [], fins = null, transp = null, emails = nul
 }
 // </retrait-prouve-regle>
 // `aRetirer` : la liste « À retirer » de l'app le porte ; `listeLue` : cette liste a répondu (un « au point » qu'elle ne porte pas ⇒ pas su).
-function caseDAchat(etat, { retrait = null, aRetirer = false, listeLue = false } = {}) {
+// 5.817 (Julien : « mon ensemble tailleur est « à vérifier » alors qu'il n'est pas retiré ») `relais` : Vinted le dit AU POINT, rien ne le dit retiré ⇒ À RETIRER, que
+//  la liste de l'app le porte ou non (elle ne le portait pas quand un colis à code du même point le comptait déjà, ou quand il venait d'arriver). « À
+//  vérifier » seulement si l'app le dit (`doutes`, l'état est alors `pas_su`) ou si l'achat a plus de 30 jours (aucun point ne garde un colis si longtemps).
+function caseDAchat(etat, { retrait = null, aRetirer = false, vieux = false } = {}) {
   if (etat === 'annule') return 'annules';
   if (etat === 'litige') return 'litiges';
   if (etat === 'retour') return 'retours';
   if (etat === 'recu') return retrait ? 'retires' : 'termines';
   if (aRetirer) return 'retirer';
   if (etat === 'livre') return 'confirmer';
-  if (etat === 'relais') return retrait ? 'confirmer' : listeLue ? 'passu' : 'retirer';
+  if (etat === 'relais') return retrait ? 'confirmer' : vieux ? 'passu' : 'retirer';
   if (etat === 'paye' || etat === 'expedie') return retrait ? 'confirmer' : 'route';
   return retrait ? 'retires' : 'passu';   // retiré prouvé, la validation n'est pas relue
 }
@@ -46868,9 +46915,17 @@ function poserCases(groupes, R) {
   const lue = !!(R && Array.isArray(R.liste)), dans = new Set(lue ? R.liste.map((c) => String(c.tx || '')).filter(Boolean) : []), par = new Map();
   for (const g of groupes) for (const a of g.achats || []) {
     const depuis = !!(a.retrait && a.retrait.ms && R && a.retrait.ms > Number(R.at));
-    a.case = caseDAchat(a.etat, { retrait: a.retrait || null, aRetirer: dans.has(String(a.tx)) && !depuis, listeLue: lue }); par.set(String(a.tx), a.case);
+    a.case = caseDAchat(a.etat, { retrait: a.retrait || null, aRetirer: dans.has(String(a.tx)) && !depuis, vieux: !!(a.date && Date.now() - a.date > 30 * 864e5) }); par.set(String(a.tx), a.case);
   }
-  if (lue) R.liste = R.liste.filter((c) => !c.tx || !par.has(String(c.tx)) || par.get(String(c.tx)) === 'retirer');
+  if (!lue) return;
+  R.liste = R.liste.filter((c) => !c.tx || !par.has(String(c.tx)) || par.get(String(c.tx)) === 'retirer');
+  // Ceux que la liste ne porte pas : DANS la carte du colis qui les compte déjà (`avec`, le même point), sinon leur carte. Un carton compté une fois.
+  const carte = new Map(R.liste.map((c) => [String(c.id), c]));
+  for (const g of groupes) for (const a of g.achats || []) if (a.case === 'retirer' && !dans.has(String(a.tx))) {
+    const av = R.avec && R.avec.has(String(a.tx)) ? R.avec.get(String(a.tx)) : null, c = av ? carte.get(av) : null, v = { tx: a.tx, titre: a.titre, photo: a.photo, prix: a.prix };
+    if (c && !c.tx) { (c.aussi = c.aussi || []).push(v); continue; }
+    R.liste.push(Object.assign(v, { id: 'v:' + g.id + ':' + a.tx, compte: g.nom || '', code: a.code || '', qr: '', point: (R.points && R.points[a.conv]) || a.relais || '', limite: '', transporteur: a.transporteur || '', suivi: a.suivi || '', peutEtre: av === '' || undefined }));
+  }
 }
 async function carteAchats(msg, sender) {
   const s = await loadSession().catch(() => null);
@@ -46982,6 +47037,7 @@ async function carteAchats(msg, sender) {
   const doutes = new Set((retraitsApp && retraitsApp.doutes) || []);   // 5.813 : « à vérifier » dans l'app (un colis du même point, fini depuis) ⇒ pas « en livraison » ici non plus
   for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; else if (a.etat === 'livre' && a.date && maintenant - a.date > 21 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   poserCases(groupes, retraitsApp);
+  if (retraitsApp) { delete retraitsApp.avec; delete retraitsApp.points; }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
@@ -54446,6 +54502,8 @@ const suiviColis = (o, derniers, tete) => rangSuivi(o, derniers, tete) <= 1;
 function ordreSuivi(a, b, derniers, tete) {
   const r = rangSuivi(a, derniers, tete) - rangSuivi(b, derniers, tete);
   if (r) return r;
+  // 5.817 : à rang égal, celui qui ATTEND au point (son code dépend de ce n°) avant celui déjà livré (`needs_action` porte aussi « Commande livrée ! »).
+  const at = (AT_RELAY(String(b.status || '')) ? 1 : 0) - (AT_RELAY(String(a.status || '')) ? 1 : 0); if (at) return at;
   const la = derniers.get(String(a.transaction_id)), lb = derniers.get(String(b.transaction_id));
   const ma = la && Number.isFinite(la.ms) ? la.ms : 0, mb = lb && Number.isFinite(lb.ms) ? lb.ms : 0;
   if (ma !== mb) return ma - mb;
@@ -82762,6 +82820,35 @@ async function tiersRecevoirAchats(msg, sender) {
 // conversations: { [n°]: rec }, n } — lire-fusionner-réécrire : la ligne RELUE avant la première écriture de cet appareil,
 // lecture ratée ⇒ RIEN écrit (gardé ici, réessayé au paquet suivant) ; la plus FRAÎCHE (`maj`) gagne, une case vide ne vide
 // rien ; rien n'est jamais retiré (3000 au plus, les plus récentes). Jamais un e-mail, une adresse, un jeton.
+// ══ 5.817 (27 déc., Julien : « que la capture parte quelle que soit la page ») — L'ADRESSE DE SES ACHATS, APPRISE DE LA PAGE ═════════════════
+// Rien n'est inventé : l'adresse vient de tiers-forme.js, qui l'a vue demandée PAR LA PAGE et a tiré des achats sûrs de sa réponse. Ici : https, le domaine de
+// l'outil de CET onglet, sans « @ » ni jeton ; 5 par outil, 60 jours, sur cet appareil seulement (jamais dans la base). `xhr` refusée ⇒ plus rendue.
+const TIERS_ADRESSES = 'vrmTiersAdresses', TIERS_ADRESSES_MS = 60 * 864e5;   // { [domaine]: [{ u, s, c, at, refus }] }
+function tiersAdresseNette(a, dom) {
+  try {
+    const u = new URL(String(a && a.u)), h = u.hostname.toLowerCase();
+    if (u.protocol !== 'https:' || u.username || u.password || !(h === dom || h.endsWith('.' + dom)) || u.href.length > 500 || /@|token|secret|password|apikey|api_key|signature/i.test(u.href)) return null;
+    return ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) ? { u: u.href, s: a.s, c: a.c } : null;
+  } catch (_) { return null; }
+}
+let _tiersAdrFil = Promise.resolve();
+function tiersAdressesApprises(msg, sender) {
+  const p = _tiersAdrFil.then(async () => {
+    if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+    let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+    const outil = tiersOutilDe(hote); if (!outil) return { ok: false, code: 'hote' };
+    if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
+    const dom = hote.split('.').slice(-2).join('.'), m = (await chrome.storage.local.get(TIERS_ADRESSES))[TIERS_ADRESSES] || {}, l = Array.isArray(m[dom]) ? m[dom] : [], t = Date.now();
+    if (msg.action === 'adresses') return { ok: true, adresses: l.filter((x) => x && !x.refus && t - Number(x.at) < TIERS_ADRESSES_MS).map((x) => tiersAdresseNette(x, dom)).filter(Boolean) };
+    const a = tiersAdresseNette(msg.adresse, dom); if (!a) return { ok: false, code: 'forme' };
+    const avant = l.find((x) => x && x.u === a.u), refus = msg.adresse.refus === true || !!(avant && avant.refus && a.s === 'xhr');
+    m[dom] = [{ ...a, at: t, ...(refus ? { refus: true } : {}) }, ...l.filter((x) => x && x.u !== a.u)].slice(0, 5);
+    await chrome.storage.local.set({ [TIERS_ADRESSES]: m }); noterDiag(refus ? 'tiers_adresse_refusee' : 'tiers_adresse_apprise');
+    return { ok: true };
+  });
+  _tiersAdrFil = p.catch(() => {});
+  return p;
+}
 const TIERS_MSGS = 'vrmTiersMessages';     // { owner, [code]: { conv: { [id]: rec }, base, ecrit } }
 const TIERS_MSGS_MAX = 3000;
 function tiersDiscussionNette(x) {
@@ -83140,6 +83227,7 @@ async function tiersRangerAchats(code, q) {
       if (typeof rec.etatLuLe === 'string' && Number.isFinite(Date.parse(rec.etatLuLe))) n.etatLuLe = new Date(Date.parse(rec.etatLuLe)).toISOString();
       const k = tiersIds(n).map((x) => parId.get(x)).find(Boolean);
       const fus = k ? tiersFusion(n, o.achats[k]) : n;
+      if (k && o.aDire) o.aDire = o.aDire.filter((x) => x !== k && x !== fus.cle);   // 5.817 : déjà en base ⇒ pas un achat nouveau
       if (k && k !== fus.cle) delete o.achats[k];
       o.achats[fus.cle] = fus; for (const x of tiersIds(fus)) parId.set(x, fus.cle);
     }
@@ -83149,6 +83237,7 @@ async function tiersRangerAchats(code, q) {
     for (const k of TIERS_ECARTS) if (Number.isSafeInteger(eb[k])) o.ecartes[k] = Math.max(o.ecartes[k] || 0, eb[k]);
     for (const x of Array.isArray(l0.i) ? l0.i : []) if (typeof x === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(x) && !o.inconnues.includes(x)) o.inconnues.push(x);
     for (const x of Array.isArray(l0.h) ? l0.h : []) if (typeof x === 'string' && /^[a-z0-9.-]{3,80}$/.test(x) && !o.ailleurs.includes(x)) o.ailleurs.push(x);
+    if (!Object.keys(base).length) o.debut = Date.now();   // 5.817 : rien en base ⇒ la toute première lecture de cet outil
     o.base = true;
   }
   const change = tiersAppliquer(o, q, trace);
@@ -83164,6 +83253,7 @@ async function tiersRangerAchats(code, q) {
   const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
+  if (r !== false && o.aDire && o.aDire.length) { if (!(o.debut && Date.now() - o.debut < TIERS_PREMIERE_MS)) tiersNotifNoter(owner, code, o.aDire).catch(() => {}); o.aDire = []; }
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
@@ -83312,7 +83402,7 @@ function tiersAppliquer(o, q, trace) {
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
       // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
       if (v === 'nouveau' && trace.ailleurs && tiersIds(neuf).some((x) => trace.ailleurs.has(x))) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
-      else if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
+      else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;

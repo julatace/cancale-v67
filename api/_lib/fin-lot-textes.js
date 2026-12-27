@@ -109,3 +109,19 @@ export function redigerFavoriEnvoye(d, langue = 'fr') {
   const body = [objet, prix ? T.offre(prix) : ''].filter(Boolean).join(' · ') || T.vide;
   return { title: qui ? T.a(qui) : T.sans, body, ligne: [qui, objet].filter(Boolean).join(' · ') };
 }
+
+// (27 déc. au soir) Des achats NOUVEAUX lus sur l'outil de ses comptes d'achat (api/_lib/achats-outil-notif.js). Le nombre vient de la ligne relue.
+export const OUTILS_ACHATS = Object.freeze({ t1: 'Kops', t3: 'Kops', t2: 'V-Tools', t4: 'Souk' });
+const A = {
+  fr: { n: (o, n) => (n === 1 ? `${o} : 1 nouvel achat ajouté` : `${o} : ${n} nouveaux achats ajoutés`), ou: 'Dans tes achats, sur VRM' },
+  en: { n: (o, n) => (n === 1 ? `${o}: 1 new purchase added` : `${o}: ${n} new purchases added`), ou: 'In your purchases, on VRM' },
+  es: { n: (o, n) => (n === 1 ? `${o}: 1 compra nueva añadida` : `${o}: ${n} compras nuevas añadidas`), ou: 'En tus compras, en VRM' },
+  it: { n: (o, n) => (n === 1 ? `${o}: 1 nuovo acquisto` : `${o}: ${n} nuovi acquisti`), ou: 'Nei tuoi acquisti, su VRM' },
+  de: { n: (o, n) => (n === 1 ? `${o}: 1 neuer Kauf` : `${o}: ${n} neue Käufe`), ou: 'In deinen Käufen, in VRM' },
+};
+export function redigerAchatsOutil(d, langue = 'fr') {
+  const T = A[lg(langue)], x = d && typeof d === 'object' ? d : {}, nom = OUTILS_ACHATS[x.outil], n = ent(x.n);
+  if (!nom || !n) return null;
+  const title = T.n(nom, n), body = n === 1 && x.article ? nomCourt(x.article, 60) : T.ou;
+  return { title, body, ligne: title };
+}

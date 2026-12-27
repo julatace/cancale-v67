@@ -30,6 +30,23 @@
     nouv_achats: { fr: 'Nouveaux achats', en: 'New purchases', es: 'Compras nuevas', it: 'Nuovi acquisti', de: 'Neue Käufe' },
     nouv_ventes: { fr: 'Nouvelles ventes', en: 'New sales', es: 'Ventas nuevas', it: 'Nuove vendite', de: 'Neue Verkäufe' },
     nouv_annonces: { fr: 'Nouvelles annonces', en: 'New listings', es: 'Anuncios nuevos', it: 'Nuovi annunci', de: 'Neue Anzeigen' },
+    // 5.817 : la carte dit UN chiffre et son mot ; « 1 » a le sien (jamais « 1 nouveaux », « 1 listes »).
+    g_achats: { fr: 'nouveaux achats dans VRM', en: 'new purchases in VRM', es: 'compras nuevas en VRM', it: 'nuovi acquisti in VRM', de: 'neue Käufe in VRM' },
+    'g_achats-1': { fr: 'nouvel achat dans VRM', en: 'new purchase in VRM', es: 'compra nueva en VRM', it: 'nuovo acquisto in VRM', de: 'neuer Kauf in VRM' },
+    g_ventes: { fr: 'nouvelles ventes dans VRM', en: 'new sales in VRM', es: 'ventas nuevas en VRM', it: 'nuove vendite in VRM', de: 'neue Verkäufe in VRM' },
+    'g_ventes-1': { fr: 'nouvelle vente dans VRM', en: 'new sale in VRM', es: 'venta nueva en VRM', it: 'nuova vendita in VRM', de: 'neuer Verkauf in VRM' },
+    g_annonces: { fr: 'nouvelles annonces dans VRM', en: 'new listings in VRM', es: 'anuncios nuevos en VRM', it: 'nuovi annunci in VRM', de: 'neue Anzeigen in VRM' },
+    'g_annonces-1': { fr: 'nouvelle annonce dans VRM', en: 'new listing in VRM', es: 'anuncio nuevo en VRM', it: 'nuovo annuncio in VRM', de: 'neue Anzeige in VRM' },
+    g_ajour: { fr: 'Tout est à jour', en: 'All up to date', es: 'Todo al día', it: 'Tutto aggiornato', de: 'Alles aktuell' },
+    g_pas_su: { fr: 'Pas encore dans VRM', en: 'Not in VRM yet', es: 'Aún no está en VRM', it: 'Non ancora in VRM', de: 'Noch nicht in VRM' },
+    g_lu: { fr: 'Lu dans VRM', en: 'Read into VRM', es: 'Leído en VRM', it: 'Letto in VRM', de: 'In VRM gelesen' },
+    l_maj: { fr: '{n} mis à jour', en: '{n} updated', es: '{n} actualizados', it: '{n} aggiornati', de: '{n} aktualisiert' },
+    l_comptes: { fr: '{n} comptes', en: '{n} accounts', es: '{n} cuentas', it: '{n} account', de: '{n} Konten' },
+    'l_comptes-1': { fr: '1 compte', en: '1 account', es: '1 cuenta', it: '1 account', de: '1 Konto' },
+    l_complet: { fr: 'Lu jusqu’au bout', en: 'Read to the end', es: 'Leído hasta el final', it: 'Letto fino in fondo', de: 'Bis zum Ende gelesen' },
+    l_regarder: { fr: '{n} points à regarder', en: '{n} points to check', es: '{n} puntos por revisar', it: '{n} punti da guardare', de: '{n} Punkte zu prüfen' },
+    'l_regarder-1': { fr: '1 point à regarder', en: '1 point to check', es: '1 punto por revisar', it: '1 punto da guardare', de: '1 Punkt zu prüfen' },
+    details: { fr: 'Détails', en: 'Details', es: 'Detalles', it: 'Dettagli', de: 'Details' },
     maj: { fr: 'Mis à jour', en: 'Updated', es: 'Actualizados', it: 'Aggiornati', de: 'Aktualisiert' },
     comptes: { fr: 'Comptes trouvés', en: 'Accounts found', es: 'Cuentas encontradas', it: 'Account trovati', de: 'Gefundene Konten' },
     // 5.785 (`botstout`) : la lecture couvre-t-elle tout ? les comptes lus en partie ; déjà lus ailleurs ; prix pas lu.
@@ -63,6 +80,13 @@
     'a-lecture-autre': { fr: 'Une lecture n’a pas répondu', en: 'A read did not answer', es: 'Una lectura no respondió', it: 'Una lettura non ha risposto', de: 'Eine Abfrage kam nicht an' },
     'a-forme-inconnue': { fr: 'Forme jamais vue : notée, rien conclu', en: 'Never-seen shape: noted, nothing concluded', es: 'Forma nunca vista: anotada, nada concluido', it: 'Forma mai vista: annotata, nulla concluso', de: 'Unbekanntes Format: notiert, nichts gefolgert' },
     'a-a-verifier': { fr: '{n} états à vérifier', en: '{n} statuses to check', es: '{n} estados por verificar', it: '{n} stati da verificare', de: '{n} Status zu prüfen' },
+    'a-a-verifier-1': { fr: '1 état à vérifier', en: '1 status to check', es: '1 estado por verificar', it: '1 stato da verificare', de: '1 Status zu prüfen' },
+    'a-prix-non-pose-1': { fr: '1 prix vu, pas posé (incertain)', en: '1 price seen, not set (uncertain)', es: '1 precio visto, no puesto (incierto)', it: '1 prezzo visto, non inserito (incerto)', de: '1 Preis gesehen, nicht gesetzt (unsicher)' },
+    'a-deja-ailleurs-1': { fr: '1 déjà lu dans un autre outil : compté une fois', en: '1 already read in another tool: counted once', es: '1 ya leída en otra herramienta: contada una vez', it: '1 già letto in un altro strumento: contato una volta', de: '1 schon in einem anderen Tool gelesen: einmal gezählt' },
+    'n_achats-1': { fr: '1 achat', en: '1 purchase', es: '1 compra', it: '1 acquisto', de: '1 Kauf' },
+    'n_comptes-1': { fr: '1 compte', en: '1 account', es: '1 cuenta', it: '1 account', de: '1 Konto' },
+    'n_commandes-1': { fr: '1 commande', en: '1 order', es: '1 pedido', it: '1 ordine', de: '1 Bestellung' },
+    'n_annonces-1': { fr: '1 annonce', en: '1 listing', es: '1 anuncio', it: '1 annuncio', de: '1 Anzeige' },
     'a-prix-non-pose': { fr: '{n} prix vus, pas posés (incertains)', en: '{n} prices seen, not set (uncertain)', es: '{n} precios vistos, no puestos (inciertos)', it: '{n} prezzi visti, non inseriti (incerti)', de: '{n} Preise gesehen, nicht gesetzt (unsicher)' },
     // 5.802 (24 déc., <tiers-lignes-regle>) un compte Vinted lu chez l'outil est déjà relié à un AUTRE compte VRM : rien de lui n'est rangé.
     'a-compte-autre': { fr: '{n} compte(s) Vinted déjà relié(s) à un autre compte VRM : rien d’eux n’est rangé ici. Écris au support si c’est le tien.', en: '{n} Vinted account(s) already linked to another VRM account: nothing from them is stored here. Contact support if it is yours.', es: '{n} cuenta(s) de Vinted ya vinculada(s) a otra cuenta VRM: no se guarda nada de ellas aquí. Escribe al soporte si es tuya.', it: '{n} account Vinted già collegato/i a un altro account VRM: nulla viene salvato qui. Scrivi al supporto se è tuo.', de: '{n} Vinted-Konto/-Konten bereits mit einem anderen VRM-Konto verknüpft: davon wird hier nichts gespeichert. Schreib dem Support, wenn es deins ist.' },
@@ -77,7 +101,8 @@
   };
   const LANGUE = (() => { let l = ''; try { l = chrome.i18n.getUILanguage(); } catch (_) {} l = String(l || navigator.language || 'fr').slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; })();
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[LANGUE] || m.fr || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
-  const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
+  const N = (k, n) => T(Number(n) === 1 && MOTS[k + '-1'] ? k + '-1' : k, { n });   // le singulier
+  const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-Tools', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
   const VUES = { achats: 'achats', ventes: 'ventes', comptes: 'vintedaccounts', annonces: 'annonces' };
   const RAPIDE = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } })();
 
@@ -90,15 +115,15 @@
          plein est blanc (texte noir) ; les touches de l'app : une rangée LUE et ajoutée = sauge (fait), le jeton qui vole vers VRM =
          glacier (bouge seul), une anomalie = sable (à regarder) — en contour, point ou jeton, jamais un aplat. */
       --ar: #F5F5F7; --sur-ar: #000000; --fond: #17171A; --texte: #F5F5F7; --doux: #8E8E95; --ligne: #26262B; --neutre: #8E8E95; --ombre: 0 0 0 1px rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.45);
-      --sauge: #9ED7B5; --glacier: #9BD1E1; --sable: #DAC593; --doux-m: cubic-bezier(.23, 1, .32, 1); }
+      --pol: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; --teal: #6ED6D6; --sauge: #6ED6D6; --glacier: #6ED6D6; --doux-m: cubic-bezier(.23, 1, .32, 1); }
     @media (prefers-color-scheme: light) { .racine { --ar: #16181D; --sur-ar: #FFFFFF; --fond: #FFFFFF; --texte: #16181D; --doux: #6B6B73; --ligne: #E6E6EA; --neutre: #6B6B73; --ombre: 0 1px 2px rgba(22,24,29,.06), 0 14px 34px rgba(22,24,29,.16);
-      --sauge: #29734E; --glacier: #1D6E82; --sable: #6E6418; } }
+      --sauge: #0D6A6B; --glacier: #0D6A6B; } }
     .contour { position: fixed; z-index: 1; border: 2px solid var(--sauge); border-radius: 12px; box-sizing: border-box; opacity: 0; transition: opacity 220ms var(--doux-m); }
     .contour.on { opacity: 1; }
     .contour .coche { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--sauge); color: #000; font: 700 11px/18px sans-serif; text-align: center; }
     .contour.ecarte { border: 2px dashed var(--neutre); }
     .marque { position: absolute; top: -10px; right: 8px; pointer-events: auto; cursor: help; background: var(--fond); color: var(--doux); border: 1px solid var(--ligne);
-      border-radius: 8px; padding: 1px 8px; font: 600 11px/16px inherit; white-space: nowrap; }
+      border-radius: 8px; padding: 1px 8px; font: 600 11px/16px var(--pol); white-space: nowrap; }
     .marque[data-ouvert] { white-space: normal; max-width: 240px; }
     .jeton { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 8px; background: var(--glacier) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25);
       transition: transform .5s cubic-bezier(.4,.0,.2,1), opacity .5s var(--doux-m); }
@@ -109,22 +134,24 @@
     .boite.pouls { transform: scale(1.06); }
     .logo { width: 30px; height: 22px; border-radius: 6px; background: var(--ar); color: var(--sur-ar); font: 800 9px/22px sans-serif; letter-spacing: .02em; text-align: center; flex: none; }
     .compteur { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .boite.carte { border-radius: 22px; display: block; width: 340px; padding: 16px 18px; }
-    .tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .tete h2 { all: unset; font: 700 15px/1.2 inherit; flex: 1; }
-    .qui { color: var(--doux); font-size: 12px; margin-top: 2px; }
-    .x { all: unset; cursor: pointer; width: 44px; height: 44px; margin: -6px -8px -6px 0; border-radius: 50%; text-align: center; line-height: 44px; color: var(--doux); font-size: 18px; }
-    .x:focus-visible, .voir:focus-visible { outline: 2px solid var(--ar); outline-offset: 2px; }
-    .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--ligne); }
-    .ligne .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
-    .anom { padding: 6px 0 0; border-top: 1px solid var(--ligne); color: var(--texte); }
-    .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; }
-    .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--sable); }
-    .rien { color: var(--doux); padding: 4px 0 2px; }
+    /* 5.817 (Julien : « elle n'a pas l'identité VRM ») LA CARTE : noire, carrée, encadrée de teal, la marque VRM, UN grand chiffre, deux lignes ; le reste sous « Détails ». */
+    .boite { border-radius: 6px; } .logo svg { display: block; width: 100%; height: 100%; } .logo { width: 44px; height: 20px; background: none; color: var(--texte); border-radius: 0; }
+    .boite.carte { display: block; width: 320px; padding: 0; border-radius: 6px; background: #0B0B0D; color: #F5F5F7; border: 1px solid var(--teal); box-shadow: 0 0 24px -8px var(--teal), 0 18px 40px rgba(0,0,0,.5); --ligne: #26262B; --doux: #A1A1A8; --texte: #F5F5F7; overflow: hidden; animation: vrm-carte 260ms var(--doux-m); }
+    @keyframes vrm-carte { from { opacity: 0; transform: translateY(8px); } }
+    .tete { display: flex; align-items: center; gap: 12px; padding: 0 0 0 16px; min-height: 52px; border-bottom: 1px solid var(--ligne); }
+    .tete .logo { width: 52px; height: 22px; } .qui { flex: 1; color: var(--doux); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .x { all: unset; cursor: pointer; width: 52px; height: 52px; text-align: center; line-height: 52px; color: var(--doux); font-size: 20px; border-left: 1px solid var(--ligne); }
+    .x:focus-visible, .voir:focus-visible, .det:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; }
+    .gros { padding: 18px 16px 14px; } .gros b { display: block; font: 700 52px/1 var(--pol); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--teal); } .gros b.mot { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; }
+    .gros h2 { all: unset; display: block; margin-top: 6px; font: 600 16px/1.3 var(--pol); color: var(--texte); } .gros p { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--doux); }
+    .pied { display: flex; border-top: 1px solid var(--ligne); } .pied > * + * { border-left: 1px solid var(--ligne) !important; }
+    .det { all: unset; cursor: pointer; flex: 1; min-height: 48px; text-align: center; color: var(--texte); font-size: 14px; }
+    .voir { all: unset; cursor: pointer; flex: 1.4; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #F5F5F7; color: #0B0B0D; font-weight: 650; font-size: 14px; }
     .voir svg { width: 16px; height: 16px; flex: none; }
-    .voir { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: center; margin-top: 12px; background: var(--ar); color: var(--sur-ar); border-radius: 12px; padding: 11px 16px; font-weight: 600; min-height: 22px; transition: transform 160ms var(--doux-m); }
-    .voir:active { transform: scale(.97); }
-    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour { transition: none; } .voir:active { transform: none; } }
+    .tout { padding: 0 16px 12px; max-height: 46vh; overflow: auto; } .tout[hidden] { display: none; }
+    .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--ligne); } .ligne .v { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+    .anom { padding: 6px 0 0; border-top: 1px solid var(--ligne); } .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; } .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; background: var(--teal); }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour { transition: none; animation: none !important; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -145,6 +172,9 @@
   const compter = (k) => { cpt[k]++; etat(k, cpt[k]); };
   // Une icône au trait (aucun innerHTML : une page à Trusted Types le refuserait).
   const icone = (d) => { const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('fill', 'none'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '2'); g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round'); g.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); g.appendChild(p); return g; };
+  // La marque VRM (public/vrm-marque.svg), dessinée ici : la page de l'outil n'a rien à charger.
+  const marque = () => { const d = el('div', 'logo'), NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), c = document.createElementNS(NS, 'circle'); g.setAttribute('viewBox', '0 -3 66 26'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', 'VRM');
+    q.setAttribute('d', 'M2 2 8 18 14 2M21.6 18V2h6.3a4.75 4.75 0 0 1 0 9.5h-6.3M27.4 11.5 33 18M40.4 18V2l7.3 10.3L55 2v16'); q.setAttribute('fill', 'none'); q.setAttribute('stroke', 'currentColor'); q.setAttribute('stroke-width', '3.6'); c.setAttribute('cx', '62.6'); c.setAttribute('cy', '16.2'); c.setAttribute('r', '2.3'); c.setAttribute('fill', 'currentColor'); g.append(q, c); d.appendChild(g); return d; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   // ── TROUVER LA RANGÉE D'UNE IDENTITÉ (exacte : lien, texte, image au même fichier) ──
@@ -191,15 +221,15 @@
     return o;
   }
   function compteurTexte(b, n) {
-    if (b.source === 'vinted') return T(b.vue === 'annonces' ? 'n_annonces' : 'n_commandes', { n });
-    return T('n_achats', { n }) + (b.comptes != null ? ' · ' + T('n_comptes', { n: b.comptes }) : '');
+    if (b.source === 'vinted') return N(b.vue === 'annonces' ? 'n_annonces' : 'n_commandes', n);
+    return N('n_achats', n) + (b.comptes != null ? ' · ' + N('n_comptes', b.comptes) : '');
   }
   function pastille() {
     const r = racine();
     let p = r.querySelector('.boite');
     if (!p) {
       p = el('div', 'boite'); p.setAttribute('data-bilan-pastille', ''); p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite');
-      p.append(el('div', 'logo', 'VRM'), el('span', 'compteur'));
+      p.append(marque(), el('span', 'compteur'));
       p.addEventListener('mouseenter', () => { minFermer = Date.now() + 60000; });
       p.addEventListener('mouseleave', () => { minFermer = Date.now() + 4000; });
       r.appendChild(p);
@@ -250,11 +280,11 @@
 
   // ── LA CARTE « AJOUTÉ À VRM » ──
   const valeur = (v, b) => (v === null || v === undefined ? T('pas_su', { r: T('p-' + (b.pasSu || 'lecture-ratee')) }) : String(v));
-  function anomalieTexte(a, b) {
+  function anomalieTexte(a, b, seule = false) {
     if (a.code === 'ecartes') {
       const rs = Object.keys(b.ecartes || {}).map((k) => T('r-' + k)).join(', ');
       // Le nombre est déjà sur la ligne « Écartés » : la puce ne dit plus que les raisons (§7, un nombre une fois).
-      if (Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0) > 0) return rs || '—';
+      if (!seule && Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0) > 0) return rs || '—';
       return T('a-ecartes', { n: a.n || Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0), r: rs || '—' });
     }
     const t = T('a-' + a.code + (Number(a.n) === 1 && MOTS['a-' + a.code + '-1'] ? '-1' : ''), { n: a.n || 0 });
@@ -265,14 +295,24 @@
     p.classList.add('carte'); p.setAttribute('data-bilan-carte', b.source); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', T('titre'));
     p.setAttribute('data-bilan-anomalies', String((b.anomalies || []).length));
     p.replaceChildren();
+    const nv = b.nouveaux || {}, nA = (b.anomalies || []).length;
     const tete = el('div', 'tete');
-    const tt = el('div'); tt.style.flex = '1';
-    const h = el('h2', '', T('titre')); tt.append(h, el('div', 'qui', [NOMS[b.source] || b.source, b.compte].filter(Boolean).join(' · ')));
     const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.setAttribute('data-bilan-fermer', ''); x.addEventListener('click', fermer);
-    tete.append(el('div', 'logo', 'VRM'), tt, x);
-    p.appendChild(tete);
-    const ligne = (lab, v, attr) => { const d = el('div', 'ligne'); d.setAttribute('data-bilan-ligne', attr); d.append(el('span', '', lab), el('span', 'v', v)); p.appendChild(d); };
-    const nv = b.nouveaux || {};
+    tete.append(marque(), el('div', 'qui', [NOMS[b.source] || b.source, b.compte].filter(Boolean).join(' · ')), x);
+    // UN grand chiffre : les nouveaux de la vue lue (sinon ceux qu'il y a). Pas su ⇒ dit, jamais 0. Rien de neuf ⇒ « Tout est à jour ».
+    const cles = ['achats', 'ventes', 'annonces'].filter((k) => k in nv), kG = cles.includes(b.vue) && nv[b.vue] !== 0 ? b.vue : cles.find((k) => nv[k] > 0) || (cles.includes(b.vue) ? b.vue : cles[0]);
+    const g = el('div', 'gros'), v0 = kG ? nv[kG] : null, rate = v0 == null;
+    const mot = rate ? (b.pasSu === 'premiere' ? 'g_lu' : 'g_pas_su') : v0 > 0 ? '' : 'g_ajour';
+    if (mot) g.append(el('b', 'mot', T(mot))); else g.append(el('b', '', v0.toLocaleString(LANGUE)), el('h2', '', N('g_' + kG, v0)));
+    g.setAttribute('data-bilan-gros', mot || String(v0));
+    // Deux lignes au plus : ce qui a changé et les comptes, puis ce qu'il y a à regarder (sinon : lu jusqu'au bout).
+    const autres = cles.filter((k) => k !== kG && nv[k] > 0).map((k) => T('nouv_' + k) + ' : ' + nv[k]);
+    const l1 = [...autres, b.maj > 0 ? T('l_maj', { n: b.maj }) : '', b.comptes ? N('l_comptes', b.comptes) : ''].filter(Boolean).join(' · ');
+    const l2 = nA === 1 ? anomalieTexte(b.anomalies[0], b, true) : nA ? N('l_regarder', nA) : b.complet === true ? T('l_complet') : '';
+    for (const t of [l1, l2]) if (t) { const q = el('p', '', t); q.setAttribute('data-bilan-phrase', ''); g.appendChild(q); }
+    p.append(tete, g);
+    const tout = el('div', 'tout'); tout.hidden = true; tout.setAttribute('data-bilan-details', '');
+    const ligne = (lab, v, attr) => { const d = el('div', 'ligne'); d.setAttribute('data-bilan-ligne', attr); d.append(el('span', '', lab), el('span', 'v', v)); tout.appendChild(d); };
     for (const k of ['achats', 'ventes', 'annonces']) if (k in nv) ligne(T('nouv_' + k), valeur(nv[k], b), 'nouv-' + k);
     ligne(T('maj'), valeur(b.maj, b), 'maj');
     if (b.comptes != null) ligne(T('comptes'), b.comptesZero ? T('comptes_zero', { n: b.comptes, z: b.comptesZero }) : String(b.comptes), 'comptes');
@@ -282,19 +322,22 @@
     const ne = Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0);
     if (ne) ligne(T('ecartes'), String(ne), 'ecartes');
     const ch = Object.values(nv).some((v) => v > 0) || b.maj > 0;
-    if (!ch && !(b.anomalies || []).length && !b.premier) p.appendChild(el('div', 'rien', T('rien')));
+    if (!ch && !(b.anomalies || []).length && !b.premier) tout.appendChild(el('div', 'rien', T('rien')));
     if ((b.anomalies || []).length) {
       const a = el('div', 'anom'); a.setAttribute('data-bilan-anomalie-liste', '');
       for (const x of b.anomalies) { const d = el('div', '', anomalieTexte(x, b)); d.setAttribute('data-bilan-anomalie', x.code); a.appendChild(d); }
-      p.appendChild(a);
+      tout.appendChild(a);
     }
     const v = el('button', 'voir'); v.appendChild(icone('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5')); v.appendChild(el('span', '', T('voir'))); v.type = 'button'; v.setAttribute('data-bilan-voir', VUES[b.vue] || 'achats');
     v.addEventListener('click', () => { try { window.open('https://vrm.center/?tab=' + encodeURIComponent(VUES[b.vue] || 'achats'), '_blank', 'noopener'); } catch (_) {} fermer(); });
-    p.appendChild(v);
+    const pied = el('div', 'pied'), det = el('button', 'det', T('details')); det.type = 'button'; det.setAttribute('aria-expanded', 'false'); det.setAttribute('data-bilan-details-ouvrir', '');
+    det.addEventListener('click', () => { tout.hidden = !tout.hidden; det.setAttribute('aria-expanded', String(!tout.hidden)); minFermer = Date.now() + 60000; situer(); });
+    if (tout.childElementCount) pied.append(det); pied.append(v);
+    p.append(tout, pied);
     minFermer = Math.max(minFermer, Date.now() + ((b.anomalies || []).length ? 20000 : 12000));
     etat('etat', 'carte'); etat('anomalies', (b.anomalies || []).length); etat('vue', VUES[b.vue] || 'achats');
-    requestAnimationFrame(() => { try { const q = v.getBoundingClientRect(), z = x.getBoundingClientRect(); etat('voir', [q.left, q.top, q.width, q.height].map(Math.round).join(',')); etat('fermer', [z.left, z.top, z.width, z.height].map(Math.round).join(',')); } catch (_) {} });
-    attendreFermer();
+    const situer = () => requestAnimationFrame(() => { try { const q = v.getBoundingClientRect(), z = x.getBoundingClientRect(); etat('voir', [q.left, q.top, q.width, q.height].map(Math.round).join(',')); etat('fermer', [z.left, z.top, z.width, z.height].map(Math.round).join(',')); } catch (_) {} });
+    situer(); attendreFermer();
   }
   let tFermer = 0;
   function attendreFermer() { clearTimeout(tFermer); tFermer = setTimeout(() => { if (Date.now() < minFermer) attendreFermer(); else fermer(); }, 1000); }
