@@ -4,20 +4,20 @@
     {
       "version": "5.816.0",
       "fichier": "VRM-extension-5.816.0.zip",
-      "sha256": "4434ebc922732a89ce0f95641f934bd3209c999e850f2a0c07d47cd5d6060f42",
-      "octets": 3933250
-    },
-    {
-      "version": "5.815.0",
-      "fichier": "VRM-extension-5.815.0.zip",
-      "sha256": "2c3a936291861026a827be099f868e2eba902e1c7ab469a0c4013931565b0ee2",
-      "octets": 3928575
+      "sha256": "d30106d9415d1bc083530d05479a9b493bb8752c69a8b7fe19fb2dc8e80d107d",
+      "octets": 3933243
     },
     {
       "version": "5.813.0",
       "fichier": "VRM-extension-5.813.0.zip",
       "sha256": "37050ce8052f908803dda50a318b75e910f8850dcd93c9e6f534eb8ad7e487ce",
       "octets": 3919626
+    },
+    {
+      "version": "5.806.0",
+      "fichier": "VRM-extension-5.806.0.zip",
+      "sha256": "52ed7350a487a852b84465d45536ce03f8fc8d4a904abba95554b3a435cd7281",
+      "octets": 3872839
     }
   ]
 }
