@@ -48,7 +48,7 @@ export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icon
           <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <span className="vrm-esp-ressort"/>
-        <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={site ? tr('esp.plus', { site: nomSite(site) }) : undefined} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
+        <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={site ? tr('esp.plus', { site: nomSite(site) }) : tr('esp.menu')} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
           {/* (26 déc., refonte du téléphone) Sur la même ligne que le « ⋯ » de l'écran : trois traits (les pages et réglages du site), jamais
               deux « ⋯ » côte à côte. */}
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
