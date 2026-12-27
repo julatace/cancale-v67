@@ -21,7 +21,7 @@ export default {
   "fc.explication1": "Los gastos de cada sitio en el año, cuentas seleccionadas. eBay y Vestiaire: leídos venta a venta. Vinted y Leboncoin no cobran comisión al vendedor: sus impulsos y opciones solo cuentan si están anotados en tus fichas o en Gastos.",
   "fc.explication2": "El envío de eBay lo paga el comprador: ni ingreso ni gasto. Una venta en otra moneda se aparta, nunca se convierte.",
   "fc.aucunFrais": "ningún gasto conocido en {annee}",
-  "fc.ouvreVentes": "abre Ventas una vez",
+  "fc.ouvreVentes": "calculándose",
   "fc.pasDeVente": "ninguna venta en {annee}",
   "fc.carteTitre": "Mapa de tus ventas",
   "fc.vue": "Vista",

@@ -37,7 +37,7 @@ export default {
   "parrain.erreur.ecriture": "Nicht gespeichert. Gleich noch einmal versuchen.",
   "parrain.etapes.titre": "So funktioniert’s",
   "parrain.etapes.1": "Du teilst deinen Link",
-  "parrain.etapes.2": "Geworbene: 3 Tage gratis, dann −{remise} % im ersten Monat",
+  "parrain.etapes.2": "Freund: 3 Tage gratis, −{remise} % im 1. Monat",
   "parrain.etapes.3": "Du bekommst jeden Monat {pct} %",
   "parrain.gains.titre": "Deine Einnahmen",
   "parrain.tuile.payants": "Zahlende Geworbene",

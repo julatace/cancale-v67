@@ -5,6 +5,7 @@ import React from 'react';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
 import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ERREUR, msgCaptchaErreur } from '../captcha.js';
 import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
+import { groupeEnAttente } from '../communaute/lienGroupe.js';
 import { lireApercuParrain, codeParrainSaisi, etatCodeSaisi } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE, langueDesMails } from '../langueCompte.js';
@@ -149,10 +150,12 @@ const authSignUp  = async (email, password, prenom, pays = null, majeur = false,
   const partenaire = (/^[A-Z0-9]{3,16}$/.test(tape) ? tape : '') || codePartenaireGarde(localStorage);
   // (25 nov.) « Montrer mon prénom à mon parrain », coché à l'inscription (décoché par défaut) : suit le compte.
   let montrerParrain = false; try { montrerParrain = !!parrain && localStorage.getItem('vrm_parrain_montrer') === '1'; } catch (_) {}
+  // (26 déc.) Le groupe du lien d'invitation suit aussi le compte (inscription finie sur un autre appareil).
+  const groupe = (groupeEnAttente({ stock: localStorage }) || {}).code || '';
   // (7 déc.) Le prénom tapé à l'inscription suit aussi le COMPTE (`user_metadata.prenom`) : le lien de confirmation
   // ouvert ailleurs, ou la première session qui repart propre, ne le perdent plus (repris par `adopterPrenomDuCompte`).
   const p = String(prenom || '').trim().slice(0, 24);
-  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(majeur === true ? { majeur_declare: new Date().toISOString() } : {}), ...(paysLu(pays) ? { pays: paysLu(pays) } : {}), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
+  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(majeur === true ? { majeur_declare: new Date().toISOString() } : {}), ...(paysLu(pays) ? { pays: paysLu(pays) } : {}), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}), ...(groupe ? { groupe } : {}) } });
   if (!r.ok) {
     if(r.captcha)return {ok:false,error:r.error};
     // On traduit les erreurs techniques de Supabase : « email rate limit
@@ -861,6 +864,8 @@ function AuthScreen() {
                 {codeDansCarte && <><span className="vrm-cx-parrain-code" data-parrain-code={codeParrain} aria-label={tr('auth.parrain.codeCarte', { code: codeParrain })}>{codeParrain}</span>
                   <button type="button" className="vrm-cx-parrain-changer" data-parrain-changer="" disabled={busy} onClick={()=>{ setChangerCode(true); setTimeout(()=>{ try { document.querySelector('[data-cx-code-parrain] input')?.focus(); } catch (_) {} }, 0); }}>{tr('auth.parrain.changer')}</button></>}</span>
                 <span className="vrm-cx-parrain-texte">{mode==='up' ? tr('auth.parrain.texte') : tr('auth.parrain.texteConnexion')}</span>
+                {/* (26 déc.) Venu par le lien d'un GROUPE : dit avant de s'inscrire, son créateur touche une commission. */}
+                {(groupeEnAttente({ stock: localStorage }) || {}).parraine ? <span className="vrm-cx-parrain-texte" data-parrain-groupe="">{tr('rc.cx.groupe')}</span> : null}
                 {/* (25 nov.) Le filleul CHOISIT de montrer son prénom à son parrain — décoché par défaut. */}
                 {mode==='up' && <label className="vrm-cx-parrain-montrer"><input type="checkbox" data-parrain-montrer="" defaultChecked={(() => { try { return localStorage.getItem('vrm_parrain_montrer') === '1'; } catch (_) { return false; } })()}
                   onChange={(e) => { try { if (e.target.checked) localStorage.setItem('vrm_parrain_montrer', '1'); else localStorage.removeItem('vrm_parrain_montrer'); } catch (_) {} }}/><span>{tr('auth.parrain.montrer')}</span></label>}</span>

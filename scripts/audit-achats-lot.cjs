@@ -257,7 +257,7 @@ function appli() {
   dit(/numerosServisRelus\(\)/.test(geste) && /numerosDuLot\(/.test(geste) && /raison: 'decale'/.test(geste), 'les N° neufs : relus en base, `prochainLibre`, aperçu décalé ⇒ rien écrit');
   dit(geste.indexOf("save('vinted_used_numeros'") > 0 && geste.indexOf("save('vinted_used_numeros'") < geste.indexOf('gesteMorceaux('), 'le pool d’abord (append-only), puis UN geste annulable');
   dit(/peutRegrouper\(div, \{ venduDe: venduDuNum \}\)/.test(co) && /numsVendusDiviser \? numsVendusDiviser\.has/.test(co), '« Regrouper » lit les N° vendus (ventes pas lues ⇒ pas su)');
-  dit(/liensAvecDivisions\(liensParAchat\(numeros, saleOv\), divisionsAchats\)/.test(co), 'Relier : un achat divisé est complet (plus proposé)');
+  dit(/liensAvecDivisions\(liensParAchat\(numeros, saleOv(?:, registreLiens)?\), divisionsAchats\)/.test(co), 'Relier : un achat divisé est complet (plus proposé)');
   dit(/'vrm_achats_divises',/.test(app), 'les divisions sont synchronisées (tous ses appareils)');
   dit(/repartirParts\(/.test(f) && /modesPossibles\(/.test(f) && /data-lot-reste/.test(f), 'la feuille calcule par la MÊME règle et montre le reste en direct');
   dit(/data-achat-diviser=\{tid\}/.test(co) && /data-achat-lot=\{l\.etat\}/.test(co), 'la rangée d’Achats : l’étiquette du lot (un toucher) et « Diviser » dans ⋯');

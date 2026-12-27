@@ -7,6 +7,7 @@
 // que dire. Le pas-à-pas détaillé : docs/passation/2026-11-12-guide-paiement-julien.md.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Mur, Cadre, Jauge } from '../admin/cadres.jsx';
 import { GroupeIos } from './Ios.jsx';
 import { etapesPaiement } from '../ouverturePaiements.js';
 import { PRO_OUVERT } from '../accueil-reglages.js';
@@ -36,15 +37,8 @@ export function OuvrirPaiements({ entetes = () => ({}), proAccueil = PRO_OUVERT,
   const titre = r.ouvertClients ? 'Paiements ouverts aux clients' : r.ouvertTest ? 'Prêt en mode test' : 'Paiements fermés';
   return (
     <div data-ouvrir-paiements={r.ouvertClients ? 'ouvert' : r.ouvertTest ? 'test' : 'ferme'} data-paiements-ok={r.ok} data-paiements-total={r.total}>
-      <div style={{ margin: '4px 16px 12px' }}>
-        <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--vrm-ink, var(--vrm-text))' }}>{titre}</div>
-        <div className="vrm-tnum" style={{ fontSize: 15, color: 'var(--vrm-muted)', marginTop: 4 }}>
-          {r.pasSu ? 'Pas pu relire : réessaie.' : `${r.ok} sur ${r.total} prêts`}
-        </div>
-        <div aria-hidden="true" style={{ display: 'flex', gap: 3, marginTop: 10 }}>
-          {r.liste.map((x) => <span key={x.cle} style={{ flex: 1, height: 6, borderRadius: 3, background: x.etat === 'ok' ? 'var(--vrm-accent)' : x.etat === 'manque' ? 'var(--vrm-warn, var(--n-ambre))' : 'var(--vrm-line)', opacity: x.etat === 'ok' ? 0.9 : 0.75 }}/>)}
-        </div>
-      </div>
+      {/* (26 déc.) L'état d'abord, dans son cadre : le titre, le compte, la jauge. */}
+      <Mur><Cadre taille="plein" titre={titre} valeur={r.pasSu ? null : String(r.ok)} couv={r.pasSu ? 'Pas pu relire' : `sur ${r.total} prêts`}>{r.pasSu ? null : <Jauge part={(r.ok / Math.max(1, r.total)) * 100}/>}</Cadre></Mur>
       <GroupeIos titre={tr('td.t.ceQuIlFaut')}>
         {r.liste.map((x, i) => {
           const deplie = ouvert === x.cle;

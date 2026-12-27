@@ -41,6 +41,11 @@ import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 import { poserNumeroManuel, offreNumerosOuverte, annonceVintedDe, clavierNumeroManuel } from '../etiquetage/numeroManuelApp.js';
 import { CLE_LIEN_NUMERO } from '../lienAnnonce.js';   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
 import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
+import { lectureNumeroDe, attributionPermise } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
+import { suivreAbonnement, abonnementPublie } from '../abonnement/etatAbonnement.js';
+import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';
+import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit } from '../numeroEcrit.js';
 import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
 import PrixAVerifier from '../PrixAVerifier.jsx';
@@ -336,11 +341,24 @@ poserSourcePhotosComptes({ lire: (q) => lireTout(q), qui: () => (AUTH.user && AU
 // jamais une autre paire, jamais une fiche vide. Banc : scripts/bancs/numero-partout.cjs.
 // (24 déc., etiquetage-design) L'ACTION du N° en place, une seule (identité stable : les rangées mémorisées ne se redessinent pas) ;
 // `permis` relu à chaque toucher (la porte de l'offre `numerosVrm`).
+let montrerOffreNumeros = null;   // posé par l'écran monté
+const FeuilleOffreNumeros = lazySur(() => import('../abonnement/ProposerOffre.jsx').then((m) => ({ default: m.FeuilleOffre })));
 const actionNumero = {
   get permis() { return offreNumerosOuverte(); },
   clavier: (a) => clavierNumeroManuel(a),
   poser: (a, texte) => poserNumeroManuel(a, texte),
-  offre: async () => { const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') }); if (voir) ouvrirOffres('pro'); },
+  // (26 déc., Julien : « quand ils appuient dessus, ils voient ce qu'ils peuvent débloquer ») La feuille de l'offre, sur les numéros.
+  offre: () => { if (montrerOffreNumeros) montrerOffreNumeros(); else ouvrirOffres('pro'); },
+  // SON numéro, écrit par lui dans SON annonce (par son identifiant, jamais un titre qui ressemble) : la même lecture que son bordereau.
+  sien: (a) => {
+    const l = a && Array.isArray(a.annonces) ? a.annonces : [];
+    for (const x of l) { const n = x && x.id != null ? numeroVendeurDe(x.site, x.id) : ''; if (n) return n; }
+    try {
+      const rg = lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
+      for (const x of l) { if (!x || x.site !== 'vinted') continue; const r = lireNumeroEcrit({ titre: x.titre || a.titre || '', descriptionLue: lectureNumeroDe(x.id), ou: rg.ou, motif: rg.motif }); if (r.etat === 'lu') return r.cle; }
+    } catch (_) { /* rien lu : la case reste vide */ }
+    return '';
+  },
   fait: (r) => { try { toast(tr('edp.num.fait', { n: r.numero })); } catch (_) {} },
 };
 export function ouvrirFicheArticle(a) {
@@ -399,6 +417,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return () => window.removeEventListener('vrm:vue', prendre);
   }, []);
   const [agent, setAgent] = React.useState(null);           // les articles choisis pour « Publier sur… »
+  const [offreNumeros, setOffreNumeros] = React.useState(false);
+  React.useEffect(() => { const f = () => setOffreNumeros(true); montrerOffreNumeros = f; return () => { if (montrerOffreNumeros === f) montrerOffreNumeros = null; }; }, []);
   const [seulesMail, setSeulesMail] = React.useState([]);   // (18 déc.) les ventes vues par e-mail sans annonce reliée
   const [groupe, setGroupe] = React.useState(null);         // (17 déc., actions-groupees) { action, articles } — la feuille Baisser · Masquer
   React.useEffect(() => {
@@ -483,6 +503,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const t1 = setTimeout(() => setBorneN(1), 8000), t2 = setTimeout(() => setBorneN(2), 20000);
     return () => { clearTimeout(t1); clearTimeout(t2); try { finN && finN(); } catch (_) {} finR(); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const abo = React.useSyncExternalStore(suivreAbonnement, abonnementPublie, abonnementPublie);
   const modele = React.useMemo(() => {
     if (!lu) return lu;
     const aVinted = (accounts || []).length > 0;
@@ -490,7 +511,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (!pret && !borneN) return undefined;
     // Une annonce Vinted sans N° est un état de passage (« toute annonce en ligne a un N° ») : la numérotation peut s'y reprendre à
     // plusieurs fois (dates, dressing complet), APRÈS le signal. Sa ligne d'infos reste donc invisible à sa place 20 s au plus.
-    const pasSu = borneN < 2;
+    // (26 déc.) Une offre où VRM n'attribue AUCUN N° n'attend rien : la case VRM se montre tout de suite.
+    const attribue = (() => { try { return attributionPermise((reglePlanCourante() || {}).plan, { moi: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif }); } catch (_) { return true; } })();
+    const pasSu = borneN < 2 && attribue;
     const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
@@ -498,7 +521,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const avecF = (a) => { const f = etatFiligraneArticle(a, filigraneE); return f ? { ...a, filigrane: f } : a; };
     return { ...mod, articles: mod.articles.map((a0) => { const a = avecF(a0); return pasSu && !a.filigrane && !a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a; }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic, nuageIci, numRegle, borneN, filigraneE]);
+  }, [lu, tic, nuageIci, numRegle, borneN, filigraneE, abo]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
@@ -634,7 +657,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
-    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
+    // (26 déc., chargement à sa place) Dans l'espace d'un site, elle porte DÉJÀ son nom : « Tous ⌄ » devenait « Vinted ⌄ » à l'arrivée
+    // des annonces et poussait En ligne · Brouillons · Toutes de 50 px.
+    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={siteEspAE ? [siteEspAE] : []} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
@@ -1194,6 +1219,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAussi={(l) => aussiPlan([l])} onSerie={seriePlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>
+    {offreNumeros ? <React.Suspense fallback={null}><FeuilleOffreNumeros raison="numeros" cible="pro" onFermer={() => setOffreNumeros(false)}/></React.Suspense> : null}
     {agent ? <React.Suspense fallback={null}><PublierAgent ouverte articles={agent} onRetour={() => setAgent(null)}/></React.Suspense> : null}
     {groupe ? <React.Suspense fallback={null}><FeuilleGroupee action={groupe.action} articles={groupe.articles} onFermer={() => setGroupe(null)}/></React.Suspense> : null}
     </>

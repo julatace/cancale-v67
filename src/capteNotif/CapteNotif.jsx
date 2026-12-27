@@ -31,6 +31,13 @@ import { lienDe, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, contenuCarte } from './details.js';
 import { origineDe, ICONE_SORTE } from './CarteCapte.jsx';
 import { montrerIle, dureeIle } from '../natif/ile.js';
+import { rcAVoix } from '../robotVoix.js';
+import { evenementRecent, venteDejaDite, noterVentesDites } from '../robot/parole.js';   // (26 déc., <robot-parle-vrai>)
+
+// CE QUI MÉRITE UNE ÎLE (26 déc., Julien : « il dit beaucoup de la merde ») : une vente, une offre, un message, un bordereau, un code
+// de retrait. « 12 annonces lues », « 3 versements datés », « 2 achats captés » (il vient de les faire) : dans la feuille « Capté depuis
+// ta dernière visite » et sur leur écran, plus en île. Un compte relié la 1re fois le dit en entier.
+const SE_DIT = new Set(['ventes', 'offres', 'messages', 'bordereaux', 'codes']);
 
 const DETAILS_MAX_MS = 1200;   // ce qui n'est pas lu à temps reste sans photo (jamais plus d'attente devant le toast)
 const CLE_DIT = 'vrm_capte_dit';
@@ -126,6 +133,9 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
     let neufs = [];
     if (l) { dit.current = noterDit(dit.current, l); ecrireJson(CLE_DIT, dit.current); neufs = cartesDuLot(l, vus.current); }
     for (const e of ids) if (!vus.current.has(e.k) && !neufs.some((x) => x.k === e.k)) neufs.push(e);
+    // La porte : ce qui se dit, né il y a moins de 48 h (`t` : rangé à cette heure-là), une vente jamais dite ailleurs.
+    neufs = neufs.map((e) => (e.n && !e.relie ? Object.assign({}, e, { n: Object.fromEntries(Object.entries(e.n).filter(([s]) => SE_DIT.has(s))) }) : e))
+      .filter((e) => (e.phrase || e.relie || (e.n ? Object.keys(e.n).length : SE_DIT.has(e.s))) && evenementRecent(e.t, Date.now()) && !(e.s === 'ventes' && e.id && venteDejaDite(e.id)));
     if (!neufs.length) return;
     // Ce que VRM sait déjà (photo, titre, prix, extrait), par identité — 1,2 s au plus.
     const aLire = neufs.filter((e) => e.id);
@@ -136,6 +146,7 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       for (const e of aLire) { const d = detailPropre(brut && brut[e.k]); if (d) e.d = d; }
     }
     for (const e of neufs) if (e.id || e.phrase) vus.current.add(e.k);
+    noterVentesDites(neufs.filter((e) => e.s === 'ventes' && e.id).map((e) => e.id));
     ecrireJson(CLE_IDS, [...vus.current].slice(-300));
     // Le plus ancien d'abord : la file de l'île les dit dans l'ordre où ils sont arrivés.
     for (const e of neufs.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0))) confier(e);
@@ -147,7 +158,10 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       // 20 déc. (`robotdiff`) : les changements nommés d'abord, une île chacun, une fois par phrase et par compte (session) ;
       //   les sortes qu'ils nomment ne sont plus redites en nombres.
       const sortes = (Array.isArray(lot0.ph) ? lot0.ph : []).map((x) => x && x.s).filter(Boolean);
-      textesLot(lot0, langueCourante()).forEach((phrase, i) => {
+      const textes = textesLot(lot0, langueCourante());
+      textes.forEach((phrase, i) => {
+        // (26 déc.) Une extension d'avant nomme encore tout (« Vente mise à jour : … », « 3 annonces passées en pause ») : pas une île.
+        if (Array.isArray(lot0.ph) && lot0.ph.length === textes.length && !rcAVoix(lot0.ph[i])) return;
         const k = 'ph:' + lot0.p + ':' + String(lot0.compte) + ':' + phrase;
         if (!vus.current.has(k) && !attenteIds.current.some((y) => y.k === k)) attenteIds.current.push({ k, p: lot0.p, c: String(lot0.compte), s: SORTES_CAPTE.includes(sortes[i]) ? sortes[i] : (sortes[0] || 'annonces'), phrase, t: (Number(lot0.maj || lot0.at) || Date.now()) + i, nom: lot0.nom || '' });
       });

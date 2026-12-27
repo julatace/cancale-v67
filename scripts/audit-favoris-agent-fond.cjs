@@ -159,7 +159,7 @@ const tranches = (f) => f.vrm.filter((c) => c.action === 'trancher');
     dit(f.pages.length === 0 && f.ordre.includes('vrm:auto'), 'A3 une cloche lue il y a 2 min (capture passive) n’est pas relue', JSON.stringify(f.ordre)); }
   { const t = Date.now(); const f = monterAgent({ ilYa: 2 * MIN, pilote: { dernier: { etat: 'veille', at: t - 30 * MIN }, cloche: { [UID]: { at: t - 31 * MIN, prochain: t + 9 * MIN } } } }); await tick(f, t);
     dit(f.pages.length === 1, 'A4 au réveil (plus de 10 min sans tour) : relue même si son tirage n’était pas venu', JSON.stringify(f.ordre)); }
-  { const f = monterAgent({ store: { vrmLectures: { [UID]: Array.from({ length: 60 }, () => Date.now() - MIN) } } }); await tick(f, Date.now());
+  { const f = monterAgent({ store: { vrmLectures: { ['fil' + UID]: Array.from({ length: 60 }, () => Date.now() - MIN) } } }); await tick(f, Date.now());   // 5.806 : le budget des fils et de la cloche est à part
     dit(f.pages.length === 0 && f.ordre.includes('vrm:auto'), 'A5 budget de LECTURE épuisé ⇒ rien n’est lu (le tour continue sans)', JSON.stringify(f.ordre)); }
   { const f = monterAgent({ pilote: { relu: { [UID]: { actif: false, at: Date.now() } } } }); await tick(f, Date.now());
     dit(f.pages.length === 0, 'A6 agent éteint ⇒ aucune lecture', JSON.stringify(f.ordre)); }

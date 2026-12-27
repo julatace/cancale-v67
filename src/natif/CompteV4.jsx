@@ -133,6 +133,24 @@ export function useComptePro(c) {   // (23 déc.) exporté : Paramètres du comp
   return compteLuPro(c);
 }
 
+// (26 déc., refonte de l'ordinateur — Julien : « on met ce compte-là en surbrillance ») LES COMPTES OUVERTS EN CE MOMENT dans un onglet
+// que l'extension voit : posés par le voyant (src/etatExtension/VoyantExtension.jsx, l'état déjà lu par la porte `peutAgir`), jamais relus
+// ici. Pas su, extension éteinte ou compte fermé ⇒ absent de la liste ⇒ aucune surbrillance. Le dessin : src/natif/refonte-reglages.css
+// (ordinateur seulement ; au téléphone l'attribut ne change rien).
+let connectes = new Set();
+const abonnesConnectes = new Set();
+export function poserComptesConnectes(comptes) {
+  const n = new Set((Array.isArray(comptes) ? comptes : []).map(cleAvatar).filter(Boolean));
+  if (n.size === connectes.size && [...n].every((k) => connectes.has(k))) return;
+  connectes = n;
+  for (const f of abonnesConnectes) { try { f(); } catch (_) {} }
+}
+export function useComptesConnectes() {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { abonnesConnectes.add(maj); return () => { abonnesConnectes.delete(maj); }; }, []);
+  return connectes;
+}
+
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
 export function AvatarCompte({ compte = null, taille = 28, site = true }) {
@@ -144,11 +162,12 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   // de 12 px y recouvrirait l'initiale (vu au banc rendu-sites, Messages).
   const petitSansPhoto = !!marque && taille <= 22 && !(url && !ko);
   const pro = useComptePro(c);
+  const connecte = useComptesConnectes().has(cleAvatar(c));
   return (
-    <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} aria-hidden="true">
+    <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} data-v4-connecte={connecte ? '1' : undefined} aria-hidden="true">
       {url && !ko ? (PhotoRendu && SITE_PHOTO_VINTED.test(url)
-        ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b>{initialeDe(c.login)}</b>} onError={() => setKo(true)}/>
-        : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b>{initialeDe(c.login)}</b>}
+        ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b data-initiale={initialeDe(c.login)}/>} onError={() => setKo(true)}/>
+        : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b data-initiale={initialeDe(c.login)}/>}
       {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
       {pro && taille > 22 ? <i className="n-v4-av-pro" data-v4-av-pro="">{tr('cpro.badge')}</i> : null}
     </span>

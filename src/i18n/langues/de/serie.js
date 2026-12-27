@@ -55,7 +55,7 @@ export default {
   "se.parRegles": "Von VRM ausgefüllt",
   "se.accepterTitre": "Titel übernehmen",
   "se.titreAccepte": "Titel übernommen",
-  "se.offre": "Serien-Upload ist in Tout VRM.",
+  "se.offre": "Serien-Upload ist im Tarif Pro.",
   "se.offrePasSu": "Abo noch nicht gelesen: erneut versuchen.",
   "nv.serie": "Fotos durcheinander",
   "nv.serieSous": "VRM sortiert sie nach Artikel",

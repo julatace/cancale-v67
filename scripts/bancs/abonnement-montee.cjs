@@ -69,6 +69,7 @@ async function ouvrir(nav, { etat, largeur, sombre, chemin = '/?tab=settings&vue
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ETATS[etat]) });
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2030 }, factures: [1, 2].map((i) => ({ id: 'in_' + i, statut: 'paid', montant: 9.99, devise: 'eur', date: iso(T0 - i * 30 * J) })) }) });
     const m = /mode=(essai-dessus|prolonger-essai|changer-plan|resilier)\b/.exec(u);
+    if (m && m[1] === 'changer-plan') { const ap = require('./_apercu-plan.cjs').reponseApercu(JSON.parse(r.request().postData() || '{}'), ETATS[etat] && ETATS[etat].plan, { maintenant: T0, fin: FIN }); if (ap) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ap) }); }
     if (m) {
       appels.push({ mode: m[1], auth: r.request().headers().authorization || '', corps: r.request().postData() || '' });
       const rep = m[1] === 'essai-dessus' ? { ok: true, essaiDessus: { plan: 'pro', debut: iso(T0), fin: iso(T0 + 3 * J) } } : m[1] === 'prolonger-essai' ? { ok: true, fin: iso(T0 + 3.5 * J) } : m[1] === 'changer-plan' ? { ok: true, effet: 'fin-periode', prochainChangement: { plan: 'extension', le: iso(FIN) } } : { ok: true };

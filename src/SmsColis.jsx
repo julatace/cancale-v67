@@ -11,6 +11,7 @@ import './design/sms-colis.css';
 import { BoutonBase as Bouton } from './composants/Bouton.jsx';
 import { ETAPES_RACCOURCI, EXPEDITEURS_SMS, SMS_EXEMPLE, etatJetonSms, nouveauJetonSms, urlSms, texteEssai, JETON_COUPE } from './smsColis.js';
 import { tr } from './i18n/index.js';
+import { Pourquoi } from './natif/Actions.jsx';   // (26 déc.) une explication se lit derrière « Pourquoi ? »
 
 const DessinOnglet = () => (
   <svg viewBox="0 0 120 84" aria-hidden="true" focusable="false">
@@ -101,10 +102,7 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
   // (dessins, mots exacts de chaque écran, expéditeurs lus) replié, à la demande. Rien de retiré.
   return (
     <div className="vrm-sc" data-sms-colis={etat}>
-      <p className="vrm-sc-intro">
-        {/* (15 nov., rouges-connus) Plus en gras : le titre du panneau (« SMS de colis ») ne se redit pas, en gras, juste dessous (§7). */}
-        {tr('pp17.sms.intro')}
-      </p>
+      <Pourquoi><p className="vrm-sc-intro">{tr('pp17.sms.intro')}</p></Pourquoi>
       {etat !== 'actif' ? (
         <div className="vrm-sc-bloc">
           <div className="vrm-sc-etat" data-sms-etat={etat}>{etat === 'coupe' ? tr('pp17.sms.coupe') : tr('pp17.sms.pasActive')}</div>

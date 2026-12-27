@@ -104,6 +104,8 @@
     // n'est pas une conversation. Le fond range la conversation sous l'id
     // NUMÉRIQUE que porte la réponse (`storeHarvest`), jamais sous l'UUID.
     { re: /\/api\/v\d+\/conversations\/(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:\?|$)/i, type: 'conversation' },
+    // 5.806 : la même conversation, par la nouvelle messagerie de Vinted (`GET api.…/messaging/main/conversations/{uuid}`).
+    { re: /\/messaging\/main\/conversations\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:\?|$)/i, type: 'conversation' },
     // Détail d'une transaction (vente/achat) : son ÉTAT (`status`, `status_title`,
     // `shipment {id, status, status_title, status_updated_at}`), capté passivement
     // quand tu ouvres une commande ou télécharges un bordereau. On ne matche QUE le
@@ -1939,12 +1941,57 @@ function livraisonDomicile(ex) {
     } catch (_) {}
     return f;
   };
+  // ══ 5.806 (26 déc.) <hote-api-page-regle> — L'HÔTE D'API EST CELUI QUE LA PAGE EMPLOIE ═══════════════════════════════════
+  //  MESURÉ (Observateur, 26 déc., 95 lectures sur 95 en 200) : sur vinted.com la page n'appelle plus `api.vinted.com` (403 « Access
+  //  denied. ») mais `api.www.vinted.com` et `core.www.vinted.com`, avec `x-next-app`, `platform` et `locale`. Les adresses écrites
+  //  dans VRM restent `api.vinted.<domaine>` (forme de référence, listes blanches comprises) ; ICI, au moment où la requête part :
+  //   · l'hôte est celui que la page vient d'employer (ses requêtes, puis `performance`), sinon celui mesuré, sinon `api` ;
+  //   · les trois en-têtes de la page complètent une requête de VRM qui ne les porte pas (jamais un en-tête remplacé) ;
+  //   · ce que la page a appelé sur `api.www` / `core.www` est lu par VRM sous la forme de référence (toutes les captures suivent).
+  //  Vinted change encore d'hôte ⇒ VRM suit la page, sans nouvelle version. Aucune valeur n'est gardée hors de la page.
+  const RE_HOTE_API = /^https:\/\/(api(?:\.www)?)\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)(?=\/)/i;
+  const RE_HOTE_COEUR = /^https:\/\/core\.www\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)(?=\/)/i;
+  const HOTE_API_MESURE = { com: 'api.www' };
+  let hoteApiVu = ''; const entPage = {};
+  const RE_ENT_PAGE = { 'x-next-app': /^[a-z][a-z-]{2,30}$/, platform: /^[a-z]{2,12}$/, locale: /^[a-z]{2}(?:-[A-Za-z]{2})?$/ };
+  const lireEntete = (h, nom) => { try { if (h instanceof Headers) return h.get(nom) || ''; if (h && typeof h === 'object') for (const k of Object.keys(h)) if (k.toLowerCase() === nom) return String(h[k]); } catch (_) {} return ''; };
+  const apprendreHotePage = (url, h) => {
+    try {
+      for (const k of Object.keys(RE_ENT_PAGE)) { const v = lireEntete(h, k); if (v && RE_ENT_PAGE[k].test(v)) entPage[k] = v; }
+      const m = RE_HOTE_API.exec(String(url || '')); if (!m || !lireEntete(h, 'x-next-app')) return;   // la page, elle, porte toujours `x-next-app`
+      const vu = m[1].toLowerCase(); if (vu !== hoteApiVu) { hoteApiVu = vu; post({ kind: 'hoteApi', hote: vu, tld: m[2].toLowerCase() }); }
+    } catch (_) {}
+  };
+  const hoteApiDeLaPage = (tld) => {
+    if (hoteApiVu) return hoteApiVu;
+    try { const l = performance.getEntriesByType('resource'); for (let i = l.length - 1; i >= 0; i--) { const m = RE_HOTE_API.exec(l[i].name); if (m && m[2].toLowerCase() === tld) return m[1].toLowerCase(); } } catch (_) {}
+    return HOTE_API_MESURE[tld] || 'api';
+  };
+  // Pour VRM : l'adresse sous sa forme de référence.
+  const adresseReference = (url) => String(url || '').replace(RE_HOTE_API, 'https://api.vinted.$2').replace(RE_HOTE_COEUR, 'https://www.vinted.$1');
+  // Une requête de VRM (en-têtes écrits en objet simple, son `accept`, sans `x-next-app`) : l'hôte et les en-têtes de la page. null = rien à changer.
+  const commeLaPage = (input, init) => {
+    try {
+      if (typeof input !== 'string' || !init || !init.headers || init.headers instanceof Headers || lireEntete(init.headers, 'accept') !== 'application/json, text/plain, */*') return null;
+      const m = RE_HOTE_API.exec(input), coeur = !m && (/^\/(?:api|web\/api)\//.test(input) || /^https:\/\/www\.vinted\.[a-z.]{2,6}\/(?:api|web\/api)\//i.test(input));
+      if ((!m && !coeur) || lireEntete(init.headers, m ? 'x-next-app' : 'locale')) return null;
+      const h = Object.assign({}, init.headers), lang = String((document.documentElement && document.documentElement.lang) || '');
+      const loc = entPage.locale || (/^[a-z]{2}-[A-Za-z]{2}$/.test(lang) ? lang : /^fr$/i.test(lang) ? 'fr-FR' : '');
+      if (loc && !lireEntete(h, 'locale')) h.locale = loc;
+      if (m) { if (!lireEntete(h, 'platform')) h.platform = entPage.platform || 'web'; h['x-next-app'] = entPage['x-next-app'] || 'marketplace-web'; }
+      return [m ? input.replace(RE_HOTE_API, `https://${hoteApiDeLaPage(m[2].toLowerCase())}.vinted.${m[2]}`) : input, Object.assign({}, init, { headers: h })];
+    } catch (_) { return null; }
+  };
+  // </hote-api-page-regle>
   const origFetch = window.fetch;
   if (origFetch) {
     window.fetch = commeNatif(function (input, init) {
-      let url = '', method = 'GET', corpsEnvoye;
+      let url = '', method = 'GET', corpsEnvoye, partir = arguments;
+      const vrm = commeLaPage(input, init); if (vrm) partir = vrm;   // 5.806
       try {
         url = (typeof input === 'string') ? input : input instanceof URL ? input.href : (input && input.url) || '';
+        if (!vrm) apprendreHotePage(url, (init && init.headers) || (input && input.headers));
+        url = adresseReference(url);
         if (init && init.headers) sendCsrf(init.headers);
         else if (input && input.headers) sendCsrf(input.headers);
         method = (init && init.method) || (input && input.method) || 'GET';
@@ -1956,7 +2003,7 @@ function livraisonDomicile(ex) {
         }else sendWriteReq(method, url, corpsEnvoye,contexte);
       } catch (_) {}
       const t0Obs = Date.now();
-      const p = origFetch.apply(this, arguments);
+      const p = origFetch.apply(this, partir);
       try {
         noteSeen(url); // diagnostic : TOUT appel API, pas seulement ceux qui matchent
         p.then((res) => {
@@ -2000,7 +2047,7 @@ function livraisonDomicile(ex) {
     const origSend = XHR.prototype.send;
     const origSetHeader = XHR.prototype.setRequestHeader;
     XHR.prototype.open = commeNatif(function (method, url) {
-      try { this.__cancaleUrl = typeof url==='string'?url:String(url||''); this.__cancaleMethod = method; } catch (_) {}
+      try { this.__cancaleUrl = adresseReference(typeof url==='string'?url:String(url||'')); this.__cancaleMethod = method; this.__vrmUrl = String(url || ''); } catch (_) {}
       return origOpen.apply(this, arguments);
     }, origOpen);
     XHR.prototype.setRequestHeader = commeNatif(function (name, value) {
@@ -2008,6 +2055,8 @@ function livraisonDomicile(ex) {
       return origSetHeader.apply(this, arguments);
     }, origSetHeader);
     XHR.prototype.send = commeNatif(function (bodyArg) {
+      // 5.806 (mesuré le 26 déc.) : une écriture de VRM porte les en-têtes de la page — `locale` partout, `platform` et `x-next-app` sur l'API.
+      if (this.__vrm) try { const v = commeLaPage(this.__vrmUrl, { headers: { accept: 'application/json, text/plain, */*' } }); if (v) for (const k of ['locale', 'platform', 'x-next-app']) if (v[1].headers[k]) origSetHeader.call(this, k, v[1].headers[k]); } catch (_) {}
       try {
         const url = this.__cancaleUrl || '';
         // Capte aussi le csrf/anon posé via setRequestHeader (déjà relayé plus
@@ -2090,7 +2139,7 @@ function livraisonDomicile(ex) {
       //   servie par l'hôte de l'API (`api.vinted.fr`, comme SA page l'appelle) — une adresse ENTIÈRE, que ce relais jetait sans
       //   répondre (statut 0). Permise : CETTE liste seule, sur l'hôte d'API du MÊME domaine que la page, en lecture.
       let okApi = false;
-      try { const u = new URL(p); const m = /^(?:www\.)?vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(location.hostname); okApi = !!m && u.protocol === 'https:' && u.hostname === 'api.vinted.' + m[1] && !u.username && !u.password && /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$/.test(u.pathname); } catch (_) { okApi = false; }
+      try { const u = new URL(p); const m = /^(?:www\.)?vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(location.hostname); okApi = !!m && u.protocol === 'https:' && (u.hostname === 'api.vinted.' + m[1] || u.hostname === 'api.www.vinted.' + m[1]) && !u.username && !u.password && /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$/.test(u.pathname); } catch (_) { okApi = false; }
       if (!id || !(/^\/(api|web\/api)\//.test(p) || okApi)) return;
       const h = {};
       const src = d.h && typeof d.h === 'object' ? d.h : {};

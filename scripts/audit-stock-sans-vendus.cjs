@@ -90,6 +90,9 @@ const code = `
   r.s12 = id50.length === 1 && id50[0] === '137';
   const pubExp = M.etatsVenteStock({ ...base, aExpPub: new Set(['12']) });
   r.s13 = (pubExp.etat.get('12') || {}).etat === 'aexpedier' && e('12') === 'expedie';
+  // S15 (26 déc.) : vendue, mais l'état d'envoi pas lu (la vente n'est plus dans les ventes de la coque) ⇒ « à vérifier », jamais « à expédier ».
+  const pasLu = M.etatsVenteStock({ ...base, ventes: ventes.filter((v) => String(v.transaction_id) !== '6') });
+  r.s15 = (pasLu.etat.get('6') || {}).etat === 'vendue' && pasLu.vendus.has('6') && !pasLu.aExpedier.has('6') && !!pasLu.envoiPasLu && pasLu.envoiPasLu.has('6') && pasLu.restants.has('6') && [...pasLu.aExpedier].sort().join() === '137,5';
   // S14
   const img0 = M.imageStock({ presents: ['1', '2', '5', '6'], expedies: [], vendus: ['6'] });
   const d = M.depuisDerniereVisite(img0, { presents: ['1', '2', '5', '7'], expedies: ['6'] });
@@ -113,6 +116,7 @@ const LIB = {
   s5: 'S5 vendue, à poster : « à expédier »', s6: 'S6 vendue et expédiée : sort du Stock', s7: 'S7 annulée : revient', s8: 'S8 retour : revient',
   s9: 'S9 remise en ligne après la vente : « à vérifier », reste', s10: 'S10 Vinted dit vendue sans preuve : « à vérifier »',
   s11a: 'S11 preuve pas lue, rien publié : rien de vendu', s11b: 'S11 la publication d’Annonces reste lue', s11c: 'S11 une vieille publication ne refait pas vendue une vente annulée',
+  s15: 'S15 vendue, envoi pas lu : « à vérifier », jamais « à expédier » (le nombre de Colis)',
   s12: 'S12 50 articles au même titre : seul le N° dont l’ANNONCE est vendue', s13: 'S13 la publication de Ventes « à expédier » l’emporte sur « parti »',
   s14a: 'S14 depuis la dernière visite : 1 retiré', s14b: 'S14 depuis la dernière visite : 1 revenu', s14c: 'S14 première visite : rien dit', s14d: 'S14 pendant l’écran : sorti, vendu', s14e: 'S14 vente défaite (annulée) avant la relecture : « revenu », jamais disparu en silence',
 };

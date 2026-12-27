@@ -73,13 +73,15 @@ async function scene(nav, cfg, theme, photos) {
     //   banc ne relie pas cette transaction à une fiche numérotée) ⇒ « Vente lue », jamais un N° deviné.
     const e2 = await attendre(t.pg, (e) => /^Vente lue/.test(e.dit) && e.fiches.length > 0);
     dit(!!e2 && e2.dit === 'Vente lue' && /Nike Air Max 90 blanches 42/.test(e2.fiches[0] || '') && /60\s?€/.test(e2.fiches[0] || ''), `${nom} · R3 « Vente lue » + la fiche rangée`, e2 && JSON.stringify(e2));
+    const cc = await attendre(t.pg, (e) => /^Vente lue/.test(e.dit) && e.coche, 2500);
     await photo('3-bravo');
     const e3 = await attendre(t.pg, (e) => e.vol > 0, 5000);
     dit(!!e3 && e3.vol > 0, `${nom} · R3 la fiche vole vers le robot`);
     await photo('4-vol');
-    const e4 = await attendre(t.pg, (e) => /C’est dans VRM\./.test(e.dit) && e.coche, 5000);
-    dit(!!e4 && e4.coche, `${nom} · R3 « C'est dans VRM. » avec la coche`, e4 && e4.dit);
-    await t.pg.waitForTimeout(120); await photo('5-dans-vrm');
+    // 26 déc. (<robot-parle-vrai>) : UNE phrase — la coche dit « c'est rangé » (le lot n'existe qu'après une écriture acceptée).
+    dit(!!cc, `${nom} · R3 la coche sur « Vente lue », sans deuxième phrase`, cc && JSON.stringify(cc));
+    const suite = await ecouterDits(t.pg, 2500);
+    dit(!suite.some((x) => /C’est dans VRM|Je l’envoie/.test(x)), `${nom} · R3 ni « Je l’envoie à VRM… » ni « C’est dans VRM. »`, JSON.stringify(suite));
     const lots = (await sl.get('vrmCapteLots')).vrmCapteLots || {};
     dit(lots[`vinted:${P.UID}`] && lots[`vinted:${P.UID}`].vu === true, `${nom} · R3 le lot est marqué vu (jamais redit)`);
     if (cfg.largeur === 390) {
@@ -87,9 +89,9 @@ async function scene(nav, cfg, theme, photos) {
       await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 3, messages: 2 }, { ventes: ['11100000', '11100001', '11100002'] }) } });
       const ep = await attendre(t.pg, (e) => /ventes lues$/.test(e.dit) && e.fiches.length > 0);
       dit(!!ep && ep.dit === '3 ventes lues' && ep.fiches.length === 3, `${nom} · R3 plusieurs : une pile de 3 fiches et « 3 ventes lues »`, ep && JSON.stringify(ep));
-      const eq = await attendre(t.pg, (e) => /^Bravo, 2 nouveaux messages !$/.test(e.dit), 6000);
-      dit(!!eq, `${nom} · R3 … puis le reste du lot : « Bravo, 2 nouveaux messages ! »`, eq && eq.dit);
       await photo('3b-pile');
+      const sq = await ecouterDits(t.pg, 4000);
+      dit(!sq.some((x) => /messages/.test(x)), `${nom} · R3 les messages du site où il est déjà : pas redits`, JSON.stringify(sq));
       await attendre(t.pg, (e) => !e.parle, 8000);
     }
     // R6 : un bandeau.
@@ -106,6 +108,8 @@ async function scene(nav, cfg, theme, photos) {
   } finally { await t.fermer(); }
 }
 
+// Tout ce qu'il dit pendant `ms`.
+async function ecouterDits(pg, ms) { const vus = new Set(), fin = Date.now() + ms; while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.parle && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); } return [...vus]; }
 async function sceneOutil(nav) {
   // R8 (Julien : « tout ce qu'il capte sur Kops et VToolz ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
   const m = await P.monde({ url: 'https://kops.gg/purchases', store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
@@ -120,8 +124,8 @@ async function sceneOutil(nav) {
     const e2 = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés');
     dit(!!e2 && e2.dit === '12 achats ajoutés', '390 · R8 Kops : « 12 achats ajoutés »', e2 && e2.dit);
     await photo390(t.pg, 'kops-2-achats');
-    const e3 = await attendre(t.pg, (e) => /C’est dans VRM\./.test(e.dit) && e.coche, 6000);
-    dit(!!e3, '390 · R8 Kops : « C’est dans VRM. »');
+    const ck = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés' && e.coche, 2500);
+    dit(!!ck, '390 · R8 Kops : la coche, une seule phrase', ck && JSON.stringify(ck));
     await attendre(t.pg, (e) => !e.parle, 9000);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 3 }, maj: 0, anomalies: [{ code: 'ecriture-ratee' }] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
     const e4 = await attendre(t.pg, (e) => /Je relirai\.$/.test(e.dit), 5000);
@@ -160,9 +164,8 @@ async function sceneGarde(nav) {
     dit(!!e0 && !(e1 && e1.parle), '390 · R2 page suivante (déjà allumé depuis < 4 h) : silence', e1 && e1.dit);
     const owner = (await sl.get('vrmSession')).vrmSession;
     await sl.set({ vrmFileCaptures: [{ id: 'cbanc', owner: String((owner && owner.user_id) || P.OWNER), at: T0, exp: T0 + 3600000, essais: 0, rows: [{ id: `harvest_${P.UID}_orders_sold`, data: { capturedAt: new Date().toISOString() } }] }] });
-    const e2 = await attendre(t.pg, (e) => /garde.*répond\.$/.test(e.dit), 5000);
-    dit(!!e2 && /^Gardé ici, renvoyé plus tard\.$/.test(e2.dit), '390 · R4 lecture gardée : « Gardé ici, renvoyé plus tard. »', e2 && e2.dit);
-    await t.pg.waitForTimeout(2800);
+    const g2 = await ecouterDits(t.pg, 4000);
+    dit(!g2.length, '390 · R4 lecture gardée, renvoyée seule : rien à faire ⇒ rien de dit (26 déc.)', JSON.stringify(g2));
     const e3 = await t.pg.evaluate(LIRE);
     dit(!/C’est dans VRM/.test((e3 && e3.dit) || ''), '390 · R4 jamais « C’est dans VRM » sans écriture acceptée', e3 && e3.dit);
     // R5 : muet.

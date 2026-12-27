@@ -127,7 +127,7 @@ export default {
   "adist.groupe.actions": "Dieses Konto",
   "adist.fil.lu": "Unterhaltung gelesen {age}",
   "adist.fil.passu": "— · die Unterhaltung konnte nicht gelesen werden",
-  "adist.fil.vide": "Noch nicht von der Erweiterung gelesen: öffne sie einmal auf Vinted",
+  "adist.fil.vide": "Noch nicht gelesen: VRM liest sie allein bei offenem Vinted",
   "adist.fil.offre": "Angebot {prix}",
   "adist.fil.offreAttente": "Angebot {prix} · wartet auf deine Antwort",
   "adist.fil.repondre": "Deine Antwort",

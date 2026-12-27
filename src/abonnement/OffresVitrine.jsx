@@ -5,16 +5,21 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
-import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
-import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
-import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
-import { LigneQuotas } from './LigneQuotas.jsx';
-import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
+import { iaEnLigneDuPlan } from '../../api/_lib/plan-regle.js';
+import { annuelDe } from './PlansSoloPro.jsx';
+import { OFFRES_VENDUES, cleNomOffre } from './offresInclus.js';
+import CartesOffres from './CartesOffres.jsx';
+import { VersionsSite } from './VersionsSite.jsx';
+import { useEtatOffres } from './mentionPro.js';
+import { negoParIa } from './lignesCartes.js';
+import './choixForfait.css';
 import './plans.css';
 import { tr } from '../i18n/index.js';
-import { BoutonBase } from '../composants/Bouton.jsx';
 import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
+// Ce qu'on gagne en montant : la ligne IA suit l'état du serveur, comme les cartes (lignesCartes.js).
+export const gainsMontee = (cle, etat) => (cle === 'pro' ? ['co.gain.pro.1', negoParIa(etat) ? 'co.gain.pro.2' : 'co.gain.pro.2.paliers', etat && etat.iaEnLigne ? 'co.gain.pro.3' : 'co.gain.ia.chrome']
+  : ['co.gain.illimite.1', 'co.gain.illimite.2', ...(etat && etat.iaEnLigne ? ['co.gain.illimite.3'] : [])]);
 // ── LES TROIS OFFRES (Paramètres → Compte et abonnement → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
 // Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
 // rangée par offre : le nom, le prix calme à droite, puis ce qu'elle comprend en lignes courtes (les nombres viennent
@@ -22,70 +27,53 @@ import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 // essayer) est chez l'appelant ; ici, au plus un bouton secondaire « Passer à … » sur l'autre offre payante d'un abonné.
 // `x` : la réponse du serveur. Avant de payer (`x.plan` absent ou Gratuit) : les deux offres payantes se TOUCHENT pour
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
-// `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
-export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null, site = '', onSite = null }) {
-  const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;   // (22 déc.) + 25 €
+// (26 déc.) Les mêmes cartes que partout (CartesOffres.jsx). Abonné : SA carte le dit en toutes lettres et montre SON prix (celui de son
+// abonnement chez Stripe, au mois, en euros ; illisible ⇒ le catalogue), les autres « Passer à … » (`onChanger`). Sans plan : il choisit.
+export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', site = '', onSite = null, voulue = '' }) {
+  const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
-  const choisir = !plan && typeof onChoix === 'function';
-  const gratuitActuel = !!(x && x.plan === 'gratuit');
-  // (23 déc., prix gelé) SA carte (« Ton offre ») dit SON prix, celui de son abonnement chez Stripe (au mois, en euros) — pas
-  // celui du catalogue, qui peut avoir changé depuis sa souscription. Illisible ⇒ le prix du catalogue.
   const pa = x && x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
   const sienCentimes = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && String(pa.devise || '').toLowerCase() === 'eur' && pa.intervalle === 'month' && (pa.nIntervalles == null || pa.nIntervalles === 1)
     ? Math.round(Number(pa.montant) * 100) : null;
-  const prix = (cle) => {
-    const sien = plan === cle && sienCentimes != null && formule !== 'annuel';
-    const c = sien ? sienCentimes : PRIX_OFFRES_CENTIMES[cle];
-    const an = !sien && cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
-    return (
-      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-sien={sien ? '' : undefined} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
-        <span className="vrm-plan-montant">{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</span>
-        {cle === 'gratuit' ? null : <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>}
-        {cle === 'gratuit' ? null : <MentionTva x={x}/>}
-      </div>
-    );
+  const prevue = x && x.prochainChangementOffre && x.prochainChangementOffre.plan;   // (23 déc.) déjà prévue : « Changement prévu » le dit
+  // (26 déc.) L'offre demandée par ce qu'il vient de toucher arrive déjà choisie ; la sienne n'est jamais proposée : un abonné Pro mené vers
+  // « Pro » voit Elite (la même règle que le panneau de l'extension).
+  const cibleDe = (v) => (!plan || !v || v === 'gratuit' ? '' : v !== plan && !(plan === 'illimite') && !(plan === 'pro' && v === 'extension') ? v : plan === 'pro' ? 'illimite' : '');
+  const [vue, setVue] = React.useState(() => cibleDe(voulue));
+  React.useEffect(() => { const c = cibleDe(voulue); if (c) setVue(c); }, [voulue, plan]);
+  // (26 déc.) Des boutons nus : le bouton commun impose sa pilule et son gris (règles en couche), la carte garde SON dessin (cartesOffres.css).
+  const geste = (cle) => {
+    if (plan) {
+      if (cle === plan) return <button type="button" className="co-btn" disabled>{tr('offres.tonOffre')}</button>;
+      if (cle === prevue) return <button type="button" className="co-btn" disabled>{tr('co.prevue')}</button>;
+      return ouverte(cle) && typeof onChanger === 'function'
+        ? <button type="button" className="co-btn" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</button>
+        : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
+    }
+    if (cle === 'gratuit') return null;
+    return ouverte(cle) ? <button type="button" className="co-btn" aria-pressed={choix === cle} onClick={() => onChoix && onChoix(cle)}>{tr(choix === cle ? 'co.choisie' : 'plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>
+      : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
   };
-  const rangee = (cle) => {
-    const actuelle = plan ? plan === cle : (cle === 'gratuit' && gratuitActuel);
-    const payante = cle !== 'gratuit';
-    const ok = ouverte(cle);
-    const choisie = choisir && payante && choix === cle;
-    const props = choisir && payante && ok
-      ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) }) }
-      : {};
-    const prevue = !!(x && x.prochainChangementOffre && x.prochainChangementOffre.plan === cle);   // (23 déc.) déjà prévue : « Changement prévu » le dit
-    const passer = plan && payante && !actuelle && !prevue && ok && typeof onChanger === 'function'
-      ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
-      : null;
-    return (
-      <div key={cle} className="vrm-plan-offre" data-offre={cle} data-offre-actuelle={actuelle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-offre-fermee={ok ? undefined : ''} {...props}>
-        <span className="vrm-plan-diode" aria-hidden="true" data-coche={choisie || (plan && actuelle) ? '' : undefined}/>
-        <div className="vrm-plan-offre-texte">
-          <div className="vrm-plan-offre-tete">
-            <span className="vrm-plan-offre-nom">{tr(cleNomOffre(cle))}</span>
-            {actuelle ? <span className="vrm-plan-actuelle" data-ton-offre={cle}>{tr('offres.tonOffre')}</span> : null}
-          </div>
-          {ok ? null : <div className="vrm-plan-offre-ligne">{tr('plans20.ferme')}</div>}
-          {cle === 'gratuit' && gratuitActuel ? <LigneQuotas x={x}/> : null}{/* (22 déc., D8) les compteurs sans « Pourquoi ? » */}
-        </div>
-        {prix(cle)}
-        {choisir && payante && ok ? <VersionsSite offre={cle} nom={tr(cleNomOffre(cle))} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (!choisie) onChoix(cle); } : null}/> : null}
-        <ul className="vrm-plan-inclus" data-inclus={cle}>
-          {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche/>{tr(k, p)}</li>)}
-        </ul>
-        {(cle === 'gratuit' && quotas && !gratuitActuel) || passer ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{cle === 'gratuit' && !gratuitActuel ? quotas : null}{passer}</div> : null}{/* (22 déc., D8) déjà sur la rangée : le même nombre ne s'écrit pas deux fois */}
-      </div>
-    );
-  };
+  // Ce qu'on gagne en montant : trois points, les mêmes que la proposition de l'app (ProposerOffre `AVANTAGES`).
+  const etatOffres = useEtatOffres();
+  const dessus = plan === 'extension' ? 'pro' : plan === 'pro' ? 'illimite' : null;
   return (
-    <div className="vrm-plan-zone">
-      <div className="vrm-plan-offres" data-offres="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (gratuitActuel ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
-        {OFFRES_VENDUES.filter((cle) => !(plan && cle === 'gratuit')).map(rangee)}
-      </div>
+    <div className="vrm-plan-zone" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (x && x.plan === 'gratuit' ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined}>
+      <CartesOffres x={x} choix={plan ? vue : choix} onChoix={plan ? setVue : onChoix} actuelle={plan} geste={geste} titre={false} bas={false} periodeEl={null} essai={!!(x && x.essaiDispo)}
+        annuel={formule === 'annuel'} annuelPossible={(c) => !!annuelDe(x, c)} prixSien={plan && sienCentimes != null ? { cle: plan, centimes: sienCentimes } : null}
+        cacher={['gratuit']} fermee={(c) => !ouverte(c)}
+        versions={(cle, nom) => <VersionsSite offre={cle} court nom={nom} valeur={site} onChange={!plan && typeof onSite === 'function' ? (s) => { onSite(s); if (choix !== cle && onChoix) onChoix(cle); } : null}/>}/>
+      {dessus && ouverte(dessus) ? (
+        <div className="vf-monter" data-gain-montee={dessus}>
+          <h3>{tr('co.gagnes', { nom: tr(cleNomOffre(dessus)) })}</h3>
+          <ul>{gainsMontee(dessus, etatOffres).map((k) => <li key={k}><Coche/><span>{tr(k, { a: (iaEnLigneDuPlan(dessus) || {}).annonces, r: (iaEnLigneDuPlan(dessus) || {}).reponses })}</span></li>)}</ul>
+        </div>
+      ) : null}
+      <p className="co-tva" style={{ margin: '14px 0 0', textAlign: 'center' }}><MentionTva x={x}/></p>
     </div>
   );
 }
-const Coche = () => <svg className="vrm-plan-coche" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const Coche = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m2.8 8.6 3.3 3.3 7.1-7.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // ── (20 déc., vitrine — Julien : « ça ne donne pas du tout envie d'acheter ») LA VALEUR D'ABORD ───────────────────────
 // Une phrase, trois atouts (icône + 3 ou 4 mots), puis la liste des offres. Aucun prix ici.

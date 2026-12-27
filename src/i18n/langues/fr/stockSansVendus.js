@@ -18,9 +18,9 @@ export default {
   "stx.aExpedier": "À expédier · {n}",
   "stx.parti": "Parti",
   "stx.sansCase": "Sans case",
-  "stx.envoiPasLu": "envoi pas lu",
   "stx.caseAria": "Case {c}",
   "stx.aVerifier": "À vérifier · {n}",
   "stx.raison.remise-en-ligne": "Vendu sous ce N°, remis en ligne depuis",
+  "stx.raison.envoi-pas-lu": "Vendu, envoi pas lu",
   "stx.raison.vinted-sans-preuve": "Vinted dit vendu, aucune vente lue"
 };

@@ -60,7 +60,7 @@ async function juger({ module: fichier, app, compta }, bavard) {
   dit(/const modifierCle = fabriquerModifierCle\(\{ lire: chargerPublie, save \}\)/.test(A) && /save\(k, v, FRAIS\)/.test(sans(fs.readFileSync(path.join(path.dirname(APP), 'modifierCle.js'), 'utf8'))) && /export const FRAIS = Object\.freeze\(\{ frais: true \}\)/.test(fs.readFileSync(path.join(path.dirname(APP), 'modifierCle.js'), 'utf8')), 'modifierCle (valeur en attente) écrit « frais » : la garde ne s\'y pose pas');
   dit(/k === 'vinted_sale_overrides'[^\n]*_clesRelues\.get\(k\)/.test(save), 'save : les lignes des ventes réveillent les autres écrans');
   const ecrivain = (/const _ecrivainVrm = creerEcrivainLocal\(\{[\s\S]*?\n\}\);/.exec(A) || [''])[0];
-  dit(/sauver: \(k, v, quand\) => saveFrais\(k, v, quand\)/.test(ecrivain) && /frais = !!\(quand && quand\.frais\)/.test(save) && /const saveFrais = [^\n]*frais: true/.test(A), 'le geste annulable écrit sur la valeur courante (`saveFrais`)');
+  dit(/sauver: \(k, v, quand\) => (?:\{ )?saveFrais\(k, v, quand\)/.test(ecrivain) && /frais = !!\(quand && quand\.frais\)/.test(save) && /const saveFrais = [^\n]*frais: true/.test(A), 'le geste annulable écrit sur la valeur courante (`saveFrais`)');
   dit(/_saveTimers\[k\][^\n]*_saveEnAttente[^\n]*_saveProprio\[k\] === AUTH\.user\?\.id\)[^\n]*return/.test(ecrivain), 'le geste annulable part de la sauvegarde EN ATTENTE de sa clé — de CE vendeur seulement');
   const up = (/const updatePair = \(item, patch\) => \{[\s\S]*?\n  \};/.exec(C) || [''])[0];
   dit(/lienVoulu\('vinted_annonce_numeros'/.test(up) && /emptyLien &&/.test(up), 'updatePair : déclare un lien changé, n\'efface jamais une fiche reliée');
@@ -84,7 +84,7 @@ async function juger({ module: fichier, app, compta }, bavard) {
     ['autre achat accepté', { ...vrai, module: mod('autre', 'if (lienDe(n) === l) continue;', 'if (lienDe(n)) continue;') }],
     ['save sans garde à l\'écriture', { ...vrai, app: vrai.app.replace('if (G) r.v = G.ecrire(k, r.v);', '') }],
     ['save sans garde de l\'attente', { ...vrai, app: vrai.app.replace('v = G.garderEnAttente(k, _saveEnAttente[k], v)', 'v = v') }],
-    ['geste pas frais', { ...vrai, app: vrai.app.replace('sauver: (k, v, quand) => saveFrais(k, v, quand),', 'sauver: (k, v, quand) => save(k, v, quand),') }],
+    ['geste pas frais', { ...vrai, app: vrai.app.replace('sauver: (k, v, quand) => { saveFrais(k, v, quand);', 'sauver: (k, v, quand) => { save(k, v, quand);') }],
     ['attente d\'un autre vendeur relue', { ...vrai, app: vrai.app.replace(' && _saveProprio[k] && _saveProprio[k] === AUTH.user?.id)', ')') }],
     ['ventes sans réveil', { ...vrai, app: vrai.app.replace("(k === 'vinted_sale_overrides' || k === 'vinted_buyprice_by_num')", "(k === 'vinted_buyprice_by_num')") }],
     ['fiche reliée effacée', { ...vrai, compta: vrai.compta.replace('emptyMp && emptyLien &&', 'emptyMp &&') }],

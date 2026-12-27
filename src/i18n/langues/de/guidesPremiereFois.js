@@ -39,7 +39,7 @@ export default {
   "gpf.offre.accepter.y": "VRM fragt dich vor dem Annehmen immer nach einer Bestätigung.",
   "gpf.offre.contre.t": "Anderer Preis",
   "gpf.offre.contre.p": "Nenne deinen Preis, nie unter deiner Grenze.",
-  "gpf.offre.contre.y": "Die Grenze ist dein Mindestpreis, sonst der Einkauf plus 10 %. Du kannst sie mit Bestätigung übergehen.",
+  "gpf.offre.contre.y": "Die Grenze ist dein Mindestpreis, sonst deine Regel. Du kannst sie mit Bestätigung übergehen.",
   "gpf.argent.vendu.t": "Verkauft",
   "gpf.argent.vendu.p": "Gezählt am Tag des Verkaufs.",
   "gpf.argent.vendu.y": "Alle deine Verkäufe, auf allen Seiten, zum Datum, an dem der Käufer bezahlt hat.",

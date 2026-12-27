@@ -83,7 +83,12 @@ const TXA = '32000000001', TXB = '32000000002', TXC = '32000000003', TXD = '3200
     const f = monter(lignes);
     await f.ctx.capterSuivisAchats('111');
     dit(lus(f, new RegExp(TXC)).length >= 1, 'C. livré SANS n° : encore relu', lus(f, new RegExp(TXC)).length);
-    dit(lus(f, new RegExp(TXE)).length === 0, 'C. livré AVEC son n° : plus relu', lus(f, new RegExp(TXE)).length);
+    // (26 déc., 5.806) son POINT n'a jamais été lu : UNE lecture de son expédition (jamais son suivi, déjà su), puis plus rien.
+    const e1 = lus(f, new RegExp(TXE)).map((v) => v.chemin);
+    dit(e1.length <= 1 && !e1.some((c) => /journey_summary/.test(c)), 'C. livré AVEC son n° : son suivi n’est plus relu (au plus son point, une fois)', e1.join(' '));
+    for (const k of Object.keys(f.store.vrmSuiviFaits || {})) if (k !== TXE) f.store.vrmSuiviFaits[k] = 0;
+    await f.ctx.capterSuivisAchats('111');
+    dit(lus(f, new RegExp(TXE)).length === e1.length, 'C. et rien de plus à la visite suivante', lus(f, new RegExp(TXE)).length);
   }
   // ── E : l'ordre ──
   { const lignes = { harvest_111_orders_purchased: { type: 'orders_purchased', payload: { my_orders: [

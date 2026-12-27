@@ -3,7 +3,8 @@ require('./_porte-banc.cjs');
 //  BANC « sites-bientot » (23 déc.) — Julien : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau, vue d'un CLIENT (sans BANC_PROPRIETAIRE : Leboncoin et Vestiaire fermés).
 //    B1  390 sombre : le Menu porte le groupe « Arrive bientôt » avec Leboncoin ET Vestiaire, chaque bouton ≥ 44 px, visible ;
-//    B2  1512 sombre : la colonne porte la même rangée (logos), nom accessible « … · Arrive bientôt » ;
+//    B2  1512 sombre : (26 déc., Julien : « enlever Le Bon Coin et Vestiaire Collectif, sur l'ordi pour l'instant ») la colonne ne les
+//        porte PLUS ; leur chemin : « Mes sites » du menu du compte, et le lien de l'écran ⇒ « Arrive bientôt » ;
 //    B3  toucher Vestiaire ⇒ l'écran « Arrive bientôt » (data-plateforme-bientot="vestiaire"), aucun geste du site monté ;
 //    B4  la barre du bas : aucun site ; B5 aucune erreur de page.
 //  `SHOTS=dossier` garde les captures ; `BANC_DIST=` juge un autre build ; `LARGEURS=390,1512`.
@@ -46,12 +47,18 @@ const lireBoutons = (pg, portee) => pg.evaluate((sel) => [...document.querySelec
         boutons = await lireBoutons(pg, '[data-n-laterale]');
         await pg.screenshot({ path: path.join(SHOTS, `colonne-${W}-sombre.png`) });
       }
+      if (W >= 600) {
+        dit(!boutons.some((x) => /leboncoin|vestiaire/.test(x.site)), `B2 ${t} ni Leboncoin ni Vestiaire dans la colonne`, boutons);
+        await pg.click('[data-nav-compte]').catch(() => {}); await pg.waitForTimeout(700);
+        dit(await pg.evaluate(() => [...document.querySelectorAll('[data-ms-menu]')].some((x) => x.getClientRects().length)), `B2 ${t} « Mes sites » est au menu du compte`);
+        await pg.goto((process.env.BANC_URL || `http://localhost:${PORT}`) + '/?tab=espace_vestiaire', { waitUntil: 'domcontentloaded' }).catch(() => {}); await pret(pg);
+      } else {
       const sites = boutons.map((x) => x.site).sort().join(',');
       dit(sites === 'leboncoin,vestiaire', `B${W < 600 ? 1 : 2} ${t} Leboncoin ET Vestiaire ont leur bouton visible`, boutons);
       dit(boutons.every((x) => x.h >= 44 && /Arrive bientôt$/.test(x.nom || '')), `B${W < 600 ? 1 : 2} ${t} chaque bouton ≥ 44 px, nommé « … · Arrive bientôt »`, boutons);
       dit(boutons.length && boutons.every((x) => x.groupe === 'Arrive bientôt'), `B${W < 600 ? 1 : 2} ${t} sous le titre « Arrive bientôt »`, boutons.map((x) => x.groupe));
-      const loc = (W < 600 ? pg : pg.locator('[data-n-laterale]')).locator('[data-menu-bientot="vestiaire"]').first();
-      if (W < 600) await loc.tap({ timeout: 8000 }).catch(() => {}); else await loc.click({ timeout: 8000 }).catch(() => {});
+      await pg.locator('[data-menu-bientot="vestiaire"]').first().tap({ timeout: 8000 }).catch(() => {});
+      }
       await pg.waitForSelector('[data-plateforme-bientot="vestiaire"].n-plateforme-bientot', { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(800);
       const ecran = await pg.evaluate(() => { const s = document.querySelector('section.n-plateforme-bientot'); if (!s) return null;

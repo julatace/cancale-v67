@@ -12,7 +12,7 @@ export default {
   "v4a.dec.gesteStatut": "Choisir mon statut",
   "v4a.dec.causeRythme": "Choisis ton rythme de déclaration.",
   "v4a.dec.gesteRythme": "Choisir mon rythme",
-  "v4a.dec.causeVentes": "Ouvre Ventes une fois pour calculer ça.",
+  "v4a.dec.causeVentes": "VRM calcule, ça arrive ici.",
   "v4a.dec.gesteVentes": "Ouvrir Ventes",
   "v4a.dec.detail": "Déclaration",
   "v4a.fac.emises": "Émises",

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 080 — PROLONGER UN ESSAI UNE FOIS QUAND L'EXTENSION N'A RIEN LU (24 déc. 2026, proposition 84) — ⚠️ ÉCRITE, PAS APPLIQUÉE
+-- 080 — PROLONGER UN ESSAI UNE FOIS QUAND L'EXTENSION N'A RIEN LU (24 déc. 2026, proposition 84) — ⚠️ APPLIQUÉE le 26 déc. 2026
 -- ════════════════════════════════════════════════════════════════════════════
 -- Julien (24 déc.) : « prolonger l'essai une seule fois quand l'extension n'a encore rien lu » (+3 jours, sa durée).
 -- La base borne l'essai sans carte à 3 jours (`least(e.fin, e.debut + interval '3 days')`, 063 → 069) : sans cette

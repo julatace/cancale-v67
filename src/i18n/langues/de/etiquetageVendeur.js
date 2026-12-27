@@ -45,7 +45,7 @@ export default {
   "etqv.apercu.pasSu": "Anzeigen nicht gelesen: —",
   "etqv.apercu.resume": "{lus} Nummern gelesen von {total} Anzeigen · {q} zu bestätigen",
   "etqv.apercu.question": "zu bestätigen",
-  "etqv.apercu.pied": "{p} Fotos hier gelesen, {n} Nummern gespeichert, {m} Anzeigen geändert",
+  "etqv.apercu.pied": "{p} Fotos · {n} Nr. · {m} geändert",
   "etqv.mes.titre": "Meine Nummern",
   "etqv.mes.pied": "Getrennt von VRM-Nummern. Tippen zum Korrigieren.",
   "etqv.mes.main": "Von dir eingetragen",

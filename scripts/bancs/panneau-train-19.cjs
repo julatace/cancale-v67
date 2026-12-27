@@ -263,7 +263,7 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await clic(t.pg, '[data-ann-vue="grille"]');
         const nums = await sr(t.pg, 'return Array.from(r.querySelectorAll(".grille5 [data-num-tuile]")).map((n) => n.tagName + (n.getAttribute("href") ? ":lien" : ""));');
-        dit(nums.length > 0 && nums.every((x) => x === 'SPAN'), `${T} G7 à 9,99 € (sans N° de VRM) : le N° lu seul, sans lien vers un écran fermé`, nums.join());
+        dit(nums.length > 0 && nums.every((x) => x === 'BUTTON'), `${T} G7 à 9,99 € (sans N° de VRM) : la case verrouillée vers l’offre (26 déc.), sans lien vers un écran fermé`, nums.join());
         await t.ctx.close();
       });
       await essaie(T + ' stagnantes', async () => {

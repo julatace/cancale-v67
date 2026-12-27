@@ -9,8 +9,9 @@
 //    génération. Refus ou « pas su » ⇒ aucune session : l'écran retombe sur ses règles (et dit « dès 19,99 € » au-delà).
 //  · « Pas su » (plan pas lu, compteur pas lu, abonnement en essai) ⇒ FERMÉE.
 // ═══════════════════════════════════════════════════════════════════════════
-import { porteIaChrome } from '../../api/_lib/plan-regle.js';
+import { porteIaChrome, avecPlanPaye } from '../../api/_lib/plan-regle.js';
 import { reglePlanCourante } from './planVentes.js';
+import { abonnementPublie } from './etatAbonnement.js';
 import { iaOuverte } from './porteIa.js';
 import { apiModele } from '../iaNavigateur.js';
 
@@ -20,7 +21,9 @@ export function porteChromeIci(usage, etatEnLigne) {
   try {
     if (iaOuverte()) return 'ouverte';
     const r = reglePlanCourante();
-    const plan = r && typeof r.plan === 'string' ? r.plan : undefined;
+    // (26 déc.) tout ouvert à tous : les annonces IA sont celles de SON offre (`planPaye`).
+    const paye = (avecPlanPaye(abonnementPublie()) || {}).plan;
+    const plan = r && typeof r.plan === 'string' ? r.plan : (typeof paye === 'string' ? paye : undefined);
     const sansCompteur = porteIaChrome({ plan, usage, utilise: undefined });
     if (sansCompteur !== 'pas-su') return sansCompteur;                // gratuit, autre usage : fermé sans rien lire
     if (plan === undefined) return 'pas-su';

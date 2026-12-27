@@ -29,13 +29,15 @@ const MUTATIONS = {
   // la forme plate n'est plus lue (le code d'avant)
   plate: ["    if (!interdit && typeof v.pickup_point_name === 'string') {", "    if (false) {"],
   // le destinataire n'est plus vérifié (une VENTE donnerait le point de l'acheteur)
-  destinataire: ["  if (rc && rc !== String(uid)) { noterDiag('suivi_relais_pas_le_destinataire'); return null; }", "  if (false) { return null; }"],
+  destinataire: ["  if (rc && membre && rc !== String(membre)) { noterDiag('suivi_relais_pas_le_destinataire'); return null; }", "  if (false) { return null; }"],
   // deux transactions pour la même commande : la première est prise
   identite: ["    return txs.length === 1 && achats && achats.has(txs[0]) ? txs[0] : '';", "    return txs.length >= 1 && achats && achats.has(txs[0]) ? txs[0] : '';"],
   // un point lu sans étape n'ouvre plus la ligne (le code d'avant)
   sansEtape: ["    const relaisNeuf = (!!rel || contrat.domicile === true) && (!r0 || lieuChange);", "    const relaisNeuf = false;"],
   // la voie active ne lit plus l'expédition
-  actif: ["    const oid = await commandeDeTx(uid, tx);\n    if (!oid) { noterDiag('suivi_relais_commande_inconnue'); return out; }", "    const oid = '';\n    if (!oid) { return out; }"],
+  actif: ["const oid = commandeDeTx(tx), membre", "const oid = '', membre"],
+  // 5.806 : le destinataire comparé à l'id de session (le code d'avant : plus aucun point)
+  session: ["  if (v) { if (_membres.size > 100) _membres.clear(); _membres.set(k, String(v)); return String(v); }", "  if (v) return k;"],
   // 5.645 : l'adresse apprise n'est plus retenue (le code d'avant : l'ancienne adresse, point toujours null)
   appris: ["    if (quoi === 'escrow' && (relaisPage || nettoyerRelaisSuivi(msg.relais))) await apprendreModeleExpedition(msg.modele);", "    if (false) {}"],
   // 5.645 : la lecture active n'utilise plus l'adresse apprise
@@ -71,11 +73,14 @@ const RI = (() => {
 })();
 
 // ── Données INVENTÉES, de la forme mesurée ─────────────────────────────────
-const UID = '111', TX = '31800000001', TX2 = '31800000002', OID = '7700000001', OID2 = '7700000002';
+// (26 déc., MESURÉ : rapports de l'Observateur) L'expédition se demande par le n° de TRANSACTION (16/16) ; `order.id` est un AUTRE numéro (0/1500) ;
+//   le destinataire est l'id du PROFIL (`user.id`), jamais l'id de session `uid` (0/22 égaux).
+const UID = '111', PID = '7000111', TX = '31800000001', TX2 = '31800000002', OID = TX, OID2 = TX2, ORD = '7700000001', ORD2 = '7700000002';
+const profil = { type: 'profile', payload: { user: { id: Number(PID), login: 'banc' } } };
 const commande = (tx, status, tus, h = 30) => ({ transaction_id: Number(tx), title: `Achat banc ${tx.slice(-3)}`, status, transaction_user_status: tus, date: H(h), conversation_id: 900000 + Number(tx.slice(-3)) });
-const txn = (tx, oid) => ({ type: 'transaction', payload: { transaction: { id: Number(tx), status: 230, order: { id: Number(oid), transaction_id: Number(tx), title: 'banc' }, shipment: { id: Number('55' + tx.slice(-6)), status: 200, status_title: 'banc' } } } });
+const txn = (tx, oid) => ({ type: 'transaction', payload: { transaction: { id: Number(tx), status: 230, order: { id: Number(oid === tx ? ORD + tx.slice(-1) : oid), transaction_id: Number(tx), title: 'banc' }, shipment: { id: Number('55' + tx.slice(-6)), status: 200, status_title: 'banc' } } } });
 // L'expédition d'une commande, forme PLATE mesurée dans `panel_formes_suivi.escrow` (valeurs inventées).
-const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Rennes, France', receveur = Number(UID), transp = 'Relais Banc' } = {}) => ({
+const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Rennes, France', receveur = Number(PID), transp = 'Relais Banc' } = {}) => ({
   id: 5500000001, code: 0, type: 1, status: 200, sender_id: 222, entry_type: 1, pickup_type: 2, receiver_id: receveur,
   carrier: { icon: 'https://exemple.test/i.png', name: transp, reservation_link: null, drop_off_point_url: null, drop_off_map_available: false },
   to_address_id: null, pickup_point_name: nom, shipping_order_id: 6600000001, pickup_point_address: adresse,
@@ -83,7 +88,7 @@ const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Re
 // 5.645 (13 déc.) La NOUVELLE adresse de « Détails » (`api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment`),
 //    forme MESURÉE (noms et types, `harvest_*_seen_urls`) : le point dans un OBJET `pickup_point {name, address}` ; l'adresse
 //    écrite comme sur sa capture (« RUE, CP, VILLE », virgule après le code postal). Valeurs inventées.
-const expeditionNouvelle = ({ receveur = Number(UID) } = {}) => ({
+const expeditionNouvelle = ({ receveur = Number(PID) } = {}) => ({
   id: 5500000009, type: 'parcel', status: 'in_transit', ship_by: H(-48), flow_type: 'standard', sender_id: 222, pickup_type: 'pickup_point', receiver_id: receveur,
   carrier: { name: 'Relais Banc', icon_url: 'https://exemple.test/i.png', reservation_link: null },
   pickup_point: { name: 'CASIER 24/7 DU BANC', address: 'LE BANC, 35350, SAINT BANC DES ONDES' },
@@ -139,7 +144,7 @@ const msgEscrow = (oid, j) => {
       dit(!!r && r.nom === 'CASIER 24/7 DU BANC' && r.cp === '35350' && r.ville === 'SAINT BANC DES ONDES', 'point lu dans l’objet `pickup_point` (nom, code postal, ville)', JSON.stringify(r));
     });
     await essaie('N2', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const f = faireFond({ src: BG, lignes });
       const m = msgEscrow(OID, expeditionNouvelle()); m.modele = { hote: 'api.vinted.fr', chemin: '/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment' };
       await f.envoyer(m, TAB);
@@ -156,7 +161,7 @@ const msgEscrow = (oid, j) => {
       dit(!f2.store.vrmModeleExpedition, 'un hôte qui n’est pas vinted, ou une adresse qui n’est pas une expédition, n’est jamais apprise', JSON.stringify(f2.store.vrmModeleExpedition));
     });
     await essaie('N3', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const vinted = (req) => {
         if (/\/journey_summary$/.test(req.chemin)) return { status: 200, body: trajet() };
         if (req.hote === 'api.vinted.fr' && req.chemin === `/escrow-order-fulfilment/app/v1/escrow_orders/${OID}/shipment`) return { status: 200, body: expeditionNouvelle() };
@@ -176,7 +181,7 @@ const msgEscrow = (oid, j) => {
 
     console.log('\n── P. Voie passive : la page d’une commande range le point de l’ACHAT');
     await essaie('P1', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const f = faireFond({ src: BG, lignes });
       await f.envoyer(msgEscrow(OID, expedition()), TAB);
       await pause(300);
@@ -189,25 +194,25 @@ const msgEscrow = (oid, j) => {
       dit(f.j.vinted.length === 0, 'voie passive : AUCUNE requête Vinted', f.j.vinted.length);
     });
     await essaie('P2', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const f = faireFond({ src: BG, lignes });
       await f.envoyer(msgEscrow(OID, expedition({ receveur: 999 })), TAB);
       await pause(300);
       dit(!ligne(lignes, TX), 'un DESTINATAIRE qui n’est pas le compte de l’onglet (une vente) ⇒ rien', JSON.stringify(ligne(lignes, TX)));
     });
     await essaie('P3', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting'), commande(TX2, 'Colis expédié', 'waiting')] } },
-        [`harvest_${UID}_txn_${TX}`]: txn(TX, OID), [`harvest_${UID}_txn_${TX2}`]: txn(TX2, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting'), commande(TX2, 'Colis expédié', 'waiting')] } },
+        [`harvest_${UID}_txn_${TX}`]: txn(TX, ORD), [`harvest_${UID}_txn_${TX2}`]: txn(TX2, ORD) };
       const f = faireFond({ src: BG, lignes });
-      await f.envoyer(msgEscrow(OID, expedition()), TAB);
+      await f.envoyer(msgEscrow(ORD, expedition()), TAB);
       await pause(300);
       dit(!ligne(lignes, TX) && !ligne(lignes, TX2), 'deux transactions pour la même commande ⇒ personne (identité unique)', Object.keys(lignes).filter((k) => /suivi/.test(k)).join(' '));
     });
     await essaie('P4', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID2) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, ORD2) };
       const f = faireFond({ src: BG, lignes });
-      await f.envoyer(msgEscrow(OID, expedition()), TAB);
-      await f.envoyer(msgEscrow(OID2, { ...expedition(), pickup_point_name: null, pickup_point_address: null }), TAB);
+      await f.envoyer(msgEscrow(ORD, expedition()), TAB);
+      await f.envoyer(msgEscrow(OID, { ...expedition(), pickup_point_name: null, pickup_point_address: null }), TAB);
       await pause(300);
       // 5.449 (mesuré : la forme réelle sans point était TOUJOURS « inattendue ») : le point pas dit n'invente aucun point,
       //    mais le transporteur de l'achat prouvé est rangé (audit-suivi-escrow-forme.cjs) ; la commande d'aucun achat, rien.
@@ -217,7 +222,7 @@ const msgEscrow = (oid, j) => {
 
     console.log('\n── A. Voie active : un achat en route lit l’expédition de SA commande');
     await essaie('A1', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const vinted = (req) => {
         if (/\/journey_summary$/.test(req.chemin)) return { status: 200, body: trajet() };
         if (new RegExp(`/escrow_orders/${OID}/shipment$`).test(req.chemin)) return { status: 200, body: expedition() };
@@ -242,16 +247,16 @@ const msgEscrow = (oid, j) => {
       dit(!f.j.vinted.slice(avant).some((v) => /escrow_orders/.test(v.chemin)), 'point déjà connu ⇒ l’expédition n’est plus relue', f.j.vinted.slice(avant).map((v) => v.chemin).join(' '));
     });
     await essaie('A2', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } } };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } } };
       const vinted = (req) => /\/journey_summary$/.test(req.chemin) ? { status: 200, body: trajet() } : /escrow_orders/.test(req.chemin) ? { status: 200, body: expedition() } : { status: 404, body: {} };
       const f = faireFond({ src: BG, lignes, vinted });
       await f.ctx.capterSuivisAchats(UID);
-      dit(!f.j.vinted.some((v) => /escrow_orders/.test(v.chemin)), 'sans la transaction rangée (id de commande inconnu) ⇒ aucune requête devinée', f.j.vinted.map((v) => v.chemin).join(' '));
+      dit(f.j.vinted.some((v) => v.chemin.endsWith(`/escrow_orders/${TX}/shipment`)) && !f.j.vinted.some((v) => v.chemin.includes(ORD)), 'sans la transaction rangée : l’expédition est lue quand même, par le n° de transaction de SA liste d’achats (jamais `order.id`)', f.j.vinted.map((v) => v.chemin).join(' '));
       const d = ligne(lignes, TX);
-      dit(!d || !d.relaisNom, 'et aucun point', d && d.relaisNom);
+      dit(!!d && d.relaisNom === 'Tabac du Banc', 'et le point est rangé', d && d.relaisNom);
     });
     await essaie('A3', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const vinted = (req) => /\/journey_summary$/.test(req.chemin) ? { status: 200, body: trajet() } : /escrow_orders/.test(req.chemin) ? { status: 200, body: expedition({ receveur: 999 }) } : { status: 404, body: {} };
       const f = faireFond({ src: BG, lignes, vinted });
       await f.ctx.capterSuivisAchats(UID);
@@ -259,7 +264,7 @@ const msgEscrow = (oid, j) => {
       dit(!!d && !d.relaisNom, 'voie active, destinataire qui n’est pas ce compte ⇒ suivi rangé, AUCUN point', d && d.relaisNom);
     });
     await essaie('A4', async () => {
-      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const lignes = { [`harvest_${UID}_profile`]: profil, [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
       const f = faireFond({ src: BG, lignes, lectureKO: (u) => /_suivi_31800000001&select=d:/.test(u) });
       await f.envoyer(msgEscrow(OID, expedition()), TAB);
       await pause(300);

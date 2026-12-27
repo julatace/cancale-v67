@@ -21,6 +21,7 @@ import { aPseudoLu } from '../comptesLies.js';
 import { rangsSansPseudo } from '../aDistance/comptesParSite.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
 import './connexions.css';
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 export const RELIRE_MS = 60000;
 // 5.794 (`arretvisible`) : « Tout arrêter » posé (ici, dans VRM, ou par un autre navigateur, même muet) se voit en tête de la page.

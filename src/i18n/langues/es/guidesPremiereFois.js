@@ -39,7 +39,7 @@ export default {
   "gpf.offre.accepter.y": "VRM siempre te pide confirmar antes de aceptar.",
   "gpf.offre.contre.t": "Otro precio",
   "gpf.offre.contre.p": "Propón tu precio, nunca bajo tu mínimo.",
-  "gpf.offre.contre.y": "El mínimo es tu precio mínimo, si no la compra más un 10 %. Puedes saltártelo confirmándolo.",
+  "gpf.offre.contre.y": "El mínimo es tu precio mínimo, si no tu regla. Puedes saltártelo confirmándolo.",
   "gpf.argent.vendu.t": "Vendido",
   "gpf.argent.vendu.p": "Contado el día de la venta.",
   "gpf.argent.vendu.y": "Todas tus ventas, en todos tus sitios, en la fecha en que pagó el comprador.",

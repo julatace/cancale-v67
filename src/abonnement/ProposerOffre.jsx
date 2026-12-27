@@ -17,6 +17,7 @@ import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
 import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';
+import { OFFRE_CIBLE_ACHATS } from './achatsReliesOffre.js';
 import { OFFRE_CIBLE_STOCK } from './stockOffre.js';   // (23 déc., essentiel-leger) l'écran Stock : UNE ligne de plan-regle   // (23 déc.) les offres cibles : UNE ligne de plan-regle
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
@@ -34,6 +35,8 @@ export const RAISONS_OFFRE = Object.freeze({
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
   stock: { cible: OFFRE_CIBLE_STOCK, icone: 'numero' },   // (23 déc., essentiel-leger) l'écran Stock fermé à 9,99 € et au Gratuit
+  ia: { cible: null, icone: 'jauge' },   // (26 déc.) l'IA du mois est au bout (LimiteIa, IaHorsOffre.jsx) : l'offre au-dessus
+  achats: { cible: OFFRE_CIBLE_ACHATS, icone: 'compta' },   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
@@ -47,12 +50,14 @@ export const AVANTAGES = Object.freeze({
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
   distance: ['po.av.dist.gestes', 'po.av.dist.ordi', 'po.av.dist.suivi'],
+  achats: ['po.av.num.achats', 'po.av.compta.benefice', 'po.av.stock.dort'],
   stock: ['po.av.stock.ou', 'po.av.stock.dort', 'po.av.stock.numeros'],
 });
 export const cibleDe = (raison, plan) => {
   const r = RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu;
-  if (r.cible) return r.cible;
-  return plan === 'gratuit' || plan == null ? 'extension' : 'pro';
+  // (26 déc.) Un abonné Pro n'est jamais renvoyé vers son offre : ce qui la dépasse, c'est Elite (même règle que l'extension).
+  if (r.cible) return plan === 'pro' && r.cible === 'pro' ? 'illimite' : r.cible;
+  return plan === 'gratuit' || plan == null ? 'extension' : plan === 'pro' ? 'illimite' : 'pro';
 };
 export const avantagesDe = (raison, cible) => (AVANTAGES[raison] || AVANTAGES[cible] || AVANTAGES.pro).slice(0, 3);
 
@@ -108,7 +113,7 @@ export const cartesMontees = () => montees.length;
 // `titre` / `phrase` : remplacer les mots de la raison (l'aperçu « Ton abonnement a pris fin ») ; `action` : remplacer le geste
 // ({ libelle, onClick, disabled, attrs }) ; `contour` : le bouton en contour (sur l'écran des offres, où le plein est ailleurs) ;
 // `seule` : ne pas passer par le registre (la feuille d'une rangée au cadenas) ; `pied` : une ligne de l'appelant sous le bouton.
-export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false, sansOffre = false}) {
+export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', avantages = null, action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false, sansOffre = false}) {
   // `devant` : la carte de l'aperçu flouté passe avant toute autre (une proposition dans l'écran devient alors une rangée).
   const [el, setEl] = React.useState(null);
   const principale = useCartePrincipale(!seule, devant, el);
@@ -119,12 +124,12 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   if (!seule && !principale) {
     return (<>
       <RangeeVerrou raison={raison} plan={plan} cible={cible} titre={titreDit} onOuvrir={() => setFeuille(true)} attrs={{ ref: setEl }}/>
-      {feuille ? <FeuilleOffre raison={raison} plan={plan} cible={cible} onFermer={() => setFeuille(false)}/> : null}
+      {feuille ? <FeuilleOffre raison={raison} plan={plan} cible={cible} titre={titre} avantages={avantages} onFermer={() => setFeuille(false)}/> : null}
     </>);
   }
   const prix = montantCourt(PRIX_OFFRES_CENTIMES[cible] || 0);
   const icone = (RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu).icone;
-  const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible) };
+  const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible, { tuto: raison === 'stock' || raison === 'numeros' ? 'stock' : '' }) };
   return (
     <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
       <div className="po-tete">
@@ -139,7 +144,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
           l'Extension dans Ventes et Achats) ne la recouvre pas. */}
       {phrase && !compact ? <p className="po-phrase">{phrase}</p> : null}
       {compact || sansOffre ? null : <ul className="po-liste" data-proposer-avantages="">
-        {avantagesDe(raison, cible).map((k) => <li key={k}><Coche/><span>{tr(k)}</span></li>)}
+        {(avantages || avantagesDe(raison, cible).map((k) => tr(k))).map((x) => <li key={x}><Coche/><span>{x}</span></li>)}
       </ul>}
       <button type="button" className="po-btn" data-po-plein={contour ? undefined : ''} data-proposer-ouvrir={cible} disabled={!!geste.disabled}
         onClick={geste.onClick} {...(geste.attrs || {})}>
@@ -151,10 +156,10 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
 }
 
 // La feuille d'une fonction fermée : la carte, seule.
-export function FeuilleOffre({ raison, plan = null, cible = null, onFermer }) {
+export function FeuilleOffre({ raison, plan = null, cible = null, titre = '', avantages = null, onFermer }) {
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('po.feuille.titre')} detente="auto" attrs={{ 'data-proposer-feuille': raison }}>
-      <div className="po-feuille"><ProposerOffre raison={raison} plan={plan} cible={cible} seule/></div>
+      <div className="po-feuille"><ProposerOffre raison={raison} plan={plan} cible={cible} titre={titre} avantages={avantages} seule/></div>
     </Feuille>);
 }
 

@@ -4,7 +4,7 @@ export default {
   "pt.pause": "Pause",
   "pt.reprendre": "Reprendre",
   "pt.on": "Tout est en pause depuis {h}",
-  "pt.note": "Tous les comptes, tous les sites. VRM continue de lire.",
+  "pt.note": "Tous les comptes, tous les sites",
   "pt.lectures": "Rien n'est écrit. Les lectures continuent.",
   "pt.sautees": {"one": "{n} chose sautée pendant la pause", "other": "{n} choses sautées pendant la pause"},
   "pt.pourquoi.quoi": "L'extension de l'ordinateur n'écrit plus rien : ni la file, ni les republications programmées, ni les automatisations. L'action en cours finit d'abord.",

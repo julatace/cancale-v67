@@ -19,7 +19,7 @@ Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquet
 
 **Descripción**:
 <!-- description -->
-VRM es la herramienta de gestión para revendedores de segunda mano (https://vrm.center). Esta extensión conecta la app VRM con tus propias cuentas de Vinted, Leboncoin y Vestiaire Collective, desde tu navegador: ya no tienes que copiar nada a mano.
+VRM es la herramienta de gestión para revendedores de segunda mano (https://vrm.center). Esta extensión conecta la app VRM con tus propias cuentas de Vinted, desde tu navegador: ya no tienes que copiar nada a mano.
 
 Para quién: vendedores de segunda mano que llevan una o varias cuentas en estos sitios y quieren sus ventas, sus paquetes y sus cifras en un mismo lugar.
 
@@ -27,7 +27,7 @@ Lo que hace por ti
 • Guarda en tu espacio VRM lo que estos sitios ya muestran sobre tu propia actividad cuando los abres: anuncios, ventas, compras, mensajes, ofertas, saldos, etiquetas de envío.
 • Recupera las etiquetas de envío de tus ventas, listas para imprimir con el número de almacenamiento del artículo.
 • Lee los códigos de recogida de tus paquetes y su estado en el transportista.
-• Con tu clic en VRM: rellenar o publicar un anuncio en Leboncoin o Vestiaire Collective, volver a publicar o editar un anuncio de Vinted, bajar o restablecer un precio, ocultar o mostrar un anuncio, activar el modo vacaciones, responder a un mensaje, aceptar, rechazar o hacer una oferta, generar una etiqueta de envío.
+• Con tu clic en VRM: volver a publicar o editar un anuncio de Vinted, bajar o restablecer un precio, ocultar o mostrar un anuncio, activar el modo vacaciones, responder a un mensaje, aceptar, rechazar o hacer una oferta, generar una etiqueta de envío.
 • Solo si las activas en VRM (desactivadas por defecto): aceptar ofertas de Vinted por encima del precio mínimo que fijaste, responder a las ofertas por tramos sin bajar nunca de tu suelo, bajar un precio según TU regla tras unos días sin venta, ocultar en Vinted un anuncio cuya venta está probada en otro sitio, enviar tu mensaje a quienes marcan tu anuncio como favorito.
 • Para algunas acciones (volver a publicar, rellenar el formulario de un anuncio), hace clic ella misma en la página del sitio, a petición tuya y ante tus ojos. Mientras actúa por ti en el sitio, una pantalla lo indica, con « Detener todo ».
 

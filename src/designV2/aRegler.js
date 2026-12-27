@@ -60,6 +60,16 @@ const DEJA_DANS_LA_PASTILLE = new Set(['colis-limite', 'poste-sans-depart', 'col
 export const SUJETS_COMPLETER = { 'sans-numero': 'numero', 'prix-mini-manquants': 'prixMini', 'achat-a-relier': 'prixAchat' };
 
 export const racineId = (id) => String(id == null ? '' : id).split(':')[0];
+// (26 déc.) LE SITE D'UN GROUPE, pour l'espace d'un site : celui qu'il porte, sinon celui de son identifiant ou de l'écran que son geste
+// ouvre ; `null` = tous sites ou pas dit. L'espace Vinted tait les groupes d'un AUTRE site ; l'espace d'un autre site ne montre que LES SIENS
+// (un groupe sans site y parlerait des commandes Vinted). « Toutes les ventes » et Aujourd'hui gardent tout.
+export function siteDuGroupe(g) {
+  if (!g) return null;
+  if (g.site) return String(g.site).toLowerCase();
+  const m = /^(ebay|vestiaire|leboncoin|lbc)\b/.exec(racineId(g.id)) || /^(?:plat_)?(ebay|vestiaire|leboncoin|lbc)(?:_|$)/.exec(String(g.tab || ''));
+  return m ? (m[1] === 'lbc' ? 'leboncoin' : m[1]) : null;
+}
+export const groupePourSite = (g, site) => { if (!site) return true; const s = siteDuGroupe(g); return site === 'vinted' ? (s === null || s === 'vinted') : s === site; };
 export function ongletDe(g) {
   if (!g) return 'sante';
   const r = racineId(g.id);

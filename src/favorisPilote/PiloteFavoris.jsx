@@ -263,6 +263,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         : etatTexte || p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}{etatTexte && p.jusqua > maintenant ? ' · ' : null}{p.jusqua > maintenant ? <span className="vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}</span> : null}
       {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
       {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+      {/* (26 déc.) Rien en cours et tout est prêt : la ligne le dit, elle ne reste pas vide. */}
+      {ordinateur && !p.porte && !p.total && !etatTexte && !enCommande && !suivi ? <span className="vfp-pilule" data-fp-pret="">{tr('ro.fav.pret')}</span> : null}
       {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
     </div>
   );

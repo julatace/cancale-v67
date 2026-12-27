@@ -28,6 +28,6 @@ export default {
   "ebs.geste.nonRecu": "Versende mit Nummer, antworte.",
   "ebs.geste.baisse": "Bis zum 20. korrigieren.",
   "ebs.prevu": "Prognose: {niveau}",
-  "ebs.pub.fermes": "Beträge in Tout VRM",
+  "ebs.pub.fermes": "Beträge im Tarif Pro",
   "ebs.pub.fermes.aide": "Kosten und Ertrag: Tarif {prix}."
 };

@@ -24,14 +24,27 @@ const lien = (id) => (FOURNISSEURS.find((f) => f.id === id) || {}).lien || '';
 
 // Une étape d'une messagerie :
 //   cle    `relier.<messagerie>.<n>` ⇒ `.titre` et `.phrase` dans le dictionnaire
-//   geste  'ouvrir' (la page de réglages, `lien`) · 'copier' (l'adresse VRM) · 'vinted' (le mot) · 'mots' (les transporteurs) · 'code' · ''
+//   variante  l'autre façon de faire, au même endroit du parcours (`gmail` ⇄ `gmailtout`)
+//   geste  'filtre' (la chaîne du champ « De ») · 'ouvrir' (la page de réglages, `lien`) · 'copier' (l'adresse VRM) · 'vinted' (le mot) · 'mots' (les transporteurs) · 'code' · ''
 //   scene  la capture dessinée : { k: 'menu'|'champ'|'code'|'coche'|'regle', items: [clés], surligne: i }
 export const ETAPES_MESSAGERIE = {
+  // (26 déc., vie privée) PAR DÉFAUT, UN FILTRE : l'adresse est ajoutée et confirmée, « Désactiver le transfert » reste coché, et seuls les
+  // e-mails de vente et de colis partent (la chaîne : src/relierBoite.js `FILTRE_VENTE`). « Toute la boîte » : second choix (`gmailtout`).
+  // Ceux qui sont déjà reliés ne changent rien. Même ordre que le kit de tournage du tuto (26 déc.).
   gmail: [
+    { cle: 'relier.gmail.1', geste: 'ouvrir', lien: lien('gmail'), scene: { k: 'menu', items: ['relier.sc.general', 'relier.sc.libelles', 'relier.sc.filtresBloquees', 'relier.sc.transfertGmail'], surligne: 3 } },
+    { cle: 'relier.gmail.2', geste: 'copier', scene: { k: 'champ', items: ['relier.sc.ajouterTransfert', 'relier.sc.suivant'] } },
+    { cle: 'relier.gmail.3', geste: 'code', scene: { k: 'code', items: ['relier.sc.codeConfirmation', 'relier.sc.valider'] } },
+    { cle: 'relier.gmail.f4', geste: '', variante: 'gmailtout', scene: { k: 'coche', items: ['relier.sc.desactiver', 'relier.sc.transfererCopie'], surligne: 0, sansBouton: true } },
+    { cle: 'relier.gmail.f5', geste: 'ouvrir', lien: 'https://mail.google.com/mail/u/0/#settings/filters', scene: { k: 'menu', items: ['relier.sc.filtresBloquees', 'relier.sc.importerFiltres', 'relier.sc.creerFiltre'], surligne: 2 } },
+    { cle: 'relier.gmail.f6', geste: 'filtre', scene: { k: 'champ', items: ['relier.sc.de', 'relier.sc.creerFiltre'], mot: 'vinted OR vintedgo OR …' } },
+    { cle: 'relier.gmail.f7', geste: '', scene: { k: 'coche', items: ['relier.sc.boiteEviter', 'relier.sc.transfererA', 'relier.sc.creerFiltre'], surligne: 1 } },
+  ],
+  gmailtout: [
     { cle: 'relier.gmail.1', geste: 'ouvrir', lien: lien('gmail'), scene: { k: 'menu', items: ['relier.sc.general', 'relier.sc.libelles', 'relier.sc.transfertGmail', 'relier.sc.filtres'], surligne: 2 } },
     { cle: 'relier.gmail.2', geste: 'copier', scene: { k: 'champ', items: ['relier.sc.ajouterTransfert', 'relier.sc.suivant'] } },
     { cle: 'relier.gmail.3', geste: 'code', scene: { k: 'code', items: ['relier.sc.codeConfirmation', 'relier.sc.valider'] } },
-    { cle: 'relier.gmail.4', geste: '', scene: { k: 'coche', items: ['relier.sc.desactiver', 'relier.sc.transfererCopie', 'relier.sc.enregistrer'], surligne: 1 } },
+    { cle: 'relier.gmail.4', geste: '', variante: 'gmail', scene: { k: 'coche', items: ['relier.sc.desactiver', 'relier.sc.transfererCopie', 'relier.sc.enregistrer'], surligne: 1 } },
   ],
   outlook: [
     { cle: 'relier.outlook.1', geste: 'ouvrir', lien: lien('outlook'), scene: { k: 'menu', items: ['relier.sc.disposition', 'relier.sc.regles', 'relier.sc.transfert', 'relier.sc.comptes'], surligne: 2 } },
@@ -67,7 +80,7 @@ export const ETAPES_MESSAGERIE = {
 };
 
 // Le nom affiché de chaque messagerie (une marque se nomme, elle ne se traduit pas).
-export const NOM_MESSAGERIE = { gmail: 'Gmail', outlook: 'Outlook', icloud: 'iCloud Mail', orange: 'Orange', free: 'Free', yahoo: 'Yahoo' };
+export const NOM_MESSAGERIE = { gmail: 'Gmail', gmailtout: 'Gmail', outlook: 'Outlook', icloud: 'iCloud Mail', orange: 'Orange', free: 'Free', yahoo: 'Yahoo' };
 
 // La messagerie de src/adresseReception.js → celle du parcours (« autre » = une messagerie inconnue).
 export function messagerieDuParcours(id) {
@@ -82,6 +95,9 @@ export function messagerieProposee({ compteAdresse = '', adresses = [] } = {}) {
   if (m && m !== 'relais-apple' && m !== 'autre') return m;
   return messagerieDetectee(adresses) || '';
 }
+
+// Passer à l'autre façon de faire : on reste au même rang (les premières étapes sont les mêmes).
+export const varianteDe = (etape) => { const v = etape && etape.variante; if (!v) return null; const n = Number(String(etape.id).split('.')[1]) || 1; return { messagerie: v, ecran: `${v}.${Math.min(n, ETAPES_MESSAGERIE[v].length)}` }; };
 
 // Le fil du parcours : la liste des écrans, dans l'ordre.
 //   'messagerie' → 'adresse' → les étapes de la messagerie → 'essai' → 'recu'

@@ -206,7 +206,7 @@ function fauxVrm(etat) {
   // ── T. Les textes, 5 langues ──────────────────────────────────────────────────────────
   const U = lire('vrm-ui.js');
   const cles = ['pl_groupe', 'pl_liberer', 'pl_liberer_court', 'pl_compte', 'pl_gelee', 'pl_gelee_le', 'pl_passu', 'pl_regle', 'pl_conf_titre', 'pl_conf_desc', 'pl_conf_non', 'pl_conf_ok', 'pl_ok', 'pl_ko', 'pl_aucune',
-    'mi_rien', 'mi_sans_num_1', 'mi_sans_num', 'mi_enregistrer', 'mi_rien_change', 'mi_ok',
+    'mi_rien', 'mi_enregistrer', 'mi_rien_change', 'mi_ok',
     'fo_titre', 'fo_desc', 'fo_desc_tous', 'fo_oui', 'fo_envoi', 'fo_ok', 'fo_ko', 'fo_ko_connexion', 'fo_ko_compte', 'fo_ko_offre'];
   const manque = cles.filter((k) => { const m = new RegExp('\\n\\s+' + k + ': \\{([^\\n]*)\\},?\\n').exec(U); return !m || !['fr', 'en', 'es', 'it', 'de'].every((l) => new RegExp('\\b' + l + ': "[^"]+"').test(m[1])); });
   dit(!manque.length, `T1 les ${cles.length} textes ajoutés existent en fr, en, es, it, de`, manque.join(', '));

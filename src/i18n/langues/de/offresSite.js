@@ -9,4 +9,10 @@ export default {
   "os.ton": "Deine Plattform: {site}",
   "os.passer": "Zu {site} wechseln",
   "os.prochain": "Nächster Wechsel am {date}",
+  "os.deux": "Beide Seiten zusammen",
+  "os.ou": "oder",
+  "os.auChoix": "nach Wahl",
+  "os.et": "und",
+  "os.ensemble": "zusammen",
+  "os.un": "Eine Seite, nach Wahl",
 };

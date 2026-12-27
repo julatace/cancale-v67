@@ -28,6 +28,6 @@ export default {
   "ebs.geste.nonRecu": "Ship tracked, answer questions.",
   "ebs.geste.baisse": "Fix it before the 20th.",
   "ebs.prevu": "Projected: {niveau}",
-  "ebs.pub.fermes": "Amounts in Tout VRM",
+  "ebs.pub.fermes": "Amounts in the Pro plan",
   "ebs.pub.fermes.aide": "Cost and return: {prix} plan."
 };

@@ -55,7 +55,7 @@ export default {
   "se.parRegles": "Filled by VRM",
   "se.accepterTitre": "Accept the title",
   "se.titreAccepte": "Title accepted",
-  "se.offre": "Bulk listing is in Tout VRM.",
+  "se.offre": "Bulk listing is in the Pro plan.",
   "se.offrePasSu": "Subscription not read yet: retry.",
   "nv.serie": "Bulk photos",
   "nv.serieSous": "VRM sorts them by item",

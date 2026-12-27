@@ -14,11 +14,12 @@
 // ⚠️ Mouvement réduit : chaque scène est posée dans son état final, aucune souris qui glisse.
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, localeCourante, langueCourante } from './i18n/index.js';
 import { Feuille, Bouton, Glyphe } from './natif/index.js';
 import { chapitresTuto, texteAParler, dureeChapitre, ANIMATION_MS, TEMPS, tempsDe, frappe } from './tutoBoite.js';
 import { voixDisponible, voixPour, dire, taire } from './voixOff.js';
 import { NOM_MESSAGERIE } from './relierMaBoite.js';
+import { videoTuto } from './tutoVideo.js';   // (26 déc.) le vrai film, quand il existe ; l'animation en repli
 
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const CODE_EXEMPLE = '482913';
@@ -85,7 +86,7 @@ function Scene({ ch, ecoule, red, adresse, nom }) {
     corps = <ul className="n-tuto-menu">{items.map((k, i) => <li key={k} data-cible={i === s.surligne ? '1' : undefined} data-surligne={i === s.surligne && effet ? '1' : undefined}
       data-appuie={i === s.surligne && t === 'touche' ? '1' : undefined}>{tr(k)}</li>)}</ul>;
   } else if (s.k === 'champ' || s.k === 'regle' || s.k === 'code') {
-    const texte = s.k === 'champ' ? (adresse || tr('relier.sc.tonAdresse')) : s.k === 'regle' ? (s.mot || 'vinted') : CODE_EXEMPLE;
+    const texte = s.k === 'champ' ? (s.mot || adresse || tr('relier.sc.tonAdresse')) : s.k === 'regle' ? (s.mot || 'vinted') : CODE_EXEMPLE;
     const tape = frappe(texte, ecoule, red);
     const fini = red || tape.length === texte.length;
     const surBouton = fini && ecoule > TEMPS.effet + texte.length * 45 + 350;
@@ -99,11 +100,11 @@ function Scene({ ch, ecoule, red, adresse, nom }) {
       {s.k !== 'regle' ? <span className="n-tuto-btn" data-cible={surBouton ? '1' : undefined} data-appuie={appuie && !red ? '1' : undefined}>{tr(items[1])}</span> : null}
     </div>;
   } else if (s.k === 'coche') {
-    const choix = items.slice(0, -1);
-    const surBouton = ecoule > TEMPS.effet + 900;
+    const choix = s.sansBouton ? items : items.slice(0, -1);   // (26 déc.) « Désactiver le transfert » : on laisse le choix, on n'enregistre rien
+    const surBouton = !s.sansBouton && ecoule > TEMPS.effet + 900;
     corps = <div className="n-tuto-champ"><ul className="n-tuto-coches">{choix.map((k, i) => <li key={k} data-cible={i === s.surligne && !surBouton ? '1' : undefined}
       data-coche={i === s.surligne && effet ? '1' : '0'} data-appuie={i === s.surligne && t === 'touche' ? '1' : undefined}><span className="n-tuto-radio"/>{tr(k)}</li>)}</ul>
-      <span className="n-tuto-btn" data-cible={surBouton ? '1' : undefined} data-appuie={!red && ecoule > TEMPS.effet + 1600 ? '1' : undefined}>{tr(items[items.length - 1])}</span></div>;
+      {s.sansBouton ? null : <span className="n-tuto-btn" data-cible={surBouton ? '1' : undefined} data-appuie={!red && ecoule > TEMPS.effet + 1600 ? '1' : undefined}>{tr(items[items.length - 1])}</span>}</div>;
   }
   return <div className="n-tuto-fen" data-tuto-scene={s.k} data-temps={t}>
     <div className="n-tuto-fen-barre"><i/><i/><i/><span>{tr('relier.sc.exemple', { nom })}</span></div>
@@ -114,7 +115,7 @@ function Scene({ ch, ecoule, red, adresse, nom }) {
 // La durée minimale de l'animation d'un chapitre (une adresse longue se frappe plus longtemps).
 function animationDe(ch, adresse) {
   const s = ch.scene || {};
-  const n = ch.k === 'essai' ? ESSAI_EXEMPLE.length : s.k === 'champ' ? (adresse || '').length || 16 : s.k === 'regle' ? (s.mot || 'vinted').length : s.k === 'code' ? 6 : 0;
+  const n = ch.k === 'essai' ? ESSAI_EXEMPLE.length : s.k === 'champ' ? (s.mot || adresse || '').length || 16 : s.k === 'regle' ? (s.mot || 'vinted').length : s.k === 'code' ? 6 : 0;
   return Math.max(ANIMATION_MS, TEMPS.effet + n * 45 + 1600);
 }
 
@@ -129,6 +130,9 @@ export default function TutoBoite({ ouverte, onFermer, messagerie = '', adresse 
   const [voix, setVoix] = useState(() => voixPour(localeCourante()));
   const [son, setSon] = useState(true);
   const [voixFinie, setVoixFinie] = useState(false);
+  // Le film de Julien, s'il existe pour cette messagerie : il remplace l'animation ; illisible ici ⇒ l'animation reprend sa place.
+  const [filmKo, setFilmKo] = useState(false);
+  const film = filmKo ? null : videoTuto(messagerie, langueCourante());
   const ch = chapitres[Math.min(i, chapitres.length - 1)];
   const dernier = i >= chapitres.length - 1;
 
@@ -143,20 +147,20 @@ export default function TutoBoite({ ouverte, onFermer, messagerie = '', adresse 
     maj();
     return () => { try { window.speechSynthesis.removeEventListener('voiceschanged', maj); } catch (_) { /* rien */ } };
   }, []);
-  const parle = !!(voix && son);
+  const parle = !!(voix && son && !film);
 
   const titre = tr(ch.cle + '.titre', { nom });
   const phrase = tr(ch.cle + '.phrase', { nom });
   const aDire = useMemo(() => texteAParler(`${titre}. ${phrase}`, { roue: tr('tuto.roue'), puis: tr('tuto.puis') }), [titre, phrase]);
 
-  // Le temps qui passe (50 ms), seulement en lecture et feuille ouverte.
+  // Le temps qui passe (50 ms), seulement en lecture et feuille ouverte (jamais sous le film).
   useEffect(() => {
-    if (!ouverte || !lecture) return undefined;
+    if (!ouverte || !lecture || film) return undefined;
     const ici = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
     let avant = ici();
     const h = setInterval(() => { const n = ici(); setEcoule((e) => e + (n - avant)); avant = n; }, 50);
     return () => clearInterval(h);
-  }, [ouverte, lecture, i]);
+  }, [ouverte, lecture, i, !!film]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // La voix : dite au début de chaque chapitre (et à la reprise) ; coupée en pause, au son coupé, à la fermeture.
   useEffect(() => {
@@ -203,7 +207,9 @@ export default function TutoBoite({ ouverte, onFermer, messagerie = '', adresse 
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('tuto.titre', { nom })} detente="pleine" pied={pied} className="n-tuto-feuille"
       attrs={{ 'data-tuto-boite': messagerie || 'inconnue', 'data-tuto-chapitre': ch.id, 'data-tuto-lecture': lecture ? '1' : '0', 'data-tuto-voix': voix ? (son ? 'on' : 'off') : 'aucune' }}>
-      <div className="n-tuto">
+      {film ? <video className="n-tuto-film" data-tuto-film="" controls playsInline preload="metadata" poster={film.affiche} src={film.src} onError={() => setFilmKo(true)} style={{ display: 'block', width: '100%', borderRadius: 8, background: '#000' }}>
+        {film.pistes.map((p) => <track key={p.langue} kind="subtitles" srcLang={p.langue} label={p.nom} src={p.src} default={p.defaut || undefined}/>)}
+      </video> : <div className="n-tuto">
         <div className="n-tuto-progres" role="progressbar" aria-valuemin={1} aria-valuemax={chapitres.length} aria-valuenow={i + 1} aria-label={tr('relier.etape', { n: i + 1, total: chapitres.length })}>
           {chapitres.map((c, k) => <button key={c.id} type="button" className="n-tuto-seg" data-fait={k < i ? '1' : k === i ? 'en-cours' : '0'} onClick={() => aller(k)}
             aria-label={tr('relier.etape', { n: k + 1, total: chapitres.length })}>
@@ -228,7 +234,7 @@ export default function TutoBoite({ ouverte, onFermer, messagerie = '', adresse 
             aria-label={!voix ? tr('tuto.sansVoix') : tr(son ? 'tuto.couperSon' : 'tuto.mettreSon')} title={!voix ? tr('tuto.sansVoix') : undefined} data-tuto-son={voix ? (son ? 'on' : 'off') : 'aucune'}><IcSon coupe={!voix || !son}/></button>
         </div>
         {!voix ? <p className="n-tuto-note" data-tuto-sans-voix="">{tr('tuto.sansVoixCourt')}</p> : null}
-      </div>
+      </div>}
     </Feuille>
   );
 }

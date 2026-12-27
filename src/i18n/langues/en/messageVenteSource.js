@@ -21,7 +21,7 @@ export default {
   "eauto.mv.j.incertain": "Uncertain send, never resent",
   "eauto.mv.j.commande": "Order {id}",
   "rentab.titre": "Profit by source",
-  "rentab.passu": "Open Sales to calculate it.",
+  "rentab.passu": "VRM is calculating, it will appear here.",
   "rentab.aucune": "No completed sale in this period.",
   "rentab.vinted": "Vinted · {compte}",
   "rentab.vintedSeul": "Vinted",

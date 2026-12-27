@@ -690,7 +690,7 @@ async function principal() {
     await R.ch.page('GET', `${API}/notification-feed/v2?offset=0&limit=60&category=updates&${Q.slice(1)}`); await attendre(200);
     dit((R.fond.store.vrmRobotLus || []).length === nAvant, 'V14 · la même cloche relue (rien de nouveau, rien écrit) : rien de plus à dire', JSON.stringify(R.fond.store.vrmRobotLus));
     const an = (R.fond.store.vrmRobotLus || []).find((x) => x.s === 'annonces');
-    dit(an && an.c === MOI && an.lus >= 1 && (an.nv === null || Number.isInteger(an.nv)), 'V14 · les annonces écrites (lecture de la page) : dites aussi, « pas su » = null à la 1re lecture', JSON.stringify(an));
+    dit(!an, 'V14 · les annonces relues ne se disent plus (26 déc., <robot-parle-vrai>) : seulement les personnes intéressées', JSON.stringify(an));
     const KO = systeme(); await KO.ch.page('GET', `${API}/users/me${Q}`); await attendre(60);
     const up = KO.fond.ctx.supabaseUpsert; KO.fond.ctx.supabaseUpsert = async (t, rows, c) => (rows && rows[0] && rows[0].id === 'vc_aimes' ? false : up(t, rows, c));
     KO.ch.etat.cloche = [carteAime(P1, ART)];

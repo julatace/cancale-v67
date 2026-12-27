@@ -116,6 +116,7 @@ async function scenario(nav, largeur) {
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(S.abo(maintenant)) });
     if (/mode=changer-plan/.test(u)) {
       const c = JSON.parse(r.request().postData() || '{}');
+      { const ap = require('./_apercu-plan.cjs').reponseApercu(c, S.plan, { maintenant, fin: maintenant + 3 * J }); if (ap) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ap) }); }
       if (!c.cgv) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false}' });
       if (c.plan === 'pro' && S.plan === 'extension') { S.plan = 'pro'; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: 'pro', effet: 'immediat' }) }); }
       if (c.plan === 'extension' && S.plan === 'pro') { S.prochain = { plan: 'extension', le: new Date(maintenant + 3 * J).toISOString(), intervalle: 'month', montant: 999 }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: 'pro', effet: 'fin-periode', prochainChangement: S.prochain }) }); }

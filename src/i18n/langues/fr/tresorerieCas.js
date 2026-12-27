@@ -69,7 +69,7 @@ export default {
   "treso.att.periode": "Période",
   "treso.att.douze": "12 derniers mois",
   "treso.att.enCours": "{annee} à ce jour",
-  "treso.att.passu": "Ton CA déclaré n’est pas encore calculé : ouvre Ventes une fois.",
+  "treso.att.passu": "VRM le calcule : il arrive ici tout seul.",
   "treso.att.du": "De {debut} à {fin}",
   "treso.att.versement": "daté au jour de l’argent reçu",
   "treso.att.pdf": "Télécharger le PDF",

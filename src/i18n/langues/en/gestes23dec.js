@@ -4,7 +4,7 @@ export default {
   "pt.pause": "Pause",
   "pt.reprendre": "Resume",
   "pt.on": "Everything paused since {h}",
-  "pt.note": "All accounts, all sites. VRM keeps reading.",
+  "pt.note": "All accounts, all sites",
   "pt.lectures": "Nothing is written. Reading continues.",
   "pt.sautees": {"one": "{n} thing skipped during the pause", "other": "{n} things skipped during the pause"},
   "pt.pourquoi.quoi": "The computer's extension writes nothing anymore: not the queue, not scheduled relistings, not automations. The current action finishes first.",

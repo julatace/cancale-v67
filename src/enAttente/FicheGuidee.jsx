@@ -26,6 +26,9 @@ import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
 import { useArbreSite } from '../publier/FicheSites.jsx';
 import { choixFeuille, vintedDepuisChoix } from '../publier/arbres.js';
 import { useCategoriesVinted, normCategorie } from '../publier/categoriesVinted.js';
+import { useChampsVinted } from '../publier/ChoixVinted.jsx';
+import { formulaireCategorie } from '../publier/champsCategorie.js';   // (26 déc.) le formulaire suit la catégorie
+import { MesuresCategorie } from '../publier/MesuresCategorie.jsx';
 import '../atelier/atelier-vente.css';   // les rangées « Sur chaque site » et l'arbre des catégories (src/publier/)
 import './fiche-guidee.css';
 
@@ -190,6 +193,10 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
   const val = (k) => (rb && rb.etat === 'ecrit' && rb.cle === k && typeof rb.texte === 'string' ? rb.texte : v[k] || '');
   const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
   const grille = catExacte ? CV.grilleDe(v.categorie) : null;
+  // (26 déc., Julien) LE FORMULAIRE SUIT LA CATÉGORIE : les champs que Vinted sert pour elle, dans SON ordre (src/publier/champsCategorie.js).
+  const idCat = String(v.catalogId || (catExacte && catExacte.id) || ''); const schema = useChampsVinted(M, idCat);
+  const F = formulaireCategorie(schema && schema.champs ? schema.champs : null); const FC = Object.fromEntries(F.champs.map((c) => [c.cle, c]));
+  const rangF = (l) => l.filter((k) => !F.lu || !['taille', 'matiere'].includes(k) || FC[k]).sort((a, b) => { const r = (k) => { const i = F.champs.findIndex((c) => c.cle === (k === 'couleur2' ? 'couleur' : k)); return F.lu && i >= 0 ? i + (k === 'couleur2' ? 0.5 : 0) : 99; }; return F.lu ? r(a) - r(b) : 0; });
   const chaussure = /chaussure|basket|sneaker/.test(normCategorie(v.categorie));
   const choisirCat = (id) => { const c = arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (!vd) return; poserPlusieurs({ categorie: vd.categorie, catalogId: vd.catalogId }); setArbre(false); };
   if (!actif) return null;
@@ -211,20 +218,22 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
           <Saisie cle="taille-autre" valeur={POINTURES.includes(v.taille) ? '' : v.taille || ''} onChange={(x) => poser('taille', pointurePropre(x))} inputMode="decimal" placeholder={tr('na.ph.tailleAutre')}/>
         </>
           : <Saisie cle="taille" valeur={val('taille')} onChange={(x) => poser('taille', x)} placeholder={tr('na.ph.taille')}/>),
-    etat: L('etat', <Choix cle="etat" valeur={v.etat} options={ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/>),
+    etat: L('etat', <Choix cle="etat" valeur={v.etat} options={FC.etat && FC.etat.options.length ? FC.etat.options.map((o) => o.t) : ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/>),
     couleur: L('couleur', <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} onChange={(x) => poser('couleur', x)}/>),
     couleur2: L('couleur2', <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} onChange={(x) => poser('couleur2', x)} facultatif/>, true),
-    matiere: L('matiere', <Choix cle="matiere" valeur={v.matiere} options={MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif/>, true),
+    matiere: FC.matiere || (!F.lu && v.matiere) ? L('matiere', <Choix cle="matiere" valeur={v.matiere} options={FC.matiere && FC.matiere.options.length ? FC.matiere.options.map((o) => o.t) : MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif={!(FC.matiere && FC.matiere.requis)}/>, !(FC.matiere && FC.matiere.requis)) : null,
     // (22 déc., annonce-complete) Ce que la description dit des défauts et des mesures vient d'ICI, jamais d'ailleurs.
     defauts: L('defauts', <Saisie cle="defauts" valeur={v.defauts || ''} onChange={(x) => poser('defauts', x)} placeholder={tr('na.ph.defauts')}/>, true),
-    mesures: L('mesures', <Saisie cle="mesures" valeur={v.mesures || ''} onChange={(x) => poser('mesures', x)} placeholder={tr('na.ph.mesures')}/>, true),
+    // (26 déc.) Les mesures, seulement quand Vinted les propose pour CETTE catégorie (un trench, pas des chaussures) ; un texte déjà écrit reste.
+    mesures: F.mesures.length || v.mesures ? <React.Fragment key="mesures">{F.mesures.length ? <MesuresCategorie proposees={F.mesures} valeur={v.mesuresCm} requis={!!(FC.mesures && FC.mesures.requis)} onChange={(x) => poser('mesuresCm', x)}/> : null}
+      {v.mesures ? L('mesures', <Saisie cle="mesures" valeur={v.mesures || ''} onChange={(x) => poser('mesures', x)} placeholder={tr('na.ph.mesures')}/>, true) : null}</React.Fragment> : null,
     description: L('description', <Saisie cle="description" long valeur={val('description')} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/>),
     // (22 déc.) Les mots-clés : la dernière ligne de la description publiée, modifiables (src/publier/annonceVinted.js motsCles).
     motsCles: L('motsCles', <Saisie cle="motsCles" valeur={val('motsCles')} onChange={(x) => poser('motsCles', x)} placeholder={tr('na.ph.motsCles')}/>, true),
   };
   const groupes = ordre === 'robot'
-    ? [['essentiel', ['titre', 'description']], ['categorie', ['categorie', 'marque', 'modele', 'taille']], ['etat', ['etat', 'couleur', 'couleur2', 'matiere']], ['motsCles', ['motsCles']], ['defauts', ['defauts', 'mesures']]]
-    : [['essentiel', ['titre', 'marque', 'modele']], ['categorie', ['categorie', 'taille']], ['etat', ['etat', 'couleur', 'couleur2', 'matiere']], ['defauts', ['defauts', 'mesures']], ['description', ['description', 'motsCles']]];
+    ? [['essentiel', ['titre', 'description']], ['categorie', ['categorie', 'marque', 'modele', ...rangF(['taille'])]], ['etat', rangF(['etat', 'couleur', 'couleur2', 'matiere'])], ['motsCles', ['motsCles']], ['defauts', ['defauts', 'mesures']]]
+    : [['essentiel', ['titre', 'marque', 'modele']], ['categorie', ['categorie', ...rangF(['taille'])]], ['etat', rangF(['etat', 'couleur', 'couleur2', 'matiere'])], ['defauts', ['defauts', 'mesures']], ['description', ['description', 'motsCles']]];
   return (
     <>
       {/* (22 déc.) Une marque que l'IA n'a pas lue sans doute n'est JAMAIS posée : la question, un toucher pour confirmer. */}
@@ -233,7 +242,7 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
           <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('av.marque.aConfirmer', { m: marqueAConfirmer })}</span></p>
           <button type="button" className="na-prop-modifier" onClick={() => poserPlusieurs({ marque: marqueAConfirmer, marqueConfirmee: marqueAConfirmer })} data-na-marque-oui=""><Glyphe nom="check" taille={16}/><span>{tr('av.marque.oui', { m: marqueAConfirmer })}</span></button>
         </div>) : null}
-      {groupes.map(([g, ks]) => <div key={g} className="na-carte" data-na-groupe={g}>{ks.map((k) => C[k])}</div>)}
+      {groupes.map(([g, ks]) => <div key={g} className="na-carte" data-na-groupe={g}>{ks.map((k) => C[k])}{g === 'categorie' && idCat && schema !== undefined && !F.lu ? <p className="na-note" role="status" data-na-champs="pas-lus">{tr('cv.champs.lecture')}</p> : null}</div>)}
       {arbre ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null}
         onChoisir={choisirCat} onFermer={() => setArbre(false)} onReessayer={relireArbreV}/> : null}
     </>

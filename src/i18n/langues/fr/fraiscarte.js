@@ -21,7 +21,7 @@ export default {
   "fc.explication1": "Les frais de chaque site sur l’année, comptes sélectionnés. eBay et Vestiaire : lus vente par vente. Vinted et Leboncoin ne prennent pas de commission au vendeur : leurs boosts et options comptent seulement s’ils sont notés sur tes fiches ou dans Dépenses.",
   "fc.explication2": "Le port eBay est payé par l’acheteur : ni recette ni charge. Une vente dans une autre devise est écartée, jamais convertie.",
   "fc.aucunFrais": "aucun frais connu en {annee}",
-  "fc.ouvreVentes": "ouvre Ventes une fois",
+  "fc.ouvreVentes": "en cours de calcul",
   "fc.pasDeVente": "aucune vente en {annee}",
   "fc.carteTitre": "Carte de tes ventes",
   "fc.vue": "Vue",

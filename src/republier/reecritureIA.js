@@ -9,7 +9,6 @@
 //  pointure, un prix inventés seraient un mensonge à l'acheteur) ; la marque d'origine gardée quand elle est dite ; pas
 //  identique à l'original. Hors garde ⇒ rien n'est proposé.
 // ════════════════════════════════════════════════════════════════════════════
-import { etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
 import { consigneReecritureTitre } from '../i18n/reecritureTitreConsigne.js';
 
 export const TITRE_MAX = 80;
@@ -39,7 +38,7 @@ export async function proposerTitre({ titre, marque = '', langue = 'fr', porte, 
   const origine = String(titre || '').trim();
   // Le réglage « remplacer » porte 80 caractères : un titre plus long ne serait remplacé qu'en partie ⇒ rien n'est proposé.
   if (origine.length < 3 || origine.length > TITRE_MAX) return { ok: false, raison: 'garde' };
-  const I = ia || { etatModele, ouvrirSession, demanderJSON, fermerSession };
+  const I = ia || await import('../iaNavigateur.js');   // (26 déc.) chargée au besoin : la garde (`titreSur`) part aussi dans l'extension, sans l'IA
   const etat = await I.etatModele({ langue });
   if (etat !== 'disponible' && etat !== 'telechargeable') return { ok: false, raison: 'absente' };
   const session = await I.ouvrirSession({ systeme: consigne(langue), langue });

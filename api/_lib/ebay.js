@@ -395,6 +395,10 @@ async function rangerConnexion(code, owner, opts = {}) {
     const entree = { ...meme, pseudo: id.pseudo || meme.pseudo, vuLe: maintenant, deconnecteLe: null, type: id.type, typeLuLe: maintenant, site: id.site };
     return ranger(suffixeCompte(meme), (l) => poser(l, entree), entree, false);
   }
+  // (26 déc., relecture des accès) Un compte NOUVEAU au-delà des places de l'offre (5 à 9,99 €, CGV) : rien n'est rangé. Relier à nouveau
+  // un compte déjà connu passe toujours ; place pas sue ⇒ pas de limite (jamais un payeur bloqué sur un hoquet).
+  const plafond = opts && Number.isInteger(opts.plafond) ? opts.plafond : null;
+  if (plafond != null && entrees.filter((x) => !x.deconnecteLe).length >= plafond) return { ok: false, status: 403, reason: 'trop-de-comptes', error: `${plafond} comptes eBay au plus dans ton offre.` };
   const nouvelle = (principal) => ({ cle: id.cle, pseudo: id.pseudo, principal, ajouteLe: maintenant, vuLe: maintenant, deconnecteLe: null, type: id.type, typeLuLe: maintenant, site: id.site });
   if (refP && !princ) {
     // Le principal est relié mais son identité n'a jamais été apprise :

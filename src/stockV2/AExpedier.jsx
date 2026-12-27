@@ -13,12 +13,12 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
 import { Groupe, Rangee, Vignette } from '../natif/index.js';
-import { Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
+import { VignetteV4, titreTaille } from '../natif/v4.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, estPortant } from './casesV4.js';
 import './aexpedier.css';
+import '../natif/refonte-onglets.css';
 
 // L'adresse d'une case (« B7 ») et le meuble en mots (« Étagère A · case 7 »), lus de la place notée (`ou`), jamais devinés.
 export function adresseDe(ou, lettres) {
@@ -42,20 +42,43 @@ export function DepuisVisite({ d, oublier }) {
 }
 
 // `ordi` : à l'ordinateur, la MÊME forme que « À ranger » (Groupe + Rangee, alignés) ; au téléphone, la liste v4 (Lab + LigneListe).
-function Liste({ ordi, titre, quoi, n, lignes }) {
+// (26 déc., refonte des onglets) Les premiers seulement, puis « Voir les N autres » : à l'ordinateur la liste vit À CÔTÉ de l'étagère, au
+// téléphone, de grandes cartes à faire glisser (la photo, la case en gros), comme les achats à retirer. Une ligne qui part ou qui arrive est toujours montrée (son mouvement).
+const MONTRES = { ordi: 6, tel: 12 };
+function Liste({ ordi, titre, quoi, n, lignes: toutes }) {
+  const [tout, setTout] = React.useState(false);
+  const max = ordi ? MONTRES.ordi : MONTRES.tel;
+  const replie = !tout && toutes.length > max + 1;
+  const lignes = replie ? toutes.filter((l, i) => i < max || /is-(sort|entre)/.test(l.className || '')) : toutes;
+  const suite = toutes.length > max + 1 ? <button type="button" className="ro-suite" aria-expanded={tout} onClick={() => setTout((v) => !v)} data-stx-suite={quoi} data-stx-reste={String(toutes.length - lignes.length)}>{tout ? tr('ro.replier') : tr('ro.voirAutres', { n: nombre(toutes.length - lignes.length) })}</button> : null;
   if (ordi) return (
     <Groupe titre={titre} className="stx stx-ordi" attrs={{ 'data-stx': quoi, 'data-stx-n': String(n) }}>
       {lignes.map((l) => <Rangee key={l.cle} className={l.className} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} sousTitre={l.sous}
         fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+      {suite}
     </Groupe>);
   return (
     <section className="stx" data-stx={quoi} data-stx-n={String(n)}>
-      <Lab attrs={{ 'data-stx-titre': quoi }}>{titre}</Lab>
-      <ListeGroupee attrs={{ 'data-stx-liste': quoi }}>
-        {lignes.map((l) => <LigneListe key={l.cle} className={l.className} image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'}
-          sous={l.sous} fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
-      </ListeGroupee>
+      <h2 className="ro-titre" data-stx-titre={quoi}>{titre}</h2>
+      <div className="ro-rail" data-stx-liste={quoi}>
+        {lignes.map((l) => <CarteRail key={l.cle} className={l.className} photo={l.photo || ''} titre={l.titre ? titreTaille(l.titre, null) : '—'} gros={l.adr || l.numero || '—'} avant={l.adr ? '' : tr('ro.numero')} attrsGros={l.attrsGros}
+          sous={l.adr ? l.sous : l.sansNumero} onClick={l.onClick} attrs={l.attrs}/>)}
+        {suite ? React.cloneElement(suite, { className: 'ro-rail-suite' }) : null}
+      </div>
     </section>);
+}
+
+// UNE CARTE DU RAIL (26 déc., le style validé sur Achats) : la photo en grand, dessous ce qu'on cherche en gros (SA case, ou SON N°),
+// le titre entier, puis une ligne. La carte entière se touche.
+export function CarteRail({ photo = '', titre, gros, avant = '', sous = null, vide = false, doublon = false, onClick = null, className = '', attrs = null, attrsGros = null }) {
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag type={onClick ? 'button' : undefined} className={cx('ro-rc', className, doublon && 'is-doublon')} onClick={onClick || undefined} {...(attrs || {})}>
+      <span className="ro-rc-photo"><VignetteV4 src={photo} alt=""/></span>
+      <span className={cx('ro-rc-gros', vide && 'is-vide')} {...(attrsGros || {})}>{avant ? <small>{avant}</small> : null}{gros}</span>
+      <span className="ro-rc-titre">{titre}</span>
+      {sous ? <span className="ro-rc-sous">{sous}</span> : null}
+    </Tag>);
 }
 
 export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
@@ -65,8 +88,8 @@ export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
   const n = L.filter((l) => !l.partant).length;
   const rangs = L.map((l) => {
     const { adr, mots } = adresseDe(l.ou, lettres);
-    return { cle: l.cle, photo: l.photo, titre: l.titre,
-      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '),
+    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: l.partant ? tr('stx.parti') : tr('stx.sansCase'), attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
+      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase'))].filter(Boolean).join(' · '),
       className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
       fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
       onClick: l.partant || !onVoir || !l.ou ? null : () => onVoir(l),
@@ -81,7 +104,7 @@ export function AVerifierStock({ lignes, meubles, onVoir, ordi = false }) {
   if (!L.length) return null;
   const rangs = L.map((l) => {
     const { adr } = adresseDe(l.ou, lettres);
-    return { cle: l.cle, photo: l.photo, titre: l.titre, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
+    return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: tr('stx.raison.' + l.raison), attrsGros: adr ? { 'data-stx-case': adr } : null, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
       fin: adr ? <span className="v4st-plaque stx-case" data-stx-case={adr}>{adr}</span> : null,
       onClick: onVoir && l.ou ? () => onVoir(l) : null, attrs: { 'data-stx-article': l.cle, 'data-stx-etat': 'averifier', 'data-stx-raison': l.raison } };
   });

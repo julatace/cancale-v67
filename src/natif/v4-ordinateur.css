@@ -410,7 +410,7 @@
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root body .vrm-app-shell .vrm-main { position: relative !important; }
   /* la barre de titre du téléphone, vide à l'ordinateur */
-  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran:has(> h1.n-grand-titre) > .n-barre-titre { display: none !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran[data-vrm-d129]:not(_) > .n-barre-titre { display: none !important; }
   /* la cloche (et ses ronds) : en haut à droite, centrée sur la ligne du titre (titre 28 + 41/2 ≈ 48 ; rond 44 ⇒ 26) */
   html:root:root:root:root:root body .vrm-app-shell .vrm-main > .vrm-barre-haut,
   html:root:root:root:root:root body .vrm-app-shell .vrm-main .n-coque-ecran > .vrm-barre-haut {

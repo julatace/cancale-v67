@@ -6,9 +6,9 @@ export default {
   "vc.bande": "View: {vue}",
   "vc.revenir": "Back to my account",
   "vc.vue.gratuit": "Free customer",
-  "vc.vue.extension": "€9.99 customer",
-  "vc.vue.pro": "€19.99 customer",
-  "vc.vue.illimite": "€24.99 customer",
+  "vc.vue.extension": "Starter customer",
+  "vc.vue.pro": "Pro customer",
+  "vc.vue.illimite": "Elite customer",
   "vc.vue.createur": "partner creator",
   "vc.vue.ancien": "former subscriber"
 };

@@ -43,6 +43,7 @@
 // passées en paramètre : une seule définition (§11).
 import { achatHorsRelier, raisonStatut, lireHorsRelier } from './achatsHorsRelier.js';
 import { moisParis } from './dateParis.js';
+import { porteursEnTrop } from './relier/fichesRemplacees.js';
 import { achatChezMoi, etatAchatChezMoi } from './achatChezMoi.js';   // (21 nov., lot relier-retires) seuls les achats CHEZ LUI se relient
 
 const txDe = (a) => (a && a.transaction_id != null ? String(a.transaction_id) : '');
@@ -91,10 +92,11 @@ export function tailleDuTitre(titre) {
 
 // ── Combien d'articles sont reliés à chaque achat ───────────────────────────
 // `numeros` (fiches) et `saleOv` (ventes sans fiche) : Map tx → nombre de liens.
-export function liensParAchat(numeros, saleOv) {
-  const m = new Map();
-  for (const src of [numeros, saleOv]) for (const e of Object.values(src || {})) {
-    if (!e || e.buyFromId == null || String(e.buyFromId) === '') continue;
+// (26 déc., lot ro-relier) un article relié à deux endroits (republié, revendu après une annulation) compte UNE fois.
+export function liensParAchat(numeros, saleOv, registre = null) {
+  const m = new Map(); const doubles = porteursEnTrop(registre, null, { numeros, saleOv });
+  for (const [lettre, src] of [['a:', numeros], ['v:', saleOv]]) for (const [cle, e] of Object.entries(src || {})) {
+    if (!e || e.buyFromId == null || String(e.buyFromId) === '' || doubles.has(lettre + cle)) continue;
     const k = String(e.buyFromId); m.set(k, (m.get(k) || 0) + 1);
   }
   return m;

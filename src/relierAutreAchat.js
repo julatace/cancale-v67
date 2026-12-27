@@ -22,16 +22,21 @@
 //     ses détenteurs (un achat simple ne compte qu'une fois dans les coûts). Un LOT
 //     qui n'a pas atteint son nombre n'est jamais « pris » (`achatDisponible`).
 
+import { porteursEnTrop } from './relier/fichesRemplacees.js';
+
+const TOUS = 'tous';
 const txDe = (a) => (a && a.transaction_id != null ? String(a.transaction_id) : '');
 const nombre = (v) => { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
 // Qui porte l'achat `tx` : [{ ou: 'fiche'|'vente', cle, numero }] (fiches d'abord).
-export function detenteursAchat(tx, { numeros = {}, saleOv = {} } = {}) {
+// (26 déc., lot ro-relier) UN article compte une fois : l'annonce d'avant sa republication, et la vente annulée à côté de la nouvelle
+// (`registre` : src/relier/lienFige.js), ne sont plus un second détenteur.
+export function detenteursAchat(tx, { numeros = {}, saleOv = {}, registre = null } = {}) {
   const t = String(tx == null ? '' : tx);
   if (!t) return [];
-  const out = [];
-  for (const [cle, e] of Object.entries(numeros || {})) if (e && e.buyFromId != null && String(e.buyFromId) === t) out.push({ ou: 'fiche', cle: String(cle), numero: String(e.numero || '').trim() });
-  for (const [cle, e] of Object.entries(saleOv || {})) if (e && e.buyFromId != null && String(e.buyFromId) === t) out.push({ ou: 'vente', cle: String(cle), numero: String(e.numero || '').trim() });
+  const out = []; const doubles = registre === TOUS ? new Set() : porteursEnTrop(registre, t, { numeros, saleOv });
+  for (const [cle, e] of Object.entries(numeros || {})) if (e && e.buyFromId != null && String(e.buyFromId) === t) { if (!doubles.has('a:' + cle)) out.push({ ou: 'fiche', cle: String(cle), numero: String(e.numero || '').trim() }); }
+  for (const [cle, e] of Object.entries(saleOv || {})) if (e && e.buyFromId != null && String(e.buyFromId) === t) { if (!doubles.has('v:' + cle)) out.push({ ou: 'vente', cle: String(cle), numero: String(e.numero || '').trim() }); }
   return out;
 }
 
@@ -70,7 +75,7 @@ export function ecrituresDeplacer(achat, { numeros = {}, saleOv = {}, ici = null
   const tx = txDe(achat);
   if (!tx) return [];
   const out = [];
-  for (const d of detenteursAchat(tx, { numeros, saleOv })) {
+  for (const d of detenteursAchat(tx, { numeros, saleOv, registre: TOUS })) {   // l'annonce d'avant une republication aussi : sinon l'achat y reviendrait
     if (ici && ici.ou === d.ou && String(ici.cle) === d.cle) continue;
     const e = d.ou === 'fiche' ? numeros[d.cle] : saleOv[d.cle];
     const patch = patchDelier(e);

@@ -33,29 +33,40 @@ const nomSite = (s) => NOMS_PLATEFORMES_SOLO[s] || s;
 // Le site proposé d'emblée : s'il n'existe qu'UNE version ouverte, c'est elle ; sinon aucun (il choisit, jamais deviné).
 export const siteParDefaut = (ouvertes = PLATEFORMES_EXTENSION) => (ouvertes.length === 1 ? ouvertes[0] : '');
 
-export function VersionsSite({ offre, valeur = '', onChange = null, ouvertes = PLATEFORMES_EXTENSION, nom = '' }) {
+export function VersionsSite({ offre, valeur = '', onChange = null, ouvertes = PLATEFORMES_EXTENSION, nom = '', court = false }) {
   const versions = versionsDuPlan(offre);
   if (!versions.length) return null;
   const prix = euros(PRIX_VERSION[offre] || 0);
   const choix = typeof onChange === 'function';
   return (
-    <div className="vs" data-versions-site={offre} data-versions-choix={choix ? '' : undefined} onClick={choix ? (e) => e.stopPropagation() : undefined}>
-      <span className="vs-titre" id={`vs-${offre}`}>{tr(choix ? 'os.choisir' : 'os.titre')}</span>
+    <div className={'vs' + (court ? ' vs-court' : '')} data-versions-site={offre} data-versions-choix={choix ? '' : undefined} onClick={choix ? (e) => e.stopPropagation() : undefined}>
+      <span className="vs-titre" id={`vs-${offre}`}>{tr(court ? 'os.un' : choix ? 'os.choisir' : 'os.titre')}</span>
       <div className="vs-l" role={choix ? 'radiogroup' : 'list'} aria-labelledby={`vs-${offre}`}>
-        {versions.map((v) => {
+        {versions.map((v, i) => {
           const ouverte = versionOuverte(v.plan, v.site, ouvertes);
           const coche = choix && valeur === v.site;
           const attrs = { 'data-version-offre': v.cle, 'data-version-ouverte': ouverte ? 'oui' : 'non', 'data-version-prix': PRIX_VERSION[offre], 'aria-label': tr('os.aria', { nom, site: nomSite(v.site), prix }) + (ouverte ? '' : ' · ' + tr('os.bientot')) };
           const dedans = (<>
-            <LogoSite site={v.site} taille={16}/>
-            <span className="vs-t">{tr('os.version', { prix, site: nomSite(v.site) })}</span>
+            {court ? null : <LogoSite site={v.site} taille={16}/>}
+            <span className="vs-t">{court ? nomSite(v.site) : tr('os.version', { prix, site: nomSite(v.site) })}</span>
             {ouverte ? (choix ? <span className="vs-rond" aria-hidden="true" data-coche={coche ? '' : undefined}/> : null) : <span className="vs-bientot" data-version-bientot="">{tr('os.bientot')}</span>}
           </>);
           return choix
             ? <button type="button" role="radio" key={v.cle} className="vs-v" aria-checked={coche} disabled={!ouverte} data-coche={coche ? '' : undefined} onClick={() => { if (ouverte && !coche) onChange(v.site); }} {...attrs}>{dedans}</button>
-            : <span role="listitem" key={v.cle} className="vs-v" {...attrs}>{dedans}</span>;
+            : <React.Fragment key={v.cle}>{court && i ? <span className="vs-mot">{tr('os.ou')}</span> : null}<span role="listitem" className="vs-v" {...attrs}>{dedans}</span></React.Fragment>;
         })}
+        {court && !choix ? <span className="vs-mot">{tr('os.auChoix')}</span> : null}
       </div>
+    </div>
+  );
+}
+
+// (26 déc.) Elite : les deux sites ENSEMBLE (aucun choix), à la même place que le choix des deux autres cartes.
+export function DeuxSites() {
+  return (
+    <div className="vs vs-court" data-deux-sites="">
+      <span className="vs-titre">{tr('os.deux')}</span>
+      <div className="vs-l"><span className="vs-v">{nomSite('vinted')}</span><span className="vs-mot">{tr('os.et')}</span><span className="vs-v">{nomSite('ebay')}</span><span className="vs-mot">{tr('os.ensemble')}</span></div>
     </div>
   );
 }

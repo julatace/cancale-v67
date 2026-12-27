@@ -196,14 +196,14 @@ const lireGroupes = (pg) => pg.evaluate(() => {
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, `390-${clair ? 'clair' : 'sombre'}.png`) }).catch(() => {});
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, `390-${clair ? 'clair' : 'sombre'}-page.png`), fullPage: true }).catch(() => {});
       // déplier chaque groupe pour lire toute la liste
-      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"] button`).first().tap({ timeout: 3000 }).catch(() => {});
+      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"]`).first().tap({ timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(300);
       const G = await lireGroupes(pg);
-      const courtes = G.phrases.length === 2 && G.phrases.every((p) => p.split(/\s+/).length <= 8);
+      const courtes = G.phrases.length === 0;
       dit(G.g.enligne === 10 && G.g.aposter === 2 && !G.g.masquee && courtes && G.pourquoi && G.ouvert === false,
-        `${T} : R2 — deux groupes 10 · 2, une ligne courte chacun, « Pourquoi ? » replié`, JSON.stringify({ g: G.g, phrases: G.phrases, pq: G.pourquoi, ouvert: G.ouvert }));
+        `${T} : R2 — deux groupes 10 · 2, aucune phrase (26 déc. : elles sont derrière « Pourquoi ? », replié)`, JSON.stringify({ g: G.g, phrases: G.phrases, pq: G.pourquoi, ouvert: G.ouvert }));
       dit(JSON.stringify([...G.lignes].sort()) === JSON.stringify([...TOUS].sort()), `${T} : R2 — 50 titres identiques : la liste est EXACTEMENT 41–50, 60, 61 (par identité, jamais par le titre)`, JSON.stringify(G.lignes));
-      await pg.locator('[data-ar-ligne="60"] button').first().tap({ timeout: 5000 }).catch(() => {});
+      await pg.locator('button[data-ar-ligne="60"]').first().tap({ timeout: 5000 }).catch(() => {});
       await pg.waitForSelector('[data-v4st-ranger]', { timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(400);
       const r3 = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-ranger]'); const h = document.querySelector('[data-v4st-centre] .n-v3-titre'); return e && { cle: e.getAttribute('data-v4st-ranger'), centre: h ? h.textContent.trim() : null }; });
@@ -233,7 +233,7 @@ const lireGroupes = (pg) => pg.evaluate(() => {
     {
       const r = await rendre(b, port, { clair: false, passu: true }); const pg = r.pg;
       const v = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]'); const c = e && e.closest('[data-v4-case]') || e;
-        return { attr: e ? e.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v') || {}).textContent || '').trim() : null, raison: !!document.querySelector('[data-ar-passu]') }; });
+        return { attr: e ? e.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v, b') || {}).textContent || '').trim() : null, raison: !!document.querySelector('[data-ar-passu]') }; });
       dit(v.attr === 'passu' && v.valeur === '—' && v.raison, `390 sombre : R5 — annonces pas lues ⇒ « À ranger » « — » et sa raison, jamais 0 (ni remise ni retour comptés)`, JSON.stringify(v));
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, '390-sombre-passu.png') }).catch(() => {});
       await r.ctx.close();
@@ -243,14 +243,14 @@ const lireGroupes = (pg) => pg.evaluate(() => {
       const ent = document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]'); const c = ent && (ent.closest('[data-v4-case]') || ent);
       const lignes = {}; document.querySelectorAll('[data-ar-ligne]').forEach((e) => { const k = e.getAttribute('data-ar-ligne'); const logos = [...e.querySelectorAll('[data-site]')].map((x) => x.getAttribute('data-site')); lignes[k] = { sites: e.getAttribute('data-ar-sites') || '', logos: logos.join(','), n: (lignes[k] ? lignes[k].n : 0) + 1 }; });
       const ap = document.querySelector('[data-ar-apart]');
-      return { attr: ent ? ent.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v') || {}).textContent || '').trim() : null, lignes,
+      return { attr: ent ? ent.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v, b') || {}).textContent || '').trim() : null, lignes,
         apart: ap ? { sansnum: ap.getAttribute('data-ar-apart-sansnum'), texte: ap.textContent.trim() } : null, lancer: (document.querySelector('[data-sr-lancer]') || { getAttribute: () => null }).getAttribute('data-sr-lancer') };
     });
     const memeListe = (L, att) => JSON.stringify(Object.keys(L).sort()) === JSON.stringify(Object.keys(att).sort()) && Object.keys(att).every((k) => L[k].sites === att[k] && L[k].logos === att[k] && L[k].n === 1);
     {
       const r = await rendre(b, port, { clair: false, jeu: JEU_SITES }); const pg = r.pg;
       await pg.waitForFunction(() => document.querySelectorAll('[data-ar-ligne]').length >= 5, null, { timeout: 15000 }).catch(() => {});
-      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"] button`).first().tap({ timeout: 3000 }).catch(() => {});
+      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"]`).first().tap({ timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(300);
       const v = await lireSites(pg);
       dit(v.attr === '5' && v.valeur === '5+' && memeListe(v.lignes, ATTENDU_S) && !v.lignes['83'],

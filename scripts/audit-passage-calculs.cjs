@@ -150,7 +150,7 @@ async function suite(fichierRegle, dire) {
   // ── C. le câblage ───────────────────────────────────────────────────────────────────────────────────────────────
   const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
   const compte = sansCom(fs.readFileSync(path.join(R, 'api', 'compte.js'), 'utf8'));
-  ok(/passageCalculsDe\(u\.id, plan, \{ proprietaire: acc\.proprietaire, voirComme: acc\.voirComme/.test(compte) && /^\s*passageCalculs,$/m.test(compte), 'C1 la route abonnement rend `passageCalculs`, le plan du SERVEUR, propriétaire et « Voir comme » passés');
+  ok(/passageCalculsDe\(u\.id, planPaye || plan, \{ proprietaire: acc\.proprietaire, voirComme: acc\.voirComme/.test(compte) && /^\s*passageCalculs,$/m.test(compte), 'C1 la route abonnement rend `passageCalculs`, le plan du SERVEUR, propriétaire et « Voir comme » passés');
   ok(/mode === 'passage-calculs-vu'\) \{ if \(m !== 'POST'\)/.test(compte) && /marquerPassageVu\(u\.id/.test(compte), 'C2 la route « vu » : POST, au nom de la session');
   const app = sansCom(fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8'));
   ok(/<React\.Fragment key=\{sigPlan \+ ':' \+ genCalculs\}>\{children\}<\/React\.Fragment>(?:<Suspense fallback=\{null\}>)?<PassageCalculs /.test(app), 'C3 la relance est dans la clé de l’app ; le robot monté HORS de la clé');

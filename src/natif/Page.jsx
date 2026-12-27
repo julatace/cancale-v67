@@ -405,6 +405,8 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
         else if (!e.shiftKey && ici === dernier) { e.preventDefault(); premier.focus(); }
       }}
       onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
+      // (26 déc., refonte de l'ordinateur) la fiche est un panneau à droite : un clic sur le voile, à sa gauche, la ferme (rien à gauche ailleurs).
+      onClick={(e) => { if (e.target === e.currentTarget && ref.current && e.clientX < ref.current.getBoundingClientRect().left) retour(); }}
       {...(attrs || {})}
     >
       {ouverte && !volet ? <FermeAuRetourUi fermer={retour}/> : null}

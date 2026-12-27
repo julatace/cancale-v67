@@ -10,5 +10,5 @@ export default {
   "formule.titre": "Formule",
   "formule.annuelleActuelle": "Formule annuelle",
   "formule.changer": "Changer de formule",
-  "formule.changerDetail": "Mensuel ou annuel, chez Stripe"
+  "formule.changerDetail": "Au mois, à la fin de ton année"
 };

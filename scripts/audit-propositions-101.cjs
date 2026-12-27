@@ -96,7 +96,7 @@ async function verifier(mut = null, muet = false) {
   });
   const compta = sansCom(lire('src/ecrans/Comptabilite.jsx'));
   dit(/avecAlertesEnvoi\(rangsEnvoyerBruts\(/.test(compta), 'B7 « À envoyer » passe par avecAlertesEnvoi');
-  dit(/texteAlerteEnvoi\(r\)/.test(sansCom(lire('src/natif/ecrans/Ventes.jsx'))) && /texteAlerteEnvoi\(r, true\)/.test(sansCom(lire('src/natif/ecrans/VentesBureau.jsx'))), 'B8 la ligne le dit au téléphone et à l’ordinateur');
+  dit(/texteAlerteEnvoi\(r, false, true\)/.test(sansCom(lire('src/natif/ecrans/Ventes.jsx'))) && /titre=\{tr\('envoi\.jumelle\.titre'\)\}/.test(sansCom(lire('src/natif/ecrans/Ventes.jsx'))) && /texteAlerteEnvoi\(r, true\)/.test(sansCom(lire('src/natif/ecrans/VentesBureau.jsx'))), 'B8 la fiche (et la carte quand la vente n’a pas de N°) le dit au téléphone, la ligne à l’ordinateur');
 
   // ── D · 104 ──
   await essai('D · src/relectureImpression.js se charge', async () => {

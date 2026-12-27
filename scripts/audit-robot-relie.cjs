@@ -236,7 +236,7 @@ async function juger(src, opts = {}) {
     const capte = fs.readFileSync(opts.capte || path.join(path.dirname(src), 'vrm-capte.js'), 'utf8');
     const m = /const MOTS = (\{[\s\S]*?\n {2}\});/.exec(capte);
     let MOTS = null; try { MOTS = m ? Function('return ' + m[1])() : null; } catch (_) { MOTS = null; }
-    const cles = ['verif', 'connecter', 'vente_num', 'ventes_lues', 'bord_num', 'bords', 'bord_ko', 'bord_ko_num', 'bord_garde', 'bord_garde_num'];
+    const cles = ['verif', 'connecter', 'vente_num', 'ventes_lues', 'bord_num', 'bords', 'bord_ko', 'bord_ko_num'];   // (26 déc. : un bordereau gardé se renvoie seul, plus dit)
     const langues = ['fr', 'en', 'es', 'it', 'de'];
     const manque = MOTS ? cles.filter((k) => !MOTS[k] || langues.some((l) => !MOTS[k][l])) : cles;
     dit(!manque.length, `M1 les phrases du robot existent en 5 langues (manque : ${manque.join(', ') || '—'})`);
@@ -284,11 +284,11 @@ async function juger(src, opts = {}) {
     try { const MOTS = Function('return ' + mm[1])(); const T = (k, v) => { const m = MOTS[k] || {}; let t = m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; }; phrases = Function('T', 'return (' + fp[1].replace(/;$/, '') + ')')(T); } catch (_) { phrases = null; }
     const dits = (x) => (phrases && x ? phrases(x).map((e) => e.texte) : []);
     const vus = dits(b);
-    dit(JSON.stringify(vus) === JSON.stringify(['2 nouveaux comptes : achat_lea, achat_max', 'achat_lea · 2 achats ajoutés', 'achat_max · 1 achat ajouté', 'En tout : 3 achats ajoutés']), `K5 la page dit chaque chose écrite (rendu : ${JSON.stringify(vus)})`);
+    dit(JSON.stringify(vus) === JSON.stringify(['3 achats ajoutés']), `K5 la page dit ce qui est NEUF, en une phrase (26 déc.) (rendu : ${JSON.stringify(vus)})`);
     dit(phrases && !dits(b2).length, `K5 rien de neuf ⇒ rien (rendu : ${JSON.stringify(dits(b2))})`);
     dit(phrases && !dits({ source: 't3', nouveaux: { achats: null }, maj: null, comptesNouveaux: null, parCompte: null, complements: null, anomalies: [] }).length, 'K5 « pas su » ⇒ aucun nombre dit');
     const MOTS2 = (() => { try { return Function('return ' + mm[1])(); } catch (_) { return null; } })();
-    const cles = ['k_comptes', 'k_comptes_n', 'k_ajoutes', 'k_maj', 'k_sans_compte', 'k_autres', 'k_total', 'k_complets', 'k_prix'];
+    const cles = ['k_ajoutes', 'k_prix'];
     const manque = MOTS2 ? cles.filter((k) => !MOTS2[k] || ['fr', 'en', 'es', 'it', 'de'].some((l) => !MOTS2[k][l])) : cles;
     dit(!manque.length && !cles.some((k) => MOTS2 && /\bpaires?\b/i.test(JSON.stringify(MOTS2[k]))), `K6 les phrases Kops en 5 langues, sans « paire » (manque : ${manque.join(', ') || '—'})`);
   }

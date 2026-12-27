@@ -58,8 +58,8 @@ const J = 864e5, H = 36e5;
   const restees = B.prouverMutations(__filename, RACINE, [
     ['past_due toujours vivant (l’avant)', R, (s) => s.replace("  if (st !== 'past_due') return true;", '  return true;')],
     ['30 jours au lieu de 14', R, (s) => s.replace('export const IMPAYE_ACCES_MS = 14 * 864e5;', 'export const IMPAYE_ACCES_MS = 30 * 864e5;')],
-    ['la date n’est pas lue par le serveur', O, (s) => s.replace("    let x = await lire('statut,fin_periode,plan,comptes_vendeurs,impaye_depuis');", "    let x = await lire('statut,fin_periode,plan,comptes_vendeurs');")],
-    ['la page Abonnement ne lit pas la date', W, (s) => s.replace('annule_fin_periode,mode_test,impaye_depuis&limit=1', 'annule_fin_periode,mode_test&limit=1')],
+    ['la date n’est pas lue par le serveur', O, (s) => s.replace("    let x = await lire('statut,plan,comptes_vendeurs,fin_periode,impaye_depuis');", "    let x = await lire('statut,plan,comptes_vendeurs,fin_periode');")],
+    ['la page Abonnement ne lit pas la date', W, (s) => s.replace("annule_fin_periode,mode_test,impaye_depuis';", "annule_fin_periode,mode_test';")],
     ['date absente ⇒ coupé (plus strict que la base)', R, (s) => s.replace('return !Number.isFinite(d) || maintenant - d < IMPAYE_ACCES_MS;', 'return Number.isFinite(d) && maintenant - d < IMPAYE_ACCES_MS;')],
   ]);
   process.exit(restees.length ? 1 : 0);

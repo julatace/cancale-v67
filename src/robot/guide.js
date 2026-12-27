@@ -29,11 +29,12 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { jourParis } from '../dateParis.js';
 import { anomaliesDe } from './anomalies.js';
+import { raisonTaire, noterSujet } from './parole.js';
 
 export const LIGNE_GUIDE = 'vrm_robot_guide';
 export const PLUS_TARD_MS = 7 * 86400e3;
 export const PLAFOND_JOUR = 1;            // conseils (hors anomalies) par jour
-export const PLAFOND_ANOMALIES = 2;       // anomalies par jour
+// (les anomalies : le plafond commun à toutes ses voix, src/robot/parole.js PAROLES_JOUR — 2 par jour)
 export const NUIT = Object.freeze({ debut: 22, fin: 8 });
 export const SORTES = Object.freeze(['anomalie', 'explique', 'bravo', 'suggere', 'astuce']);
 const RANG = { anomalie: 0, explique: 1, bravo: 2, suggere: 3, astuce: 4 };
@@ -51,29 +52,35 @@ export function heureParis(ms) {
 }
 export const estNuit = (ms) => { const h = heureParis(ms); return h >= NUIT.debut || h < NUIT.fin; };
 
+// ⚠️ (26 déc., <robot-parle-vrai>, src/robot/parole.js) CE QU'IL DIT DE LUI-MÊME : une anomalie qui demande un geste, ou — la
+//    PREMIÈRE SEMAINE seulement — où trouver ce qui vient d'être relié (`utile: 'evenement'`). Les félicitations (« 9 comptes Vinted
+//    reliés »), les invitations et les astuces n'apprennent rien et ne demandent rien : elles restent dans « Demander au robot ».
+//    « Tu n'as jamais ouvert Republier / Favoris » était FAUX (ces écrans vivent aussi dans Annonces, le site et l'extension : une
+//    ouverture non comptée ne prouve rien) : la phrase dit ce que ça fait, plus ce qu'il n'aurait pas fait.
+const neuf = (p) => p.anciennete === 'semaine1';
 // ── LE CATALOGUE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 //   juger(profil) → null (silence) · { evenement, vars?, geste? }. Chaque règle ne lit que des signaux LUS (src/robot/profil.js).
 export const CATALOGUE = Object.freeze([
   // ── je vois… voici où (explique) ──
   { id: 'kops', sorte: 'explique', ecrans: ['journee', 'achats'],
-    juger: (p) => (p.outils.kops === true ? { evenement: 'kops', geste: { tab: 'achats' } } : null) },
+    juger: (p) => (p.outils.kops === true ? { evenement: 'kops', geste: { tab: 'achats' }, utile: neuf(p) ? 'evenement' : '' } : null) },
   { id: 'vtools', sorte: 'explique', ecrans: ['journee', 'achats'],
-    juger: (p) => (p.outils.vtools === true ? { evenement: 'vtools', geste: { tab: 'achats' } } : null) },
+    juger: (p) => (p.outils.vtools === true ? { evenement: 'vtools', geste: { tab: 'achats' }, utile: neuf(p) ? 'evenement' : '' } : null) },
   { id: 'pro', sorte: 'explique', ecrans: ['journee', 'compta', 'ventes'],
-    juger: (p) => (p.pro === true ? { evenement: 'pro', vars: { compte: p.comptesPro[0] || '' }, geste: { tab: 'invoices' } } : null) },
+    juger: (p) => (p.pro === true ? { evenement: 'pro', vars: { compte: p.comptesPro[0] || '' }, geste: { tab: 'invoices' }, utile: neuf(p) ? 'evenement' : '' } : null) },
   { id: 'orion', sorte: 'bravo', ecrans: ['journee', 'annonces'],
     juger: (p) => (p.telephone && p.orion === true ? { evenement: 'orion' } : null) },
   // ── les paliers (bravo) ──
   { id: 'vinted-n', sorte: 'bravo', ecrans: ['journee', 'annonces', 'ventes'],
     juger: (p) => (Number.isInteger(p.nVinted) && p.nVinted >= 2 ? { evenement: 'n' + p.nVinted, vars: { n: p.nVinted }, geste: { tab: 'vintedaccounts' } } : null) },
   { id: 'vinted-1', sorte: 'bravo', ecrans: ['journee', 'annonces'],
-    juger: (p) => (p.nVinted === 1 && p.anciennete === 'semaine1' ? { evenement: 'un', geste: { tab: 'annonces' } } : null) },
+    juger: (p) => (p.nVinted === 1 && p.anciennete === 'semaine1' ? { evenement: 'un', geste: { tab: 'annonces' }, utile: 'evenement' } : null) },
   { id: 'sites-n', sorte: 'bravo', ecrans: ['journee'],
     juger: (p) => (Number.isInteger(p.nSites) && p.nSites >= 2 ? { evenement: 's' + p.nSites, vars: { n: p.nSites }, geste: { tab: 'messites' } } : null) },
   // ── facultatif (suggere) : un site qu'il n'a PAS choisi dans « Où vends-tu ? » (ceux qu'il a choisis, la carte de
   //    Mes sites les dit déjà, src/mesSites/regle.js `entreeAMontrer`) ; jamais au tout premier jour (le parcours parle) ──
   ...['leboncoin', 'vestiaire', 'ebay'].map((s) => ({ id: 'relier-' + s, sorte: 'suggere', ecrans: ['journee', 'annonces'],
-    juger: (p) => (p.nVinted >= 1 && p.autres[s] === false && p.anciennete === 'habitue' && !(p.plateformes || []).includes(s)
+    juger: (p) => (p.nVinted >= 1 && p.autres[s] === false && p.anciennete === 'habitue' && !(p.fermes || []).includes(s) && !(p.plateformes || []).includes(s)
       ? { evenement: s, geste: { tab: 'messites' } } : null) })),
   // ── adapté à lui (astuce) : particulier ou pro, et ce qu'il n'a JAMAIS ouvert ──
   { id: 'particulier', sorte: 'astuce', ecrans: ['journee', 'compta'],
@@ -99,11 +106,15 @@ export function repondre(m0, msg, etat, maintenant) {
   if (!msg || !msg.id) return m;
   const cle = msg.id + '|' + msg.evenement;
   if (etat === 'ignore') m.ign = borne({ ...m.ign, [cle]: maintenant }, MAX_VU);
-  m.m = borne({ ...m.m, [msg.id]: { ev: String(msg.evenement), etat, at: maintenant, s: msg.sorte } }, MAX_M);
+  // `ids` : les identités déjà dites par CE message (un colis de plus ou de moins dans la liste ne redit pas les autres).
+  const avantIds = obj(m.m[msg.id]).ids;
+  const ids = Array.isArray(msg.ids) ? [...new Set([...(Array.isArray(avantIds) ? avantIds : []), ...msg.ids.map(String)])].slice(-60) : null;
+  m.m = borne({ ...m.m, [msg.id]: { ev: String(msg.evenement), etat, at: maintenant, s: msg.sorte, ...(ids ? { ids } : {}) } }, MAX_M);
   if (etat === 'dit') {
     const j = jourParis(maintenant);
     const jr = m.jour.j === j ? m.jour : { j, n: 0, na: 0 };
     m.jour = msg.sorte === 'anomalie' ? { ...jr, na: (jr.na || 0) + 1 } : { ...jr, n: (jr.n || 0) + 1 };
+    return noterSujet(m, msg.id, maintenant);
   }
   return m;
 }
@@ -147,7 +158,7 @@ export function candidats({ profil, anomaliesEntree = null, maintenant = Date.no
   const out = [];
   if (profil) for (const r of CATALOGUE) {
     let j = null; try { j = r.juger(profil); } catch (_) { j = null; }
-    if (j && j.evenement) out.push({ id: r.id, sorte: r.sorte, ecrans: r.ecrans, evenement: String(j.evenement), vars: j.vars || {}, geste: j.geste || null, grace: 0 });
+    if (j && j.evenement) out.push({ id: r.id, sorte: r.sorte, ecrans: r.ecrans, evenement: String(j.evenement), vars: j.vars || {}, geste: j.geste || null, grace: 0, utile: j.utile || '' });
   }
   if (anomaliesEntree) for (const a of anomaliesDe(anomaliesEntree, maintenant)) out.push(a);
   return out;
@@ -170,11 +181,13 @@ export function raisonSilence(msg, { memoire, ecran, maintenant, calme = true } 
     if (r.etat === 'plustard') return 'plustard';
     else return 'deja-dit';
   }
+  if (Array.isArray(msg.ids) && msg.ids.length && r && Array.isArray(r.ids) && msg.ids.every((x) => r.ids.includes(String(x)))) return 'deja-dit';
   if (msg.grace > 0) { const vu = Number(m.vu[cle]); if (!Number.isFinite(vu) || maintenant - vu < msg.grace) return 'grace'; }
   const j = jourParis(maintenant);
   const jr = m.jour.j === j ? m.jour : { n: 0, na: 0 };
-  if (msg.sorte === 'anomalie' ? (jr.na || 0) >= PLAFOND_ANOMALIES : (jr.n || 0) >= PLAFOND_JOUR) return 'plafond';
-  return null;
+  if (msg.sorte !== 'anomalie' && (jr.n || 0) >= PLAFOND_JOUR) return 'plafond';
+  // LA PORTE (src/robot/parole.js) : utile, frais, pas déjà dit par une autre voix aujourd'hui, deux messages par jour au plus.
+  return raisonTaire(msg, { memoire: m, maintenant });
 }
 // LE message à dire maintenant (un seul), ou null.
 export function choisir({ candidats: cs, memoire, ecran, maintenant = Date.now(), calme = true } = {}) {

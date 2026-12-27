@@ -29,6 +29,8 @@ import { ecouterSauvegarde } from '../ecouteCles.js';
 import { lectureSeuleActive } from '../abonnement/etatAbonnement.js';
 import './conseils.css';
 import { pasReluesPublies } from '../ventes/ventesPasRelues.js';   // (11 déc.) une seule voix sur la fraîcheur d'un compte
+import { conseilADire, noterSujet, publierVus } from '../robot/parole.js';   // (26 déc., <robot-parle-vrai>) la porte unique de sa parole
+import { memo as memoGuide, poserMemo as poserGuide } from '../robot/memoire.js';
 import { comptesDitsParGuide } from '../robot/dits.js';   // (19 déc., app-intelligente) la coupure déjà dite par le robot qui guide
 
 // Les règles d'un site écrites ailleurs (eBay : src/ebay/conseils.js, `REGLES_EBAY` et, si besoin, `donneesEbay(ing, maintenant)`).
@@ -212,7 +214,12 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
   const { res, tout } = calc;
   // Prêt à parler : abonné, règles des sites et mémoire lues (un conseil déjà dit ne doit pas repartir).
   const pret = !lectureSeuleActive() && sites !== undefined && memoire !== undefined;
-  const neufs = pret ? res.liste.filter((c) => !DITS.has(c.id + '|' + c.fait)) : [];
+  // (26 déc., <robot-parle-vrai>) UN seul message, celui qui presse le plus, et seulement s'il passe LA PORTE (utile, frais, pas déjà
+  // dit par une autre voix aujourd'hui, deux par jour au plus). « Prix d'achat manquants », « 12 annonces sans prix mini », « compte à
+  // relire », « extension pas à jour »… : lisibles dans « Demander au robot », plus jamais poussés.
+  let guide = null; try { guide = pret ? memoGuide() : null; } catch (_) { guide = null; }
+  const neuf = pret ? conseilADire(res.liste.filter((c) => !DITS.has(c.id + '|' + c.fait)), { memoire: guide, maintenant }) : null;
+  const neufs = neuf ? [neuf] : [];
   const cleNeufs = neufs.map((c) => c.id + '|' + c.fait).join(',');
   // 1,2 s de calme d'abord : les sources publient l'une après l'autre ; ce qui arrive ensemble part en UN groupe.
   const neufsRef = React.useRef(neufs); neufsRef.current = neufs;
@@ -224,11 +231,14 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
       // Crochet de banc (comme `__VRM_BANC_PLANTE`) : posé par scripts/bancs/_porte-banc.cjs sauf `BANC_CONSEILS=1`, pour que
       // les bancs qui ne jugent pas ces notifications ne les voient pas couvrir le haut de l'écran. Jamais posé par l'app.
       if (typeof window === 'undefined' || !window.__vrmBancSansConseils) montrerIle(notificationConseils(l, ecran, aller));
+      try { poserGuide(l.reduce((m, c) => noterSujet(m, c.id, Date.now()), memoGuide()), true); } catch (_) { /* dit ici, retenu par la mémoire du conseiller */ }
       ecarterConseils(l);
     }, 1200);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleNeufs]);
+  // Tout ce qui est vrai ici, dit ou pas : la feuille « Demander au robot » le montre (src/robot/parole.js).
+  React.useEffect(() => { publierVus('conseils:' + ecran, pret ? tout.liste.map((c) => ({ id: c.id, titre: titreDe(c), texte: texte(c.phrase), geste: c.geste ? { libelle: tr(c.geste.cle), aller: () => aller && aller({ geste: c.geste }) } : null })) : []); });
   // Le repère : invisible, AUCUNE hauteur (rien n'est réservé dans l'écran). La bulle d'accompagnement s'y tait (`data-robot-dit`).
   const dit = tout.liste.map((c) => c.bulle).filter(Boolean).join(' ');
   const etat = !pret ? 'encours' : res.etat === 'ailleurs' || tout.etat === 'ailleurs' ? 'ailleurs' : tout.liste.length ? 'conseils' : tout.etat;

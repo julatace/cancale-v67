@@ -189,12 +189,12 @@ html[data-theme="dark"] .vrm-cx { --cx-limite: #6E6E76; }   /* 3,54:1 sur la car
   :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-screen-head h1, .vrm-tache-tete h1, .vrm-market-heading h1, h2.vrm-set-h1) { font-size: 38px !important; }
 }
 /* Le « ? » à côté du titre : un rond. */
-:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-aide-bouton {
+:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-aide-bouton:not(.n-v3-aide *) {
   width: 44px !important; height: 44px !important; min-width: 44px !important; border-radius: 50% !important; border: 0 !important;
   background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; color: var(--sb-encre) !important; box-shadow: none !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important;
 }
-:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-aide-bouton svg { width: 21px !important; height: 21px !important; }
+:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-aide-bouton:not(.n-v3-aide *) svg { width: 21px !important; height: 21px !important; }
 
 /* Les cartes : porcelaine posée, rayon 22, sans trait. */
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-surface, .vrm-card, .vrm-fu-carte, .vrm-carte-mfa, .vrm-settings-todo, .vrm-carte, .vrm-cm-carte, .vrm-fp-section, .vrm-sv-tuile, .vrm-sv-carte, .vrm-d7-carte, .vrm-sx, .vrm-onglet-manque, .vrm-rpf-point, .vrm-ann-card, .vrm-reglages-groupe) {

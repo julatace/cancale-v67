@@ -47,6 +47,9 @@ function banc({ ventes = [], labels = [], mails = [], commandeRepond = null }) {
       if (cmd) { commandes.push(cmd[1]); return J(commandeRepond === 409 ? { message: 'Shipment already ordered' } : {}, commandeRepond || 200); }
       const tx = /vinted\.fr\/api\/v2\/transactions\/(\d+)/.exec(u);
       if (tx) { demandes.push(tx[1]); return J({ transaction: {} }); }   // pas d'expédition exposée → échec propre
+      // 26 déc. (<garde-bordereau>) : la conversation de la vente est relue AVANT toute génération seule — ici, un échange ordinaire.
+      const cv = /vinted\.fr\/api\/v2\/conversations\/9(\d+)/.exec(u);
+      if (cv) return J({ conversation: { id: Number('9' + cv[1]), transaction: { id: Number(cv[1]) }, opposite_user: { id: 7000 }, messages: [{ entity_type: 'message', entity: { user_id: 7000, body: 'Merci, bonne journée' }, created_at_ts: Math.floor(Date.now() / 1000) }] } });
       if (/vinted\.fr\//.test(u)) return J({});
       // Supabase : génération explicitement activée par ce vendeur.
       if (/id=eq\.vrm_bordereaux_auto/.test(u)) return J([{data:{active:true}}]);

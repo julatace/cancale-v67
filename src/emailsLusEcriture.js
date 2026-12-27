@@ -9,6 +9,15 @@
 //    qui détruit) : rend `false`, l'écran garde le geste affiché et le redira.
 import { LUS_ID, appliquerGestes } from '../api/_lib/emails-lus.js';
 
+// (26 déc., e-mails dès 9,99 €) La base refuse l'écriture directe d'une offre à 9,99 € (401 / 403) : les MÊMES gestes partent alors
+// par la route, qui relit la ligne et les rejoue elle-même. Tout autre refus reste un échec dit.
+async function parLaRoute(gestes, { entetes, fetcher }) {
+  try {
+    const r = await fetcher('/api/email-rattacher?mode=lus', { method: 'POST', headers: { ...entetes(), 'Content-Type': 'application/json' }, body: JSON.stringify({ gestes: gestes.slice(0, 100) }) });
+    return r.ok;
+  } catch (_) { return false; }
+}
+const refusee = (r) => r.status === 401 || r.status === 403;
 export async function ecrireEmailsLus(gestes, { url, entetes, avecOwner, owner, cloisonne, fetcher = fetch }) {
   if (!owner || !Array.isArray(gestes) || !gestes.length) return false;
   const moi = cloisonne ? `&owner=eq.${encodeURIComponent(owner)}` : '';
@@ -28,11 +37,13 @@ export async function ecrireEmailsLus(gestes, { url, entetes, avecOwner, owner, 
       if (!ligne) {
         const r = await fetcher(`${url}/rest/v1/app_data`, { method: 'POST', headers: { ...entetes(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify([avecOwner({ id: LUS_ID, data })]) });
         if (r.ok) return true;
+        if (refusee(r)) return parLaRoute(gestes, { entetes, fetcher });
         if (r.status !== 409) return false;
         continue;   // un autre appareil l'a créée : on relit et on rejoue
       }
       const garde = rev === null ? 'data->>rev=is.null' : `data->>rev=eq.${rev}`;
       const r = await fetcher(`${url}/rest/v1/app_data?id=eq.${LUS_ID}${moi}&${garde}&select=id`, { method: 'PATCH', headers: { ...entetes(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ data, updated_at: new Date().toISOString() }) });
+      if (refusee(r)) return parLaRoute(gestes, { entetes, fetcher });
       if (!r.ok) return false;
       const j = await r.json().catch(() => null);
       if (Array.isArray(j) && j.length === 1) return true;

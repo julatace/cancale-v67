@@ -123,9 +123,8 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         const e = await attendre(t.pg, (x) => /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(x.dit));   // la phrase ENTIÈRE (le robot l'écrit lettre à lettre)
         dit(rr === true && !!e && /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(e.dit), `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau capté · N° 234 · <titre de SA vente> · shop_sophie » (${e && e.dit})`, e && e.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-bordereau-envoye`);
-        const e2 = await attendre(t.pg, (x) => /C’est dans VRM/.test(x.dit) && x.coche, 6000);
-        dit(!!e2, `K4 ${c.largeur} : puis « C'est dans VRM. » (coche)`);
-        await t.pg.waitForTimeout(150); await photo(t.pg, `k4-${c.largeur}-dans-vrm`);
+        const e2 = await attendre(t.pg, (x) => /^Bordereau capté/.test(x.dit) && x.coche, 3000);
+        dit(!!e2, `K4 ${c.largeur} : la coche sur la même phrase (26 déc. : plus de « C'est dans VRM. » après)`);
         await attendre(t.pg, (x) => !x.parle, 9000);
         // La même étiquette recaptée : jamais redite.
         await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
@@ -151,10 +150,12 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         await t.pg.waitForTimeout(1200);
         const rr = await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
         const vus = await ecouter(t.pg, 7000);
-        dit(rr === false && vus.includes(attendu), `K5 ${nom} : « ${attendu} »`, JSON.stringify(vus));
+        if (nom === 'garde') dit(rr === false && !vus.length, 'K5 garde : gardé puis renvoyé seul ⇒ rien à faire, rien de dit (26 déc.)', JSON.stringify(vus));
+        else dit(rr === false && vus.includes(attendu), `K5 ${nom} : « ${attendu} »`, JSON.stringify(vus));
         dit(!vus.some((x) => /C’est dans VRM|Bordereau envoyé/.test(x)), `K5 ${nom} : jamais « Bordereau envoyé » ni « C'est dans VRM »`, JSON.stringify(vus));
         dit(nom !== 'garde' || !vus.includes('Gardé ici, renvoyé plus tard.'), `K5 ${nom} : la phrase générale « Gardé ici » ne double pas celle du bordereau`, JSON.stringify(vus));
       } finally { await t.fermer(); }
+      if (nom === 'garde') continue;
       // la photo : rejouée, prise pendant la phrase
       const m2 = await monde({ session: SESSION_OK(), allume: true, ecritureKO: ko2 });
       const t2 = await P.ouvrir(nav, m2, Object.assign({}, CFG, { url: 'https://www.vinted.fr/inbox/5011100001' }));
@@ -198,14 +199,12 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         const b = m.f.ctx.bilanNet(r.bilan);
         const envoyerBilan = (bb) => t.pg.evaluate((x) => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: x }, { id: 'ext-banc' }, () => {}); } catch (_) {} } }, bb);
         await envoyerBilan(b);
-        const attendus = ['2 nouveaux comptes : achat_lea, achat_max', 'achat_lea · 2 achats ajoutés', 'achat_max · 1 achat ajouté', 'En tout : 3 achats ajoutés'];
+        const attendus = ['3 achats ajoutés'];   // 26 déc. (<robot-parle-vrai>) : une phrase ; le détail par compte est sur la carte et dans VRM
         for (const [i, a] of attendus.entries()) {
           const e = await attendre(t.pg, (x) => x.dit === a, 8000);
           dit(!!e && e.dit === a, `K7 Kops ${largeur} : « ${a} » (du résultat RÉEL de l'écriture)`, e && e.dit);
           await t.pg.waitForTimeout(120); await photo(t.pg, `k7-${largeur}-kops-${i + 1}`);
         }
-        const fin = await attendre(t.pg, (x) => /C’est dans VRM\./.test(x.dit) && x.coche, 8000);
-        dit(!!fin, `K7 Kops ${largeur} : puis « C'est dans VRM. »`);
         await attendre(t.pg, (x) => !x.parle, 9000);
         // La même passe relue : rien de neuf écrit ⇒ le robot se tait (aucun « 0 achat »).
         const r2 = await m.f.ctx.tiersRangerAchats('t3', q);

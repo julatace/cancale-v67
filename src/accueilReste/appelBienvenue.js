@@ -34,6 +34,6 @@ export const ecritureAppel = (lien, at = new Date().toISOString()) => ({ lien: l
 // qu'à un compte Pro) et s'il passe la règle. Le propriétaire ne se réserve pas un
 // appel à lui-même : son champ suffit.
 export function appelVisible(abo) {
-  if (!abo || typeof abo !== 'object' || abo.proprietaire === true || abo.plan !== 'pro') return '';
+  if (!abo || typeof abo !== 'object' || abo.proprietaire === true || (abo.plan || abo.planPaye) !== 'pro') return '';
   return lienReservation(abo.appelBienvenue);
 }

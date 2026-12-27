@@ -4,7 +4,7 @@
 // « à vérifier ») ; un total qui contient un repère le dit. Les frais sont rangés dans SA ligne `vrm_admin_couts`, sur SON clic.
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
-import { GrandChiffre, Lab, ListeChiffres } from '../../natif/v4.jsx';
+import { Mur, Cadre, Chiffres, Lignes, Table } from '../cadres.jsx';
 import { normaliserCouts, factureDuMois, simuler, seuilRentabilite, repartitionOffres, PALIERS_SIMULATEUR, PRIX_SERVICES, mensuelDuCout } from '../statsRegles.js';
 import { euros, nb, auMoins } from './commun.jsx';
 import { champ } from './sources.js';
@@ -43,24 +43,24 @@ export default function OngletCouts({ src, magasin }) {
 
   return (
     <div data-adst-onglet-contenu="couts">
-      <GrandChiffre libelle={tr('adst.c.facture')} valeur={etat === undefined ? undefined : auMoins(euros(facture.totalCentimes), facture.auMoins)}
-        sous={facture.reperes ? tr('adst.c.avecReperes', { n: Number(facture.reperes) || 0 }) : tr('adst.c.tesFrais')} attrs={{ 'data-adst-heros': facture.totalCentimes, 'data-adst-au-moins': facture.auMoins ? '1' : '0' }}/>
-      <ListeChiffres attrs={{ 'data-adst-facture': '' }} lignes={[
-        { cle: 'fixes', libelle: tr('adst.c.fixes'), valeur: euros(facture.fixesCentimes) },
-        { cle: 'stripe', libelle: tr('adst.c.stripe'), valeur: facture.stripeCentimes == null ? null : euros(facture.stripeCentimes), attrs: { 'data-adst-stripe': facture.stripeCentimes == null ? '' : facture.stripeCentimes } },
-      ]}/>
-
-      <Lab>{tr('adst.c.tesFraisTitre')}</Lab>
-      <div className="n-adst-couts" data-adst-couts={L.length}>
+      <Mur>
+        <Chiffres attrs={{ 'data-adst-facture': '' }} cases={[
+          { cle: 'facture', fort: true, libelle: tr('adst.c.facture'), valeur: etat === undefined ? undefined : auMoins(euros(facture.totalCentimes), facture.auMoins), attrs: { 'data-adst-heros': facture.totalCentimes, 'data-adst-au-moins': facture.auMoins ? '1' : '0' } },
+          { cle: 'fixes', libelle: tr('adst.c.fixes'), valeur: euros(facture.fixesCentimes), sous: facture.reperes ? tr('ad.reperes', { n: Number(facture.reperes) || 0 }) : '', attrs: { title: facture.reperes ? tr('adst.c.avecReperes', { n: Number(facture.reperes) || 0 }) : tr('adst.c.tesFrais') } },
+          { cle: 'stripe', libelle: tr('adst.c.stripe'), valeur: facture.stripeCentimes == null ? null : euros(facture.stripeCentimes), attrs: { 'data-adst-stripe': facture.stripeCentimes == null ? '' : facture.stripeCentimes } },
+          { cle: 'seuil', libelle: tr('ad.rentable'), valeur: seuil == null ? null : tr('adst.a.abonnes', { n: nb(seuil) }), attrs: { 'data-adst-seuil': seuil == null ? '' : seuil, title: seuil == null ? tr('adst.c.jamaisRentable') : tr('adst.c.seuil', { n: nb(seuil) }) } },
+        ]}/>
+        <Cadre taille="plein" titre={tr('adst.c.tesFraisTitre')} valeur={euros(couts.reduce((s, c) => s + mensuelDuCout(c), 0))} couv={tr('adst.c.parMois')} aide={facture.reperes ? tr('adst.c.repere') : null}>
+          <div className="n-adst-couts" data-adst-couts={L.length}>
         {L.map((c, k) => (
-          <div key={c.id} className="n-adst-cout" data-adst-cout={c.id} data-repere={c.repere ? '1' : '0'}>
+          <div key={c.id} className="n-adst-cout" data-adst-cout={c.id} data-repere={c.repere ? '1' : '0'} title={c.repere ? tr('adst.c.repere') : undefined}>
             <input className="n-adst-champ" aria-label={tr('adst.c.nom')} placeholder={tr('adst.c.nom')} value={c.nom} maxLength={40} onChange={(e) => changer(k, 'nom', e.target.value)} data-adst-cout-nom=""/>
             <input className="n-adst-champ n-adst-montant" aria-label={tr('adst.c.montant')} placeholder="0" inputMode="decimal" value={c.texte} onChange={(e) => changer(k, 'texte', e.target.value)} data-adst-cout-montant=""/>
             <select className="n-adst-champ" aria-label={tr('adst.c.periode')} value={c.periode} onChange={(e) => changer(k, 'periode', e.target.value)} data-adst-cout-periode="">
               <option value="mois">{tr('adst.c.parMois')}</option><option value="an">{tr('adst.c.parAn')}</option>
             </select>
             <button type="button" className="n-adst-bouton n-adst-retirer" aria-label={tr('adst.c.retirer', { nom: c.nom || '…' })} onClick={() => retirer(k)} data-adst-cout-retirer="">×</button>
-            {c.repere ? <small className="n-adst-repere">{tr('adst.c.repere')}</small> : null}
+            
           </div>
         ))}
         <div className="n-adst-couts-actions">
@@ -69,31 +69,24 @@ export default function OngletCouts({ src, magasin }) {
         </div>
         <p className="n-adst-note" role="status" data-adst-cout-message="">{message || '\u00a0'}</p>
       </div>
-
-      <Lab>{tr('adst.c.simulateur')}</Lab>
-      <label className="n-adst-curseur">
+        </Cadre>
+        <Cadre taille={2} titre={tr('adst.c.simulateur')}>
+          <label className="n-adst-curseur">
         <span>{tr('adst.c.partTout', { p: nombre(Math.round(partTout * 100)) })}</span>
         <input type="range" min="0" max="100" step="10" value={Math.round(partTout * 100)} onChange={(e) => poserPart(Number(e.target.value) / 100)} data-adst-part="" aria-label={tr('adst.c.partToutAria')}/>
       </label>
-      <div className="n-adst-sim" role="table" aria-label={tr('adst.c.simulateur')} data-adst-simulateur="">
-        <div role="row" className="n-adst-sim-tete">
-          <span role="columnheader">{tr('adst.c.abonnes')}</span><span role="columnheader">{tr('adst.c.revenu')}</span><span role="columnheader">{tr('adst.c.cout')}</span><span role="columnheader">{tr('adst.c.parAbonne')}</span><span role="columnheader">{tr('adst.c.marge')}</span>
-        </div>
-        {PALIERS_SIMULATEUR.map((n) => { const s = simuler({ n, partTout, couts }); return (
-          <div role="row" key={n} data-adst-sim={n} data-revenu={s.revenuCentimes} data-cout={s.coutCentimes} data-marge={s.margeCentimes}>
-            <b role="cell">{nb(n)}</b><span role="cell">{euros(s.revenuCentimes)}</span><span role="cell">{euros(s.coutCentimes)}</span><span role="cell">{euros(s.parAbonneCentimes)}</span><b role="cell">{(s.margeCentimes < 0 ? '−' : '') + euros(Math.abs(s.margeCentimes))}</b>
-          </div>
-        ); })}
-      </div>
-      <p className="n-adst-seuil" data-adst-seuil={seuil == null ? '' : seuil}>{seuil == null ? tr('adst.c.jamaisRentable') : tr('adst.c.seuil', { n: nb(seuil) })}</p>
-
-      <Lab>{tr('adst.c.prix')}</Lab>
-      <ListeChiffres attrs={{ 'data-adst-prix': '' }} lignes={[
+          <Table libelle={tr('adst.c.simulateur')} attrs={{ 'data-adst-simulateur': '' }} tetes={['abonnes', 'revenu', 'cout', 'parAbonne', 'marge'].map((k) => tr('adst.c.' + k))}
+            lignes={PALIERS_SIMULATEUR.map((n) => { const s = simuler({ n, partTout, couts }); return { cle: n, attrs: { 'data-adst-sim': n, 'data-revenu': s.revenuCentimes, 'data-cout': s.coutCentimes, 'data-marge': s.margeCentimes },
+              c: [nb(n), euros(s.revenuCentimes), euros(s.coutCentimes), euros(s.parAbonneCentimes), (s.margeCentimes < 0 ? '−' : '') + euros(Math.abs(s.margeCentimes))] }; })}/>
+        </Cadre>
+        <Cadre taille="petit" titre={tr('adst.c.prix')}>
+          <Lignes attrs={{ 'data-adst-prix': '' }} lignes={[
         { cle: 'sb', libelle: tr('adst.c.prixSupabase'), valeur: tr('adst.c.verifie'), attrs: { 'data-adst-verifie': '1' } },
         { cle: 'vc', libelle: tr('adst.c.prixVercel'), valeur: tr('adst.c.aVerifier'), attrs: { 'data-adst-verifie': '0' } },
         { cle: 'st', libelle: tr('adst.c.prixStripe', { p: nombre(PRIX_SERVICES.stripe.pourcent), f: nombre(PRIX_SERVICES.stripe.fixeCentimes / 100, { minimumFractionDigits: 2 }), b: nombre(PRIX_SERVICES.stripe.billingPourcent) }), valeur: tr('adst.c.aVerifier'), attrs: { 'data-adst-verifie': '0' } },
       ]}/>
-      <p className="n-adst-note">{tr('adst.c.total', { v: euros(couts.reduce((s, c) => s + mensuelDuCout(c), 0)) })}</p>
+        </Cadre>
+      </Mur>
     </div>
   );
 }

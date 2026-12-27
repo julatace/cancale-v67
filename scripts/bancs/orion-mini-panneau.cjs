@@ -155,7 +155,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       dit(e && e.lecture === 'impossible' && e.lignes[0] === 'Ouvre tes annonces', `${theme} 390 · P4b compte pas reconnu : « Ouvre tes annonces » (le seul cas)`, e && JSON.stringify([e.lecture, e.lignes]));
       const rp = await m.f.ctx.robotEtat('https://www.vinted.fr/member/111', 7, 'fr').catch(() => null);
       const dd = rp && Array.isArray(rp.details) ? rp.details.map((d) => d.texte) : [];
-      dit(dd.includes('Compte de l’onglet pas reconnu : ouvre tes annonces une fois'), `${theme} 390 · P4b « Pourquoi ? » dit pourquoi`, JSON.stringify(dd));
+      dit(dd.includes('Compte de l’onglet pas encore reconnu : VRM réessaie seul'), `${theme} 390 · P4b « Pourquoi ? » dit pourquoi`, JSON.stringify(dd));
       await PHOTO(t.pg, `390-${theme}-iphone-compte-inconnu`);
       await t.fermer();
       // ── L'ordinateur : le grand panneau, comme avant

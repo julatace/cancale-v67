@@ -5,9 +5,9 @@
 // est une régression sur ces relevés (`prevoirPlace`) : moins de deux jours relevés ⇒ « — · reviens demain ».
 import React from 'react';
 import { tr, nombre, date as dateLoc } from '../../i18n/index.js';
-import { GrandChiffre, DuoCases, Lab } from '../../natif/v4.jsx';
+import { Mur, Cadre, Chiffres, BarresH, Jauge } from '../cadres.jsx';
 import { prevoirPlace, octetsLisibles, PRIX_SERVICES } from '../statsRegles.js';
-import { PasSu, Barres, auMoins } from './commun.jsx';
+import { PasSu, auMoins } from './commun.jsx';
 import { champ } from './sources.js';
 
 const lisible = (o) => octetsLisibles(o, (x) => nombre(x, { maximumFractionDigits: 1 }));
@@ -30,22 +30,28 @@ export default function OngletDonnees({ src, magasin }) {
   const dateTxt = (p) => (!p ? undefined : p.raison === 'atteinte' ? tr('adst.d.atteinte') : p.date ? dateLoc(p.date + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' }) : null);
   const vitesse = gratuit && gratuit.pente != null ? tr('adst.d.parJour', { v: (gratuit.pente >= 0 ? '+' : '−') + lisible(Math.abs(gratuit.pente)) }) : null;
   const familles = b && Array.isArray(b.familles) && b.familles.length ? b.familles.map((f) => ({ cle: f.famille, libelle: f.famille, n: f.octets || 0, valeur: lisible(f.octets || 0) })) : null;
+  const part = m ? (m.octets / PRIX_SERVICES.supabaseGratuit.base) * 100 : null;
   return (
     <div data-adst-onglet-contenu="donnees">
-      <GrandChiffre libelle={tr('adst.d.taille')} valeur={m === undefined ? undefined : m ? auMoins(lisible(m.octets), m.source === 'app') : null}
-        sous={m ? tr(m.source === 'base' ? 'adst.d.sourceBase' : 'adst.d.sourceApp') : ''} attrs={{ 'data-adst-heros': m ? m.octets : '', 'data-adst-source': m ? m.source : '' }}/>
-      {m === null ? <PasSu raison="migration-041"/> : null}
-      <DuoCases cases={[
-        { cle: 'gratuit', libelle: tr('adst.d.limiteGratuite'), valeur: m === undefined ? undefined : dateTxt(gratuit), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabaseGratuit.base) }), attrs: { 'data-adst-case': 'limite-gratuite', 'data-date': gratuit && gratuit.date ? gratuit.date : '', 'data-raison': gratuit ? gratuit.raison || '' : '' } },
-        { cle: 'pro', libelle: tr('adst.d.limitePro'), valeur: m === undefined ? undefined : dateTxt(pro), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabasePro.base) }), attrs: { 'data-adst-case': 'limite-pro', 'data-date': pro && pro.date ? pro.date : '' } },
-        { cle: 'vitesse', libelle: tr('adst.d.vitesse'), valeur: m === undefined ? undefined : vitesse, sous: tr('adst.d.releves', { n: nombre(points.length) }), attrs: { 'data-adst-case': 'vitesse' } },
-      ]}/>
-      {/* (22 déc.) pas de date ⇒ la raison, en entier, sous les cases (une case ne la coupait plus qu'en « reviens demain (un rel… ») */}
-      {m && gratuit && !gratuit.date && gratuit.raison && gratuit.raison !== 'atteinte' ? <PasSu raison={gratuit.raison}/> : null}
-      <Lab>{tr('adst.d.parType')}</Lab>
-      {familles ? <Barres attrs={{ 'data-adst-liste': 'familles' }} lignes={familles}/> : src.t === undefined ? null : <PasSu raison={(src.t && src.t.raisons && src.t.raisons.base) || 'migration-069'}/>}
-      <Lab>{tr('adst.d.parVendeur')}</Lab>
-      {pl ? <Barres attrs={{ 'data-adst-liste': 'place-vendeurs' }} lignes={(pl.plusGros || []).map((x) => ({ cle: x.vendeur, libelle: x.vendeur, n: x.octets || 0, valeur: lisible(x.octets || 0) }))}/> : src.s === undefined ? null : <PasSu raison={(src.s && src.s.raisons && src.s.raisons.place) || 'base'}/>}
+      <Mur>
+        <Cadre taille="plein" titre={tr('adst.d.taille')} valeur={m === undefined ? '' : m ? auMoins(lisible(m.octets), m.source === 'app') : null} couv={m ? '/ ' + lisible(PRIX_SERVICES.supabaseGratuit.base) : ''} aide={m ? tr(m.source === 'base' ? 'adst.d.sourceBase' : 'adst.d.sourceApp') : null}
+          attrs={{ 'data-adst-heros': m ? m.octets : '', 'data-adst-source': m ? m.source : '' }}>
+          {m === null ? <PasSu raison="migration-041"/> : <Jauge part={part}/>}
+          {/* (22 déc.) pas de date ⇒ la raison, en entier, sous la jauge */}
+          {m && gratuit && !gratuit.date && gratuit.raison && gratuit.raison !== 'atteinte' ? <PasSu raison={gratuit.raison}/> : null}
+        </Cadre>
+        <Chiffres cases={[
+          { cle: 'gratuit', libelle: tr('adst.d.limiteGratuite'), valeur: m === undefined ? undefined : dateTxt(gratuit), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabaseGratuit.base) }), attrs: { 'data-adst-case': 'limite-gratuite', 'data-date': gratuit && gratuit.date ? gratuit.date : '', 'data-raison': gratuit ? gratuit.raison || '' : '' } },
+          { cle: 'pro', libelle: tr('adst.d.limitePro'), valeur: m === undefined ? undefined : dateTxt(pro), sous: tr('adst.d.de', { v: lisible(PRIX_SERVICES.supabasePro.base) }), attrs: { 'data-adst-case': 'limite-pro', 'data-date': pro && pro.date ? pro.date : '' } },
+          { cle: 'vitesse', libelle: tr('adst.d.vitesse'), valeur: m === undefined ? undefined : vitesse, sous: tr('adst.d.releves', { n: nombre(points.length) }), attrs: { 'data-adst-case': 'vitesse' } },
+        ]}/>
+        <Cadre titre={tr('adst.d.parType')}>
+          {familles ? <BarresH limite={8} attrs={{ 'data-adst-liste': 'familles' }} lignes={familles}/> : src.t === undefined ? null : <PasSu raison={(src.t && src.t.raisons && src.t.raisons.base) || 'migration-069'}/>}
+        </Cadre>
+        <Cadre titre={tr('adst.v.parVendeur')}>
+          {pl ? <BarresH limite={8} attrs={{ 'data-adst-liste': 'place-vendeurs' }} lignes={(pl.plusGros || []).map((x) => ({ cle: x.vendeur, libelle: x.vendeur, n: x.octets || 0, valeur: lisible(x.octets || 0) }))}/> : src.s === undefined ? null : <PasSu raison={(src.s && src.s.raisons && src.s.raisons.place) || 'base'}/>}
+        </Cadre>
+      </Mur>
     </div>
   );
 }

@@ -37,7 +37,7 @@ export default {
   "parrain.erreur.ecriture": "Not saved. Try again in a moment.",
   "parrain.etapes.titre": "How it works",
   "parrain.etapes.1": "You share your link",
-  "parrain.etapes.2": "They get 3 free days, then {remise} % off their first month",
+  "parrain.etapes.2": "Friend: 3 free days, −{remise}% the 1st month",
   "parrain.etapes.3": "You earn {pct} % every month",
   "parrain.gains.titre": "Your earnings",
   "parrain.tuile.payants": "Paying referrals",

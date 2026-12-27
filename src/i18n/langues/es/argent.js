@@ -87,7 +87,7 @@ export default {
   "ac.dr.titreAnnee": "Tu declaración de la renta {annee}",
   "ac.dr.encours": "Leyendo…",
   "ac.dr.statut": "Tu estatus no está elegido: no se propone ninguna casilla.",
-  "ac.dr.passu": "Abre Ventas una vez: la cifra del año aún no está publicada.",
+  "ac.dr.passu": "VRM lo está calculando: aparecerá aquí.",
   "ac.dr.quandEnCours": "Año en curso, para prever · a declarar en primavera de {annee} (2042-C-PRO)",
   "ac.dr.quandPret": "A declarar en primavera de {annee} (2042-C-PRO)",
   "ac.dr.case": "Casilla {c}",

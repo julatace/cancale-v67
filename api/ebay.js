@@ -2401,7 +2401,9 @@ async function handleCallback(req, res) {
     // (9 octobre) QUEL compte eBay vient de se connecter : même identité ⇒ ses
     // jetons sont rafraîchis ; nouvelle ⇒ ajoutée ; illisible ⇒ refus (sauf le
     // tout premier compte). Voir `rangerConnexion`.
-    const r = await rangerConnexion(code, etat.vendeur, { ajout: etat.ajout });
+    // (26 déc.) Les places de SON offre (5 comptes par site à 9,99 €, comme Vinted) ; pas lues ⇒ pas de limite.
+    let plafond = null; try { const pp = await planServeur(etat.vendeur, { proprietaire: estProprietaireInstallation({ uid: etat.vendeur }) === true }); if (pp && !pp.pasSu && pp.plan && pp.plan !== PLAN_GRATUIT) plafond = droitsDuPlan(pp.plan).comptesVinted; } catch (_) { plafond = null; }
+    const r = await rangerConnexion(code, etat.vendeur, { ajout: etat.ajout, plafond });
     // (18 déc., lot ebay-direct-defaut — décision de Julien) « eBay en direct » ALLUMÉ par défaut : le compte qui vient
     // d'être relié est abonné aux notifications d'eBay avec SON jeton, sauf si le vendeur l'avait éteint lui-même. Au plus
     // 8 s (le retour vers l'app n'attend pas plus) ; raté ⇒ rien changé, noté, la veille de l'heure réessaie.
@@ -2839,7 +2841,7 @@ async function handleApp(req, res) {
     // leurs réglages et leur passage (`crmreglages`, `crmregler`, `crmpasser`) suivent `automatismes` ; les fiches acheteurs,
     // l'historique d'un acheteur, écrire, les avis et les litiges restent le CRM (19,99 €).
     const crmAutomatisme = ['crmreglages', 'crmregler', 'crmpasser'].includes(action) && pCrm.plan && droitsDuPlan(pCrm.plan).automatismes === true;
-    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true && !crmAutomatisme) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Pro (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
   // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la
@@ -2848,7 +2850,7 @@ async function handleApp(req, res) {
     const accC = await accesDeRequete(req);
     const pC = accC ? await planServeur(owner, { proprietaire: accC.proprietaire, obligatoire: accC.obligatoire }) : null;
     if (!pC || pC.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a été lu. Réessaie dans un instant." }); return; }
-    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
+    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Pro (19,99 €). Change d’offre dans Paramètres → Compte et abonnement → Abonnement.' }); return; }
   }
   // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;

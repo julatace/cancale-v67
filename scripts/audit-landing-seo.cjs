@@ -143,7 +143,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const acc = sansCommentaires(lire('src/Accueil.jsx'));
   dit((acc.match(/<h1[\s>]/g) || []).length === 1, 'S8 un seul <h1> sur l’accueil');
   dit(/FAQ_IDS\.map/.test(acc) && /reponsesFaq\(id, tr, prixTexte\)/.test(acc), 'S8 la FAQ de la page = src/accueil/faq.js (la même que les données structurées)');
-  dit(/data-rassure=""/.test(acc) && /data-prix-an=""/.test(acc) && /data-prix-jour=\{PRIX_PRO_JOUR\}/.test(acc) && /lignesComparaison\(tr\)/.test(acc), 'S8 sous les offres : réassurance, année, jour, tableau « Comparer »');
+  dit(/<CartesOffres /.test(acc) && /<ComparatifOffres /.test(acc) && /data-rassure=""/.test(lire('src/abonnement/CartesOffres.jsx')) && /data-prix-an=/.test(lire('src/abonnement/CartesOffres.jsx')), 'S8 les cartes d’offres communes : réassurance, année, tableau « Comparer »');
   if (AR && PO) {
     const jour = Number(String(AR.PRIX_PRO_JOUR).replace(',', '.'));
     dit(jour * 365 >= (PO.PRIX_PRO_CENTIMES * 12) / 100 && jour * 365 - (PO.PRIX_PRO_CENTIMES * 12) / 100 < 3.65 + 1e-9, 'S8 le prix par jour n’est jamais plus bas que le vrai (arrondi au centime supérieur)', AR.PRIX_PRO_JOUR);

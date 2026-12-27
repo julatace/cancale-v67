@@ -35,7 +35,7 @@ if (process.argv.includes('--prouve')) {
     ['le mémo pas confirmé avant l\'envoi', 'api/ship-reminders.js', "if (!(await ecrireDedup(MEMO_RAPPELS, { envoyes: memoApres(envoyes, dus, maintenant), at: new Date(maintenant).toISOString() }))) return { etat: 'memo-non-ecrit', n: dus.length };", "await ecrireDedup(MEMO_RAPPELS, { envoyes: memoApres(envoyes, dus, maintenant), at: new Date(maintenant).toISOString() });"],
     ['le curseur du réveil redevenu « un par jour »', 'api/ship-reminders.js', "reveil ? `reveil-h${dt.getUTCHours()}${dt.getUTCMinutes() < 30 ? 'a' : 'b'}` : horaire", "reveil ? 'reveil' : horaire"],
     ['un article sans identité accepté', 'api/_lib/rappels-perso.js', "if (sorte === 'article' && !num && !item) return null;", ''],
-    ['l\'heure de 9 h ignorée', 'api/_lib/rappels-perso.js', "&& maintenant >= instantParis(r.jour, HEURE_RAPPEL)", ''],
+    ['l\'heure de 9 h ignorée', 'api/_lib/rappels-perso.js', "&& maintenant >= instantParis(r.jour, heureDuRappel(r))", ''],
   ];
   let rouges = 0;
   for (const [nom, fichier, avant, apres] of MUTATIONS) {

@@ -11,13 +11,13 @@
 //  (`journey_summary` : carriers[].tracking_code, current_carrier, details[]) :
 //   F  famine : 12 lectures déjà faites dans l'heure, réserves pas sues ⇒ les achats expédiés sans n° sont lus
 //      et leur n° rangé (classe 'suivicolis') ;
-//   B  budget global : 20 lectures déjà faites ⇒ rien (le 20/h reste le plafond, tous lecteurs) ;
+//   B  (5.806) le suivi a SON compte (40/h) : 20 lectures d'autre chose ne l'arrêtent plus ; ses 40 faites ⇒ rien ;
 //   C  compte de l'onglet : un autre compte connecté ⇒ rien ;
 //   P  pause 429/403 posée ⇒ rien ;
 //   T  « en tête » : un achat vu PASSER à « expédié » (capture, `noterAchatsExpedies`) est lu d'abord, même relu
 //      il y a 1 h quand il n'était que payé ; trois au point relais attendent ;
 //   N  `noterAchatsExpedies` : payé ⇒ rien noté ; puis expédié ⇒ noté ; aucune requête Vinted ;
-//   R  la réserve : les rattrapages de fond (versements) laissent la part du suivi (« pas su » ⇒ 3, noté 2 ⇒ 2) ;
+//   R  (5.806) le suivi ne prend plus rien aux autres (son compte à part) ; il note toujours ce qui lui reste ;
 //   O  l'ordre de la visite : le suivi juste après les codes, avant les versements et les relevés ;
 //   V  le passage de fond (`tickVersements`) lit le suivi même quand il n'y a plus de date de versement à lire ;
 //   D  le diagnostic par navigateur (`diagNavAjoute` : par jour, aujourd'hui + hier ; publié dans `ext_appareil_`).
@@ -66,7 +66,11 @@ async function juger(src) {
     const t = Date.now();
     f.store.vrmLectures = { '111': Array.from({ length: 20 }, (_, i) => t - 60000 * (i + 1)) };
     await f.ctx.capterSuivisAchats('111');
-    dit(lusJourney(f).length === 0, 'B 20 lectures déjà faites : rien (le budget de lecture global 20/h reste le plafond)', lusJourney(f));
+    dit(lusJourney(f).length === 3 && f.store.vrmLectures['111'].length === 20, 'B 20 lectures d’autre chose déjà faites : les n° de suivi sont lus quand même, sur LEUR compte', { lus: lusJourney(f), autres: f.store.vrmLectures['111'].length });
+    const g = faireFond({ src, lignes: achats(trois()), connecte: '111', vinted: repondre });
+    g.store.vrmLectures = { sui111: Array.from({ length: 40 }, (_, i) => t - 60000 * (i + 1)) };
+    await g.ctx.capterSuivisAchats('111');
+    dit(lusJourney(g).length === 0, 'B ses 40 lectures de l’heure faites : rien (le plafond tient)', lusJourney(g));
   });
   await essai('C', async () => {
     const f = faireFond({ src, lignes: achats(trois()), connecte: '222', vinted: repondre, comptes: [{ vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'j' }] });
@@ -95,7 +99,7 @@ async function juger(src) {
     await f.ctx.capterSuivisAchats('111');
     const lus = lusJourney(f);
     dit(lus[0] === '32000000304', 'T l’achat qui vient de passer à « expédié » est lu EN PREMIER, sans attendre les 3 h', lus);
-    dit(lus.length <= 3, 'T 3 lectures par visite, inchangé', lus.length);
+    dit(f.j.vinted.length <= 10, 'T 10 lectures par visite au plus', lus.length);
   });
   await essai('N', async () => {
     const f = faireFond({ src, lignes: {}, connecte: '111', vinted: repondre });
@@ -118,10 +122,10 @@ async function juger(src) {
     const deux = await f.ctx.reserveAutresQueVersement('111');
     f.store.vrmLecturesDues = { '111': { releve: zero, retrait: zero, preuve: zero, suivi: zero } };
     const rien = await f.ctx.reserveAutresQueVersement('111');
-    dit(pasSu === 3 && deux === 2 && rien === 0, 'R les rattrapages de fond laissent la part du suivi (pas su ⇒ 3 · noté 2 ⇒ 2 · rien ⇒ 0)', { pasSu, deux, rien });
+    dit(pasSu === 0 && deux === 0 && rien === 0, 'R le suivi ne réserve plus rien sur les lectures des autres (il a son compte)', { pasSu, deux, rien });
     // et le suivi note ce qui lui reste
     const f2 = faireFond({ src, lignes: achats(trois()), connecte: '111', vinted: () => ({ status: 200, body: { user: { id: 111 } } }) });
-    f2.store.vrmLectures = { '111': Array.from({ length: 20 }, (_, i) => Date.now() - 60000 * (i + 1)) };
+    f2.store.vrmLectures = { sui111: Array.from({ length: 40 }, (_, i) => Date.now() - 60000 * (i + 1)) };
     await f2.ctx.capterSuivisAchats('111');
     const d = (((f2.store.vrmLecturesDues || {})['111']) || {}).suivi;
     dit(!!d && Number(d.reste) === 3, 'R le suivi NOTE ce qui lui reste à lire (3 achats expédiés sans n°, budget plein)', d);
@@ -159,13 +163,13 @@ async function juger(src) {
     console.log(temoin ? `❌ témoin rouge (${temoin})` : `✅ témoin vert (${ok})`);
     const S = fs.readFileSync(src, 'utf8');
     const mutations = [
-      ['la lecture de colis reprend la classe « suivi »', (s) => s.split("gardeLecture(uid, acc, colis ? 'suivicolis' : 'suivi')").join("gardeLecture(uid, acc, 'suivi')")],
-      ['le suivi n’est plus un lecteur prioritaire', (s) => s.replace(', suivi: SUIVI_MAX_PAR_VISITE });', ' });')],
+      ['la lecture de colis reprend la classe « suivi »', (s) => s.split("gardeLecture(uid, acc, colis ? 'suivicolis' : 'suiviachat')").join("gardeLecture(uid, acc, 'suivi')")],
+      ['le suivi reprend une place sur les lectures des autres', (s) => s.replace('preuve: PREUVE_MAX_PAR_VISITE });', 'preuve: PREUVE_MAX_PAR_VISITE, suivi: 3 });')],
       ['« en tête » ignoré', (s) => s.replace('if (tete && tete.has(String(o.transaction_id)) && sansNumero && achatExpedie(o)) return -1;', '')],
       ['le délai de 3 h garde l’achat passé à « expédié »', (s) => s.replace('return tete.has(tx) && Number(aFaire[tx]) > Number(memo[tx]) && Number(memo[tx]) <= Date.now();', 'return false;')],
       ['la capture ne note plus le passage à « expédié »', (s) => s.replace('if (exp && e[tx] !== 1 && !a[tx]) { a[tx] = t; n++; }', '')],
       ['le suivi ne note plus ce qui lui reste', (s) => s.replace("await noterLecturesDues(uid, 'suivi', dusColis());", '')],
-      ['la visite lit le suivi après les relevés', (s) => s.replace('    await capterSuivisAchats(uid);\n    // 5.204', '    // 5.204').replace('    await envoyerNotifsSuivi();', '    await capterSuivisAchats(uid);\n    await envoyerNotifsSuivi();')],
+      ['la visite lit le suivi après les relevés', (s) => s.replace('    await capterSuivisAchats(uid);\n    // 5.431', '    // 5.431').replace('    await envoyerNotifsSuivi();', '    await capterSuivisAchats(uid);\n    await envoyerNotifsSuivi();')],
       ['le passage de fond ne lit plus le suivi', (s) => s.replace('if (!suSansReste || Object.keys(await suiviAFaire(uid)).length) await capterSuivisAchats(uid);', '')],
       ['le diagnostic n’est plus publié par navigateur', (s) => s.replace("...(local[DIAG_NAV] ? { diag: local[DIAG_NAV] } : {})", '')],
     ];

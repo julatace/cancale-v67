@@ -21,7 +21,7 @@ export default {
   "fc.explication1": "Each site’s fees over the year, selected accounts. eBay and Vestiaire: read sale by sale. Vinted and Leboncoin take no seller commission: their boosts and options only count when noted on your records or in Expenses.",
   "fc.explication2": "eBay postage is paid by the buyer: neither income nor cost. A sale in another currency is left out, never converted.",
   "fc.aucunFrais": "no known fees in {annee}",
-  "fc.ouvreVentes": "open Sales once",
+  "fc.ouvreVentes": "being calculated",
   "fc.pasDeVente": "no sales in {annee}",
   "fc.carteTitre": "Map of your sales",
   "fc.vue": "View",

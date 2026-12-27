@@ -56,13 +56,13 @@ function verifier(src) {
   const g = /export const groupesDe4 = [^\n]*/.exec(src.v3brut);
   // eslint-disable-next-line no-new-func
   const G = g ? new Function(g[0].replace('export ', '') + '\n return groupesDe4;')() : null;
-  ok(!!G && G('6A12345678901234') === '6A12\u20093456\u20097890\u20091234' && G('1234') === '1234' && /data-av-suivi=\{String\(l\.suivi\.n\)\}/.test(v3), 'D1 : n° de suivi en groupes de 4, la valeur entière gardée');
+  ok(!!G && G('6A12345678901234') === '6A12\u20093456\u20097890\u20091234' && G('1234') === '1234' && /data-av-suivi=\{(?:String\(l\.suivi\.n\)|suivi \|\| undefined)\}/.test(v3), 'D1 : n° de suivi en groupes de 4, la valeur entière gardée');
   return { rouges, verts };
 }
 
 function sources(racine = R) {
   const l = (f) => fs.readFileSync(path.join(racine, f), 'utf8');
-  const v3brut = l('src/natif/ecrans/AchatsV3.jsx');
+  const v3brut = l('src/natif/ecrans/AchatsV3.jsx') + '\n' + l('src/natif/ecrans/AchatsTel.jsx');   // (26 déc.) les cartes du téléphone
   return { compta: sansCom(l('src/ecrans/Comptabilite.jsx')), v3: sansCom(v3brut), v3brut, vit: sansCom(l('src/natif/ecrans/AchatsVitrine.jsx')),
     filtre: sansCom(l('src/achats/FiltreAchats.jsx')), nombres: sansCom(l('src/achats/nombresAchatsSites.js')), achatsJsx: sansCom(l('src/ecrans/Achats.jsx')), app: sansCom(l('src/App.jsx')), css: l('src/styles-relier-glisser.css') };
 }

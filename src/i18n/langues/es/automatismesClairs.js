@@ -109,7 +109,7 @@ export default {
   "ac.a.ebay.pq": "Usan la API oficial de eBay, apagados por defecto, nunca bajo tu suelo.",
   "ac.a.favorisAuto.t": "Mensajes automáticos a favoritos",
   "ac.a.favorisAuto.court": "Un mensaje por cada nuevo favorito",
-  "ac.a.favorisAuto.fait": "Cada nuevo favorito recibe tu mensaje, con tu oferta si la hay.",
+  "ac.a.favorisAuto.fait": "Tu mensaje y tu oferta, a cada favorito",
   "ac.a.favorisAuto.pq": "La cola vive en el servidor, la extensión envía: 1 mensaje cada 20 a 60 s, 15 por hora como máximo. La oferta nunca baja de tu suelo. Apagar aquí detiene la cola al instante; tu mensaje se ajusta en la extensión.",
   "ac.a.favorisAuto.g1": "Nunca bajo tu suelo",
   "ac.a.favorisAuto.g2": "15 por hora como máximo, al azar",

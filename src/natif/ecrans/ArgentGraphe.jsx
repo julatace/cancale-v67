@@ -74,8 +74,8 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
         </div>
         {mode === 'annee' ? (
           <div className="n-v4a-gr-benef" data-arg-courbe={C ? C.map((c) => (c == null ? '' : String(c))).join(',') : ''} aria-hidden="true">
-            <p className="n-v4a-gr-benef-titre">{tr('v4g.beneficeParMois')}</p>
-            <div className="n-v4a-gr-benef-plot" style={{ '--gb-zero': ((B ? B.zero : 0) * 100).toFixed(2) + '%' }}>
+            <p className="n-v4a-gr-benef-titre">{tr('v4g.beneficeParMois')}{C ? '' : ' · —'}</p>
+            <div className="n-v4a-gr-benef-plot" hidden={!C} style={{ '--gb-zero': ((B ? B.zero : 0) * 100).toFixed(2) + '%' }}>
               <span className="n-v4a-gr-base"/>
               <div className="n-v4a-gr-barres">
                 {P.map((p, k) => {

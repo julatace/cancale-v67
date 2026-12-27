@@ -129,3 +129,15 @@ export function horairesLusDuPoint(g, maintenant = Date.now()) {
     return [phraseOuverture(e) || (e ? '' : texteHoraires(h)), jour].filter(Boolean).join(' · ');
   } catch (_) { return ''; }
 }
+
+// L'ouverture LUE du point (les mêmes horaires, le plus frais), telle quelle : { ouvert, fermeA, ouvreA, dans, jour, toujours } ou null.
+export function ouvertureLueDuPoint(g, maintenant = Date.now()) {
+  try {
+    const colis = (g && g.colis) || (g && g.p && g.p.arrives) || [];
+    const l = colis.map((x) => { const t = ligneDe(x); return t && t.horaires ? { horaires: t.horaires, ms: Date.parse((t.horairesDuTransporteur && t.horairesAt) || t.emailAt || t.receivedAt || '') } : null; }).filter(Boolean);
+    const h = l.length ? horairesDuPoint(l, (c) => c.ms) : null; if (!h) return null;
+    const e = etatOuverture(h, maintenant); if (!e) return null;
+    return { ...e, toujours: !!e.ouvert && /^(?:minuit|0 h(?: 0\d)?)–(?:23 h 5\d|minuit)$/.test(horairesDuJour(h, maintenant)) };
+  } catch (_) { return null; }
+}
+export { heureDite } from '../../api/_lib/horaires-relais.js';

@@ -172,6 +172,16 @@ function copieMutee(racine, fichier, muter) {
     try { fs.symlinkSync(fs.realpathSync(path.join(racine, n)), path.join(d, n)); } catch (_) {}
   }
   fs.cpSync(path.join(racine, 'api'), path.join(d, 'api'), { recursive: true });
+  // (26 déc.) Un fichier hors d'api/ vit sous un dossier LIÉ : écrire dedans changeait le VRAI fichier. Chaque dossier du chemin devient
+  // un vrai dossier (ses voisins liés), et le fichier muté une vraie copie. Le vrai fichier n'est jamais touché.
+  const bouts = path.normalize(fichier).split(path.sep);
+  if (bouts[0] !== 'api') for (let i = 1; i <= bouts.length; i++) {
+    const rel = path.join(...bouts.slice(0, i)), ici = path.join(d, rel);
+    fs.rmSync(ici, { force: true });   // le LIEN, jamais sa cible
+    if (i === bouts.length) break;
+    fs.mkdirSync(ici);
+    for (const n of fs.readdirSync(path.join(racine, rel))) fs.symlinkSync(fs.realpathSync(path.join(racine, rel, n)), path.join(ici, n));
+  }
   fs.writeFileSync(path.join(d, fichier), mute);
   return d;
 }

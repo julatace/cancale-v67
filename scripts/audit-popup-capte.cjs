@@ -124,7 +124,8 @@ const zero = (lot) => !!(lot && lot.n && Object.values(lot.n).some((v) => !(Numb
     await f.ctx.storeHarvest('www.vinted.fr', 'orders_sold', '', corps([vente(93000000001, 5 * 24 * H)]));
     await f.attendre();
     r = await f.lot();
-    dit(r && r.lot && r.lot.compte === '111' && r.lot.relie === true && r.lot.n.ventes === 1, 'retour sur 111 ⇒ « Compte relié · 1 vente lue »', JSON.stringify(r && r.lot));
+    // 26 déc. (<robot-parle-vrai>) : 111 est déjà connu ici — passer d'un compte à l'autre n'est pas une connexion.
+    dit(r && r.ok && !r.lot, 'retour sur 111, déjà connu ⇒ rien (« Compte relié » une seule fois par compte)', JSON.stringify(r && r.lot));
     await f.vu(r && r.lot && r.lot.lot);
     await f.ctx.storeHarvest('www.vinted.fr', 'orders_sold', '', corps([vente(93000000001, 5 * 24 * H), vente(93000000000, 6 * 24 * H)]));
     await f.attendre();

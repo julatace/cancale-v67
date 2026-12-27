@@ -127,7 +127,7 @@ export default {
   "clo.ePasLu": "sin leer",
   "clo.exportSous": "periodo {annee}",
   "clo.exportPourquoi": "VRM no sabe si la exportación se envió: nunca se marca.",
-  "clo.rPublication": "abre Ventas una vez",
+  "clo.rPublication": "calculándose",
   "clo.communPublication": "Abre Ventas una vez para calcularlo todo",
   "clo.communOuvrir": "Abrir Ventas",
   "clo.communStatut": "Elige tu situación para calcular el resto",

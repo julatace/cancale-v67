@@ -28,3 +28,6 @@ La pause sur 403 (§3) n'est ni raccourcie ni contournée.
 2. Rapport de l'Observateur ⇒ mêmes demandes, mêmes délais.
 3. Rond Messages d'Aujourd'hui ; cartes de retrait ; lien vers l'e-mail ; « À expédier » dans Ventes (capture avant) ; statistiques ; dépôt de 150 photos ; déplacer / recadrer la photo librement.
 « Boost favoris » de Vintex (faux favoris) : pas repris. « Dupliquer » : refusé le 23 déc.
+
+## ⚠️ Décision qui suit (26 déc., après la 5.805.0)
+Julien : « Ne modifie pas sur iPhone, mais sur l'ordi, sinon c'est pas mal ». La refonte ne touche QUE l'ordinateur (≥ 761 px). La 5.805.0 a déjà changé l'écran Annonces du panneau à la largeur d'un téléphone (cartes, barre de sélection) : à remettre comme avant dans la prochaine version ; les CORRECTIONS restent des deux côtés.

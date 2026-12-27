@@ -22,7 +22,7 @@ export default {
   "lan.email.demande": "Cancellation request received on {date}",
   "lan.email.sansArticle": "item not named",
   "lan.email.peutEtre": "Maybe: {titre}",
-  "lan.vieilles.ligne": "{nom} sales not read for {n} d",
+  "lan.vieilles.ligne": "Sales read {n} d ago · {nom}",
   "lan.vieilles.titre": "Sales not read again",
   "lan.vieilles.texte": "{nom}: sales read on {date}, {n} days ago.",
   "lan.vieilles.pourquoi": "Totals count this account’s sales as they were on that date: a cancellation since then is not in them yet.",

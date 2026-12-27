@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 069 — LES CRÉATEURS PARTENAIRES (22 décembre 2026)
---       ÉCRITE, PAS APPLIQUÉE : geste de Julien (docs/passation/2026-12-22-partenaires-createurs.md).
+--       APPLIQUÉE le 26 déc. 2026 : geste de Julien (docs/passation/2026-12-22-partenaires-createurs.md).
 --       Règle pure : api/_lib/partenaires-suivi.js et api/_lib/partenaires-regle.js ;
 --       lectures/écritures : api/_lib/partenaires.js, api/_lib/partenaires-connect.js.
 --       Contrôle : node scripts/audit-partenaires-createurs-sql.cjs (Postgres jetable ; --prouve : mutations).

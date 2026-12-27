@@ -147,7 +147,7 @@ const MESURE_QUALITE = (racineSel) => {
         await ecran.locator('[data-boite-email]').first().waitFor({ timeout: 9000 });
         // A — le segmenté en haut, sur toute la largeur.
         const A = await pg.evaluate(() => {
-          const ec = document.querySelector('[data-boite-emails]'), seg = ec && ec.querySelector('[role="radiogroup"]'), l1 = ec && ec.querySelector('[data-boite-email]');
+          const ec = document.querySelector('[data-boite-emails]'), seg = ec && ec.querySelector('[role="radiogroup"]'), l1 = ec && ec.querySelector('.n-mail-ligne[data-boite-email]');
           if (!ec || !seg || !l1) return null;
           const re = ec.getBoundingClientRect(), rs = seg.getBoundingClientRect(), rl = l1.getBoundingClientRect();
           const cs = getComputedStyle(ec); const utile = re.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -158,7 +158,7 @@ const MESURE_QUALITE = (racineSel) => {
         dit(!!A && A.part >= 0.95 && A.auDessus && A.n === 5 && A.libs.every((x) => !x.coupe), `${nom} : A — le segmenté (5 choix) EN HAUT, sur toute la largeur de l'écran, au-dessus de la liste, aucun libellé coupé`, JSON.stringify(A));
         // B — sans sélection, la liste prend toute la place.
         const B = await pg.evaluate(() => {
-          const ec = document.querySelector('[data-boite-emails]'), col = ec.querySelector('[data-boite-liste-col]'), l1 = ec.querySelector('[data-boite-email]');
+          const ec = document.querySelector('[data-boite-emails]'), col = ec.querySelector('[data-boite-liste-col]'), l1 = ec.querySelector('.n-mail-ligne[data-boite-email]');
           const re0 = ec.getBoundingClientRect(), cs = getComputedStyle(ec), re = { width: re0.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) }, rc = col.getBoundingClientRect(), rl = l1.closest('li').getBoundingClientRect();
           const lecture = ec.querySelector('[data-boite-lecture], [data-boite-vide-lecture], .vrm-boite-lecture-col, [data-boite-lecture-col]');
           return { col: rc.width / re.width, ligne: rl.width / re.width, lecture: !!(lecture && lecture.getBoundingClientRect().width > 0) };
@@ -166,7 +166,7 @@ const MESURE_QUALITE = (racineSel) => {
         dit(B.col >= 0.92 && B.ligne >= 0.9 && !B.lecture, `${nom} : B — sans sélection, la liste prend toute la place (${Math.round(B.col * 100)} % de la largeur utile), aucune colonne de lecture vide`, JSON.stringify(B));
         // C — chaque rangée : expéditeur, sujet, compris, date. (30 nov., lot emails-design) Le titre est l'ARTICLE lu (`resume.a`)
         //     quand le résumé le porte, sinon le vrai sujet ; l'expéditeur, c'est sa marque (la tuile).
-        const C = await pg.evaluate((sujets) => [...document.querySelectorAll('[data-boite-email]')].slice(0, 30).map((b) => {
+        const C = await pg.evaluate((sujets) => [...document.querySelectorAll('.n-mail-ligne[data-boite-email]')].slice(0, 30).map((b) => {
           const de = b.querySelector('[data-boite-de-ligne]'), su = b.querySelector('[data-boite-sujet-ligne]'), co = b.querySelector('[data-boite-compris] [data-boite-quoi]'), t = b.querySelector('time');
           const vis = (n) => !!(n && n.getBoundingClientRect().width > 0 && n.textContent.trim());
           return { id: b.dataset.boiteEmail, ok: vis(de) && vis(su) && vis(co) && vis(t) && su.textContent.trim() === (sujets[b.dataset.boiteEmail] || ''), compris1: co && co.closest('[data-boite-compris]').getBoundingClientRect().height < 26 };
@@ -267,10 +267,10 @@ const MESURE_QUALITE = (racineSel) => {
         await r.locator('[data-copier-adresse]').click();
         await pg.waitForTimeout(200);
         const copie = await r.locator('[data-copier-adresse]').getAttribute('data-copie');
-        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/6' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 6 »`, JSON.stringify({ adr, prog, copie }));
+        dit(adr === 'vendeuse-k7p2@recu-vrm.exemple' && prog === '1/9' && copie === 'ok', `${nom} : F — l'adresse VRM de la route, copiée d'UN toucher ; « Étape 1 sur 9 »`, JSON.stringify({ adr, prog, copie }));
         await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(CAPT, `relier-1-${nom}.png`) });
         const vus = [];
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 8; k++) {
           const suiv = r.locator('[data-suivant]');
           const vers = await suiv.getAttribute('data-suivant');
           await suiv.click();
@@ -285,7 +285,7 @@ const MESURE_QUALITE = (racineSel) => {
           if (ec.id === 'essai') break;
         }
         const g = vus.filter((x) => /^gmail\./.test(x.id));
-        dit(g.length === 4 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 4 écrans, chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
+        dit(g.length === 7 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 7 écrans (le filtre par défaut), chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
         // L'essai : le code de l'objet, puis la route le range ⇒ « Reçu ✓ ».
         const code = await r.locator('[data-essai-code]').getAttribute('data-essai-code');
         await r.locator('[data-copier-objet]').click();

@@ -19,7 +19,7 @@ Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und 
 
 **Beschreibung**:
 <!-- description -->
-VRM ist das Verwaltungswerkzeug für Second-Hand-Wiederverkäufer (https://vrm.center). Diese Erweiterung verbindet die VRM-App mit deinen eigenen Konten bei Vinted, Leboncoin und Vestiaire Collective, direkt im Browser: nichts mehr von Hand abschreiben.
+VRM ist das Verwaltungswerkzeug für Second-Hand-Wiederverkäufer (https://vrm.center). Diese Erweiterung verbindet die VRM-App mit deinen eigenen Vinted-Konten, direkt im Browser: nichts mehr von Hand abschreiben.
 
 Für wen: Second-Hand-Verkäufer, die ein oder mehrere Konten auf diesen Seiten führen und ihre Verkäufe, Pakete und Zahlen an einem Ort haben wollen.
 
@@ -27,7 +27,7 @@ Was sie für dich tut
 • Sie legt in deinem VRM-Bereich ab, was diese Seiten über deine eigene Aktivität ohnehin anzeigen, wenn du sie öffnest: Anzeigen, Verkäufe, Käufe, Nachrichten, Angebote, Guthaben, Versandetiketten.
 • Sie holt die Versandetiketten deiner Verkäufe, druckfertig mit der Lagernummer des Artikels.
 • Sie liest die Abholcodes deiner Pakete und ihren Status beim Versanddienst.
-• Auf deinen Klick in VRM: eine Anzeige auf Leboncoin oder Vestiaire Collective ausfüllen oder veröffentlichen, eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
+• Auf deinen Klick in VRM: eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
 • Nur wenn du sie in VRM einschaltest (standardmäßig aus): Vinted-Angebote über deinem Mindestpreis annehmen, Angebote in Stufen beantworten, ohne je unter deine Untergrenze zu gehen, einen Preis nach DEINER Regel nach einigen Tagen ohne Verkauf senken, auf Vinted eine Anzeige ausblenden, deren Verkauf auf einer anderen Seite belegt ist, deine Nachricht an Leute senden, die deine Anzeige favorisieren.
 • Für manche Aktionen (neu einstellen, das Formular einer Anzeige ausfüllen) klickt sie selbst in der Seite der Website, auf deinen Wunsch und vor deinen Augen. Während sie auf der Seite für dich handelt, zeigt ein Bildschirm das an, mit « Alles stoppen ».
 

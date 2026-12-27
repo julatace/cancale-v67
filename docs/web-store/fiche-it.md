@@ -19,7 +19,7 @@ Collega i tuoi account Vinted ed eBay a VRM: annunci, vendite, pacchi ed etichet
 
 **Descrizione**:
 <!-- description -->
-VRM è lo strumento di gestione per i rivenditori dell'usato (https://vrm.center). Questa estensione collega l'app VRM ai tuoi account Vinted, Leboncoin e Vestiaire Collective, dal tuo browser: niente più da ricopiare a mano.
+VRM è lo strumento di gestione per i rivenditori dell'usato (https://vrm.center). Questa estensione collega l'app VRM ai tuoi account Vinted, dal tuo browser: niente più da ricopiare a mano.
 
 Per chi: i venditori dell'usato che gestiscono uno o più account su questi siti e vogliono vendite, pacchi e numeri in un unico posto.
 
@@ -27,7 +27,7 @@ Cosa fa per te
 • Salva nel tuo spazio VRM ciò che questi siti mostrano già sulla tua attività quando li apri: annunci, vendite, acquisti, messaggi, offerte, saldi, etichette di spedizione.
 • Recupera le etichette di spedizione delle tue vendite, pronte da stampare con il numero di magazzino dell'articolo.
 • Legge i codici di ritiro dei tuoi pacchi e il loro stato presso il corriere.
-• Con il tuo clic in VRM: compilare o pubblicare un annuncio su Leboncoin o Vestiaire Collective, ripubblicare o modificare un annuncio Vinted, abbassare o ripristinare un prezzo, nascondere o mostrare un annuncio, attivare la modalità vacanza, rispondere a un messaggio, accettare, rifiutare o fare un'offerta, generare un'etichetta di spedizione.
+• Con il tuo clic in VRM: ripubblicare o modificare un annuncio Vinted, abbassare o ripristinare un prezzo, nascondere o mostrare un annuncio, attivare la modalità vacanza, rispondere a un messaggio, accettare, rifiutare o fare un'offerta, generare un'etichetta di spedizione.
 • Solo se le attivi in VRM (spente di default): accettare le offerte Vinted sopra il prezzo minimo che hai fissato, rispondere alle offerte a scaglioni senza mai scendere sotto la tua soglia, abbassare un prezzo secondo la TUA regola dopo qualche giorno senza vendite, nascondere su Vinted un annuncio la cui vendita è provata su un altro sito, inviare il tuo messaggio a chi mette il tuo annuncio tra i preferiti.
 • Per alcune azioni (ripubblicare, compilare il modulo di un annuncio), clicca lei stessa nella pagina del sito, su tua richiesta e sotto i tuoi occhi. Mentre agisce per te sul sito, una schermata lo indica, con « Ferma tutto ».
 

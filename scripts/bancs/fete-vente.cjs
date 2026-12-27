@@ -67,7 +67,7 @@ const MUTATIONS = [
   ['la feuille ignorée', 'if (vues[c.cle] || deja[c.cle]) continue;', 'if (vues[c.cle]) continue;'],
   ['vendue avant le départ fêtée', 'if (t < depart || t > maintenant', 'if (t > maintenant'],
   ['vente sans date datée de maintenant', "if (Number.isFinite(t) && t > 0) dates.set(String(o.transaction_id), t);", 'dates.set(String(o.transaction_id), Number.isFinite(t) && t > 0 ? t : Date.now());'],
-  ['date prise ailleurs', "out.push({ cle: `vinted:${item}`, t: dates.get(String(p.tx)) || 0 });", "out.push({ cle: `vinted:${item}`, t: Date.now() });"],
+  ['date prise ailleurs', "out.push({ cle: `vinted:${item}`, t: dates.get(String(p.tx)) || 0, tx: String(p.tx) });", "out.push({ cle: `vinted:${item}`, t: Date.now(), tx: String(p.tx) });"],
   ['réglage ignoré', "export const feteActive = (reglage) => !(estObjet(reglage) && reglage.actif === false);", 'export const feteActive = () => true;'],
 ];
 

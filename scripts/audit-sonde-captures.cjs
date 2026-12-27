@@ -200,7 +200,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   dit(r && r.fait && r.envoye === true, 'S1 panne des commandes : le passage sonne', r);
   dit(pousses.length === 1 && pousses[0].proprio === JULIEN, 'S1 UNE notification, au propriétaire seul', pousses.map((p) => p.proprio));
   const corps = pousses[0] ? String(pousses[0].notif.body || '') : '';
-  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre « Mes commandes »/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
+  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre Vinted : VRM relit tes commandes seul/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
   dit(!/404|my_orders|\/api\//.test(corps), 'S1 la cause technique n’est PAS dans la notification', corps);
   // (23 déc.) `my_orders` (morte depuis le 23 nov., ventes et achats lus par escrow-orders) n'est plus une cause annoncée.
   dit(mails[0] && /Pourquoi \?/.test(mails[0].texte) && !/my_orders/.test(mails[0].texte), 'S1 l’e-mail a son « Pourquoi ? », sans « my_orders » (adresse retirée, plus un signal)', mails[0] && mails[0].texte);
@@ -312,7 +312,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   r = await passe(T0);
   const b1 = pousses[0] ? String(pousses[0].notif.body || '') : '';
   dit(pousses.length === 1 && mails.length === 1, 'S12 la panne de la boîte : UNE notification et UN e-mail', { pousses: pousses.length, mails: mails.length });
-  dit(/Les messages ne sont plus lus depuis le 14 déc\./.test(b1) && /Ouvre tes messages sur vinted\.fr une fois/.test(b1), 'S12 le texte dit quoi, depuis quand, et le geste en mots simples', b1);
+  dit(/Les messages ne sont plus lus depuis le 14 déc\./.test(b1) && /Ouvre Vinted sur chaque compte : VRM les relit seul/.test(b1), 'S12 le texte dit quoi, depuis quand, et le geste en mots simples', b1);
   dit(!/404|\/api\/|inbox/.test(b1) && mails[0] && /Pourquoi \? Vinted a changé une adresse \(\/api\/v2\/inbox répond 404 sur 3 comptes\)/.test(mails[0].texte), 'S12 « /api/v2/inbox répond 404 » seulement sous « Pourquoi ? » (e-mail)', { b1, mail: mails[0] && mails[0].texte });
   const passages = [[T0 + 13 * H, 'le soir'], [T0 + 24 * H, 'le lendemain matin'], [T0 + 37 * H, 'le lendemain soir'], [T0 + 72 * H, 'trois jours après']];
   let redits = 0;

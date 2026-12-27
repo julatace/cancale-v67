@@ -28,6 +28,6 @@ export default {
   "ebs.geste.nonRecu": "Spedisci tracciato, rispondi.",
   "ebs.geste.baisse": "Correggi entro il 20.",
   "ebs.prevu": "Previsto: {niveau}",
-  "ebs.pub.fermes": "Importi in Tout VRM",
+  "ebs.pub.fermes": "Importi nel piano Pro",
   "ebs.pub.fermes.aide": "Costo e resa: piano {prix}."
 };

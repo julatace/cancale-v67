@@ -22,7 +22,7 @@ export default {
   "lan.email.demande": "Stornierungsanfrage erhalten am {date}",
   "lan.email.sansArticle": "Artikel nicht genannt",
   "lan.email.peutEtre": "Vielleicht: {titre}",
-  "lan.vieilles.ligne": "Verkäufe von {nom} seit {n} T nicht gelesen",
+  "lan.vieilles.ligne": "Verkäufe vor {n} T gelesen · {nom}",
   "lan.vieilles.titre": "Verkäufe nicht neu gelesen",
   "lan.vieilles.texte": "{nom}: Verkäufe gelesen am {date}, vor {n} Tagen.",
   "lan.vieilles.pourquoi": "Die Summen zählen die Verkäufe dieses Kontos so, wie sie an diesem Tag waren: Eine spätere Stornierung ist noch nicht darin.",

@@ -39,7 +39,10 @@ export const MEMO_RAPPELS = 'rappels_perso_dedup';
 // L'heure (Paris) où un rappel du jour sonne.
 export const HEURE_RAPPEL = 9;
 export const NOTE_MAX = 80;
-export const SORTES = ['article', 'vente', 'achat'];
+export const SORTES = ['article', 'vente', 'achat', 'colis'];   // (26 déc.) 'colis' : un colis à retirer, par SON n° de suivi
+// (26 déc., Julien : « plus de fonctionnalités pour retrait ») « Ce soir » : 18 h (Paris), pour un colis à retirer. Toute autre heure ⇒ 9 h.
+export const HEURE_SOIR = 18;
+export const heureDuRappel = (r) => (r && Number(r.heure) === HEURE_SOIR ? HEURE_SOIR : HEURE_RAPPEL);
 // Un rappel dû depuis plus longtemps ne sonne plus (la carte de Ma journée le garde).
 export const RETARD_MAX_JOURS = 2;
 // Les pierres tombales et les rappels faits s'effacent après ce délai.
@@ -51,6 +54,7 @@ const RE_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 const RE_ID = /^[A-Za-z0-9_-]{6,40}$/;
 const RE_TX = /^\d{3,20}$/;
 const RE_ITEM = /^\d{3,20}$/;
+const RE_SUIVI = /^[A-Z0-9]{6,40}$/;
 const RE_NUM = /^[A-Za-z]{0,3}\d{1,6}$/;
 const RE_PLAT = /^(vinted|leboncoin|ebay|vestiaire)$/;
 
@@ -105,6 +109,7 @@ export function jourDuChoix(choix, maintenant = Date.now()) {
 export const NOTES_RAPIDES = {
   article: ['Rebaisser le prix', 'Republier', 'Changer les photos', 'Vérifier le stock'],
   vente: ['Relancer l’acheteur', 'Vérifier le colis', 'Vérifier l’argent reçu'],
+  colis: ['Aller retirer le colis'],
   achat: ['Vérifier l’arrivée', 'Aller retirer le colis', 'Ouvrir un litige'],
 };
 
@@ -119,12 +124,14 @@ export function cibleRappel(c) {
   const item = RE_ITEM.test(String(x.item || '')) ? String(x.item) : '';
   const tx = RE_TX.test(String(x.tx || '')) ? String(x.tx) : '';
   const plat = RE_PLAT.test(String(x.plat || '')) ? String(x.plat) : '';
+  const suivi = sorte === 'colis' ? String(x.suivi || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  if (sorte === 'colis') return RE_SUIVI.test(suivi) ? { sorte, suivi } : null;
   if (sorte === 'article' && !num && !item) return null;
   if ((sorte === 'vente' || sorte === 'achat') && !tx) return null;
   return { sorte, ...(num ? { num } : {}), ...(item ? { item } : {}), ...(tx ? { tx } : {}), ...(plat ? { plat } : {}) };
 }
 // La clé d'identité d'une cible : deux rappels sur la même vente se voient.
-export const cleCible = (c) => { const x = cibleRappel(c); return !x ? '' : x.sorte === 'article' ? (x.num ? `article:${x.num}` : `article:i${x.item}`) : `${x.sorte}:${x.tx}`; };
+export const cleCible = (c) => { const x = cibleRappel(c); return !x ? '' : x.sorte === 'colis' ? `colis:${x.suivi}` : x.sorte === 'article' ? (x.num ? `article:${x.num}` : `article:i${x.item}`) : `${x.sorte}:${x.tx}`; };
 // Un rappel tel que la base le garde, ou `null` s'il est illisible.
 export function normaliserRappel(r) {
   if (!r || typeof r !== 'object' || !RE_ID.test(String(r.id || ''))) return null;
@@ -132,7 +139,7 @@ export function normaliserRappel(r) {
   if (!cible || !RE_JOUR.test(String(r.jour || ''))) return null;
   const etat = r.etat === 'fait' || r.etat === 'supprime' ? r.etat : 'actif';
   const note = propreNote(r.note);
-  return { id: String(r.id), ...cible, jour: String(r.jour), ...(note ? { note } : {}), creeAt: String(r.creeAt || ''), majAt: String(r.majAt || r.creeAt || ''), etat,
+  return { id: String(r.id), ...cible, jour: String(r.jour), ...(Number(r.heure) === HEURE_SOIR ? { heure: HEURE_SOIR } : {}), ...(note ? { note } : {}), creeAt: String(r.creeAt || ''), majAt: String(r.majAt || r.creeAt || ''), etat,
     ...(r.faitAt ? { faitAt: String(r.faitAt) } : {}), ...(Number.isInteger(r.reports) && r.reports > 0 ? { reports: r.reports } : {}) };
 }
 export function lireRappels(v) {
@@ -143,12 +150,13 @@ export function lireRappels(v) {
 }
 export const idRappel = (alea = Math.random) => 'r' + Date.now().toString(36) + Math.floor(alea() * 1e9).toString(36).padStart(6, '0');
 // Le rappel neuf — créé SEULEMENT par « Enregistrer » (son clic). `null` si incomplet.
-export function nouveauRappel({ cible, choix, note } = {}, maintenant = Date.now(), id = idRappel()) {
+export function nouveauRappel({ cible, choix, note, heure } = {}, maintenant = Date.now(), id = idRappel()) {
   const c = cibleRappel(cible);
-  const jour = jourDuChoix(choix, maintenant);
-  if (!c || !jour) return null;
+  const soir = choix === 'soir';
+  const jour = soir ? jourParis(maintenant) : jourDuChoix(choix, maintenant);
+  if (!c || !jour || (soir && maintenant >= instantParis(jour, HEURE_SOIR))) return null;
   const at = new Date(maintenant).toISOString();
-  return normaliserRappel({ id, ...c, jour, note, creeAt: at, majAt: at, etat: 'actif' });
+  return normaliserRappel({ id, ...c, jour, heure: soir ? HEURE_SOIR : heure, note, creeAt: at, majAt: at, etat: 'actif' });
 }
 // Les gestes : rendent la carte `vrm_rappels` À ÉCRIRE (une copie), ou `null` si rien ne change.
 const avec = (carte, r) => { const n = normaliserRappel(r); return n ? { ...(carte && typeof carte === 'object' ? carte : {}), [n.id]: n } : null; };
@@ -161,7 +169,7 @@ export function marquerFait(carte, id, maintenant = Date.now()) {
 export function reporterRappel(carte, id, choix, maintenant = Date.now()) {
   const r = normaliserRappel(carte && carte[id]); const jour = jourDuChoix(choix, maintenant);
   if (!r || r.etat === 'supprime' || !jour) return null;
-  return avec(carte, { ...r, etat: 'actif', jour, faitAt: undefined, reports: (r.reports || 0) + 1, majAt: new Date(maintenant).toISOString() });
+  return avec(carte, { ...r, etat: 'actif', jour, heure: undefined, faitAt: undefined, reports: (r.reports || 0) + 1, majAt: new Date(maintenant).toISOString() });
 }
 export function supprimerRappel(carte, id, maintenant = Date.now()) {
   const r = normaliserRappel(carte && carte[id]); if (!r || r.etat === 'supprime') return null;
@@ -204,7 +212,7 @@ export const rappelDeCible = (rappels, cible) => { const k = cleCible(cible); re
 export function objetRappel(r) {
   if (!r) return '';
   if (r.num) return `N°${r.num}`;
-  return r.sorte === 'vente' ? 'ta vente' : r.sorte === 'achat' ? 'ton achat' : 'ton annonce';
+  return r.sorte === 'vente' ? 'ta vente' : r.sorte === 'achat' ? 'ton achat' : r.sorte === 'colis' ? 'ton colis à retirer' : 'ton annonce';
 }
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -247,6 +255,7 @@ export function lienRappel(r, lienNotif) {
   const extra = { rappel: r.id };
   if (r.sorte === 'vente') return lienNotif('ventes', { site: r.plat || 'vinted', cible: 'vente', tx: r.tx, ...extra });
   if (r.sorte === 'achat') return lienNotif('cat_achats', { vue: 'achats', cible: 'achat', tx: r.tx, ...extra });
+  if (r.sorte === 'colis') return lienNotif('cat_achats', { vue: 'achats', suivi: r.suivi, ...extra });
   return lienNotif('journee', { num: r.num || '', ...extra });
 }
 export const TAG_RAPPEL = (id) => `rappel-${id}`;
@@ -264,13 +273,13 @@ export function texteRappels(liste) {
 // Les rappels à faire sonner maintenant. `envoyes` = le mémo { [id@jour]: jour }.
 // Dû = actif · jour ≤ aujourd'hui · 9 h (Paris) passées le jour même · pas plus de
 // RETARD_MAX_JOURS de retard · pas déjà envoyé pour CE jour (un report ré-arme).
-export const cleEnvoi = (r) => `${r.id}@${r.jour}`;
+export const cleEnvoi = (r) => `${r.id}@${r.jour}` + (heureDuRappel(r) === HEURE_SOIR ? '@soir' : '');
 export function rappelsDus(rappels, envoyes, maintenant = Date.now()) {
   const auj = jourParis(maintenant);
   const plancher = ajouterJours(auj, -RETARD_MAX_JOURS);
   const memo = envoyes && typeof envoyes === 'object' ? envoyes : {};
   return (rappels || []).filter((r) => r.etat === 'actif' && r.jour <= auj && r.jour >= plancher
-    && maintenant >= instantParis(r.jour, HEURE_RAPPEL) && !memo[cleEnvoi(r)]);
+    && maintenant >= instantParis(r.jour, heureDuRappel(r)) && !memo[cleEnvoi(r)]);
 }
 // (5 déc., lot 4 « milliers de vendeurs », décision de Julien) LE RETARD DÛ AU SERVEUR. Un vendeur
 // que le créneau d'avant n'a pas atteint (repris par le curseur) : un rappel en retard de plus de
@@ -279,7 +288,7 @@ export function rappelsDus(rappels, envoyes, maintenant = Date.now()) {
 export const RETARD_SERVEUR_MAX_MS = 30 * 60000;
 export function partagerRetardServeur(dus, maintenant = Date.now()) {
   const garder = [], sautes = [];
-  for (const r of dus || []) (maintenant - instantParis(r.jour, HEURE_RAPPEL) > RETARD_SERVEUR_MAX_MS ? sautes : garder).push(r);
+  for (const r of dus || []) (maintenant - instantParis(r.jour, heureDuRappel(r)) > RETARD_SERVEUR_MAX_MS ? sautes : garder).push(r);
   return { garder, sautes };
 }
 // Le mémo à écrire AVANT l'envoi (purgé au-delà de MEMO_JOURS).
@@ -297,6 +306,6 @@ export function evenementsRappels(carte, maintenant = Date.now()) {
   const auj = jourParis(maintenant);
   return lireRappels(carte).filter((r) => r.etat === 'actif' && r.jour >= auj).map((r) => ({
     uid: `rappel-${r.id}`, type: 'rappel', titre: texteRappel(r).title.slice(0, 70), jour: r.jour,
-    at: instantParis(r.jour, HEURE_RAPPEL) + 30 * 60000, alarme: '-PT30M', note: 'Rappel posé dans VRM.',
+    at: instantParis(r.jour, heureDuRappel(r)) + 30 * 60000, alarme: '-PT30M', note: 'Rappel posé dans VRM.',
   }));
 }

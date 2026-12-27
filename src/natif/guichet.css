@@ -63,4 +63,7 @@
   .n-gc-copier { margin-top: 10px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; font-size: 15px; }
 }
 /* (20 déc.) Hors couche : la touche « posée » de studio.css (40 px à la souris) ne rétrécit pas « Copier » — 44 px partout, au comptoir. */
-:root:root body .n-gc .n-gc-copier { min-height: 44px; min-width: 44px; }
+:root:root body .n-gc .n-gc-copier { min-height: 44px; min-width: 44px;   .n-gc-apres { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .n-gc-apres > .n-gc-b { flex: 1 1 30%; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; font-size: 14px; text-decoration: none; }
+  .n-gc-compte { margin: 0; font-size: 14px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+}

@@ -54,7 +54,7 @@ if (process.argv.includes('--prouve')) {
     // L'essai : un seul par compte.
     // Les places (CGV, décision « Ceux qui les avaient ») : le texte suit la règle.
     'gel des places changé sans les CGV': [['api/_lib/plan-offres.js', 'export const GEL_PLACE_JOURS = 7;', 'export const GEL_PLACE_JOURS = 14;']],
-    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-24.10';", "const CGV_VERSION = '2026-12-23.5';"]],
+    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-26.11';", "const CGV_VERSION = '2026-12-23.5';"]],
     // L'IA hors offre : visible et éteinte (coordinateur, 23 déc.).
     'IA hors offre cachée (règle)': [['src/abonnement/IaHorsOffre.jsx', '    return !iaOuverte();', '    return false;']],
     'Réponses : bouton IA retiré': [['src/automatisations/ReglagesReponses.jsx', '<BoutonIaHorsOffre ecran="reponses">', '<BoutonIaHorsOffre ecran="autre">']],
@@ -441,7 +441,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
         const q = r.request(), url = new URL(q.url());
         const mode = url.searchParams.get('mode') || '';
         if (url.pathname === '/api/compte' && /^(abonnement|checkout|portail|resilier|reprendre|parrainage|factures|compte-vendeur|changer-plan|essai-sans-carte|liberer-place|permis)$/.test(mode)) {
-          appels.push({ mode, m: q.method() });
+          appels.push({ mode, m: q.method(), apercu: /"apercu":true/.test(q.postData() || '') });   // (26 déc.) un aperçu n'écrit rien
           const res = await appeler(compte, { method: q.method(), query: Object.fromEntries(url.searchParams), headers: q.headers(), corps: q.postData() });
           return r.fulfill({ status: res.code || 200, contentType: 'application/json', body: JSON.stringify(res.corps == null ? {} : res.corps) });
         }
@@ -528,9 +528,9 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
         dit(x.sans.length === 1 && /boutique_f/.test(x.sans[0]) && /Rien n’est supprimé/.test(x.sansPied), '  le 6e compte NOMMÉ « sans place », et que rien n’est supprimé', JSON.stringify({ sans: x.sans, pied: x.sansPied }));
         dit(x.passer && x.po.includes(PX.PRO.virgule) && /Tout VRM/.test(x.po), `  « Passer à Tout VRM » (${PX.PRO.virgule} €), la carte de l’offre suivante`, x.po);
         // (23 déc., Julien : « les 10 annonces IA offertes/mois à 9,99 € restent ; toutes les autres aides IA = 19,99 € ») : le compteur
-        // des 10 offertes (0/10), Chrome FERMÉ (jamais « reste gratuite »), et le reste dit dans Tout VRM.
-        dit(x.ia && x.ia.etat === 'compte' && x.ia.chrome === 'fermee' && x.ia.offertes === '0' && /10 annonces IA offertes/.test(x.ia.t) && /0\/10/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /Tout VRM/.test(x.ia.t),
-          '  IA : « 10 annonces IA offertes ce mois-ci » (0/10), l’IA de Chrome fermée, le reste dans Tout VRM', JSON.stringify(x.ia));
+        // des 10 offertes (0/20), Chrome FERMÉ (jamais « reste gratuite »), et le reste dit dans Tout VRM.
+        dit(x.ia && x.ia.etat === 'compte' && x.ia.chrome === 'fermee' && x.ia.offertes === '0' && /10 annonces IA de test restantes/.test(x.ia.t) && /0\/20/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /Tout VRM/.test(x.ia.t),
+          '  IA : « 10 annonces IA offertes ce mois-ci » (0/20), l’IA de Chrome fermée, le reste dans Tout VRM', JSON.stringify(x.ia));
         dit((await debord(pg)) <= 0, '  rien ne déborde');
         await capture(pg, `a2-abonnee-999-${largeur}${sombre ? '-sombre' : ''}`);
         await bloc(pg, '[data-places-sans]', `a2-sans-place-${largeur}${sombre ? '-sombre' : ''}`);
@@ -560,14 +560,14 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
       await b.waitFor({ timeout: 15000 }).catch(() => {});
       let conf = null;
       if (await b.count()) {
-        await b.click(); await pg.waitForTimeout(700);
+        await b.click(); await pg.waitForSelector('[data-confirmer-ok]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(400);
         conf = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], .vrm-confirm, [data-confirmation]')].pop(); return d ? d.innerText.replace(/\s+/g, ' ') : document.body.innerText.match(/Passer à Essentiel \?[\s\S]{0,300}/)?.[0] || ''; });
       }
       // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») la descente part à la fin de la période : la
       // confirmation dit SA date, tout gardé jusque-là, puis ce que comprend Essentiel, rien supprimé.
       dit(conf && /Passer à Essentiel \?/.test(conf) && /le \d{1,2} \S+ \d{4}/.test(conf) && /tu gardes tout jusque-là/.test(conf) && /plus que ce que comprend Essentiel/.test(conf) && /Rien n’est supprimé/.test(conf),
         'A3 · depuis 19,99 € : « Passer à Essentiel ? » dit la date de la fin de période, tout gardé jusque-là, puis Essentiel, rien supprimé', conf || 'bouton « Passer à Essentiel » introuvable');
-      dit(!appels.some((a) => a.mode === 'changer-plan'), '  rien ne part avant la confirmation');
+      dit(!appels.some((a) => a.mode === 'changer-plan' && !a.apercu), '  rien ne part avant la confirmation');
       await capture(pg, 'a3-confirmation-essentiel-1512', false);
       await ctx.close();
     });

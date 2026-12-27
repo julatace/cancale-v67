@@ -261,11 +261,11 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     dit(cgv.includes(`${reg.PRIX_MOIS} € par mois`) && cgv.includes(`${reg.PRIX_PRO_MOIS} € par mois`) && cgv.includes(`essai gratuit de ${reg.ESSAI_JOURS} jours`), 'T3 les CGV disent les mêmes prix et le même essai');
     const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
     // (18 déc., revue des experts, B4) les offres fixées par Julien (CLAUDE.md §3) : ni « bientôt », ni supplément par compte.
-    // (23 déc., offres-v3) /tarifs pose les cartes de l'app (OffresV3) : montants lus de la règle du serveur (PRIX_OFFRES de
-    // ComparatifOffres, plan-regle.js), AUCUN montant écrit en dur dans OffresV3.jsx (ni « 9,99 », ni « 19,99 », ni « 24,99 »).
+    // (23 déc., offres-v3) /tarifs pose les cartes de l'app (OffresV3) : montants lus de la règle du serveur (26 déc. : CartesOffres,
+    // PRIX_OFFRES_CENTIMES, plan-offres.js), AUCUN montant écrit en dur dans OffresV3.jsx (ni « 9,99 », ni « 19,99 », ni « 24,99 »).
     const o3 = (() => { try { return lire('src/abonnement/OffresV3.jsx').replace(/\/\/.*$/gm, ''); } catch (_) { return ''; } })();
     const t4Avant = /cle === 'pro' \? PRIX_PRO_MOIS : cle === 'illimite' \? PRIX_ILLIMITE_MOIS : cle === 'extension' \? PRIX_EXTENSION_MOIS/.test(tf) && /OFFRES_VENDUES\.map/.test(tf) && /inclusDe\(cle\)/.test(tf);
-    const t4V3 = /<OffresV3 [^>]*lien=/.test(tf) && /import ComparatifOffres, \{[^}]*PRIX_OFFRES[^}]*\} from '\.\/ComparatifOffres\.jsx'/.test(o3) && !/\b(9|19|24)[,.]99\b|\b(999|1999|2499)\b/.test(o3);
+    const t4V3 = /<OffresV3 [^>]*lien=/.test(tf) && /<CartesOffres /.test(o3) && /PRIX_OFFRES_CENTIMES\[cle\]/.test(lire('src/abonnement/CartesOffres.jsx')) && !/\b(9|19|24)[,.]99\b|\b(999|1999|2499)\b/.test(o3);
     dit((t4Avant || t4V3) && /LIMITES_OFFRES/.test(tf) && !/'solo'/.test(tf) && !/prixCompteSupTexte|PRO_OUVERT|data-offre-bientot|vintedPlus/.test(tf), 'T4 (22 déc.) les quatre offres (0, 10, 20, 25 €), montants et limites LUS (accueil-reglages, LIMITES_OFFRES de plan-offres.js) ; ni « Une plateforme », ni « bientôt », ni supplément par compte');
     const dicts = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/tarifs.js`)).join('\n');
     dit(!/\d+[,.]\d\d/.test(tf + dicts), 'T5 aucun montant écrit en dur dans la page ni ses textes');

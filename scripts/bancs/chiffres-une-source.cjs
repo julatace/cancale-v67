@@ -136,7 +136,7 @@ const capture = (o, nom) => o.pg.screenshot({ path: path.join(CAPT, `chiffres-un
           const pousse = (e, quoi) => { if (vis(e)) textes.push({ quoi, t: (e.innerText || '').replace(/\s+/g, ' ').trim() }); };
           main.querySelectorAll('[data-et-statut-filtre]').forEach((e) => pousse(e, 'statut'));
           main.querySelectorAll('[data-fsc="stock"] [data-fsc-choix], [data-fsc="stock"] [data-fsc-site]').forEach((e) => pousse(e, 'site'));
-          main.querySelectorAll('[data-v4st-duo] .n-v4-case').forEach((e) => pousse(e, 'case'));
+          main.querySelectorAll('[data-v4st-duo] .n-v4-case, [data-v4st-duo] .ro-val, [data-v4st-duo] .ro-leg').forEach((e) => pousse(e, 'case'));
           main.querySelectorAll('[data-sr-groupe="aranger"] .n-groupe-titre-texte').forEach((e) => pousse(e, 'titre'));
           main.querySelectorAll('[data-sr-segment] [role="radio"], [data-sr-segment] button').forEach((e) => pousse(e, 'segment'));
           document.querySelectorAll('[data-sr-lancer]').forEach((e) => pousse(e, 'ranger'));

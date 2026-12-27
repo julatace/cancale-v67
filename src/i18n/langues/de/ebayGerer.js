@@ -164,6 +164,6 @@ export default {
   "ebg.q.proposer": "Preis anbieten",
   "ebg.q.prix": "Dein Preis (die Nachricht muss ihn nennen)",
   "ebg.q.conf": "Private Antwort mit diesem Preis, nie unter deinem Mindestpreis.",
-  "ebg.sommesFermees": "Summen in Tout VRM",
+  "ebg.sommesFermees": "Summen im Tarif Pro",
   "ebe.r.gerer": "Verwalten"
 };

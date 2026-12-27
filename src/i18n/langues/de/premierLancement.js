@@ -43,7 +43,7 @@ export default {
   "iao.annonce": "Komplette Anzeige aus deinen Fotos",
   "iao.reponses": "Automatische Antworten an Käufer",
   "iao.phrase": "Diese Funktionen laufen am Computer, mit Chrome. Nicht am Handy.",
-  "iao.offre": "Im Angebot Ganz VRM enthalten.",
+  "iao.offre": "Im Tarif Pro enthalten.",
   "iao.lien": "Link für den Computer senden",
   "iao.copie": "Link kopiert: öffne ihn am Computer"
 };

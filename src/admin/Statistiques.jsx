@@ -18,6 +18,7 @@ import React from 'react';
 import { tr, nombre, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Segmente } from '../natif/index.js';
+import './cadres.css';
 import { ID_COUTS, ajouterTaille, alertesStats, prevoirPlace, PRIX_SERVICES } from './statsRegles.js';
 import { ajouterMois } from './bilanRegles.js';
 import { tailleMesuree } from './onglets/Donnees.jsx';
@@ -95,7 +96,7 @@ function useMagasin(lire, ecrire) {
 }
 
 function Alertes({ liste }) {
-  if (!liste.length) return <p className="n-adst-calme" data-adst-alertes="0">{tr('adst.alertes.aucune')}</p>;
+  if (!liste.length) return <span hidden data-adst-alertes="0">{tr('adst.alertes.aucune')}</span>;   // (26 déc.) rien à dire ⇒ rien à l'écran
   return (
     <ul className="n-adst-alertes" data-adst-alertes={liste.length} aria-label={tr('adst.alertes.titre')}>
       {liste.map((a) => <li key={a.cle} data-adst-alerte={a.cle}><i aria-hidden="true"/><span>{tr('adst.alerte.' + a.cle, { n: a.n == null ? '' : a.n, date: a.date ? dateLoc(a.date + 'T12:00:00Z', { day: 'numeric', month: 'long' }) : '' })}</span></li>)}
@@ -165,8 +166,7 @@ export default function Statistiques({ entetes = () => ({}), lireMagasin = lireM
           <Onglet src={src} magasin={magasin} lireNoms={lireNoms}/>
         </section>
         <div className="n-adst-pied">
-          <button type="button" className="n-adst-bouton" onClick={() => lire(true)} data-adst-relire="">{tr('adst.relire')}</button>
-          <p className="n-adst-note">{tr('adst.anonyme')}</p>
+          <button type="button" className="n-adst-bouton ad-bouton" title={tr('adst.anonyme')} onClick={() => lire(true)} data-adst-relire="">{tr('adst.relire')}</button>
         </div>
       </>)}
     </div>

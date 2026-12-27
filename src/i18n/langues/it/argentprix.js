@@ -60,7 +60,7 @@ export default {
   "ap.rev.titre": "Revisione del mese",
   "ap.rev.fini": {"one": "Nulla da completare su {n} vendita.", "other": "Nulla da completare su {n} vendite."},
   "ap.rev.couv": {"one": "{n} vendita da completare su {v}", "other": "{n} vendite da completare su {v}"},
-  "ap.rev.ouvreVentes": "Apri Vendite una volta per prepararla.",
+  "ap.rev.ouvreVentes": "VRM sta calcolando, comparirà qui.",
   "ap.rev.mois": "Mese",
   "ap.rev.achat": "prezzi d’acquisto",
   "ap.rev.versement": "date di ricezione",

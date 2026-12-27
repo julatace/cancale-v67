@@ -190,7 +190,7 @@ const garde = (x, k, v) => {
     const r = await appeler({ lire: 'email_reception_00' + 'c'.repeat(62) });
     const e = r.corps && r.corps.email;
     dit(r.code === 200 && e && e.subject === 'Sujet 0' && e.texte === 'Bonjour <img src=x onerror=alert(1)>' && e.pieces.length === 1 && e.pieces[0].n === 'Bordereau.pdf' && e.pieces[0].o === 48000, 'lire : sujet, texte gardé, pièces listées', JSON.stringify(e).slice(0, 300));
-    dit(lectures.every((q) => /owner=eq\.1111/.test(q) || /vinted_accounts/.test(q)) && lectures.every((q) => !/select=data(&|$)/.test(q) || /vrm_email_owners|panel_comptes_etat/.test(q)), 'lire : sous SON owner, ligne de suivi en scalaires projetés', lectures.join(' | ').slice(0, 400));
+    dit(lectures.every((q) => /owner=eq\.1111/.test(q) || /vinted_accounts/.test(q) || q === '' /* la porte de l'offre, sans adresse : rpc/vrm_acces */) && lectures.every((q) => !/select=data(&|$)/.test(q) || /vrm_email_owners|panel_comptes_etat/.test(q)), 'lire : sous SON owner, ligne de suivi en scalaires projetés', lectures.join(' | ').slice(0, 400));
     dit(e && e.texteCoupe === false, 'texte entier : pas dit « extrait »', JSON.stringify(e && e.texteCoupe));
     lignes.push({ owner: J, id: 'email_texte_02' + 'c'.repeat(62), data: { texte: 'y'.repeat(1500) + '…' } });
     try {

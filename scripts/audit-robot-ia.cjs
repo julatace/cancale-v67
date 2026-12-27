@@ -131,8 +131,9 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(notifs.length === 1, 'gravité « info » : le journal seul, aucune notification');
 
   // ── D. LE CONSEIL DU JOUR ─────────────────────────────────────────────────────────────────────────────────────────
-  const colisDemain = { at: MAINT - 3600e3, liste: [{ jour: '2026-12-18', estimee: false }, { jour: '2026-12-18', estimee: false }, { jour: '2026-12-18', estimee: true }] };
-  const D0 = { colis: colisDemain, republier: { n: 5, at: MAINT - 3600e3 }, stock: { at: MAINT - 3600e3, dort: { total: 9, datesConnues: 9, seuils: { 60: { n: 4 } } } } };
+  const colisDemain = { at: MAINT - 3600e3, liste: [{ uid: '7', jour: '2026-12-18', estimee: false }, { uid: '7', jour: '2026-12-18', estimee: false }, { uid: '7', jour: '2026-12-18', estimee: true }] };
+  // (26 déc.) `ventesFraiches` : les ventes de ce compte sont relues du jour (sinon l'état « à envoyer » est vieux).
+  const D0 = { ventesFraiches: () => true, colis: colisDemain, republier: { n: 5, at: MAINT - 3600e3 }, stock: { at: MAINT - 3600e3, dort: { total: 9, datesConnues: 9, seuils: { 60: { n: 4 } } } } };
   const c1 = JR.choisirConseil({ donnees: D0, memoire: {}, maintenant: MAINT });
   dit(c1.conseil && c1.conseil.id === 'colis-demain' && c1.conseil.v.n === 2, 'colis à déposer avant demain : 2 (l’estimée ne compte pas)', JSON.stringify(c1.conseil));
   const c2 = JR.choisirConseil({ donnees: D0, memoire: c1.memoire, maintenant: MAINT + 3 * 3600e3 });
@@ -143,11 +144,11 @@ async function verifier(racine, { bavard = true } = {}) {
   const c4 = JR.choisirConseil({ donnees: D0, memoire: m3, maintenant: MAINT + 2 * J });
   dit(c4.conseil && c4.conseil.id !== 'colis-demain', '« Plus tard » : pas avant 7 jours (un autre conseil le surlendemain)', JSON.stringify(c4.conseil && c4.conseil.id));
   const T8 = MAINT + 8 * J;
-  const D8 = { colis: { at: T8 - 3600e3, liste: [{ jour: '2026-12-26', estimee: false }] } };
+  const D8 = { colis: { at: T8 - 3600e3, liste: [{ uid: '7', jour: '2026-12-26', estimee: false }] }, ventesFraiches: () => true };
   const c5 = JR.choisirConseil({ donnees: D8, memoire: { ...m3, jour: {} }, maintenant: T8 });
   dit(c5.conseil && c5.conseil.id === 'colis-demain', '« Plus tard » + 8 jours : il revient', JSON.stringify(c5.conseil));
   // Des colis frais pour un jour donné (la limite = le lendemain de ce jour).
-  const colisDu = (t) => ({ colis: { at: t - 3600e3, liste: [{ jour: new Date(t + J).toISOString().slice(0, 10), estimee: false }] } });
+  const colisDu = (t) => ({ ventesFraiches: () => true, colis: { at: t - 3600e3, liste: [{ uid: '7', jour: new Date(t + J).toISOString().slice(0, 10), estimee: false }] } });
   const c6 = JR.choisirConseil({ donnees: colisDu(MAINT + 3 * J), memoire: { ...m3, jour: {} }, maintenant: MAINT + 3 * J });
   dit(c6.conseil === null, '« Plus tard » : pas le revoir 3 jours après, même avec de nouveaux colis', JSON.stringify(c6.conseil));
   const mj = JR.repondreConseil(c1.memoire, 'colis-demain', 'jamais', MAINT);
@@ -209,7 +210,7 @@ async function verifier(racine, { bavard = true } = {}) {
   const mh = PB.hausseProchaines({}, g1, N0);
   dit(PB.prixDepartSuggere(mh, { marque: 'Nike', famille: 'chaussures' }) === 10 && PB.prixDepartSuggere(mh, { marque: 'Adidas', famille: 'chaussures' }) === 0, '`prixDepartSuggere` : +10 % pour une NOUVELLE annonce Nike chaussures, rien ailleurs');
   dit(Object.keys(mh).join(',') === 'prixDepart', 'le geste n’écrit QUE le réglage des prochaines (aucune annonce en ligne touchée)', Object.keys(mh).join(','));
-  dit(JR.choisirConseil({ donnees: { prixBas: g1 }, memoire: c1.memoire, maintenant: MAINT + 3600e3 }).conseil.id === 'colis-demain', 'prix trop bas compte dans le conseil du jour (un seul par jour)');
+  dit(JR.choisirConseil({ donnees: { ...D0, prixBas: g1 }, memoire: c1.memoire, maintenant: MAINT + 3600e3 }).conseil.id === 'colis-demain', 'prix trop bas compte dans le conseil du jour (un seul par jour)');
 
   // ── G. LE BILAN DU LUNDI (passage des chiffres ; l'égalité avec l'e-mail : audit-ma-semaine) ─────────────────────
   const LUN = Date.parse('2026-12-21T09:00:00Z');
@@ -248,7 +249,7 @@ const MUTATIONS = [
   ['liste noire ignorée', 'src/robot/conseils/jour.js', "if (!c || !c.id || LISTE_NOIRE.includes(c.id) || barre(m, c.id, maintenant)) continue;", "if (!c || !c.id || barre(m, c.id, maintenant)) continue;"],
   ['« Ne plus me le dire » oublié', 'src/robot/conseils/jour.js', "if (e.etat === 'jamais') return true;", "if (e.etat === 'jamais') return t - Number(e.at || 0) < 30 * J;"],
   ['« Plus tard » d’un jour', 'src/robot/conseils/jour.js', 'export const PLUS_TARD_JOURS = 7;', 'export const PLUS_TARD_JOURS = 1;'],
-  ['estimée comptée', 'src/robot/conseils/jour.js', "c && !c.estimee && String(c.jour", "c && String(c.jour"],
+  ["estimée comptée", "src/robot/conseils/jour.js", "!c.estimee && String(c.jour", "String(c.jour"],
   ['publication périmée crue', 'src/robot/conseils/jour.js', "const frais = (p, ms, t) => !!p && typeof p === 'object' && Number.isFinite(Number(p.at)) && t - Number(p.at) < ms && t - Number(p.at) > -ms;", "const frais = (p) => !!p && typeof p === 'object';"],
   ['mémoire pas lue = vide', 'src/robot/conseils/jour.js', 'if (memoire === undefined) return { conseil: null, memoire };', ''],
   ['autre conseil du guide ignoré', 'src/robot/conseils/jour.js', '  if (autreDitAujourdhui) return { conseil: null, memoire: m };', ''],

@@ -143,6 +143,7 @@ export default {
   "affl.canal.creer": "Erstellen",
   "affl.gestion.titre": "Empfehlungsverwaltung",
   "affl.gestion.sous": "Vom Inhaber freigegeben",
+  "affl.iban.bientot": "Überweisungen starten bald. Deine Einnahmen werden ab jetzt gezählt, nichts geht verloren.",
   "affl.iban.titre": "Wohin mein Geld geht",
   "affl.iban.regle": "Überweisung im Monat, in dem du 50 € überschreitest, mit Referenz.",
   "affl.iban.titulaire": "Kontoinhaber",

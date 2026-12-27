@@ -76,6 +76,8 @@ function monter(o = {}) {
       if (e.methode === 'POST' && ch === '/api/v2/photos') {
         if (o.photoStatut) return { status: o.photoStatut, body: { code: 99, message: 'refusée' } };
         let t = ''; try { t = e.corps && typeof e.corps.get === 'function' ? String(e.corps.get('photo[temp_uuid]') || '') : ''; } catch (_) {}
+        if (t) etat.tempEnvoye = true;
+        t = t || `0000000${etat.temps.length + 1}-0000-4000-8000-00000000000${etat.temps.length + 1}`;   // 26 déc. (mesuré) : Vinted fabrique et rend le temp_uuid
         etat.temps.push(t);
         return { status: 200, body: { id: 70 + etat.temps.length, temp_uuid: t } };
       }

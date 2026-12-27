@@ -1,0 +1,48 @@
+/* (26 déc., lot ro-relier) La chaîne achat → annonce → vente → bénéfice. Noir, filets, un seul accent (--vrm-vif) : le trait relié. */
+.cl { box-sizing: border-box; list-style: none; margin: 0; padding: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; column-gap: 12px; align-items: start;
+  border: 1px solid var(--n-trait); border-radius: 10px; background: var(--n-carte); font-variant-numeric: tabular-nums; }
+.cl-moment { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* Le trait passe au milieu des photos, d'un moment à l'autre : plein quand le moment suivant est là. */
+.cl-moment + .cl-moment::before { content: ''; position: absolute; top: 25px; right: calc(100% - 0px); width: calc(100% + 12px - 52px); height: 2px; background: var(--n-trait); }
+.cl-moment[data-cl-la] + .cl-moment[data-cl-la]::before { background: var(--vrm-vif); }
+.cl-photo { width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: rgb(120 120 128 / .16); margin-bottom: 6px; }
+.cl-moment[data-cl-la] .cl-photo { box-shadow: 0 0 0 1px var(--n-trait); }
+.cl-moment:not([data-cl-la]) .cl-photo { background: transparent; border: 1px dashed var(--n-bord-controle, var(--n-trait)); }
+.cl-photo img, .cl-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cl-nom { font: var(--n-t-legende); color: var(--n-encre-2); }
+.cl-prix { font: var(--n-t-second-fort); color: var(--n-encre); white-space: nowrap; }
+.cl-date { font: var(--n-t-legende); color: var(--n-encre-2); min-height: 16px; white-space: nowrap; }
+.cl-fin { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding-left: 12px; border-left: 1px solid var(--n-trait); text-align: right; }
+.cl-gain { font: 600 19px/24px var(--n-police); color: var(--n-encre); white-space: nowrap; }
+.cl-fin[data-cl-benefice="plus"] .cl-gain { color: var(--vrm-vif); }
+/* Dans la fiche : la même marge et le même fond que les cadres voisins. */
+:root[data-theme="dark"] .cl { background: #121214; }
+.nf-section .cl { margin: 0 0 12px; }
+@media (max-width: 599px) { .cl { margin: 12px 16px; } .nf-section .cl { margin: 0 0 12px; } }
+@media (max-width: 430px) { .cl { padding: 12px; column-gap: 8px; } .cl-photo { width: 46px; height: 46px; } .cl-moment + .cl-moment::before { top: 22px; width: calc(100% + 8px - 46px); } .cl-gain { font-size: 16px; } .cl-fin { padding-left: 8px; } }
+
+.cl-dernier { display: flex; align-items: center; gap: 10px; margin: 0 16px 8px; padding: 4px 4px 4px 10px; min-height: 52px; border: 1px solid var(--vrm-vif-trait, var(--n-trait)); border-radius: 10px; background: var(--n-carte);
+  animation: cl-entre 240ms cubic-bezier(.2, .8, .2, 1) both; }
+.cl-dernier-photos { display: flex; align-items: center; }
+.cl-mini { position: relative; width: 32px; height: 32px; border-radius: 6px; overflow: visible; background: rgb(120 120 128 / .16); }
+.cl-mini img { border-radius: 6px; }
+.cl-mini + .cl-mini { margin-left: 14px; }
+.cl-mini + .cl-mini::before { content: ''; position: absolute; top: 15px; left: -14px; width: 14px; height: 2px; background: var(--vrm-vif); transform-origin: left; animation: cl-trait 240ms 60ms cubic-bezier(.2, .8, .2, 1) both; }
+.cl-dernier-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.cl-dernier-texte b { font: var(--n-t-second-fort); color: var(--n-encre); white-space: nowrap; }
+.cl-annuler { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
+.cl-annuler:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: -2px; }
+@media (hover: hover) { .cl-annuler:hover { background: rgb(120 120 128 / .16); } }
+@keyframes cl-entre { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes cl-trait { from { transform: scaleX(0); } }
+
+/* Le geste : les deux photos se rejoignent, le trait se ferme (240 ms) ; la proposition suivante entre par la droite. */
+.n-fr-duel { animation: fr-suivant 240ms cubic-bezier(.2, .8, .2, 1) both; }
+.n-fr-duel-carte, .n-fr-duel-lien { transition: transform 240ms cubic-bezier(.2, .8, .2, 1), background-color 160ms, color 160ms, border-color 160ms; }
+[data-fr-fait] .n-fr-duel-carte[data-fr-duel-cote="cible"] { transform: translateX(9px); }
+[data-fr-fait] .n-fr-duel-carte[data-fr-duel-cote="propose"] { transform: translateX(-9px); }
+[data-fr-fait] .n-fr-duel-lien { transform: scale(1.18); background: var(--vrm-vif); border-color: var(--vrm-vif); color: #0B0B0D; z-index: 1; }
+@keyframes fr-suivant { from { opacity: 0; transform: translateX(18px); } }
+/* La pilule du geste redit la même chose que la ligne « Relié » : elle reste lue à voix haute, et visible si l'écriture échoue. */
+body[data-vrm-d131] .vrm-pil:is([data-pilule-etat="envoi"], [data-pilule-etat="enregistre"]) { opacity: 0 !important; pointer-events: none !important; }
+@media (prefers-reduced-motion: reduce) { .cl-dernier, .cl-mini + .cl-mini::before, .n-fr-duel { animation: none; } .n-fr-duel-carte, .n-fr-duel-lien { transition: none; } }

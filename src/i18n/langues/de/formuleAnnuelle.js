@@ -10,5 +10,5 @@ export default {
   "formule.titre": "Zahlungsweise",
   "formule.annuelleActuelle": "Jährliche Zahlung",
   "formule.changer": "Zahlungsweise ändern",
-  "formule.changerDetail": "Monatlich oder jährlich, bei Stripe"
+  "formule.changerDetail": "Monatlich, wenn dein Jahr endet"
 };

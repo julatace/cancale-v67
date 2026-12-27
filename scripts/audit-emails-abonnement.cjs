@@ -79,7 +79,7 @@ const sub = (p, extra = {}) => ({ id: 'sub_offre1', object: 'subscription', stat
     // (24 déc., train app 7) la bienvenue de la 1re facture porte aussi l'accord donné au paiement (retractation) : type « recu-premier », mots `bp.*`.
     dit(r2 && ['bienvenue-payee', 'recu-premier'].includes(r2.type) && r2.issue === 'envoye', 'A4 1re facture d’un abonnement payé (Extension) ⇒ « bienvenue » (avec le reçu)', JSON.stringify(r2));
     const dernier = d.envoyes[d.envoyes.length - 1] || {};
-    dit(/VRM Essentiel/.test(dernier.texte || '') && /10,00/.test(dernier.texte || '') && /Bienvenue/.test(dernier.sujet || ''), 'A4 la bienvenue nomme l’offre lue sur le PRIX (« VRM Essentiel ») et le montant lu', `${dernier.sujet} · ${(dernier.texte || '').slice(0, 160)}`);
+    dit(/VRM Starter/.test(dernier.texte || '') && /10,00/.test(dernier.texte || '') && /Bienvenue/.test(dernier.sujet || ''), 'A4 la bienvenue nomme l’offre lue sur le PRIX (« VRM Starter ») et le montant lu', `${dernier.sujet} · ${(dernier.texte || '').slice(0, 160)}`);
     const r3 = await W('invoice.paid', fac('in_creee01', { billing_reason: 'subscription_create' }), d);
     const r4 = await W('invoice.paid', fac('in_creee01', { billing_reason: 'subscription_create', attempt_count: 2 }), d);
     dit(r3 && r3.issue === 'déjà envoyé' && r4 && r4.issue === 'déjà envoyé', 'A4 une clé par facture : rejeu ou « réglé » de la même facture ⇒ rien', JSON.stringify([r3, r4]));
@@ -110,7 +110,7 @@ const sub = (p, extra = {}) => ({ id: 'sub_offre1', object: 'subscription', stat
     const r1 = await W('customer.subscription.updated', sub(TOUT), d, { prev: { items: { data: [{ id: 'si_1', price: EXT }] } }, evId: 'evt_chg1' });
     dit(!!r1 && r1.type === 'offre-changee' && r1.issue === 'envoye', 'A7 Extension → Tout VRM ⇒ « offre changée »', JSON.stringify(r1));
     const m = d.envoyes[0] || {};
-    dit(/Tout VRM/.test(m.sujet || '') && /20,00/.test(m.texte || '') && /par mois/.test(m.texte || '') && /VRM Essentiel/.test(m.texte || ''), 'A7 le nouveau nom, le prix LU et sa période, l’ancienne offre', `${m.sujet} · ${(m.texte || '').slice(0, 220)}`);
+    dit(/VRM Pro/.test(m.sujet || '') && /20,00/.test(m.texte || '') && /par mois/.test(m.texte || '') && /VRM Starter/.test(m.texte || ''), 'A7 le nouveau nom, le prix LU et sa période, l’ancienne offre', `${m.sujet} · ${(m.texte || '').slice(0, 220)}`);
     const r2 = await W('customer.subscription.updated', sub(TOUT), d, { prev: { items: { data: [{ id: 'si_1', price: EXT }] } }, evId: 'evt_chg1' });
     dit(!!r2 && r2.issue === 'déjà envoyé' && d.envoyes.length === 1, 'A7 rejeu du MÊME événement ⇒ rien', JSON.stringify(r2));
     const r3 = await W('customer.subscription.updated', sub(TOUT_AN), d, { prev: { items: { data: [{ id: 'si_1', price: TOUT }] } }, evId: 'evt_chg2' });
@@ -137,11 +137,11 @@ const sub = (p, extra = {}) => ({ id: 'sub_offre1', object: 'subscription', stat
     const types = ['essai-j1', 'essai-fini', 'recu', 'bienvenue-payee', 'regle', 'impaye-j0', 'resiliation', 'offre-changee'];
     const manque = [];
     for (const L of ['fr', 'en', 'es', 'it', 'de']) for (const t of types) {
-      const m = CY.mailCycle ? CY.mailCycle(t, { langue: L, date: T0 + 5 * J, montant: 2000, offre: CY.nomOffre ? CY.nomOffre('pro') : 'VRM', ancienne: 'VRM Essentiel', intervalle: 'month', ref: 'in_1', lien: 'https://vrm.center/x' }) : null;
+      const m = CY.mailCycle ? CY.mailCycle(t, { langue: L, date: T0 + 5 * J, montant: 2000, offre: CY.nomOffre ? CY.nomOffre('pro') : 'VRM', ancienne: 'VRM Starter', intervalle: 'month', ref: 'in_1', lien: 'https://vrm.center/x' }) : null;
       if (!m || !m.sujet || /\{\w+\}/.test(m.sujet + m.texte) || !m.html || !/https:\/\/vrm\.center\/x/.test(m.html)) manque.push(`${L}:${t}`);
     }
     dit(!manque.length, `A9 ${types.length} modèles × 5 langues rendus sans trou, bouton compris`, manque.join(', '));
-    dit(CY.nomOffre && CY.nomOffre('pro') === 'Tout VRM' && CY.nomOffre('extension') === 'VRM Essentiel', 'A9 les noms des offres du 21 déc. (« Tout VRM », « VRM Essentiel »)', CY.nomOffre ? `${CY.nomOffre('pro')} / ${CY.nomOffre('extension')}` : '');
+    dit(CY.nomOffre && CY.nomOffre('pro') === 'VRM Pro' && CY.nomOffre('extension') === 'VRM Starter', 'A9 les noms des offres du 26 déc. (« VRM Pro », « VRM Starter »)', CY.nomOffre ? `${CY.nomOffre('pro')} / ${CY.nomOffre('extension')}` : '');
   }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

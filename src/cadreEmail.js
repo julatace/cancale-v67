@@ -34,8 +34,9 @@ export function politiqueCadre(images) {
   ].join('; ');
 }
 
-// Le document complet posé dans `srcdoc`.
-export function documentCadre(html, { images = false, sombre = false } = {}) {
+// Le document complet posé dans `srcdoc`. `defile` (26 déc., l'onglet de l'extension) : le cadre n'y a AUCUNE origine (sandbox sans
+// `allow-same-origin`, il vit sur la page d'un site) — personne ne peut mesurer sa hauteur, il défile donc seul.
+export function documentCadre(html, { images = false, sombre = false, defile = false } = {}) {
   let corps = images ? avecImages(html) : String(html || '');
   const schema = sombre ? 'light dark' : 'light';
   // Le `<body>` d'origine (rangé en `<div data-vrm-corps …>` par le serveur) retrouve
@@ -51,7 +52,7 @@ export function documentCadre(html, { images = false, sombre = false } = {}) {
     + '<style>'
     + `:root{color-scheme:${schema}}`
     + 'html,body{margin:0;padding:0}'
-    + 'html{overflow:hidden}'
+    + `html{overflow:${defile ? 'auto' : 'hidden'}}`
     + `html{background:${sombre ? 'Canvas' : '#ffffff'}}`
     + `body{color:${sombre ? 'CanvasText' : '#1d1d1f'};font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-wrap:break-word}`
     + '.vrm-cadre-corps{padding:14px 14px 18px;box-sizing:border-box}'

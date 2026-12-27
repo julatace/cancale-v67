@@ -80,12 +80,12 @@ function Emails({ e }) {
         </p>
       </div>
       <p style={{ ...S.muet, marginTop: 2 }}>
-        {lu ? tr('edj.emails.sous') : texteDe(RAISON_MAIL_TXT, e && e.raison, 'base')}
+        {lu ? '' : texteDe(RAISON_MAIL_TXT, e && e.raison, 'base')}
       </p>
       {pres ? <p style={{ ...S.muet, marginTop: 2, color: 'var(--vrm-ink)', fontWeight: 600 }} data-edj-emails-alerte="">{tr('edj.emails.alerte')}</p> : null}
       <details>
         <summary style={S.pourquoi}>{tr('edj.pourquoi')}</summary>
-        <p style={{ ...S.muet, marginBottom: 4 }}>{tr('edj.emails.manque', { plafond })}</p>
+        <p style={{ ...S.muet, marginBottom: 4 }}>{tr('edj.emails.sous')} {tr('edj.emails.manque', { plafond })}</p>
       </details>
     </div>
   );

@@ -31,6 +31,7 @@
 //   POST { action: 'accomp-…' }               (025 — les groupes d'accompagnement :
 //                                               api/_lib/accompagnement.js)
 //   POST { action: 'pro-…' }                  (051 — groupes pro : api/_lib/groupesPro.js)
+//   POST { action: 'ann-…' }                  (081 — annuaire des groupes : api/_lib/annuaire-groupes.js)
 //   POST { action: 'form-…' }                 (032 — l'espace formateur :
 //                                               api/_lib/formateur.js)
 // TROIS ÉTATS, JAMAIS DEUX :
@@ -51,8 +52,10 @@ export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n�
 import { routeFormateur, effacerFormateur } from './formateur.js';
 import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.js';
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
+import { routeAnnuaire, effacerAnnuaire } from './annuaire-groupes.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
+import { roleEcran, roleApresReponse } from './discord-role.js';   // (26 déc.) le rôle « Abonné » sur le serveur Discord
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -267,6 +270,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action.startsWith('form-')) return routeFormateur(req, res, { corps, qui, action });
   // (1er déc.) Les groupes « pro » (051) : rôles, règles, membres paginés, classement, analyses.
   if (action.startsWith('pro-')) return routeGroupesPro(req, res, { corps, qui, action });
+  // (26 déc.) L'annuaire, la fiche et la somme d'un groupe (081) : leur propre fichier, la même session.
+  if (action.startsWith('ann-')) return routeAnnuaire(req, res, { corps, qui, action });
   if (action === 'ville') {
     const g = await geocoderVille({ q: corps.q, lat: corps.lat, lon: corps.lon });
     if (!g.ok) return dire(503, { ok: false, erreur: 'geocodage', message: "Je n'ai pas pu chercher la ville (le service de carte ne répond pas). Réessaie dans un instant." });
@@ -335,7 +340,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action === 'discord-compte') {
     const lu = await lireDiscordCompte(utilisateur.id, qui);
     if (lu === undefined) return pasSu();
-    return dire(200, { ok: true, discord: lu ? lu.discord : null, depuis: lu ? lu.at : null, discordConnexion: discordConfigure() });
+    const role = lu ? await roleEcran(utilisateur.id) : null;   // 'actif' · 'rejoindre' · null (rien à dire, ou pas réglé)
+    return dire(200, { ok: true, discord: lu ? lu.discord : null, depuis: lu ? lu.at : null, discordConnexion: discordConfigure(), ...(role ? { roleAbonne: role } : {}) });
   }
   if (action === 'discord-compte-verifie') {
     // Même preuve que la carte : le pseudo lu chez Discord, lié à CE compte VRM.
@@ -346,7 +352,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     // Déjà sur la carte ? On y met aussi le pseudo (la 019 refuse sinon : « invisible », sans effet).
     const r = await rpcEquipe('vrm_communaute_discord', { p_discord: d }, qui);
     const carte = r.etat === 'ok' && objet(r.data) && r.data.ok === true;
-    return dire(200, { ok: true, discord: d, carte });
+    dire(200, { ok: true, discord: d, carte });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'discord-compte-retirer') {
     const lu = await lireDiscordCompte(utilisateur.id, qui);
@@ -362,7 +369,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
         carte = r.etat === 'ok' && objet(r.data) && r.data.ok === true;
       }
     }
-    return dire(200, { ok: true, discord: null, carte });
+    dire(200, { ok: true, discord: null, carte });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'discord-verifie') {
     // Le pseudo vient de Discord (OAuth) : la preuve signée le lie à CE compte VRM.
@@ -372,8 +380,10 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     const r = await rpcEquipe('vrm_communaute_discord', { p_discord: d }, qui);
     if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: CLASSEMENT_NON_INSTALLE.replace('Le classement', 'Le pseudo Discord') });
     if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
-    if (r.data.ok === true) await rangerDiscordCompte(utilisateur.id, qui, d, corps.preuve);   // relié aussi au compte (Mon compte)
-    return r.data.ok === true ? dire(200, { ok: true, discord: r.data.discord || null }) : refus(String(r.data.raison || 'inconnue'));
+    if (r.data.ok !== true) return refus(String(r.data.raison || 'inconnue'));
+    await rangerDiscordCompte(utilisateur.id, qui, d, corps.preuve);   // relié aussi au compte (Mon compte)
+    dire(200, { ok: true, discord: r.data.discord || null });
+    return roleApresReponse(utilisateur.id);
   }
   if (action === 'inscrire') {
     const r = await rpcEquipe('vrm_communaute_classement_inscrire', { p_oui: corps.oui === true }, qui);
@@ -495,9 +505,12 @@ export async function effacerCommunaute(owner, SERVICE) {
   // (18 déc.) + les demandes Discord (066) : détachées, jamais effacées.
   const dd = await effacerDemandesDiscord(owner, SERVICE, sbCle);
   if (dd === null) return null;
+  // (26 déc.) + l'annuaire (081) : accords éteints, fiches vidées, images retirées — AVANT la 025, qui détache les groupes.
+  const an = await effacerAnnuaire(owner, SERVICE);
+  if (an === null) return null;
   // (1er déc.) + les groupes « pro » (051) : AVANT la 025 (ses ajouts se relisent par le compte).
   const gp = await effacerGroupesPro(owner, SERVICE);
   if (gp === null) return null;
   const a = await effacerAccompagnement(owner, SERVICE);
-  return a === null ? null : n + f + k + kc + dd + gp + a;
+  return a === null ? null : n + f + k + kc + dd + an + gp + a;
 }

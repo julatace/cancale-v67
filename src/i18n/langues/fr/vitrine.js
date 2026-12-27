@@ -102,9 +102,9 @@ export default {
   "vtr.cmp.fait.3": "Compta : chiffre d’affaires au jour du versement, URSSAF.",
   "vtr.cmp.fait.4": "Republier, messages aux favoris, offres : sur ton réglage.",
   "vtr.cmp.pas.titre": "Ce que VRM ne fait pas",
-  "vtr.cmp.pas.1": "Il ne supprime jamais une annonce Vinted tout seul.",
+  "vtr.cmp.pas.1": "Il ne supprime rien sans ton clic, ou une règle que tu as allumée.",
   "vtr.cmp.pas.2": "Il ne maquille ni ton navigateur ni tes photos.",
-  "vtr.cmp.pas.3": "Il n’achète jamais d’étiquette avec ton argent.",
+  "vtr.cmp.pas.3": "Il n’achète aucune étiquette sans ton accord.",
   "vtr.cmp.pas.4": "Il ne devine jamais un prix d’achat.",
   "vtr.cmp.pas.5": "Il ne vend pas tes données.",
   // ── modèle de cas client (src/vitrine/casClients.js : VIDE tant qu'aucun vendeur n'a donné son accord écrit)

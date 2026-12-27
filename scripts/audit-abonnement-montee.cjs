@@ -72,7 +72,7 @@ async function controles() {
   dit(regle.offreDessous('illimite', T) === 'pro' && regle.offreDessous('pro', T) === 'extension' && regle.offreDessous('extension', T) === null, '60 l’offre du dessous suit le rang (24,99 → 19,99 → 9,99 → rien)');
   dit(regle.offreDessous('illimite', ['extension', 'illimite']) === 'extension' && regle.offreDessous('pro', ['pro']) === null, '60 une offre fermée n’est jamais proposée (on saute à l’offre ouverte suivante, sinon rien)');
   dit(/offreDessous\(e\.plan, ouvertesDe\(e\)\)/.test(reg) && /const optDessous = dessous && prixDessous \? \[\['offre:' \+ dessous/.test(reg) && /options: \[\.\.\.optDessous, /.test(reg) && /changerOffre\(String\(choix\)\.slice\(6\), \{ depuisResiliation: true \}\)/.test(reg), '60 « Résilier » propose l’offre du dessous à côté de la pause, la descente passe par changerOffre');
-  dit(/mode=changer-plan[^\n]*body: JSON\.stringify\(\{ plan, cgv: true/.test(reg) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
+  dit(/appliquerAvecApercu\(\{ occupe: plan, plan, corps: \{ plan/.test(reg) && /poster\('changer-plan', \{ \.\.\.corps, cgv: true, accesImmediat: true/.test(sansCom(lire('src/abonnement/apercuProrata.js'))) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
   } catch (e) { dit(false, 'section « 60 » exécutée', String(e && e.message || e)); }
 
   // ── 61 ──
@@ -194,11 +194,12 @@ async function controles() {
   dit(tva.mentionTvaDe(null) === 'ttc' && tva.mentionTvaDe({ tva: null }) === 'ttc' && tva.mentionTvaDe({ tva: 'FR12345678901' }) === 'ttc', '65 pas su, vide ou un n° de TVA ⇒ « TTC » (jamais une franchise devinée)');
   const cle5 = ['fr', 'en', 'es', 'it', 'de'].every((l) => { const t = lire(`src/i18n/langues/${l}-accueil.js`); return /"tva\.mention\.ttc"/.test(t) && /"tva\.mention\.franchise"/.test(t); });
   dit(cle5, '65 les deux mentions en 5 langues (dictionnaire public : pages sans l’app)');
+  // (26 déc.) Accueil, /tarifs, Paramètres et inscription montrent les mêmes cartes (CartesOffres.jsx) : la mention y est, une fois.
   const ecrans = {
-    'src/abonnement/ChoixForfait.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresVitrine.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/ProposerOffre.jsx': /<MentionTva\/>/,
-    'src/abonnement/RecapPaiement.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresV3.jsx': /<MentionTva\/>/, 'src/abonnement/OffresDetail.jsx': /<MentionTva\/>/,
+    'src/abonnement/CartesOffres.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresVitrine.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/ProposerOffre.jsx': /<MentionTva\/>/,
+    'src/abonnement/RecapPaiement.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/OffresDetail.jsx': /<MentionTva\/>/,
     'src/abonnement/ComparatifOffres.jsx': /<MentionTva\/>/, 'src/abonnement/PlansSoloPro.jsx': /<MentionTva x=\{x\}\/>/, 'src/abonnement/IaHorsOffre.jsx': /texteMentionTva\(\)/,
-    'src/abonnement/ChiffreFerme.jsx': /texteMentionTva\(\)/, 'src/tarifs/Tarifs.jsx': /<MentionTva\/>/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
+    'src/abonnement/ChiffreFerme.jsx': /texteMentionTva\(\)/, 'src/Accueil.jsx': /<MentionTva\/>/, 'src/abonnement/MonteeOffre.jsx': /<MentionTva x=\{x\}\/>/,
     'src/ecrans/Reglages.jsx': /<MentionTva x=\{e\}\/>/,
   };
   const manquent = Object.entries(ecrans).filter(([f, re]) => !re.test(sansCom(lire(f)))).map(([f]) => f);

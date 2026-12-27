@@ -225,7 +225,7 @@ async function partieA() {
     const cloche = ['async function listeClocheJusqua', 'function adresseClocheVinted'].filter((x) => src.includes(x));
     const m = /const ECRITURES_FAVORI = \[([\s\S]*?)\];/.exec(src); const l = m ? m[1].split('\n').map((x) => x.trim()).filter(Boolean) : [];
     const trois = l.length === 3 && /inquiries/.test(l[0]) && /offers/.test(l[1]) && /replies/.test(l[2]);
-    const porte = /async function vintedPageFavori\([^)]*\) \{\s*if \(!ecritureFavoriPermise\(adresse\)\)/.test(src);
+    const porte = /async function vintedPageFavori\([^)]*\) \{[^\n]*\n(?:\s*(?:\/\/|const )[^\n]*\n)*\s*if \((?:options\.offre === true \? !ecritureOffrePermise\(methodeE, adresse, options\) : )?!ecritureFavoriPermise\(adresse\)\)/.test(src);
     dit(!cloche.length && trois && porte, 'A8 la porte `vintedPageFavori` n’accepte que les 3 écritures de `ECRITURES_FAVORI` (demande, offre, message) ; la cloche n’est jamais lue par `fetch`', JSON.stringify({ cloche, ecritures: l.length, porte })); }
 }
 

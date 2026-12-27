@@ -186,7 +186,7 @@ const textes = (m) => m.journal().map((e) => texte(m, e));
     dit(['7101', '7102', '7103'].every((t) => m.tx('orders_sold').includes(t)) && m.tx('orders_purchased').includes('8101'), 'K1 ventes et achats rangés', JSON.stringify([m.tx('orders_sold'), m.tx('orders_purchased')]));
     const t = textes(m);
     dit(t.includes('Relu sur Vinted · Ventes : 3') && t.includes('Relu sur Vinted · Achats : 1'), `K1 le robot : « ${t.join(' » « ') || '(rien)'} »`);
-    dit(!t.some((x) => /ouvre Mes commandes/.test(x)), 'K1 jamais « ouvre Mes commandes » quand la liste est lue');
+    dit(!t.some((x) => /ouvre Mes commandes|Commandes : pas encore lues/.test(x)), 'K1 jamais « ouvre Mes commandes » quand la liste est lue');
   });
 
   console.log('\n2. Une adresse apprise (Vinted l’a changée) passe d’abord');
@@ -208,7 +208,7 @@ const textes = (m) => m.journal().map((e) => texte(m, e));
     dit(!m.f.lignes[`harvest_${UID}_orders_sold`] && !m.f.lignes[`harvest_${UID}_orders_purchased`], 'K3 rien d’écrit (jamais une liste vide à la place)', JSON.stringify(Object.keys(m.f.lignes)));
     const t = textes(m);
     dit(t.includes('Commandes : Vinted a changé ses commandes'), `K3 le robot : « ${t.join(' » « ') || '(rien)'} »`);
-    dit(!t.some((x) => /ouvre Mes commandes/.test(x)), 'K3 pas « ouvre Mes commandes » (l’adresse a répondu)');
+    dit(!t.some((x) => /ouvre Mes commandes|Commandes : pas encore lues/.test(x)), 'K3 pas « ouvre Mes commandes » (l’adresse a répondu)');
   });
 
   console.log('\n4. L’adresse connue en 404 : pause 24 h, et alors seulement « ouvre Mes commandes une fois »');
@@ -218,7 +218,7 @@ const textes = (m) => m.journal().map((e) => texte(m, e));
     const n1 = m.cmdReqs().length;
     const t = textes(m);
     dit(n1 > 0, 'K4 la liste a été demandée', JSON.stringify(m.reqs));
-    dit(t.includes('Commandes : ouvre Mes commandes une fois'), `K4 le robot : « ${t.join(' » « ') || '(rien)'} »`);
+    dit(t.includes('Commandes : pas encore lues, VRM réessaie seul'), `K4 le robot : « ${t.join(' » « ') || '(rien)'} »`);
     const p = m.f.store.vrmListeCmdAbsente || {};
     dit(!!(p.sold && p.sold.at) && !!(p.purchased && p.purchased.at), 'K4 la pause est posée (ventes et achats)', JSON.stringify(p));
     m.avance(10 * 60000);
@@ -236,7 +236,7 @@ const textes = (m) => m.journal().map((e) => texte(m, e));
     await m.f.ctx.runActiveUnPassage(); await attendre(80);
     const t = textes(m);
     dit(m.cmdReqs().length > 0, 'K4b la liste a été demandée');
-    dit(!t.some((x) => /ouvre Mes commandes/.test(x)), `K4b pas « ouvre Mes commandes » (« ${t.join(' » « ') || 'rien'} »)`);
+    dit(!t.some((x) => /ouvre Mes commandes|Commandes : pas encore lues/.test(x)), `K4b pas « ouvre Mes commandes » (« ${t.join(' » « ') || 'rien'} »)`);
     dit(!(m.f.store.vrmListeCmdAbsente || {}).sold, 'K4b aucune pause de 24 h', JSON.stringify(m.f.store.vrmListeCmdAbsente));
   });
 

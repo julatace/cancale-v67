@@ -31,6 +31,9 @@ require('./_garde-reseau.cjs');   // (11 nov.) la garde réseau : aucun banc ne 
 require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : la catégorie d'une rangée touchée avant elle (le geste du vendeur)
 const SCRIPT = `(() => {
   if (window.__vrmPorteBanc) return; window.__vrmPorteBanc = true;
+  // (26 déc.) Statistiques s'ouvre sur le mur de graphiques, son détail derrière un toucher : les bancs qui jugent ce détail le trouvent
+  // ouvert (un banc qui juge la page telle que le vendeur l'ouvre pose vrm_banc_stats_ferme).
+  try { window.__vrmBancStatsDetail = window.localStorage.getItem('vrm_banc_stats_ferme') !== '1'; } catch (_) {}
   // (14 nov., bancs au vert) Le jeton d'accès a la FORME d'un jeton Supabase (trois morceaux, \`sub\` = l'uid de la
   // session) : la porte hors ligne (src/porteHorsLigne.js, \`subDuJeton\`) vérifie cette cohérence. L'ancien
   // « jeton-de-banc-direct » n'était pas un JWT : aucun banc ne pouvait rouvrir l'app sans réseau (une fiction).

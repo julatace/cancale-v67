@@ -35,6 +35,7 @@ import { delaiEnvoiEbay, texteDelaiEbay, limiteEnvoiEbay } from '../../api/_lib/
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
 import { FraisEbay } from './ImpayesFraisEbay.jsx';   // (9 déc., ebay-impayes-frais) le détail des frais par vente, mois au choix, CSV
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
 const CACHE = new Map();
@@ -62,17 +63,28 @@ const dateCourte = (iso) => (iso ? dateTr(iso, { day: 'numeric', month: 'short' 
 const Chevron = () => <svg className="ebt-chevron" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // Une rangée : la rangée ENTIÈRE est le geste (bouton ou lien), jamais un bouton dedans.
-function Rangee({ nom, detail, valeur, gris, geste, photo, onClick, href, libre, attrs = {} }) {
+function Rangee({ nom, detail, valeur, gris, geste, photo, onClick, href, libre, jauge = null, attrs = {} }) {
   const corps = <>
     {photo !== undefined ? (photo ? <img className="ebt-photo" src={photo} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <span className="ebt-photo" aria-hidden="true"/>) : null}
     <span className="ebt-textes"><span className="ebt-nom">{nom}</span>{detail ? <span className={'ebt-detail' + (libre ? ' is-libre' : '')}>{detail}</span> : null}</span>
     {valeur != null && valeur !== '' ? <span className={'ebt-valeur' + (gris ? ' is-gris' : '') + (geste ? ' ebt-geste' : '')}>{valeur}</span> : null}
+    {jauge}
     {(onClick || href) ? <Chevron/> : null}
   </>;
   const cls = 'ebt-rangee' + (photo !== undefined ? ' a-photo' : '');
   if (href) return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" {...attrs}>{corps}</a>;
   if (onClick) return <button type="button" className={cls} onClick={onClick} {...attrs}>{corps}</button>;
   return <div className={cls} {...attrs}>{corps}</div>;
+}
+// (26 déc., refonte des onglets) UNE MESURE D'eBAY FACE À SON SEUIL : la barre, et un trait là où eBay place la limite. Un taux à ne pas
+// dépasser (défauts, retards, litiges) ou un minimum à atteindre (ventes, montant, suivi) : la même échelle, le même trait. Aucun
+// chiffre calculé : la valeur et le seuil lus chez eBay ; l'un des deux inconnu ⇒ pas de barre.
+function JaugeSeuil({ m }) {
+  const v = Number(m.valeur), t = Number(m.seuil);
+  if (m.valeur == null || m.seuil == null || !Number.isFinite(v) || !Number.isFinite(t) || t <= 0) return null;
+  const max = m.type === 'RATE' && Math.max(v, t) > 50 ? 100 : Math.max(v, t) * 1.25;
+  const pc = (x) => Math.max(0, Math.min(100, (x / max) * 100)).toFixed(1) + '%';
+  return <span className="ro-jauge" aria-hidden="true" data-ro-jauge={m.niveau === 'BELOW_STANDARD' ? 'depasse' : 'bon'}><i style={{ width: pc(v) }}/><b style={{ left: pc(t) }}/></span>;
 }
 function Groupe({ titre, n, lien, onLien, children, pied, large, attrs = {} }) {
   return (
@@ -466,7 +478,7 @@ export function SanteEbay({ compte, headers, domaine = 'www.ebay.fr', onReconnec
             <Rangee nom={tr('ebt.sante.niveau')} detail={niv.evalueLe ? tr('ebt.sante.evalueLe', { date: dateCourte(niv.evalueLe) }) : ''} valeur={nomNiveau(niv.niveau)} geste={niv.niveau === 'BELOW_STANDARD'} attrs={{ 'data-ebt-niveau': niv.niveau || 'aucun' }}/>
             {niv.prevu ? <Rangee nom={tr('ebt.sante.prevuTitre')} valeur={nomNiveau(niv.prevu)} gris geste={niv.prevu === 'BELOW_STANDARD'}/> : null}
             {(niv.metriques || []).map((m) => <Rangee key={m.cle} nom={tr('ebt.metrique.' + (['DEFECTIVE_TRANSACTION_RATE', 'CLAIMS_SAF_RATE', 'SHIPPING_MISS_RATE', 'CASES_CLOSED_WITHOUT_SELLER_RESOLUTION', 'MIN_TXN_COUNT', 'MIN_GMV', 'TRACKING_UPLOADED_ON_TIME_AND_VALIDATED_RATE'].includes(m.cle) ? m.cle : 'AUTRE'), { nom: m.nom || m.cle })}
-              detail={m.seuil != null ? tr('ebt.sante.seuil', { seuil: m.type === 'RATE' ? POURCENT(m.seuil) : nombre(m.seuil) }) : ''} valeur={m.type === 'RATE' ? POURCENT(m.valeur) : m.valeur == null ? '—' : nombre(m.valeur)} gris geste={m.niveau === 'BELOW_STANDARD'} attrs={{ 'data-ebt-metrique': m.cle }}/>)}
+              detail={m.seuil != null ? tr('ebt.sante.seuil', { seuil: m.type === 'RATE' ? POURCENT(m.seuil) : nombre(m.seuil) }) : ''} valeur={m.type === 'RATE' ? POURCENT(m.valeur) : m.valeur == null ? '—' : nombre(m.valeur)} gris geste={m.niveau === 'BELOW_STANDARD'} jauge={<JaugeSeuil m={m}/>} attrs={{ 'data-ebt-metrique': m.cle }}/>)}
           </> : <Panne ko={niv && niv.ko} onReconnecter={onReconnecter} onReessayer={relire}/>}
       </Groupe>
       {s && s.ok !== false ? <QueFaireSante sante={s}/> : null}
@@ -496,6 +508,7 @@ export function SanteEbay({ compte, headers, domaine = 'www.ebay.fr', onReconnec
       <Groupe titre={tr('ebt.sante.evaluationsTitre')} attrs={{ 'data-ebt-groupe': 'evaluations' }} pied={tr('ebt.sante.evaluations.pied')}>
         {e === undefined ? <Squelette n={2}/> : e.ok === false ? <Panne ko={e.ko || { raison: e.reason }} onReessayer={relireE}/> : <>
           <Rangee nom={tr('ebt.sante.score')} detail={e.an ? tr('ebt.sante.an', { p: nombre(e.an.positives ?? 0), n: nombre(e.an.neutres ?? 0), m: nombre(e.an.negatives ?? 0) }) : ''} valeur={e.pourcent != null ? nombre(e.pourcent, { maximumFractionDigits: 1 }) + ' %' : '—'} attrs={{ 'data-ebt-score': e.score ?? 'pas-su' }}/>
+          {e.an && (e.an.positives || e.an.neutres || e.an.negatives) ? <span className="ro-pile ro-pile-eval" aria-hidden="true" data-ro-evaluations="">{[['positives', 'enligne'], ['neutres', ''], ['negatives', 'vendue']].map(([k, ton]) => (Number(e.an[k]) > 0 ? <i key={k} data-ton={ton} style={{ flex: Number(e.an[k]) + ' 0 0' }}/> : null))}</span> : null}
           {(e.dernieres || []).slice(0, 10).map((f) => <Rangee key={f.id} nom={f.texte || '—'} libre detail={[f.titre, dateCourte(f.date)].filter(Boolean).join(' · ')}
             valeur={<span className={'ebt-etoile' + (f.type === 'Negative' ? ' is-geste' : '')} aria-label={tr('ebt.eval.' + f.type)}>{f.type === 'Positive' ? '+' : f.type === 'Negative' ? '−' : '='}</span>} attrs={{ 'data-ebt-eval': f.type }}/>)}
         </>}

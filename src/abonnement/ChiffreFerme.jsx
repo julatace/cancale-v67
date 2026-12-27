@@ -1,17 +1,19 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// UN CHIFFRE HORS OFFRE — le faux gabarit (23 déc. 2026, lot achats-sans-kops ; règle : ./calculsOffre.js)
+// UN CHIFFRE HORS OFFRE — le cadenas (26 déc. 2026 ; le faux gabarit flouté du 23 déc. est retiré ; règle : ./calculsOffre.js)
 // ═══════════════════════════════════════════════════════════════════════════
-// Rend une FORME de nombre floutée (jamais le vrai : ce composant ne le reçoit pas), `inert`, `aria-hidden`, non
-// sélectionnable, et l'étiquette « Inclus dans {offre} » ; un toucher ouvre l'écran des offres sur cette offre.
+// Julien, 26 déc. : « sur les ventes, tu mets chiffre d'affaires, tu mets un cadenas à chaque fois, un peu partout, comme ça les gens se
+// rendent compte ». Un petit cadenas fin à la place du nombre : jamais un chiffre derrière, ni vrai, ni flouté, ni inventé (ce
+// composant ne reçoit pas le vrai), et l'étiquette « Inclus dans {offre} » ; un toucher ouvre l'écran des offres sur cette offre.
 // `EcranCalculsFerme` : un écran entier de calculs (Argent, Statistiques, Ma semaine, la compta) — ses vrais composants
-// ne sont pas montés ; à leur place, des cartes au faux gabarit et la proposition de l'offre.
+// ne sont pas montés ; à leur place, des cartes au cadenas et la proposition de l'offre.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { texteMentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
-import { OFFRE_CIBLE_CALCULS, gabaritDe, calculsDansOffreApp } from './calculsOffre.js';
+import { OFFRE_CIBLE_CALCULS, calculsDansOffreApp } from './calculsOffre.js';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
 import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
+import { Cadenas } from './Cadenas.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
 import { tr, monnaie } from '../i18n/index.js';
 
@@ -30,22 +32,21 @@ export function useCalculsEtat() {
   return e === 'oui' ? true : e === 'non' ? false : undefined;
 }
 
-const STYLE_GABARIT = { filter: 'blur(6px)', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', opacity: 0.7, display: 'inline-block' };
-
-export function ChiffreFerme({ type = 'eur', cible = OFFRE_CIBLE_CALCULS, etiquette = true, attrs = null, className = '' }) {
+export function ChiffreFerme({ type = 'eur', cible = OFFRE_CIBLE_CALCULS, etiquette = true, attrs = null, className = '', nomAcces = '', taille = 18, style = null }) {
   const nom = tr(cleNomOffre(cible));
+  const dit = nomAcces ? nomAcces + ' · ' + tr('calculs.inclusCourt', { offre: nom }) : tr('calculs.inclus', { offre: nom });
   return (
     <button type="button" className={'vrm-chiffre-ferme' + (className ? ' ' + className : '')} data-calcul-ferme={type} data-proposer-cible={cible}
-      aria-label={tr('calculs.inclus', { offre: nom })} title={tr('calculs.inclus', { offre: nom })}
+      aria-label={dit} title={dit}
       onClick={(e) => { e.stopPropagation(); ouvrirOffres(cible); }} {...(attrs || {})}
-      style={{ background: 'none', border: 0, padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 44, justifyContent: 'center' }}>
-      <span aria-hidden="true" inert="" data-calcul-gabarit="" style={STYLE_GABARIT}>{gabaritDe(type)}</span>
+      style={{ background: 'none', border: 0, padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 44, justifyContent: 'center', ...(style || {}) }}>
+      <span aria-hidden="true" data-calcul-cadenas="" style={{ display: 'inline-flex' }}><Cadenas taille={taille}/></span>
       {etiquette ? <small data-calcul-etiquette="" style={{ fontSize: 11, opacity: 0.8, whiteSpace: 'nowrap' }}>{tr('calculs.inclusCourt', { offre: nom })}</small> : null}
     </button>
   );
 }
 
-// Un écran de calculs fermé : 4 cases au gabarit, la phrase, UN bouton plein vers l'offre, avec SON prix.
+// Un écran de calculs fermé : 4 cases au cadenas, la phrase, UN bouton plein vers l'offre, avec SON prix.
 // (23 déc., offres-v3) Le titre de l'écran est déjà dit par la tête de la coque (« Argent » s'écrivait deux fois à 390 px) : il
 // n'est plus qu'un nom pour le lecteur d'écran. Le bouton était un petit carré sans prix : un vrai bouton large, « Voir Tout VRM ·
 // 19,99 € par mois », le montant LU de la règle du serveur (api/_lib/plan-regle.js par offresInclus.js), jamais écrit ici.
@@ -72,5 +73,5 @@ export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
 
 // La forme seule (dans une case déjà touchable : jamais un bouton dans un bouton).
 export function GabaritChiffre({ type = 'eur' }) {
-  return <span className="vrm-gabarit-chiffre" data-calcul-ferme={type}><span aria-hidden="true" inert="" data-calcul-gabarit="" style={STYLE_GABARIT}>{gabaritDe(type)}</span></span>;
+  return <span className="vrm-gabarit-chiffre" data-calcul-ferme={type}><span aria-hidden="true" data-calcul-cadenas="" style={{ display: 'inline-flex' }}><Cadenas taille={18}/></span></span>;
 }

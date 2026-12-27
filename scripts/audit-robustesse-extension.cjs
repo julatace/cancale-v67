@@ -61,9 +61,16 @@ async function auditer(S) {
     const f = fond({ onglets: [{ id: 9, url: 'https://www.vinted.com/inbox', status: 'complete' }], vinted: () => ({ status: 200, body: {} }) });
     // 5.414 (`toutinterface`) : plus aucune écriture par requête — la page (lecture) et le geste d'INTERFACE choisissent
     //    l'onglet du DOMAINE du compte, comme avant.
+    // 26 déc. (5.806, mesuré : son onglet est passé de vinted.fr à vinted.com) : un onglet d'un AUTRE domaine ne sert que si le MÊME compte
+    //    y est connecté (le cookie de CE domaine) ; ici c'est un autre compte ⇒ rien ne part. Le cas « même compte » : A1b.
+    if (typeof f.ctx.activeUidForDomain === 'function') f.ctx.activeUidForDomain = async (h) => (/\.com$/.test(String(h)) ? '999' : UID);
     const r = await f.ctx.vintedPage(acc, 'GET', '/api/v2/conversations/5', null, { timeoutMs: 5000 });
     const ri = await f.ctx.interfaceVinted(acc, 'masquer', { id: '4400101', voulu: true });
-    dit(f.j.vinted.length === 0 && r && r.ok === false && !!r.sansPage && ri && ri.rienParti && !(f.j.etapesPage || []).length, 'A1 compte vinted.fr, seul un onglet vinted.com ouvert : RIEN ne part (ni lecture de page, ni geste)', JSON.stringify({ n: f.j.vinted.length, r: r && { ok: r.ok, sansPage: r.sansPage }, ri: ri && ri.sansPage }));
+    { const g = fond({ onglets: [{ id: 9, url: 'https://www.vinted.com/inbox', status: 'complete' }], vinted: () => ({ status: 200, body: {} }) });
+      g.ctx.activeUidForDomain = async () => UID;
+      const rg = await g.ctx.vintedPage(acc, 'GET', '/api/v2/users/current', null, { timeoutMs: 5000 });
+      dit(g.j.vinted.length === 1 && rg && rg.ok === true, 'A1b le MÊME compte connecté sur l’onglet vinted.com : la lecture part de cet onglet', JSON.stringify({ n: g.j.vinted.length, rg: rg && rg.ok })); }
+    dit(f.j.vinted.length === 0 && r && r.ok === false && !!r.sansPage && ri && ri.rienParti && !(f.j.etapesPage || []).length, 'A1 compte vinted.fr, seul un onglet vinted.com d’un AUTRE compte ouvert : RIEN ne part (ni lecture de page, ni geste)', JSON.stringify({ n: f.j.vinted.length, r: r && { ok: r.ok, sansPage: r.sansPage }, ri: ri && ri.sansPage }));
     const g = fond({ onglets: [{ id: 9, url: 'https://www.vinted.com/inbox', status: 'complete' }, { id: 10, url: 'https://www.vinted.fr/inbox', status: 'complete' }], vinted: () => ({ status: 200, body: {} }) });
     const r2 = await g.ctx.vintedPage(acc, 'GET', '/api/v2/conversations/5', null, { timeoutMs: 5000 });
     const ri2 = await g.ctx.interfaceVinted(acc, 'masquer', { id: '4400101', voulu: true });

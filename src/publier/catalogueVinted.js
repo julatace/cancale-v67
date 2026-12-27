@@ -28,6 +28,45 @@ export const OPTIONS_MAX = 400;
 // Les codes que le formulaire de VRM connaît déjà sous un autre nom (la fiche : taille, état, couleur, marque).
 export const CODES_FICHE = Object.freeze({ size: 'taille', status: 'etat', condition: 'etat', color: 'couleur', brand: 'marque', material: 'matiere' });
 
+// ── LE FORMULAIRE QUI SUIT LA CATÉGORIE (26 déc. ; la règle entière et son pourquoi : champsCategorie.js, qui le réexporte) ──
+export const CHAMPS_BASE = Object.freeze(['marque', 'etat', 'couleur']);
+const RE_MESURE = /^measurements?(_|$)/;
+export const estMesure = (code) => RE_MESURE.test(String(code || ''));
+const MESURES = Object.freeze({ measurement_length: 'longueur', measurement_width: 'largeur' });
+// Une mesure saisie en centimètres : nombre de 0,1 à 999,9, sinon null.
+export function mesureLue(v) {
+  const t = String(v == null ? '' : v).trim().replace(',', '.').replace(/\s*cm$/i, '');
+  if (!/^\d{1,3}(\.\d)?$/.test(t)) return null;
+  const n = Number(t); return n > 0 ? n : null;
+}
+
+// Les champs à montrer pour CE schéma. Rend { lu, mesures: [clé], champs: [{ cle, code, nom, requis, multi, max, options }] }.
+// `cle` : taille · etat · couleur · marque · matiere · mesures · 'attr:<code>'.
+export function formulaireCategorie(champs) {
+  const vide = (cle) => ({ cle, code: '', nom: '', requis: false, multi: false, max: 1, options: [] });
+  if (!Array.isArray(champs)) return { lu: false, mesures: [], champs: CHAMPS_BASE.map(vide) };
+  const out = []; const mes = [];
+  for (const c of champs) {
+    if (!c || typeof c.code !== 'string' || !c.code) continue;
+    if (estMesure(c.code)) {
+      const k = MESURES[c.code];
+      if (k) { if (!mes.includes(k)) mes.push(k); } else for (const x of ['longueur', 'largeur']) if (!mes.includes(x)) mes.push(x);
+      const deja = out.find((x) => x.cle === 'mesures');
+      if (deja) deja.requis = deja.requis || c.requis === true;
+      else out.push({ ...vide('mesures'), code: 'measurements', nom: MESURES[c.code] ? '' : c.nom || '', requis: c.requis === true });
+      continue;
+    }
+    const cle = CODES_FICHE[c.code] || 'attr:' + c.code;
+    if (out.some((x) => x.cle === cle)) continue;
+    const options = Array.isArray(c.options) ? c.options : [];
+    if (cle.startsWith('attr:') && !options.length && !c.requis) continue;   // rien à choisir, rien d'exigé : rien à montrer
+    out.push({ cle, code: c.code, nom: c.nom || '', requis: c.requis === true, multi: c.multi === true, max: c.multi ? c.max || 10 : 1, options });
+  }
+  if (!out.some((x) => x.cle === 'marque')) out.unshift(vide('marque'));
+  if (!out.some((x) => x.cle === 'couleur')) { const i = out.findIndex((x) => x.cle === 'etat'); out.splice(i < 0 ? out.length : i + 1, 0, vide('couleur')); }
+  return { lu: true, mesures: mes, champs: out };
+}
+
 // ── LE SCHÉMA D'UNE CATÉGORIE ─────────────────────────────────────────────────────────────────────────────────────────
 // Un attribut = un objet qui porte un `code` (minuscules, soulignés) et une configuration, des valeurs ou un drapeau
 // « obligatoire ». Ses valeurs : les objets { id numérique, title | name | label } sous lui — jamais ceux d'un AUTRE attribut
@@ -174,7 +213,7 @@ const champDe = (champs, codes) => (Array.isArray(champs) ? champs.find((c) => c
 export function champsFiche(champs) {
   if (!Array.isArray(champs)) return null;
   const taille = champDe(champs, ['size']), etat = champDe(champs, ['status', 'condition']), matiere = champDe(champs, ['material']);
-  const autres = champs.filter((c) => !['size', 'status', 'condition', 'material', 'color', 'brand'].includes(c.code));
+  const autres = champs.filter((c) => !['size', 'status', 'condition', 'material', 'color', 'brand'].includes(c.code) && !estMesure(c.code));   // (26 déc.) les mesures : `formulaireCategorie`
   return { taille, etat, matiere, couleur: champDe(champs, ['color']), marque: champDe(champs, ['brand']), autres };
 }
 // La fiche ⇒ { catalog_id, brand_id, brand, size_id, status_id, color_ids, attributs: { code: [ids] } } : seulement ce qui
@@ -195,6 +234,10 @@ export function idsVintedFiche(f, ctx = {}) {
     if (F.taille && texte(fiche.taille)) { const id = idExact(F.taille.options, fiche.taille); if (id) out.size_id = id; }
     if (F.etat && texte(fiche.etat)) { const id = idExact(F.etat.options, fiche.etat); if (id) out.status_id = id; }
     if (F.matiere && Array.isArray(fiche.matieres) && fiche.matieres.length) { const ids = fiche.matieres.map((m) => idExact(F.matiere.options, m)).filter(Boolean); if (ids.length === fiche.matieres.length) out.attributs = { ...(out.attributs || {}), material: ids }; }
+    // (26 déc.) Les mesures : seulement celles que CETTE catégorie propose (champsCategorie.js) ; sinon gardées sur la fiche, jamais envoyées.
+    const prop = formulaireCategorie(ctx.champs).mesures; const mc = fiche.mesuresCm && typeof fiche.mesuresCm === 'object' ? fiche.mesuresCm : {};
+    const mes = {}; for (const k of prop) { const n = mesureLue(mc[k]); if (n != null) mes[k] = n; }
+    if (Object.keys(mes).length) out.mesures = mes;
     const a = choix.attributs && typeof choix.attributs === 'object' ? choix.attributs : {};
     for (const c of F.autres) {
       const ids = (Array.isArray(a[c.code]) ? a[c.code] : []).map(idNum).filter((x) => x && c.options.some((o) => o.id === x));
@@ -251,6 +294,7 @@ export function idsPourDepot(fiche) {
   if (idNum(v.size_id) && n(L.taille, f.taille)) out.size_id = idNum(v.size_id);
   if (idNum(v.status_id) && n(L.etat, f.etat)) out.status_id = idNum(v.status_id);
   if (Array.isArray(v.color_ids) && v.color_ids.length && n(L.couleurs, coul)) out.color_ids = v.color_ids.map(idNum).filter(Boolean).slice(0, 2);
+  if (v.mesures && typeof v.mesures === 'object') { const m = {}; for (const k of ['longueur', 'largeur']) { const n = mesureLue(v.mesures[k]); if (n != null) m[k] = n; } if (Object.keys(m).length) out.mesures = m; }
   if (v.attributs && typeof v.attributs === 'object') {
     const a = {};
     for (const [k, ids] of Object.entries(v.attributs)) { if (!/^[a-z][a-z0-9_]{1,39}$/.test(k) || !Array.isArray(ids)) continue; if (k === 'material' && !n(L.matieres, (Array.isArray(f.matieres) ? f.matieres : []).map(texte).join('|'))) continue; const l = ids.map(idNum).filter(Boolean).slice(0, 10); if (l.length) a[k] = l; }

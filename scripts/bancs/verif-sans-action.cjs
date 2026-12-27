@@ -51,7 +51,7 @@ const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
 if (i0 < 0 || i1 < i0) { console.log('❌ fixtures du grand panneau introuvables'); process.exit(1); }
-const { ouvrir } = new Function('BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir };')(BADGE, UI, LOGO);
+const { ouvrir } = new Function('BADGE', 'UI', 'LOGO', 'require', GP.slice(i0, i1) + '\nreturn { ouvrir };')(BADGE, UI, LOGO, require);
 
 let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };

@@ -27,6 +27,9 @@ import { memo, poserMemo, vider, lireMemoire } from './memoire.js';
 import { ileDuMessage } from './ileMessage.js';
 export { texteMessage, ileDuMessage } from './ileMessage.js';
 import { candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
+import { publierVus } from './parole.js';
+import { texteMessage } from './ileMessage.js';
+import { estBientotIci } from '../plateformesOuvertesApp.js';
 import { poserComptesDits } from './dits.js';
 import { lireProfilsComptes } from '../lectureProfils.js';
 import { relireSiVisible } from '../rythmeLectures.js';   // (20 déc.) LA lecture partagée avec le bravo du compte pro
@@ -170,14 +173,16 @@ function useGuide({ ecran, faits }) {
       const profil = profilVendeur({
         vinted: f.vinted, sites: f.etats, outils: outils === undefined ? undefined : outils || { kops: null, vtools: null }, ext: f.ext, telephone: sansSouris, orion,
         inscritLe: Date.parse(String((AUTH.user && AUTH.user.created_at) || '')) || null,
-        prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, langue: langueCourante(), usage: m0.u.f,
+        prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, fermes: ['leboncoin', 'vestiaire', 'ebay'].filter((s) => { try { return estBientotIci(s); } catch (_) { return true; } }), langue: langueCourante(), usage: m0.u.f,
       }, maintenant);
-      const comptes = Array.isArray(f.vinted) && f.captures ? f.vinted.map((c) => ({ uid: c.uid, login: c.login, lu: f.captures.by && f.captures.by[c.uid], achats: f.captures.achats && f.captures.achats[c.uid] })) : undefined;
+      const comptes = Array.isArray(f.vinted) && f.captures ? f.vinted.map((c) => ({ uid: c.uid, login: c.login, lu: f.captures.by && f.captures.by[c.uid], achats: f.captures.achats && f.captures.achats[c.uid], ventes: f.captures.ventes && f.captures.ventes[c.uid] })) : undefined;
       const cs = candidats({ profil, anomaliesEntree: { retirer: load('vrm_colis_retirer', null), aposter: load('vrm_colis_aposter', null), comptes }, maintenant });
       const m1 = noterVu(m0, cs, maintenant);
       if (m1 !== m0) poserMemo(m1);
-      // Les coupures déjà dites (une fois) : la ligne du robot qui conseille ne les redit pas.
-      poserComptesDits(cs.filter((x) => x.id === 'compte-coupe' && m1.m[x.id] && String(m1.m[x.id].ev) === x.evenement).map((x) => x.uid));
+      // Vinted plus lu DU TOUT (dit ici une fois) : la ligne du robot qui conseille ne redit pas chaque compte.
+      poserComptesDits(cs.some((x) => x.id === 'lecture-arretee') ? (comptes || []).map((c) => c.uid) : []);
+      // Tout ce qu'il voit, dit ou pas : lisible dans « Demander au robot » (src/robot/parole.js).
+      publierVus('guide', cs.map((x) => { const t = texteMessage(x); return { id: x.id, titre: t.t0, texte: t.t1, pourquoi: t.p, geste: x.geste ? { libelle: t.g, sante: x.geste } : null }; }));
       const msg = choisir({ candidats: cs, memoire: m1, ecran: e, maintenant, calme: calme(maintenant) });
       if (!msg) return;
       // DIT avant d'être montré (un rechargement ne le ramène pas) ; écrit sur la base tout de suite.

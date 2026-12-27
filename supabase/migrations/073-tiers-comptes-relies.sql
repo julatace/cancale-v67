@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 073 — LES COMPTES D'ACHAT LUS SUR KOPS / V-TOOLS : JAMAIS CEUX D'UN AUTRE COMPTE VRM (23 décembre 2026)
---       ÉCRITE, PAS APPLIQUÉE (geste de Julien, après les bancs : Supabase → SQL Editor → coller ce fichier → Run).
+--       APPLIQUÉE le 26 déc. 2026 (geste de Julien, après les bancs : Supabase → SQL Editor → coller ce fichier → Run).
 --       Récit : docs/passation/2026-12-23-ext-autonome.md. Banc : scripts/audit-073-tiers-comptes.cjs (Postgres jetable).
 -- ═══════════════════════════════════════════════════════════════════════════
 -- EN CLAIR :

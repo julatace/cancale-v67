@@ -48,10 +48,13 @@ const C_TH = Object.freeze({ num: true, titre: false, taille: false, mention: tr
 // (20 déc., lot etiquetage) LA RÈGLE DE SA RÉFÉRENCE : 'titre' (le dernier nombre du titre), 'description' (le dernier nombre de
 // la description) ou 'prefixe' (le code écrit après SON préfixe : « SKU: », « # », « Réf »…). `vu` : la question « Étiquetage »
 // posée une fois (à la première impression) — jamais reposée ensuite, le réglage se change dans Réglages.
-export const REGLES_SKU = Object.freeze(['titre', 'description', 'prefixe']);
+// (26 déc., bordereau à 9,99 €, l'extension) + 'numero' (SON N° reconnu par `numeroVendeur.js`, donné par l'appelant),
+// 'mots_titre' et 'mots_desc' (les `mots` derniers mots du titre / de la description) : le même réglage, l'app et l'extension.
+export const REGLES_SKU = Object.freeze(['titre', 'description', 'prefixe', 'numero', 'mots_titre', 'mots_desc']);
+export const MOTS_SKU = Object.freeze({ min: 1, max: 8, defaut: 3 });
 export const MAX_PREFIXE_SKU = 12;
 export const MAX_SKU = 24;
-const ETIQ_ORIGINE = Object.freeze({ regle: 'titre', prefixe: '', vu: false });
+const ETIQ_ORIGINE = Object.freeze({ regle: 'titre', prefixe: '', vu: false, mots: 3 });
 export const ORIGINE = Object.freeze({ v: 1, a4: C_A4, th: C_TH, texte: 'M', texteMention: 'M', place: 'auto', placeMention: 'qr', types: Object.freeze({}), formes: Object.freeze({}), etiquetage: ETIQ_ORIGINE });
 
 // LES TYPES DE BORDEREAU (une exception « seulement … » se pose sur l'un d'eux).
@@ -88,7 +91,7 @@ const tailleLue = (x, d) => (x in TAILLES_TAMPON ? x : d);
 // La règle de la référence lue (toujours complète) : une règle inconnue ⇒ 'titre' ; le préfixe coupé, sans saut de ligne.
 export const etiquetageLu = (x) => {
   const o = _objT(x) ? x : {};
-  return { regle: REGLES_SKU.includes(o.regle) ? o.regle : ETIQ_ORIGINE.regle, prefixe: typeof o.prefixe === 'string' ? o.prefixe.replace(/[\r\n\t]+/g, ' ').slice(0, MAX_PREFIXE_SKU) : '', vu: o.vu === true };
+  return { regle: REGLES_SKU.includes(o.regle) ? o.regle : ETIQ_ORIGINE.regle, prefixe: typeof o.prefixe === 'string' ? o.prefixe.replace(/[\r\n\t]+/g, ' ').slice(0, MAX_PREFIXE_SKU) : '', vu: o.vu === true, mots: Number.isInteger(o.mots) && o.mots >= MOTS_SKU.min && o.mots <= MOTS_SKU.max ? o.mots : MOTS_SKU.defaut };
 };
 // Le mode d'avant (num · num_titre · num_titre_taille · rien) → les cases.
 export function contenuDuMode(mode) {
@@ -289,9 +292,22 @@ export function codesApresPrefixe(texte, prefixe) {
   }
   return out;
 }
-export function lireSku(etiquetage, { titre = '', description } = {}) {
+// Les `n` derniers mots d'un texte (un mot porte au moins une lettre ou un chiffre : un émoji ou une puce n'en est pas un),
+// dans l'ordre où il les a écrits ; trop long ⇒ des mots en moins DEVANT (la fin est ce qu'il a demandé), jamais un mot coupé.
+export function derniersMots(texte, n = MOTS_SKU.defaut, max = MAX_TITRE_SANS_NUM) {
+  const mots = String(texte == null ? '' : texte).split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).slice(-n);
+  while (mots.length > 1 && mots.join(' ').length > max) mots.shift();
+  return titreCourt(mots.join(' '), max);
+}
+export function lireSku(etiquetage, { titre = '', description, numeroVendeur = '' } = {}) {
   const e = etiquetageLu(etiquetage);
   const descSue = typeof description === 'string';
+  if (e.regle === 'numero') { const v = String(numeroVendeur == null ? '' : numeroVendeur).trim(); return v && v.length <= MAX_SKU ? { etat: 'lu', sku: v, ou: 'vendeur' } : { etat: 'rien', raison: 'pasTrouve' }; }
+  if (e.regle === 'mots_titre' || e.regle === 'mots_desc') {
+    if (e.regle === 'mots_desc' && !descSue) return { etat: 'rien', raison: 'descriptionPasLue' };
+    const m = derniersMots(e.regle === 'mots_titre' ? titre : description, e.mots);
+    return m ? { etat: 'lu', sku: m, ou: e.regle === 'mots_titre' ? 'titre' : 'description' } : { etat: 'rien', raison: 'pasTrouve' };
+  }
   if (e.regle === 'titre' || e.regle === 'description') {
     if (e.regle === 'description' && !descSue) return { etat: 'rien', raison: 'descriptionPasLue' };
     const n = dernierNombreSeul(e.regle === 'titre' ? titre : description);
@@ -305,16 +321,16 @@ export function lireSku(etiquetage, { titre = '', description } = {}) {
   return { etat: 'rien', raison: descSue ? 'pasTrouve' : 'descriptionPasLue' };
 }
 // Ce que l'étiquetage dit pour UN bordereau : `null` quand la case « Ma référence » n'est pas cochée pour lui.
-export function etiquetageDe(reg, contenu, { titre = '', description } = {}) {
+export function etiquetageDe(reg, contenu, { titre = '', description, numeroVendeur = '' } = {}) {
   if (!(contenu && contenu.sku)) return null;
   const r = reg && _objT(reg.etiquetage) ? reg.etiquetage : null;
-  return lireSku(r, { titre, description });
+  return lireSku(r, { titre, description, numeroVendeur });
 }
 // La règle a-t-elle besoin de la description (pour aller la lire avant d'imprimer) ?
 export const skuVeutDescription = (reg) => {
   const r = _normT(reg);
   const coche = r.a4.sku || r.th.sku || Object.values(r.types || {}).some((x) => x && x.contenu && x.contenu.sku);
-  return !!coche && (r.etiquetage.regle === 'description' || r.etiquetage.regle === 'prefixe');
+  return !!coche && ['description', 'prefixe', 'mots_desc'].includes(r.etiquetage.regle);
 };
 // Écrire la règle (ou « la question a été posée ») : un NOUVEAU réglage.
 export function avecEtiquetage(reg, patch) {

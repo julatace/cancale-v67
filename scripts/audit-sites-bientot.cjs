@@ -13,6 +13,9 @@
 //   B  le BOUTON reste : pour un client, Leboncoin et Vestiaire ont chacun leur entrée au Menu du téléphone ET dans la
 //      colonne de l'ordinateur, sous « Arrive bientôt », qui ouvre l'écran du site (donc PlateformeBientot) — jamais caché,
 //      jamais un bouton mort ; la barre fixe du bas n'en porte aucun ;
+//      ⚠️ (26 déc., Julien : « tu peux enlever, genre, les sites. Le Bon Coin et Vestiaire Collectif. Sur l'ordi pour l'instant ») À
+//      l'ORDINATEUR, leur bouton QUITTE la colonne (remplace le 23 déc. là seulement) ; le chemin reste : « Mes sites » du menu du
+//      compte, une ligne par site RELIÉ, l'espace ouvert et le vendeur qui n'a QUE ces sites gardent leur groupe (règle exécutée) ;
 //   O  les OFFRES : Leboncoin et Vestiaire ne se CHOISISSENT pas pour payer (règle exécutée) ; le checkout, l'essai et le
 //      changement de plateforme REFUSENT une plateforme hors de la liste, AVANT toute session Stripe ;
 //   A  les ANCIENS abonnés : la règle des offres ne les bride jamais (exécutée : un « Toutes les plateformes » d'avant la
@@ -47,7 +50,9 @@ const MUTATIONS = [
   ['étiquette : retirée du groupe du Menu', 'src/App.jsx', "return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : [];", "return t.length ? [{ titre: '', cle: 'bientot', tuiles: t }] : [];"],
   ['bouton : Vestiaire caché du Menu', 'src/navigation/espaces.js', "    if (!o.includes(s)) l.push(Object.freeze({ site: s, etat: 'bientot' }));", "    if (!o.includes(s) && s !== 'vestiaire') l.push(Object.freeze({ site: s, etat: 'bientot' }));"],
   ['bouton : groupe absent du Menu du téléphone', 'src/App.jsx', '...v4, ...groupeBientot]', '...v4]'],
-  ['bouton : groupe absent de la colonne', 'src/App.jsx', '...groupes, ...groupeBientot]', '...groupes]'],
+  ['colonne : Leboncoin et Vestiaire y reviennent', 'src/App.jsx', '...groupes, ...bientotCol]', '...groupes, ...groupeBientot]'],
+  ['chemin : Leboncoin relié sans ligne au menu du compte', 'src/App.jsx', '{sitesEspaces().filter((s) => SITES_HORS_COLONNE.includes(s)).map((s) => <LigneMenuLat', '{[].map((s) => <LigneMenuLat'],
+  ['colonne : un vendeur Leboncoin seul enfermé dehors', 'src/navigation/espaces.js', '? v : l;', '? v : v;'],
   ['bouton : mort (n’ouvre rien)', 'src/App.jsx', "onChoisir: bientot ? () => { revenirSurOnglet(); setTab(cible); } :", 'onChoisir: bientot ? () => {} :'],
   ['checkout : plateforme hors liste acceptée', 'api/compte.js', "  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400,", "  if (false) return repondre(res, 400,"],
   ['offres : Leboncoin choisissable', 'api/_lib/plan-regle.js', "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);", "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay', 'leboncoin']);"],
@@ -116,7 +121,13 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   dit(/'aria-label': nom \+ ' · ' \+ tr\(bientot \? 'pf\.bientot' : 'esp\.offre\.sup'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
   dit(/return \[(?:\.\.\.groupeProprio, )?\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
-  dit(/return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.groupeBientot\]/.test(app), 'B la colonne de l’ordinateur porte le groupe');
+  // (26 déc.) LA COLONNE de l'ordinateur ne porte plus Leboncoin ni Vestiaire ; un AUTRE site fermé (eBay) y reste.
+  dit(/const bientotCol = groupeBientot\.map\([^\n]*SITES_HORS_COLONNE\.includes/.test(app) && /return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.bientotCol\]/.test(app), 'B la colonne de l’ordinateur ne porte plus Leboncoin ni Vestiaire (26 déc.), un autre site fermé y reste');
+  try { const E = await imp('src/navigation/espaces.js');
+    dit(E.SITES_HORS_COLONNE.join() === 'leboncoin,vestiaire' && E.sitesColonne(['journee', 'vinted', 'ebay', 'leboncoin', 'vestiaire']).join() === 'vinted,ebay', 'B colonne : Vinted et eBay seuls, même avec Leboncoin et Vestiaire reliés');
+    dit(E.sitesColonne(['vinted', 'leboncoin'], 'leboncoin').join() === 'vinted,leboncoin' && E.sitesColonne(['leboncoin']).join() === 'leboncoin' && E.sitesColonne(['vestiaire', 'leboncoin']).length === 2, 'B colonne : l’espace OUVERT garde son groupe ; un vendeur qui n’a que ces sites les garde');
+  } catch (e) { dit(false, 'B sitesColonne se charge', e.message); }
+  dit(/sitesEspaces\(\)\.filter\(\(s\) => SITES_HORS_COLONNE\.includes\(s\)\)\.map\(\(s\) => <LigneMenuLat/.test(app) && /'data-ms-menu': ''/.test(app), 'B le chemin de l’ordinateur : « Mes sites » et une ligne par site relié, au menu du compte');
   // (24 déc., audit qualité train 7 I7) la rangée de logos SANS nom (le « V » nu) est remplacée par des entrées nommées, logo + nom.
   dit(/const groupes = groupesMenu\(\{[^\n]*rangee: false, entrees/.test(app) && !/rangee: g\.cle === 'sites'/.test(app), 'B à l’ordinateur, chaque site est une entrée NOMMÉE (logo + nom), jamais un logo seul');
   dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :/.test(app) && /const siteBientot = \(\(\) => \{ const m = \/\^espace_\(\\w\+\)\$\/\.exec\(tab\);/.test(app), 'B « espace_leboncoin » / « espace_vestiaire » fermés ⇒ l’écran « Arrive bientôt », rien du site monté');

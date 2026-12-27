@@ -11,6 +11,8 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
+import { AvatarCompte, cleAvatar, useComptesConnectes } from './CompteV4.jsx';   // (26 déc.) la photo carrée du compte à l'ordinateur
+import { useOrdinateur } from './Coque.jsx';
 import { nomPlateforme } from '../plateformes.js';
 import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement, nomSiteOuOutil, OUTILS_ACHAT } from '../filtrePlateforme.js';
 import { Feuille } from './Feuille.jsx';
@@ -204,6 +206,7 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
 const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
+const FUSION_POSEE = new Set();   // les écrans dont la puce « Tous » est déjà posée depuis l'ouverture
 export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, seulCache = false, sansComptes = false, plusieursFixe = null, fusion = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
@@ -333,7 +336,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : null; } catch (_) { return null; } })();
     const pasLue = nT == null || !sites.length;
     const aComptes = !sansComptes && ((comptes || []).length > 1 || (indice != null && indice > 1) || (indice == null && pasLue));
-    if (!aComptes && (vusSites.length <= 1)) return null;
+    // (27 déc., Julien : « rien ne doit bouger au chargement ») Posée une fois, la puce garde sa place jusqu'à la prochaine ouverture : elle
+    // ne part plus sous les yeux quand la lecture dit « un seul compte » (toute la ligne reculait de 80 px).
+    if (!aComptes && vusSites.length <= 1 && !FUSION_POSEE.has(ecran)) return null;
+    FUSION_POSEE.add(ecran);
     const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
     const filtre = choixSites.length > 0 || choixComptes.length > 0;
     return (
@@ -440,13 +446,15 @@ export default FiltrePlateformes;
 function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false, logos = true }) {
   // (21 déc., niveau Revolut) Sous chaque compte Vinted, discrète, l'heure de sa dernière lecture (la ligne d'Annonces qui le disait est partie).
   const relus = useRelusVinted();
+  const ordinateur = useOrdinateur(), connectes = useComptesConnectes();   // (26 déc.) la photo carrée, le compte connecté en surbrillance
+  const compteDe = (c) => ({ uid: String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop()).replace(/^nom:/, ''), login: c.libelle, site: c.site });
   // `logos` : une seule plateforme cochée ⇒ ses comptes sans sa marque répétée sur chaque rangée (elle est dite au-dessus).
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
       <Groupe>
         <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
-        {comptes.map((c) => <Rangee key={c.cle} icone={c.avatar || (c.site && logos ? <LogoSite site={c.site} taille={22}/> : null)} titre={c.libelle} sousTitre={c.site === 'vinted' ? relus.get(String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop())) || '' : ''} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
-          onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
+        {comptes.map((c) => <Rangee key={c.cle} icone={ordinateur && c.site ? <AvatarCompte compte={compteDe(c)} taille={32}/> : c.avatar || (c.site && logos ? <LogoSite site={c.site} taille={22}/> : null)} titre={c.libelle} sousTitre={[ordinateur && connectes.has(cleAvatar(compteDe(c))) ? tr('aj.co.connecte') : '', c.site === 'vinted' ? relus.get(String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop())) || '' : ''].filter(Boolean).join(' · ')} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+          onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-compte-connecte': ordinateur && connectes.has(cleAvatar(compteDe(c))) ? '1' : undefined, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
         {!comptes.length ? (attente ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/> : <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/>) : null}
       </Groupe>
     </Feuille>

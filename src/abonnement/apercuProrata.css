@@ -1,0 +1,12 @@
+/* Ce que tu paies en changeant d'offre (ApercuProrata.jsx) : la phrase en grand, le détail en petit, aucune couleur. */
+.ap { text-align: start; }
+.ap p { margin: 0; }
+.ap-note { font-size: 14px; line-height: 20px; font-weight: 600; margin-bottom: 8px !important; }
+.ap-phrase { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }
+.ap-phrase .vrm-mention-tva { font-weight: 400; font-size: 12px; }
+.ap-detail { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.ap-detail > div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; font-size: 14px; line-height: 20px; color: var(--n-v3-gris, var(--n-encre-2)); }
+.ap-detail dt, .ap-detail dd { margin: 0; }
+.ap-detail dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-detail > .ap-total { color: var(--n-v3-encre, var(--n-encre)); font-weight: 600; }
+.ap-petit { font-size: 13px; line-height: 18px; margin-top: 8px !important; color: var(--n-v3-gris, var(--n-encre-2)); }

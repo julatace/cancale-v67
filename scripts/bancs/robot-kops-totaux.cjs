@@ -61,16 +61,13 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
     const r = await m.f.ctx.tiersRecevoirDiscussions({ discussions: [conv(1, 'achat_lea'), conv(2, 'achat_lea'), conv(3, 'achat_max')] }, sender);
     let totaux = await m.f.ctx.tiersDireTotaux(code, 77, rate ? 'lecture' : '', r && r.nouvelles);
     await t.pg.evaluate((x) => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'totaux', source: x.code, totaux: x.totaux }, { id: 'ext-banc' }, () => {}); } catch (_) {} } }, { code, totaux });
-    const attendu = rate ? `Lu dans ${nom} : — comptes · — conversations · — achats` : `Lu dans ${nom} : 2 comptes · 3 conversations · 3 achats`;
-    if (!rate) {
-      const e0 = await attendre(t.pg, (x) => /nouvelles conversations lues/.test(x.dit), 6000);
-      dit(!!e0 && e0.dit === '3 nouvelles conversations lues', `${nom} ${largeur} : « 3 nouvelles conversations lues »`, e0 && e0.dit);
-      await photo(t.pg, `${code}-${largeur}-nouvelles`);
-    }
-    const e = await attendre(t.pg, (x) => x.dit === attendu, 8000);
-    dit(!!e && e.dit === attendu && (rate || e.totaux === '2/3/3'), `${nom} ${largeur} : « ${attendu} »`, e && [e.dit, e.totaux, JSON.stringify(totaux)]);
-    await t.pg.waitForTimeout(150); await photo(t.pg, `${code}-${largeur}-${rate ? 'passu' : 'totaux'}`);
-    if (!rate) { const f = await attendre(t.pg, (x) => /C’est dans VRM\./.test(x.dit) && x.coche, 8000); dit(!!f, `${nom} ${largeur} : puis « C'est dans VRM. »`); await photo(t.pg, `${code}-${largeur}-dans-vrm`); }
+    // 26 déc. (<robot-parle-vrai>) : les totaux (« Lu dans Kops : 2 comptes · 3 conversations · 3 achats ») sont posés, plus dits.
+    const attendu = rate ? '' : '2/3/3';
+    let vu = null; const fin = Date.now() + 6000; const dits = [];
+    while (Date.now() < fin) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (e && e.totaux) vu = e.totaux; if (e && e.parle && e.dit && !dits.includes(e.dit)) dits.push(e.dit); await t.pg.waitForTimeout(80); }
+    dit(rate || vu === attendu, `${nom} ${largeur} : les totaux LUS sont posés (${attendu})`, [vu, JSON.stringify(totaux)]);
+    dit(!dits.some((x) => /Lu dans|conversations/.test(x)), `${nom} ${largeur} : des totaux ne sont pas une nouvelle ⇒ rien de dit`, JSON.stringify(dits));
+    await photo(t.pg, `${code}-${largeur}-${rate ? 'passu' : 'totaux'}`);
     const apres = await t.pg.evaluate(() => location.href);
     dit(apres === avant && !(m.f.j.ongletsCrees || []).length && !(m.f.j.navigations || []).length, `${nom} ${largeur} : aucune navigation ni onglet ouvert`, [avant, apres]);
     dit(t.erreurs.length === 0, `${nom} ${largeur} : aucune erreur de page`, t.erreurs.join(' | '));

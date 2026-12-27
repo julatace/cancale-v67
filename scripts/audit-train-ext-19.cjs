@@ -181,10 +181,13 @@ const monter = (o = {}) => faireFond(Object.assign({ src: SRC, store: Object.ass
     const F5 = monter();
     const lus5 = [];
     const su5 = await ev(F5, 'pagesSuivantesBoite')(adr, { conversations: [c(20, 4)], pagination: { has_next: true, next_cursor: 'curs-9' } }, async (u) => { lus5.push(u); return { ok: true, status: 200, json: { conversations: [] } }; });
-    dit(su5.raison === 'curseur-inconnu' && lus5.length === 0 && (await F5.ctx.chrome.storage.local.get('vrmBoitePages')).vrmBoitePages.raison === 'curseur-inconnu', 'F8 nom pas appris ⇒ la tête seule, aucune requête devinée, et c’est dit', su5);
+    dit(lus5.length === 1 && new URL(lus5[0]).searchParams.get('next_cursor') === 'curs-9' && !new URL(lus5[0]).searchParams.has('after'), 'F8 nom pas appris ⇒ celui MESURÉ le 26 déc. sur la boîte connue (`next_cursor`), rien d’autre', lus5);
+    const lus5b = [];
+    const su5b = await ev(F5, 'pagesSuivantesBoite')('https://api.vinted.fr/autre/boite', { conversations: [c(20, 4)], pagination: { has_next: true, next_cursor: 'curs-9' } }, async (u) => { lus5b.push(u); return { ok: true, status: 200, json: { conversations: [] } }; });
+    dit(su5b.raison === 'curseur-inconnu' && lus5b.length === 0 && (await F5.ctx.chrome.storage.local.get('vrmBoitePages')).vrmBoitePages.raison === 'curseur-inconnu', 'F8b une AUTRE adresse, nom pas appris ⇒ la tête seule, aucune requête devinée, et c’est dit', su5b);
     const lus6 = [];
     const sansFin = await ev(F4, 'pagesSuivantesBoite')(adr, { conversations: [], pagination: { has_next: true, next_cursor: 'x0' } }, async (u) => { lus6.push(u); return { ok: true, status: 200, json: { conversations: [c(30 + lus6.length, 1)], pagination: { has_next: true, next_cursor: 'x' + lus6.length } } }; });
-    dit(lus6.length === 4 && sansFin.pages === 5, 'F9 5 pages au plus (la tête + 4)', lus6.length);
+    dit(lus6.length === 14 && sansFin.pages === 15, 'F9 15 pages au plus (la tête + 14) — toute la boîte, 26 déc.', lus6.length);
   }
   // ── G ──────────────────────────────────────────────────────────────────────────────────────────────
   {

@@ -166,7 +166,7 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
         <div className="ecx-geste ecx-geste-feuille">
           {ok ? (
             <BoutonBlanc onClick={guideAOuvrir ? onCommencer : onFermer} attrs={{ 'data-ecx-retour-suite': guideAOuvrir ? 'guide' : 'fermer' }}>{tr(guideAOuvrir ? 'ecx.ok.commencer' : 'ecx.ok.continuer')}</BoutonBlanc>
-          ) : code !== 'cles' && code !== 'un-seul-compte' && onReessayer ? (   /* (24 déc., ebay-p0) réessayer n'y changerait rien */
+          ) : code !== 'cles' && code !== 'trop-de-comptes' && code !== 'un-seul-compte' && onReessayer ? (   /* (24 déc., ebay-p0) réessayer n'y changerait rien */
             <BoutonBlanc onClick={onReessayer} attrs={{ 'data-ebay-retour-reessayer': '' }}>{tr('ebay.cx.reessayer')}</BoutonBlanc>
           ) : null}
           {(ok && guideAOuvrir) || !ok ? <button type="button" className="sb-lien ecx-lien" onClick={onFermer} data-ebay-retour-fermer="">{tr(ok ? 'ecx.plusTard' : 'ecx.fermer')}</button> : null}

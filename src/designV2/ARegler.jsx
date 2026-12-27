@@ -12,17 +12,17 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, poserIcone, iconePosee } from '../natif/index.js';
-import { groupesDe, atelierCompleter } from './aRegler.js';
+import { groupesDe, atelierCompleter, groupePourSite } from './aRegler.js';
 import { useARegler } from './useARegler.js';
 export { useARegler };
 
 const VISIBLES = 3;
 
-export default function ARegler({ onglet, Icon, Photo = null, groupes = null, ouvertDefaut = false, sans = null }) {
+export default function ARegler({ onglet, Icon, Photo = null, groupes = null, ouvertDefaut = false, sans = null, site = '' }) {
   if (Icon && !iconePosee()) poserIcone(Icon);   // les glyphes natifs (chevron) = les tracés de l'app
   const pub = useARegler();
   const source = groupes || (pub ? pub.groupes : null);
-  const liste = React.useMemo(() => (source ? groupesDe(onglet, source, { completer: atelierCompleter(), titreCompleter: (n) => (n > 0 ? tr('v2.reg.completerN', { n }) : tr('v2.reg.completer')) }).filter((g) => !(Array.isArray(sans) && sans.includes(String(g.id || '').split(':')[0]))) : []), [source, onglet, sans]);
+  const liste = React.useMemo(() => (source ? groupesDe(onglet, source, { completer: atelierCompleter(), titreCompleter: (n) => (n > 0 ? tr('v2.reg.completerN', { n }) : tr('v2.reg.completer')) }).filter((g) => !(Array.isArray(sans) && sans.includes(String(g.id || '').split(':')[0])) && groupePourSite(g, site)) : []), [source, onglet, sans, site]);
   const presse = liste.some((g) => g.ambre);
   const [choix, setChoix] = React.useState(null);        // null = le défaut (ouvert seulement si ça presse)
   const [tout, setTout] = React.useState(false);

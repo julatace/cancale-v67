@@ -18,9 +18,9 @@ export default {
   "stx.aExpedier": "Da spedire · {n}",
   "stx.parti": "Spedito",
   "stx.sansCase": "Senza casella",
-  "stx.envoiPasLu": "spedizione non letta",
   "stx.caseAria": "Casella {c}",
   "stx.aVerifier": "Da verificare · {n}",
   "stx.raison.remise-en-ligne": "Venduto con questo N., rimesso online dopo",
+  "stx.raison.envoi-pas-lu": "Venduto, spedizione non letta",
   "stx.raison.vinted-sans-preuve": "Vinted dice venduto, nessuna vendita letta"
 };

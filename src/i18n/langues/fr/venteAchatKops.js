@@ -5,6 +5,6 @@ export default {
   "vak.prix.incertain": "Montant pas sûr dans Kops",
   "vak.prix.absent": "Montant pas lu dans Kops",
   "vak.prix.lot": "Lot : prix à saisir",
-  "vak.cache.offre": "Achats Kops cachés ({n}) : offre Tout VRM",
+  "vak.cache.offre": "Achats Kops cachés ({n}) : offre Pro",
   "vak.cache.pasSu": "Achats Kops cachés ({n}) : offre pas lue",
 };

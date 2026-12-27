@@ -341,10 +341,6 @@ export default {
   "av.dest.consigne": "taquilla",   // (20 déc. soir) la sorte du point d'arrivée d'un achat en route, lue sur le détail de SA commande
   "av.dest.relais": "punto de recogida",
   "av.dest.domicile": "A domicilio",
-  "av.dest.pasLu": "Detalle aún no leído: abre el pedido en Vinted una vez",   // un achat en route dont le détail n'a jamais été relu par l'extension
-  "av.dest.pasDit": "Vinted aún no indica el punto",
-  "av.dest.pasLuCourt": "Detalle aún no leído",   // la même raison, courte, sur la rangée (la phrase entière en infobulle)
-  "av.dest.pasDitCourt": "Punto aún no indicado",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "ahora mismo",
   "tableau.quand.min": "hace {n} min",

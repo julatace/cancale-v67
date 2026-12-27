@@ -21,7 +21,7 @@ export default {
   "fc.explication1": "Die Gebühren jeder Plattform im Jahr, ausgewählte Konten. eBay und Vestiaire: Verkauf für Verkauf gelesen. Vinted und Leboncoin nehmen keine Verkäuferprovision: Pushes und Optionen zählen nur, wenn sie in deinen Karten oder unter Ausgaben notiert sind.",
   "fc.explication2": "Den eBay-Versand zahlt der Käufer: weder Einnahme noch Kosten. Ein Verkauf in anderer Währung wird ausgelassen, nie umgerechnet.",
   "fc.aucunFrais": "keine bekannten Gebühren {annee}",
-  "fc.ouvreVentes": "öffne einmal Verkäufe",
+  "fc.ouvreVentes": "wird berechnet",
   "fc.pasDeVente": "kein Verkauf {annee}",
   "fc.carteTitre": "Karte deiner Verkäufe",
   "fc.vue": "Ansicht",

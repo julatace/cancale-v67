@@ -101,7 +101,9 @@ const sourceGlobale = source.replace(/\/\/ <filigrane-cle-regle>[\s\S]*?\/\/ <\/
   // (5 déc., 5.547) Même chose pour la règle du statut des commandes, ENFERMÉE dans `STATUT_COMMANDE` (copie de api/_lib/statut-commande.js).
   .replace(/\/\/ <statut-commande-regle>[\s\S]*?\/\/ <\/statut-commande-regle>/, '')
   // (24 déc., train 7) Et la lecture du N° écrit, ENFERMÉE dans `VRM_NUMERO_ECRIT` (copie de src/numeroEcrit.js, audit-numero-etiquette --recopie).
-  .replace(/\/\/ <numero-ecrit-lecture>[\s\S]*?\/\/ <\/numero-ecrit-lecture>/, '');
+  .replace(/\/\/ <numero-ecrit-lecture>[\s\S]*?\/\/ <\/numero-ecrit-lecture>/, '')
+  // (26 déc.) Et la règle du Cloud, ENFERMÉE dans son bloc (copie de src/cloud/cloud.js, audit-ext-cloud --recopie).
+  .replace(/\/\/ <cloud-ext-regle>[\s\S]*?\/\/ <\/cloud-ext-regle>/, '');
 const noms = [...new Set([...sourceGlobale.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]))];
 const corps = new Map();
 for (const n of noms) { const f = C[n]; if (typeof f === 'function') corps.set(n, String(f)); }

@@ -37,7 +37,7 @@ export default {
   "parrain.erreur.ecriture": "No guardado. Inténtalo de nuevo en un momento.",
   "parrain.etapes.titre": "Cómo funciona",
   "parrain.etapes.1": "Compartes tu enlace",
-  "parrain.etapes.2": "Tu ahijado: 3 días gratis y luego −{remise} % en su primer mes",
+  "parrain.etapes.2": "Ahijado: 3 días gratis, −{remise} % el 1.er mes",
   "parrain.etapes.3": "Cobras el {pct} % cada mes",
   "parrain.gains.titre": "Tus ganancias",
   "parrain.tuile.payants": "Ahijados que pagan",

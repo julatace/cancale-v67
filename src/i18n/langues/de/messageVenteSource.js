@@ -21,7 +21,7 @@ export default {
   "eauto.mv.j.incertain": "Unsicher, nie erneut gesendet",
   "eauto.mv.j.commande": "Bestellung {id}",
   "rentab.titre": "Gewinn nach Herkunft",
-  "rentab.passu": "Öffne Verkäufe zur Berechnung.",
+  "rentab.passu": "VRM rechnet, es erscheint hier.",
   "rentab.aucune": "Kein abgeschlossener Verkauf im Zeitraum.",
   "rentab.vinted": "Vinted · {compte}",
   "rentab.vintedSeul": "Vinted",

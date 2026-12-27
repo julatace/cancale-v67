@@ -69,7 +69,7 @@ export default {
   "treso.att.periode": "Period",
   "treso.att.douze": "Last 12 months",
   "treso.att.enCours": "{annee} so far",
-  "treso.att.passu": "Your declared turnover is not calculated yet: open Sales once.",
+  "treso.att.passu": "VRM is working it out: it will appear here.",
   "treso.att.du": "From {debut} to {fin}",
   "treso.att.versement": "dated on the day money is received",
   "treso.att.pdf": "Download the PDF",

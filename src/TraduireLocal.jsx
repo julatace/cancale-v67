@@ -38,6 +38,9 @@ export function BoutonTraduire({ texte }) {
   const [trad, setTrad] = React.useState('');
   React.useEffect(() => { let vivant = true; langueDuTexte(texte).then((l) => { if (vivant) setLangue(l || ''); }); return () => { vivant = false; }; }, [texte]);
   const ui = langueCourante();
+  const lancerRef = React.useRef(null);
+  React.useEffect(() => { const f = () => { if (lancerRef.current) lancerRef.current(); }; window.addEventListener('vrm:traduire-fil', f); return () => window.removeEventListener('vrm:traduire-fil', f); }, []);
+  lancerRef.current = null;
   if (!traductionPresente() || !langue || langue === ui) return null;
   const lancer = async () => {
     if (etat === 'charge') return;
@@ -49,9 +52,23 @@ export function BoutonTraduire({ texte }) {
       if (out && String(out).trim()) { setTrad(String(out)); setEtat('fait'); } else setEtat('ko');
     } catch (_) { setEtat('ko'); }
   };
+  if (etat === 'idle') lancerRef.current = lancer;
   if (etat === 'fait') return <div className="vrm-trad" data-traduit={langue}>{trad}<small>{tr('tr.depuis', { l: nomLangue(langue) })}</small></div>;
   if (etat === 'ko') return <div className="vrm-trad-ko" data-traduction="ko">{tr('tr.ko')}</div>;
   return <button type="button" className="vrm-trad-btn" data-traduire={langue} onClick={lancer} disabled={etat === 'charge'}>{etat === 'charge' ? tr('tr.charge') : tr('tr.traduire')}</button>;
+}
+// (26 déc., Julien : la messagerie de l'ordinateur) « Traduire la conversation » : UN toucher traduit chaque message d'une autre langue du
+// fil, sur l'appareil, par le MÊME bouton de chaque bulle (`vrm:traduire-fil`). Aucun message étranger, ou un navigateur sans traducteur : rien.
+export function TraduireConversation({ textes }) {
+  const [n, setN] = React.useState(0);
+  const [fait, setFait] = React.useState(false);
+  const cle = (textes || []).join('\u0001');
+  React.useEffect(() => { let vivant = true; setFait(false); if (!traductionPresente()) { setN(0); return undefined; }
+    (async () => { let k = 0; for (const t of textes || []) { const l = await langueDuTexte(t); if (l && l !== langueCourante()) k++; } if (vivant) setN(k); })();
+    return () => { vivant = false; };
+  }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!n || fait) return null;
+  return <button type="button" className="vrm-trad-fil" data-traduire-fil={String(n)} onClick={() => { setFait(true); try { window.dispatchEvent(new Event('vrm:traduire-fil')); } catch (_) {} }}>{tr('verre2.fil.traduire')}</button>;
 }
 // UNE ligne par fil, quand le navigateur ne sait pas traduire et qu'un message de l'autre personne est dans une autre langue.
 export function TraductionAbsente({ textes }) {

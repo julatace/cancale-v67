@@ -47,7 +47,7 @@ export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Nu
 // une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
 // peignait, puis l'écran vrai la remplaçait — tout l'écran sautait. Toute version qui change les blocs d'un écran MONTE ce
 // numéro : une copie d'une autre disposition n'est jamais montrée (l'écran vrai, seul, à sa place). 2 = la v3 du téléphone. 3 = Achats en trois cases (10 déc.).
-export const SCHEMA_COPIE = 3;
+export const SCHEMA_COPIE = 4;   // 4 (26 déc.) : `data-tot-double` — une copie d'avant ne sait pas taire sa rangée fixe
 // La MUTATION des bancs (scripts/bancs/copie-ecran.cjs, scripts/tests/copie-ecran.test.mjs) : `compte` affaiblit la règle
 // « une copie par compte » (clé sans owner, owner non vérifié, rien d'effacé) ; `panne` ne garde plus la copie sur une
 // lecture ratée. Vide en production (vite.config.js `define`) ; jamais lue ailleurs que dans ces deux règles.
@@ -319,6 +319,10 @@ function copierElague(src, coupe, marquer = null) {
   // ses gestes) : le HTML ne garde pas sa position, la copie la montrait au début — carte coupée, gestes à découvert, 10 s.
   // La position est notée ; la copie la remet en place (`remettreDefilements`).
   try { if (src.scrollLeft > 0) dst.setAttribute('data-defile-x', String(Math.round(src.scrollLeft))); } catch (_) {}
+  // (26 déc., capture iPhone de Julien : « En ligne » et « Brouillons » écrits deux fois l'un sur l'autre) Une partie FIXE (`data-attente-tot`,
+  // `.n-fsc-colle`) de l'écran vrai est montrée PAR-DESSUS l'attente (src/styles-attente.css). La copie la dessinait aussi, dessous, avec
+  // un autre site choisi : les deux rangées se croisaient. Elle est marquée ici, et se tait quand la vraie est là.
+  try { if (src.hasAttribute('data-attente-tot') || src.classList.contains('n-fsc-colle')) dst.setAttribute('data-tot-double', ''); } catch (_) {}
   if (marquer) marquer(src, dst);
   for (const c of src.childNodes) {
     if (c.nodeType === 3) { dst.appendChild(c.cloneNode(false)); continue; }

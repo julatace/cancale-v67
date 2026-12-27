@@ -37,7 +37,7 @@ export default {
   "parrain.erreur.ecriture": "Non salvato. Riprova tra un attimo.",
   "parrain.etapes.titre": "Come funziona",
   "parrain.etapes.1": "Condividi il tuo link",
-  "parrain.etapes.2": "L’invitato: 3 giorni gratis, poi −{remise} % sul primo mese",
+  "parrain.etapes.2": "Amico: 3 giorni gratis, −{remise}% il 1° mese",
   "parrain.etapes.3": "Ricevi il {pct} % ogni mese",
   "parrain.gains.titre": "I tuoi guadagni",
   "parrain.tuile.payants": "Invitati paganti",

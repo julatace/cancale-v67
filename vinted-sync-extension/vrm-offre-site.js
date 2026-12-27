@@ -10,7 +10,7 @@
   if (globalThis.__vrmOffreSite || window.top !== window || /(^|\.)vinted\./.test(location.hostname)) return;
   globalThis.__vrmOffreSite = true;
   const MOTS = {
-    ligne: { fr: 'Leboncoin et Vestiaire : avec Tout VRM', en: 'Leboncoin and Vestiaire: with All of VRM', es: 'Leboncoin y Vestiaire: con Todo VRM', it: 'Leboncoin e Vestiaire: con Tutto VRM', de: 'Leboncoin und Vestiaire: mit VRM komplett' },
+    ligne: { fr: 'Leboncoin et Vestiaire : bientôt', en: 'Leboncoin and Vestiaire: coming soon', es: 'Leboncoin y Vestiaire: pronto', it: 'Leboncoin e Vestiaire: in arrivo', de: 'Leboncoin und Vestiaire: bald' },
     passu: { fr: 'Offre pas lue : rien n’est capté ici pour l’instant.', en: 'Plan not read: nothing is captured here for now.', es: 'Plan no leído: por ahora no se capta nada aquí.', it: 'Piano non letto: per ora qui non si rileva nulla.', de: 'Tarif nicht gelesen: hier wird vorerst nichts erfasst.' },
     voir: { fr: 'Voir les offres', en: 'See plans', es: 'Ver planes', it: 'Vedi i piani', de: 'Tarife ansehen' },
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },

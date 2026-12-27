@@ -124,7 +124,9 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
       // (24 déc., 5.802 — ext-pays) Les hôtes ajoutés DEPUIS hors Leboncoin / Vestiaire (eBay.de/.it/.es) sont retirés de la
       //   comparaison, et seulement eux : un hôte Leboncoin ou Vestiaire en plus, ou n'importe quel bloc déplacé, reste rouge.
       const hotesAvant = new Set(JSON.stringify(avant).match(/https:\/\/[^"]+/g) || []);
-      const ajout = (x) => typeof x === 'string' && /^https:\/\//.test(x) && !hotesAvant.has(x) && !/leboncoin|vestiairecollective/.test(x);
+      // (26 déc.) De même les FICHIERS du panneau ajoutés depuis (vrm-pages.js, vrm-offres.js…) : un fichier retiré ou déplacé reste rouge.
+      const jsAvant = new Set(JSON.stringify(avant).match(/[\w./-]+\.js(?=")/g) || []);
+      const ajout = (x) => typeof x === 'string' && (/^https:\/\//.test(x) ? !hotesAvant.has(x) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));
       const sansAjouts = (o) => (Array.isArray(o) ? o.filter((x) => !ajout(x)).map(sansAjouts) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v)])) : o);
       dit(JSON.stringify(sansAjouts(complet)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
     } else console.log('ℹ️  A5 pas su : manifeste d’avant illisible (pas de dépôt git ici)');

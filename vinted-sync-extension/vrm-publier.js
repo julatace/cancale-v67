@@ -115,7 +115,8 @@
     ia_okCompte: { fr: 'Écrit par l’IA · {u}/{t} ce mois', en: 'Written by AI · {u}/{t} this month', es: 'Escrito por la IA · {u}/{t} este mes', it: 'Scritto dall’IA · {u}/{t} questo mese', de: 'Von der KI geschrieben · {u}/{t} diesen Monat' },
     ia_chrome: { fr: 'L’IA de Chrome n’est pas prête ici.', en: 'Chrome’s AI isn’t ready here.', es: 'La IA de Chrome no está lista aquí.', it: 'L’IA di Chrome non è pronta qui.', de: 'Chromes KI ist hier nicht bereit.' },
     ia_chromeDl: { fr: 'Télécharge l’IA dans VRM, Automatismes.', en: 'Download the AI in VRM, Automations.', es: 'Descarga la IA en VRM, Automatismos.', it: 'Scarica l’IA in VRM, Automatismi.', de: 'Lade die KI in VRM herunter, Automatiken.' },
-    ia_epuise: { fr: 'Annonces IA du mois faites · dès 19,99 €', en: 'This month’s AI listings used · from €19.99', es: 'Anuncios IA del mes usados · desde 19,99 €', it: 'Annunci IA del mese finiti · da 19,99 €', de: 'KI-Anzeigen des Monats verbraucht · ab 19,99 €' },
+    ia_plus: { fr: 'Passer à l’offre au-dessus', en: 'Move up a plan', es: 'Pasar a la oferta superior', it: 'Passa all’offerta superiore', de: 'Zum höheren Tarif wechseln' },
+    ia_epuise: { fr: 'Tes annonces IA du mois sont faites.', en: 'This month’s AI listings are used.', es: 'Tus anuncios IA del mes están usados.', it: 'I tuoi annunci IA del mese sono finiti.', de: 'Deine KI-Anzeigen des Monats sind verbraucht.' },   // l'offre au-dessus dépend de la sienne : le bouton l'ouvre
     ia_horsOffre: { fr: 'L’IA n’est pas dans ton offre.', en: 'AI isn’t in your plan.', es: 'La IA no está en tu plan.', it: 'L’IA non è nel tuo piano.', de: 'KI ist nicht in deinem Abo.' },
     ia_pasSu: { fr: 'Pas su vérifier ton offre. Réessaie.', en: 'Couldn’t check your plan. Try again.', es: 'No se pudo comprobar tu plan.', it: 'Piano non verificato. Riprova.', de: 'Abo nicht geprüft. Erneut versuchen.' },
     ia_vite: { fr: 'Trop vite. Réessaie dans une minute.', en: 'Too fast. Try again in a minute.', es: 'Demasiado rápido. Espera un minuto.', it: 'Troppo veloce. Riprova tra un minuto.', de: 'Zu schnell. In einer Minute erneut.' },
@@ -321,6 +322,7 @@
         + questionsHtml(t)
         + row('description', T('c_description'), `<textarea data-pret-champ="description" maxlength="5000" aria-label="${esc(T('c_description'))}">${esc(c.description)}</textarea>`)
         + `<div class="pb-pied"><p class="pb-etat" role="status" aria-live="polite" data-pret-statut="${esc(s ? s.k : '')}"${s && s.fort ? ' data-ton="fort"' : ''}>${esc(s ? s.t : (pret ? '' : T('manqueAvant', { l: a.manque.map((k) => T('m_' + k)).join(', ') })))}</p>`
+        + (s && s.offre ? `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-offres-ouvrir="suivante">${esc(T('ia_plus'))}</button></div>` : '')   // 5.806 : la limite atteinte propose l'offre au-dessus (la feuille des offres du panneau)
         + (t && t.etat === 'brouillon' ? `<div class="pb-btns" data-pret-brouillon>${t.lien ? `<a class="vu-btn vu-sec" href="${esc(t.lien)}" target="_blank" rel="noopener" data-pret-relire>${esc(T('relire'))}</a>` : ''}<button type="button" class="vu-btn vu-plein" data-pret-enligne="${esc(t.cle || '')}"${envoi || !compte ? ' disabled' : ''}>${esc(T('enLigne'))}</button></div>` : '')
         + (enRoute || (t && t.etat === 'brouillon') ? '' : `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-pret-publier="maintenant"${!pret || envoi || !compte ? ' disabled' : ''}>${esc(T('publier'))}</button><button type="button" class="vu-btn vu-sec" data-pret-publier="robot"${envoi || !compte || (t && t.attendre && !t.confirme) ? ' disabled' : ''}>${esc(T('plusTard'))}</button></div>`)
         + `<details class="pb-pq"><summary>${esc(T('pourquoi'))}</summary><p>${esc(T('pourquoiTxt'))}</p></details></div></div>`;
@@ -434,6 +436,7 @@
             : code === 'epuise' ? T('ia_epuise') : code === 'hors-offre' ? T('ia_horsOffre') : code === 'trop-vite' ? T('ia_vite')
               : code === 'ia-refusee' || code === 'ia-muette' ? T('ia_refusee') : code === 'faits' ? T('ia_faits') : code === 'deja-ecrit' ? T('ia_deja')
                 : code === 'ecriture' || code.startsWith('champ') ? T('pasEnregistre') : T('ia_pasSu'), true);
+          if (code === 'epuise' && statut) statut.offre = true;
           charger(true); rendre();
         });
       });

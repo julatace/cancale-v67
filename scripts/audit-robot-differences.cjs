@@ -36,8 +36,10 @@ const MUTATIONS = {
   tiret: [[`    if (!noms.length) return rcSansNoms(tx(cle, { n: ph.n, x: RC_TROU }));`, `    if (!noms.length) return tx(cle, { n: ph.n, x: "\u2014" });`]],
   // le passage en pause n'est plus vu
   pause: [[`        if (e1 === 'pause' && e0 && e0 !== 'pause') g = 'pause';`, `        if (false) g = 'pause';`]],
-  // « Tout est à jour » redit à chaque lecture
-  calme: [[`        if (!tx && (dejaCalme || ch.length)) return false;`, `        if (!tx && ch.length) return false;`]],
+  // une lecture sans rien de neuf se redit (« Tout est à jour »)
+  calme: [[`        if (!tx) return false;
+`, `        if (!tx) { ch = []; }
+`], [`c, s: sorte, lus: Math.min(lus, 99999), nv: nvOk == null ? null : Math.min(nvOk, 99999), tx });`, `c, s: sorte, lus, nv: null, ...(tx ? { tx } : { calme: true }) });`]],
   // l'absence d'une identité dite « partie »… ou un changement deviné sans état rangé : la 1re lecture dirait tout
   depart: [[`      phrases = connu ? GARDES_APP.rcPhrases(sorte, r.ch) : null;`, `      phrases = GARDES_APP.rcPhrases(sorte, r.ch.length ? r.ch : infos.map((x) => ({ g: 'nouv', id: x.id, m: x.i.m })));`]],
 };
@@ -128,11 +130,12 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing(d1)); await calme(f);
     dit(ecrituresDe(f, ROW_L) === 2, '1 état changé ⇒ 1 écriture', `${ecrituresDe(f, ROW_L)}`);
     const p2 = phrases(f).slice(avantP);
-    dit(p2.length === 1 && p2[0] === '1 annonce passée en pause : Asics Gel-Kayano 14', '1 phrase qui nomme l’article (titre lu, par identité)', JSON.stringify(p2));
-    const en2 = lus(f).filter((x) => x.tx).slice(-1)[0];
-    dit(!!(en2 && en2.tx && en2.tx.en && en2.tx.en[0] === '1 listing paused: Asics Gel-Kayano 14'), 'la même phrase dans les autres langues (en)', JSON.stringify(en2 && en2.tx && en2.tx.en));
+    // 26 déc. (<robot-parle-vrai>) : SON geste (une pause) se lit dans le journal, il n'est plus dit à voix haute.
+    dit(!p2.length, 'une annonce qu’il vient de mettre en pause : pas dite à voix haute', JSON.stringify(p2));
+    const en2 = f.ctx.rcTextes([{ s: 'annonces', g: 'pause', n: 1, it: [{ m: 'Asics Gel-Kayano 14' }], r: 0 }]);
+    dit(!!(en2 && en2.en && en2.en[0] === '1 listing paused: Asics Gel-Kayano 14'), 'la même phrase dans les autres langues (en)', JSON.stringify(en2));
     for (let i = 0; i < 5; i++) { await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing(d1)); await calme(f); }
-    dit(phrases(f).length === avantP + 1 && ecrituresDe(f, ROW_L) === 2, 'relue 5 fois ensuite : ni écriture ni phrase de plus');
+    dit(phrases(f).length === avantP && ecrituresDe(f, ROW_L) === 2, 'relue 5 fois ensuite : ni écriture ni phrase de plus');
     // Le journal (l'app : « Maintenant ») porte la même phrase.
     const RJ = await import(require('url').pathToFileURL(path.join(R, 'src', 'robotJournal.js')).href);
     const FR = (await import(require('url').pathToFileURL(path.join(R, 'src', 'i18n', 'langues', 'fr', 'robotJournal.js')).href)).default;
@@ -146,8 +149,9 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     const d2 = d1.map((a) => (a.id === 700002 ? Object.assign({}, a, { title: undefined, is_reserved: true }) : a));
     const avant3 = phrases(f).length;
     await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing(d2)); await calme(f);
-    const p3 = phrases(f).slice(avant3);
-    dit(p3.length === 1 && p3[0] === '1 annonce réservée', 'titre inconnu ⇒ « 1 annonce réservée » (ni « : » ni « — »), jamais inventé', JSON.stringify(p3));
+    const auJournal = () => RJ.rjLu(f.store.vrmRobotJournal || [], Date.now() + 864e5).filter((e) => e.k === 'change').map((e) => net(RJ.rjTexte(RJ.rjPhrase(e), trApp, 'fr-FR', Date.now())));
+    const p3 = auJournal().slice(0, 1);
+    dit(phrases(f).length === avant3 && p3[0] === '1 annonce réservée', 'journal, titre inconnu ⇒ « 1 annonce réservée » (ni « : » ni « — »), jamais inventé', JSON.stringify(p3));
     // Chaque sorte de phrase, dans les 5 langues, rendue par le VRAI fond (rcTextes) : titre inconnu ⇒ ni tiret, ni deux-points en
     // fin, ni repère ; ce qui est su sans le titre (montant, prix, état) dit seul ; un inconnu parmi des connus ⇒ « et 1 autre ».
     const GESTES_DE = { annonces: ['nouv', 'pause', 'ligne', 'reservee', 'prix'], ventes: ['nouv', 'etat'], achats: ['nouv', 'relais', 'etat'], offres: ['nouv'], messages: ['nouv'], aimes: ['nouv'] };
@@ -171,8 +175,8 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     const neuves = [6, 7, 8, 9, 10].map((k) => annonce(k, { created_at_ts: Math.floor(Date.now() / 1000) }));
     const avant4 = phrases(f).length;
     await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing([...neuves, ...d2])); await calme(f);
-    const p4 = phrases(f).slice(avant4);
-    dit(p4.length === 1 && p4[0] === '5 nouvelles annonces : Reebok Club C, Converse Chuck 70, Salomon XT-6 et 2 autres', 'groupées : 3 noms puis « et 2 autres »', JSON.stringify(p4));
+    const p4 = auJournal().slice(0, 1);
+    dit(phrases(f).length === avant4 && p4[0] === '5 nouvelles annonces : Reebok Club C, Converse Chuck 70, Salomon XT-6 et 2 autres', 'journal, groupées : 3 noms puis « et 2 autres »', JSON.stringify(p4));
 
     // ── 5. Une vente, un achat au point relais
     console.log('\n── 5. Une nouvelle vente, un achat arrivé au point relais');
@@ -220,7 +224,7 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing(dl)); await calme(f);
     dit(ecrituresDe(f, ROW_L) === n7 + 1, 'au-delà d’1 h : la ligne repart UNE fois (date de lecture fraîche), pas deux', `${n7} → ${ecrituresDe(f, ROW_L)}`);
     const cl = lus(f).filter((x) => x.calme);
-    dit(cl.length === 1, 'nouvelle visite sans changement : « Tout est à jour » une fois', `${cl.length}`);
+    dit(cl.length === 0, 'rien n’a changé ⇒ rien n’est dit (26 déc. : plus de « Tout est à jour » pour UNE liste d’UN compte)', `${cl.length}`);
 
     // ── 8. Leboncoin
     console.log('\n── 8. Leboncoin : la même règle (avec `i`), les nombres sans');
@@ -228,10 +232,15 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     const lbc = (e, p) => [{ id: 'L1', t: Date.now() - 864e5 * 9, i: { m: 'Jordan 1 Mid', p, e } }, { id: 'L2', t: Date.now() - 864e5 * 9, i: { m: 'Nike Dunk Low', p: 60, e: 'ligne' } }];
     await h.ctx.annoncerCapte('leboncoin', 'lbc-account:31', 'annonces', lbc('ligne', 80)); await calme(h);
     await h.ctx.annoncerCapte('leboncoin', 'lbc-account:31', 'annonces', lbc('ligne', 70)); await calme(h);
-    dit(phrases(h).includes('Prix changé : Jordan 1 Mid 80 € → 70 €'), 'Leboncoin : « Prix changé : Jordan 1 Mid 80 € → 70 € »', JSON.stringify(phrases(h)));
+    const jh = RJ.rjLu(h.store.vrmRobotJournal || [], Date.now() + 864e5).filter((e) => e.k === 'change').map((e) => net(RJ.rjTexte(RJ.rjPhrase(e), trApp, 'fr-FR', Date.now())));
+    dit(!phrases(h).length && jh.includes('Prix changé : Jordan 1 Mid 80 € → 70 €'), 'Leboncoin : « Prix changé : Jordan 1 Mid 80 € → 70 € » au journal, pas à voix haute', JSON.stringify({ dits: phrases(h), jh }));
     await h.ctx.annoncerCapte('leboncoin', 'lbc-account:32', 'annonces', [{ id: 'M1' }]); await calme(h);
     const sansI = lus(h).filter((x) => x.c === '32');
-    dit(sansI.length === 1 && !sansI[0].tx && sansI[0].lus === 1, 'sans `i` : les nombres comme avant (« Lu : 1 annonce »)', JSON.stringify(sansI));
+    dit(!sansI.length, 'sans `i`, un point de départ : aucun nombre dit (« Lu : 1 annonce (+—) » retiré)', JSON.stringify(sansI));
+    await h.ctx.annoncerCapte('leboncoin', 'lbc-account:32', 'ventes', [{ id: 'V0', t: Date.now() - 864e5 * 9 }]); await calme(h);
+    await h.ctx.annoncerCapte('leboncoin', 'lbc-account:32', 'ventes', [{ id: 'V1', t: Date.now() }]); await calme(h);
+    const neuve = lus(h).filter((x) => x.c === '32');
+    dit(neuve.length === 1 && !neuve[0].tx && neuve[0].nv === 1 && neuve[0].s === 'ventes', 'sans `i`, une vente NEUVE : son nombre est dit', JSON.stringify(neuve));
   } catch (e) { ko++; console.log(`  ❌ a levé : ${e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e}`); }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

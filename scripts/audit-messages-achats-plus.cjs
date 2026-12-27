@@ -186,6 +186,7 @@ const MESSAGES = [
     //    plus : retirée du compte seulement si elle n'a toujours qu'UN `fetch(` (la même relecture).
     const unSeulFetch = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return (sansCommentaires(s.slice(i, k < 0 ? s.length : k)).match(/\bfetch\s*\(/g) || []).length === 1; };
     const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); if (unSeulFetch(t, 'capterTelechargement')) t = ote(t, 'capterTelechargement'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t;
+      t = dansFile(t, 'vintedPageMasquer') ? ote(t, 'vintedPageMasquer') : t;   // (26 déc.) masquer / afficher : dans LA file aussi
       t = dansFile(t, 'vintedPageVacances') ? ote(t, 'vintedPageVacances') : t; t = porteListe(t) ? ote(t, 'vintedPagePhotoMsg') : t; t = photoPublique(t) ? ote(t, 'exportUnePhoto') : t;
       return parSerie(t) ? ote(t, 'serieDansLaPage') : t; };
     if (base != null) dit(compter(sansGestes(bg)) <= compter(sansGestes(base)), `111 · appels de requeteVinted dans background.js : ${compter(sansGestes(bg))} hors file des gestes (origin/main : ${compter(sansGestes(base))}) — aucun ajouté`);

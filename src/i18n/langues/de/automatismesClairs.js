@@ -109,7 +109,7 @@ export default {
   "ac.a.ebay.pq": "Sie nutzen die offizielle eBay-API, standardmäßig aus, nie unter deiner Untergrenze.",
   "ac.a.favorisAuto.t": "Automatische Nachrichten an Favoriten",
   "ac.a.favorisAuto.court": "Eine Nachricht für jeden neuen Favoriten",
-  "ac.a.favorisAuto.fait": "Jeder neue Favorit bekommt deine Nachricht, mit deinem Angebot, falls vorhanden.",
+  "ac.a.favorisAuto.fait": "Deine Nachricht und dein Angebot, bei jedem Favoriten",
   "ac.a.favorisAuto.pq": "Die Warteschlange liegt auf dem Server, die Erweiterung sendet: 1 Nachricht alle 20 bis 60 s, höchstens 15 pro Stunde. Das Angebot fällt nie unter deine Untergrenze. Hier ausschalten stoppt die Warteschlange sofort; deine Nachricht stellst du in der Erweiterung ein.",
   "ac.a.favorisAuto.g1": "Nie unter deiner Untergrenze",
   "ac.a.favorisAuto.g2": "Höchstens 15 pro Stunde, zufällig",

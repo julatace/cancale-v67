@@ -18,14 +18,11 @@
 // et du mois, rappel des offres au prix mini (api/ship-reminders.js), widget
 // (api/widget.js) — la RÈGLE appliquée est `compteEcarte` (api/_lib/ventes-regle.js,
 // copie refabriquée d'App.jsx) ou `venteHorsPlan` (api/_lib/plan-regle.js).
-import { sbCle } from './cle.js';
-import { regleVentes, venteHorsPlan } from './plan-regle.js';
+import { regleVentes, venteHorsPlan, decisionEbayPlan } from './plan-regle.js';
+import { planServeur } from './offres-serveur.js';
 import { proprietaireInstallation } from './signalement.js';
-import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VIVANTS = new Set(['active', 'trialing', 'past_due']);
 const TTL_MS = 60 * 1000;
 const memo = new Map();
 
@@ -45,15 +42,14 @@ export async function regleDuVendeur(owner) {
       memo.set(owner, { v, t: Date.now() });
       return v;
     }
-    // (19 déc., offres 20/25) La plateforme Solo vit dans `comptes_vendeurs.plateforme`
-    // (migration 030). 028 ou 030 absente (colonne inconnue, 400) ⇒ « pas su » : rien n'est bridé.
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=statut,plan,comptes_vendeurs&limit=1`, { headers: sbCle(SERVICE) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    if (!Array.isArray(j)) return null;
-    const l = j[0];
-    // (19 déc., offres 20/25) La plateforme Solo est rangée par le webhook dans `comptes_vendeurs.plateforme`.
-    v = l && VIVANTS.has(String(l.statut || '')) ? regleVentes({ plan: l.plan, comptesVendeurs: l.comptes_vendeurs }) : regleVentes(null);
+    // (26 déc., acces-matrice) LE PLAN EFFECTIF, le même que la porte des gestes (`planServeur`, offres-serveur.js) : l'essai en
+    // cours (sans carte, offre du dessus), l'impayé de plus de 14 jours et le site de l'offre comptent ICI aussi. Avant, la ligne
+    // seule était lue : un essai à 9,99 € Vinted ouvrait le widget, un essai de 19,99 € d'un abonné à 9,99 € le laissait fermé.
+    // Ligne pas lue ⇒ « pas su » (null), jamais gardé en mémoire. Ni abonnement ni essai ⇒ règle libre, comme avant (l'accès,
+    // lui, est jugé par `accesVendeur`).
+    const p = await planServeur(owner, { proprietaire: false, obligatoire: false });
+    if (!p || p.ligne === undefined) return null;
+    v = p.plan ? p.regle : regleVentes(null);
   } catch (_) { return null; }
   if (memo.size > 1000) memo.clear();
   memo.set(owner, { v, t: Date.now() });
@@ -64,6 +60,15 @@ export async function regleDuVendeur(owner) {
 export async function venteHorsPlanServeur(owner, uid) {
   const r = await regleDuVendeur(owner);
   return venteHorsPlan(r, uid);
+}
+
+// (26 déc., acces-matrice) UN MOTEUR eBAY DE FOND (passage horaire des automatismes, messages et évaluations automatiques) TOURNE-
+// T-IL ENCORE POUR CE VENDEUR ? La même décision que la route eBay (`decisionEbayPlan`, ici sans session) : un réglage allumé sous
+// une offre qui l'ouvrait ne continue pas d'agir après une descente ou un changement de site (et la route refuserait de l'éteindre).
+// Le réglage reste rangé : il reprend si l'offre le rouvre. « Pas su » ne coupe rien.
+export async function moteurEbayOuvert(owner, action = 'autoregler') {
+  const r = await regleDuVendeur(owner);
+  return !r || !r.plan ? true : decisionEbayPlan(r, action).ok;
 }
 
 export const oublierPlans = () => memo.clear();

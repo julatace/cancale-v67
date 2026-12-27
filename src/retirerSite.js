@@ -23,13 +23,15 @@ export function chiffresRetirer({ site = 'toutes', pub = null, union = null, col
   const cartes = ((colRet && colRet.cartes) || []).filter(Boolean);
   const cpt = cartes.filter((c) => !c.horsCompte);
   if (!lu) return { filtre: true, site, n: null, urgents: 0, prets: 0, aVerifier: 0, vide: false };
+  // (26 déc.) + les achats « prêts, d'après Vinted » (src/colis/pretsVinted.js) : comptés partout, sans carte — de Vinted seulement.
+  const prets = site === 'vinted' && union && union.pretsVinted ? union.pretsVinted.n : 0;
   return {
     filtre: true, site,
-    n: cpt.length,
+    n: cpt.length + prets,
     urgents: cpt.filter((c) => c.jours != null && Number.isFinite(c.jours) && c.jours <= 1).length,
     prets: cpt.filter((c) => !!(c.code || c.qr)).length,
     aVerifier: cartes.length - cpt.length,
-    vide: cartes.length === 0,
+    vide: cartes.length === 0 && !prets,
   };
 }
 

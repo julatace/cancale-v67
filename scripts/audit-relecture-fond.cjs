@@ -169,18 +169,18 @@ const etatRel = (f) => (f.store.vrmRelectureFond || { s: {}, g: {} });
   console.log('\n3. Le budget de lecture');
   await essaie('budget épuisé', async () => {
     const t = Date.now();
-    const store = { vrmMinuteries: Object.fromEntries(PERIODES.map((k) => [k, t])), vrmLectures: { [UID]: Array.from({ length: 20 }, (_, i) => t - i * 1000) } };
+    const store = { vrmMinuteries: Object.fromEntries(PERIODES.map((k) => [k, t])), vrmLectures: { ['ess' + UID]: Array.from({ length: 40 }, (_, i) => t - i * 1000) } };   // (26 déc., 5.806) le dressing et les ventes ont LEUR compte (40/h)
     const f = monter({ etat: { liste: ANCIENS }, store });
     await reveil(f);
     const e = etatRel(f).s['vinted:' + UID] || {};
     dit(pagesDressing(f) === 0, 'budget de lecture épuisé : rien ne part chez Vinted', `${pagesDressing(f)} pages`);
     dit(e.code === 'budget', 'la raison est dite : « budget »', JSON.stringify(e));
-    dit(((f.store.vrmLectures || {})[UID] || []).length === 20, 'le compteur ne dépasse pas le budget', String(((f.store.vrmLectures || {})[UID] || []).length));
+    dit(((f.store.vrmLectures || {})['ess' + UID] || []).length === 40, 'le compteur ne dépasse pas le budget', String(((f.store.vrmLectures || {})[UID] || []).length));
   });
   await essaie('une lecture par relecture', async () => {
     const f = monter({ etat: { liste: Array.from({ length: 200 }, (_, i) => article(3000 + i)) } });
     await reveil(f, 900);
-    const n = ((f.store.vrmLectures || {})[UID] || []).length;
+    const n = ((f.store.vrmLectures || {})['ess' + UID] || []).length;
     dit(pagesDressing(f) === 5 && n === 1, 'un dressing de 5 pages relu = UNE lecture du budget', `${pagesDressing(f)} pages, ${n} lecture(s)`);
   });
 

@@ -1,0 +1,6 @@
+const {chromium}=require('/home/user/cancale-v67/node_modules/playwright');const fs=require('fs');
+(async()=>{const [k,n]=process.env.PART.split('/').map(Number);const br=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--no-sandbox']});const pg=await br.newPage({viewport:{width:1440,height:948},deviceScaleFactor:1.4});await pg.goto('file://'+__dirname+'/maquette.html');const L=await pg.evaluate(()=>EC.map(e=>[e.h,e.g+' · '+e.n]));fs.mkdirSync('q',{recursive:true});if(k===0)fs.writeFileSync('q/l.json',JSON.stringify(L));
+await pg.addStyleTag({content:'*{animation:none!important;transition:none!important}'});
+for(let i=k;i<L.length;i+=n){const h=await pg.evaluate(([h])=>{cadre.style.height='900px';aller(h);if(h.includes('!')||h.includes('~'))return 900;let m=0;for(const z of cadre.querySelectorAll('.zone,.volets .dr>div,.volets>.g'))m=Math.max(m,z.scrollHeight-z.clientHeight);const H=900+(m>4?m:0);cadre.style.height=H+'px';return H;},[L[i][0]]);
+await pg.setViewportSize({width:1440,height:h+48});await pg.evaluate(()=>{cadre.style.transform='none';cadre.style.left=0});await pg.waitForTimeout(60);await pg.screenshot({path:`q/${String(i).padStart(3,'0')}.jpg`,type:'jpeg',quality:74,clip:{x:0,y:48,width:1440,height:h}});}
+await br.close();})();

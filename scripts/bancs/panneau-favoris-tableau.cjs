@@ -288,7 +288,8 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       await t.pg.waitForTimeout(400);
       let a = await lireF(t.pg);
       dit(a.page === 'favoris' && a.tableau && !a.etapes, `${T} : Favoris est un TABLEAU (plus d’étapes 1 Choisir…)`, JSON.stringify({ p: a.page, t: a.tableau, e: a.etapes }));
-      if (!o.mobile) dit(a.entetes.join('|') === 'Article|Prix|Acheteur|Favori le|État', `${T} : colonnes Article · Prix · Acheteur · Favori le · État, triables`, a.entetes.join('|'));
+      // (26 déc., refonte de l'ordinateur) l'acheteur est dans la phrase « X a ajouté ton article Y à ses favoris » ; son tri reste, à côté d'« Article ».
+      if (!o.mobile) dit(a.entetes.join('|') === 'Article|Acheteur|Prix|Reçue le|Statut', `${T} : colonnes Article · Acheteur (la phrase) · Prix · Reçue le · Statut, triables`, a.entetes.join('|'));
       dit(a.ids.length === FAV2.length && a.dates.every((d, i) => i === 0 || a.dates[i - 1] >= d), `${T} : ${FAV2.length} rangées, du plus récent au plus ancien`, JSON.stringify(a.ids));
       dit(a.vignettes === FAV2.length && a.plaques === FAV2.filter((x) => x.num).length, `${T} : chaque rangée a sa photo, la plaque N° quand il y en a un`, `${a.vignettes} ${a.plaques}`);
       dit(a.hauteurs.length > 0 && a.hauteurs.every((h) => h >= 56 && h <= (o.mobile ? 190 : 76)), `${T} : rangées de 56 à ${o.mobile ? 190 : 72} px (5.455.7 : au téléphone, la touche « Envoyer » de la rangée)`, a.hauteurs.join(','));

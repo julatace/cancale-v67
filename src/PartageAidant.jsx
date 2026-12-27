@@ -5,6 +5,7 @@
 import React from 'react';
 import { tr, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
+import { Pourquoi } from './natif/Actions.jsx';   // (26 déc.) une explication se lit derrière « Pourquoi ? »
 
 // (15 déc., revue-parfaite-c) Une réponse sans liste `liens` (route ancienne, `{ok:true}` seul, panne) n'est PAS une
 // liste vide : « pas su » (null), jamais un plantage de Paramètres (E.liens.length lisait undefined).
@@ -33,7 +34,7 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   const meta = { margin: 0, font: '400 12px/16px var(--n-police)', color: 'var(--n-encre-2)' };
   return (
     <div className="vrm-aidant-reglage" data-partage-aidant={E === undefined ? 'encours' : E === null ? 'passu' : String(E.liens.length)}>
-      <p style={{ ...meta, marginBottom: 12 }}>{tr('aidant.reglage.ce')}</p>
+      <Pourquoi>{tr('aidant.reglage.ce')}</Pourquoi>
       {E === undefined ? <p role="status" style={meta}>{tr('aidant.reglage.lecture')}</p> : E === null ? <p data-aidant-passu="" style={meta}>{tr('aidant.reglage.passu')}</p> : (
         <>
           {!n ? <p data-aidant-vide="" style={meta}>{tr('aidant.reglage.vide')}</p> : null}

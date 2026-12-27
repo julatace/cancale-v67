@@ -36,7 +36,7 @@ export function ErreursRecentes({ entetes, fetcher = (typeof fetch === 'function
   const tete = (
     <>
       <h3 style={S.titre}>{tr('er.titre')}</h3>
-      <p style={S.muet}>{tr('er.sous')}</p>
+      <details><summary style={{ ...S.muet, minHeight: 32, cursor: 'pointer' }}>{tr('natif.pourquoi')}</summary><p style={S.muet}>{tr('er.sous')}</p></details>
     </>
   );
   if (l === undefined) return <section data-erreurs-recentes="lecture">{tete}<p style={{ ...S.muet, marginTop: 8 }}>{tr('er.lecture')}</p></section>;

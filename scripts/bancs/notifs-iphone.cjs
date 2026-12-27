@@ -16,7 +16,7 @@
 //  Revue du 12 déc. (rouges sur da5cb38) :
 //   N10 · rien de dessous ne se lit : fond opaque (13 déc. ; avant : 90 % + flou 30 px) ; au milieu de la carte, l'élément touché
 //         est la carte elle-même ;
-//   N11 · un groupe replié NOMME ses articles (sa ligne ≠ la ligne du 1er) ; déplié, chaque article tient sur UNE ligne ;
+//   N11 · (26 déc.) une seule chose à la fois : le conseil le plus pressé, jamais un groupe ;
 //   N12 · à l'ordinateur, la carte ne couvre pas la cloche.
 //  Sur le code d'avant (§6.1) : N1, N2, N3, N4 rouges (la ligne du robot, sa tête, sa place réservée).
 //  Captures : SORTIE (défaut <tmp>/vrm-bancs/notifs-iphone).   Un banc ne meurt pas : il rapporte.
@@ -93,6 +93,10 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
     for (const vue of VUES) try {
       const tel = /^tel/.test(vue), W = B.VUES[vue].W;
       const base = B.fabriquer({ comptes: 3 });
+      // (27 déc.) Le robot ne parle que d'un fait PROUVÉ (<robot-parle-vrai>, 26 déc.) : la date limite de l'e-mail du bordereau, jamais une date
+      // estimée. La base générale écrit ces dates en ISO, une forme que l'e-mail n'a jamais (illisibles ⇒ estimées) : ici, la vraie forme (« 28/12/2026 10 h 00 »), et le bordereau est à déposer DEMAIN, écrit dans son e-mail.
+      let dates = 0; for (const l of base.rows) if (/^email_bord_/.test(l.id) && l.data && l.data.dateLimite) { l.data.dateLimite = new Date(Date.now() + 86400e3).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + ' 10 h 00'; dates++; }
+      J.dit(vue, 'N0 · la base porte une date limite LUE, pour demain', dates > 0, String(dates));
       const mem = { ligne: null };
       // ── N1–N5 · la carte, sur Ventes ─────────────────────────────────────────────────────────────
       { const { pg, ctx } = await B.ouvrir(nav, vue, base); await memoireServie(pg, mem); await pg.addInitScript(EXT_ICI);
@@ -157,22 +161,14 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         if (await attendreCarte(pg, 20000)) {
           await pg.waitForTimeout(500);
           const avant = await B.ecranMonte(pg);
+          // 26 déc. (<robot-parle-vrai>) : UN message, le plus pressé — plus jamais « 3 notifications » à déplier.
           const groupe = await pg.evaluate(() => !!document.querySelector('.n-ile[data-robot-conseils]'));
+          J.dit(vue, 'N11 · une seule chose à la fois (aucun groupe)', !groupe);
           if (vue === 'tel-sombre' || vue === 'ordi-sombre') await capture(pg, `${vue}-journee-notification`);
           await pg.locator('.n-ile[data-n-ile-phase="ouvert"] .n-ile-toucher').first().click();
-          const replie = groupe ? await pg.evaluate(() => { const e = document.querySelector('.n-ile[data-robot-conseils] [data-n-ile-corps]'); return e ? e.innerText.trim() : ''; }) : '';
-          if (groupe) { await pg.waitForTimeout(600); if (vue === 'tel-sombre' || vue === 'ordi-sombre') await capture(pg, `${vue}-journee-groupe-deplie`);
-            const lignes = await pg.evaluate(() => [...document.querySelectorAll('.n-ile .n-ile-ligne')].map((l) => {
-              const t = l.querySelector('[data-n-ile-titre]'), c = l.querySelector('[data-n-ile-corps]');
-              const haut = (e) => e ? Math.round(e.getBoundingClientRect().height) : 0, ligneH = (e) => e ? parseFloat(getComputedStyle(e).lineHeight) || 20 : 20;
-              return { corps: c ? c.innerText.trim() : '', titre: t ? t.innerText.trim() : '', une: (!t || haut(t) <= ligneH(t) * 1.3) && (!c || haut(c) <= ligneH(c) * 1.3), h: `${haut(t)}/${haut(c)}` }; }));
-            J.dit(vue, 'N11 · le groupe replié nomme ses articles (pas la ligne du 1er redite)', !!replie && lignes.length >= 2 && replie !== lignes[0].corps && lignes.every((l) => replie.includes(l.titre)), `« ${replie} » · 1er « ${(lignes[0] || {}).corps || ''} »`);
-            J.dit(vue, 'N11 · déplié, chaque article tient sur une ligne', lignes.length >= 2 && lignes.every((l) => l.une), lignes.map((l) => l.h).join(' '));
-            await pg.locator('.n-ile .n-ile-ligne-toucher').first().click(); }
-          else J.dit(vue, 'N11 · Ma journée montre un groupe (deux conseils)', false, 'une seule notification');
           await pg.waitForTimeout(2500);
           const apres = await B.ecranMonte(pg);
-          J.dit(vue, 'N7 · la toucher ouvre l’écran du geste', !!apres && apres !== avant, `${avant} ⇒ ${apres}${groupe ? ' (groupe déplié puis ligne)' : ''}`);
+          J.dit(vue, 'N7 · la toucher ouvre l’écran du geste', !!apres && apres !== avant, `${avant} ⇒ ${apres}`);
         } else J.dit(vue, 'N7 · une notification à toucher', false, 'aucune');
         await ctx.close(); }
       // ── N9 · mouvement réduit ───────────────────────────────────────────────────────────────────────

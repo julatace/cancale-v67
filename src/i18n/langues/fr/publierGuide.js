@@ -22,7 +22,7 @@ export default {
   "pg.pas.brouillon": "Brouillon",
   "pg.pas.enligne": "En ligne",
   "pg.horsOffreCompte": "Hors de ton offre",
-  "pg.avecToutVrm": "Avec Tout VRM",
+  "pg.avecToutVrm": "Avec l’offre Pro",
   "pg.voirOffres": "Voir les offres",
   "pg.c.categorie": "Catégorie",
   "pg.c.categorieOptions": "Catégorie et options",

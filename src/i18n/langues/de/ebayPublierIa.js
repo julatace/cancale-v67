@@ -4,7 +4,7 @@ export default {
   "epia.recevras.source": "ebay.fr",
   "epia.titre": "Die KI füllt das Angebot aus",
   "epia.sous": "Kategorie, Zustand, Titel, Beschreibung, Artikelmerkmale",
-  "epia.offertes": "Noch {n} kostenlose KI-Angebote diesen Monat",
+  "epia.offertes": "{n} KI-Testanzeigen diesen Monat",
   "epia.remplir": "Ausfüllen",
   "epia.refaire": "Neu",
   "epia.horsOffre.liste": "Kategorie · Zustand · Titel · Beschreibung · Merkmale · Maße · Fotos · Gebühren · Ähnlich · Mehrere · Paket · Stimme",

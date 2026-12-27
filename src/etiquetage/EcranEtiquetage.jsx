@@ -10,7 +10,7 @@
 //     impression, les confirmations des N° (à vérifier sur son carton, porté par deux fiches), le PDF à la suite ;
 //   · au Gratuit, l'écran est en aperçu flouté (src/abonnement/offresApp.js) et ne lance aucune reconnaissance.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, nombre } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Segmente, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { load, save, toast, askText, poserPendingBordPrint, fetchVintedListings, vmrPhoto, extSait, EXT_CAPACITES } from '../App.jsx';
@@ -24,6 +24,7 @@ import { lirePhotoNumero } from './lirePhoto.js';
 import { iaPermiseParOffre } from '../iaNavigateur.js';   // (23 déc.) LA porte de l'IA (`iaPermise`, plan-regle.js) — aucune liste ici
 import { etiquetagePermisIci, numerosVendeurRanges } from './numeroVendeurApp.js';
 import './etiquetage.css';
+import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 // Bornes d'une visite : des photos lues localement (lent) et des modifications envoyées (dans les plafonds de l'extension).
 const PHOTOS_PAR_VISITE = 24, MODIFS_PAR_VISITE = 5;
@@ -180,7 +181,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
           options={[{ cle: 'derniere', libelle: tr('etqv.r.photo.derniere') }, { cle: 'toutes', libelle: tr('etqv.r.photo.toutes') }, { cle: 'aucune', libelle: tr('etqv.r.photo.aucune') }]}/>}/>
         <Rangee titre={tr('etqv.r.lecture')} valeur={ia ? tr('etqv.r.lecture.ia') : tr('etqv.r.lecture.sansIa')} sousTitre={ia ? '' : tr('etqv.r.lecture.sansIaSous')} attrs={{ 'data-etq-ia': ia ? '1' : '0' }}/>
         <Rangee titre={tr('etqv.r.retirer')} sousTitre={tr('etqv.r.retirerSous')} interrupteur={{ actif: reglage.retirerPhoto, onChange: (v) => setReglage({ retirerPhoto: v }), libelle: tr('etqv.r.retirer') }} attrs={{ 'data-etq-retirer': reglage.retirerPhoto ? '1' : '0' }}/>
-        <Rangee titre={tr('etqv.r.ou')} pied={<Segmente libelle={tr('etqv.r.ou')} valeur={reglage.ou} onChange={(v) => setReglage({ ou: v })}
+        <Rangee titre={tr('etqv.r.ou')} pied={<Segmente className="ro-seg-colonne" libelle={tr('etqv.r.ou')} valeur={reglage.ou} onChange={(v) => setReglage({ ou: v })}
           options={[{ cle: 'vrm', libelle: tr('etqv.r.ou.vrm') }, { cle: 'titre', libelle: tr('etqv.r.ou.titre') }, { cle: 'description', libelle: tr('etqv.r.ou.description') }]}/>}/>
         {reglage.ou !== 'vrm' ? <Rangee titre={tr('etqv.r.format')} pied={<Segmente libelle={tr('etqv.r.format')} valeur={reglage.format} onChange={(v) => setReglage({ format: v })}
           options={[{ cle: 'diese', libelle: '#A45' }, { cle: 'ref', libelle: 'Réf. A45' }, { cle: 'no', libelle: 'N° A45' }]}/>}/> : null}
@@ -189,7 +190,12 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
       <Groupe titre={tr('etqv.apercu.titre')} pied={analyse ? tr('etqv.apercu.pied', { p: analyse.photosLues, n: analyse.posees, m: analyse.modifs }) : ''} attrs={{ 'data-etq-apercu': apercu ? `${apercu.lus}/${apercu.total}` : '—' }}>
         {!permis ? <Rangee titre={tr('etqv.offre')}/> : annonces === undefined ? <Rangee titre={tr('etqv.apercu.lecture')}/> : annonces === null ? <Rangee titre={tr('etqv.apercu.pasSu')}/>
           : <>
-            <Rangee titre={tr('etqv.apercu.resume', { lus: apercu.lus, total: apercu.total, q: apercu.questions })}/>
+            {/* (26 déc.) Une barre, deux nombres : combien d'annonces portent un N° lu, combien attendent SA réponse. */}
+            <div className="ro-etq" data-etq-resume="" role="img" aria-label={tr('etqv.apercu.resume', { lus: apercu.lus, total: apercu.total, q: apercu.questions })}>
+              <p className="ro-val">{nombre(apercu.lus)}<small>/ {nombre(apercu.total)}</small></p>
+              <span className="ro-barre-fond"><i style={{ width: (apercu.total > 0 ? (apercu.lus / apercu.total) * 100 : 0).toFixed(1) + '%' }}/></span>
+              <p className="ro-cle"><i/><span>{tr('ro.etq.confirmer')}</span><b>{nombre(apercu.questions)}</b></p>
+            </div>
             {apercu.exemples.map((x) => <Rangee key={x.id} titre={x.titre} valeur={x.etat === 'lu' ? numeroFormate(x.valeur, 'diese') : tr('etqv.apercu.question')} attrs={{ 'data-etq-exemple': x.valeur || 'question' }}/>)}
           </>}
       </Groupe>

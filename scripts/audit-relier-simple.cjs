@@ -88,7 +88,7 @@ async function juger(M, { bavard = true } = {}) {
   // R6 — la feuille et son branchement.
   const F = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/relier/FeuilleRelier.jsx'), 'utf8'));
   const appels = F.match(/onRelier\(/g) || [];
-  dit(appels.length === 1 && /const relier = async \(el\) => \{[^\n]*await onRelier\(el\)/.test(F) && /data-fr-relier=\{el\.cle\}[^\n]*onClick=\{\(\) => relier\(el\)\}/.test(F),
+  dit(appels.length === 1 && /const relier = async \(el\) => \{[\s\S]{0,500}?await onRelier\(el\)/.test(F) && /data-fr-relier=\{el\.cle\}[^\n]*onClick=\{\(\) => relier\(el\)\}/.test(F),
     'R6 « Relier » d’une rangée est le SEUL chemin vers `onRelier`, avec CETTE rangée');
   dit(!/data-la-oui|la\.oui|confirm/i.test(F), 'R6 plus d’étape « Oui » dans la feuille');
   const A = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8'));

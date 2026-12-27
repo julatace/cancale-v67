@@ -1,5 +1,6 @@
 // it · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
 export default {
+  "ro.general": "Generale",
   "onglets.plus": "Altro",
   "onglets.plus.groupe": "Altre schermate",
   "onglets.sites.groupe": "Siti",

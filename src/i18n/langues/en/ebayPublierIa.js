@@ -4,7 +4,7 @@ export default {
   "epia.recevras.source": "ebay.fr",
   "epia.titre": "AI fills in the listing",
   "epia.sous": "Category, condition, title, description, item specifics",
-  "epia.offertes": "{n} free AI listings left this month",
+  "epia.offertes": "{n} AI test listings this month",
   "epia.remplir": "Fill in",
   "epia.refaire": "Redo",
   "epia.horsOffre.liste": "Category · Condition · Title · Description · Item specifics · Measurements · Photos · Fees · Similar · Several · Lot · Voice",

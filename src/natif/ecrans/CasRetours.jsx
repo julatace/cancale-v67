@@ -21,6 +21,7 @@ import { LogoSite } from '../LogoSite.jsx';
 import { GROUPES_RLC } from '../../retoursLitigesCas.js';
 import '../../styles-litiges.css';
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (22 déc., nouveau-fin) un cas capté pas encore vu
+import '../refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 const NOMS = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const ouvrirLien = (u) => { if (!u) return; try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
