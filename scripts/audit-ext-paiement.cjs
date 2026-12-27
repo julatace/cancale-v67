@@ -28,7 +28,7 @@ const MUTATIONS = {
   'changer-sans-les-cases': ['background.js', "if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };", ''],
   'montant-pas-lu-confirmable': ['background.js', "!ENTIER_CENT(a.aujourdhui)) return false;", "false) return false;"],
   'reponse-perdue-dite-ratee': ['background.js', "if (confirme && !r.status) return { ok: false, code: 'inconnu' };", ''],
-  'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };\n", ''],
+  'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true || msg.risques !== true) return { ok: false, code: 'cases' };\n", ''],
   'stripe-url-libre': ['background.js', "if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'portail-url-libre': ['background.js', "if (!r.ok || !RE_PORTAIL_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'retour-autre-compte': ['background.js', "  if (!s || String(s.user_id || '') !== String(enCours.owner || '')) return null;\n  try { await chrome.storage.local.remove(PAIEMENT_EN_COURS); }", "  try { await chrome.storage.local.remove(PAIEMENT_EN_COURS); }"],
@@ -264,8 +264,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);[^{}]{0,400}ouvrirOffres8\(/.test(b),
       'F1 chaque bouton d’offre du panneau ouvre la feuille des offres (plus de détour par le site)');
     dit(/const prixUp6 = \(cible\) => \{ const o = offreE\(\); const t = o && o\.prix && typeof o\.prix\[cible\] === 'string' \? o\.prix\[cible\] : ''; return t; \};/.test(b) && !/PRIX_OFFRES6/.test(b), 'F2 les prix des propositions sont lus du serveur, aucune copie');
-    dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true \}/.test(b),
-      'F3 « Payer » envoie SES deux cases telles qu’il les a cochées');
+    dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true, risques: of8Cases\.risques === true \}/.test(b),
+      'F3 « Payer » envoie SES trois cases (CGV, accès immédiat, risque des plateformes) telles qu’il les a cochées');
     dit(/data-pp-creer/.test(b) && /modeCx = 'creer'/.test(b), 'F4 les premiers pas commencent par « Créer mon compte » dans l’extension');
   }
   // ── G. AUCUN eBay VISIBLE ─────────────────────────────────────────────────────────────────────────────────────────

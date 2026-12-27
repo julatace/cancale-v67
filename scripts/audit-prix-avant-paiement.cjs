@@ -79,7 +79,7 @@ function controles() {
   const app = sansCommentaires(lire('src/App.jsx'));
   const ip = app.search(/^function AbonnementRequis\(/m);
   const porte = ip >= 0 ? fonctionDe(app, ip + 5).corps : '';
-  dit(/<RecapPaiement x=\{info\} offre="pro"/.test(porte) && /'checkout', impaye \? null : \{ cgv: true, accesImmediat: true, plan: 'pro' \}/.test(porte),
+  dit(/<RecapPaiement x=\{info\} offre="pro"/.test(porte) && /'checkout', impaye \? null : \{ cgv: true, accesImmediat: true, risques: true, plan: 'pro' \}/.test(porte),
     'A3 la porte (AbonnementRequis) : le prix dit est celui de Tout VRM, et le paiement demande Tout VRM');
   // A4 : un seul composant, qui lit la règle.
   const defs = fichiers.filter((f) => /function RecapPaiement\(/.test(sansCommentaires(lire(f))));

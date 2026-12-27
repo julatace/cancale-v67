@@ -11179,21 +11179,22 @@ function vrmVerifVisible(sel) {
   // ══ (27 déc., Julien : « elle accepte bien de prendre les risques ») LE RISQUE, AVANT LE PREMIER AUTOMATISME ALLUMÉ <risques-panneau> ══
   //  Tout « Oui, allumer » du panneau (les quatre formes de confirmation) passe ici d'abord : déjà accepté (au paiement ou une autre
   //  fois) ⇒ rien ne se voit ; sinon une feuille, SA case non cochée, et la preuve rangée par le serveur AVANT que l'automatisme
-  //  s'allume. « Annuler » ⇒ rien n'est allumé. Une fois par compte VRM et par version du texte. </risques-panneau>
+  //  s'allume (la confirmation attend dessous). « Annuler » ⇒ rien n'est allumé. Une fois par compte VRM et par version du texte. </risques-panneau>
   const RI_OUI17 = '[data-ra-oui], [data-bm-oui], [data-ag-oui], [data-of9-oui], [data-ir9-oui]';
-  let ri17 = null, riOk17 = false;   // { sel, coche, vol, ko }
-  const riSel17 = (b) => { for (const k of ['data-ra-oui', 'data-bm-oui', 'data-ag-oui', 'data-of9-oui', 'data-ir9-oui']) if (b.hasAttribute(k)) { const v = b.getAttribute(k); return v ? `[${k}="${v}"]` : `[${k}]`; } return ''; };
-  const riSuite17 = (sel) => { riOk17 = true; ri17 = null; poserRisques17(); const b = sel ? ombre.querySelector(sel) : null; if (b) b.click(); };
+  let ri17 = null, riOk17 = false, riLu17 = false;   // { coche, vol, ko }
+  // Accepté ⇒ la confirmation, restée ouverte dessous, se touche (jamais un clic rejoué par le code : audit-confiance-publique G5).
+  const riSuite17 = () => { riOk17 = true; ri17 = null; poserRisques17(); const b = ombre.querySelector(RI_OUI17); if (b) b.focus({ preventScroll: true }); };
+  // Lu UNE fois, panneau ouvert et relié : « déjà accepté » est su avant le premier « Oui, allumer » (rien ne se voit alors).
+  const riLire17 = () => { if (riLu17 || LISTES || !carte.classList.contains('on') || !etat || !etat.vrm || etat.vrm.connecte !== true) return; riLu17 = true; riDemander17({ quoi: 'risques-lire' }, (x) => { if (x.ok && x.accepte) riOk17 = true; }); };
   const riDemander17 = (d, f) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'offresCompte' }, d), (x) => { void chrome.runtime.lastError; f(x || { ok: false }); }); } catch (_) { f({ ok: false }); } };
   ombre.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest(RI_OUI17) : null; if (!b || riOk17) return;
     ev.stopImmediatePropagation(); ev.preventDefault(); if (ri17) return;
-    ri17 = { sel: riSel17(b), coche: false, vol: false, ko: '', lit: true };
-    riDemander17({ quoi: 'risques-lire' }, (x) => { if (!ri17) return; if (x.ok && x.accepte) return riSuite17(ri17.sel); ri17.lit = false; poserRisques17(); });
+    ri17 = { coche: false, vol: false, ko: '' }; poserRisques17();
   }, true);
   function poserRisques17() {
     let v = carte.querySelector(':scope > .ri17-voile');
-    if (!ri17 || ri17.lit) { if (v) v.remove(); return; }
+    if (!ri17) { if (v) v.remove(); return; }
     const neuf = !v, fermer = () => { ri17 = null; poserRisques17(); };
     if (neuf) {
       v = document.createElement('div'); v.className = 'vt6-voile ri17-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-risques-feuille', ''); v.setAttribute('aria-label', TU('ri_titre'));
@@ -11204,7 +11205,7 @@ function vrmVerifVisible(sel) {
     const c = v.querySelector('[data-ri-case]'); c.addEventListener('change', () => { ri17.coche = c.checked; ri17.ko = ''; poserRisques17(); });
     v.querySelector('[data-ri-non]').addEventListener('click', fermer);
     v.querySelector('[data-ri-oui]').addEventListener('click', () => { if (!ri17 || !ri17.coche || ri17.vol) return; ri17.vol = true; ri17.ko = ''; poserRisques17();
-      riDemander17({ quoi: 'risques-accepter', coche: true, langue: U.langue ? U.langue() : 'fr' }, (x) => { if (!ri17) return; if (x.ok && x.accepte) return riSuite17(ri17.sel); ri17.vol = false; ri17.ko = x.message || TU('ri_ko'); poserRisques17(); }); });
+      riDemander17({ quoi: 'risques-accepter', coche: true, langue: U.langue ? U.langue() : 'fr' }, (x) => { if (!ri17) return; if (x.ok && x.accepte) return riSuite17(); ri17.vol = false; ri17.ko = x.message || TU('ri_ko'); poserRisques17(); }); });
     c.focus({ preventScroll: true });
   }
   // Le paiement (ou le changement d'offre) de la carte choisie : UN panneau sous les cartes, elles gardent leur hauteur.
@@ -12501,7 +12502,7 @@ function vrmVerifVisible(sel) {
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();
-    if (ri17 && !ri17.lit && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();   // la feuille du risque survit à un rendu
+    riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();   // la feuille du risque survit à un rendu
     try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }

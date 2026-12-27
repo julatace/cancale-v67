@@ -77,7 +77,7 @@ export function Decouverte({ M, ouverte = true, onFermer }) {
     if (!actif) { M.save(CLE_MARQUER, { actif: true, at: new Date().toISOString() }); if (M.emettreClesRelues) M.emettreClesRelues([CLE_MARQUER]); setActif(true); }
     onFermer();
   };
-  const vue = (cle, src) => <figure key={cle} className="dcv-vue" data-dcv-vue={cle}>{src ? <img src={src} alt="" draggable="false"/> : <span className="dcv-vide"/>}<figcaption>{tr('fild.' + cle)}</figcaption></figure>;
+  const vue = (cle, nom, src) => <figure key={cle} className="dcv-vue" data-dcv-vue={cle}>{src ? <img src={src} alt="" draggable="false"/> : <span className="dcv-vide"/>}<figcaption>{nom}</figcaption></figure>;
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fild.titre')} detente="pleine" attrs={{ 'data-dcv': '', 'data-dcv-etat': e.etat, 'data-dcv-de': e.de }}
       pied={<div className="dcv-pied">
@@ -85,14 +85,14 @@ export function Decouverte({ M, ouverte = true, onFermer }) {
         {offre.ok ? <Bouton variante="plein" large onClick={activer} attrs={{ 'data-dcv-activer': actif ? 'deja' : 'eteint' }}>{tr(actif ? 'fild.active' : 'fild.activer')}</Bouton> : null}
       </div>}>
       <input ref={ref} type="file" accept="image/*" hidden aria-label={tr('fild.essayer')} data-dcv-fichier="" onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; if (f) lancer('photo', () => canvasDe(f)); }}/>
-      <ol className="dcv-etapes">{[1, 2, 3].map((n) => <li key={n} data-dcv-etape={n}><span className="dcv-n" aria-hidden="true">{n}</span><span>{tr('fild.e' + n)}</span></li>)}</ol>
+      <ol className="dcv-etapes">{[tr('fild.e1'), tr('fild.e2'), tr('fild.e3')].map((t, i) => <li key={i} data-dcv-etape={i + 1}><span className="dcv-n" aria-hidden="true">{i + 1}</span><span>{t}</span></li>)}</ol>
       <section className="dcv-essai" aria-live="polite">
         <h3>{tr(e.de === 'photo' ? 'fild.taPhoto' : 'fild.exemple')}</h3>
-        <div className="dcv-vues">{vue('avant', e.avant)}{vue('apres', e.apres)}{vue('grossie', e.grossie)}</div>
+        <div className="dcv-vues">{vue('avant', tr('fild.avant'), e.avant)}{vue('apres', tr('fild.apres'), e.apres)}{vue('grossie', tr('fild.grossie'), e.grossie)}</div>
         <p className="dcv-dit" role="status" data-dcv-dit={e.etat}>{tr(e.etat === 'lue' ? 'fild.lue' : e.etat === 'pasLue' ? 'fild.pasLue' : e.etat === 'illisible' ? 'fild.illisible' : 'fild.enCours')}</p>
       </section>
       {!offre.ok ? <LigneFiligraneOffre raison={offre.raison}/> : null}
-      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{[1, 2, 3, 4, 5].map((n) => <li key={n}>{tr('fild.l' + n)}</li>)}</ul></section>
+      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{[tr('fild.l1'), tr('fild.l2'), tr('fild.l3'), tr('fild.l4'), tr('fild.l5')].map((t, i) => <li key={i}>{t}</li>)}</ul></section>
     </Feuille>
   );
 }

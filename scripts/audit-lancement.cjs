@@ -211,7 +211,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
   });
   await essaie('écrans CGV', async () => {
     const n = (app.match(/<CaseCgv /g) || []).length;
-    dit(n >= 2 && /disabled=\{!!occupe \|\| !cgv\}/.test(app) && /\(!impaye && !cgv\)/.test(app),
+    dit(n >= 2 && (app.match(/disabled=\{!!occupe \|\| !cgvPaiement\}/g) || []).length === 2 && (app.match(/<CaseCgv [^\n]*?avecCode paiement\/>/g) || []).length === 3 && /const cgv = casesPaiementCochees\(cases\)/.test(app) && /\(!impaye && !cgv\)/.test(app),
       'les deux écrans qui vendent l’abonnement montrent la case et gardent « S’abonner » grisé tant qu’elle n’est pas cochée', `${n} case(s)`);
   });
 

@@ -4736,7 +4736,7 @@
     ri_titre: { fr: "Avant d’allumer", en: "Before you turn it on", es: "Antes de activar", it: "Prima di attivare", de: "Vor dem Einschalten" },
     ri_note: { fr: "VRM n’est pas affilié à Vinted.", en: "VRM is not affiliated with Vinted.", es: "VRM no está afiliado a Vinted.", it: "VRM non è affiliato a Vinted.", de: "VRM ist nicht mit Vinted verbunden." },
     ri_lire: { fr: "Lire l’article 9 des conditions", en: "Read article 9 of the terms", es: "Leer el artículo 9 de las condiciones", it: "Leggi l’articolo 9 delle condizioni", de: "Artikel 9 der Bedingungen lesen" },
-    ri_oui: { fr: "Accepter et allumer", en: "Accept and turn on", es: "Aceptar y activar", it: "Accetta e attiva", de: "Akzeptieren und einschalten" },
+    ri_oui: { fr: "J’accepte", en: "I accept", es: "Acepto", it: "Accetto", de: "Ich akzeptiere" },
     ri_non: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
     // 27 déc. : l'accord retiré — effacé en base (dit seulement quand la base l'a confirmé), sinon « pas encore ».
     jt_efface: { fr: "Jetons effacés. Fonctions du serveur éteintes.", en: "Tokens erased. Server features are off.", es: "Tokens borrados. Funciones del servidor apagadas.", it: "Token cancellati. Funzioni del server spente.", de: "Tokens gelöscht. Serverfunktionen sind aus." },
