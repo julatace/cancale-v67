@@ -16,6 +16,7 @@ import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import frSE from '../../src/i18n/langues/fr/serie.js';
 import frMS from '../../src/i18n/langues/fr/masse.js';   // (24 déc., publier-masse)
 import frSC from '../../src/i18n/langues/fr/styleClarte.js';
+import frET from '../../src/i18n/langues/fr/etatChoisi.js';   // (27 déc.) l'état de l'article
 import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (24 déc.) « Pourquoi ? » (natif.pourquoi)
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
@@ -28,7 +29,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
+ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -53,7 +54,7 @@ if (P.get('ia') === '1') {
   const ms = Number(P.get('iams')) || 500;
   window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => new Promise((ok) => { const x = SORTIES[nIa++ % SORTIES.length]; window.__iaAppels = nIa;
     setTimeout(() => ok(JSON.stringify({ marque: { valeur: x.marque, sur: true }, modele: { valeur: x.modele, sur: true }, taille: { valeur: x.taille, sur: x.tSur }, etat: { valeur: x.etat, sur: true },
-      couleur: { valeur: x.couleur, sur: true }, categorie: { valeur: 'Hommes > Chaussures > Baskets', sur: true }, description: { valeur: x.description, sur: true } })), ms); }), destroy() {} }) };
+      couleur: { valeur: x.couleur, sur: true }, categorie: { valeur: 'Hommes > Chaussures > Baskets', sur: true }, description: { valeur: x.description, sur: true }, ...(P.get('defaut') === '1' ? { defautsVus: [{ type: 'tache', phrase: 'Tache nette sur le talon', confiance: 0.95, photo: 0 }] } : {}) })), ms); }), destroy() {} }) };
 }
 // Le détourage du banc : la forme (tout ce qui s'écarte du coin de la photo) — un masque déterministe, sans modèle.
 if (P.get('masque') === 'forme') {

@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
   },
+  'etat-son-choix': {
+    en: ['The condition of your items: you decide', 'Normal, strict, or always the same. Before starting the AI.'],
+    es: ['El estado de tus artículos: decides tú', 'Normal, crítico o siempre el mismo. Antes de lanzar la IA.'],
+    it: ['Le condizioni dei tuoi articoli: decidi tu', 'Normale, critico o sempre uguale. Prima di avviare l’IA.'],
+    de: ['Der Zustand deiner Artikel: du entscheidest', 'Normal, kritisch oder immer gleich. Vor dem Start der KI.'],
+  },
   'favori-parti-notif': {
     en: ['Favourites: a notification for each message sent', 'The person, the item and the offer. Turn off in Notifications.'],
     es: ['Favoritos: un aviso por cada mensaje enviado', 'La persona, el artículo y la oferta. Se apaga en Notificaciones.'],

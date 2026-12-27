@@ -73,7 +73,9 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
   const [nIA, setNIA] = React.useState(0);
   const refItems = React.useRef(items); refItems.current = items;
   const refPause = React.useRef(false); const refFin = React.useRef(false); const reveil = React.useRef(null);
-  React.useEffect(() => () => { refFin.current = true; for (const x of refItems.current) { try { if (x.vig) URL.revokeObjectURL(x.vig); } catch (_) {} } }, []);
+  // (27 déc.) série VALIDÉE : ses vignettes appartiennent à la série (Serie.jsx les libère) — révoquées ici, un défaut vu s'affichait en image cassée.
+  const refTransmis = React.useRef(false);
+  React.useEffect(() => () => { refFin.current = true; if (!refTransmis.current) for (const x of refItems.current) { try { if (x.vig) URL.revokeObjectURL(x.vig); } catch (_) {} } }, []);
   const glisseur = useGlisse(!calme, phase !== 'lecture'); const poserGlisse = glisseur.poser;
   const attendrePause = async () => { while (refPause.current && !refFin.current) await new Promise((ok) => { reveil.current = ok; }); };
   const basculerPause = () => { const p = !refPause.current; refPause.current = p; setPause(p); if (!p && reveil.current) { const f = reveil.current; reveil.current = null; f(); } };
@@ -157,7 +159,7 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
       return;
     }
     onPied(<Bouton variante="plein" large indisponible={!pv.ok} raison={tr(pv.raison === 'douteux' ? 'se.vrac.raison.douteux' : pv.raison === 'trop' ? 'se.vrac.raison.trop' : 'se.vrac.raison.vide', { n: pv.n || 0 })} icone={<Glyphe nom="check" taille={18}/>}
-      onClick={() => { if (!pv.ok) return; const { ordre, liens } = versSerie(groupes); onValider && onValider({ photos: ordre.map((i) => ({ cle: items[i].cle, fichier: items[i].fichier, vig: items[i].vig })), liens, groupes: groupes.length }); }}
+      onClick={() => { if (!pv.ok) return; const { ordre, liens } = versSerie(groupes); refTransmis.current = true; onValider && onValider({ photos: ordre.map((i) => ({ cle: items[i].cle, fichier: items[i].fichier, vig: items[i].vig })), liens, groupes: groupes.length }); }}
       attrs={{ 'data-vrac-valider': String(groupes.length), 'data-vrac-valider-ok': pv.ok ? '1' : '0' }}>{tr('se.vrac.valider', { n: groupes.length })}</Bouton>);
   }, [phase, pause, groupes, pv.ok]); // eslint-disable-line react-hooks/exhaustive-deps
 
