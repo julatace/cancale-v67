@@ -76,7 +76,7 @@
 .apt-retrait > :is(.av3-date-pourquoi, .av3-relier-ligne) { padding: 0 14px 12px !important; margin: 0 !important; }
 
 /* (26 déc., soir) LES GROUPES : un point en tête, ses colis côte à côte dessous, à faire glisser. Un seul colis ⇒ une carte large. */
-.apt-geo-place-gardee { height: 150px; margin: 0 var(--apt-marge) 12px; border: 1px solid var(--apt-filet); border-radius: 10px; background: #101113; box-sizing: border-box; }
+.apt-geo-place-gardee { height: 210px; margin: 0 var(--apt-marge) 12px; border: 1px solid var(--apt-filet); border-radius: 10px; background: #101113; box-sizing: border-box; }
 .av3-ordi .apt-geo-place-gardee { height: 380px; margin: 0; }
 .apt-point { border-radius: 10px; }
 .apt-point > .apt-point-tete { background: transparent; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 11px; padding: 14px 10px 12px 14px; align-items: start; }
@@ -322,3 +322,58 @@ html:root:root:root body .av3 .apt-delai .n-delai.is-grand .n-delai-reste { stro
 @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 :is(.apt-relier, .apt-retire-btn, .apt-date-pourquoi) { position: relative !important; z-index: 2 !important; }
 }
+
+/* ── (27 déc., Julien : les retours « dans un onglet exprès ») QUATRE ONGLETS : À retirer · En route · Retirés · Retours. Le mot, son nombre dessous : quatre parts
+   égales, à leur place dès la première image (le nombre pas encore lu garde sa hauteur). ── */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre .stc-defile.av3-onglets.av3-onglets { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce { flex-direction: column !important; gap: 0 !important; height: 52px !important; min-height: 52px !important; padding: 0 2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-lib { font: 500 12.5px/17px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce.stc-puce .stc-puce-n { font: 650 15px/19px var(--n-police) !important; min-height: 19px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .apt-barre > .apt-filtres { height: 52px !important; min-height: 52px !important; }
+}
+/* ── UN RETOUR, au téléphone : la forme des cartes d'achat (cadre, photo carrée, frise en barres, un geste sur toute la largeur). ── */
+@media (max-width: 767px) { @layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt { margin: 14px 16px 0 !important; padding: 0 !important; gap: 10px !important; border: 0 !important; background: none !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; background: var(--apt-carte) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte.is-fini { padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > * { margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-tete > :is(.vrm-rt-photo, .vrm-rt-tuile) { flex: 0 0 72px !important; width: 72px !important; height: 72px !important; border-radius: 8px !important; object-fit: cover !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte .vrm-rt-titre { font: 600 15px/20px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-carte > .vrm-rt-bloc-etat { padding: 10px 12px !important; border: 1px solid var(--apt-filet) !important; border-radius: 8px !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-etat { margin: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat .vrm-rt-court { padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; gap: 8px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div { padding: 8px 10px !important; border: 1px solid var(--apt-filet) !important; border-radius: 8px !important; background: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-frise { gap: 5px !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et { align-items: flex-start !important; text-align: left !important; gap: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et::before { content: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > i { width: 100% !important; height: 4px !important; margin: 0 0 6px !important; border-radius: 2px !important; box-shadow: none !important; background: color-mix(in srgb, var(--apt-encre) 14%, transparent) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > i > svg, html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > i::after { display: none !important; content: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et.is-fait > i { background: color-mix(in srgb, var(--apt-encre) 62%, transparent) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et.is-ici > i { background: var(--vrm-vif) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > b { font: 500 11.5px/14px var(--n-police) !important; letter-spacing: -.01em !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et > span:not(.vrm-sr-seul) { font: 400 11px/14px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions { display: flex !important; gap: 8px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions > .vrm-rt-geste:is(.is-plein, .is-contour) { flex: 1 1 100% !important; max-width: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-actions > .vrm-rt-geste:is(.is-plein, .is-contour) .n-bouton { height: 48px !important; min-height: 48px !important; border-radius: 8px !important; }
+} }
+
+/* L'onglet « Retours » : à renvoyer, litiges, repartis — le même titre, la même marge, le même cadre, un filet entre deux lignes. */
+@media (max-width: 767px) { @layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.vrm-rt-h2, .n-groupe-titre, .n-groupe-repli, .n-groupe-titre-texte, .av3-ar-titre) { margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; color: var(--apt-encre) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.vrm-rt-h2 > span, .n-groupe-n, .av3-ar-n) { margin-left: 6px !important; font: 500 14px/20px var(--n-police) !important; color: var(--apt-gris) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.vrm-rt-h2-ligne, .n-groupe-tete, .av3-ar-tete) { display: flex !important; align-items: center !important; min-height: 28px !important; margin: 0 0 8px !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs, .av3-ar) { margin: 22px 16px 0 !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] .lsi-blocs > .n-groupe { margin: 0 !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-groupe-carte, .av3-ar .n-v3-liste) { display: block !important; margin: 0 !important; padding: 0 !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; background: var(--apt-carte) !important; overflow: hidden !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-rangee, .av3-ar .n-v3-ligne) { margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-rangee + .n-rangee, .av3-ar .n-v3-ligne + .n-v3-ligne) { border-top: 1px solid var(--apt-filet) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-rangee-corps, .av3-ar .n-v3-ligne-corps) { width: 100% !important; min-height: 72px !important; padding: 8px 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] :is(.lsi-blocs .n-rangee-titre, .av3-ar .n-v3-ligne-titre) { font: 600 15px/20px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel[data-av3="retours"] .av3-ar .n-v3-vignette { border-radius: 8px !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-et[data-retour-et="bordereau"].is-ici > span { display: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-bloc-etat { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div:only-child { display: flex !important; align-items: center !important; justify-content: space-between !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3-tel .vrm-rt-faits > div:only-child > :is(dt, dd) { margin: 0 !important; font-size: 14px !important; line-height: 20px !important; }
+} }

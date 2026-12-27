@@ -22249,18 +22249,32 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // chose dans les achats »). Les cartes « achat seul » (sans bordereau) restent ici : la liste les montre, elles y ont leur date.
     if (sens === 'achat' && site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu') {
       deja = new Set();
-      for (const c of retoursAchatVus.cartes || []) { if (!c || c.source === 'achat') continue; if (c.tx) deja.add('transaction:' + String(c.tx)); else if (/^d:/.test(String(c.cle || ''))) deja.add('email:' + String(c.cle).slice(2)); }
+      for (const c of retoursAchatVus.cartes || []) { if (!c || c.source === 'achat') continue; if (c.tx) deja.add('transaction:' + String(c.tx)); if (c.conv) deja.add('conversation:' + String(c.conv)); if (c.avis && c.avis.id) deja.add('email:' + String(c.avis.id)); if (/^d:/.test(String(c.cle || ''))) deja.add('email:' + String(c.cle).slice(2)); }
     }
     return litigesDuSiteSens({ tous: litigesBaseSites, achats: litigesSuivis, litigesOutil: litigeOutilParTx, montantDe: montantCommandeLu, dejaMontres: deja, site, sens });
   };
   // Le site de l'espace montré (la coque le pose : src/navigation/espaces.js `poserEspacePage`) ; '' hors d'un espace.
   const siteDeLEspace = () => { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; };
   // Achats → la case Retours : ce que le côté achat montre (par SON n°), pour que l'onglet le compte et que la rangée ne le redise pas.
+  // (27 déc.) + les cartes de retour elles-mêmes (elles sont dans l'onglet) : chacune une fois, une « achat seul » restant côté litiges.
+  // Tant que les retours ne sont pas lus, le côté litiges attend : le même cas ne se montre pas d'abord en litige, puis en carte.
+  const retoursPrets = !!(retoursAchatVus && retoursAchatVus.etat !== 'encours');
   const retoursLitigesAchats = () => {
-    const r = litigesSiteSens(siteDeLEspace() || 'vinted', 'achat');
-    if (!r || r.etat === 'encours' || r.etat === 'jamais-vu') return null;
-    return { ids: new Set(r.fiches.filter((f) => f.identite.sorte === 'transaction').map((f) => f.identite.valeur)), n: r.fiches.length };
+    if (!retoursPrets) return null;
+    const site = siteDeLEspace() || 'vinted', lu = litigesSiteSens(site, 'achat');
+    const r = lu && lu.etat !== 'encours' && lu.etat !== 'jamais-vu' ? lu : null;
+    const cartes = site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu' ? [...retoursAchatVus.cartes.filter((c) => c.source !== 'achat'), ...retoursClasses.perimes] : [];
+    if (!r && !cartes.length) return null;
+    const ids = new Set(r ? r.fiches.filter((f) => f.identite.sorte === 'transaction').map((f) => f.identite.valeur) : []);
+    const enPlus = cartes.filter((c) => !c.tx || !ids.has(String(c.tx)));
+    for (const c of enPlus) if (c.tx) ids.add(String(c.tx));
+    return { ids, n: (r ? r.fiches.length : 0) + enPlus.length };
   };
+  // LES CARTES DE RETOUR (à renvoyer, « Imprimer », « Déposé ») puis celles sans nouvelles : une seule source, l'onglet « Retours ».
+  const retoursOnglet = ({ sansAchatsSeuls = true, sansAnciens = true } = {}) => <>
+    <RetoursAchatBloc r={retoursAchatVus} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
+    <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
+  </>;
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
   const blocLitigesSites = (sens, siteMontre) => {
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
@@ -29813,11 +29827,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             transaction, « Imprimer le bordereau » tamponné « RETOUR · N°… », limite, suivi, remboursement. */}
         {/* Sur « Tous » (la liste des achats montrée), un achat « à renvoyer » SANS bordereau a déjà sa carte et son lien
             dans la liste : il n'est pas redit ici (§7, un geste une fois) — ses bordereaux et avis, eux, le sont. */}
-        {!modeRetraits && <RetoursAchatBloc r={retoursAchatVus} sansAchatsSeuls={aFilter==='all' && !modeListeAchats} sansAnciens={vitrineAchats}
-          onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}
-          onVoirRetours={vitrineAchats ? () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-case', { detail: 'retours' })); } catch (_) { /* rien */ } } : null}/>}
-        {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
-        {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
+        {/* (27 déc., Julien : « les litiges, enlève ça […] Ça doit être dans un onglet exprès ») Sur la vitrine, ces deux blocs vivent dans
+            l'onglet « Retours » d'Achats (`retoursOnglet`, plus bas) ; ici, seulement hors d'elle. */}
+        {!modeRetraits && !vitrineAchats && retoursOnglet({ sansAchatsSeuls: aFilter==='all' && !modeListeAchats, sansAnciens: false })}
         {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}
         {/* (14 déc., Julien : « tu mets deux fois la même chose dans les achats ») la carte « Argent à revenir » n'est plus montée ici : ces achats sont déjà sous « Argent à vérifier » ; son total reste publié pour Argent. */}
         {/* (1er déc., achats-suivi-complet) Achats → Points relais : par point (identité), %, délais, pas retirés. Replié, à un geste. */}
@@ -31103,7 +31115,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
                 txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
-                argent={(o) => <>{o && o.caseA === 'retours' && !baseKO ? blocLitigesSites('achat', siteDeLEspace() || 'vinted') : null}<AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/></>}/></>;
+                argent={(o) => <>{o && o.caseA === 'retours' && !baseKO && (siteDeLEspace() || 'vinted') === 'vinted' ? retoursOnglet() : null}{o && o.caseA === 'retours' && !baseKO && retoursPrets ? blocLitigesSites('achat', siteDeLEspace() || 'vinted') : null}<AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/></>}/></>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}

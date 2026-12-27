@@ -203,7 +203,7 @@ function selecteursAnciens(c) {
     // (6 nov., recherche) Une annonce sans N° : SA carte dans Annonces (l'id Vinted de l'annonce).
     case 'annonce': return { essais: c.id ? [`[data-carte-annonce="${q(c.id)}"]`] : [], ouvrir: null, deplier: [] };
     // (15 nov.) La carte d'un bordereau de retour : son ancien attribut.
-    case 'retour': return { essais: [`[data-retour-achat="${q(c.tx)}"]`], ouvrir: null, deplier: [] };
+    case 'retour': return { essais: [`[data-retour-achat="${q(c.tx)}"]`], ouvrir: null, deplier: ['[data-av-pastille="retours"][aria-checked="false"]', '[data-av-pastille="retours"][aria-pressed="false"]', '[data-av-pastille="retours"][aria-selected="false"]'] };   // (27 déc.) l'onglet « Retours » d'Achats
     default: return { essais: [], ouvrir: null, deplier: [] };
   }
 }

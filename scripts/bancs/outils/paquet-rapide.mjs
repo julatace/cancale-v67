@@ -10,10 +10,11 @@ const [, , D, PORT] = process.argv; const FINAL = path.resolve(D), DOS = FINAL +
 const polices = { '.woff2': 'file', '.woff': 'file', '.ttf': 'file', '.png': 'file', '.webp': 'file', '.jpg': 'file', '.svg': 'file', '.wasm': 'file', '.mp4': 'file' };
 const vite = {
   name: 'comme-vite', setup(b) {
-    b.onResolve({ filter: /\?(url|copie-page|raw)$/ }, async (a) => { const [p, q] = a.path.split('?'); const r = await b.resolve(p, { resolveDir: a.resolveDir, kind: a.kind, importer: a.importer }); return q === 'raw' ? { path: r.path, namespace: 'brut' } : q === 'url' ? { path: r.path, namespace: 'adresse' } : r; });
+    b.onResolve({ filter: /\?(url|copie-page|raw|worker&url)$/ }, async (a) => { const [p, q] = a.path.split('?'); const r = await b.resolve(p, { resolveDir: a.resolveDir, kind: a.kind, importer: a.importer }); return q === 'raw' ? { path: r.path, namespace: 'brut' } : q === 'worker&url' ? { path: r.path, namespace: 'ouvrier' } : q === 'url' ? { path: r.path, namespace: 'adresse' } : r; });
     b.onResolve({ filter: /^(node:)?(crypto|fs|path|zlib|http|https|url|os|stream|buffer|util|tls|net|child_process)$/ }, () => ({ path: 'vide', namespace: 'noeud' }));
     b.onLoad({ filter: /.*/, namespace: 'noeud' }, () => ({ contents: 'module.exports = {};', loader: 'js' }));
     b.onLoad({ filter: /.*/, namespace: 'brut' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' }));
+    b.onLoad({ filter: /.*/, namespace: 'ouvrier' }, async (o) => { const r = await build({ entryPoints: [o.path], bundle: true, write: false, format: 'esm', minify: true, logLevel: 'error' }); return { contents: r.outputFiles[0].contents, loader: 'file' }; });   // l'ouvrier de la carte, avec ses morceaux
     b.onLoad({ filter: /.*/, namespace: 'adresse' }, (a) => ({ contents: readFileSync(a.path), loader: 'file' }));
     // Une feuille se pose quand son module s'évalue, dans l'ordre des imports : comme le serveur de développement.
     b.onLoad({ filter: /\.css$/ }, async (a) => { const r = await build({ entryPoints: [a.path], bundle: true, write: false, outdir: DOS + '/a', assetNames: '[name]-[hash]', publicPath: '/a', loader: polices, external: ['/*'], logLevel: 'error' });
@@ -32,7 +33,7 @@ const regrouper = () => encours || (encours = (async () => { const t = Date.now(
   const vieux = FINAL + '.vieux'; rmSync(vieux, { recursive: true, force: true }); if (existsSync(FINAL)) renameSync(FINAL, vieux); renameSync(DOS, FINAL); setTimeout(() => rmSync(vieux, { recursive: true, force: true }), 120000).unref();
   console.log('regroupé en', ((Date.now() - t) / 1000).toFixed(1), 's'); })().finally(() => { encours = null; }));
 await regrouper();
-if (PORT) { const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+if (PORT) { const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
   http.createServer(async (q, r) => { let f = decodeURIComponent(q.url.split('?')[0]);
     if (f === '/__refaire') { try { await regrouper(); r.end('ok\n'); } catch (e) { r.writeHead(500); r.end(String(e.message).slice(0, 2000)); } return; }
     if (f === '/' || !path.extname(f)) f = '/index.html';

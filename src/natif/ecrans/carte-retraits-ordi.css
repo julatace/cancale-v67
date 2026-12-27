@@ -1,6 +1,6 @@
 /* La carte des achats : sa taille est posée AVANT que MapLibre la mesure, et avant les données (rien ne saute). Sombre, cadre fin. */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo { box-sizing: border-box !important; position: relative !important; height: 150px !important; margin: 0 16px 10px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; overflow: hidden !important;
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo { box-sizing: border-box !important; position: relative !important; height: 210px !important; margin: 0 16px 10px !important; border: 1px solid var(--apt-filet) !important; border-radius: 10px !important; overflow: hidden !important;
     background-color: #101113 !important; background-image: linear-gradient(rgb(255 255 255 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .045) 1px, transparent 1px) !important; background-size: 30px 30px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo[data-grand="1"] { height: min(62vh, 520px) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo > .n-cp { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; overflow: hidden !important; }
@@ -34,3 +34,15 @@
 .apt-geo-place { position: absolute; transform: translate(-50%, -50%); }
 .apt-geo-noms { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; padding: 8px 52px 8px 12px; overflow: hidden; }
 .apt-geo-noms span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (27 déc.) Le nom de la ville sous son repère : clair, cerné, il ne prend pas le doigt. Vide ⇒ rien. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .n-cp-repere > .n-cp-nom { position: absolute !important; top: 100% !important; left: 50% !important; transform: translateX(-50%) !important; margin-top: 3px !important; color: #F4F4F5 !important; font: 600 12px/15px var(--n-police) !important; white-space: nowrap !important; pointer-events: none !important; text-shadow: 0 0 3px #14171B, 0 0 3px #14171B, 0 1px 4px #14171B !important; }
+}
+@layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin { all: unset !important; box-sizing: border-box !important; position: absolute !important; left: 8px !important; top: 8px !important; z-index: 3 !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; height: 36px !important; max-width: 46% !important; padding: 0 10px !important; border: 1px solid rgb(255 255 255 / .2) !important; border-radius: 8px !important; background: rgb(16 17 19 / .9) !important; color: #F4F4F5 !important; font: 600 13px/18px var(--n-police) !important; cursor: pointer !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin > b { flex: none !important; color: var(--vrm-vif) !important; font: 700 13px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin::after { content: '' !important; position: absolute !important; inset: -4px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin:focus-visible { outline: 2px solid var(--vrm-vif) !important; }
+}

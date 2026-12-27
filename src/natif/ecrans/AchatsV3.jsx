@@ -465,7 +465,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // ⚠️ (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») À l'ordinateur, TOUJOURS le tableau (aucun choix).
   const enTableau = ordi;
   const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
-  // (24 déc., litiges-sites) « Retours et litiges › » du bloc « À renvoyer » (src/RetoursLitiges.jsx) ouvre la case Retours, et la montre.
+  // (24 déc., litiges-sites) Un appel d'ailleurs (`vrm:achats-case`, la carte d'une notification) ouvre l'onglet Retours, et le montre.
   React.useEffect(() => {
     const f = (e) => { if (e && e.detail === 'retours') { choisir('retours'); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
     window.addEventListener('vrm:achats-case', f); return () => window.removeEventListener('vrm:achats-case', f);
@@ -852,7 +852,7 @@ function sousPoint(g, nomTransp) {
 // ── LE TÉLÉPHONE (maquette v4 : trois cases qui tiennent dans la largeur, la choisie en blanc ; dessous, la liste de la case) ──
 // Ce qui était posé sur l'écran (Relier, Calculette, Ajouter, Liste ; le tri ; le filtre ; Points relais ; Scanner) est dans le
 // « ⋯ » du haut (la feuille d'Achats).
-const CASES_DEVANT = ['retirer', 'route', 'retires'];
+const CASES_DEVANT = ['retirer', 'route', 'retires', 'retours'];   // (27 déc., Julien : les retours « dans un onglet exprès ») toujours là, même à 0 : la rangée ne bouge pas
 function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g, origineTouche = null }) {
   const [filtre, setFiltre] = React.useState(false);
   const [filtresT] = useFiltresAchats();   // (22 déc.) le nombre de filtres en tuiles CHOISIS sur « Filtres » (les défauts ne comptent pas)
@@ -863,7 +863,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
     const plusF = (e) => { if (e && e.detail && e.detail.tab === 'achats') { e.preventDefault(); plusDActions(); } };
     const chercher = () => setFiltre(true);
     const trierF = async (e) => { const v = e && e.detail && e.detail.cle; if (v && optionsTri.some((o) => o.cle === v)) { setTri(v); return; } const i = optionsTri.findIndex((o) => o.cle === tri); const r = await setTri(optionsTri[(i + 1) % optionsTri.length].cle); if (r === false) setTri(optionsTri[(i + 2) % optionsTri.length].cle); };
-    const caseF = (e) => { const c = e && e.detail && e.detail.cle; if (c && ONGLETS.includes(c)) choisir(c); };
+    const caseF = (e) => { const c = e && e.detail && e.detail.cle; if (c && (ONGLETS.includes(c) || CASES_DEVANT.includes(c))) choisir(c); };
     window.addEventListener('vrm:av4-case', caseF);
     window.addEventListener('vrm:v4-plus', plusF); window.addEventListener('vrm:av4-chercher', chercher); window.addEventListener('vrm:av4-trier', trierF);
     return () => { window.removeEventListener('vrm:av4-case', caseF); window.removeEventListener('vrm:v4-plus', plusF); window.removeEventListener('vrm:av4-chercher', chercher); window.removeEventListener('vrm:av4-trier', trierF); };
@@ -877,7 +877,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
       <div className="apt-barre" data-achats-tete="" data-achats-tete-n={casesN.retirer == null ? '' : String(casesN.retirer)}>
         <StatutsChoix forme="b" ligneClasse="av3-onglets" attrs={{ 'data-attente-tot': '', 'data-av3-onglets': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
-          options={ONGLETS.map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
+          options={[...CASES_DEVANT, ...ONGLETS.filter((c) => !CASES_DEVANT.includes(c))].map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
         <button type="button" className="sb-touche apt-rond apt-filtres" aria-haspopup="dialog" aria-label={tr('av3.filtres')} title={tr('av3.filtres')} aria-pressed={nAfa ? 'true' : undefined} onClick={plusDActions} data-achats-filtres-ouvrir="">
           <IconeV3 nom="filtre" taille={18}/>{nAfa ? <b className="afa-ouvrir-n" data-afa-n={String(nAfa)} aria-label={tr('afa.n', { n: nAfa })}>{nAfa}</b> : null}</button>
         {origineTouche}

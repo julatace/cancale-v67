@@ -220,7 +220,11 @@ export function litigesDuSiteSens({ tous, achats = null, litigesOutil = null, mo
         const tx = str(x.tx).trim();
         if (tx && txVus.has(tx)) continue;
         if (tx) txVus.add(tx);
-        fiches.push(ficheLitigeAchat(x));
+        const f = ficheLitigeAchat(x);
+        // (27 déc.) sa carte de retour est juste au-dessus : par SON n°, SA conversation ou SON e-mail (des identités), jamais le titre.
+        const cles = [f.identite.sorte + ':' + f.identite.valeur, x.conv ? 'conversation:' + str(x.conv).trim() : '', /^e:/.test(str(x.cle)) ? 'email:' + str(x.cle).slice(2) : ''].filter(Boolean);
+        if (dejaMontres && typeof dejaMontres.has === 'function' && cles.some((k) => dejaMontres.has(k))) { nDeja++; continue; }
+        fiches.push(f);
       }
     }
   }

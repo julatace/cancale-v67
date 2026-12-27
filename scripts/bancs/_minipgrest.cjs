@@ -26,6 +26,7 @@ function test(row,col,expr){
     case 'neq': r= v!=null && String(v)!==val; break;
     case 'is': r= val==='null'? v==null : (val==='true'? v===true||v==='true' : v===false||v==='false'); break;
     case 'like': r= v!=null && likeRe(val).test(String(v)); break;
+    case 'match': r= v!=null && new RegExp(val.replace(/^"|"$/g,''),'s').test(String(v)); break;
     case 'ilike': r= v!=null && likeRe(val.replace(/^"|"$/g,'').replace(/\\"/g,'"'),true).test(String(v)); break;
     case 'gte': r= v!=null && (isNaN(+v)||isNaN(+val) ? String(v)>=val : +v>=+val); break;
     case 'gt': r= v!=null && (isNaN(+v)||isNaN(+val) ? String(v)>val : +v>+val); break;

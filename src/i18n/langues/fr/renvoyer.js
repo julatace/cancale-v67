@@ -15,7 +15,7 @@ export default {
   "renv.dApresEmail": "nom lu dans l’e-mail Vinted",
   "renv.depose": "Déposé",
   "renv.vinted": "Sur Vinted ↗",
-  "renv.sansPdf.pasRecu": "Le bordereau n’est pas encore arrivé par e-mail : sur Vinted, ouvre la commande et télécharge-le.",
+  "renv.sansPdf.pasRecu": "Le bordereau n’est pas encore arrivé : sur Vinted, ouvre la commande et choisis où déposer. Vinted l’envoie par e-mail, et VRM te le donne à imprimer ici.",
   "renv.sansPdf.geste": "Retélécharger sur Vinted ↗",
   "renv.sansPdf.pdfAbsent": "Le PDF n’a pas été rangé : ouvre l’e-mail du {date} dans ta boîte, ou retélécharge-le sur Vinted.",
   "renv.sansPdf.contredit": "Ce n° est une de tes ventes : vérifie sur Vinted avant d’imprimer.",
@@ -103,7 +103,7 @@ export default {
   // (24 déc., litiges-sites) le prochain geste d’un retour d’achat, ses faits, « Retours et litiges ›»
   "rt.p.imprimer": "Imprime le bordereau, puis dépose le colis",
   "rt.p.outil": "Ouvre le bordereau dans {o}",
-  "rt.p.telecharger": "Télécharge le bordereau sur Vinted",
+  "rt.p.telecharger": "Choisis où déposer, sur Vinted",
   "rt.p.contredit": "Rien à imprimer : vérifie sur Vinted",
   "rt.p.depasse": "Délai passé : regarde sur Vinted",
   "rt.p.depose": "Attends le suivi du transporteur",
@@ -114,7 +114,7 @@ export default {
   "rt.k.depot": "Où déposer",
   "rt.k.suivi": "Suivi",
   "rt.a.voirVinted": "Voir sur Vinted",
-  "rt.a.telecharger": "Télécharger sur Vinted",
+  "rt.a.telecharger": "Obtenir le bordereau",
   "rt.voirRetours": "Retours et litiges",
   "rt.pq.compteEmail": "Le compte vient de l’e-mail de Vinted : l’achat n’est pas encore relié.",
 };
