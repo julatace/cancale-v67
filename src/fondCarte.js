@@ -124,7 +124,14 @@ export function rendreLisible(style) {
 }
 
 // Lit le style (délai borné), refuse une forme qui n'est pas un style.
-export async function lireStyle(url, delaiMs = 8000) {
+// (27 déc., vitesse) Un style lu se garde le temps de la page ; deux demandes en même temps n'en font qu'une ; un échec se redemande.
+const STYLES = new Map();
+export function lireStyle(url, delaiMs = 8000) {
+  let p = STYLES.get(url);
+  if (!p) { p = lireStyleNeuf(url, delaiMs); STYLES.set(url, p); p.catch(() => { STYLES.delete(url); }); }
+  return p.then((s) => JSON.parse(JSON.stringify(s)));   // chaque carte a le sien : le moteur peut y toucher
+}
+async function lireStyleNeuf(url, delaiMs) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const t = setTimeout(() => { try { ctl && ctl.abort(); } catch (_) {} }, delaiMs);
   try {

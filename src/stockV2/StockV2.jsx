@@ -344,7 +344,7 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null, section = '
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('cqm.meuble.personnaliser')} detente="pleine" className="sr-feuille sm-feuille"
       pied={<Bouton variante="plein" chargement={enCours} onClick={enregistrer} attrs={{ 'data-sm-perso-enregistrer': m.id, 'data-stp-enregistrer': m.id }}>{tr('cqm.meuble.enregistrer')}</Bouton>}
       attrs={{ 'data-sm-perso': m.id, 'data-stp-editeur': m.id }}>
-      <div className="sm-perso-apercu stp-apercu" data-stp-apercu={`${cols}x${rows}`}>
+      <div className={"sm-perso-apercu stp-apercu" + (apercu.type === 'portant' ? " is-portant" : "")} data-stp-apercu={`${cols}x${rows}`}>
         <MeubleDessin m={apercu} info={infoApercu} mode="pres" vise={iC} onCase={(i) => setCaseChoisie(i === iC ? null : i)}/>
         <p className="sm-aide" data-stp-aide-case="">{tr('stp.toucheCase')}</p>
       </div>

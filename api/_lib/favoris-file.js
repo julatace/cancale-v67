@@ -257,6 +257,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   d.prochainGlobal=g.prochain;
   return {data:d,valeur:{vue:vueFile(d,owner),travail:{...j,jeton,suivi}}};
 }
+// (27 déc.) L'identité d'un envoi pour la notification : UNE par favori et par tentative conclue ; jamais l'article ni l'acheteur en clair.
+const envoiConfirme=(j,at)=>({id:j.id,notificationId:j.notificationId,itemId:j.itemId,auto:!!j.auto,at});
 export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null,aucunEnvoi=false}){
   d=initialiserFile(d);const e=d.enCours,g=d.groupes[owner];
   if(!e||e.owner!==owner||e.jeton!==jeton)return {valeur:vueFile(d,owner)};
@@ -350,6 +352,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // (28 oct.) La file vient de se TERMINER (finie ou interrompue) : son bilan,
   // une seule fois (la transition active → inactive), pour la notification.
   const valeur=vueFile(d,owner);if(nouvelleDemande)valeur.nouvelleDemande=nouvelleDemande;
+  // (27 déc., Julien : « à chaque fois qu'un favori part, je veux que VRM m'informe ») Le passage à « envoyé », une seule fois : un
+  // accusé rejoué ne trouve plus la tentative (plus haut) et ne rend rien ici.
+  if(resultat==='envoye')valeur.envoi=envoiConfirme(j,fin);
   if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:(!['envoye','ignore'].includes(resultat)&&!autreVersion)||g.raisonCode==='locaux_suite',bilan:bilanFavoris(lot)};}
   return {data:d,valeur};
 }
@@ -434,7 +439,9 @@ export function trancherIncertain(d,{owner,notificationId,parti,maintenant,preuv
   if(parti){j.etat='envoye';j.raison=page?'vu_page':'confirme_vendeur';}else{j.etat='refuse';j.raison=page?'pas_vu_page':'pas_parti_vendeur';j.ecrits=0;}
   j.traiteLe=maintenant;j.tranche=parti?'parti':'pas_parti';
   if(!g.jobs.some(x=>x.etat==='incertain')&&/vérifi/i.test(String(g.raison||'')))delete g.raison;
-  return {data:d,valeur:vueFile(d,owner)};
+  const valeur=vueFile(d,owner);
+  if(parti&&page)valeur.envoi=envoiConfirme(j,maintenant);   // (27 déc.) relu dans la conversation par l'extension : confirmé (son « C'est parti » à lui, il le sait)
+  return {data:d,valeur};
 }
 export function cloreIncertains(d,{owner,maintenant}){
   d=initialiserFile(d);const g=d.groupes[owner];

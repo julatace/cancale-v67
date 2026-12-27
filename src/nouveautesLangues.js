@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: tutti, in consegna, da confermare, annullati', 'Nell’app e nell’estensione.'],
     de: ['Käufe: alle, unterwegs, zu bestätigen, storniert', 'In der App und in der Erweiterung.'],
   },
+  'favori-parti-notif': {
+    en: ['Favourites: a notification for each message sent', 'The person, the item and the offer. Turn off in Notifications.'],
+    es: ['Favoritos: un aviso por cada mensaje enviado', 'La persona, el artículo y la oferta. Se apaga en Notificaciones.'],
+    it: ['Preferiti: una notifica per ogni messaggio inviato', 'La persona, l’articolo e l’offerta. Si spegne in Notifiche.'],
+    de: ['Favoriten: Mitteilung bei jeder gesendeten Nachricht', 'Person, Artikel und Angebot. Abschaltbar unter Mitteilungen.'],
+  },
   'favoris-ton-style': {
     en: ['Messages to likes: choose the tone', 'Formal or not, short or long, with or without an offer.'],
     es: ['Mensajes a favoritos: elige el tono', 'Tú o usted, corto o no, con o sin oferta.'],

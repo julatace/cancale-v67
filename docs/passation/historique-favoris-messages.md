@@ -3019,3 +3019,13 @@ Les classes `vg-fil-*` ne sont plus posées DANS la rangée (six feuilles les ti
 §3 (12 nov.) tenu : les groupes par compte restent (compte de l'onglet d'abord, du plus récent au plus ancien) ; l'étiquette du compte
 sur chaque rangée est la demande de Julien (Kops), même si le groupe le nomme déjà. La colonne « comptes » à la Kops, « Tous les
 comptes » mélangé et le groupe « Kops » n'ont PAS été faits (sa précision). Banc : `scripts/bancs/messages-rangee-kops.cjs`.
+
+## 27 déc. 2026 · Une notification à CHAQUE message aux favoris parti (ext. 5.817)
+Julien : « je reçois pas de notification sur mon iPhone comme quoi VRM aurait envoyé des messages aux favoris […] à chaque fois qu'un favori part, je veux que VRM m'informe » (remplace, pour les envois, « jamais une par message » du 23 déc.).
+- **Pourquoi rien n'arrivait** : le seul envoi était le bilan de fin de file, et `terminerFile` ne le produisait que pour une file lancée À LA MAIN (`!j.auto`). Le mode automatique ne disait jamais rien.
+- **La preuve** est la file du serveur : `valeur.envoi` naît au passage à « envoyé » d'une tentative autorisée (`terminer`), ou d'un « à vérifier » RELU dans la conversation (`trancher`, `preuve: 'page'`). Refusé, incertain, accusé rejoué, « C'est parti » touché par lui ⇒ rien. Une fois par envoi (transition unique + clé `fav-envoi-<empreinte>` dans la cloche).
+- **Le texte** : « Message envoyé à {pseudo} » · « {article} · avec offre X € » ; pseudo, titre et prix de l'offre FAITE viennent de l'extension (`dit`, `ditFavori`), nettoyés par `ditPropre` ; extension d'avant ⇒ « Message envoyé à un favori ». Toucher ⇒ Messages › Favoris.
+- **Anti-rafale** : aucune attente ni regroupement (l'étiquette n'est d'aucun genre) ; seules SES heures calmes (22 h – 8 h par défaut) la rangent dans la cloche. Le bilan de la file reste, sauf pour un lot d'UN favori déjà dit.
+- **Réglage** « Messages aux favoris » (famille `favoris`), allumé par défaut, même si « Messages » est coupé.
+- Réponse de l'IA : déjà notifiée (« Ce que VRM fait seul »), une minute après la dernière ; son entrée de journal porte maintenant SA conversation (n° ou uuid) : le titre de l'article est dit et le toucher l'ouvre.
+- Preuve : `node scripts/audit-favori-notif.cjs` (vrai fond, vraie route, web-push intercepté), `--mutations` 12/12.

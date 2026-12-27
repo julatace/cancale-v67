@@ -77,6 +77,9 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
     await P.pg.waitForTimeout(800);
     return '';
   };
+  // La pause entre deux messages est TIRÉE AU HASARD (20–60 s) : 8 tours suffisent d'habitude, pas à chaque tirage. Au plus 9 tours de plus, rien d'autre ne change.
+  const toursJusqua = async (m, P, vrai) => { const vus = await m.tours(8, () => P.pg.waitForTimeout(250)); for (let i = 0; i < 3 && !vrai(); i++) { const v = await m.tours(3, () => P.pg.waitForTimeout(250)); if (Array.isArray(vus) && Array.isArray(v)) vus.push(...v); } return vus; };
+  const lireQuand = async (P, vrai) => { let x = await P.lire(); for (let i = 0; i < 30 && !vrai(x); i++) { await P.pg.waitForTimeout(500); x = await P.lire(); } return x; };   // la condition est ATTENDUE (15 s), puis jugée telle quelle
   const corps = (m, re) => m.f.j.vinted.filter((v) => v.methode !== 'GET' && re.test(v.chemin)).map((v) => { try { return JSON.parse(v.corps); } catch (_) { return null; } });
   try {
     // ── E1 : SON cas ──
@@ -88,9 +91,10 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
       const avant = await P.lire();
       dit(avant.tableau && Object.keys(avant.rangs).length === 2 && !avant.erreurLecture, 'E1 la liste des 2 derniers favoris est montrée', JSON.stringify({ t: avant.tableau, r: Object.keys(avant.rangs), e: avant.erreurLecture, x: avant.texte.slice(0, 200) }));
       const ko1 = await envoyer(P, ['jn0', 'jn1']);
-      const vus = await m.tours(8, () => P.pg.waitForTimeout(250));
+      const vus = await toursJusqua(m, P, () => corps(m, /replies$/).length >= 2);
       await P.pg.waitForTimeout(900);
-      const apres = await P.lire();
+      // (27 déc.) Le panneau relit la file à SON rythme : sur une machine chargée, la 2ᵉ rangée disait encore « Envoi en cours ». On attend qu'il la relise (15 s au plus).
+      const apres = await lireQuand(P, (x) => ['jn0', 'jn1'].every((id) => x.rangs[id] && /Envoyé · /.test(x.rangs[id].texte)));
       const dem = corps(m, /inquiries$/), off = corps(m, /\/offers$/), msg = corps(m, /replies$/);
       const fs0 = m.fileServeur(), jobs = (fs0 && fs0.groupes && Object.values(fs0.groupes)[0] && Object.values(fs0.groupes)[0].jobs) || [];
       const env = jobs.filter((j) => j.etat === 'envoye').sort((a, b) => a.envoyeLe - b.envoyeLe);
@@ -142,9 +146,9 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
       const P = await ouvrirPanneau(nav, m, racine);
       await P.ouvrirFavoris();
       const ko3 = await envoyer(P, ['jn0', 'jn1']);
-      await m.tours(8, () => P.pg.waitForTimeout(250));
+      await toursJusqua(m, P, () => corps(m, /replies$/).length >= 1);
       await P.pg.waitForTimeout(900);
-      const apres = await P.lire();
+      const apres = await lireQuand(P, (x) => /Refusé par Vinted|offre refusée/i.test((x.rangs.jn0 || {}).texte || '') && /Envoyé · /.test((x.rangs.jn1 || {}).texte || ''));
       const msg = corps(m, /replies$/), dem = corps(m, /inquiries$/);
       dit(!ko3 && apres.tableau && !apres.erreurLecture && !apres.vuLecture.length, 'E3 la liste reste affichée (jamais « n’ont pas pu être lus »)', JSON.stringify({ ko3, vu: apres.vuLecture, x: apres.texte.slice(0, 200) }));
       dit(/Refusé par Vinted|offre refusée/i.test((apres.rangs.jn0 || {}).texte || '') && /Vinted : « Offer price is too low »/.test((apres.rangs.jn0 || {}).texte || ''), 'E3 la rangée du 1er dit le refus de Vinted, avec SA phrase (« Vinted : « Offer price is too low » »)', (apres.rangs.jn0 || {}).texte);

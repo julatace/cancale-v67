@@ -30629,6 +30629,25 @@ const RESERVE_RETIRER_MS = 15000;
 // (19 nov., capture iPhone de Julien) `siteFiltre` (Achats · Leboncoin, eBay, Vestiaire) : la ligne disait le nombre de
 // TOUS les sites (« À retirer · 2 › » au-dessus de « À retirer · 0 ») ; sous un site, pas de ligne : la section s'ouvre et
 // sa tête dit le nombre de CE site (src/retirerSite.js), « Aucun colis {site} à retirer » quand il n'y en a pas.
+// (27 déc., vitesse — Julien : « 20-30 secondes pour charger la moindre page ») UN MOTEUR CACHÉ ATTEND L'ÉCRAN. Achats au téléphone montre sa
+// vitrine ; les OUTILS de retrait d'avant (un moteur entier de plus) restaient montés CACHÉS dès l'ouverture : un calcul de plus avant de
+// rien montrer. (La liste « À retirer », elle, nourrit la vitrine : elle reste montée tout de suite.) Elle se monte quand l'écran est PRÊT (`apresEcran`) et le téléphone au repos,
+// au plus 15 s après ; un geste qui la vise (`GESTES_MOTEUR_CACHE`) la monte aussitôt et est rejoué. Montrée (pas de vitrine) ⇒ tout de suite.
+const GESTES_MOTEUR_CACHE = ['vrm:retirer-ouvrir', 'vrm:retrouver', 'vrm:arrivee-ouvrir'];
+const REPOS_MOTEUR_MS = 2500;
+function MoteurCache({ attendre, ecran, children }) {
+  const [monte, setMonte] = React.useState(!attendre);
+  React.useEffect(() => {
+    if (monte) return undefined;
+    if (!attendre) { setMonte(true); return undefined; }
+    let fini = false, t = null; const ok = () => { if (!fini) { fini = true; React.startTransition(() => setMonte(true)); } };
+    apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => { if (!fini) t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); }, REPOS_MOTEUR_MS); });
+    const geste = (ev) => { if (fini) return; fini = true; setMonte(true); setTimeout(() => { try { window.dispatchEvent(new ev.constructor(ev.type, ev)); } catch (_) {} }, 60); };
+    for (const g of GESTES_MOTEUR_CACHE) window.addEventListener(g, geste);
+    return () => { fini = true; clearTimeout(t); for (const g of GESTES_MOTEUR_CACHE) window.removeEventListener(g, geste); };
+  }, [monte, attendre, ecran]);
+  return monte ? children() : null;
+}
 function RepliRetirerAchats({ children, sansLigne = false, siteFiltre = false }) {
   if (siteFiltre) return <div className="vrm-achats-retirer-repli" data-retirer-repli="site">{children}</div>;
   return <RepliRetirerAchatsTous sansLigne={sansLigne}>{children}</RepliRetirerAchatsTous>;
@@ -34170,7 +34189,7 @@ function CaptureCopie({ uid, ecran }) {
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
       const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c) ecrireCopie(c);
+      if (c && !copieDAutreCase(c, ecran)) ecrireCopie(c);   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -38342,7 +38361,7 @@ function AppCoeur() {
         {/* (11 nov., intégration colis — arbitrage b) Les outils SUIVENT le filtre de site, même règle que la liste : ce qu'ils
             portent (à confirmer, à vérifier, e-mails de suivi, argent à vérifier) vient des achats Vinted et des e-mails —
             montrés sur Vinted (l'écran d'arrivée, qui montre tout), jamais sous eBay, Leboncoin ou Vestiaire. */}
-        {site==='toutes'||site==='vinted' ? <GardeEcran nom="achats:retirer"><div data-colis-retraits="outils"><div hidden={!(effA==='toutes'||effA==='vinted')} data-colis-retraits-filtre={effA}><Comptabilite key="colis_achats_outils" {...commun} only="achats" vueAchats="retraits" retraitsOutils dansPlateforme/></div></div></GardeEcran> : null}
+        {site==='toutes'||site==='vinted' ? <MoteurCache attendre={vitrineAchatsCoque} ecran="achats">{() => <GardeEcran nom="achats:retirer"><div data-colis-retraits="outils"><div hidden={!(effA==='toutes'||effA==='vinted')} data-colis-retraits-filtre={effA}><Comptabilite key="colis_achats_outils" {...commun} only="achats" vueAchats="retraits" retraitsOutils dansPlateforme/></div></div></GardeEcran>}</MoteurCache> : null}
       </section>
       </RepliRetirerAchats>);
     return null;

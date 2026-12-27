@@ -45,6 +45,9 @@
       : effacer ? `<button type="button" class="b" data-geste="effacer"${off}>${esc(effacer)}</button>` : '';
     const tete = `<header><b class="t">${esc(T('tch_titre'))}</b><span class="n">${v.n}</span><span class="g">${ui.plie ? '' : gestes}<button type="button" class="b nu${ui.plie ? '' : ' ouvert'}" data-plier aria-expanded="${!ui.plie}" aria-label="${esc(T(ui.plie ? 'tch_deplier' : 'tch_plier'))}">${CHEVRON}</button></span>
       ${ui.menu === 'plus' && !ui.plie && effacer && v.annulables ? `<div class="menu droite" role="menu"><button type="button" role="menuitem" data-geste="effacer">${esc(effacer)}</button></div>` : ''}</header>`;
+    // (27 déc. — la photo de Julien : « Tâches 14/14 » couvrait le code de retrait et la touche d'un colis) Replié SUR le panneau : une seule
+    // ligne étroite. Le compte, la touche « déplier » et la liste restent ; seule la place prise change.
+    if (ui.plie && ui.mince) return `<section class="bloc plie mince" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}"><header><b class="t">${esc(T('tch_titre'))}</b><span class="n" data-finies="${v.finies}" aria-label="${esc(T('tch_finies', { f: v.finies, n: v.n }))}">${v.finies} / ${v.n}</span><span class="g"><button type="button" class="b nu" data-plier aria-expanded="false" aria-label="${esc(T('tch_deplier'))}">${CHEVRON}</button></span></header></section>`;
     const avance = `<div class="avance"><span>${esc(T('tch_finies', { f: v.finies, n: v.n }))}</span><i role="progressbar" aria-valuemin="0" aria-valuemax="${v.n}" aria-valuenow="${v.finies}" aria-label="${esc(T('tch_titre'))}"><u style="width:${pct}%"></u></i></div>`;
     const cours = l.find((x) => x.statut === 'cours');
     if (ui.plie) return `<section class="bloc plie" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}${avance}${cours ? `<p class="mini">${esc(titre(cours))} · ${esc(etape(cours))}</p>` : ''}</section>`;
@@ -72,6 +75,7 @@
   .avance i{flex:1;height:4px;border-radius:2px;background:var(--ro-3);overflow:hidden}.avance u{display:block;height:100%;border-radius:2px;background:var(--ro-t);transition:width 240ms cubic-bezier(.23,1,.32,1)}
   .barre{display:grid;gap:10px;padding:12px 16px;border-block:1px solid var(--ro-filet);flex:none}.filtre{position:relative;justify-self:start}.note{color:var(--ro-t2);font-size:12px;line-height:16px}
   .plie{width:min(320px,calc(100vw - 32px))}.plie .avance{padding:0 16px 14px}.plie .mini{padding:0 16px 14px;margin-top:-6px;color:var(--ro-t2);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mince{width:auto}.mince header{min-height:44px;padding:0 2px 0 14px}.mince .g{margin-left:2px}.mince .b{width:44px;height:42px;justify-content:center;padding:0}
   .menu{position:absolute;z-index:3;top:calc(100% + 4px);left:0;min-width:220px;padding:4px;background:var(--ro-menu);border:1px solid var(--ro-filet-2);border-radius:10px;box-shadow:var(--ombre)}.menu.droite{left:auto;right:44px;top:46px;min-width:0}
   .menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;height:34px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--ro-t);cursor:pointer;white-space:nowrap;text-align:left}
   .menu button *{color:inherit}.menu button:hover{background:var(--ro-2)}.menu button[aria-checked="true"]{background:var(--ro-3)}.menu em{font-style:normal;color:var(--ro-t2);font-variant-numeric:tabular-nums}
@@ -124,7 +128,8 @@
     hote.style.bottom = Math.round(bas) + 'px'; hote.style.setProperty('--place', Math.max(220, Math.round(H - bas - 24)) + 'px');
   }
   function rendre() {
-    const h = petit() ? '' : html(v, Object.assign({}, ui, { plie: pleinEcran() || (surPanneau() ? ui.pliePanneau : ui.plie) }));
+    const sur = surPanneau();
+    const h = petit() ? '' : html(v, Object.assign({}, ui, { mince: sur, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie) }));
     if (h !== dernier) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
       dernier = h; c.innerHTML = h;

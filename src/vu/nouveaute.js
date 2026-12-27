@@ -111,10 +111,11 @@ export function amorcer(brut, genre, maintenant = Date.now()) {
 // UNE ligne est-elle nouvelle ? `t` = son temps de capture (ms) ; pas su ⇒ non ; genre pas amorcé ⇒ non.
 export function estNouveau(brut, genre, id, t) {
   if (!genre || id == null || id === '' || !Number.isFinite(t) || t <= 0) return false;
-  const r = lireRegistre(brut); if (!r) return false;
-  const depuis = r.depuis[genre]; if (!Number.isFinite(depuis)) return false;
+  // (27 déc., vitesse) Lu DIRECTEMENT : `lireRegistre` recopiait tout le registre à chaque ligne (30 000 copies à l'ouverture d'Achats).
+  const r = brut && typeof brut === 'object' && !Array.isArray(brut) && brut.v === 1 ? brut : null; if (!r) return false;
+  const depuis = r.depuis && typeof r.depuis === 'object' ? r.depuis[genre] : undefined; if (!Number.isFinite(depuis)) return false;
   if (t <= depuis) return false;
-  const vu = r.vus[genre] && r.vus[genre][String(id)];
+  const g = r.vus && typeof r.vus === 'object' ? r.vus[genre] : null, vu = g && typeof g === 'object' ? g[String(id)] : undefined;
   return !(Number.isFinite(vu) && t <= vu);
 }
 

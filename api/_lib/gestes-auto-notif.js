@@ -80,7 +80,7 @@ export async function notifierGestesAuto(body, { maintenant = Date.now(), envoye
   if (!gestes.length) return { status: 200, envoye: false, n: 0, raison: 'déjà dit' };
   // Le titre de l'article d'UN geste : relu dans SA conversation rangée (une projection scalaire) ; pas lu ⇒ absent.
   let titre = '';
-  if (gestes.length === 1 && /^\d{1,20}$/.test(String(gestes[0].c || ''))) {
+  if (gestes.length === 1 && /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(String(gestes[0].c || ''))) {
     const r = await lire(`app_data?id=eq.harvest_${uid}_conv_${gestes[0].c}&select=ti:data->payload->conversation->transaction->>item_title`);
     titre = Array.isArray(r) && r[0] && typeof r[0].ti === 'string' ? r[0].ti.slice(0, 80) : '';
   }

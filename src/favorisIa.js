@@ -57,6 +57,7 @@ function styleFavoriPropre(x) {
   const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {}, s = {};
   for (const k of ['adresse', 'ton', 'longueur']) if (STYLE_FAVORI[k].includes(o[k])) s[k] = o[k];
   if (o.emoji === true) s.emoji = true;
+  if (typeof o.elan === 'boolean') s.elan = o.elan;
   const plus = String(o.plus == null ? '' : o.plus).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, STYLE_FAVORI.plusMax);
   if (plus && !erreurPlusFavori(plus)) s.plus = plus;
   return Object.keys(s).length ? s : null;
@@ -68,6 +69,9 @@ function ligneStyleFavori(x) {
   if (s.ton && s.ton !== 'libre') l.push({ chaleureux: 'ton chaleureux et souriant', simple: 'ton simple et naturel', direct: 'ton direct, sans formule' }[s.ton]);
   if (s.longueur && s.longueur !== 'libre') l.push(s.longueur === 'court' ? 'UNE seule phrase courte après le salut' : 'deux phrases');
   l.push(s.emoji ? 'un emoji au plus' : 'aucun emoji');
+  // (27 déc., Julien : « je veux à chaque fois qu'on précipite un peu l'achat, qu'on dise qu'on est pressé ou qu'on va bientôt expédier ») Tant qu'il
+  // n'a pas dit « Non ». Sans rien inventer : ni autre acheteur, ni « dernière chance », ni date.
+  if (s.elan !== false) l.push('donne envie de se décider vite, d’une façon différente à chaque message : tu aimerais le vendre bientôt, ou tu l’expédies rapidement après l’achat ; jamais d’autre acheteur, jamais « dernière chance », aucune date');
   if (s.plus) l.push('dis aussi, avec tes mots : ' + s.plus);
   return 'Style demandé : ' + l.join(' ; ');
 }
