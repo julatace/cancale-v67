@@ -630,7 +630,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       ...groupesArrivee(prets).filter((x) => x.sorte === 'point').map((x) => ({ cle: x.cle, n: x.l.length, nom: x.lieu.nom, p: reperesLus(x.geo), sorte: 'aretirer' }))] : [];
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
-  const carteGeo = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true"/>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
+  const carteGeo = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
     : attente && !ordi ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   const contenuRetirer = attente ? attenteBloc : (<>

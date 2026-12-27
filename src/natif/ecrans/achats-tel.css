@@ -76,7 +76,7 @@
 .apt-retrait > :is(.av3-date-pourquoi, .av3-relier-ligne) { padding: 0 14px 12px !important; margin: 0 !important; }
 
 /* (26 déc., soir) LES GROUPES : un point en tête, ses colis côte à côte dessous, à faire glisser. Un seul colis ⇒ une carte large. */
-.apt-geo-place-gardee { height: 210px; margin: 0 var(--apt-marge) 12px; border: 1px solid var(--apt-filet); border-radius: 10px; background: #101113; box-sizing: border-box; }
+.apt-geo-place-gardee { position: relative; overflow: hidden; height: 210px; margin: 0 var(--apt-marge) 12px; border: 1px solid var(--apt-filet); border-radius: 10px; background: #101113; box-sizing: border-box; }
 .av3-ordi .apt-geo-place-gardee { height: 380px; margin: 0; }
 .apt-point { border-radius: 10px; }
 .apt-point > .apt-point-tete { background: transparent; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 11px; padding: 14px 10px 12px 14px; align-items: start; }
@@ -409,3 +409,7 @@ html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3
 html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3-ordi .av3-points-grille .apt-point-plus > p { grid-column: 1 / -1; margin: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--apt-gris) !important; }
 html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3-ordi .av3-points-grille .apt-point-plus > p:empty { display: none !important; }
 html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .av3-ordi .av3-points-grille .apt-point-plus > :is(a, button) { width: 100% !important; min-width: 0 !important; margin: 0 !important; justify-content: center !important; white-space: normal !important; }
+
+/* (27 déc., vitesse) La photo de la carte : sous le dessin vrai, à la même place. */
+.n-cp-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.apt-geo-plan .apt-geo-place { z-index: 1; }

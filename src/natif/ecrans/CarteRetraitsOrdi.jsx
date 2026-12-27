@@ -5,7 +5,7 @@
 // SA PLACE EST POSÉE AVANT TOUT (la hauteur de `.apt-geo`) et n'est jamais vide : d'abord les noms des points, puis leurs repères à leur
 // vraie place relative, puis le fond de carte dessous. Fond injoignable ⇒ les repères restent.
 import React from 'react';
-import { CartePoints, PICTO_COLIS, vueGardee, cleDesReperes } from '../CartePoints.jsx';
+import { CartePoints, PICTO_COLIS, vueGardee } from '../CartePoints.jsx';
 import { chargerMaplibre, lireStyle, styleCarte } from '../../fondCarte.js';
 import { useReperes, repereDe } from '../../CarteRelais.jsx';
 import { ouvrirTrajet } from '../../colis/envoyerRetrait.js';
@@ -57,12 +57,12 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
   // La place relative de chaque repère (la même projection à plat, le même air autour) tant que le fond n'est pas dessiné.
   const lats = cible.map((r) => r.lat), lons = cible.map((r) => r.lon);
   const part = (v, l) => { const a = Math.min(...l), b = Math.max(...l); return b - a < 1e-6 ? 0.5 : (v - a) / (b - a); };
-  const gardee = etat !== 'dessine' && !grand && !vise && reperes.length ? vueGardee(cleDesReperes(reperes)) : null;   // la photo de cette même carte : ses repères à leur vraie place
-  const attente = gardee ? gardee.places.map((q) => ({ ...reperes.find((x) => x.cle === q.cle), ...q })) : []; if (!gardee) for (const r of cible) { const x = 14 + 62 * part(r.lon, lons), y = (loin.length ? 64 : 56) - (loin.length ? 32 : 36) * part(r.lat, lats), v = attente.find((a) => Math.abs(a.x - x) < 15 && Math.abs(a.y - y) < 16); if (v) v.n += Number(r.n) || 0; else attente.push({ ...r, x, y, n: Number(r.n) || 0 }); }   // jamais deux repères l'un sur l'autre
+  const gardee = etat !== 'dessine' && !grand && !vise ? vueGardee(points) : null;   // la photo de cette même carte : ses repères à leur vraie place
+  const attente = gardee ? gardee.places.map((q) => { const x = points.find((y) => String(y.cle) === q.cle) || {}; return { nom: x.nom, sorte: x.sorte || 'aretirer', ...q }; }) : []; if (!gardee) for (const r of cible) { const x = 14 + 62 * part(r.lon, lons), y = (loin.length ? 64 : 56) - (loin.length ? 32 : 36) * part(r.lat, lats), v = attente.find((a) => Math.abs(a.x - x) < 15 && Math.abs(a.y - y) < 16); if (v) v.n += Number(r.n) || 0; else attente.push({ ...r, x, y, n: Number(r.n) || 0 }); }   // jamais deux repères l'un sur l'autre
   const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '') + (x.cle === actif ? ' is-actif' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/><span className="n-cp-n">{x.n}</span><span className="n-cp-nom"/></button>;
   return (
     <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
-      {etat !== 'dessine' ? (reperes.length
+      {etat !== 'dessine' ? (gardee || reperes.length
         ? <div className="apt-geo-plan">{gardee ? <img className="n-cp-image" alt="" src={gardee.src}/> : null}{attente.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${r.x}%`, top: `${r.y}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}
       <CartePoints reperes={reperes} vers={cible} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? { top: 60, bottom: 84, left: 56, right: 56 } : { top: loin.length ? 62 : 34, bottom: 50, left: 48, right: 60 }} picto noir actif={actif} onEtat={setEtat}/>

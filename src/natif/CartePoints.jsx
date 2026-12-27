@@ -14,12 +14,15 @@ export const PICTO_COLIS = '<svg viewBox="0 0 24 24" width="14" height="14" aria
 // moteur se charge — seulement pour les MÊMES points (`cle`), sinon rien. Aucun rangement de plus : elle part avec la copie (déconnexion comprise).
 let derniereVue = null;
 export const cleDesReperes = (l) => (l || []).map((r) => `${r.cle}:${r.lat},${r.lon}:${r.n}:${r.sorte}`).join('|');
-export function vueGardee(cle) {
+// `points` : [{ cle, n }] de la carte à montrer. Tous les repères de la photo doivent y être, avec le MÊME nombre (les positions peuvent encore arriver).
+export function vueGardee(points) {
   if (!derniereVue) {
-    try { const i = document.querySelector('[data-copie-ecran] img[data-cp-vue]'), v = i && { cle: i.getAttribute('data-cp-vue'), src: i.getAttribute('src'), places: JSON.parse(i.getAttribute('data-cp-places') || '[]') };
+    try { const i = document.querySelector('[data-copie-ecran] img[data-cp-vue]') || window.__vrmCartePhoto, v = i && { cle: i.getAttribute('data-cp-vue'), src: i.getAttribute('src'), places: JSON.parse(i.getAttribute('data-cp-places') || '[]') };
       if (v && v.src && Array.isArray(v.places) && v.places.length) derniereVue = v; } catch (_) { /* pas de photo : le dessin de secours */ }
   }
-  return derniereVue && derniereVue.cle === cle ? derniereVue : null;
+  if (!derniereVue) return null;
+  const ici = new Map((points || []).map((x) => [String(x.cle), Number(x.n)])), la = derniereVue.cle.split('|').map((t) => /^(.*):-?[\d.]+,-?[\d.]+:(\d+):\w+$/.exec(t));
+  return la.length && la.every((m) => m && ici.get(m[1]) === Number(m[2])) ? derniereVue : null;
 }
 const PHOTO_MAX = 39000;   // sous `MAX_DATA_IMAGE` (40 000) de src/copieEcran.js
 function photographier(canvas, L, H) {

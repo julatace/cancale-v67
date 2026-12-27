@@ -215,6 +215,8 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     h.setAttribute('inert', '');
     remettreDefilements(h);
     masquerVersionsAutreBuild(h, copie);
+    // (27 déc., vitesse) La photo de la carte des retraits reste à portée quand la copie s'efface (src/natif/CartePoints.jsx `vueGardee`).
+    try { const i = h.querySelector('img[data-cp-vue]'); if (i) window.__vrmCartePhoto = i.cloneNode(false); } catch (_) { /* le dessin de secours */ }
     const parent = h.parentElement;
     if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
     if (parent) setPlace(placeMention(h, parent) || { dans: 'aucune' });

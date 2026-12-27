@@ -46,7 +46,3 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin::after { content: '' !important; position: absolute !important; inset: -4px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-geo .apt-geo-loin:focus-visible { outline: 2px solid var(--vrm-vif) !important; }
 }
-
-/* (27 déc., vitesse) La photo de la carte : sous le dessin vrai, à la même place. */
-.n-cp-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
-.apt-geo-plan .apt-geo-place { z-index: 1; }
