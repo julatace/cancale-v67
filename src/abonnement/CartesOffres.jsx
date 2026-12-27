@@ -39,7 +39,7 @@ const montant = (c) => {
   try { return new Intl.NumberFormat(langueCourante() === 'en' ? 'en-IE' : langueCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: entier ? 0 : 2 }).format(c / 100); } catch (_) { return `${(c / 100).toFixed(entier ? 0 : 2)} €`; }
 };
 // « **5** comptes » ⇒ le nombre en gras.
-const Gras = ({ t }) => String(t).split('**').map((x, i) => (i % 2 ? <b key={i}>{x}</b> : <React.Fragment key={i}>{x}</React.Fragment>));
+const Gras = ({ t }) => String(t).split('**').map((x, i) => (i % 2 ? <b key={'gras-' + i}>{x}</b> : <React.Fragment key={'mot-' + i}>{x}</React.Fragment>));
 const Coche = () => <svg className="co-coche" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m2.8 8.6 3.3 3.3 7.1-7.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 const Croix = () => <svg className="co-croix" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
 
@@ -158,7 +158,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         {/* (26 déc., contrôle des promesses) Ce qu'il faut savoir avant de payer, dit UNE fois : l'ordinateur, les limites, l'IA de l'essai. */}
         <p className="co-notes" data-co-notes=""><span data-co-note="ordi">{tr('co.note.ordi')}</span><span data-co-note="limites">{tr('co.note.limites')}</span>{etat.iaEnLigne ? <span data-co-note="ia">{tr('co.note.ia')}</span> : null}</p>
         <ul className="co-rassure" data-rassure="">
-          {['engagement', 'resilier', 'paiement'].map((k) => <li key={k} data-rassure-ligne={k}><Coche/>{tr('co.rassure.' + k)}</li>)}
+          {['engagement', 'resilier', 'paiement'].map((quoi) => <li key={quoi} data-rassure-ligne={quoi}><Coche/>{tr('co.rassure.' + quoi)}</li>)}
         </ul>
         <p className="co-tva">{tr('co.euros')} · <MentionTva x={x}/></p>
       </div> : null}

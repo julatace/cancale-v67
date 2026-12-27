@@ -44,7 +44,7 @@ export function DernierLien({ dernier, Photo = null }) {
   if (!dernier) return null;
   return (
     <div className="cl-dernier" key={dernier.cle} data-fr-dernier={dernier.cle} role="status">
-      <span className="cl-dernier-photos" aria-hidden="true">{dernier.photos.map((p, i) => <span key={i} className="cl-mini" data-cl-mini={String(i)}><Vue src={p} Photo={Photo}/></span>)}</span>
+      <span className="cl-dernier-photos" aria-hidden="true">{dernier.photos.map((p, i) => <span key={['achat', 'annonce', 'vente'][i] || 'photo-' + p} className="cl-mini" data-cl-mini={String(i)}><Vue src={p} Photo={Photo}/></span>)}</span>
       <span className="cl-dernier-texte"><span className="cl-nom">{tr('rsf.relieCourt')}</span><b>{dernier.benef}</b></span>
       <button type="button" className="cl-annuler" data-fr-dernier-annuler="" onClick={dernier.onAnnuler}>{tr('rsf.annuler')}</button>
     </div>
