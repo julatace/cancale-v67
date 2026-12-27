@@ -22317,11 +22317,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (27 déc.) + les cartes de retour elles-mêmes (elles sont dans l'onglet) : chacune une fois, une « achat seul » restant côté litiges.
   // Tant que les retours ne sont pas lus, le côté litiges attend : le même cas ne se montre pas d'abord en litige, puis en carte.
   const retoursPrets = !!(retoursAchatVus && retoursAchatVus.etat !== 'encours');
+  // (27 déc., chiffres) « Retours » suit le COMPTE choisi dans Achats, comme ses autres onglets : par l'achat (SON n° de transaction), sinon le
+  // compte écrit sur la carte ; compte pas su ⇒ hors d'un compte choisi (jamais attribué au hasard), toujours là sous « Tous les comptes ».
+  const achatsParTxR = useMemo(() => new Map((buysBase || []).filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o])), [buysBase]);
+  const retourDuCompte = ({ tx = '', uid = '', nom = '' }) => {
+    if (!choixAchatsSC.comptes || !choixAchatsSC.comptes.length) return true;
+    const o = tx ? achatsParTxR.get(String(tx)) : null; if (o) return compteAchatVu(o);
+    const a = (accounts || []).find((x) => x && (uid ? String(x.vinted_user_id) === String(uid) : !!nom && (x.login === nom || accNameOf(x) === nom)));
+    return !!a && compteAchatVu({ _acc: a });
+  };
+  const cartesDuCompte = (l) => (l || []).filter((c) => c && retourDuCompte({ tx: c.tx, uid: c.uid, nom: c.compte }));
+  const litigesDuCompte = (r) => { if (!r || !Array.isArray(r.fiches)) return r; const fiches = r.fiches.filter((f) => retourDuCompte({ tx: f.identite && f.identite.sorte === 'transaction' ? f.identite.valeur : '', nom: f.compte }));
+    return fiches.length === r.fiches.length ? r : { ...r, fiches, nPresses: fiches.filter((f) => f.presse).length }; };
   const retoursLitigesAchats = () => {
     if (!retoursPrets) return null;
     const site = siteDeLEspace() || 'vinted', lu = litigesSiteSens(site, 'achat');
-    const r = lu && lu.etat !== 'encours' && lu.etat !== 'jamais-vu' ? lu : null;
-    const cartes = site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu' ? [...retoursAchatVus.cartes.filter((c) => c.source !== 'achat'), ...retoursClasses.perimes] : [];
+    const r = lu && lu.etat !== 'encours' && lu.etat !== 'jamais-vu' ? litigesDuCompte(lu) : null;
+    const cartes = site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu' ? cartesDuCompte([...retoursAchatVus.cartes.filter((c) => c.source !== 'achat'), ...retoursClasses.perimes]) : [];
     if (!r && !cartes.length) return null;
     const ids = new Set(r ? r.fiches.filter((f) => f.identite.sorte === 'transaction').map((f) => f.identite.valeur) : []);
     const enPlus = cartes.filter((c) => !c.tx || !ids.has(String(c.tx)));
@@ -22330,13 +22342,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // LES CARTES DE RETOUR (à renvoyer, « Imprimer », « Déposé ») puis celles sans nouvelles : une seule source, l'onglet « Retours ».
   const retoursOnglet = ({ sansAchatsSeuls = true, sansAnciens = true } = {}) => <>
-    <RetoursAchatBloc r={retoursAchatVus} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
-    <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
+    <RetoursAchatBloc r={retoursAchatVus} filtrer={cartesDuCompte} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
+    <RetoursAVerifier perimes={cartesDuCompte(retoursClasses.perimes)} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
   </>;
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
   const blocLitigesSites = (sens, siteMontre) => {
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-    const L = sites.map((s) => [s, litigesSiteSens(s, sens)]).filter(([s, r]) => sites.length === 1 || (r && r.fiches.length));
+    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).filter(([s, r]) => sites.length === 1 || (r && r.fiches.length));
     if (!L.length) return null;
     return <div className="lsi-blocs" data-lsi-blocs={sens}>{L.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} Icon={Icon} Photo={PhotoVinted}
       onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div>;

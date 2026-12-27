@@ -402,9 +402,10 @@ const indexPrincipal = (cartes) => (cartes || []).findIndex((c) => c && c.etape 
 // « N remboursés ou plus anciens › » est posé par la vitrine, `RetoursAnciensLien`) ; sans retour en cours, rien (jamais « À renvoyer 0 »).
 // (24 déc., litiges-sites) `onVoirRetours` : « Retours et litiges › » dans l'en-tête — la case Retours d'Achats (le reste des retours et
 // des litiges, avec le côté litiges du site) : « À renvoyer » et « Retours » se tiennent par la main.
-export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false, onVoirRetours = null }) {
+export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, filtrer = null, sansAnciens = false, onVoirRetours = null }) {
   const r0 = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
-  const r = sansAnciens && r0 && r0.etat === 'lu' ? { ...r0, anciennes: [] } : r0;
+  const r1 = filtrer && r0 && r0.etat === 'lu' ? { ...r0, cartes: filtrer(r0.cartes), aRenvoyer: filtrer(r0.aRenvoyer), anciennes: filtrer(r0.anciennes) } : r0;   // (27 déc.) le compte choisi dans Achats
+  const r = sansAnciens && r1 && r1.etat === 'lu' ? { ...r1, anciennes: [] } : r1;
   const baseKO = useBaseKO();
   if (!r || r.etat === 'encours') return null;
   // (17 déc., etats-erreur — audit F4) Base injoignable : `BaseInjoignable` dit la panne UNE fois ; « pas pu être lus » se tait.

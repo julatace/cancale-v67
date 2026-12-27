@@ -143,7 +143,7 @@ export default {
   "gx.auPlus": "como máximo",
   "gx.mois4": "4 meses",
   "gx.jN": "{n} d",
-  "gx.ent.enLigneC": "En línea",
+  "gx.ent.enLigneC": "Publicados",
   "gx.ent.favoriC": "En favoritos",
   "gx.ent.venduesC": "Vendidos",
   "gx.voirChiffres": "Ver los números",

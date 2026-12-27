@@ -143,7 +143,7 @@ export default {
   "gx.auPlus": "al massimo",
   "gx.mois4": "4 mesi",
   "gx.jN": "{n} g",
-  "gx.ent.enLigneC": "Online",
+  "gx.ent.enLigneC": "Messi online",
   "gx.ent.favoriC": "Preferiti",
   "gx.ent.venduesC": "Venduti",
   "gx.voirChiffres": "Vedi i numeri",
