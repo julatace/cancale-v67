@@ -39,6 +39,7 @@ import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
 installerJournalLectures();
+import { installerBaseDouce } from './baseDouce.js';   // (27 déc.) la toute première garde de `fetch` : ne jamais noyer la base
 import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
@@ -353,6 +354,7 @@ const apercuPossible = (() => {
     return !!ls.getItem('vrm_journee_instantane:' + uid);
   } catch (_) { return false; }
 })();
+installerBaseDouce((import.meta.env && import.meta.env.VITE_SUPABASE_URL) || 'https://lgonxzrzjcqthjtbdpzo.supabase.co');
 // (19 déc., ventes-rapide) Les lectures de la base que CET écran a faites à la dernière ouverture partent MAINTENANT, avec la
 // session de l'appareil (src/lecturesAvance.js) : l'app (3 à 4 s à s'exécuter au téléphone) les trouve arrivées au lieu de
 // les lancer après elle. Les mêmes exclusions que l'ouverture instantanée (film, comptable, partenaire, aidant, pages

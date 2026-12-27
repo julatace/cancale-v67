@@ -2254,7 +2254,7 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
     let target = onConflict;
     if (table === 'app_data' && onConflict === 'id') target = 'owner,id';
     if (table === 'vinted_accounts' && onConflict === 'vinted_user_id') target = 'owner,vinted_user_id';
-    return fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${target}`, {
+    return (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${target}`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${(s && s.access_token) || SUPABASE_KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: corps,
@@ -2613,7 +2613,7 @@ async function captureDomain(domain) {
   const _noirs = await blockedAccounts();
   const _rallumes = await unblockedAccounts();
   if (_noirs && _rallumes && _noirs.has(uid) && !_rallumes.has(uid)) {
-    { const moi = await utilisateurVrm(); if (moi) { try { await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, { method: 'DELETE', headers: await sbHeaders(), signal: signalDelai(SB_DELAI_ECRITURE_MS) }); } catch (_) {} } }
+    { const moi = await utilisateurVrm(); if (moi) { try { await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, { method: 'DELETE', headers: await sbHeaders(), signal: signalDelai(SB_DELAI_ECRITURE_MS) }); } catch (_) {} } }
     await noterRefus(uid, domain, 'supprime');
     logActivity(`⛔ Compte ${uid} ignoré (supprimé définitivement) — réautorise-le dans « Mes comptes »`);
     return null;
@@ -2699,6 +2699,7 @@ async function lierCompteParServeur(row) {
     });
     clearTimeout(t);
     status = r.status;
+    oublierBase('vinted_accounts');   // le serveur a pu écrire ce compte (<base-douce-regle>)
     try { json = await r.json(); } catch (_) { json = null; }
   } catch (_) { status = 0; }
   const ok = status === 200 && !!(json && json.ok === true && json.account && String(json.account.vinted_user_id) === uid);
@@ -6799,7 +6800,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
       const moi = await utilisateurVrm();
       if (!moi) noterDiag('login_compte_sans_session');
       else {
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, {
+        const r = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&owner=eq.${encodeURIComponent(moi)}`, {
           method: 'PATCH',
           headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
           body: JSON.stringify({ login: String(parsed.user.login).slice(0, 80) }),
@@ -9156,7 +9157,7 @@ async function modifierLigneCas(id, modifier, essais = 6) {
   for (let n = 0; n < essais; n++) {
     const s = await authToken();
     if (!(s && s.user_id && s.access_token)) return null;
-    const rows = await sbGet(`app_data?id=eq.${id}&select=data`);
+    const rows = await sbGet(`app_data?id=eq.${id}&select=data`, { essentiel: true });   // avant une écriture : toujours relue
     if (!Array.isArray(rows)) return null;
     const present = !!rows[0];
     const d = present ? (rows[0].data || {}) : null;
@@ -9168,10 +9169,10 @@ async function modifierLigneCas(id, modifier, essais = 6) {
     try {
       let w;
       if (!present) {
-        w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: Object.assign({}, h, { Prefer: 'resolution=ignore-duplicates,return=representation' }), body: JSON.stringify([{ owner: s.user_id, id, data }]), signal: signalDelai(15000) });
+        w = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: Object.assign({}, h, { Prefer: 'resolution=ignore-duplicates,return=representation' }), body: JSON.stringify([{ owner: s.user_id, id, data }]), signal: signalDelai(15000) });
       } else {
         const cond = rev0 == null ? 'data->>rev=is.null' : `data->>rev=eq.${rev0}`;
-        w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(s.user_id)}&${cond}&select=id`, { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ data }), signal: signalDelai(15000) });
+        w = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(s.user_id)}&${cond}&select=id`, { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ data }), signal: signalDelai(15000) });
       }
       // (21 déc.) Gratuit et Extension : SES réglages d'automatismes refusés par la base partent par le serveur.
       if (w && w.status === 403 && id === 'vrm_reglages_auto') return await reglagesAutoParServeur(d, data);
@@ -19245,12 +19246,21 @@ async function fetchAllOrders(acc, type, maxPages = 8, suivi, inc = null) {
 // Recupere la liste des comptes lies depuis Supabase.
 // `{ ouNull: true }` : `null` quand la base n'a pas répondu, au lieu de `[]`
 // (« pas su » ≠ « aucun compte ») — pour un appelant qui doit le DIRE.
+// (27 déc., <base-douce-regle>) La liste servait à chaque réveil : 263 lectures en 12 minutes. Une réponse NON VIDE sert `COMPTES_GARDE_MS` ;
+// toute écriture d'ici sur les comptes l'oublie (`oublierBase`), un compte relié par le serveur aussi ; vide ou ratée ⇒ jamais gardée.
+const COMPTES_GARDE_MS = 60000;
+let _comptesLus = null;   // { owner, at, gen, txt }
 async function getStoredAccounts(opts) {
   const ko = opts && opts.ouNull ? null : [];
   try {
+    const s0 = await loadSession(), c = _comptesLus;
+    if (c && s0 && !s0.mort && String(s0.user_id) === c.owner && c.gen === _comptesGen && Date.now() >= c.at && Date.now() - c.at < COMPTES_GARDE_MS) return JSON.parse(c.txt);
+  } catch (_) {}
+  const gen = _comptesGen, at = Date.now();
+  try {
     const session = await authToken();
     if (!session?.user_id || !session.access_token) return ko;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*&owner=eq.${encodeURIComponent(session.user_id)}`, {
+    const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*&owner=eq.${encodeURIComponent(session.user_id)}`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
       signal: signalDelai(SB_DELAI_LECTURE_MS),   // 5.361 (revue, 43) : une base muette ⇒ « pas su », jamais un blocage
     });
@@ -19258,6 +19268,7 @@ async function getStoredAccounts(opts) {
     const j = await res.json();
     const actuelle = await loadSession();
     if (!Array.isArray(j) || j.some(a => a.owner !== session.user_id) || actuelle?.user_id !== session.user_id) return ko;
+    if (j.length && gen === _comptesGen) _comptesLus = { owner: String(session.user_id), at, gen, txt: JSON.stringify(j) };
     return j;
   } catch (_) { return ko; }
 }
@@ -22283,10 +22294,27 @@ async function offresEnAttente(uid) {
   const r = await p; if (r.rate || (M.gen || 0) !== gen) { if (M.memo === e) M.memo = null; }
   return copie(r);
 }
+// (27 déc., <base-douce-regle>) TOUTES les conversations et tous leurs messages repartaient à chaque passage : la plus lourde des lectures. Les
+// VERSIONS d'abord (`meta`, rien à décompresser) ; seules les conversations dont `capturedAt` ou `rev` a bougé se relisent. Une conversation sans
+// version lisible se relit toujours ; sans aucun message d'offre, elle est gardée sans ses messages. Une part ratée ⇒ null (« pas su »), rien rangé.
+const SEL_CONV_OFFRE = 'id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count';
+const FILS_LOT = 40, FILS_TOUT_DES = 120;
+let _filsOffres = null;   // { cle, m: Map(id → { v, r }) }
+async function filsPourOffres(uid) {
+  const s = await loadSession().catch(() => null), cle = `${(s && s.user_id) || ''}|${uid}`, alleger = (r) => (/offer/i.test(JSON.stringify(r.msgs || [])) ? r : Object.assign({}, r, { msgs: [] }));
+  const c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
+  const q = `app_data?id=like.harvest_${uid}_conv_*`, vers = await sbGetTout(`${q}&select=id,cap:meta->>capturedAt,rev:meta->>rev`); if (!Array.isArray(vers)) return null;
+  const neufs = vers.filter((x) => { const k = c && c.get(x.id); return !k || !v(x) || k.v !== v(x); }).map((x) => x.id), lus = new Map();
+  if (neufs.length > FILS_TOUT_DES) { const l = await sbGetTout(`${q}&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
+  else for (let i = 0; i < neufs.length; i += FILS_LOT) { const l = await sbGet(`app_data?id=in.(${neufs.slice(i, i + FILS_LOT).join(',')})&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
+  const m = new Map(); for (const x of vers) { const r = lus.get(x.id) || (c && c.get(x.id) && c.get(x.id).r); if (r) m.set(x.id, { v: v(x), r }); }
+  _filsOffres = { cle, m };
+  return [...m.values()].map((x) => x.r);
+}
 async function offresEnAttenteLues(uid) {
   const out = [];
   try {
-    const lues = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&select=id,cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,descr:data->payload->conversation->>description,it:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages,upd:data->payload->conversation->>updated_at,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`); if (!Array.isArray(lues)) out.rate = true;   // base muette : jamais gardé 20 s
+    const lues = await filsPourOffres(uid); if (!Array.isArray(lues)) out.rate = true;   // base muette : jamais gardé 20 s
     const rows = (lues || [])
       .map((r) => ({ cap: r.cap, upd: r.upd, cid: r.cid, opp: r.opp, descr: r.descr, it: r.it, login: typeof r.login === 'string' ? r.login : '', ti: typeof r.ti === 'string' ? r.ti : '', msgs: Array.isArray(r.msgs) ? r.msgs : [], rep: r.rep, rc: r.rc }));
     rows.sort((a, b) => (Date.parse(b.cap || '') || 0) - (Date.parse(a.cap || '') || 0));
@@ -32016,10 +32044,29 @@ function idNavigateur() {
   p.then((v) => { if (!v) _idNavigateurEnCours = null; }, () => { _idNavigateurEnCours = null; });
   return p;
 }
-async function actionsAutresNavigateurs(uid) {
+// (27 déc., <base-douce-regle>) 1 150 lectures en 12 minutes pour REGARDER (la porte d'un moteur qui attend, la carte, la jauge). Les lignes lues
+// servent `AUTRES_GARDE_MS` à qui regarde ; `frais` (juste avant de PRENDRE une place : `compterActionUn`, `compterLectureUn`, la porte d'un
+// geste) relit toujours. Ce qu'un cache peut faire de pire est donc un refus d'une minute de trop, jamais un geste de trop. La ligne écrite
+// ICI est reportée dans la réponse gardée (sa prudence, sa vérification), sans relire.
+const AUTRES_GARDE_MS = 60000;
+const _autresLus = new Map();   // uid → { at, owner, rows }
+async function lignesAutresNavigateurs(uid, frais) {
+  const s = await loadSession().catch(() => null), owner = String((s && s.user_id) || ''), t = Date.now(), c = _autresLus.get(String(uid));
+  if (!frais && c && c.owner === owner && t >= c.at && t - c.at < AUTRES_GARDE_MS) return c.rows;
+  const rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,pr:data->>prudence,jour:data->jour,cap:data->>captcha,so:data->so,ta:data->ta,pub:data->>at,v:data->>v,ap:data->ap`, frais ? { essentiel: true } : undefined);
+  if (Array.isArray(rows) && owner) { _autresLus.set(String(uid), { at: t, owner, rows }); if (_autresLus.size > 60) _autresLus.delete(_autresLus.keys().next().value); }
+  return rows;
+}
+// Ce que CE Chrome vient de publier, dans la réponse gardée (la même projection).
+function reporterMaLigne(id, uid, d) {
+  const c = _autresLus.get(String(uid)); if (!c || !Array.isArray(c.rows)) return;
+  const l = { id, ts: d.ts, lec: d.lec, pr: d.prudence == null ? null : String(d.prudence), jour: d.jour || null, cap: d.captcha == null ? null : String(d.captcha), so: d.so || null, ta: d.ta || null, pub: d.at, v: d.v, ap: d.ap || null };
+  c.rows = c.rows.filter((r) => r && String(r.id) !== id).concat([l]);
+}
+async function actionsAutresNavigateurs(uid, opts = null) {
   const moi = await idNavigateur();
   // 5.370 (discrétion) : aussi les actions du JOUR (`jour`) et la vérification demandée (`captcha`).
-  let rows; try { rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,pr:data->>prudence,jour:data->jour,cap:data->>captcha,so:data->so,ta:data->ta,pub:data->>at,v:data->>v,ap:data->ap`); } catch (_) { rows = null; }
+  let rows; try { rows = await lignesAutresNavigateurs(uid, !!(opts && opts.frais)); } catch (_) { rows = null; }
   if (!Array.isArray(rows)) return null;
   const t = Date.now(); let n = 0; const toutes = [];
   const aujourdhui = jourParis(t); let nJour = 0, captcha = 0, ta = null;
@@ -32047,6 +32094,13 @@ async function actionsAutresNavigateurs(uid) {
     for (const x of (Array.isArray(r.lec) ? r.lec : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) lectures.push(v); }
   }
   return { n, toutes, prudence, lectures, nJour, captcha, so, ta };
+}
+// Avant de PRENDRE une place : ce qui est gardé suffit pour REFUSER (`refuse`), jamais pour accepter — sinon relu à l'instant.
+async function autresPourPrendre(uid, refuse) {
+  const t0 = Date.now(), a = await actionsAutresNavigateurs(uid);
+  if (a === null || refuse(a)) return a;
+  const c = _autresLus.get(String(uid));
+  return c && c.at >= t0 ? a : actionsAutresNavigateurs(uid, { frais: true });
 }
 async function publierActions(uid, list) {
   const moi = await idNavigateur(); if (!moi) return;
@@ -32083,7 +32137,9 @@ async function publierActions(uid, list) {
     try { disc.note = resumeNote(await cadenceEffective(String(uid))); } catch (_) {}
   }
   let ok = false;
-  try { ok = (await supabaseUpsert('app_data', [{ id: `${ACTIONS_PARTAGEES}${uid}_${moi}`, data: { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+  const maLigne = `${ACTIONS_PARTAGEES}${uid}_${moi}`; let mesDonnees = null;
+  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+  if (ok && mesDonnees) reporterMaLigne(maLigne, uid, mesDonnees);
   if (!ok) noterDiag('actions_partagees_pas_ecrites');
   return ok;
 }
@@ -32982,7 +33038,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     // entre la suppression et la mise en ligne par le plafond.
     const k = Math.max(1, Math.floor(Number(n) || 1));
     // (5.312) Les actions des AUTRES Chrome sur ce compte comptent aussi.
-    const autres = /^vc:/.test(String(uid)) ? { n: 0, toutes: [] } : await actionsAutresNavigateurs(uid);
+    const autres = /^vc:/.test(String(uid)) ? { n: 0, toutes: [] } : essai ? await actionsAutresNavigateurs(uid) : await autresPourPrendre(uid, (a) => list.length + (Number(a.n) || 0) + k > max);
     if (autres === null) noterDiag('actions_partagees_pas_lues');
     // ⚠️ 5.362 (revue, moyenne 40) : les autres Chrome NE SONT PAS LUS (base muette)
     //    ⇒ ce Chrome ne prend que SA moitié (`ACTIONS_SANS_AUTRES`) : deux Chrome en
@@ -33777,7 +33833,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   if (!cleDiscretionOk(u)) return null;                   // un compte de site inconnu : pas cette porte (Vestiaire `vc:{id}` 5.392, Leboncoin `lbc:{id}` 5.410)
   const t = Date.now();
   // Les autres Chrome du compte : lus seulement pour une sorte limitée (favoris, offres) — Vinted seulement.
-  const autres = opts.autres || (SORTES_LIMITEES.includes(sorte) && siteDiscretion(u) === 'vinted' ? await actionsAutresNavigateurs(u) : null);
+  const autres = opts.autres || (SORTES_LIMITEES.includes(sorte) && siteDiscretion(u) === 'vinted' ? await (opts.sansPrendre ? actionsAutresNavigateurs(u) : autresPourPrendre(u, () => false)) : null);
   // 5.751 : la réponse d'absence (sorte « message », drapeau `absence`) passe l'arrêt quand c'est CELUI des vacances.
   const ta = (opts.absence === true && sorte === 'message' && await arretEstVacances(autres)) ? 0 : await toutArreteDepuis(autres);
   if (ta) return { ok: false, code: 'tout-arrete', depuis: ta, attendreMs: 0, error: phraseArret('tout') };
@@ -33896,13 +33952,14 @@ async function compterLectureUn(uid, plafond) {
     //    Chrome confondus (comme les actions depuis la 5.312) — deux Chrome ne lisent
     //    plus 20 + 20 par heure. Autres illisibles ⇒ la moitié pour CE Chrome.
     const vinted = /^\d{1,20}$/.test(String(uid));
-    const autres = vinted ? await actionsAutresNavigateurs(uid) : { lectures: [] };
-    if (autres === null) noterDiag('lectures_partagees_pas_lues');
     // 5.469 (28 nov., décision de Julien « vas-y veille rapide ») : 40/h pour CE compte en veille rapide du mode ordinateur
     //    allumé (`srvLecturesHeure`), 20/h partout ailleurs ; autres Chrome illisibles ⇒ la moitié, comme avant.
     let maxCompte = LECTURES_MAX_HEURE;
     try { const rg = (await chrome.storage.local.get([SRV_REGLAGE, SRV_ETAT])); maxCompte = srvLecturesHeure(rg[SRV_REGLAGE], rg[SRV_ETAT] && rg[SRV_ETAT].uid, uid); } catch (_) { maxCompte = LECTURES_MAX_HEURE; }
     { const ap = Object.values(lecturesAPart()).find((x) => String(uid).startsWith(x.cle)); if (ap) maxCompte = ap.max; }   // 5.806 : les comptes à part (`lecturesAPart`)
+    if (list.length >= Math.min(maxCompte, plafond)) return { ok: false, n: list.length };   // SES lectures à lui seul remplissent déjà le budget : rien à relire
+    const autres = vinted ? await autresPourPrendre(uid, (a) => list.length + (a.lectures || []).length >= Math.min(maxCompte, plafond)) : { lectures: [] };
+    if (autres === null) noterDiag('lectures_partagees_pas_lues');
     const maxL = Math.min(maxCompte, plafond, autres === null ? Math.floor(maxCompte / 2) : maxCompte);
     const n0 = list.length + ((autres && autres.lectures) || []).length;
     if (n0 >= maxL) return { ok: false, n: n0 };
@@ -34512,7 +34569,7 @@ async function prixMiniAnnonce(itemId) {
 }
 // 5.437 : la clé `vrm_prix_mini` de la ligne des réglages, projetée (lecture ratée ⇒ null : seul le prix mini de la fiche compte).
 async function prixMiniPoseLu() {
-  let l; try { l = await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`); } catch (_) { l = null; }
+  let l; try { l = await avecVersionLigne(REGLAGES_AUTO_ID, 'pm', () => sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`)); } catch (_) { l = null; }
   return Array.isArray(l) && l[0] && l[0].pm ? l[0].pm : null;
 }
 // <favoris-perso-regle>
@@ -37094,7 +37151,7 @@ async function favorisCarte(msg, sender) {
     //    INCONDITIONNELLE et datée après tout drapeau vu. Avant, elle n'avait lieu que si le drapeau était VU au moment du
     //    clic : la lecture des autres Chrome ratée (base lente, `null`) ⇒ rien n'était levé, puis la porte de la file, qui
     //    relisait la ligne une seconde plus tard, voyait le « Tout arrêter » d'un autre profil et retenait la file.
-    let autresTa = null; try { autresTa = await actionsAutresNavigateurs(o.uid); } catch (_) { autresTa = null; }
+    let autresTa = null; try { autresTa = await actionsAutresNavigateurs(o.uid, { frais: true }); } catch (_) { autresTa = null; }
     try {
       const lev = await leverToutArretePourEnvoi(autresTa);
       if (!lev.ok) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.');
@@ -45138,11 +45195,13 @@ function bravoEtatLu(d) {
   if (x.lundi && typeof x.lundi === 'object') for (const [k, v] of Object.entries(x.lundi)) if (/^\d{1,20}$/.test(k) && t(v)) lundi[k] = t(v);
   return { v: 1, derniere: t(x.derniere), refus: Number.isInteger(x.refus) && x.refus > 0 ? Math.min(x.refus, 9) : 0, refusAt: t(x.refusAt), question: x.question === true, nePlus: x.nePlus === true, lundi };
 }
-async function lireEtatBravo() {
+// (27 déc., <base-douce-regle>) 390 lectures en 12 minutes pour une carte du lundi : gardé 10 min pour REGARDER ; relu (`frais`) avant d'écrire.
+const BRAVO_GARDE_MS = 10 * 60000;
+async function lireEtatBravo(frais = false) {
   const s = await loadSession().catch(() => null);
   const owner = String((s && s.user_id) || '');
   if (!/^[0-9a-f-]{36}$/i.test(owner)) return null;
-  const r = await sbGet(`app_data?id=eq.${BRAVO_LIGNE}${owner}&select=data`).catch(() => null);
+  const r = await sbGetGarde(`app_data?id=eq.${BRAVO_LIGNE}${owner}&select=data`, BRAVO_GARDE_MS, frais).catch(() => null);
   if (!Array.isArray(r)) return null;
   return { owner, etat: bravoEtatLu(r[0] && r[0].data) };
 }
@@ -45168,7 +45227,7 @@ const LUNDI_VU = 'vrmLundiVu';
 async function noterLundiVuLocal(uid, de) { try { const m = await lireLocal(LUNDI_VU); m[String(uid)] = Number(de); await chrome.storage.local.set({ [LUNDI_VU]: m }); } catch (_) {} }
 async function lundiLu(uid, de) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !Number.isFinite(Number(de))) return { ok: false };
-  const st = await lireEtatBravo();
+  const st = await lireEtatBravo(true);
   if (!st) return { ok: false, raison: 'pas-su' };
   st.etat.lundi[String(uid)] = Number(de);
   for (const k of Object.keys(st.etat.lundi)) if (Date.now() - st.etat.lundi[k] > 60 * 864e5) delete st.etat.lundi[k];
@@ -45252,7 +45311,7 @@ async function bravoPourCarte(uid, offre, maintenant = Date.now()) {
     const o = offre && typeof offre === 'object' ? offre : null;
     const ctx = { plan: o && o.etat === 'lu' ? o.plan : null, proprietaire: !!(o && o.proprietaire), libre: !!(o && o.etat === 'libre'), robot: false, maintenant };
     if (ctx.plan && BRAVO_PLANS_BAS.includes(ctx.plan) && !ctx.proprietaire) {
-      const st = await lireEtatBravo();
+      const st = await lireEtatBravo(true);
       const p = st ? bravoDecider(st.etat, ctx) : null;
       if (p) {
         st.etat.derniere = maintenant;   // réservé AVANT d'afficher : deux Chrome, une proposition
@@ -45273,7 +45332,7 @@ async function bravoVu(tx) {
 }
 // SA réponse : « Plus tard », « Ne plus me proposer », la question (garder / ne plus), « Me reproposer » (Paramètres).
 async function bravoRepondre(reponse, maintenant = Date.now()) {
-  const st = await lireEtatBravo();
+  const st = await lireEtatBravo(true);
   if (!st) return { ok: false, raison: 'pas-su' };
   const s = st.etat;
   if (reponse === 'plusTard') { s.refus += 1; s.refusAt = maintenant; if (s.refus >= 2 && s.question) s.nePlus = true; }
@@ -46720,7 +46779,7 @@ async function autoFavorisLu(u) {
 }
 async function automatisationsCarte(u, owner) {
   const of = await offreAutoReglages().catch(() => null);
-  const rg = await sbGet(`app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi,s:data->style`);
+  const rg = await lireAffiche(sbGet, `app_data?id=eq.vrm_favoris_reglages_${u}&select=m:data->>message,v:data->variantes,r:data->>rythme,om:data->>offreMode,op:data->>pourcentage,ov:data->>offreValeur,oa:data->>arrondi,s:data->style`);
   const auto = await autoFavorisLu(u);
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
   return {
@@ -46744,7 +46803,7 @@ async function automatisationsCarte(u, owner) {
   };
 }
 async function notificationsCarte(u) {
-  const rows = await sbGet('app_data?id=like.capte_journal_*&select=e:data->e');
+  const rows = await lireAffiche(sbGet, 'app_data?id=like.capte_journal_*&select=e:data->e');
   if (!Array.isArray(rows)) return null;
   const lim = Date.now() - 7 * 864e5, vus = new Map();
   for (const r of rows) for (const x of Array.isArray(r && r.e) ? r.e : []) {
@@ -48130,6 +48189,10 @@ async function qualitePhotosPanneau(msg) {
   return { ok: true, n: srcs.length, aRevoir: a.aRevoir, mesurees: a.mesurees, pasSu: a.pasSu, seuilPetite: 600 };
 }
 
+// (27 déc., <base-douce-regle>) Ce que le panneau MONTRE à côté de ses listes (états, bordereaux, noms) : la même lecture sert une minute ; une
+// écriture d'ici qui la touche l'oublie. Les listes elles-mêmes (ventes, boîte) se relisent dès que leur version bouge. Affichage seulement.
+const AFFICHE_MS = 60000;
+const lireAffiche = (lire, q) => sbGetGarde(q, AFFICHE_MS, false, () => lire(q));
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -48147,7 +48210,7 @@ async function carteListes(msg, sender) {
   const nom = (await loginDe(u, { attendreMs: 300 }).catch(() => '')) || (await loginVu(u)) || '';
   // ── annonces
   const d = await donneesInfosPage(u);
-  const cap = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
+  const cap = await lireAffiche(sbGet, `app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
   let annonces = null;
   if (d && cap !== null) {
     const capL = cap && cap[0] ? Date.parse(cap[0].cap || '') : NaN;
@@ -48256,7 +48319,7 @@ async function carteListes(msg, sender) {
   let ventes = null;
   const lv = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', VENTES_PART)}`);
   if (lv && lv[0]) Object.assign(lv[0], await ventesSuite(u, lv[0].cap, lv[0].n).catch(() => ({})));
-  const bords = lv === null ? null : await sbGetTout(`app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
+  const bords = lv === null ? null : await lireAffiche(sbGetTout, `app_data?id=like.harvest_${u}_label_*&select=tx:meta->>tx`);
   if (lv !== null && bords !== null) {
     const r0 = (lv && lv[0]) || null;
     const avecPdf = new Set((bords || []).map((b) => String((b && b.tx) || '')).filter(Boolean));
@@ -48279,7 +48342,7 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => sbGet(`app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`)))).flatMap((x) => (Array.isArray(x) ? x : []));
       const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap }]));
       const capL = ventes.lu || 0, mt = Date.now();
       for (const x of lignes) {
@@ -48296,7 +48359,7 @@ async function carteListes(msg, sender) {
     try {
       const txs = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       if (txs.length) {
-        const bs = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
+        const bs = await lireAffiche(sbGetTout, `app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&select=tx:meta->>transaction,suivi:meta->>suivi,lim:data->>dateLimite,uid:data->>uid`);
         // 5.410.2 (Julien : « quand j'ai fait une vente, on doit pouvoir imprimer le bordereau, avoir le livreur ») :
         // le n° de suivi et la date limite LUS dans l'e-mail du bordereau de CETTE vente (par son n° de transaction,
         // et du compte de l'onglet quand l'e-mail le dit) ; jamais devinés. Le PDF : `bordereauCarte`.
@@ -48306,13 +48369,13 @@ async function carteListes(msg, sender) {
           const sv = String(b.suivi || '').replace(/[^\w-]/g, '').slice(0, 40); if (sv && !x.suivi) x.suivi = sv;
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
-        const avecPdfMail = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
+        const avecPdfMail = await lireAffiche(sbGetTout, `app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
         for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u)) { x._pdf = true; if (x.etat === 'a_expedier') x.bordereau = true; } }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
         if (parSuivi.size) {
           const ksS = [...parSuivi.keys()], lotsS = []; for (let i = 0; i < ksS.length; i += 100) lotsS.push(ksS.slice(i, i + 100));
-          const ts = (await Promise.all(lotsS.map((l) => sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${l.join(',')})&select=suivi:meta->>suivi,carrier:meta->>carrier`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+          const ts = (await Promise.all(lotsS.map((l) => lireAffiche(sbGet, `app_data?id=like.email_track_*&meta->>suivi=in.(${l.join(',')})&select=suivi:meta->>suivi,carrier:meta->>carrier`)))).flatMap((x) => (Array.isArray(x) ? x : []));
           const parTx = new Map();
           for (const t of Array.isArray(ts) ? ts : []) { const c = String((t && t.carrier) || ''); const tx = parSuivi.get(String((t && t.suivi) || '')); if (tx && TRANSPORTEURS_CARTE[c] && !parTx.has(tx)) parTx.set(tx, c); }
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
@@ -48332,7 +48395,7 @@ async function carteListes(msg, sender) {
           // 5.584 (9 déc., « colis Colissimo déposé, encore à déposer ») + le n° relu dans le texte de SON e-mail de bordereau
           //    (`vrm_bord_transporteurs.parTx[tx].s`, la passe du matin : api/_lib/transporteur-anciens.js) — la même fusion
           //    que l'app (`transporteurRelu`) : seulement pour un bordereau sans AUCUN n°, jamais à la place d'un n° rangé.
-          let eti = null, relu = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
+          let eti = null, relu = null; try { const er = await lireAffiche(sbGet, 'app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
           const formeRelue = (v) => { const s0 = String(v || '').trim(); return /^\d{8}$/.test(s0) || /^[5-9][A-Z]\d{11}$/.test(s0) || /^[A-Z]{2}[A-Z0-9]{6,}$/.test(s0) ? s0 : ''; };
           const svDe = new Map();
           for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s) || nSv(formeRelue(relu && relu[x.tx] && relu[x.tx].s)); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
@@ -48340,8 +48403,8 @@ async function carteListes(msg, sender) {
           const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
           if (ks.length) {
             const [dps, ems] = await Promise.all([
-              sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
-              sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
+              lireAffiche(sbGet, `app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
+              lireAffiche(sbGet, `app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
             const pris = new Map();
             for (const d0 of [...(Array.isArray(dps) ? dps : []), ...(Array.isArray(ems) ? ems : [])]) { const k = nSv(d0 && d0.suivi), at = Date.parse((d0 && d0.at) || ''); if (k && Number.isFinite(at) && !pris.has(k)) pris.set(k, { at, carrier: String((d0 && d0.carrier) || '') }); }
             for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
@@ -48377,7 +48440,7 @@ async function carteListes(msg, sender) {
       const opps = new Map(cs.map((x) => [String(x.id), x.opposite_user && /^\d{1,20}$/.test(String(x.opposite_user.id || '')) ? String(x.opposite_user.id) : '']));
       const ids = messages.liste.map((x) => x.conv), brutes = {};
       const lotsN = []; for (let k = 0; k < ids.length; k += 40) lotsN.push(ids.slice(k, k + 40));
-      for (const rs of await Promise.all(lotsN.map((lotN) => sbGet(`app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt,ti:data->payload->conversation->transaction->>item_title,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url`)))) {
+      for (const rs of await Promise.all(lotsN.map((lotN) => lireAffiche(sbGet, `app_data?id=in.(${lotN.map((c) => `harvest_${u}_conv_${c}`).join(',')})&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,cap:data->>capturedAt,ti:data->payload->conversation->transaction->>item_title,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url`)))) {
         for (const r of Array.isArray(rs) ? rs : []) if (r && r.cid) { brutes[String(r.cid)] = { rep: r.rep, rc: r.rc, cap: r.cap }; { const x = messages.liste.find((y) => y.conv === String(r.cid)); if (x) { if (typeof r.ti === 'string' && r.ti) x.article = r.ti.slice(0, 120); if (/^buyer$/i.test(String(r.cote || ''))) x.achat = true; if (!x.photo && /^https:\/\/[\w.-]*vinted\.net\//.test(String(r.ph || ''))) x.photo = String(r.ph); } } if (!opps.get(String(r.cid)) && /^\d{1,20}$/.test(String(r.opp || ''))) opps.set(String(r.cid), String(r.opp)); }
       }
       for (const x of messages.liste) { const o = opps.get(x.conv); if (o) { x.acheteur = o; x.note = await noteEtiquetteSue(u, o, brutes[x.conv] || null, await rnote()).catch(() => null); } }
@@ -52819,7 +52882,7 @@ async function serveurTickUn(source) {
   //    l'ordinateur a lu il y a moins de SRV_DECALAGE_MS (sa présence le dit) ⇒ celle-ci attend 20 à 45 s de plus.
   if (source !== 'forcer') {
     const moiApp = await idAppareil().catch(() => null);
-    const pr = await sbGet('app_data?id=like.presence_*&select=id,serveur:data->serveur,atMs:data->atMs&limit=20');
+    const pr = await sbGetGarde('app_data?id=like.presence_*&select=id,serveur:data->serveur,atMs:data->atMs&limit=20', 0, true);
     // 5.561 (`favorissaszero`) : un AUTRE profil de VRM envoie aux favoris en ce moment (sa présence, publiée il y a moins de
     //    SRV_FAVORIS_AILLEURS_MS, le dit) ⇒ cette veille attend : jamais deux comptes chez Vinted au même moment sur l'ordinateur
     //    (§3 Discrétion), et la série de l'autre profil ne partage pas son adresse avec nos lectures. Elle repart seule ensuite.
@@ -52940,7 +53003,7 @@ async function serveurCarte(msg) {
   const s = await serveurPourPresence();
   const appareil = await idAppareil().catch(() => null);
   let autres = null;
-  const rows = await sbGet('app_data?id=like.presence_*&select=id,atMs:meta->>atMs,serveur:data->serveur&limit=20');
+  const rows = await sbGetGarde('app_data?id=like.presence_*&select=id,atMs:meta->>atMs,serveur:data->serveur&limit=20', 30000);
   if (Array.isArray(rows)) autres = rows.filter((x) => x && String(x.id) !== `presence_${appareil}`).map((x) => srvLigne(Object.assign({}, x, { id: String(x.id).slice(9) }), Date.now())).filter(Boolean);
   return { ok: true, serveur: s, appareil, autres };
 }
@@ -58531,12 +58594,187 @@ const echapperLike = (t) => String(t).replace(/[\\%_]/g, (c) => '\\' + c);
 const prefixeLike = (prefixe) => echapperLike(prefixe).replace(/%/g, '%25') + '*';
 const VRM_APP_API = 'https://vrm.center';
 
-async function sbGet(query) {
+// ══════════════════════════════════════════════════════════════════════════════
+// <base-douce-regle> LA BASE N'EST PAS INFINIE (27 déc., panne de 20:27 UTC — un vendeur, un ordinateur, 10 000 requêtes en 12 min)
+// ══════════════════════════════════════════════════════════════════════════════
+// Relevé : 1 150 lectures des plafonds, 390 de l'état « bravo », 263 des comptes, 190 conversations une par une… la même réponse,
+// redemandée plusieurs fois par seconde, jusqu'à ce que la base ne réponde plus à personne. `fetchBase` est LA porte des lectures et
+// écritures de la base (`sbGet`, `sbGetTout`, `sbGetLbc`, `getStoredAccounts`, `supabaseUpsert`, `modifierLigneCas`) :
+//   · deux lectures IDENTIQUES en vol n'en font qu'une ; une écriture d'ICI (au départ et au retour) les sépare : une lecture demandée
+//     après une écriture voit l'écriture ;
+//   · au plus `BASE_VOL_MAX` lectures en même temps, le reste attend son tour ; plus de `BASE_ATTENTE_MAX` en attente ⇒ « pas su » ;
+//   · la base répond mal (5xx, 408, 429, coupée, ou plus de 5 s) `BASE_ECHECS` fois de suite ⇒ les lectures de confort se taisent (« pas
+//     su », jamais « rien ») le temps d'une pause qui double (5 s → 2 min, ± 30 % au hasard), puis UNE lecture d'essai rouvre tout ;
+//   · une lecture ESSENTIELLE (`vrmEssentiel` : avant une écriture, le plafond juste avant un geste) passe toujours, une écriture aussi ;
+//   · `_` dans un motif `id=like.` est un joker : `harvest_35_conv_*` parcourait TOUTES les lignes `harvest…` (et `photo_marque_*` toutes les
+//     empreintes). Ces deux familles partent échappées ; le reste (mesuré : aucun gain) ne change pas.
+// `sbGetGarde(requête, ms)` : la dernière réponse RÉUSSIE sert `ms` au plus ; oubliée à toute écriture d'ici qui la touche ; un échec n'est
+// jamais gardé. Mémoire du service worker seulement (loi §4.9 : perdue avec lui ⇒ une lecture de plus, jamais une réponse fausse).
+const BASE_VOL_MAX = 6, BASE_ATTENTE_MAX = 60, BASE_ECHECS = 3, BASE_LENTE_MS = 5000, BASE_PAUSE_MIN_MS = 5000, BASE_PAUSE_MAX_MS = 120000;
+const BASE_LENTE = 'vrmBaseLente';   // { jusqua, palier } — un worker qui renaît pendant une panne ne repart pas à l'assaut
+const _base = { vol: new Map(), garde: new Map(), actifs: 0, attente: [], echecs: 0, palier: 0, jusqua: 0, essai: 0, lu: false, gen: 0 };
+function motifIdExact(url) {
+  return String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
+}
+// Une requête de lecture peut-elle porter la ligne `id` ? Dans le doute : oui.
+function basePorte(requete, id) {
+  const r = String(requete);
+  if (!/(^|\/)app_data\?/.test(r)) return false;
+  const e = /[?&]id=eq\.([^&]*)/.exec(r); if (e) { let v = e[1]; try { v = decodeURIComponent(v); } catch (_) {} return v === id; }
+  const i = /[?&]id=in\.\(([^)]*)\)/.exec(r); if (i) { let v = i[1]; try { v = decodeURIComponent(v); } catch (_) {} return v.split(',').some((x) => x.replace(/^"|"$/g, '') === id); }
+  const l = /[?&]id=like\.([^&]*)/.exec(r); if (!l) return true;
+  const fixe = l[1].replace(/\\/g, '').split(/[*%]/)[0]; return id.startsWith(fixe);
+}
+let _comptesGen = 0;
+function oublierBase(table, ids = null) {
+  _base.gen++;
+  if (table === 'vinted_accounts') { _comptesGen++; _comptesLus = null; }
+  if (table === 'app_data' && (!ids || ids.some((x) => /_conv_/.test(x)))) { _filsGen++; _filsPrimes.clear(); }
+  const touche = (q) => (table === 'app_data' ? (ids ? ids.some((x) => basePorte(q, x)) : /(^|\/)app_data\?/.test(q)) : q.includes(table));
+  for (const m of [_base.vol, _base.garde]) for (const k of [...m.keys()]) if (touche(k)) m.delete(k);
+}
+function idsEcritsBase(url, init) {
+  const t = (/\/rest\/v1\/([a-z_]+)/.exec(url) || [])[1] || '';
+  if (t !== 'app_data') return { table: t, ids: null };
+  try { if (String(init.method).toUpperCase() === 'POST') { const c = JSON.parse(init.body), l = (Array.isArray(c) ? c : [c]).map((x) => x && x.id); return { table: t, ids: l.every((x) => typeof x === 'string' && x) ? l : null }; } } catch (_) { return { table: t, ids: null }; }
+  const e = /[?&]id=eq\.([^&]*)/.exec(url); let v = e ? e[1] : null; try { if (v) v = decodeURIComponent(v); } catch (_) {}
+  return { table: t, ids: v ? [v] : null };
+}
+const pauseBase = (palier) => Math.round(Math.min(BASE_PAUSE_MAX_MS, BASE_PAUSE_MIN_MS * 2 ** Math.max(0, palier - 1)) * (0.7 + Math.random() * 0.6));
+function noterSanteBase(bien) {
+  if (bien) { const etait = _base.palier; _base.echecs = 0; _base.palier = 0; _base.jusqua = 0; if (etait) { try { const r = chrome.storage.local.remove(BASE_LENTE); if (r && r.catch) r.catch(() => {}); } catch (_) {} } return; }
+  _base.echecs++;
+  if (_base.echecs < BASE_ECHECS || Date.now() < _base.jusqua) return;
+  _base.palier = Math.min(_base.palier + 1, 8); _base.jusqua = Date.now() + pauseBase(_base.palier);
+  try { const r = chrome.storage.local.set({ [BASE_LENTE]: { jusqua: _base.jusqua, palier: _base.palier } }); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  try { noterDiag('base_lente_pause'); } catch (_) {}
+}
+async function lirePauseBase() {
+  if (_base.lu) return; _base.lu = true;
+  try { const p = (await chrome.storage.local.get(BASE_LENTE))[BASE_LENTE]; if (p && Number(p.jusqua) > Date.now() && Number(p.jusqua) - Date.now() <= BASE_PAUSE_MAX_MS * 1.3) { _base.jusqua = Number(p.jusqua); _base.palier = Math.max(1, Math.min(8, Number(p.palier) || 1)); _base.echecs = BASE_ECHECS; } } catch (_) {}
+}
+// La base est-elle en pause de confort ? (une seule lecture d'essai passe quand la pause est finie)
+function baseFermee() {
+  const t = Date.now();
+  if (!_base.palier) return false;
+  if (t < _base.jusqua) return true;
+  if (_base.essai && t - _base.essai < SB_DELAI_LECTURE_MS + 2000) return true;
+  _base.essai = t; return false;
+}
+async function envoiBase(url, init) {
+  const t = Date.now();
+  try {
+    const r = await fetch(url, init), st = Number(r && r.status) || 0;
+    noterSanteBase(!(st >= 500 || st === 408 || st === 429) && Date.now() - t < BASE_LENTE_MS);
+    return r;
+  } catch (e) { noterSanteBase(false); throw e; } finally { _base.essai = 0; }
+}
+function placeBase() {
+  if (_base.actifs < BASE_VOL_MAX) { _base.actifs++; return null; }
+  if (_base.attente.length >= BASE_ATTENTE_MAX) return Promise.reject(new Error('vrm_base_occupee'));
+  return new Promise((ok) => _base.attente.push(ok));   // la place passe de main en main (`actifs` ne bouge pas)
+}
+function rendreBase() { const n = _base.attente.shift(); if (n) n(); else _base.actifs = Math.max(0, _base.actifs - 1); }
+async function fetchBase(url0, init = {}) {
+  const url = motifIdExact(url0), methode = String((init && init.method) || 'GET').toUpperCase();
+  if (methode !== 'GET') {
+    const e = idsEcritsBase(url, init); oublierBase(e.table, e.ids);
+    try { return await envoiBase(url, init); } finally { oublierBase(e.table, e.ids); }
+  }
+  const essentiel = init.vrmEssentiel === true, opts = Object.assign({}, init); delete opts.vrmEssentiel;
+  const partir = () => envoiBase(url, opts);
+  if (essentiel) return partir();
+  await lirePauseBase();
+  const h = init.headers || {}, cle = url + '\n' + String(h.Range || '') + '\n' + String(h.Authorization || '');
+  const deja = _base.vol.get(cle);
+  const copie = (r) => (r && typeof r.clone === 'function' ? r.clone() : r);
+  if (deja) return deja.then(copie);
+  if (baseFermee()) throw new Error('vrm_base_lente');
+  const tour = placeBase();
+  // Coupée pendant qu'elle attendait son tour : elle ne part pas, et ne dit rien de la base.
+  const p = (async () => { if (tour) await tour; try { if (tour && opts.signal && opts.signal.aborted) throw new Error('vrm_base_occupee'); return await partir(); } finally { rendreBase(); } })();
+  _base.vol.set(cle, p);
+  const fin = () => { if (_base.vol.get(cle) === p) _base.vol.delete(cle); }; p.then(fin, fin);
+  return p.then(copie);
+}
+// La dernière réponse réussie, `ms` au plus. `frais` : relire (et ranger). Chacun reçoit SA copie. `lire` : une autre lecture que `sbGet`.
+async function sbGetGarde(query, ms, frais = false, lire = null) {
+  const s = await loadSession().catch(() => null), moi = String((s && s.user_id) || '');
+  const cle = String(query) + '\n' + moi, e = _base.garde.get(cle), t = Date.now();
+  if (!frais && e && t >= e.at && t - e.at < ms) return JSON.parse(e.txt);
+  const g = _base.gen, v = await (lire ? lire() : sbGet(query, frais ? { essentiel: true } : undefined));
+  if (Array.isArray(v) && moi) {
+    if (g === _base.gen) { _base.garde.set(cle, { at: t, txt: JSON.stringify(v) }); if (_base.garde.size > 120) _base.garde.delete(_base.garde.keys().next().value); }
+  }
+  return v;
+}
+// </base-douce-regle>
+
+// UNE PLACE = UNE DÉCOMPRESSION : la règle de src/tranches.js, recopiée telle quelle (tenue par scripts/audit-v18-base.cjs). Ici, en plus, la
+// liste lue est gardée avec la VERSION de sa ligne (`meta` : rien à décompresser) : tant que `capturedAt` et `rev` n'ont pas bougé, une
+// relecture ne demande que la version. Sans version lisible, jamais gardée. 12 listes au plus, mémoire du worker.
+// <tranches-regle>
+const TRANCHES_MIN = 5;   // en dessous, la projection d'avant reste la moins lourde
+// `requete` : ce qui suit `/rest/v1/` (ou une adresse entière). null = rien à changer.
+function decouperTranches(requete) {
+  const r = String(requete), m = /([?&]select=)([^&]*)/.exec(r);
+  if (!m || m[2].indexOf('->') < 0) return null;
+  const autres = [], places = [], chemins = [];
+  for (const c of m[2].split(',')) {
+    const x = /^([A-Za-z_]\w*):((?:data)(?:->[A-Za-z_]\w*)*)->(\d+)((?:->>?\w+)*)$/.exec(c);
+    if (!x) { autres.push(c); continue; }
+    let k = chemins.indexOf(x[2]); if (k < 0) k = chemins.push(x[2]) - 1;
+    places.push({ nom: x[1], k, i: Number(x[3]), suite: x[4] });
+  }
+  if (places.length < TRANCHES_MIN) return null;
+  const tete = r.slice(0, m.index) + m[1], queue = r.slice(m.index + m[0].length);
+  return { autres, places, chemins, avec: (cols) => tete + cols.join(',') + queue, listes: chemins.map((c, k) => `vrml${k}:${c}`) };
+}
+function valeurTranche(liste, p) {
+  let v = Array.isArray(liste) ? liste[p.i] : undefined, texte = false;
+  const re = /->(>?)(\w+)/g; let s;
+  while ((s = re.exec(p.suite))) { texte = s[1] === '>'; v = v != null && typeof v === 'object' ? (Array.isArray(v) ? (/^\d+$/.test(s[2]) ? v[Number(s[2])] : undefined) : v[s[2]]) : undefined; }
+  if (v === undefined || v === null) return null;
+  return texte && typeof v !== 'string' ? (typeof v === 'object' ? JSON.stringify(v) : String(v)) : v;
+}
+// La ligne rendue comme si chaque place avait été demandée : les champs d'avant, sans la liste.
+function recomposerTranches(ligne, d, listes = null) {
+  const o = {};
+  for (const [k, v] of Object.entries(ligne || {})) if (!/^vrml\d+$/.test(k) && k !== 'vrmid' && k !== 'vrmcap' && k !== 'vrmrev') o[k] = v;
+  for (const p of d.places) o[p.nom] = valeurTranche(listes ? listes[p.k] : (ligne || {})['vrml' + p.k], p);
+  return o;
+}
+// </tranches-regle>
+const _listes = new Map(), _listesVol = new Map();   // clé → { v, l: { [id]: [liste…] } }
+async function lireParTranches(query, d, opts) {
+  const s = await loadSession().catch(() => null), cle = d.avec(d.listes) + '\n' + String((s && s.user_id) || ''), entete = ['vrmid:id', 'vrmcap:meta->>capturedAt', 'vrmrev:meta->>rev'].concat(d.autres);
+  const version = (rows) => (rows.every((x) => x && x.vrmcap) ? JSON.stringify(rows.map((x) => [x.vrmid, x.vrmcap, x.vrmrev == null ? null : String(x.vrmrev)]).sort()) : null);
+  if (_listesVol.has(cle)) { try { await _listesVol.get(cle); } catch (_) {} }
+  const c = _listes.get(cle);
+  if (c) {
+    const rows = await sbGetBrut(d.avec(entete), opts);
+    if (rows === null) return null;
+    if (version(rows) === c.v) { _listes.delete(cle); _listes.set(cle, c); return rows.map((x) => recomposerTranches(x, d, c.l[x.vrmid])); }
+  }
+  const p = sbGetBrut(d.avec(entete.concat(d.listes)), opts);
+  _listesVol.set(cle, p);
+  try {
+    const rows = await p; if (rows === null) return null;
+    const v = rows.length ? version(rows) : null;
+    if (v) { _listes.set(cle, { v, l: Object.fromEntries(rows.map((x) => [x.vrmid, d.chemins.map((_, k) => x['vrml' + k])])) }); if (_listes.size > 12) _listes.delete(_listes.keys().next().value); } else _listes.delete(cle);
+    return rows.map((x) => recomposerTranches(x, d));
+  } finally { if (_listesVol.get(cle) === p) _listesVol.delete(cle); }
+}
+async function sbGet(query, opts) {
+  const d = decouperTranches(query);
+  return d ? lireParTranches(query, d, opts) : sbGetBrut(query, opts);
+}
+async function sbGetBrut(query, opts) {
   try {
     const session=await authToken();
     if(!session?.user_id||!session.access_token)return null;
     const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}`;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: {apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`}, signal: signalDelai(SB_DELAI_LECTURE_MS), vrmEssentiel: !!(opts && opts.essentiel) });
     if (!res.ok) return null;
     const rows=await res.json();
     // 5.361 (revue, 81) : un objet d'erreur n'est pas une liste ⇒ « pas su ».
@@ -60486,10 +60724,27 @@ async function filVintedFrais(uid, conv, dit, forcer = false) {   // `forcer` : 
   if (dit && !(r && r.ok)) dit.code = String((r && r.code) || 'erreur') + (r && r.code === 'vinted' && r.status ? '-' + r.status : '');
   return (r && r.ok && filDeConversation(r.conversation, conv, new Date().toISOString())) || f;
 }
+// (27 déc., <base-douce-regle>) LES FILS D'UN PASSAGE, EN UNE LECTURE : les moteurs (réponses, agent, absence) lisaient leurs 40 conversations une par
+// une (190 lectures en 12 minutes) — et une conversation nommée par son uuid parcourait toute la famille à chaque fois. `primerFils` les lit
+// d'un coup ; `filVintedRange` les prend `FIL_PRIME_MS` au plus, jamais après une écriture d'ici sur ce compte. Rien de lu ⇒ la lecture d'avant.
+const FIL_PRIME_MS = 20000, _filsPrimes = new Map();
+let _filsGen = 0;
+const SEL_FIL_RANGE = 'cap:data->>capturedAt,cid:data->payload->conversation->>id,uu:data->payload->conversation->>uuid,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages';
+async function primerFils(uid, convs) {
+  const l = [...new Set((Array.isArray(convs) ? convs : []).map(String).filter((c) => estIdConv(c)))]; if (!/^\d{1,20}$/.test(String(uid || '')) || l.length < 2) return;
+  const at = Date.now(), gen = _filsGen, nums = l.filter((c) => !RE_UUID_BOITE.test(c)), us = l.filter((c) => RE_UUID_BOITE.test(c)).map((c) => c.toLowerCase());
+  const [a, b] = await Promise.all([nums.length ? sbGet(`app_data?id=in.(${nums.map((c) => `harvest_${uid}_conv_${c}`).join(',')})&select=${SEL_FIL_RANGE}`) : [], us.length ? sbGet(reqConvsUuid(uid, us, SEL_FIL_RANGE.replace('uu:data->payload->conversation->>uuid,', ''))) : []]);
+  if (gen !== _filsGen) return;   // une conversation écrite ici pendant la lecture : rien n'est gardé
+  const poser = (c, r) => _filsPrimes.set(uid + ':' + c, { at, r: r || null });
+  if (Array.isArray(a)) for (const c of nums) poser(c, a.find((r) => r && String(r.cid || '') === c));
+  if (Array.isArray(b)) for (const c of us) poser(c, b.find((r) => r && String(r.uu || '').toLowerCase() === c));
+  if (_filsPrimes.size > 400) for (const [k, v] of _filsPrimes) if (at - v.at > FIL_PRIME_MS) _filsPrimes.delete(k);
+}
 async function filVintedRange(uid, conv) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !estIdConv(conv)) return null;
+  { const k = uid + ':' + (RE_UUID_BOITE.test(String(conv)) ? String(conv).toLowerCase() : String(conv)), p = _filsPrimes.get(k); if (p) { if (Date.now() - p.at < FIL_PRIME_MS) return p.r ? filDeLignes(conv, p.r) : null; _filsPrimes.delete(k); } }
   const parU = RE_UUID_BOITE.test(String(conv)), ou = parU ? `id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=eq.${String(conv).toLowerCase()}` : `id=eq.harvest_${uid}_conv_${conv}`;   // 5.807 (<conv-id-regle>)
-  const rows = await sbGet(`app_data?${ou}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,uu:data->payload->conversation->>uuid,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,cote:data->payload->conversation->transaction->>current_user_side,ph:data->payload->conversation->item_photos->0->>url,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count,msgs:data->payload->conversation->messages`);
+  const rows = await sbGet(`app_data?${ou}&select=${SEL_FIL_RANGE}`);
   if (!Array.isArray(rows) || !rows[0] || (!parU && String(rows[0].cid || '') !== String(conv))) return null;
   return filDeLignes(conv, rows[0]);
 }
@@ -61099,6 +61354,7 @@ async function agentTick(uid) {
       const lm = rr ? await boiteRangee(uid, MOTEUR_CONVS_MAX, true) : null;
       const ids = lm ? lm.convs : [];   // 5.808 : uuid compris (les récentes)
       const rep = new Set(journal.filter((e) => e && e.sorte === 'message' && e.cle).map((e) => e.cle));
+      await primerFils(String(uid), ids);
       for (const conv of ids) {
         const f = await filVintedRange(String(uid), conv);
         if (!f) continue;
@@ -61280,6 +61536,7 @@ async function absenceTick(uid) {
     let memo = tout[String(uid)];
     if (!memo || memo.sejour !== actif.parti) memo = { sejour: actif.parti, base: false, c: {}, r: {} };
     const fils = [];
+    await primerFils(String(uid), ids);
     for (const conv of ids) { const f = await filVintedRange(String(uid), conv); if (f) fils.push(f); }
     if (!memo.base) {
       // (27 déc.) « Je pars » touché ordinateur éteint : un message de l'acheteur écrit APRÈS le départ (sa date) n'entre pas dans la base, il aura sa réponse.
@@ -61899,6 +62156,7 @@ async function raTick(uid) {
     // (27 déc., audit) Son dressing, l'état de ses annonces ou ses réglages PAS LUS ⇒ rien n'est décidé ce passage (une décision serait définitive).
     const lus = !!(d && etats && reg);
     if (ids.length && !lus) noterDiag('ra_donnees_pas_lues');
+    if (lus) await primerFils(String(uid), ids);
     for (const conv of lus ? ids : []) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
       const f = await filVintedRange(String(uid), conv);
@@ -71576,7 +71834,7 @@ async function lireMain(cles) {
   const avecPm = cles.includes('vinted_annonce_numeros');
   if (!cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) && !avecPm) return m;
   // 5.437 : la projection de la ligne — ses réglages si demandés, et le prix mini posé à la publication (`vrm_prix_mini`).
-  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`);
+  const l = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? await lireClesReglagesAuto() : await avecVersionLigne(REGLAGES_AUTO_ID, 'pm', () => sbGet(`app_data?id=eq.${REGLAGES_AUTO_ID}&select=pm:data->cles->${PM_CLE}`));
   if (l === null) return null;
   const out = cles.some((k) => REGLAGES_AUTO_CLES.includes(k)) ? superposerReglagesAuto(m, l && l[0] ? { cles: l[0].cles } : null) : m;
   if (avecPm) { const pm = l && l[0] ? (l[0].pm !== undefined ? l[0].pm : l[0].cles && l[0].cles[PM_CLE]) : null; if (pm) out.vinted_annonce_numeros = planchersSansFiche(pmSuperposer(out.vinted_annonce_numeros, pm, cleNum), pm); }
@@ -71969,7 +72227,7 @@ async function sbGetLbc(query) {
       const session = await authToken();
       if (!session?.user_id || !session.access_token) return null;
       const filtre = `${query.includes('?') ? '&' : '?'}owner=eq.${encodeURIComponent(session.user_id)}`;
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, signal: signalDelai(SB_DELAI_LECTURE_MS), vrmEssentiel: true });
       if (res.ok) {
         const rows = await res.json();
         if (!Array.isArray(rows)) return null;
@@ -72003,7 +72261,7 @@ async function sbGetTout(query) {
   for (let de = 0; ; de += SB_PAGE) {
     let page = null;
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, {
+      const res = await (typeof fetchBase === 'function' ? fetchBase : fetch)(`${SUPABASE_URL}/rest/v1/${query}${filtre}`, {
         headers: { apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`, Range: `${de}-${de + SB_PAGE - 1}`, 'Range-Unit': 'items' },
         signal: signalDelai(SB_DELAI_LECTURE_MS),
       });

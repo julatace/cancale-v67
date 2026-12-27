@@ -25,7 +25,8 @@ const sansTable = (q) => String(q).replace(/^app_data\?/, '');
 // ces lignes sont relues à part (`requeteRecuesSansSujet`, bornée, filtre sur `meta` seul), triées ici par la MÊME règle.
 export const MAX_SANS_SUJET = 40;
 const SEL_GARDEES = 'id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut';
-const depuisRecues = (maintenant) => new Date(maintenant - FENETRE_RECUES_J * 86400000).toISOString();
+// (27 déc.) À l'HEURE ronde : à la milliseconde, l'adresse changeait à chaque appel et la même lecture n'était jamais partagée.
+const depuisRecues = (maintenant) => new Date(Math.floor((maintenant - FENETRE_RECUES_J * 86400000) / 3600000) * 3600000).toISOString();
 export const requeteRecuesGardees = (maintenant = Date.now()) => {
   const depuis = depuisRecues(maintenant);
   return `id=like.email_inconnu_*&meta->>receivedAt=gte.${encodeURIComponent(depuis)}&meta->>subject=ilike.*Commande%20mise*&data->>brut=ilike.*re%C3%A7u%20sa%20commande*`

@@ -70,6 +70,19 @@ export const ATTENTE_VOL_MS = 1500;
 // gardé, une écriture ou un signal de l'extension vide, `no-store` et `signal` passent. SON toucher y met fin aussitôt (`finFond`) :
 // « ↻ Actualiser » relit toujours.
 export const FENETRE_MOTEUR_MS = 30000;
+// (27 déc., panne de la base) LES E-MAILS NE SONT ÉCRITS QUE PAR LE SERVEUR (`email_*`, `vente_email_*`, `depart_*`) : 712 lectures en 12 minutes,
+// relues à chaque mot de l'extension — qui n'écrit jamais ces lignes. Une lecture identique réussie leur sert `FENETRE_SERVEUR_MS`, et un
+// signal de l'extension ne la périme plus. Ce qui la périme : la veille qui voit UNE de ces lignes écrite (`vrm:neuf`), toute écriture de
+// l'app ou d'une route, et SON toucher (une lecture demandée après un geste repart, comme avant).
+export const FENETRE_SERVEUR_MS = 90000;
+const RE_LIGNE_SERVEUR = /^(email|vente\\?_email|depart)\\?_/;
+export function ligneDuServeur(chemin) {
+  const c = String(chemin || ''), q = c.indexOf('?');
+  if ((q < 0 ? c : c.slice(0, q)) !== 'app_data') return false;
+  const r = q < 0 ? '' : c.slice(q + 1), m = r.match(/(?:^|&)id=(?:eq|like)\.[^&]*/g);
+  // (un `or=` sur `meta` ne change pas la famille ; un `or=` sur `id`, si)
+  return !!(m && m.length === 1 && !/[(,]id\./.test(r) && RE_LIGNE_SERVEUR.test(m[0].replace(/^&?id=(eq|like)\./, '')));
+}
 const ENTETES_CLE = ['authorization', 'apikey', 'range', 'range-unit', 'prefer', 'accept', 'accept-profile', 'x-vrm-equipe'];
 
 const lireEntete = (h, nom) => {
@@ -206,7 +219,8 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   const maintenant = opts.maintenant || (() => Date.now());
   const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
   const cache = new Map();   // clé -> { gen, p, debut, fin }
-  let gen = 0;
+  let gen = 0, genServeur = 0, dernierGeste = -Infinity;   // `genServeur` : ce qui périme les lignes du serveur (pas l'extension)
+  const geste = () => { dernierGeste = maintenant(); };
   let fondJusqua = 0;
   const fondPendant = (ms) => { fondJusqua = maintenant() + Math.max(0, Math.min(10000, Number(ms) || 0)); };
   const finFond = () => { fondJusqua = 0; };
@@ -230,10 +244,14 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   // Absent ⇒ on ne sait pas (route de l'app, signal de l'extension, corps illisible) : tout abonné est prévenu, comme avant.
   const prevenir = (touche, info) => { for (const a of abonnes) { try { if (!touche || touche(a.chemin)) a.f(info || null); } catch (_) { try { a.f(null); } catch (_e) {} } } };
   const abonner = (chemin, f) => { if (typeof f !== 'function') return () => {}; const a = { chemin: String(chemin || ''), f }; abonnes.add(a); return () => abonnes.delete(a); };
-  const invalider = (info) => { gen++; for (const k of [...cache.keys()]) retirer(k); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
+  const duServeur = (k) => ligneDuServeur(k.slice(0, k.indexOf('\n')).slice(prefixe.length));
+  // `ext` : un signal de l'extension — les lignes que seul le serveur écrit restent.
+  const invalider = (info) => { gen++; const ext = !!(info && info.ext === true); if (!ext) genServeur++; for (const k of [...cache.keys()]) if (!ext || !duServeur(k)) retirer(k); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
   // Ne retire que les lectures qui peuvent porter l'une de ces lignes (une
   // lecture EN COURS retirée n'est plus resservie : `cache.get(cle) !== ent`).
   const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) retirer(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
+  // La veille a vu CES lignes écrites : les lectures des lignes du serveur qui les portent repartent (les autres familles ont leur chemin).
+  const neuf = (ids) => { const l = (Array.isArray(ids) ? ids : []).map(String).filter((x) => RE_LIGNE_SERVEUR.test(x)); if (l.length) for (const k of [...cache.keys()]) if (duServeur(k) && lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), l)) retirer(k); };
   const origine = opts.origine != null ? opts.origine : (typeof location !== 'undefined' && location.origin ? location.origin : '');
   const estRouteApp = (u) => u.indexOf('/api/') === 0 || (!!origine && u.indexOf(origine + '/api/') === 0);
   const f = function (input, init) {
@@ -303,23 +321,25 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     // Une requête pendue ne doit pas retenir sa réponse et ses en-têtes à vie.
     const date = maintenant();
     for (const [k, v] of cache)
-      if (v.fin == null ? date - v.debut >= volMax : date - v.fin >= garde) cache.delete(k);
+      if (v.fin == null ? date - v.debut >= volMax : date - v.fin >= (v.serveur ? Math.max(garde, FENETRE_SERVEUR_MS) : garde)) cache.delete(k);
     const h = init && init.headers;
     const cle = url + '\n' + ENTETES_CLE.map((n) => lireEntete(h, n)).join('\n');
     const e = cache.get(cle);
     const accepte = date < fondJusqua ? garde : (init && init.vrmFond === true) || ligneDeSite(url.slice(prefixe.length)) ? fenetreFond : fenetre;
-    if (e && e.gen === gen && (strict ? e.fin == null && maintenant() - e.debut <= JOINT_STRICT_MS : e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
+    const servi = ligneDuServeur(url.slice(prefixe.length));
+    if (servi && !strict && e && e.serveur && e.fin != null && e.gs === genServeur && e.debut > dernierGeste && maintenant() - e.fin < FENETRE_SERVEUR_MS) { stats.partagees++; return e.p.then((r) => r.clone()); }
+    if (e && (servi ? e.gs === genServeur : e.gen === gen) && (strict ? e.fin == null && maintenant() - e.debut <= JOINT_STRICT_MS : e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
       stats.partagees++;
       return e.p.then((r) => r.clone());
     }
-    const monGen = gen;
+    const monGen = gen, monGs = genServeur;
     for (const [k, v] of retirees) if (date - v.debut >= volMax) retirees.delete(k);
     // (une lecture `no-store` part telle quelle, comme avant : la relecture d'un comparer-et-échanger n'attend personne)
     const avant = strict ? null : retirees.get(cle);
     const p = avant
       ? Promise.race([avant.p.then(() => {}, () => {}), new Promise((ok) => setTimeout(ok, attenteVol))]).then(() => fetchOrig(input, init))
       : Promise.resolve(fetchOrig(input, init));
-    const ent = { gen: monGen, p, debut: maintenant(), fin: null };
+    const ent = { gen: monGen, gs: monGs, serveur: servi, p, debut: maintenant(), fin: null };
     cache.delete(cle);
     while (cache.size >= maxEntrees) cache.delete(cache.keys().next().value);
     cache.set(cle, ent);
@@ -327,13 +347,13 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     p.then((r) => {
       if (cache.get(cle) !== ent) return;
       // Un échec n'est JAMAIS gardé : la lecture suivante réessaie.
-      if (!r || !r.ok || monGen !== gen) { cache.delete(cle); return; }
+      if (!r || !r.ok || (servi ? monGs !== genServeur : monGen !== gen)) { cache.delete(cle); return; }
       ent.fin = maintenant();
-      setTimeout(() => { if (cache.get(cle) === ent) cache.delete(cle); }, garde + 50);
+      setTimeout(() => { if (cache.get(cle) === ent) cache.delete(cle); }, (servi ? Math.max(garde, FENETRE_SERVEUR_MS) : garde) + 50);
     }, () => { if (cache.get(cle) === ent) cache.delete(cle); });
     return p.then((r) => r.clone());
   };
-  return { fetch: f, invalider, stats, abonner, fondPendant, finFond };
+  return { fetch: f, invalider, neuf, geste, stats, abonner, fondPendant, finFond };
 }
 
 // Installe la règle sur `window.fetch`, une fois.
@@ -345,9 +365,10 @@ export function installerLecturesPartagees(base) {
     window.fetch = lp.fetch;
     // Une étape de recréation (`maj · repub`, la barre de progression) ne change
     // aucune donnée lue : elle ne vide pas le partage.
-    window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'repub') return; lp.invalider(); });
+    window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'repub') return; lp.invalider({ ext: true }); });
+    window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d) lp.neuf(d.ids); });
     window.__vrmLecturesPartagees = lp;
-    for (const g of ['pointerdown', 'keydown']) window.addEventListener(g, lp.finFond, { capture: true, passive: true });
+    for (const g of ['pointerdown', 'keydown']) window.addEventListener(g, () => { lp.finFond(); lp.geste(); }, { capture: true, passive: true });
     return lp;
   } catch (_) { return null; }
 }
