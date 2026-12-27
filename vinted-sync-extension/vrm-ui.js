@@ -1753,7 +1753,7 @@
     ir9_c_ia_ko: { fr: "L’IA n’a pas répondu.", en: "The AI did not answer.", es: "La IA no respondió.", it: "L’IA non ha risposto.", de: "Die KI hat nicht geantwortet." },
     ir9_c_quota: { fr: "L’IA a atteint sa limite du mois.", en: "The AI reached its monthly limit.", es: "La IA llegó a su límite mensual.", it: "L’IA ha raggiunto il limite mensile.", de: "Die KI hat ihr Monatslimit erreicht." },
     ir9_c_refus: { fr: "Vinted a refusé l’envoi.", en: "Vinted refused to send it.", es: "Vinted rechazó el envío.", it: "Vinted ha rifiutato l’invio.", de: "Vinted hat das Senden abgelehnt." },
-    ir9_c_proposition: { fr: "Son prix est à confirmer.", en: "Their price needs confirming.", es: "Su precio está por confirmar.", it: "Il suo prezzo è da confermare.", de: "Der Preis ist zu bestätigen." },
+    ir9_c_proposition: { fr: "Son prix attend ta réponse.", en: "Their price awaits your reply.", es: "Su precio espera tu respuesta.", it: "Il suo prezzo aspetta la tua risposta.", de: "Der Preis wartet auf deine Antwort." },
     m_recherche: { fr: "Recherche dans {n} conversations…", en: "Searching {n} conversations…", es: "Buscando en {n} conversaciones…", it: "Ricerca in {n} conversazioni…", de: "Suche in {n} Gesprächen…" },
     ir9_voir: { fr: "Tout ce qu’elle fait", en: "Everything it does", es: "Todo lo que hace", it: "Tutto ciò che fa", de: "Alles, was sie tut" },
     ir9_trois: { fr: "Ce que l’IA fait pour toi", en: "What AI does for you", es: "Lo que la IA hace por ti", it: "Cosa fa l’IA per te", de: "Was die KI für dich tut" },
