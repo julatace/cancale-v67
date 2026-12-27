@@ -60,6 +60,7 @@ async function vue(nav, W) {
 
   // A4 : à la suite, et les deux choix.
   await pg.evaluate(() => document.querySelector('[data-anim-tout]').click());
+  await pg.waitForSelector('[data-anim-pause]'); await pg.evaluate(() => document.querySelector('[data-anim-pause]').click());   // en pause : l'enchaînement seul ne double pas les touchers du banc
   const debut = suiteDuDebut().map((a) => a.id), vus = [];
   for (let i = 0; i < debut.length; i++) { vus.push(await pg.getAttribute('[data-anim-lecteur]', 'data-anim-lecteur')); if (i < debut.length - 1) await pg.evaluate(() => document.querySelector('[data-anim-suivante]').click()); await pg.waitForTimeout(80); }
   dit(JSON.stringify(vus) === JSON.stringify(debut), `${T} A4 « Tout voir à la suite » : le début, dans l'ordre (${debut.length})`, vus.join(','));
