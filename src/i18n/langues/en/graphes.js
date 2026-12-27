@@ -20,6 +20,7 @@ export default {
   "q4.dit.attente": "Vinted wallet, pending amount.",
   "q4.dit.dispo": "Vinted wallet, available amount.",
   "q4.parJour": "Sold and received, per day",
+  "q4.ouvreVinted": "Open Vinted",
   "q4.parMois": "Sold and received, per month",
   "q4.comptesSur": "{n} of {m} accounts",
   "q4.plusGraphes": "More charts",

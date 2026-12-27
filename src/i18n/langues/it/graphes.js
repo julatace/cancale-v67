@@ -20,6 +20,7 @@ export default {
   "q4.dit.attente": "Portafoglio Vinted, importo in attesa.",
   "q4.dit.dispo": "Portafoglio Vinted, importo disponibile.",
   "q4.parJour": "Venduto e ricevuto, al giorno",
+  "q4.ouvreVinted": "Apri Vinted",
   "q4.parMois": "Venduto e ricevuto, al mese",
   "q4.comptesSur": "{n} account su {m}",
   "q4.plusGraphes": "Altri grafici",

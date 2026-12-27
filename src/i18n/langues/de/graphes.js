@@ -20,6 +20,7 @@ export default {
   "q4.dit.attente": "Vinted-Guthaben, ausstehender Betrag.",
   "q4.dit.dispo": "Vinted-Guthaben, verfügbarer Betrag.",
   "q4.parJour": "Verkauft und erhalten, pro Tag",
+  "q4.ouvreVinted": "Vinted öffnen",
   "q4.parMois": "Verkauft und erhalten, pro Monat",
   "q4.comptesSur": "{n} von {m} Konten",
   "q4.plusGraphes": "Mehr Diagramme",
