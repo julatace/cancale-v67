@@ -75,17 +75,42 @@ function Lignes({ plan, etat }) {
 
 // `x` : la réponse du serveur (Paramètres) ; `annuelPossible(cle)` : l'année n'est montrée que si elle se vend ; `choix` / `onChoix` :
 // l'offre choisie (absents ⇒ gardée ici) ; `actuelle` : la sienne (dite par du texte ; `marque(cle)` : ce texte, donné par l'appelant) ; `versions(cle, nom)` : Vinted ou eBay sur la
-// carte — l'écran qui vend y met SON choix du site avant de payer (VersionsSite avec `onChange`) ; absent ⇒ les deux versions sont dites ; `prixSien` : { cle, centimes } le prix gelé d'un abonné ; `cacher` : les offres à ne pas montrer.
+// carte — l'écran qui vend y met SON choix du site avant de payer (VersionsSite avec `onChange`) ; absent ⇒ les deux versions sont dites ; `prixSien` : { cle, centimes } le prix gelé d'un abonné ; `cacher` : les offres à ne pas montrer ; `payer(cle)` : le paiement de l'offre à payer (Paramètres).
 export default function CartesOffres({ lien = null, geste = null, annuel: annuelDonne = null, onAnnuel = null, annuelPossible = null, choix: choixDonne = undefined, onChoix = null, actuelle = null, versions = null,
-  bientot = null, x = undefined, marque = null, titre = true, niveau = 2, periodeEl = undefined, avant = null, apres = null, parrain = null, essai = true, cacher = [], prixSien = null, bas = true, fermee = null }) {
+  bientot = null, x = undefined, marque = null, titre = true, niveau = 2, periodeEl = undefined, avant = null, apres = null, parrain = null, payer = null, essai = true, cacher = [], prixSien = null, bas = true, fermee = null }) {
   const [annuelIci, setAnnuelIci] = React.useState(false);
   const annuel = annuelDonne == null ? annuelIci : !!annuelDonne;
   const [choixIci, setChoixIci] = React.useState('');
   const choix = choixDonne === undefined ? choixIci : (choixDonne || '');
-  const choisir = (c) => { if (c === choix) return; if (onChoix) onChoix(c); else setChoixIci(c); };
+  // Le paiement (`payer(cle)`) est DANS la carte de l'offre à payer : la sienne, sinon la recommandée, prête sans être allumée.
+  const prete = choix || (typeof payer === 'function' ? OFFRE_MENTIONNEE : '');
+  const repere = React.useRef(null);
+  const choisir = (c) => {
+    if (c === choix) return;
+    if (typeof payer === 'function' && grille.current) { const el = grille.current.querySelector(`.co-carte[data-offre="${c}"]`); repere.current = el ? { el, haut: el.getBoundingClientRect().top } : null; }
+    if (onChoix) onChoix(c); else setChoixIci(c);
+  };
   const [survol, setSurvol] = React.useState('');
   const etat = useEtatOffres(), mention = etat.mention;
   const grille = React.useRef(null);
+  // Le paiement change de carte : celle qu'il vient de toucher reste sous son doigt (au téléphone, un paiement refermé plus haut la ferait remonter).
+  React.useLayoutEffect(() => {
+    const r = repere.current; repere.current = null; if (!r) return;
+    const d = r.el.getBoundingClientRect().top - r.haut; if (Math.abs(d) < 2) return;
+    let p = r.el.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+    (p || document.scrollingElement || document.documentElement).scrollTop += d;
+  }, [choix]);
+  // À l'ordinateur, il s'affiche sous les trois cartes, sur toute la largeur (elles gardent la même hauteur) : la grille lui réserve sa place.
+  const lePayer = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const g = grille.current, el = lePayer.current; if (!g) return undefined;
+    if (!el) { for (const k of ['--co-payer', '--co-gauche', '--co-largeur']) g.style.removeProperty(k); return undefined; }
+    const carte = el.closest('.co-carte');
+    const poser = () => { const G = g.getBoundingClientRect(), K = carte.getBoundingClientRect();
+      for (const [k, v] of [['--co-payer', el.offsetHeight], ['--co-gauche', K.left - G.left + carte.clientLeft], ['--co-largeur', G.width]]) g.style.setProperty(k, `${Math.round(v)}px`); };
+    poser(); if (typeof ResizeObserver !== 'function') return undefined;
+    const o = new ResizeObserver(poser); o.observe(el); o.observe(g); return () => o.disconnect();
+  });
   const Titre = 'h' + niveau, Nom = 'h' + (niveau + 1);
   const offres = GRANDES.filter((c) => !cacher.includes(c));
   const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : false);
@@ -93,7 +118,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
 
   const pied = (cle) => {
     if (typeof lien === 'function') return <a className="co-btn" data-offre-cta={cle} href={lien(cle)} onClick={() => choisir(cle)}>{tr(cle === 'gratuit' ? 'co.commencer' : 'co.essayer', { nom: tr('offres.nomCourt.' + cle) })}</a>;
-    if (typeof geste === 'function') return geste(cle, choix === cle, allumee === cle);
+    if (typeof geste === 'function') return geste(cle, prete === cle, allumee === cle);
     return null;
   };
   const fleches = (e, cle) => {
@@ -110,13 +135,14 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
     const an = sien == null && annuel && (typeof annuelPossible === 'function' ? !!annuelPossible(cle) : true);
     const choisie = choix === cle; const lui = actuelle === cle; const bt = estBientot(cle);
     const nom = tr('offres.nomCourt.' + cle);
+    const paiement = typeof payer === 'function' && prete === cle ? payer(cle) : null;
     return (
-      <article key={cle} className="co-carte" data-offre={cle} data-allumee={allumee === cle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-bientot={bt ? '' : undefined}
+      <article key={cle} className="co-carte o3-offre" data-offre={cle} data-allumee={allumee === cle ? '' : undefined} data-offre-choisie={prete === cle ? '' : undefined} data-paiement-ici={paiement ? '' : undefined} data-bientot={bt ? '' : undefined}
         data-offre-fermee={fermee && fermee(cle) ? '' : undefined}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSurvol(cle); }} onPointerLeave={() => setSurvol((s) => (s === cle ? '' : s))}
         onFocus={(e) => { try { if (e.target.matches(':focus-visible')) setSurvol(cle); } catch (_) { /* navigateur ancien : rien */ } }} onBlur={() => setSurvol((s) => (s === cle ? '' : s))}
         onClick={(e) => { if (!e.target.closest('button, a, input, label')) choisir(cle); }}>
-        {cle === OFFRE_MENTIONNEE ? <span className="co-mention" data-plus-choisi="" data-mention-pro={mention}>{tr('co.mention.' + mention)}</span>
+        {cle === OFFRE_MENTIONNEE ? <span className="co-mention o3-etq" data-fort="" data-plus-choisi="" data-mention-pro={mention}>{tr('co.mention.' + mention)}</span>
           : bt ? <span className="co-mention" data-oc-bientot="">{tr('co.bientot')}</span> : null}
         <header className="co-tete">
           <Nom className="co-nom">{nom}</Nom>
@@ -133,6 +159,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
           : typeof versions === 'function' ? versions(cle, nom) : <VersionsSite court offre={cle} nom={nom}/>}</div>
         <Lignes plan={cle} etat={etat}/>
         <div className="co-pied" data-forfait-pied={cle}>{pied(cle)}</div>
+        {paiement ? <div className="co-payer" ref={lePayer} onClick={(e) => e.stopPropagation()}>{paiement}</div> : null}
       </article>
     );
   };
@@ -144,7 +171,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
       {periodeEl === undefined ? <BasculePeriode annuel={annuel} onChange={onAnnuel || setAnnuelIci}/> : periodeEl}
       <div className="co-grille" role="radiogroup" aria-label={tr('co.offres')} data-n={offres.length} ref={grille}>{offres.map(carte)}</div>
       {cacher.includes('gratuit') ? null : (
-        <div className="co-gratuit" data-offre="gratuit">
+        <div className="co-gratuit o3-compacte" data-offre="gratuit">
           <div className="co-gratuit-t" data-inclus="gratuit">
             <div className="co-gratuit-ligne"><b className="co-gratuit-nom">{tr('offres.nom.gratuit')}</b> <span data-prix="gratuit" data-prix-centimes={0} data-montant="gratuit">{montant(0)}</span>
               {actuelle === 'gratuit' ? <div className="co-lui" data-ton-offre="gratuit" data-offre-actuelle={marque ? undefined : ''}>{typeof marque === 'function' ? marque('gratuit') : tr('co.actuelle')}</div> : null}</div>
