@@ -463,7 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **27 déc. soir · Extension 5.815.0** : Messages = la plus récente d'abord, vrai total ; favoris : SON style (défaut « vous », simple) et SON offre en % ; l'IA décide tout de suite, seul l'envoi attend ; textes tout prêts vouvoyés · `2026-12-27-rigueur-5807.md` · payant OUVERT (« Ouvre le payant ce soir »), 082 appliquée · geste : installer 5.815.0.
+- **27 déc. soir · Extension 5.816.0** : Messages = la plus récente d'abord, vrai total ; favoris : SON style (défaut « vous », simple), SON offre en %, 20 messages écrits d'un coup ; l'IA décide tout de suite, seul l'envoi attend ; textes tout prêts vouvoyés · `2026-12-27-rigueur-5807.md` · payant OUVERT (« Ouvre le payant ce soir »), 082 appliquée · geste : installer 5.816.0.
 - **27 déc. · Audit très critique (Julien)** : ~50 défauts corrigés, 5.813.0 ; ⚠️ compte Pro : détail pas lu ⇒ vente COMPTÉE au prix de la liste, « à vérifier » (remplace le 11 nov.) ; « En ligne » sans les masquées ; bordereaux de RETOUR dans l'extension  · `2026-12-27-rigueur-5807.md`.
 - **27 déc. · « On doit voir tout ce que l'IA fait » (Julien)** : journal de l'IA (`vrm_ia_journal`, serveur `api/_lib/ia-journal.js`), écran `?tab=ia` et Activité du panneau ; tout nouvel appel à l'IA y dépose (`audit-ia-journal`) ; ⚠️ une conversation Vinted = un n° OU un uuid (`estIdConv`/`ID_CONV`), sinon les moteurs ignorent les récentes (`audit-ia-conv-recentes`) ; la boîte se lit EN ENTIER, jamais 40 (`audit-boite-entiere`) ; achats complets, « Mis à jour » relit Vinted (`audit-ext-5811`) ; favoris auto AVEC ou SANS IA, son choix ; rigueur (UUID, 30 jours = vendu, retraits, reçus) · `2026-12-27-rigueur-5807.md`.
 - **27 déc. · Refonte complète, app et extension 5.806.0 (PR #2424)** : contenu selon l'offre (Starter sans CA ni bénéfice, cadenas ⇒ Pro), « Gestion », Cloud dans Annonces, onglet Acheteurs retiré, « À retirer » (code et QR à droite, anneau, pile, glisser = Retiré), ⚠️ « Aujourd'hui » iPhone : même mise en page, en BLEU ; 043, 069, 070, 072, 073, 075, 077, 079, 080, 081 APPLIQUÉES · `2026-12-27-refonte-5806.md` · geste : installer 5.806.0, puis filtre Gmail et règles iCloud (à lui rappeler).
@@ -476,14 +476,14 @@ sans la fonction.
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.815.0** (27 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.816.0** (27 déc. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change ».
 - Affiliation (072 appliquée) : poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- Installer l’extension **5.815.0** (27 déc. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.816.0** (27 déc. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 
