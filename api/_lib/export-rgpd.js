@@ -173,6 +173,10 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     lire(url, service, `parrainages?parrain=eq.${o}&select=filleul,inscrit`, fetcher),
     lire(url, service, `app_data?owner=eq.${o}&id=eq.vrm_parrainage_montrer&select=montrer:data->>montrer,nom:data->>nom,le:data->>le`, fetcher),
   ]);
+  // (27 déc., pf-serveur) L'IBAN posé aujourd'hui vit dans `affiliation_iban` (072, chiffré) : dit masqué, comme à l'écran.
+  const iban2 = await lire(url, service, `affiliation_iban?beneficiaire=eq.pr-${o}&select=pays,fin4,maj`, fetcher);
+  if (iban2 === null) return pasSu;
+  const i2 = iban2[0] && iban2[0].fin4 ? { iban_masque: `${iban2[0].pays || ''}•• •••• ${iban2[0].fin4}`, titulaire: null, le: iban2[0].maj || null } : null;
   if ([comptes, abo, code, parrain, filleul, preuves, signalements, gains, choix, iban, verses, lignesP, montrer].some((x) => x === null)) return pasSu;
   const ch = chiffresParrain({ gains, choix, versements: verses, maintenant, limite: Infinity });
   const compte = {
@@ -185,7 +189,7 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
       tes_filleuls: { inscrits: parrain.length, ont_paye: parrain.filter((x) => x.paye_le).length, mois_offerts: parrain.filter((x) => x.credit_parrain_le).length },
       parraine: filleul[0] ? { inscrit_le: filleul[0].inscrit || null, mois_offert: !!filleul[0].credit_filleul_le } : null,
       // (25 nov.) Tes 20 % : le mode choisi (et son historique), l'IBAN masqué, les montants.
-      reglement: { mode: modeActuel(choix, maintenant), choix_successifs: choix.map((c) => ({ mode: c.mode, le: c.le })), iban: iban[0] ? { iban_masque: ibanMasque(iban[0].iban), titulaire: iban[0].titulaire || null, le: iban[0].le || null } : null },
+      reglement: { mode: modeActuel(choix, maintenant), choix_successifs: choix.map((c) => ({ mode: c.mode, le: c.le })), iban: iban[0] ? { iban_masque: ibanMasque(iban[0].iban), titulaire: iban[0].titulaire || null, le: iban[0].le || null } : i2 },
       tes_gains: { total_centimes: ch.totalCentimes, en_attente_centimes: ch.attenteCentimes, credite_centimes: ch.crediteCentimes, verse_centimes: ch.verseCentimes, a_verser_centimes: ch.aVerserCentimes,
         detail: ch.historique.map((x) => ({ filleul: x.filleul ? 'Filleul ' + x.filleul : null, mois: x.mois, paye_le: x.payeLe, du_le: x.dueLe, centimes: x.centimes, etat: x.etat })) },
       tes_filleuls_detail: vueFilleuls({ lignes: lignesP, gains, choix, versements: verses, maintenant }).filleuls.map((f) => ({ filleul: 'Filleul ' + f.rang, inscrit_le: f.inscritLe, mois_payes: f.moisPayes, gagne_centimes: f.gagneCentimes,
