@@ -168,11 +168,13 @@ export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieurs
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const mention = l ? mentionRecu(l.recuEtat) : null, quand = quandRelatif(t.t);
   const etat = arrivee || (frise ? tr('atel.f.' + frise.courant) : t.etat || '');
-  return <CarteColis classe="apt-en-route" onToucher={onToucher} titre={titre} vendeur={l && l.vendeur}
+  return <CarteColis classe="apt-en-route av3-ligne-transport" onToucher={onToucher} titre={titre} vendeur={l && l.vendeur}
     attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-av-dest': lieu ? lieu.brut || lieu.sorte : undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined, 'data-av-transport': tp ? tp.cle || '' : '', ...attrs }}
     photo={<PhotoCarre src={t.photo} Photo={Photo}/>} logo={tp ? <LogoColis cle={tp.cle} nom={tp.nom}/> : null}
     pastille={etat ? <span className="apt-pastille" data-av-arrivee-prevue={arrivee ? '' : undefined}>{etat}</span> : null}
-    prix={<span className="apt-prix"><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>}
+    plus={/* le point de SA transaction, lu avec la carte (le nom se voit en tête du groupe) */ lieu && lieu.sorte !== 'domicile' ? <span className="vrm-sr" data-av-relais="">{tr('atel.f.route')} : <span className="n-v4-relais-nom">{lieu.brut || lieu.nom}</span></span>
+      : <span className="vrm-sr" {...(lieu ? { 'data-av-domicile': '' } : { 'data-av-relais': 'inconnu' })}>{lieu ? tr('av.dest.domicile') : tr('av.pointPasConnu')}</span>}
+    prix={<span className="apt-prix" data-tt-meta=""><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>}
     meta={<>
       {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}
       {quand ? <time className="n-tt-quand" data-tt-quand={String(Math.round(Number(t.t)))} dateTime={new Date(Number(t.t)).toISOString()}>{quand}</time> : null}

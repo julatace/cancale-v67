@@ -966,6 +966,8 @@
     .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }
     .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { height: 38px !important; min-height: 38px !important; }
     .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { height: 30px !important; min-height: 30px !important; }
+    /* « Exporter pour le comptable » : 32 px à la souris (banc achats-export). */
+    .vrm-main [data-espace="argent"] [data-export-comptable] :is(.n-segmente-choix, .vrm-seg-btn) { height: 32px !important; min-height: 32px !important; }
   }
 }
 }

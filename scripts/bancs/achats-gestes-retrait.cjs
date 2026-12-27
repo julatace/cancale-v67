@@ -51,7 +51,7 @@ async function ouvrir(nav, { partage = true } = {}) {
   // Un vrai doigt : les événements tactiles du navigateur (touch-action compris), pas des événements fabriqués.
   const cdp = await ctx.newCDPSession(pg); const doigt = async (sel, dx, dy = 0, { depart = 0.8, tenir = false } = {}) => { const e = pg.locator(sel).first(); await e.scrollIntoViewIfNeeded(); await pg.waitForTimeout(250); const r = await e.boundingBox(), x = depart > 1 ? depart : r.x + r.width * depart, y = r.y + 30, T = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
     await T('touchStart', { x, y }); for (let i = 1; i <= 10; i++) { await T('touchMove', { x: x + dx * i / 10, y: y + dy * i / 10 }); await pg.waitForTimeout(16); } if (!tenir) await T('touchEnd'); return { lacher: () => T('touchEnd') }; };
-  const annuler = () => pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((e) => /^annuler$/i.test(e.innerText.trim()) && e.getClientRects().length); if (b) b.click(); return !!b; });
+  const annuler = () => attendre(() => pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((e) => /^annuler$/i.test(e.innerText.trim()) && e.getClientRects().length); if (b) b.click(); return !!b; }), 5000);
   const arrivees = {}; for (const l of b.rows) if (/^email_track_/.test(l.id) && l.data.code) arrivees[l.data.code] = Date.parse(l.data.arriveLe || l.data.emailAt);
   return { arrivees, ctx, pg, err, ecrits, txSeul, clic, doigt, annuler, n: () => pg.evaluate(() => Number((document.querySelector('[data-av3-tuile="retirer"]') || { innerText: '' }).innerText.replace(/\D/g, ''))) };
 }
