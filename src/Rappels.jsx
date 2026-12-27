@@ -45,7 +45,7 @@ export function FeuilleRappel({ Feuille, cible, libelle = '', existant = null, m
         {existant && mode === 'creer' ? <p className="vrm-rp-deja" data-rappel-deja={existant.id}>Déjà prévu {quandEnMots(existant.jour, maintenant)} : l’enregistrer le remplace.</p> : null}
         <fieldset className="vrm-rp-quand">
           <legend>{tr('pp17.rp.quand')}</legend>
-          {soirPossible ? <button type="button" className="vrm-rp-choix" aria-pressed={choix === 'soir'} data-rappel-choix="soir" onClick={() => setChoix('soir')}><b>{tr('gr.soir')}</b><small>{HEURE_SOIR} h</small></button> : null}
+          {soirPossible ? <button type="button" className="vrm-rp-choix" aria-pressed={choix === 'soir'} data-rappel-choix="soir" onClick={() => setChoix('soir')}><b>{tr('gt.soir')}</b><small>{HEURE_SOIR} h</small></button> : null}
           {CHOIX_QUAND.map((c) => (
             <button key={c.id} type="button" className="vrm-rp-choix" aria-pressed={choix === c.id} data-rappel-choix={c.id} onClick={() => setChoix(c.id)}>
               <b>{c.lib}</b><small>{capital(quandEnMots(ajouterJours(auj, c.jours), maintenant))} · 9 h</small>

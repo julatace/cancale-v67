@@ -129,9 +129,11 @@ export function GlisserRetire({ actif = true, onRetire, libelle = '', cle = '', 
       setTimeout(() => { const x = hote.current; if (x) { parti.current = false; x.style.height = ''; poser(0, false); } }, 60); };
     if (calme() || typeof h.animate !== 'function') { fin(); return; }
     setTimeout(() => { h.animate([{ height: ht + 'px', opacity: 1 }, { height: 0, opacity: 0 }], { duration: 180, easing: 'cubic-bezier(.2,0,0,1)' }).onfinish = fin; }, 200); };
-  // La première fois seulement : la carte s'écarte un peu et revient, pour montrer le geste.
-  React.useEffect(() => { if (!actif || calme()) return undefined; let t; try { if (localStorage.getItem(CLE_VU)) return undefined; localStorage.setItem(CLE_VU, '1'); } catch (_) { return undefined; }
-    t = setTimeout(() => { poser(-76, true); t = setTimeout(() => poser(0, true), 620); }, 900); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // La première fois seulement, et après SON premier toucher sur l'écran (rien ne bouge au chargement) : la carte s'écarte un peu et revient.
+  React.useEffect(() => { if (!actif || calme()) return undefined; const vu = () => { try { return !!localStorage.getItem(CLE_VU); } catch (_) { return true; } }; if (vu()) return undefined; let t;
+    const montrer = () => { window.removeEventListener('pointerup', montrer); clearTimeout(t); t = setTimeout(() => { const h = hote.current, r = h && h.getBoundingClientRect(); if (vu() || !r || g.current || h.dataset.glisse || r.top < 0 || r.bottom > window.innerHeight) return; try { localStorage.setItem(CLE_VU, '1'); } catch (_) {}
+      poser(-76, true); t = setTimeout(() => { if (!g.current && !parti.current) poser(0, true); }, 620); }, 500); };
+    window.addEventListener('pointerup', montrer); return () => { clearTimeout(t); window.removeEventListener('pointerup', montrer); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!actif) return children;
   return (
     <div className="apt-glisse" ref={hote} role="listitem" data-av-glisse={cle}

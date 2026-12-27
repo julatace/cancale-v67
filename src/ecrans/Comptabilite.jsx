@@ -5192,7 +5192,7 @@ function etapeDuSuiviManuel(n, { union, fins, tracking, collected, index, raison
 //   · une ligne RELEVÉE sans étape datée n'est pas « pas encore relevée » : elle
 //     se dit à part, et sa dernière étape est recopiée sur la carte, sans date.
 // Trois états pour la forme aussi : `undefined` en cours · `null` pas su · lu.
-const SUIVI_PAR_VISITE = 3;
+const SUIVI_PAR_VISITE = 10;
 async function lireFormesSuivi() {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_formes_suivi&select=je:data->journey->>etat,ja:data->journey->>at`, { headers: sbAuth() });
@@ -23387,7 +23387,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       else if (o && o.transaction_id != null && !vus.has('v:' + o.transaction_id)) { const k = String(o.transaction_id); vus.add('v:' + k); ops.push({ k: 'vinted_pickup_done', type: 'cle', id: k, apres: at, avant: pickupDone[k] }); }
       try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
     if (!ops.length) return null;
-    return gesteVrm(tr('gr.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+    return gesteVrm(tr('gt.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
   };
   // Le comptoir (src/natif/Guichet.jsx) refermé : les achats retirés un par un passent alors à la suite, comme après le mode relais.
   useEffect(() => { const f = () => { if (!retraitsANumeroter.current.length) return; const l = retraitsANumeroter.current; retraitsANumeroter.current = []; ouvrirAtelierArrivee(l); }; window.addEventListener('vrm:comptoir-ferme', f); return () => window.removeEventListener('vrm:comptoir-ferme', f); }, []);

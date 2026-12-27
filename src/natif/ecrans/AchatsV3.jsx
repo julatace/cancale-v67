@@ -36,6 +36,7 @@ import { FiltresTuilesAchats, ToucheFiltresAchats, useFiltresAchats } from '../.
 import { nFiltresActifs } from '../../achats/filtresAchats.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import { IcItineraire, CarteAchat, GlisserRetire, CarteColis, LogoColis, CaseLogo, AnneauRetrait, BoutonRetire, EntetePoint, CarteEnRoute, PlusDuPoint, GroupePoint, GroupesPrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';
+import { lazySur } from '../../chargementSur.js';
 import { PilePoint } from './PilePoint.jsx';   // (26 déc.) les cartes du téléphone
 import { memeNom, rueDuLieu } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
@@ -53,7 +54,7 @@ import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc.
 import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., refonte d'Achats) la photo du compte sur la rangée, son initiale sinon
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import { copierCode } from '../../copier.js';   // (26 déc.) toucher le code = le copier (la carte de l'ordinateur)
-const CarteRetraitsOrdi = React.lazy(() => import('./CarteRetraitsOrdi.jsx').catch(() => ({ default: () => null })));   // la carte n'est jamais indispensable
+const CarteRetraitsOrdi = lazySur(() => import('./CarteRetraitsOrdi.jsx').catch(() => ({ default: () => null })));   // la carte n'est jamais indispensable
 import { nomDuTransporteur, cleTransporteur } from '../../transporteursVisuels.js';
 import { demanderRelierColis } from '../../retrouverColis.js';   // (23 déc.) « Relier » : la feuille d'Achats, sur CE n°, ces achats seulement   // (23 déc.) le nom et la clé d'un transporteur, depuis SON colis   // (9 déc.) la maquette v4 au téléphone
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';
@@ -321,9 +322,9 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const lieuC = c.p && c.p.nom ? String(c.p.nom) : '';
     const droite = <div className="apt-cote">
       {code ? <CodeCote code={String(c.code)} texte={code}/> : qrVu ? null : <span className="apt-cote-code"><span className="apt-pas-recu">{mailLu ? tr('atel.codeMail') : tr('atel.codePasRecu')}</span></span>}
-      {qrVu ? <button type="button" className="apt-montrer est-qr" data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></button>
+      {qrVu ? <button type="button" className="apt-montrer est-qr n-v3-ligne-corps" data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></button>
         : mailLu ? <VoirEmailColis id={String(mail)} headers={entetes}/>
-        : nomT || lieuC ? <button type="button" className="apt-cote-lieu" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : null}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
+        : nomT || lieuC ? <button type="button" className="apt-cote-lieu n-v3-ligne-corps" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : null}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
     const part = dateLue ? partEcoulee({ debutMs: arr && arr.source === 'arrivee' ? arr.ms : null, finMs: finLue, jours: ech.jours }) : null;
     const quandA = l ? quandRelatif(l.t) : '';
     return <GlisserRetire note={mode.note} actif={!!(retirer && c.compte && !mode.bouton)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={photo && transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
@@ -761,7 +762,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       </section>
     );
   }
-  const triRetrait = vue === 'retirer' ? { tri: triR, setTri: setTriR, optionsTri: TRIS_RETRAIT.map((cle) => ({ cle, libelle: tr('gr.' + cle) })) } : { tri, setTri, optionsTri };
+  const triRetrait = vue === 'retirer' ? { tri: triR, setTri: setTriR, optionsTri: TRIS_RETRAIT.map((cle) => ({ cle, libelle: tr('gt.' + cle) })) } : { tri, setTri, optionsTri };
   return <AchatsV3Tel {...{ carteGeo, vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, ...triRetrait, rembourses, g, origineTouche }}/>;
 }
 
@@ -797,11 +798,11 @@ function horairesCourts(gp) {
 function GestesPoint({ gestes: g }) {
   const [dit, setDit] = React.useState('');
   if (!g) return null;
-  return <>{g.envoyer ? <button type="button" className="sb-touche apt-touche" data-av-envoyer="" onClick={async () => { const r = await g.envoyer(); setDit(r === 'copie' ? tr('gr.envoye') : ''); }}>{dit || tr('gr.envoyer')}</button> : null}
-    {g.rappel ? <button type="button" className="sb-touche apt-touche" data-av-rappel="" onClick={g.rappel}>{tr('gr.rappel')}</button> : null}
+  return <>{g.envoyer ? <button type="button" className="sb-touche apt-touche" data-av-envoyer="" onClick={async () => { const r = await g.envoyer(); setDit(r === 'copie' ? tr('gt.envoye') : ''); }}>{dit || tr('gt.envoyer')}</button> : null}
+    {g.rappel ? <button type="button" className="sb-touche apt-touche" data-av-rappel="" onClick={g.rappel}>{tr('gt.rappel')}</button> : null}
     {(g.relier || []).map((x) => <button key={'r' + x.cle} type="button" className="sb-touche apt-touche" data-av-relier-colis={x.suivi} data-av-relier-candidats={x.candidats.join(',')} onClick={() => demanderRelierColis({ suivi: x.suivi, transporteur: x.transporteur, nom: x.nom, candidats: x.candidats })}>{[tr('r23.relier'), x.nom].filter(Boolean).join(' · ')}</button>)}
     {(g.un || []).map((x) => <button key={'u' + x.cle} type="button" className="sb-touche apt-touche" data-av-retire={x.cle} onClick={x.faire}><IconeV3 nom="coche" taille={15}/>{[tr('retraits.g.retire'), x.nom].filter(Boolean).join(' · ')}</button>)}
-    {g.tous ? <button type="button" className="sb-touche apt-touche" data-av-tous={String(g.n)} onClick={g.tous}>{tr('gr.tousIci')}</button> : null}</>;
+    {g.tous ? <button type="button" className="sb-touche apt-touche" data-av-tous={String(g.n)} onClick={g.tous}>{tr('gt.tousIci')}</button> : null}</>;
 }
 function LieuDuPoint({ gp, nomTransp = null, ordi = false, entete = null, commerce = '', n = 0, onCodes = null, gestes = null }) {
   const L = lieuExactDuPoint(gp, { horaires: horairesCourts(gp), apple: appareilApple() });
@@ -875,7 +876,7 @@ function AchatsV3Tel({ carteGeo = null, vue, choisir, casesN, LIB, ONGLETS, attr
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
       <div className="apt-barre">
         <StatutsChoix forme="b" ligneClasse="av3-onglets" attrs={{ 'data-attente-tot': '', 'data-av3-onglets': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
-          options={ONGLETS.filter((cle) => CASES_DEVANT.includes(cle) || cle === vue).map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
+          options={ONGLETS.map((cle) => (CASES_DEVANT.includes(cle) || cle === vue) && ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } })).filter(Boolean)}/>
         <button type="button" className="sb-touche apt-rond apt-filtres" aria-haspopup="dialog" aria-label={tr('av3.filtres')} title={tr('av3.filtres')} aria-pressed={nAfa ? 'true' : undefined} onClick={plusDActions} data-achats-filtres-ouvrir="">
           <IconeV3 nom="filtre" taille={18}/>{nAfa ? <b className="afa-ouvrir-n" data-afa-n={String(nAfa)} aria-label={tr('afa.n', { n: nAfa })}>{nAfa}</b> : null}</button>
         {origineTouche}
