@@ -237,7 +237,9 @@ const lendemain = (ctx) => dansSW(ctx, async () => {
   const s = (await chrome.storage.local.get('vrmSecu')).vrmSecu;
   if (s && s.comptes) { for (const k of Object.keys(s.comptes)) if (s.comptes[k]) { s.comptes[k].robot = null; s.comptes[k].prudence = null; } await chrome.storage.local.set({ vrmSecu: s }); }
   const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /^vrm(PauseVinted|Captcha|FreinRepub|Actions|Prudence)/i.test(x));
-  await chrome.storage.local.remove(k);
+  // (27 déc.) L'empreinte « déjà écrit à l'identique » (`vrmEcritsEmpreintes`, <ecriture-si-change>) ne vaut qu'UNE heure : le lendemain,
+  //   elle est périmée — un bordereau dont la ligne a disparu de la base (B2) se range de nouveau.
+  await chrome.storage.local.remove([...k, 'vrmEcritsEmpreintes']);
 });
 // Les pauses que l'extension TIRE elle-même avant chaque requête d'une republication (`__vrmPausesVues`, son propre relevé).
 const pausesDebut = (ctx) => dansSW(ctx, () => { self.__vrmPausesVues = []; return true; });
@@ -663,7 +665,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const tB = Date.now();
       const rB = await dansSW(ctx, async (tx) => executerCommande({ cmd: 'bordereau', uid: '401', tx }), String(VENTE.tx));
       const jB = await attendreQue(async () => { const j = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); return j && ['fait', 'echec', 'genere_sans_pdf'].includes(j.etape) ? j : null; }, 90000, 1000);
-      if (process.env.BANC_DEBUG) { const l = M.st.vinted.filter((e) => e.t >= tB); const jj = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); const dg = await dansSW(ctx, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); console.log('     B2 diag :', JSON.stringify(dg.slice(-20).map((d) => d.k))); console.log('     B2 job :', JSON.stringify(rB), JSON.stringify(jj).slice(0,600)); console.log('     B2 :', l.length, 'requêtes', JSON.stringify(l.slice(0, 30).map((e) => [e.m, e.p, e.uid, e.status]))); }
+      if (process.env.BANC_DEBUG) { const l = M.st.vinted.filter((e) => e.t >= tB); const jj = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); const dg = await dansSW(ctx, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); console.log('     B2 diag :', JSON.stringify(dg.slice(-20).map((d) => d.k))); console.log('     B2 lignes :', JSON.stringify(M.st.tables.app_data.filter((x) => /label/.test(x.id)).map((x) => [x.id, x.owner, Object.keys(x.data || {}), String((x.data || {}).pdfB64 || '').length]))); console.log('     B2 job :', JSON.stringify(rB), JSON.stringify(jj).slice(0,600)); console.log('     B2 :', l.length, 'requêtes', JSON.stringify(l.slice(0, 30).map((e) => [e.m, e.p, e.uid, e.status]))); }
       const lB = M.lignes().find((x) => x.id === `harvest_401_label_${VENTE.tx}` && x.owner === U.id);
       const pB = lB && lB.data && lB.data.pdfB64 ? Buffer.from(lB.data.pdfB64, 'base64') : null;
       dit(jB && jB.etape === 'fait' && pB && pB.equals(PDF), `B2 : « Non » aux jetons (aucun jeton en base) ⇒ le bordereau arrive quand même, le PDF exact rangé (${jB && jB.etape})`, JSON.stringify(jB).slice(0, 300));
