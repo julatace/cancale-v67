@@ -23,8 +23,7 @@ import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) 
 import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
-import { planifierGestion } from '../gestionExt/publier.js';   // (26 déc., ro-gestion) le détail publié pour l'extension
-import { contexteGestion, reprendreGestion } from '../gestionExt/app.js';
+import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
 import { useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats } from '../App.jsx';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
 import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
