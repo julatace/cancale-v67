@@ -41,6 +41,7 @@ const MUTS = {
   'saisie-dite-publication': ['src/clesPublications.js', "'vrm_colis_aposter', 'vrm_colis_prets'", "'vinted_annonce_numeros', 'vrm_colis_aposter', 'vrm_colis_prets'"],
   'onglet-de-site-dans-le-toucher': ['src/App.jsx', 'NAV_ESPACE.aller(site, onglet, demanderEcran)', 'NAV_ESPACE.aller(site, onglet)'],
   'onglet-jamais-simple': ['src/App.jsx', "    if (NAV_TACHE.jeton !== jeton) return;\n    noterNavigationSimple(tab);", "    if (NAV_TACHE.jeton !== jeton) return;"],
+  'onglet-mal-nomme': ['src/App.jsx', 'redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES).tab, () =>', 'c.tab, () =>'],
   'colonne-dans-le-toucher': ['src/App.jsx', '{ demanderEcran(t.id, () => setTab(t.id)); return; }', '{ noterNavigationSimple(t.id); setTab(t.id); return; }'],
   'retour-remonte': ['src/App.jsx', 'noterNavigationSimple(t); setTabBrut(t);', 'setTabBrut(t);'],
   'leger-pas-dit': ['src/App.jsx', 'ev.detail.leger = true;', ''],
@@ -139,7 +140,7 @@ window.pret = true;
   const de = A.slice(A.indexOf('function demanderEcran('), A.indexOf('function ouvrirEntree('));
   dit(/apresLImage\(/.test(de) && (de.match(/noterNavigationSimple\(tab\)/g) || []).length >= 2 && /React\.startTransition\(faire\)/.test(de) && /flushSync\(faire\)/.test(de) && /NAV_TACHE\.montre !== tab/.test(de), 'S9 `demanderEcran` : l’image d’abord, l’écran en tâche interruptible, un filet, un simple changement d’onglet');
   const horsDemande = [...A.matchAll(/NAV_ESPACE\.aller\(site, onglet([^)]*)\)/g)].map((m) => m[1]);
-  dit(horsDemande.length === 1 && /demanderEcran/.test(horsDemande[0]) && /if \(demander\) \{ demander\(c\.reglagesSite \? 'settings' : c\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\)\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
+  dit(horsDemande.length === 1 && /demanderEcran/.test(horsDemande[0]) && /if \(demander\) \{ demander\(c\.reglagesSite \? 'settings' : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\)\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\)\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
   dit(/\{ demanderEcran\(t\.id, \(\) => setTab\(t\.id\)\); return; \}/.test(A), 'S11 la colonne de l’ordinateur aussi');
   dit(/noterNavigationSimple\(t\); setTabBrut\(t\);/.test(A) && /noterNavigationSimple\(dernierN1Ref\.current \|\| 'journee'\); setTab\(/.test(A), 'S12 « ‹ » et le retour du téléphone reprennent l’écran gardé');
   void E;
