@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.806.0';
+const CODE_VERSION = '5.807.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3183,12 +3183,33 @@ function fusionnerInbox(avant, neuf) {
 }
 // Lit la boîte rangée et rend la fusion — `null` si une lecture a échoué (« pas su » : l'appelant n'écrit pas). Le surplus
 // au-delà de 300 est rangé dans l'archive AVANT (archive pas lue ou pas écrite ⇒ null : la boîte n'est pas réécrite non plus).
+// 5.807 (<conv-id-regle>) : une conversation que la boîte nomme par son UUID reprend son n° d'avant dès qu'un fil RANGÉ porte les deux
+//   (`conversation.id` + `conversation.uuid` : une identité, jamais une ressemblance) : l'app et le panneau la reconnaissent, et l'ancienne ligne
+//   et la neuve n'en font plus qu'une (la plus récente gagne, la photo connue de l'article est gardée). N° pas encore su ⇒ l'uuid reste.
+async function numerosDesUuid(uid, listes) {
+  const us = [...new Set(listes.flat().map((c) => String((c && (c.uuid || c.id)) || '').toLowerCase()).filter((v) => RE_UUID_BOITE.test(v)))].slice(0, 320), m = new Map();
+  for (let i = 0; i < us.length; i += 80) { const r = await sbGet(reqConvsUuid(uid, us.slice(i, i + 80), 'cid:data->payload->conversation->>id')).catch(() => null); for (const x of Array.isArray(r) ? r : []) if (x && x.uu && RE_N_BOITE.test(String(x.cid || ''))) m.set(String(x.uu).toLowerCase(), String(x.cid)); }
+  return m;
+}
+function convsParNumero(liste, m) {
+  const par = new Map();
+  for (const c0 of Array.isArray(liste) ? liste : []) {
+    if (!c0 || c0.id == null) continue;
+    const u = String(c0.uuid || c0.id).toLowerCase(), n = m.get(u), c = n && !RE_N_BOITE.test(String(c0.id)) ? Object.assign({}, c0, { id: Number(n), uuid: u }) : c0, a = par.get(String(c.id));
+    if (!a) { par.set(String(c.id), c); continue; }
+    const [neuve, vieille] = tsConversation(c) >= tsConversation(a) ? [c, a] : [a, c];
+    par.set(String(c.id), Object.assign({}, neuve, !(Array.isArray(neuve.item_photos) && neuve.item_photos.length) && vieille.item_photos ? { item_photos: vieille.item_photos } : {}, !neuve.uuid && vieille.uuid ? { uuid: vieille.uuid } : {}));
+  }
+  return [...par.values()];
+}
 async function inboxFusionnee(rowId, neuf) {
   { const m = /^harvest_(\d+)_inbox$/.exec(String(rowId)); if (m) sansRejet(noterFilsBoite(m[1], neuf), 'fils_boite'); }   // 5.806 (<fil-messagerie-regle>)
   const rows = await sbGet(`app_data?id=eq.${encodeURIComponent(rowId)}&select=pg:data->payload->pagination,cv:data->payload->conversations`);
   if (rows === null) return null;
   const r0 = rows[0] || null;
   const avant = r0 ? { pagination: r0.pg || null, conversations: Array.isArray(r0.cv) ? r0.cv : [] } : null;
+  { const uN = (/^harvest_(\d{1,20})_inbox$/.exec(String(rowId)) || [])[1], cn = neuf && Array.isArray(neuf.conversations) ? neuf.conversations : [], nums = uN ? await numerosDesUuid(uN, [cn, avant ? avant.conversations : []]) : new Map();
+    if (nums.size) { if (avant) avant.conversations = convsParNumero(avant.conversations, nums); const vus = new Map((avant ? avant.conversations : []).map((c) => [String(c.id), c])); neuf = Object.assign({}, neuf, { conversations: convsParNumero(cn, nums).map((c) => { const a = vus.get(String(c.id)); return a && a.item_photos && !(Array.isArray(c.item_photos) && c.item_photos.length) ? Object.assign({}, c, { item_photos: a.item_photos }) : c; }) }); } }
   const t = fusionnerInboxTout(avant, neuf);
   const surplus = t.conversations.slice(INBOX_MAX);
   if (surplus.length && /_inbox$/.test(String(rowId))) {
@@ -7397,6 +7418,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -34414,6 +34436,19 @@ async function texteFavoriIa({ body, fav, op, r, perso, lotPermis, lotTexte, sur
   if (!texte.trim() || !sur(texte) || refusee(f.texte)) { noterDiag('favori_ia_texte_refuse'); return null; }
   return { texte, modele: f.texte };
 }
+// 5.807 (27 déc., Julien : « on ne sait pas ce que fait l'IA ») UN EXEMPLE, sur SON toucher : le message que l'IA écrirait pour CE favori (les mêmes
+//   faits, la même règle, le même moteur que l'envoi). RIEN n'est envoyé ; IA muette ⇒ dit, jamais un faux texte.
+async function exempleFavoriIa(msg, sender) {
+  const o = ongletCarte(sender); if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
+  const uid = String((await compteConnecte('www.vinted.fr')) || ''), item = String((msg && msg.itemId) || ''); if (!/^\d{1,20}$/.test(uid) || !/^\d{3,20}$/.test(item)) return { ok: false, code: 'entree' };
+  if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre' };
+  const f = await ficheAnnonceFavori(uid, item), fav = { pseudo: String((msg && msg.pseudo) || '').slice(0, 40), article: f.titre || '', prix: null, marque: f.marque, taille: f.taille, etat: f.etat || '' };
+  if (!fav.article) return { ok: false, code: 'article' };
+  const prix = Number(msg && msg.offre) > 0 ? Number(msg.offre) : null, offre = prix ? { prix } : null;
+  const r = await messageFavoriFinal({ travail: { messageIa: true, itemId: item }, modele: '', itemId: item, fav, offre, exemples: [], moteurs: [fiaMoteurChrome, fiaMoteurEnLigne], cache: fiaCache }).catch(() => null);
+  const texte = r && r.source === 'ia' ? fpPreremplir(r.texte, fpValeurs(fav, offre)).trim() : '';
+  return texte ? { ok: true, texte, article: fav.article, faits: [fav.marque, fav.taille, fav.etat].filter(Boolean) } : { ok: false, code: 'ia' };
+}
 async function choixMessageFavori(x) {
   const { uid, body, c, prixAnnonce, offre, tx, perso, lotPermis, lotTexte, refusees } = x;
   const besoins = fpBesoins(perso);
@@ -46108,7 +46143,7 @@ function lieuRetrait(r) {
   return i > 0 ? sansBlancs(m.slice(0, i + 1).join(', '), 140) : '';
 }
 async function retraitsDeLApp(groupes, parRetrait) {
-  const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer,mq:data->vrm_retraits_main').catch(() => null);
+  const m = await sbGet('app_data?id=eq.main&select=p:data->vrm_colis_retirer').catch(() => null);
   const p = m && m[0] && m[0].p; if (!p || !Array.isArray(p.colis) || !Number.isFinite(Number(p.at))) return null;
   const SEL = 'select=id,suivi:data->>suivi,conv:data->>conv,st:data->>status,code:data->>code,code2:data->>code2,lieu:data->>lieu,ex:data->>extraitLieu,lim:data->>limite,limAt:data->>limiteAt,tr:data->>carrier,qr:data->>qrUrl,titre:data->>artTitle,recu:data->>receivedAt';
   const rows = await sbGet(`app_data?id=like.email_track_*&data->>status=in.(available,delivered)&updated_at=gte.${new Date(Date.now() - 21 * 864e5).toISOString()}&order=updated_at.desc&limit=200&${SEL}`).catch(() => null);
@@ -46117,11 +46152,9 @@ async function retraitsDeLApp(groupes, parRetrait) {
   const parSuivi = new Map(), parLigne = new Map(rows.map((r) => [String(r.id), r]));
   for (const r of rows) if (nu(r.suivi) && !parSuivi.has(nu(r.suivi))) parSuivi.set(nu(r.suivi), r);
   const achats = new Map(); for (const g of groupes) for (const a of g.achats || []) { achats.set(String(a.tx), Object.assign({ compte: g.nom || '' }, a)); for (const n of a._suivis || []) if (!achats.has('s:' + n)) achats.set('s:' + n, Object.assign({ compte: g.nom || '' }, a)); }
-  const marques = m[0].mq && typeof m[0].mq === 'object' ? m[0].mq : {};
   const out = [], vus = new Set();
   const poser = (id, c, r) => {
     if (vus.has(id) || (r && r.st === 'delivered')) return; vus.add(id);
-    if (marques[id] && (marques[id].retire || marques[id].sorte === 'retire')) return;
     const tx = (/^v:\d+:(\d{4,20})$/.exec(id) || [])[1] || (Array.isArray(c[9]) ? String(c[9][1] || '') : ''), su = r ? nu(r.suivi) : id.startsWith('e:') ? id.slice(2) : '';
     const a = (tx && achats.get(tx)) || (su && achats.get('s:' + su)) || null, rt = tx && parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null, X = Array.isArray(c[9]) ? c[9] : [];
     const codes = [r && r.code, r && r.code2].map((v) => sansBlancs(v, 24)).filter((v) => ACHAT_CODE_RE.test(v)); if (!codes.length && rt && ACHAT_CODE_RE.test(String(rt.code || ''))) codes.push(String(rt.code));

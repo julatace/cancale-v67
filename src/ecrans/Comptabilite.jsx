@@ -1981,7 +1981,9 @@ const fetchHarvestBoosts = async () => {
 const fetchHarvestConversation = async (uid, convId) => {
   if (!uid || !convId) return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${uid}_conv_${convId}&select=data`, {
+    // (27 déc.) Vinted nomme maintenant une conversation par un UUID : son fil est rangé sous le n° d'avant et porte les deux.
+    const parUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(convId));
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${parUuid ? `id=like.harvest_${uid}_conv_*&data->payload->conversation->>uuid=eq.${String(convId).toLowerCase()}` : `id=eq.harvest_${uid}_conv_${convId}`}&select=data`, {
       headers: sbAuth(),
     });
     if (!res.ok) return null;
@@ -2028,7 +2030,7 @@ const fetchResumesConversations = async (uid=null) => {
     const mr = messagesRetires();
     const out = new Map();
     for (const r of rows) {
-      const m = /^harvest_(\d+)_conv_(\d+)$/.exec(String(r && r.id || ''));
+      const m = /^harvest_(\d+)_conv_([0-9a-f-]+)$/.exec(String(r && r.id || ''));
       if (!m || (uid!=null&&m[1]!==String(uid)) || mr.has(m[1])) continue;
       out.set(`${m[1]}_${m[2]}`, r);
     }
@@ -2069,7 +2071,7 @@ const fetchOffresConversations = async (uid=null) => {
     const mr = messagesRetires();
     const out = new Map();
     for (const r of rows) {
-      const m = /^harvest_(\d+)_conv_(\d+)$/.exec(String(r && r.id || ''));
+      const m = /^harvest_(\d+)_conv_([0-9a-f-]+)$/.exec(String(r && r.id || ''));
       if (!m || (uid!=null&&m[1]!==String(uid)) || mr.has(m[1])) continue;
       const off = offreEnAttenteDe({ opposite_user: r.opp != null ? { id: r.opp } : null, messages: r.msgs });
       // (22 nov.) + les messages du fil et l'acheteur (« a-t-il répondu après l'offre ? », src/offresSansReponse.js) et sa note.

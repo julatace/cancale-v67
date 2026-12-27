@@ -42,6 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'ext-messages-recents', date: '2026-12-27', titre: 'Extension : tes derniers messages d’abord', phrase: 'Codes de retrait, reçus d’achat et vrais totaux aussi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'favoris-ia-claire', date: '2026-12-27', titre: 'Favoris : tu vois ce que l’IA écrit', phrase: 'Un exemple avant d’envoyer, rien à écrire toi-même.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'retours-onglet', date: '2026-12-27', titre: 'Achats : un onglet pour les retours', phrase: 'Bordereaux à imprimer, et une carte plus claire.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'relier-fige', date: '2026-12-26', titre: 'Relier : un toucher, puis le suivant', phrase: 'Achat, annonce, vente et bénéfice. Figé dans le temps.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'parametres-refaits', date: '2026-12-26', titre: 'Paramètres refaits : l’état d’abord', phrase: 'Vue générale, réglages côte à côte, explications sous « ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-tableau', date: '2026-12-26', titre: 'Stock : articles, places et tailles en graphiques', phrase: 'Touche un nombre : il filtre.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ro-stock]' },

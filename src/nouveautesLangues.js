@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-messages-recents': {
+    en: ['Extension: your latest messages first', 'Pickup codes, purchase receipts and true totals too.'],
+    es: ['Extensión: tus últimos mensajes primero', 'Códigos de recogida, recibos y totales reales también.'],
+    it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
+    de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
+  },
+  'favoris-ia-claire': {
+    en: ['Favourites: see what the AI writes', 'An example before sending, nothing to write yourself.'],
+    es: ['Favoritos: ves lo que escribe la IA', 'Un ejemplo antes de enviar, nada que escribir.'],
+    it: ['Preferiti: vedi cosa scrive l’IA', 'Un esempio prima dell’invio, niente da scrivere.'],
+    de: ['Favoriten: du siehst, was die KI schreibt', 'Ein Beispiel vor dem Senden, nichts selbst schreiben.'],
+  },
+  'retours-onglet': {
+    en: ['Purchases: a tab for returns', 'Labels to print, and a clearer map.'],
+    es: ['Compras: una pestaña para devoluciones', 'Etiquetas para imprimir y un mapa más claro.'],
+    it: ['Acquisti: una scheda per i resi', 'Etichette da stampare e una mappa più chiara.'],
+    de: ['Käufe: ein Tab für Rücksendungen', 'Etiketten zum Drucken und eine klarere Karte.'],
+  },
   'a-distance-999-app': {
     en: ['At €9.99, control from your phone', 'Reply, decide on an offer, repost, pause.'],
     es: ['A 9,99 €, controla desde tu teléfono', 'Responde, decide una oferta, vuelve a publicar, pausa.'],

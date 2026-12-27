@@ -2930,6 +2930,11 @@ function vrmVerifVisible(sel) {
   /* (26 déc., 5.806) Achats : onglets, points relais, tableau. Couleurs du panneau (son thème). */
   .ac9-seg { margin: 0 0 4px; } .carte[data-grand] .ac9-p { gap: 14px; }
   .aa9-t > li:has(> .aa9-recu) { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0 12px; } .aa9-t > li > .aa9-recu { justify-content: center; width: 84px; } .aa9-h { margin-right: 96px; }
+  .ia9 { display: grid; gap: 12px; margin: 12px 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 10px; }
+  .ia9 > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ia9 > header b { font: 600 15px/22px var(--n-police, system-ui); color: var(--n-encre); } .ia9 .vu-btn { flex: none; width: auto; }
+  .ia9-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .ia9-f > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); border-radius: 8px; } .ia9-f b { font: 600 13px/18px var(--n-police, system-ui); color: var(--vrm-vif, #5EC8CF); } .ia9-f span { font: 400 13.5px/19px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .ia9-ex { margin: 0; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--n-encre) 6%, transparent); font: 400 14px/21px var(--n-police, system-ui); color: var(--n-encre); } .ia9-ex small { display: block; color: var(--n-encre-2); font-size: 12.5px; }
+  .ia9 .ag6 { padding: 0 !important; border: 0 !important; margin: 0 !important; } .ia9 .ag6-msg { display: none !important; } @media (max-width: 760px) { .ia9-f { grid-template-columns: 1fr; } }
   .aa9-lim { flex: 0 0 150px; font: 500 13px/20px var(--n-police, system-ui); font-style: normal; color: var(--n-encre-2); } .aa9-lim[data-presse] { color: var(--n-encre); font-weight: 700; }
   .aa9-qr { font: 500 13px/20px var(--n-police, system-ui); color: var(--vrm-vif, #5EC8CF); text-decoration: none; } .aa9-tr { display: grid !important; place-items: center; background: color-mix(in srgb, var(--n-encre) 6%, transparent); }
   /* 5.807 (27 déc., Julien : « il bouge de haut en bas ») « Enregistré » flotte en bas : il ne pousse plus la page sous le doigt. */
@@ -4820,6 +4825,14 @@ function vrmVerifVisible(sel) {
   const PERIODES_F6 = [['tout', 0], ['24h', 1], ['3j', 3], ['7j', 7], ['30j', 30]];
   let favPeriode = 'tout';
   const dansPeriode6 = (x) => { const j = (PERIODES_F6.find((p) => p[0] === favPeriode) || [])[1]; return !j || Date.parse(x.date || '') >= Date.now() - j * 864e5; };
+  // 5.807 (27 déc., Julien : « on ne sait pas ce que fait l'IA dans tout ce bordel ») CE QUE FAIT L'IA, en tête de la page : ce qu'elle lit, ce
+  //   qu'elle écrit, à qui ça part ; l'envoi seul (le même interrupteur que dans Automatisations) ; un exemple sur un VRAI favori, sans envoyer.
+  let iaEx9 = null;
+  function iaFav9(a, tous) {
+    const x = tous.find((y) => cochable6(y)) || tous[0] || null, fait = (k) => `<div><b>${esc(TU('ia9_' + k))}</b><span>${esc(TU('ia9_' + k + '_t'))}</span></div>`;
+    const ex = iaEx9 && iaEx9.vol ? `<p class="ia9-ex" role="status">${esc(TU('ia9_ecrit'))}</p>` : iaEx9 && iaEx9.ok ? `<p class="ia9-ex" data-ia9-exemple><small>${esc(TU('ia9_pour', { a: iaEx9.article }))}</small>${esc(iaEx9.texte)}</p>` : iaEx9 ? `<p class="ia9-ex" role="alert" data-ia9-ko>${esc(TU(iaEx9.code === 'horsoffre' ? 'ac9_kops_offre' : 'ia9_ko'))}</p>` : '';
+    return `<section class="ia9" data-ia9><header><b>${esc(TU('ia9_titre'))}</b>${x ? `<button type="button" class="vu-btn vu-sec" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}</header><div class="ia9-f">${fait('lit')}${fait('redige')}${fait('envoie')}</div>${ex}${autoFavLigneHtml()}</section>`;
+  }
   function favorisGrandHtml(e) {
     const st = fileVue6(e), actif = !!(st && st.actif);
     const a = avecListe(apercuFav) ? apercuFav : (st && avecListe(dernierApercuFav) ? dernierApercuFav : null);
@@ -4888,7 +4901,7 @@ function vrmVerifVisible(sel) {
     // 5.410.8 : une file restée chez VRM (active ou en pause, son reste d'hier) que ce navigateur ne mène pas : DITE, avec
     //    « Reprendre » et « Annuler » — plus un nouvel envoi qui se fait refuser « déjà préparés ».
     const ancienne = !actif && fi && (fi.active || restes > 0) ? `<div class="fav6-file" data-fav6-file="${fi.active ? 'active' : 'pause'}" data-fav6-attente="${restes}" role="status"><span><b>${esc(TU(fi.active ? 'f6_file_active' : 'f6_file_pause', { n: restes }))}</b>${!fi.active && (fi.raison || fi.raisonCode) ? `<small data-fav6-file-raison>${esc(U.raisonFileFav(fi))}</small>` : ''}<small>${esc(TU('f6_file_note'))}</small></span>${restes ? `<button type="button" class="vu-btn vu-sec" data-fav6-continuer${favOccupe ? ' disabled' : ''}>${esc(TU('a_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-fav6-annuler${favOccupe ? ' disabled' : ''}>${esc(TU('f6_annuler_file'))}</button></div>` : '';
-    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
+    return `<div class="fav6" data-fav6="liste" data-fav-vue="tableau"${actif ? ' data-fav6-envoi' : ''}>${envoi ? `<div class="fav6-envoi">${envoi}${progres6(st)}</div>` : ''}${ancienne}${actif ? '' : lotsHtml()}${outils}${notes}${a.ia ? iaFav9(a, tous) : ''}${pourquoi}${ligneN}${table}${envoyesHtml6(tous)}${bas}</div>${feuilleFav6(a)}${quotaF6Html()}`;
   }
   // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser, améliore ça ») ══════════
   //    L'ÉDITEUR DES MESSAGES AUX FAVORIS, compte de l'onglet : versions « 1 article » et « lot » (une au hasard à chaque
@@ -5180,6 +5193,11 @@ function vrmVerifVisible(sel) {
     brancherQuotaF6(uid);
     const at = racine.querySelector('[data-fav6-annonce-tout]'); if (at) at.addEventListener('click', () => { filtreAnnonce = ''; rendre(); });
     const su = racine.querySelector('[data-fav-suite]'); if (su) su.addEventListener('click', () => { vusFl += PAGE_FL; rendre(); });
+    { const v9 = racine.querySelector('[data-ia9-voir]'); if (v9) v9.addEventListener('click', () => {
+      const x = apercuFav ? favTous(apercuFav).find((y) => String(y.id) === v9.getAttribute('data-ia9-voir')) : null; if (!x) return;
+      iaEx9 = { vol: true }; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exempleFavoriIa', itemId: x.itemId, pseudo: x.pseudo || '', offre: x.offre != null ? x.offre : null }, (r) => { void chrome.runtime.lastError; iaEx9 = r && r.ok ? r : { ok: false, code: (r && r.code) || 'ia' }; rendre(); }); } catch (_) { iaEx9 = { ok: false, code: 'ia' }; rendre(); }
+    }); }
     const reg = racine.querySelector('[data-fav6-reglages]'); if (reg) reg.addEventListener('click', () => { favFeuille = 'reglages'; raEtat = null; if (!listes || !listes.automatisations) chargerListes(true); fpOuvrir(apercuFav); rendre(); });
     if (favFeuille === 'reglages') brancherFp(apercuFav);   // 5.417
     // 5.459.2 (Julien, 29 nov. : « Tout arrêter » posé, « Envoyer » refusé sans aucun bouton pour reprendre) : SON toucher lève
