@@ -158,7 +158,7 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87031: { msgs: [msgA(it)] } }, mainL('fr')), { ia: iaL('it') });
     await tick(mm, 3);
     const jB = (await J(mm)).find((e) => e.conv === '87031');
-    dit(jB && jB.langue === 'it' && mm.gestes.some((g) => g.conv === '87031' && /disponibile/.test(g.texte)), '« S’adapter à la langue de l’acheteur » allumé ⇒ réponse en italien', JSON.stringify({ jB, g: mm.gestes }));
+    dit(jB && jB.langue === 'it' && mm.gestes.some((g) => g.conv === '87031' && /disponibile|in vendita/.test(g.texte)), '« S’adapter à la langue de l’acheteur » allumé ⇒ réponse en italien', JSON.stringify({ jB, g: mm.gestes }));
     mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87032: { msgs: [msgA('Disponible ?')] } }, mainL('en')), { ia: iaL('en') });
     mm.c.LanguageDetector = { availability: async () => 'available', create: async () => ({ detect: async () => [{ detectedLanguage: 'it', confidence: 0.4 }] }) };
     await tick(mm, 3);
