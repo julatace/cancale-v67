@@ -30,7 +30,6 @@ const Film = paresseux(() => import('../../accueil/FilmVente.jsx'));
 const Demonstration = paresseux(() => import('../../accueil/Demonstration.jsx'));
 const Simulations = paresseux(() => import('../../accueil/Simulations.jsx'));
 const CodeEmail = paresseux(() => import('../../codeEmail/CodeEmail.jsx'));
-const Demarrage = paresseux(() => import('../../Chargement.jsx').then((m) => ({ default: m.DemarrageVRM })));
 const AccueilSites = paresseux(() => import('../../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.AccueilSites })));
 const LigneFete = paresseux(() => import('../../parcoursEssai/PremiersGestes.jsx').then((m) => ({ default: m.LigneFete })));
 const CarteCompteAjoute = paresseux(() => import('../../compteAjoute/CompteAjoute.jsx').then((m) => ({ default: m.CarteCompteAjoute })));
@@ -98,19 +97,20 @@ function Passage() {
 // ── LA VRAIE APP, puis le vrai geste ──
 function DansApp({ a }) {
   React.useEffect(() => {
-    let mort = false; const t = [];
-    const quand = (f, ms) => t.push(setTimeout(() => { if (!mort) f(); }, ms));
-    const attendre = (essai = 0) => {
+    let mort = false, t = 0, essais = 0;
+    const suite = (ms) => { t = setTimeout(tour, ms); };
+    const tour = () => {
       if (mort) return;
-      const pret = document.querySelector('.vrm-main h1, .vrm-main .n-groupe, [data-demarrage]');
-      if (!pret && essai < 160) { quand(() => attendre(essai + 1), 250); return; }
-      if (a.onglet) quand(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + a.onglet })), 300);
-      const evt = a.parcours ? 'vrm:parcours-nouveau' : a.evt;
-      if (evt) quand(() => { window.dispatchEvent(new CustomEvent(evt, { detail: a.parcours || a.detail })); }, 1300);
-      quand(() => document.documentElement.setAttribute('data-anim-lancee', ''), a.evt || a.parcours ? 1500 : 700);
+      if (document.querySelector(a.voir)) { document.documentElement.setAttribute('data-anim-lancee', ''); return; }
+      // La coque montée (pas seulement son attente), puis le geste, refait tant que rien n'est à l'écran.
+      if (!document.querySelector('.vrm-main h1') || document.querySelector('[data-demarrage-attente]')) { suite(250); return; }
+      if (essais++ > 14) { document.documentElement.setAttribute('data-anim-erreur', 'pas-ouverte'); return; }
+      if (a.onglet) window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + a.onglet }));
+      else window.dispatchEvent(new CustomEvent(a.evt, { detail: a.detail }));
+      suite(1500);
     };
-    attendre();
-    return () => { mort = true; t.forEach(clearTimeout); };
+    suite(600);
+    return () => { mort = true; clearTimeout(t); };
   }, [a]);
   return <App/>;
 }
@@ -157,7 +157,7 @@ export const SCENES = {
   demonstration: () => <div className="an-sc-public av-demo"><Demonstration/></div>,
   simulations: () => <div className="an-sc-public"><Simulations/></div>,
   'code-email': (f) => <div className="an-sc-centre"><CodeEmail email="exemple@exemple.fr" onValider={async () => { f(); return { ok: true }; }} onRenvoyer={async () => ({ ok: true })} onLien={rien} onColler={async () => ''} onRetour={f} onModifier={f}/></div>,
-  ouverture: () => <Demarrage/>,
+  ouverture: () => null,   // le vrai écran d'ouverture (index.html), laissé à l'écran (src/modeExemple.js le cache pour les autres)
   'robot-bienvenue': (f) => <AccueilSites prenom={tr('anim.ex.prenom')} onChoisir={f} onPasser={f}/>,
   'fete-geste': () => <div className="vrm-main an-sc-marge"><LigneFete cle="annonce" onVue={rien}/></div>,
   'bien-demarrer': () => <div className="vrm-main an-sc-marge"><BienDemarrer/></div>,

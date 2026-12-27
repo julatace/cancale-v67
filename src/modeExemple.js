@@ -62,7 +62,7 @@ export const exempleActif = () => !!(ETAT && ETAT.actif && !ETAT.bac);
 export const NOM_CADRE_BAC = 'vrm-bac-a-sable-nouveau';
 export const UID_BAC = 'b0b0b0b0-0000-4000-8000-00000000b0b0';
 const EMAIL_BAC = 'nouveau@vrm.invalid';
-export const ETAPES_BAC = ['vitrine', 'inscription', 'bienvenue', 'plateformes', 'extension', 'comptes', 'numeros', 'historique', 'journee', 'abonnement'];
+export const ETAPES_BAC = ['vitrine', 'inscription', 'bienvenue', 'plateformes', 'extension', 'comptes', 'resultat', 'offre', 'etiquetage', 'ecran', 'pret', 'numeros', 'historique', 'journee', 'abonnement'];
 export const bacASableActif = () => !!(ETAT && ETAT.actif && ETAT.bac);
 // L'étape du parcours que l'aperçu demande (`null` hors du bac ; la vitrine et l'inscription n'en sont pas).
 export const bacASableEtape = () => (bacASableActif() && !ETAT.bac.anim && ETAT.bac.etape && !['vitrine', 'inscription'].includes(ETAT.bac.etape) ? ETAT.bac.etape : null);
@@ -228,6 +228,8 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   else if (!['vitrine', 'inscription'].includes(bac.etape)) Object.assign(depart, { vrm_session: JSON.stringify(sess), vrm_local_owner: ETAT.uid, schema_cloisonne: '1' });
   // (27 déc.) L'animation jouée seule : aucun autre accueil par-dessus, et l'apparence demandée.
   if (bac && bac.anim) for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) depart[k] = JSON.stringify({ at: 'exemple' });
+  // Le logo d'ouverture ne se rejoue pas devant chaque animation (il a la sienne : « L'ouverture de VRM »).
+  if (bac && bac.anim && bac.anim !== 'ouverture') { try { const d = win.document.getElementById('vrm-demarrage'); if (d) d.style.visibility = 'hidden'; } catch (_) {} }
   if (bac && bac.anim) depart.vrm_parcours_nouveau = JSON.stringify({ etape: 'pret', vues: [], fini: true });
   if (bac && bac.theme) { depart.vrm_apparence = JSON.stringify(bac.theme); depart.vinted_dark = JSON.stringify(bac.theme === 'sombre'); try { win.document.documentElement.setAttribute('data-theme', bac.theme === 'sombre' ? 'dark' : 'light'); } catch (_) {} }
   const lsMem = new StockageMemoire(depart);

@@ -3,18 +3,18 @@
 .an { color: var(--ad-encre); font-family: var(--n-police); }
 .an-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0 0 8px; }
 html body .an-tete > p { flex: 1 1 220px; margin: 0; font: 400 14px/20px var(--n-police); color: var(--ad-second); }
-html body .an section > h3 { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 10px; font: 600 15px/20px var(--n-police); color: var(--ad-encre); }
+html:root:root body .vrm-main .an > section { all: unset; display: block; }
+html:root:root body .vrm-main .an > section > h3 { all: unset; display: flex; align-items: baseline; gap: 8px; margin: 24px 0 10px; font: 600 15px/20px var(--n-police); color: var(--ad-encre); }
 .an section > h3 > span { font: 500 13px/20px var(--n-police); color: var(--ad-second); font-variant-numeric: tabular-nums; }
-html body .an-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); gap: 12px; }
-html body .an-grille > li { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--ad-bord); border-radius: 10px; background: var(--ad-carte); }
-.an-grille > li > b { font: 600 14px/20px var(--n-police); overflow-wrap: anywhere; }
-.an-grille > li > b > i { display: inline-block; min-width: 22px; font-style: normal; font-weight: 500; color: var(--ad-second); font-variant-numeric: tabular-nums; }
-html body .an-grille > li > p { margin: 3px 0 0; font: 400 13px/18px var(--n-police); color: var(--ad-second); }
-.an-grille > li > .an-b { margin-top: auto; align-self: flex-start; }
-.an-grille > li > p + .an-b { transform: translateY(6px); margin-bottom: 0; }
-html body .an-grille > li > .an-ou { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ad-trait); }
+html:root:root body .vrm-main .an-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+html:root:root body .vrm-main .an-grille > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-content: center; align-items: center; min-width: 0; min-height: 72px; box-sizing: border-box; margin: 0; padding: 12px 12px 12px 16px; border: 1px solid var(--ad-bord); border-radius: 10px; background: var(--ad-carte); }
+.an-grille > li > b { grid-column: 1; align-self: end; font: 600 14px/20px var(--n-police); overflow-wrap: anywhere; }
+.an-grille > li > b > i { display: inline-block; min-width: 24px; font-style: normal; font-weight: 500; color: var(--ad-second); font-variant-numeric: tabular-nums; }
+html:root:root body .vrm-main .an-grille > li > p { grid-column: 1; align-self: start; margin: 0; font: 400 13px/18px var(--n-police); color: var(--ad-second); }
+.an-grille > li > .an-b { grid-column: 2; grid-row: 1 / span 2; }
+html:root:root body .vrm-main .an-grille > li > .an-ou { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ad-trait); }
 .an-ou > strong { display: block; font-weight: 500; color: var(--ad-encre); }
-html body .an-b.an-b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 84px; padding: 0 16px; border: 1px solid var(--ad-bord); border-radius: 8px; font: 500 14px/20px var(--n-police); color: var(--ad-encre); cursor: pointer; white-space: nowrap; transition: background-color .15s ease, transform .12s ease; }
+html:root:root body .an-b.an-b { all: unset; box-sizing: border-box; display: inline-flex; width: auto; align-items: center; justify-content: center; min-height: 44px; min-width: 72px; padding: 0 16px; border: 1px solid var(--ad-bord); border-radius: 8px; font: 500 14px/20px var(--n-police); color: var(--ad-encre); cursor: pointer; white-space: nowrap; transition: background-color .15s ease, transform .12s ease; }
 html body .an-b.an-b:active { transform: scale(.98); }
 @media (hover: hover) { html body .an-b.an-b:hover { background: var(--ad-appui); } html body .an-b.an-b-vif:hover { background: color-mix(in srgb, var(--vrm-vif) 14%, transparent); } }
 html body .an-b.an-b-vif { border-color: var(--vrm-vif); color: var(--vrm-vif); }

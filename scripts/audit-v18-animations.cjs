@@ -52,11 +52,12 @@ async function juger(mut = {}) {
   const scenes = [...bloc.matchAll(/^ {2}'?([a-z-]+)'?: \(/gm)].map((m) => m[1]);
   const voulues = A.filter((a) => a.sorte === 'scene' && !a.film && !a.arrivee).map((a) => a.id);
   dit(!voulues.filter((x) => !scenes.includes(x)).length && !scenes.filter((x) => !voulues.includes(x)).length, 'C2 une scène par ligne, une ligne par scène', [voulues.filter((x) => !scenes.includes(x)), scenes.filter((x) => !voulues.includes(x))].join(' / '));
+  dit(A.filter((a) => a.sorte === 'app').every((a) => a.voir && (a.evt || a.onglet)), 'C2 chaque ligne « app » a son geste et la preuve qu’elle est à l’écran');
   const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && !lire(a.source).includes(`'${a.evt}'`));
   dit(!evts.length, 'C2 chaque événement joué est écouté par l’app', evts.map((a) => a.evt).join(', '));
   // la scène monte le VRAI fichier : `source` importé par Scenes.jsx (ou, dans l'extension, par fichiersExtension.js)
   const imp = S + lire(D + 'fichiersExtension.js');
-  const copies = A.filter((a) => ['scene', 'ext'].includes(a.sorte)).filter((a) => !imp.includes(path.posix.relative('src/admin/animations', a.source)));
+  const copies = A.filter((a) => ['scene', 'ext'].includes(a.sorte) && a.source !== 'index.html').filter((a) => !imp.includes(path.posix.relative('src/admin/animations', a.source)));
   dit(!copies.length, 'C2 chaque scène importe le vrai composant', copies.map((a) => a.id + ' ' + a.source).join(', '));
 
   // C3

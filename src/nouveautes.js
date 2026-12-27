@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
+  { id: 'admin-animations', date: '2026-12-27', titre: 'Administration : toutes les animations', phrase: 'Celles du début, dans l’ordre, à rejouer sans rien changer.', tab: 'administration', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'favoris-barre', date: '2026-12-27', titre: 'Favoris automatiques : où ça en est', phrase: 'Envoyés, à venir, écartés ; ou pourquoi c’est arrêté.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'achats-outil-notif', date: '2026-12-27', titre: 'Kops et V-Tools : une notification par série d’achats', phrase: 'Et chaque achat capté s’allume jusqu’à ce que tu le voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'etat-son-choix', date: '2026-12-27', titre: 'L’état de tes articles : c’est toi qui décides', phrase: 'Normal, critique, ou toujours le même. Avant de lancer l’IA.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

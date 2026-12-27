@@ -213,6 +213,7 @@ if (typeof window !== 'undefined') {
 // EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
 // (27 déc.) Celle de la refonte (refonte-large.css, huit feuilles en une) part avec elle : l'écran ne change plus de dessin après coup.
 const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return Promise.all([import('./natif/v4-ordinateur.css').catch(() => null), import('./natif/refonte-large.css').catch(() => null)]); } catch (_) {} return null; };
+const ScenesAnim = lazySur(() => Promise.all([import('./admin/animations/Scenes.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
@@ -223,7 +224,6 @@ const Accueil = lazySur(() => import('./Accueil.jsx'));
 const DemoVideo = lazySur(() => import('./demos/videoSeule.js').then((m) => m.chargerDemoVideo()));
 // (14 nov., n° 144) vrm.center/tarifs : la page publique des tarifs, un morceau à part
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
-const ScenesAnim = lazySur(() => import('./admin/animations/Scenes.jsx'));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
 const pageTarifs = () => /^\/tarifs\/?$/.test(window.location.pathname || '');
 // (15 déc.) vrm.center/combien-je-declare : la calculette publique « Combien je déclare ? », un morceau à part, sans compte
