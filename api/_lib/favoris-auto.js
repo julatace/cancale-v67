@@ -15,7 +15,8 @@
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
 import {initialiserFile,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
-import {parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
+import {AUTO_SAUTS_PASSAGERS,parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
+import {favoriRejouable} from '../../src/favorisProgression.js';   // (27 déc.) un saut où rien n'est parti n'est pas un contact
 import {gardeRefuse} from '../../src/offresGarde.js';
 import {favorisDepuisNotifications} from '../../src/favorisVinted.js';
 
@@ -27,7 +28,7 @@ const ENVOI_FAIT=['envoye','incertain','reserve','verifie','ignore'];
 // repris que tant qu'il lui reste un essai (AUTO_ESSAIS en tout), puis il est traité.
 // (14 déc.) Un refus PASSAGER (`AUTO_ATTENTES` : onglet, compte, session, autorisation, plafond), rien d'écrit, reste toujours
 // reprenable : il n'use aucun essai (le favori expire à 72 h).
-export const reprenable=j=>j.etat==='annule'||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
+export const reprenable=j=>j.etat==='annule'||j.auto===true&&j.etat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison)||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
 export function coupleDejaTraite(d,itemId,recipientId){
   const id=itemId+':'+recipientId;
   return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j))||Array.isArray(g.traites?.[id]));   // (27 déc., revue) les archivés aussi
@@ -74,7 +75,7 @@ export function noterDemande(g,code,maintenant){
 }
 // Cette personne a-t-elle reçu (ou pu recevoir) un message de ce compte Vinted ces 30 jours ?
 export function contacteRecemment(d,recipientId,maintenant){
-  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.recipientId===recipientId&&(ENVOI_FAIT.includes(j.etat)||j.etat==='refuse'&&j.ecrits!==0)&&maintenant-(Number(j.traiteLe||j.envoyeLe)||maintenant)<AUTO_RECONTACT_MS)
+  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.recipientId===recipientId&&(ENVOI_FAIT.includes(j.etat)&&!(j.etat==='ignore'&&j.ecrits===0&&favoriRejouable(j))||j.etat==='refuse'&&j.ecrits!==0)&&maintenant-(Number(j.traiteLe||j.envoyeLe)||maintenant)<AUTO_RECONTACT_MS)
     ||traitesDe(g).some(([id,v])=>v[1]!=='z'&&id.endsWith(':'+recipientId)&&maintenant-(Number(v[0])||maintenant)<AUTO_RECONTACT_MS));
 }
 // Ce que la file permet maintenant, sans aucune autre lecture.

@@ -3132,6 +3132,7 @@ function vrmVerifVisible(sel) {
   .av17-b { height: 8px; margin: 0 16px 16px; border-radius: 4px; background: color-mix(in srgb, var(--n-encre) 10%, transparent); overflow: hidden; } .av17-b i { display: block; height: 100%; border-radius: 4px; background: var(--av-t); transition: width 240ms cubic-bezier(.23,1,.32,1); } .av17[data-av17="arret"] .av17-b i { background: var(--n-encre-2); } @media (prefers-reduced-motion: reduce) { .av17-b i { transition: none; } }
   .av17-p, .av17-a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 16px; border-top: 1px solid var(--av-l); } .av17-q { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; } .av17-q small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .av17-q b { font-weight: 600; } .av17-q em { font-style: normal; color: var(--n-encre-2); overflow-wrap: anywhere; } .av17-t { flex: none; font-weight: 600; color: var(--av-t); font-variant-numeric: tabular-nums; }
   .av17-a > span { display: grid; min-width: 0; } .av17-a b { font: 600 15px/21px var(--n-police, system-ui); } .av17-a small { font: 400 13.5px/19px var(--n-police, system-ui); color: var(--n-encre-2); } .av17-a .vu-btn { flex: none; width: auto !important; margin: 0 !important; }
+  .sm17 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--n-encre, currentColor) 26%, transparent); border-radius: 10px; } .sm17 b { flex: 1 1 220px; font: 600 14px/20px var(--n-police, system-ui); } .sm17 > span { display: flex; flex-wrap: wrap; gap: 8px; } .sm17 .vu-btn { width: auto !important; margin: 0 !important; }
   .av17-v { margin: 0; padding: 0 16px 12px; font-size: 13.5px; } .av17-e ul { list-style: none; margin: 0; padding: 0 16px 12px; } .av17-e li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; color: var(--n-encre-2); } .av17-e li b { color: var(--n-encre); font-weight: 600; font-variant-numeric: tabular-nums; }
   .av17 + .fa11-m { padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-lt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa11-lt b { font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa11-lt small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
   .fa11-s b { font-variant-numeric: tabular-nums; }
@@ -4364,7 +4365,7 @@ function vrmVerifVisible(sel) {
       const n = ++favEnvN;
       const items = envoiFl(a).envoi.map((x) => ({ id: String(x.id || ''), itemId: String(x.itemId || ''), prix: x.prix, pseudo: x.pseudo || '', titre: x.titre || '' }));
       const prixM = favEnv.mode === 'prix';
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'envoi', taux: prixM ? null : favEnv.taux, ...(prixM && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : {}), arrondi: favEnv.arrondi, items, ancien: envAncien(), texte: favEnv.texte, textes: favEnv.par || {}, index: favEnv.idx || 0 }, (r) => {
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'envoi', taux: prixM || favEnv.sansOffre ? null : favEnv.taux, ...(prixM && !favEnv.sansOffre && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : {}), arrondi: favEnv.arrondi, items, ancien: envAncien(), texte: favEnv.texte, textes: favEnv.par || {}, index: favEnv.idx || 0 }, (r) => {
         void chrome.runtime.lastError; if (n !== favEnvN || !favEnv) return;
         favEnv.info = r && r.ok ? r : { ok: false, raison: (r && r.raison) || '' };
         favEnv.juge = r && r.ok ? r.juge : null;
@@ -4393,7 +4394,7 @@ function vrmVerifVisible(sel) {
     return `<div class="env6-taux" data-fav-env-taux="${t == null ? '' : t}"><div class="fl-lbl">${esc(TU('e9_taux'))}</div>${modeHtml}`
       + `<div class="env6-l"><div class="vu-seg env6-seg" role="group" aria-label="${esc(TU('e9_taux'))}">${ENV_TAUX.map((k) => `<button type="button" data-fav-env-pct="${k}" aria-pressed="${t === k}">−${k} %</button>`).join('')}</div>`
       + `<label class="env6-libre"><span>${esc(TU('e9_autre'))}</span><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fav-env-libre value="${esc(libre)}" aria-label="${esc(TU('e9_autre_aria'))}"><b>%</b></label></div>`
-      + `<p class="fl-note" data-fav-env-note>${esc(t == null ? TU(favEnv && favEnv.autreMode ? 'e9_autre_mode' : 'e9_sans_taux') : TU('e9_plancher'))}</p></div>`;
+      + `<p class="fl-note" data-fav-env-note>${esc(t == null ? TU(favEnv && favEnv.sansOffre ? 'e9_sm_dit' : favEnv && favEnv.autreMode ? 'e9_autre_mode' : 'e9_sans_taux') : TU(favEnv && favEnv.sansOffre ? 'e9_sm_dit' : 'e9_plancher'))}</p></div>`;
   }
   // ══ 5.583 (Julien, 8 déc. : « je veux qu'on puisse plus personnaliser les messages après qu'on a sélectionné ») ══════════
   //    Sous le message du lot : CHAQUE personne choisie, l'aperçu EN DIRECT de ce qu'elle recevra (la même chaîne qu'à l'envoi,
@@ -4437,7 +4438,7 @@ function vrmVerifVisible(sel) {
   }
   // Les lignes des articles cochés : « 59 € → 53 € », la remontée au plancher dite (jamais sous le prix mini / ta règle générale).
   // 5.583 : l'offre du lot est un % (`taux`) OU un prix (`prix`) ; aucun des deux ⇒ pas d'offre.
-  const envAvecOffre = () => !!(favEnv && (favEnv.mode === 'prix' ? Number(favEnv.prix) >= 1 : favEnv.taux != null));
+  const envAvecOffre = () => !!(favEnv && favEnv.sansOffre !== true && (favEnv.mode === 'prix' ? Number(favEnv.prix) >= 1 : favEnv.taux != null));
   function envLigneOffre(x) {
     if (!favEnv || !envAvecOffre()) return { px: esc(eurosFav(x.prix)), note: '' };
     const o = envOffre(x), info = favEnv.info;
@@ -4447,18 +4448,24 @@ function vrmVerifVisible(sel) {
       if (muet && favEnv.mode !== 'prix' && favEnv.taux === favEnv.taux0 && x.offre != null) return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(x.offre))}`, note: '', offre: x.offre };
       return { px: esc(eurosFav(x.prix)), note: TU(muet ? 'e9_a_lenvoi' : 'e9_calcul') };
     }
-    if (o.offre == null) return { px: esc(eurosFav(x.prix)), note: TU(o.raison === 'offre_sous_plancher' ? 'e9_sans_plancher' : 'e9_sans_prix'), sans: true };
+    if (o.offre == null) return { px: esc(eurosFav(x.prix)), note: TU(o.raison === 'offre_sous_plancher' ? 'e9_sans_plancher' : o.raison === 'offre_sans_plancher' ? 'e9_sans_mini' : 'e9_sans_prix'), sans: true };
     return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(o.offre))}`, note: o.remontee ? TU(o.de === 'regle' ? 'e9_remontee_achat' : 'e9_remontee_mini', { p: eurosFav(o.offre), b: eurosFav(o.base) }) : '', remontee: !!o.remontee, offre: o.offre };
   }
+  // 27 déc. (audit) : une offre réglée, ni prix mini ni règle générale ⇒ rien ne part pour ces favoris (jamais une offre sans plancher) — dit AVANT
+  //    « Envoyer », avec les deux sorties : poser un prix mini, ou envoyer le message sans offre.
+  const envSansMini = (a) => (envAvecOffre() && a ? envoiFl(a).envoi.filter((x) => { const o = envOffre(x); return !!o && o.offre == null && o.raison === 'offre_sans_plancher'; }).length : 0);
+  const sansMiniHtml = (a) => { const n = envSansMini(a); return n ? `<li class="sm17" data-sm17="${n}" role="status"><b>${esc(TU(n === 1 ? 'e9_sm_t1' : 'e9_sm_t', { n }))}</b><span><button type="button" class="vu-btn" data-sm17-sans>${esc(TU('e9_sm_sans'))}</button><button type="button" class="vu-btn vu-sec" data-onglet-b="annonces">${esc(TU('e9_sm_poser'))}</button></span></li>` : ''; };
+  carte.addEventListener('click', (ev) => { const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !favEnv) return; if (t.closest('[data-fav-env-pct]')) { favEnv.sansOffre = false; return; } if (!t.closest('[data-sm17-sans]')) return; ev.preventDefault(); ev.stopPropagation(); favEnv.sansOffre = true; favEnv.info = null; rendre(); envDemander(apercuFav, true); }, true);
+  carte.addEventListener('input', (ev) => { if (favEnv && ev.target && ev.target.matches && ev.target.matches('[data-fav-env-libre], [data-fav-env-prix]')) favEnv.sansOffre = false; }, true);
   function recapLignes(a) {
     const choisis = envoiFl(a).envoi;
     const parAnnonce = new Map();
     for (const x of choisis) { const k = String(x.itemId); const o = parAnnonce.get(k) || { x, n: 0 }; o.n++; parAnnonce.set(k, o); }
-    return [...parAnnonce.values()].map(({ x, n: k }) => { const L = envLigneOffre(x);
+    return sansMiniHtml(a) + [...parAnnonce.values()].map(({ x, n: k }) => { const L = envLigneOffre(x);
       return `<li data-fav-recap-item="${esc(x.itemId)}"${L.offre != null ? ` data-fav-env-offre="${L.offre}"` : ''}${L.remontee ? ' data-fav-env-remontee' : ''}${L.sans ? ' data-fav-env-sans' : ''}>${photoFav(x.photo)}<span class="fl-mil"><span class="fl-ti">${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(k === 1 ? TU('fr_par1') : TU('fr_par', { n: k }))}${'mini' in x ? ' · ' + esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) })) : ''}</span>${L.note ? `<span class="fl-etat${L.remontee || L.sans ? ' ambre' : ''}" data-fav-env-note-l>${esc(L.note)}</span>` : ''}</span><span class="fl-px">${L.px}</span></li>`; }).join('');
   }
   // Rien ne part tant que le texte modifié serait refusé (ou vide).
-  const envBloque = () => !!(favEnv && ((favEnv.texte != null && (envJugeTexte() || !favEnv.texte.trim())) || envPersoBloque() || (favEnv.mode === 'prix' && !(Number(favEnv.prix) >= 1))));
+  const envBloque = () => !!(favEnv && ((favEnv.texte != null && (envJugeTexte() || !favEnv.texte.trim())) || envPersoBloque() || (favEnv.mode === 'prix' && !favEnv.sansOffre && !(Number(favEnv.prix) >= 1)) || (apercuFav && envSansMini(apercuFav) > 0 && envSansMini(apercuFav) >= envoiFl(apercuFav).envoi.length)));
   // Sur place (le curseur et le champ du taux gardent leur place) : les lignes, la bulle, le jugement, les boutons.
   function envMajSurPlace(a) {
     const f = carte.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'); if (!f || !favEnv) return;
@@ -4573,7 +4580,7 @@ function vrmVerifVisible(sel) {
   const COLS_F6 = ['prix', 'acheteur', 'date', 'etat'];
   const W6F = { prix: '164px', acheteur: '140px', date: '108px', etat: '200px' };   // 5.465 : l'offre « −10 % offre 49,50 € » tient sur une ligne
   const mot6 = (k, d) => { const v = TU(k); return v === k ? TU(d) : v; };
-  const RAISON_F6 = { annonce_indisponible: 'vendu', article_vendu: 'vendu', conversation_deja_contactee: 'deja', conversation_existante: 'deja', offre_sous_plancher: 'sous_mini',
+  const RAISON_F6 = { annonce_indisponible: 'vendu', article_vendu: 'vendu', conversation_deja_contactee: 'deja', conversation_existante: 'deja', offre_sous_plancher: 'sous_mini', sous_prix_mini: 'sous_mini', offre_garde_prix: 'sous_mini', exclusion_pas_sue: 'vrm_muet',
     conversation_refusee: 'conv', offre_prix_inconnu: 'offre_prix', texte_interdit: 'texte', texte_refuse: 'texte', vinted_robot: 'robot', vinted_frein: 'frein', pause_vinted: 'frein', offre_refusee: 'offre_refusee',
     pas_vu_page: 'pas_vu_page', non_prouve: 'non_prouve', sans_acheteur: 'sans_acheteur', offre_prix: 'offre_prix', annule: 'annule', pas_envoye: 'pas', favori_trop_ancien: 'trop_ancien', trop_ancien: 'trop_ancien', vendue: 'vendu', conversation: 'deja', deja_contacte: 'deja', contacte_30j: 'deja' };
   const raison6 = (c) => mot6('f6_r_' + (RAISON_F6[c] || c || 'autre'), 'f6_r_autre');
@@ -4589,7 +4596,7 @@ function vrmVerifVisible(sel) {
   const R6_VENDU = new Set(['annonce_indisponible', 'article_vendu', 'vendue', 'vendu', 'reservee', 'fermee', 'en_pause']);
   const R6_DEJA = new Set(['conversation_deja_contactee', 'conversation_existante', 'deja', 'deja_contacte', 'contacte_30j', 'conversation', 'confirme_vendeur']);
   const R6_VINTED = new Set(['vinted_robot', 'pause_vinted', 'vinted_frein', 'texte_refuse', 'offre_refusee', 'telephone_a_verifier', 'conversation_refusee', 'vinted_refus']);
-  const R6_ATTENTE = new Set(['quota_extension', 'notification_pas_trouvee', 'fil_non_relu', 'autorisation_expiree', 'onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'tout_arrete', 'session_extension', 'extension_indisponible', 'element_introuvable', 'trop_tard', 'historique_non_verifie', 'vrm_attend']);
+  const R6_ATTENTE = new Set(['quota_extension', 'notification_pas_trouvee', 'fil_non_relu', 'autorisation_expiree', 'onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'tout_arrete', 'session_extension', 'extension_indisponible', 'element_introuvable', 'trop_tard', 'historique_non_verifie', 'vrm_attend', 'vrm_muet', 'exclusion_pas_sue']);
   let favFaits6 = {}, fileVue6Actif = false, favFile6 = null;
   const heure6 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(langue6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const langue6 = () => { try { return (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'fr-FR'; } catch (_) { return 'fr-FR'; } };
@@ -4946,7 +4953,10 @@ function vrmVerifVisible(sel) {
   let favQuota6 = null;
   const quotaF6Html = () => (!favQuota6 ? '' : `<div class="qo6" data-fav6-quota="${favQuota6.n}"><div class="qo6-c" role="alertdialog" aria-modal="true" aria-label="${esc(TU('f6_q_titre'))}"><b>${esc(TU('f6_q_titre'))}</b><p>${esc(TU('f6_q_texte', { n: favQuota6.n, sur: favQuota6.sur }))}</p><div class="qo6-p"><button type="button" class="vu-btn vu-sec" data-fav6-quota-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-fav6-quota-oui>${esc(TU('f6_q_oui', { n: favQuota6.n }))}</button></div></div></div>`);
   // « Envoyer » du tableau des favoris : SA confirmation s'ouvre (rien ne part ici).
-  function envoyerFav6() { const p = piedFl(apercuFav); if (!p.k || p.attente) return; favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); }
+  function envoyerFav6() { const p = piedFl(apercuFav); if (!p.k || p.attente) return; favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4;
+    // 27 déc. (audit) : le bouton dit « Annuler l'ancienne file et envoyer » ⇒ il l'annule vraiment (l'ordre part avec « lancer »).
+    favEnv.remplacer = !fileVue6Actif && !!(apercuFav && apercuFav.file && apercuFav.file.active);
+    if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); }
   function brancherQuotaF6(uid) {
     if (!favQuota6) return;
     const non = carte.querySelector('[data-fav6-quota-non]'); if (non) non.addEventListener('click', () => { favQuota6 = null; rendre(); });
@@ -5612,7 +5622,7 @@ function vrmVerifVisible(sel) {
       const items = src.filter((x) => selFav.has(x.id)).map((x) => ({ itemId: String(x.itemId || ''), notificationId: String(x.id || ''), photo: x.photo || '', titre: x.titre || '' }));   // 5.440 : l'état de CHAQUE ligne sur la fenêtre de vinted.fr
       // 5.419 : le taux qu'il a choisi dans la feuille (gardé pour ce compte), le message modifié POUR CET ENVOI.
       const parP = grand6() && favEnv ? Object.fromEntries(Object.entries(favEnv.par || {}).filter(([id, t]) => selection.includes(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.trim()])) : {};
-      const env9 = grand6() && favEnv ? Object.assign({}, favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : favEnv.taux != null && favEnv.taux !== favEnv.taux0 ? { taux: favEnv.taux, arrondi: favEnv.arrondi } : {}, Object.keys(parP).length ? { textes: parP } : {}, favEnv.texte != null && favEnv.texte.trim() ? { texte: favEnv.texte.trim() } : {}, favEnv.relire ? { relire: true } : {}) : {};
+      const env9 = grand6() && favEnv ? Object.assign({}, favEnv.remplacer ? { remplacer: true } : {}, favEnv.sansOffre ? { sansOffre: true } : favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : favEnv.taux != null && favEnv.taux !== favEnv.taux0 ? { taux: favEnv.taux, arrondi: favEnv.arrondi } : {}, Object.keys(parP).length ? { textes: parP } : {}, favEnv.texte != null && favEnv.texte.trim() ? { texte: favEnv.texte.trim() } : {}, favEnv.relire ? { relire: true } : {}) : {};
       demander('lancer', { selection, reglages: a.reglages, confirme: true, items, ...env9, ...(rythmeDe(a.message) === 'perso' ? {} : { rythme: rythmeDe(a.message) }) }, (r) => {
         favOccupe = false;
         if (r && r.ok) {
