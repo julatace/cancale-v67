@@ -16,6 +16,6 @@
 Processeur par requête (`scripts/mesure-v18-base-sql.cjs`) : 100 ventes par place 76–174 ms → 1,3 ms ; 40 ventes par n° 27–57 → 2 ; veille 53–111 → 1 (avec 083).
 
 ## Reste
-- ⚠️ Rendu de l'app PAS prouvé : trois `vite build` tués faute de mémoire. `scripts/bancs/v18-base-direct.cjs` (Ventes, Messages, Aujourd'hui, panne) est
-  écrit mais n'a jamais tourné sur une app chargée : le lancer sur un vrai build AVANT toute sortie.
+- Rendu prouvé sur l'app servie par `npx vite` (`scripts/bancs/v18-base-direct.cjs`, 390 et 1512 px : Ventes 1 à 2 s, Messages 11 à 15 s,
+  Aujourd'hui ~16 s, panne : l'écran reste). ⚠️ Aucun `vite build` n'a abouti ici (mémoire) : à refaire par la CI avant la sortie. Les autres bancs n'ont pas tourné.
 - Extension : coffre, supprimées, retraits et masquées encore relus à chaque liste du panneau (~19 fois chacun en 10 min).
