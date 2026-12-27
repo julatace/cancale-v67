@@ -72,11 +72,11 @@ const juger = (t, m, er) => {
       dit(!absents.length, `E7 [${NOM[section]}] les ${GESTES[section].length} gestes d’avant sont là`, absents);
       if (section === 'annonces') {
         const y = await o.pg.$eval('[data-ebay-annonce]', (e) => Math.round(e.getBoundingClientRect().top)).catch(() => 9999); dit(y <= 422, `E5 la 1re annonce est dans la première moitié de l’écran (${y} px)`, y);
-        await o.pg.click('[data-pf-afaire="ebay"]'); await o.pg.waitForTimeout(900);
+        await o.pg.click('[data-pf-afaire="ebay"]', { timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(900);
         dit(await o.pg.evaluate(() => { const f = document.querySelector('[data-pf-afaire-feuille="ebay"]'); return !!f && f.getClientRects().length > 0 && !!f.querySelector('[data-ebay-pas-su], [data-ebay-conseil], [data-liaison-ouvrir], [data-ebay-ventes-sans-preuve]'); }), 'E5 « À faire » s’ouvre et porte ses blocs');
       }
       if (section === 'messages') { const n = await o.pg.evaluate(() => [...document.querySelectorAll('[data-messagerie-site="ebay"] .vrm-msg-list')].filter((e) => e.getClientRects().length).length); dit(n === 1, 'E3 [Messages] une seule liste à la fois (Questions OU Tout)', n);
-        await o.pg.click('[data-ebay-questions] .vrm-inbox-row'); await o.pg.waitForTimeout(1800);
+        await o.pg.click('[data-ebay-questions] .vrm-inbox-row', { timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(1800);
         const c = await o.pg.evaluate(() => { const t = document.querySelector('.vrm-chat-foot textarea'); if (!t) return null; const s = getComputedStyle(t), l = (x) => { const [r, g, b] = x.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; }; const a = l(s.color), b = l(s.backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); });
         dit(c >= 4.5, `E2 [Messages] la réponse qu’on écrit se lit (contraste ${c && c.toFixed(1)})`, c); }
       await o.ctx.close(); }
