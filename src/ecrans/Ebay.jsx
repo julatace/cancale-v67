@@ -469,9 +469,9 @@ const NOMS_FRAIS_EBAY = { InsertionFee: 'ebm.frais.insertion', SchedulingFee: 'e
 // devise inconnue ⇒ aucun symbole. UNE règle pour la carte des annonces et les
 // inactives (§11) — `eurEbay` ajoutait « € » à un prix en dollars (« 95,00 € USD »).
 // (6 nov., v36-visuel-2) La règle unique des euros (`montant`, src/format.js) : les centimes
-// seulement s'ils existent (« 84 € », « 74,50 € ») ; SA devise dite (« 95 USD ») ; devise
+// seulement s'ils existent (« 84 € », « 74,50 € ») ; SA devise dite (« 95,00 $ ») ; devise
 // inconnue ⇒ aucun symbole (« 60 »). Jamais convertie (§1).
-const prixEbayTexte = (n, c) => { const t = montant(Number(n), { devise: c || 'EUR' }); return c ? t : t.replace(/\s€$/, ''); };
+const prixEbayTexte = (n, c) => { if ((c === 'GBP' || c === 'USD') && Number.isFinite(Number(n))) return formaterMontantEbay(Number(n).toFixed(2), c); const t = montant(Number(n), { devise: c || 'EUR' }); return c ? t : t.replace(/\s€$/, ''); };
 // Les lignes à montrer pour une vérification : la programmation TOUJOURS (son
 // montant, ou « pas su » quand eBay ne l'a pas annoncée sur une annonce
 // programmée), la mise en vente, puis tout autre frais non nul.

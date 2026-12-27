@@ -5,6 +5,8 @@
 //  scripts/audit-ebay-parite.cjs.
 // ══════════════════════════════════════════════════════════════════════════
 
+import { recuEbayEn } from './ebay/argentDevise.js';
+
 const str = (v) => (v == null ? '' : String(v));
 
 // ── L'HEURE D'UNE CAPTURE eBAY ────────────────────────────────────────────
@@ -40,12 +42,22 @@ export function etatVenteEbayLigne(c, { etat, engagee } = {}) {
 // port payé par l'acheteur retiré, §2.8) — la règle du CA, du vendu et du bénéfice. Frais inconnus ou
 // autre devise ⇒ `null` (« — ») et la raison DITE sur la rangée, jamais le prix brut présenté comme reçu.
 // `vendu` : le prix des articles (`priceSubtotal`), montré à part dans la fiche (« Vendu »).
-export function argentVenteEbayLigne(c, { recu } = {}) {
+// (27 déc., ouverture d'eBay) `devise` = celle du COMPTE eBay de la commande : un compte en livres ou en dollars voit SES montants dans
+// SA devise (`recuEbayEn`, la même règle, décision du 23 déc.) — avant, toutes ses commandes disaient « en GBP, pas compté ». Jamais
+// converti ; une commande dans une autre devise que celle du compte reste écartée et dite.
+export function argentVenteEbayLigne(c, { recu, devise = 'EUR' } = {}) {
   let r = null;
   try { r = typeof recu === 'function' ? recu(c) : null; } catch (_) { r = null; }
   const st = c && c.pricingSummary && c.pricingSummary.priceSubtotal;
   const vendu = st && st.value != null && Number.isFinite(Number(st.value)) ? Number(st.value) : null;
   const deviseVendu = (st && st.currency) || 'EUR';
+  const dc = str(devise).toUpperCase() || 'EUR';
+  if (dc !== 'EUR') {
+    const x = recuEbayEn(c, dc);
+    if (x.montant != null) return { prix: x.montant, devise: dc, vendu, deviseVendu, raison: '' };
+    const ad = /^devise\s+(.+)$/i.exec(str(x.raison));
+    return { prix: null, devise: dc, vendu, deviseVendu, raison: ad ? 'devise' : /frais/i.test(str(x.raison)) ? 'frais' : 'montant', autreDevise: ad ? ad[1] : '' };
+  }
   if (r && Number.isFinite(r.eur)) return { prix: r.eur, devise: 'EUR', vendu, deviseVendu, raison: '' };
   // La raison en CLÉ de texte (traduite par l'écran, `ebpar.raison.*`) : frais · devise · montant.
   const brut = str(r && r.raison);

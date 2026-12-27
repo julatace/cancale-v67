@@ -63,7 +63,8 @@ import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { useCalculsEtat, ChiffreFerme } from '../../abonnement/ChiffreFerme.jsx';   // (26 déc.) somme et bénéfice hors offre : un cadenas
-import { montantAExpedier, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) « À envoyer · 18 · 612 € »
+import { formaterMontantEbay } from '../../montantsEbay.js';
+import { montantAExpedier, texteMontant, autresDevises } from '../../ventes/montantAExpedier.js';   // (17 déc.) « À envoyer · 18 · 612 € »
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { montrerChoisi, suivreBords } from '../defileChoisi.js';   // (15 déc., ventes-iphone)
@@ -1162,12 +1163,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               droit (« 2 montants inconnus »), jamais compté 0, jamais « ≥ ». La ligne est UNE ligne, ses deux bords insécables : rien
               n'est poussé quand un nombre change (banc places-fixes). */}
           {surEnvoyer && E.rangs.length ? (() => {
-            const mE = calculsV === true ? montantAExpedier(eRangsP) : null;   // (26 déc.) une SOMME : hors offre, un cadenas (jamais le chiffre, même en attribut)
+            const mE = calculsV === true ? montantAExpedier(eRangsP.filter((r) => !r.autreDevise)) : null; const dE = calculsV === true ? autresDevises(eRangsP) : [];
+            const sommeE = [mE && mE.n > 0 ? texteMontant(mE) : '', ...dE.map((x) => formaterMontantEbay(x.montant.toFixed(2), x.devise))].filter(Boolean).join(' + ');   // (26 déc.) une SOMME : hors offre, un cadenas (jamais le chiffre, même en attribut)
             const droite = [mE && mE.inconnus > 0 ? tr('vq.montantsInconnus', { n: mE.inconnus }) : '', aVerifierEnTete ? tr('vt.limitesAVerifier', { n: nAVerifierTel }) : ''].filter(Boolean).join(' · ');
             return <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''} data-vn-au-moins={auMoinsIci ? '1' : undefined} data-vn-manque={auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined}
               data-vq-montant={mE && mE.centimes != null ? String(mE.centimes) : ''} data-vq-montant-inconnus={mE ? String(mE.inconnus) : ''} data-vq-montant-connus={mE ? String(mE.connus) : ''}>
               <Lab attrs={{ className: 'n-v4-lab n-v4-lab-section n-vq-tete-env' }}>
-                <span className="n-vq-env-g">{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{mE && mE.n > 0 && !auMoinsIci ? <><span aria-hidden="true">{' · '}</span><b className="n-vq-env-montant" data-vq-montant-texte="">{texteMontant(mE)}</b></> : calculsV === false ? <span className="n-vn-cadenas" data-vn-somme-fermee=""><span aria-hidden="true">{' · '}</span><ChiffreFerme etiquette={false} taille={15} nomAcces={tr('calculs.ca')} style={{ minWidth: 44, alignItems: 'center' }}/></span> : null}{/* (24 déc.) un compte pas lu : le NOMBRE est « au moins » et le compte est NOMMÉ ; le montant se tait (un site pas lu ⇒ pas de montant, B5) */}{auMoinsIci ? <span className="n-vn-au-moins" data-vn-au-moins-dit="">{' · ' + (ditManque || tr('vn.auMoins', { n: nAuMoins }))}</span> : null}</span>
+                <span className="n-vq-env-g">{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{sommeE && !auMoinsIci ? <><span aria-hidden="true">{' · '}</span><b className="n-vq-env-montant" data-vq-montant-texte="">{sommeE}</b></> : calculsV === false ? <span className="n-vn-cadenas" data-vn-somme-fermee=""><span aria-hidden="true">{' · '}</span><ChiffreFerme etiquette={false} taille={15} nomAcces={tr('calculs.ca')} style={{ minWidth: 44, alignItems: 'center' }}/></span> : null}{/* (24 déc.) un compte pas lu : le NOMBRE est « au moins » et le compte est NOMMÉ ; le montant se tait (un site pas lu ⇒ pas de montant, B5) */}{auMoinsIci ? <span className="n-vn-au-moins" data-vn-au-moins-dit="">{' · ' + (ditManque || tr('vn.auMoins', { n: nAuMoins }))}</span> : null}</span>
                 {droite ? <><span className="n-lu-seul">{' · '}</span><span className="n-vq-env-d" title={droite}>{aVerifierEnTete ? <span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{droite}</span> : droite}</span></> : null}
               </Lab><BoutonScannerColis depuis="envoyer"/></div>;
           })() : null}

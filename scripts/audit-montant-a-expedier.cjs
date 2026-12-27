@@ -47,7 +47,7 @@ async function jugerRegle(source) {
   ok(R.eurVinted({ price: { amount: '48.0', currency_code: 'EUR' } }) === 48, 'A6 Vinted : le prix de la vente (objet {amount})');
   ok(R.eurVinted({ price: { amount: '48.0', currency_code: 'GBP' } }) === null, 'A6 Vinted : une autre devise ⇒ inconnu (jamais convertie)');
   ok(R.eurLeboncoin({ price: 4500 }) === 45 && R.eurLeboncoin({ price: '' }) === null, 'A6 Leboncoin : le prix en centimes ; vide ⇒ inconnu');
-  ok(R.eurEbay({ pricingSummary: { priceSubtotal: { value: '61.00', currency: 'EUR' } } }) === 61 && R.eurEbay({ pricingSummary: { priceSubtotal: { value: '61', currency: 'USD' } } }) === null, 'A6 eBay : le sous-total en euros ; autre devise ⇒ inconnu');
+  ok(R.eurEbay({ eur: 54 }) === 54 && R.eurEbay({ eur: null, raison: 'devise USD' }) === null && R.eurEbay(null) === null, 'A6 eBay : ce que la vente rapporte (montantRecuEbay, le montant de la RANGÉE) ; autre devise ou frais pas lus ⇒ inconnu');
   ok(R.eurVestiaire({ eur: 180.5 }) === 180.5 && R.eurVestiaire(null) === null, 'A6 Vestiaire : ce que Vestiaire verse ; pas su ⇒ inconnu');
   // A7 le texte : 6 chiffres lisibles, jamais « ≥ » ni « au moins »
   const t = R.texteMontant({ centimes: 12345678, connus: 1, inconnus: 3 });
@@ -76,6 +76,9 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   ok(/montantAExpedier\(\[/.test(bloc), 'B3 la publication passe par `montantAExpedier`');
   ok(/\.\.\.toShip\.map\(/.test(bloc) && !/sales\.items/.test(bloc), 'B3 la publication somme `toShip` (la liste de `aExpedier`), jamais toutes les ventes');
   ok(/\.\.\.eb\.map\(/.test(bloc) && /\.\.\.lb\.map\(/.test(bloc) && /\.\.\.vc\.map\(/.test(bloc), 'B3 et les listes par site déjà publiées (eBay, Leboncoin, Vestiaire)');
+  ok(/eurEbay\(montantRecuEbay\(/.test(bloc), 'B3b (27 déc.) eBay : le montant de la rangée (reçu), pas le sous-total — le total est la somme des rangées');
+  { const d = R.autresDevises([{ autreDevise: { v: 10.1, devise: 'GBP' } }, { autreDevise: { v: 0.2, devise: 'GBP' } }, { eur: 5 }, { autreDevise: { v: 9, devise: 'USD' }, horsTotaux: true }]);
+    ok(d.length === 1 && d[0].devise === 'GBP' && d[0].montant === 10.3, 'B3c un compte eBay en livres : son total à part, jamais mélangé aux euros'); }
   ok(/horsTotaux:\s*!!\(t\.o && horsTotauxOf\(t\.o\)\)/.test(bloc), 'B4 comptes sélectionnés : `horsTotauxOf` posé sur chaque vente Vinted');
   ok(/if \(!eb \|\| !lb \|\| !vc\) v\.montant = null;/.test(bloc), 'B5 un site pas lu ⇒ pas de montant (jamais une somme incomplète présentée comme complète)');
   ok(/JSON\.stringify\(avant\.montant \|\| null\) !== JSON\.stringify\(v\.montant \|\| null\)/.test(C), 'B6 un montant changé est republié');

@@ -92,6 +92,10 @@ async function controles(racine, mut) {
   ok(g2.prix === null && g2.raison === 'frais' && g2.vendu === 100, 'D6 frais inconnus ⇒ « — » et la raison, jamais le prix brut : ' + JSON.stringify(g2));
   const g3 = P.argentVenteEbayLigne(cmd(1, { paymentSummary: { totalDueSeller: { value: '50', currency: 'GBP' } }, totalMarketplaceFee: { value: '5', currency: 'GBP' } }), { recu });
   ok(g3.prix === null && g3.raison === 'devise' && g3.autreDevise === 'GBP', 'D7 autre devise ⇒ écartée et dite');
+  { const gb = cmd(1, { paymentSummary: { totalDueSeller: { value: '50', currency: 'GBP' } }, totalMarketplaceFee: { value: '5', currency: 'GBP' } });
+    const g4 = P.argentVenteEbayLigne(gb, { recu, devise: 'GBP' }), g5 = P.argentVenteEbayLigne(cmd(1), { recu, devise: 'GBP' });
+    ok(g4.prix === 45 && g4.devise === 'GBP' && g4.raison === '', 'D7b (27 déc.) compte eBay en livres : SON montant en livres (50 − 5)');
+    ok(g5.prix === null && g5.raison === 'devise', 'D7c compte en livres, commande en euros ⇒ écartée et dite'); }
   // ── E : gestes ──
   const envois = [];
   const appel = async (c) => { envois.push(c.action); if (c.action === 'relanceverif') return { code: 200, j: { ok: true, prix: 80, frais: { total: 0.35 } } }; return { code: 200, j: { ok: true } }; };
