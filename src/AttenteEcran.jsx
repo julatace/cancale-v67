@@ -115,7 +115,9 @@ export function hoteMontrable(el) {
     if (!el || !hoteRempli(el)) return false;
     const w = document.createTreeWalker(el, 4);   // le premier texte qui n'est pas une feuille de styles
     for (let t = w.nextNode(); t; t = w.nextNode()) if (t.nodeValue.trim() && !/^(STYLE|SCRIPT|TEMPLATE)$/.test(t.parentElement ? t.parentElement.tagName : '')) return true;
-    for (const d of el.querySelectorAll('img, svg, canvas, video, .n-os, [data-squelette]')) { const r = d.getBoundingClientRect(); if (r.width > 3 && r.height > 3) return true; }
+    // Le repli d'un morceau de code encore en route (src/Chargement.jsx, trois rangées passe-partout) n'est pas l'écran : la forme de l'écran, déjà
+    // montrée, est la bonne — elle reste (Argent, Achats, Ma journée : la forme, puis trois rangées d'un autre dessin, puis l'écran).
+    for (const d of el.querySelectorAll('img, svg, canvas, video, .n-os, [data-squelette]')) { if (d.closest('.vrm-skeleton')) continue; const r = d.getBoundingClientRect(); if (r.width > 3 && r.height > 3) return true; }
     return false;
   } catch (_) { return true; }
 }
@@ -238,7 +240,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera (« nuage », « sites »… ne seront jamais lus).
   // L'écran vrai se montre tout de suite et dit « — » avec sa raison, sous le bloc de panne ; plus de squelette (« ça arrive »).
   const baseKO = useBaseKO();
-  const visible = !garde && enfants && (ouvert || (baseKO && !instantane) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
+  const visible = !garde && enfants && (ouvert || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant
@@ -322,7 +324,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   }, [ouvert, avecInstantane, plafondInstantaneMs]);
   // Au plafond : l'hôte a-t-il quelque chose à montrer ? (sinon ce qui est montré — copie, os — reste, borné)
   React.useEffect(() => {
-    if (ouvert || hotePlein || !plafond || !enfants) return undefined;
+    if (ouvert || hotePlein || !(plafond || baseKO) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
     const el = hoteVrai.current;
     if (!el || typeof MutationObserver === 'undefined' || hoteMontrable(el)) { setHotePlein(true); return undefined; }
     let obs = null, image = 0;
@@ -330,7 +332,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true, characterData: true }); } catch (_) {}
     const borne = setTimeout(() => setHotePlein(true), PLAFOND_HOTE_VIDE_MS);
     return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
-  }, [ouvert, hotePlein, plafond, enfants]);
+  }, [ouvert, hotePlein, plafond, baseKO, enfants]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
   const manquent = visible ? [] : attendus.filter((n) => !la(n));
   return <div className="vrm-attente" data-attente-tot={!visible && tot ? '' : undefined} data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>
