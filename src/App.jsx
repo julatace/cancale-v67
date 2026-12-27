@@ -7020,6 +7020,8 @@ if (typeof window !== 'undefined') {
   // (5 déc., échelle — « une seule sonde ») Veille vivante ⇒ ce minuteur se tait : la veille voit `main` changer (quoi
   // `nuage`) et c'est SON signal qui relit (ci-dessous). Veille muette ⇒ la sonde de 60 s reprend seule.
   setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
+  // (27 déc.) Le serveur vient de donner des N° (l'extension le dit) : la ligne est relue, les écrans les montrent sans rechargement.
+  window.addEventListener('vrm:ext', (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'numeros') { rythme().noter('nuage'); relireNuage({ force: true }); } });
   window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // (9 déc., tirer pour actualiser — src/TirerActualiser.jsx) Le geste relance la MÊME lecture (version scalaire de `main`, la ligne

@@ -12054,6 +12054,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     relireReservesNum();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleAnnoncesReserves]);
+  // (27 déc.) UNE LECTURE RATÉE NE BLOQUE PLUS LA NUMÉROTATION DE TOUTE LA VISITE. `null` (« pas su ») retient tout N° neuf (juste),
+  // mais la ligne n'était relue qu'à une annonce de plus : base lente à l'ouverture ⇒ plus aucun N° jusqu'au rechargement.
+  // Relue à 5 s, 10 s, 20 s… (2 min au plus entre deux), tant qu'elle n'a pas répondu et que l'écran est visible.
+  const essaisReserves = useRef(0);
+  useEffect(() => {
+    if (reservesNum !== null) { essaisReserves.current = 0; return undefined; }
+    let t = null, fini = false;
+    const repasser = () => { t = setTimeout(async () => { if (document.visibilityState === 'visible') { essaisReserves.current += 1; await relireReservesNum(); } if (!fini) repasser(); }, Math.min(120000, 5000 * 2 ** essaisReserves.current)); };
+    repasser();
+    return () => { fini = true; clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservesNum]);
   // (28 oct.) Qui remplace qui après une republication : `vinted_brouillon_*`
   // (ancienId, itemId) et `coffre_*_*` (recreeDe), écrits par l'extension. Trois
   // états : undefined pas encore lu (on attend) · null pas su (comme avant) · objet.

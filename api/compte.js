@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { routeNumeroter } from './_lib/numeroter-serveur.js';   // (27 déc.) le N° dès la capture
 import { etatChiffrement } from './_lib/ebay-jeton-chiffre.js';   // (24 déc., n° 71) l'état du chiffrement du jeton eBay
 import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
@@ -3501,6 +3502,8 @@ export default async function handler(req, res) {
   if (mode === 'automatismes') return m === 'POST' ? routeAutomatismes(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les réglages des automatismes, Gratuit et Extension
   // (23 déc., « À distance » à 9,99 €) la prise et l'issue d'une commande à distance, comparer-et-échanger (Gratuit refusé, dit)
   if (mode === 'commande-etat') return m === 'POST' ? routeCommandeEtat(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (27 déc., Julien : « des annonces captées qui n'ont pas de numéro ») le N° donné dès la capture, app fermée (api/_lib/numeroter-serveur.js)
+  if (mode === 'numeroter') return m === 'POST' ? routeNumeroter(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'lignes-tiers') return m === 'POST' ? routeLignesTiers(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });   // (24 déc., compte-unique-tiers) les lignes lues chez un outil tiers, confrontées au registre des comptes Vinted
   if (mode === 'lecture-ponctuelle') return m === 'POST' ? routeLecturePonctuelle(req, res, { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (22 déc.) la fenêtre de lecture du Gratuit, sa dernière utilisation

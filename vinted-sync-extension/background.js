@@ -6707,6 +6707,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // `supprimeeApres`) et rajeunit « annonces lues il y a… » : l'app relit.
   if (ecrit !== false && !identique && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });
   if (ecrit !== false && !identique && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
+  if (ecrit !== false && type === 'listings') sansRejet(prevoirNumeros(uid, parsed && parsed.items), 'numeroter');   // <numero-des-la-capture>
   if (ecrit !== false && dressingAssemble) { noterDiag('lecture_dressing_pages_range'); await noterCaptureComplete(uid); }   // 5.648 : une lecture COMPLÈTE rangée
   if (ecrit !== false && !identique && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id), ...(parsed && parsed.conversation && RE_UUID_BOITE.test(String(parsed.conversation.uuid || '')) ? { uuid: String(parsed.conversation.uuid).toLowerCase() } : {})} : {}) });
 
@@ -15703,6 +15704,112 @@ async function gardeImageCdn(uid) {
   const c = await compterLecture(String(uid), LECTURES_MAX_HEURE - (await reserveLectures(uid, 'photos')));
   return c && c.ok ? null : { code: (c && c.code) === 'stockage' ? 'stockage' : 'budget' };
 }
+// <numero-des-la-capture> ══ (27 déc., Julien : « J'ai encore des annonces captées qui n'ont pas de numéro. ») ════════════════════════
+// Un dressing vient d'être RANGÉ ⇒ les annonces en ligne qui n'ont pas de N° sont dites au SERVEUR (`POST /api/compte?mode=numeroter`),
+// qui le donne sans que l'app soit ouverte (api/_lib/numeroter-serveur.js : la règle de l'app, jamais deux fois). L'extension
+// n'écrit JAMAIS `main` et ne choisit aucun N°.
+//  · La COUVERTURE des nouvelles (< 72 h) est lue ici d'abord (image publique, `gardeImageCdn` : budget, pause, prudence, une à la fois,
+//    8 au plus par passage) : sa marque et son empreinte lèvent la question « est-ce un article en attente, une republiée ? » qui
+//    faisait attendre l'annonce jusqu'à 24 h. Pas lue ⇒ le serveur attend (jamais un N° deviné), on repasse.
+//  · La base est ménagée : une annonce déjà vue numérotée n'est plus jamais demandée ; un échec double le délai (5 min → 2 h).
+const NUM_ATTENTE = 'vrmNumAttente', NUM_SUS = 'vrmNumSus', NUM_COUV = 'vrmNumCouvertures', NUM_PAUSE = 'vrmNumPause', NUM_DONNES = 'vrmNumDonnes';
+const NUMEROTER_API = 'https://vrm.center/api/compte?mode=numeroter';
+const NUM_COUV_PASSAGE = 8, NUM_DELAI_MS = 5 * 60000, NUM_DELAI_MAX_MS = 2 * 3600e3;
+let _numChaine = Promise.resolve(), _numEnCours = null;
+const numStock = (fn) => { const p = _numChaine.then(fn, fn); _numChaine = p.catch(() => {}); return p; };
+// Le dressing rangé : ce qui est en ligne, en trois champs (identifiant, couverture, mise en ligne).
+function annoncesANumeroter(items) {
+  return (Array.isArray(items) ? items : []).filter((it) => it && /^\d{4,15}$/.test(String(it.id)) && ouverteSurVinted(it))
+    .map((it) => ({ id: String(it.id), u: String((it.photo && (it.photo.url || it.photo.full_size_url)) || ''), t: miseEnLigneMs(it) }));
+}
+async function prevoirNumeros(uid, items) {
+  const u = String(uid || ''); if (!/^\d{1,15}$/.test(u)) return false;
+  const l = annoncesANumeroter(items);
+  const n = await numStock(async () => {
+    const st = await chrome.storage.local.get([NUM_ATTENTE, NUM_SUS]);
+    const sus = new Set((st[NUM_SUS] || {})[u] || []), att = Object.assign({}, st[NUM_ATTENTE] || {});
+    const reste = l.filter((x) => !sus.has(x.id));
+    // Une page seule du dressing n'oublie pas ce qui attendait déjà (trois jours sans la revoir : elle n'est plus en ligne).
+    const avant = ((att[u] && att[u].l) || []).filter((y) => y && !sus.has(y.id)), t = Date.now(), ici = new Set(reste.map((x) => x.id));
+    const tout = [...reste.map((x) => Object.assign(x, { v: t })), ...avant.filter((y) => !ici.has(y.id) && t - Number(y.v || 0) < 3 * 86400e3)].slice(0, 150);
+    const neuve = reste.some((x) => !avant.some((y) => y.id === x.id));
+    if (!tout.length) { if (!att[u]) return 0; delete att[u]; }
+    else att[u] = { l: tout, at: t, prochain: neuve ? 0 : Number(att[u] && att[u].prochain) || 0, n: neuve ? 0 : Number(att[u] && att[u].n) || 0 };
+    await chrome.storage.local.set({ [NUM_ATTENTE]: att });
+    return tout.length;
+  }).catch(() => 0);
+  if (n) sansRejet(numeroterCaptees(), 'numeroter');
+  return n > 0;
+}
+// La couverture d'une nouvelle annonce : { marque: { etat, id? } | null, hex | null }, ou null (la garde refuse : on repasse).
+// Une image refusée ou illisible est retenue vide : elle n'arrête pas les autres, le serveur attend pour elle.
+async function couvertureNumero(uid, x, cle) {
+  const rien = { marque: null, hex: null };
+  if (!urlImageVinted(x.u)) return rien;
+  if (await gardeImageCdn(uid)) return null;
+  const rep = await requeteVinted('image', () => imageMarque(x.u));
+  if (!rep || !rep.ok || !rep.blob) { noterDiag('numeroter_image_' + ((rep && rep.http) || 0)); return rien; }
+  const m = await marqueDeBlob(rep.blob, cle), hex = await empreinteDeBlob(rep.blob);
+  // `code` : une marque d'avant la clé (le N° en clair) — la lecture ordinaire la range et la relie, ici on ne conclut rien.
+  const l = m && !m.code && m.lecture ? m.lecture : null;
+  return { marque: l && l.etat === 'lu' ? { etat: 'lu', id: Number(l.id) } : l && l.etat === 'rien' ? { etat: 'rien' } : null, hex: empreinteValide(hex) ? hex : null };
+}
+function numeroterCaptees() { if (!_numEnCours) _numEnCours = numeroterUnTour().finally(() => { _numEnCours = null; }); return _numEnCours; }
+async function numeroterUnTour() {
+  let st; try { st = await chrome.storage.local.get([NUM_ATTENTE, NUM_PAUSE]); } catch (_) { return 0; }
+  const t = Date.now();
+  if (Number(st[NUM_PAUSE] || 0) > t) return 0;
+  const duUid = Object.entries(st[NUM_ATTENTE] || {}).filter(([, a]) => a && Array.isArray(a.l) && a.l.length && !(Number(a.prochain) > t))[0];
+  if (!duUid) return 0;
+  const [uid, att] = duUid;
+  const s = await authToken(); if (!(s && s.access_token)) return 0;
+  // Lesquelles ont déjà leur N° ? (la ligne de l'app, lue une fois par version) ; pas su ⇒ on repasse.
+  const main = await lireMain(['vinted_annonce_numeros']);
+  const fini = async (sus, patch) => { await numStock(async () => {
+    const g = await chrome.storage.local.get([NUM_ATTENTE, NUM_SUS]); const A = Object.assign({}, g[NUM_ATTENTE] || {}), S = Object.assign({}, g[NUM_SUS] || {});
+    S[uid] = [...new Set([...(S[uid] || []), ...sus])].slice(-2000);
+    const l = ((A[uid] && A[uid].l) || []).filter((x) => !S[uid].includes(x.id));
+    if (!l.length) delete A[uid]; else A[uid] = Object.assign({}, A[uid], { l }, patch);
+    await chrome.storage.local.set({ [NUM_ATTENTE]: A, [NUM_SUS]: S });
+  }); };
+  const recul = { n: (Number(att.n) || 0) + 1, prochain: Date.now() + Math.min(NUM_DELAI_MAX_MS, NUM_DELAI_MS * 2 ** (Number(att.n) || 0)) };
+  if (main === null) { await fini([], recul); return 0; }
+  const F = main.vinted_annonce_numeros || {}, aN = (id) => !!(F[id] && String(F[id].numero == null ? '' : F[id].numero).trim());
+  const deja = att.l.filter((x) => aN(x.id)).map((x) => x.id), reste = att.l.filter((x) => !aN(x.id));
+  if (!reste.length) { await fini(deja, {}); return 0; }
+  // Les couvertures, gardées 4 jours (une image n'est lue qu'une fois).
+  const couv = {}; for (const [id, c] of Object.entries(((await chrome.storage.local.get(NUM_COUV))[NUM_COUV]) || {})) if (c && t - Number(c.at) < 4 * 86400e3) couv[id] = c;
+  const cle = await cleMarqueVendeurLue();
+  let lues = 0;
+  if (cle !== null) for (const x of reste) {
+    if (lues >= NUM_COUV_PASSAGE) break;
+    if (couv[x.id] || !x.t || t - x.t > MARQUES_NOUVELLES_MS) continue;
+    const c = await couvertureNumero(uid, x, cle); if (!c) break;
+    couv[x.id] = Object.assign(c, { at: Date.now() }); lues++;
+    try { await chrome.storage.local.set({ [NUM_COUV]: couv }); } catch (_) {}
+  }
+  let j = null, code = 0;
+  try {
+    const rep = await fetch(NUMEROTER_API, { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, signal: signalDelai(60000),
+      body: JSON.stringify({ uid, couvertures: Object.fromEntries(reste.filter((x) => couv[x.id]).map((x) => [x.id, { marque: couv[x.id].marque, hex: couv[x.id].hex }])) }) });
+    code = rep ? rep.status : 0; j = rep ? await rep.json().catch(() => null) : null;
+  } catch (_) { code = 0; }
+  // Son offre, son réglage : rien à demander avant un moment.
+  if (code === 403 || (j && ['eteint', 'moi', 'compte-retire'].includes(j.raison))) { noterDiag('numeroter_' + (code === 403 ? 'offre' : j.raison)); try { await chrome.storage.local.set({ [NUM_PAUSE]: Date.now() + (code === 403 ? 6 : 1) * 3600e3 }); } catch (_) {} return 0; }
+  if (code !== 200 || !j || j.ok !== true) { noterDiag('numeroter_refus_' + code); await fini(deja, recul); return 0; }
+  const nums = Object.entries(j.numeros || {}).filter(([id, n]) => /^\d{4,15}$/.test(id) && String(n || '').trim());
+  // Encore des couvertures à lire ⇒ au prochain réveil ; sinon l'attente s'espace.
+  const aLire = reste.some((x) => !couv[x.id] && x.t && t - x.t <= MARQUES_NOUVELLES_MS && urlImageVinted(x.u) && !nums.some(([id]) => id === x.id));
+  await fini([...deja, ...nums.map(([id]) => id)], aLire && lues ? { n: 0, prochain: 0 } : recul);
+  if (!nums.length) { noterDiag('numeroter_attente'); return 0; }
+  noterDiag('numeroter_donnes');
+  oublierInfosPage(uid);
+  try { await chrome.storage.local.set({ [NUM_DONNES]: { uid, at: Date.now(), n: nums.length } }); } catch (_) {}
+  notifierApp({ type: 'maj', quoi: 'numeros', uid });
+  await annoncerNumerotes({ uid, ids: nums.map(([id, n]) => `${id}:8`) }).catch(() => null);
+  return nums.length;
+}
+// </numero-des-la-capture>
 // Une photo du plan qui appartient à une annonce NOUVELLE à lire en priorité (sa 1re, ou la suivante si celles d'avant ne portent rien).
 function photoNouvelle(p, plan, memo, t) {
   if (!p || p.src !== 'vinted' || !Number.isFinite(Number(p.tm)) || !(t - Number(p.tm) < MARQUES_NOUVELLES_MS) || t < Number(p.tm) - 3600e3) return false;
@@ -18787,6 +18894,7 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   // 5.409 : un achat qui passe à « expédié » ⇒ son n° de suivi en tête de file (aucune requête ici).
   if (ecritRow !== false && type === 'orders_purchased') await noterAchatsExpedies(uid, (data.payload && data.payload.my_orders) || []);
   if (ecritRow !== false && !identique && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });   // 5.165 (voir storeHarvest)
+  if (ecritRow !== false && type === 'listings') sansRejet(prevoirNumeros(uid, payload && payload.items), 'numeroter');   // <numero-des-la-capture>
   noterFlux('vinted', ecritRow !== false);
   if (type === 'listings') {
     try { const tous = (brut && brut.items) || []; await archiverLot(uid, tous.filter(it => it && !it.is_closed && !it.is_hidden && !it.is_draft), tous); } catch (_) {}
@@ -20298,7 +20406,7 @@ function surAlarme(a) {
   // 5.344 : l'historique de départ, onglet Vinted ouvert (voir `tickImport`).
   else if (a.name === 'vrm-import') { lance('import', () => tickImport()); lance('importsites', () => tickImportSites()); }   // 5.365 : et Leboncoin / Vestiaire
   // 5.358 : l'empreinte des photos de ses annonces (voir `tickEmpreintes`).
-  else if (a.name === 'vrm-empreintes') lance('empreintes', () => tickEmpreintes());
+  else if (a.name === 'vrm-empreintes') { lance('empreintes', () => tickEmpreintes()); lance('numeroter', () => numeroterCaptees()); }
   else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));   // 5.774 : le bilan de santé quotidien
   // Le tampon de diagnostic survit au worker (chrome.storage.local) ; encore
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
