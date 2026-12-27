@@ -93,7 +93,7 @@ const PONT = ({ mode, version, suite = 'fait' }) => {
     for (const cas of [{ mode: 'ok', version: SEUIL_PUBLIER, w: 1512 }, { mode: 'ok', version: SEUIL_PUBLIER, w: 390 }, { mode: 'ok', version: '5.234.0', w: 1512 }, { mode: 'absente', w: 1512 }]) {
       const nom = (cas.mode === 'absente' ? 'extension absente' : 'extension ' + cas.version) + ' · ' + cas.w + ' px';
       console.log('── ' + nom);
-      const ctx = await b.newContext({ viewport: { width: cas.w, height: 900 } });
+      const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: cas.w, height: 900 } });
       const pg = await ctx.newPage();
       const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });

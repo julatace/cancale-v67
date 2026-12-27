@@ -14,6 +14,7 @@ const sitesRouverts = () => ({ name: 'sites-rouverts', setup(b) {
 } });
 // Pour les bancs qui servent le paquet construit (dist) : la même constante, réécrite au passage dans le fichier servi. Reconnue par sa
 // voisine immédiate (PLATEFORMES_TOUTES_PO, puis PLATEFORMES_POUR_TOUS) : aucune autre liste « Vinted, eBay » n'est touchée.
+// ⚠️ Le contexte s'ouvre avec `serviceWorkers: 'block'` : sinon le service worker de l'app sert le fichier d'origine.
 // `await rouvrirSites(ctx)` avant d'ouvrir la page ; `ctx.__sitesRouverts()` : le nombre de fichiers réécrits (0 ⇒ le banc ne rouvre rien).
 const PAIRE = /(\[\s*["']vinted["'],\s*["']leboncoin["'],\s*["']vestiaire["'],\s*["']ebay["']\s*\]\)[\s;,]*(?:const |let |var )?\s*[\w$]+\s*=\s*Object\.freeze\(\[)\s*["']vinted["'],\s*["']ebay["']\s*\]/;
 async function rouvrirSites(cible) {
