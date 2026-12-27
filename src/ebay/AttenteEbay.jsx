@@ -13,7 +13,7 @@ export function AttenteLignes({ n = 5, forme = 'annonce', recherche = false, tit
       {recherche ? <i className="ebt-os ebt-sq-champ" aria-hidden="true"/> : null}
       {titre ? <i className="ebt-os ebt-sq-titre" aria-hidden="true"/> : null}
       {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="ebt-sq-ligne" aria-hidden="true">
+        <div key={'os-' + i} className="ebt-sq-ligne" aria-hidden="true">
           {forme === 'demande' || forme === 'offre' ? null : <i className="ebt-os ebt-sq-photo"/>}
           <span className="ebt-sq-textes"><i className="ebt-os" style={{ width: ['72%', '58%', '66%'][i % 3] }}/><i className="ebt-os" style={{ width: ['44%', '52%', '38%'][i % 3] }}/></span>
         </div>

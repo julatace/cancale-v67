@@ -119,7 +119,10 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     const prouves = Array.isArray(sites) ? ORDRE_N1.filter((x) => sites.includes(x)) : [];
     const d = E.barreN1Defaut(sites);
     // (24 déc., Julien) Ma journée · sites · Stock · Argent, 5 places au plus : les sites en trop au Menu (Stock et Argent restent).
-    const dAtt = ['journee', ...prouves.slice(0, 2), 'garage', 'compta'];
+    // (27 déc., Julien : « Ne doit pas avoir leboncoin et collectif de repos » … « Proposer ») Leboncoin et Vestiaire, même prouvés, sont au Menu.
+    // Un vendeur qui n'a QUE ces sites les garde.
+    const devant = prouves.filter((x) => x === 'vinted' || x === 'ebay');
+    const dAtt = ['journee', ...(devant.length ? devant : prouves).slice(0, 2), 'garage', 'compta'];
     dit(JSON.stringify(d) === JSON.stringify(dAtt), `${T} P4 barre du niveau 1 par défaut ${dAtt.join(' · ')}`, d);
     const cat = E.catalogueBarre('n1', sites).filter((id) => SITES.includes(id));
     dit(JSON.stringify(cat) === JSON.stringify(prouves), `${T} P5 « Modifier la barre » n’offre que les sites prouvés (${prouves.join(', ') || 'aucun'})`, cat);

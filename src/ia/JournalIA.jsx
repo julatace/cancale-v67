@@ -29,7 +29,7 @@ function Action({ x, ouverte, basculer }) {
       {ouverte ? (
         <div className="ij-d">
           {x.lu || x.ph ? <section><h4>{tr('iaJ.lu')}</h4>{x.ph ? <p>{tr('iaJ.photos', { n: x.ph })}</p> : null}{x.lu ? <p>{x.lu}</p> : null}</section> : null}
-          {champs.length ? <section><h4>{tr('iaJ.ecrit')}</h4><dl>{champs.map((c, i) => <div key={i}><dt>{tr('iaJ.c.' + c.cle)}</dt><dd>{c.valeur}</dd></div>)}</dl></section> : null}
+          {champs.length ? <section><h4>{tr('iaJ.ecrit')}</h4><dl>{champs.map((c) => <div key={c.cle + ':' + c.valeur}><dt>{tr('iaJ.c.' + c.cle)}</dt><dd>{c.valeur}</dd></div>)}</dl></section> : null}
           {x.p && !champs.some((c) => c.valeur === x.p) ? <section><h4>{tr('iaJ.parti')}</h4><p>{x.p}</p></section> : null}
           <small>{tr(x.m === 'chrome' ? 'iaJ.chrome' : 'iaJ.ligne')}</small>
         </div>
@@ -62,7 +62,7 @@ export default function JournalIA() {
           {Object.keys(FILTRES_IA).map((k) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.tout' : 'iaJ.f.' + k)}{j ? <i>{actionsIa(tous, k).length}</i> : null}</button>)}
         </div>
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
-        {L.length ? <ol className="ij-l">{L.slice(0, vus).map((x, i) => { const k = x.at + ':' + i; return <Action key={k} x={x} ouverte={ouverte === k} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol> : null}
+        {L.length ? <ol className="ij-l">{L.slice(0, vus).map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol> : null}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
         {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}</footer> : null}
       </div>
