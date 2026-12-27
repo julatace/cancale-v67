@@ -65,11 +65,13 @@ const MESURE = (fenetre) => {
       if ((t >= 10 && t <= 50) || (t >= 250 && t <= 320)) vives.push(`${p} ${cs[p]} «${(el.textContent || '').trim().slice(0, 30)}»`);
     }
   }
-  // S2 — cibles ≥ 44 px (une case à cocher compte par son étiquette).
+  // S2 — cibles ≥ 44 px (une case à cocher compte par son étiquette). (26 déc., maquette VALIDÉE par Julien : « À la souris, les lignes de
+  //   la colonne se resserrent (44 px au doigt) », vrm-badge.js) les seules lignes de la colonne : 32 px À LA SOURIS ; au doigt, 44 (S2b).
+  const souris = matchMedia('(min-width: 761px) and (pointer: fine)').matches;
   const SEL = 'button, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, summary, [role=button], [role=switch]';
   const petits = Array.from(zone.querySelectorAll(SEL)).filter(vis).filter((e) => !e.closest('.ac-groupe a.ac-rg') || e.matches('a.ac-rg'))
-    .map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height), t: (e.innerText || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })
-    .filter((x) => x.h < 44);
+    .map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height), min: souris && e.matches('nav.side6 .nav6') ? 32 : 44, t: (e.innerText || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })
+    .filter((x) => x.h < x.min);
   // S3 — les pleins.
   const pleins = Array.from(zone.querySelectorAll('button, a')).filter(vis).filter((e) => e.matches('.vu-plein, .plein, [data-principal], .sb-btn-plein')).map((e) => e.innerText.trim());
   // S4 — un bloc = le texte propre d'un élément montré, hors listes, tables, états, confirmations et champs.
@@ -137,6 +139,14 @@ const MESURE = (fenetre) => {
           const me = await t.pg.evaluate(MESURE, false);
           if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${nom}.png`) });
           communs(nom, me);
+          if (c.page === 'accueil' && !MOB) {   // S2b — le même écran large touché AU DOIGT (`pointer: coarse`) : la colonne revient à 44 px.
+            const cdp = await t.pg.context().newCDPSession(t.pg); await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }).catch(() => {});
+            await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'prefers-color-scheme', value: scheme }] }).catch(() => {});
+            await t.pg.waitForTimeout(400);
+            const doigt = await t.pg.evaluate(() => ({ fin: matchMedia('(pointer: fine)').matches, l: [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('nav.side6 .nav6')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)) }));
+            dit(!doigt.fin && doigt.l.length >= 5 && doigt.l.every((h) => h >= 44), `S2b · ${nom} : au doigt, chaque ligne de la colonne ≥ 44 px`, doigt);
+            await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); await cdp.send('Emulation.setEmulatedMedia', { features: [] }).catch(() => {}); await cdp.detach().catch(() => {});
+          }
           if (c.page === 'accueil') dit(!me.blocCapte.some((s) => /—$|Rien de nouveau/.test(s.texte)), `L3 · ${nom} : pas de second bloc « Capté depuis ta dernière visite » vide`, me.blocCapte);
           if (c.page === 'ventes') {
             dit(me.pq.length === 0, `L4 · ${nom} : la colonne Bordereau ne répète pas le Statut`, me.pq);
