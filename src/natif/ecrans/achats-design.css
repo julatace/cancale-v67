@@ -174,3 +174,8 @@
   @media (max-width: 359px) { html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait > .av3-relier-ligne { padding-left: 76px !important; } }
   html:root:root:root:root:root:root body .av3-relier-colis { min-height: 44px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
 }
+
+/* (26 déc., relecture des captures iPhone) La carte d'un achat : la photo et la dernière ligne touchaient le bord gauche. 12 px, comme à droite. */
+@layer vrm-ordi {
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { html:root:root:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-ligne-transport { padding-inline-start: 12px !important; } }
+}

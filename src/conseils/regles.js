@@ -22,7 +22,8 @@ export const REGLES = [
     juger: (v, { maintenant }) => {
       if (!v || !entier(v.n) || v.n < 1) return null;
       const p = v.premier || null;
-      const quand = p && !p.estimee ? quandDe(p.jour, maintenant) : null;
+      const quand0 = p && !p.estimee ? quandDe(p.jour, maintenant) : null;
+      const quand = quand0 === 'passe' ? null : quand0;   // jamais « au plus tard le 12 » quand le 12 est passé
       const retard = entier(v.enRetard) && v.enRetard > 0 ? v.enRetard : 0;
       const phrase = retard ? { cle: 'rc.envoyer.retard', v: { n: v.n, r: retard } }
         : quand ? { cle: 'rc.envoyer.avant', v: { n: v.n, quand, jour: p.jour, heure: p.heure || '' } }
@@ -31,6 +32,9 @@ export const REGLES = [
         : quand ? { cle: 'rc.envoyer.avantSansN', v: { quand, jour: p.jour, heure: p.heure || '' } } : { cle: 'rc.envoyer.sansN' };
       return {
         urgence: 'presse', phrase, phraseSansN,
+        // <robot-parle-vrai> : dit seulement quand ça presse (en retard, ou limite LUE aujourd'hui / demain) ; « 5 colis à envoyer » est déjà à l'écran.
+        //   Et seulement pour des ventes relues du jour (`enRetardSur`, `jourSur`) : un vieil état « à envoyer » n'est pas un retard.
+        utile: (entier(v.enRetardSur) && v.enRetardSur > 0) || ['aujourdhui', 'demain'].includes(v.jourSur ? quandDe(v.jourSur, maintenant) : null) ? 'geste' : '',
         geste: { cle: 'rc.geste.voirColis', tab: 'cat_bord', onglet: 'envoyer' },
         preuve: { n: v.n, ouvre: { tab: 'cat_bord', onglet: 'envoyer' } },
         fait: `${v.n}|${retard}|${p ? p.jour : ''}`,
@@ -51,6 +55,7 @@ export const REGLES = [
         : quand && quand !== 'passe' ? { cle: 'rc.retirer.avantSansN', v: { quand, jour: v.premier } } : { cle: 'rc.retirer.sansN' };
       return {
         urgence: urg ? 'presse' : 'vend', phrase, phraseSansN,
+        utile: urg || quand === 'aujourdhui' || quand === 'demain' ? 'geste' : '',   // <robot-parle-vrai> : la fin de la garde, pas « 4 colis à retirer »
         geste: { cle: 'rc.geste.voirRetraits', tab: 'cat_bord', onglet: 'retirer' },
         preuve: { n: v.n, ouvre: { tab: 'cat_bord', onglet: 'retirer' } },
         fait: `${v.n}|${urg}|${v.premier || ''}`,
@@ -64,7 +69,7 @@ export const REGLES = [
       if (!v || !entier(v.n) || v.n < 1) return null;
       const nums = Array.isArray(v.nums) ? v.nums.filter(Boolean).slice(0, 3) : [];
       return {
-        urgence: 'presse', attitude: 'souci', doublon: true,
+        urgence: 'presse', utile: 'geste', attitude: 'souci', doublon: true,
         phrase: { cle: 'rc.double.n', v: { n: v.n } }, phraseSansN: { cle: 'rc.double.sansN', v: {} },
         geste: { cle: 'rc.geste.corriger', tab: 'cat_bord', onglet: 'envoyer', cible: '[data-numeros-double]' },
         preuve: { n: v.n, ouvre: { tab: 'cat_bord', onglet: 'envoyer', cible: '[data-numeros-double]' } },
@@ -80,7 +85,8 @@ export const REGLES = [
       if (!v || !entier(v.n) || v.n < 1) return null;
       const ouvre = { tab: v.tab || 'journee' };
       return {
-        urgence: 'presse',
+        // <robot-parle-vrai> : « encore en ligne » d'après une lecture du site de moins de 3 jours ; plus vieille ⇒ à sa demande seulement.
+        urgence: 'presse', utile: v.vieux === true ? '' : 'geste',
         phrase: { cle: 'rc.vendu.n', v: { n: v.n } }, phraseSansN: { cle: 'rc.vendu.sansN', v: {} },
         geste: { cle: 'rc.geste.retirer', ...ouvre }, preuve: { n: v.n, ouvre },
         fait: `${v.n}|${v.sig || ''}`,
@@ -95,7 +101,7 @@ export const REGLES = [
       if (!v || v.aFaire !== true || typeof v.dueIso !== 'string') return null;
       const quand = quandDe(v.dueIso, maintenant);
       return {
-        urgence: v.proche ? 'presse' : 'entretien',
+        urgence: v.proche ? 'presse' : 'entretien', utile: quand && quand !== 'passe' ? 'geste' : '',
         phrase: { cle: v.proche ? 'rc.urssaf.proche' : 'rc.urssaf.mois', v: { label: String(v.label || ''), quand: quand || 'date', jour: v.dueIso } },
         geste: { cle: 'rc.geste.declarer', tab: 'argent_declarer' },
         preuve: { n: null, ouvre: { tab: 'argent_declarer' } },
@@ -110,7 +116,8 @@ export const REGLES = [
     juger: (v) => {
       if (!v || !entier(v.n) || v.n < 1) return null;
       return {
-        urgence: 'vend',
+        // <robot-parle-vrai> : une offre de plus de 48 h n'attend plus (elle a expiré, ou la conversation n'a pas été relue).
+        urgence: 'vend', utile: Number(v.recentes) > 0 ? 'geste' : '',
         phrase: { cle: 'rc.offres.n', v: { n: v.n } }, phraseSansN: { cle: 'rc.offres.sansN', v: {} },
         geste: { cle: 'rc.geste.repondre', tab: 'messages' }, preuve: { n: v.n, ouvre: { tab: 'messages' } },
         fait: `${v.n}|${v.sig || ''}`,
@@ -155,7 +162,7 @@ export const REGLES = [
     juger: (v) => {
       if (!v || !entier(v.n) || v.n < 1) return null;
       return {
-        urgence: 'entretien',
+        urgence: 'entretien', utile: 'geste',
         phrase: { cle: 'rc.repub.n', v: { n: v.n } }, phraseSansN: { cle: 'rc.repub.sansN', v: {} },
         geste: { cle: 'rc.geste.reprendre', tab: 'cat_annonces', vue: 'republier' },
         preuve: { n: v.n, ouvre: { tab: 'cat_annonces', vue: 'republier' } },

@@ -33,6 +33,7 @@ import { reglageCalme, reglageSoir, soirALHeure, soirTropTard, reglageJours, dan
 import { lireJournal, lireLu } from './_lib/journal-notifs.js';
 import { DESTINATIONS, lienNotif } from './_lib/lien-notif.js';
 import { passageFacturesAuto } from './_lib/factures-auto.js';
+import { roleConfigure, passageRoles } from './_lib/discord-role.js';   // (26 déc.) le rôle « Abonné » sur Discord
 // (revue du 5 nov.) Les textes des rappels soir et « offres au mini » : un propriétaire, celui de l'aperçu.
 import { texteSoir, texteOffresMini, texteRetourRappel, texteRetourDepose, texteRetourLivre, texteVendu, texteColisDanger, texteEnvoiPoint, texteEnvoiRetire } from './_lib/notif-apercus.js';
 // (16 nov., lot plateformes-restes) « Vendu ! » pour Leboncoin, eBay et Vestiaire, d'après ce que VRM lit déjà.
@@ -47,6 +48,7 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
+import { superposerDeltas, LIGNE_EXT, CLE_LU } from '../src/gestionExt/deltas.js';   // (26 déc., ro-gestion)
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
 import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
@@ -94,6 +96,8 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { reprendreRetractations } from './_lib/retractation.js';   // (26 déc.) une rétractation reçue : l'arrêt ou l'accusé qui a manqué est repris
+import { depsRetractation } from './_lib/retractation-deps.js';
 import { passagePauses } from './_lib/pause-abonnement.js';   // (23 déc.) la pause d'abonnement : début et fin rattrapés chaque matin
 import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
@@ -134,7 +138,7 @@ import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
 // webhook, la règle d'api/_lib/plan-regle.js) : bilans et rappel des offres au prix mini.
-import { regleDuVendeur } from './_lib/plan-vendeur.js';
+import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
 // pas. Le plan est celui de la ligne `abonnements` rangée par le webhook (`regleDuVendeur`) ; pas su ⇒ rien n'est coupé.
@@ -678,7 +682,11 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
   // (3 nov.) « Colis à vérifier » ne sonne plus : un délai dépassé ne dit pas où
   // est le colis (mesuré le 29 oct. : 5 sur 5 avaient été retirés) — ce n'est
   // pas un fait. Il reste dans Colis → « à vérifier ». Seul « dernier jour » sonne.
-  for (const x of nouveaux.filter((y) => y.etat === 'dernier' || y.etat === 'demain')) {
+  // (26 déc., Julien) UNE par point et par jour : les colis du même point au même dernier jour sonnent ensemble (le premier nommé, « + 2 »).
+  const parPoint = new Map();
+  for (const y of nouveaux.filter((z) => z.etat === 'dernier' || z.etat === 'demain')) { const k = y.lieu ? [y.etat, y.limite || '', String(y.lieu).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()].join('|') : y.cle; if (!parPoint.has(k)) parPoint.set(k, []); parPoint.get(k).push(y); }
+  for (const groupe of parPoint.values()) {
+    const x = groupe.length > 1 ? { ...groupe[0], article: `${groupe[0].article || 'Colis ' + nomTransporteurSuivi(groupe[0].transporteur)} + ${groupe.length - 1}`, code: '' } : groupe[0];
     const t = texteRappelRetrait(x);
     // (7 déc., lot notifs-serveur) L'ÉCHÉANCE est toujours dite : l'heure LUE, sinon la fin du jour limite (Paris).
     // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
@@ -1234,7 +1242,7 @@ const resumePurge = (r) => (!r ? null : { fait: !!r.fait, candidats: r.candidats
 async function traiterVendeur() {
   const [relu, transp] = await Promise.all([relireEbayDuVendeur(), lireTransporteursDuVendeur()]);
   // (28 nov., lot ebay-crm) Messages et évaluations automatiques eBay (éteints par défaut), APRÈS la relecture des commandes.
-  const crmEbay = relu && relu.fait ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
+  const crmEbay = relu && relu.fait && (await moteurEbayOuvert(proprietaireCourant() || '', 'crmpasser')) ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
   // Un échec du bilan du mois n'empêche aucun rappel (et inversement).
   let bilanMois = null;
   const sansCompta = await comptaFermee();
@@ -1316,6 +1324,14 @@ async function traiterVendeur() {
   const rappels = await rappelsPersoSur();
   return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle };
 }
+// (26 déc., ro-gestion) Ce qu'il a noté depuis l'extension (« J'ai déclaré », statut, rythme) compte tout de suite : plus de rappel d'un mois
+// déjà déclaré parce que l'app n'a pas été rouverte. Ligne illisible ⇒ `main` seul.
+async function mainUrssaf() {
+  const m = await getRowProjete('main', [...MAIN_URSSAF, CLE_LU]);
+  if (!m || typeof m !== 'object') return m;
+  const e = await getRow(LIGNE_EXT).catch(() => undefined);
+  return e ? superposerDeltas(m, e) : m;
+}
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);
 
@@ -1336,7 +1352,7 @@ async function traiterVendeurApresRelecture() {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
-          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+          const n = notificationUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
           let res = { reserve: false, raison: '' };
           if (n.envoyer) {
             res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.mois === mois, (d) => ({ ...(d || {}), mois }));
@@ -1351,7 +1367,7 @@ async function traiterVendeurApresRelecture() {
         // carte « Déclarer » (où vit « Copier »). Une fois par échéance : son identité
         // (`veilleEcheance` dans le même mémo), réservée AVANT l'envoi. Famille
         // « Rappels » ; heures calmes ⇒ rangée dans la cloche, dite au réveil (`sendPushToAll`).
-        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
+        const n = rappelVeilleUrssaf({ today, main: await mainUrssaf(), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
         if (!n.envoyer) urssaf = n.raison;
         else {
           const deja = await getRow('urssaf_reminder_dedup');
@@ -2120,7 +2136,7 @@ async function traiterVendeurSoir() {
   // Le soir : lire et notifier les changements, puis le rappel du soir.
   const [relu, transp] = await Promise.all([relireEbayDuVendeur(), lireTransporteursDuVendeur()]);
   // (28 nov., lot ebay-crm) Messages et évaluations automatiques eBay (éteints par défaut), APRÈS la relecture des commandes.
-  const crmEbay = relu && relu.fait ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
+  const crmEbay = relu && relu.fait && (await moteurEbayOuvert(proprietaireCourant() || '', 'crmpasser')) ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
   const out = await rappelDuSoir();
   const rappels = await rappelsPersoSur();
   // (15 nov., lot retour-parfait) « Retour à déposer avant demain 10 h » (la limite LUE est demain), déposé/livré lus chez le transporteur.
@@ -2533,7 +2549,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (22 déc., finitions-22dec) Le flux de notifications de Vinted (éteint par défaut) : le même passage de 15 min.
     let fluxVinted = null;
     try { fluxVinted = await passageFluxVinted(Date.now(), { jusqua: finGroupe }); } catch (e) { fluxVinted = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
-    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails, fluxVinted });
+    // (26 déc.) Le rôle « Abonné » sur Discord : donné à qui paie, retiré à qui ne paie plus. Pas réglé ⇒ rien. Des nombres.
+    let rolesDiscord = null;
+    if (roleConfigure()) try { rolesDiscord = await passageRoles({ lireTout: fetchPaginated, jusqua: finGroupe }); } catch (_) { rolesDiscord = { fait: false, raison: 'erreur' }; }
+    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails, fluxVinted, ...(rolesDiscord ? { rolesDiscord } : {}) });
     return;
   }
   // (11 nov., lot alertes-ebay) `?moment=alertes` : les ALERTES D'ACHAT eBAY, et RIEN d'autre —
@@ -2604,7 +2623,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
       if (!cl) { res.status(503).json({ ok: false, moment: 'ebayauto', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
       r = await passageAutomatismesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
-        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        // (26 déc., acces-matrice) l'accès ET l'offre : un moteur eBay hors de SON offre (autre site, 9,99 €) ne tourne plus.
+        acces: async (o) => ((await accesVendeur(o)) === false ? false : moteurEbayOuvert(o, 'autoregler')),
         // (23 déc., ext. 5.791) ce que le moteur a fait SEUL, dit au vendeur (une notification par passage, chaque geste une fois).
         notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
       });
@@ -2712,6 +2733,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // AVANT le rappel des prélèvements, qui lit ce statut.
     let pauses = null;
     if (globales && !soir && !reveil) { try { pauses = await passagePauses({ url: SUPABASE_URL, service: process.env.SUPABASE_SERVICE_KEY || '' }); } catch (e) { pauses = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (26 déc.) Les rétractations en ligne : jamais un remboursement ici ; seulement l'arrêt chez Stripe et l'accusé pas encore partis.
+    let retractations = null;
+    if (globales && !soir && !reveil && stripePret()) { try { retractations = await reprendreRetractations(depsRetractation({ stripeApi, ecrireStatut: async () => {}, ligneDeLAbonnement: () => null })); } catch (e) { retractations = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et

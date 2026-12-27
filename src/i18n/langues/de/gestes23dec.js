@@ -4,7 +4,7 @@ export default {
   "pt.pause": "Pausieren",
   "pt.reprendre": "Fortsetzen",
   "pt.on": "Alles pausiert seit {h}",
-  "pt.note": "Alle Konten, alle Seiten. VRM liest weiter.",
+  "pt.note": "Alle Konten, alle Seiten",
   "pt.lectures": "Nichts wird geschrieben. Das Lesen geht weiter.",
   "pt.sautees": {"one": "{n} Sache während der Pause ausgelassen", "other": "{n} Sachen während der Pause ausgelassen"},
   "pt.pourquoi.quoi": "Die Erweiterung des Computers schreibt nichts mehr: weder die Warteschlange noch geplante Neueinstellungen noch Automatisierungen. Die laufende Aktion endet zuerst.",

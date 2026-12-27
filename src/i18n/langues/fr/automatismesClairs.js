@@ -109,7 +109,7 @@ export default {
   "ac.a.ebay.pq": "Ils passent par l’API officielle d’eBay, éteints par défaut, jamais sous ton plancher.",
   "ac.a.favorisAuto.t": "Messages auto aux favoris",
   "ac.a.favorisAuto.court": "Un message à chaque nouveau favori",
-  "ac.a.favorisAuto.fait": "Chaque nouveau favori reçoit ton message, avec ton offre s’il y en a une.",
+  "ac.a.favorisAuto.fait": "Ton message et ton offre, à chaque favori",
   "ac.a.favorisAuto.pq": "La file vit sur le serveur, l’extension envoie : 1 message toutes les 20 à 60 s, 15 par heure au plus. L’offre ne descend jamais sous ton plancher. Éteindre ici arrête la file tout de suite ; ton message se règle dans l’extension.",
   "ac.a.favorisAuto.g1": "Jamais sous ton plancher",
   "ac.a.favorisAuto.g2": "15 par heure au plus, au hasard",

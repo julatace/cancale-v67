@@ -9,7 +9,7 @@
 //   A1. l'ancienne adresse répond 404 (lecture KO, écriture OK) : la boîte rangée reste
 //       ENTIÈRE (« rien lu » ≠ « rien »), le 404 est noté et posé (§4.9) ;
 //   A2. la visite suivante ne redemande RIEN (ni l'ancienne, ni une adresse devinée) ;
-//       la raison dite : « Ouvre tes messages sur vinted.fr une fois » ;
+//       la raison dite : « VRM réessaie seul » ;
 //   A3. SA page reçoit sa boîte à une autre adresse, d'une autre forme : la boîte est
 //       rangée (comprise défensivement) et l'adresse APPRISE (hôte, chemin de mots,
 //       noms des paramètres — aucune valeur) ;
@@ -112,7 +112,7 @@ function monter(etat) {
   const ids = () => boite().map((c) => String(c.id)).sort().join(',');
   return { f, avance, req, boite, ids };
 }
-const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
+const PHRASE = /Ta boîte Vinted n’a pas répondu : VRM réessaie seul/;
 
 (async () => {
   console.log('\n── A1-A2. L’ancienne adresse répond 404, rien d’appris');
@@ -131,7 +131,7 @@ const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
     dit(m.req(/\/api\/v2\/inbox/) === n1, 'A2. < 24 h : l’ancienne adresse n’est PLUS redemandée', `${m.req(/\/api\/v2\/inbox/) - n1} de plus`);
     dit(!apres.some((x) => /inbox|messag|conversation|thread|fils/i.test(x.chemin)), 'A2. aucune adresse de boîte DEVINÉE n’est essayée', JSON.stringify(apres.map((x) => x.chemin)));
     let a = null; try { a = await m.f.ctx.adresseBoite('www.vinted.fr', 1, 30); } catch (e) { a = { erreur: String(e) }; }
-    dit(!!(a && !a.chemin && PHRASE.test(String(a.raison || ''))), 'A2. la raison dite : « Ouvre tes messages sur vinted.fr une fois »', JSON.stringify(a));
+    dit(!!(a && !a.chemin && PHRASE.test(String(a.raison || ''))), 'A2. la raison dite : « VRM réessaie seul »', JSON.stringify(a));
   });
 
   console.log('\n── A7. La relecture demandée par l’app pendant la panne');

@@ -88,7 +88,7 @@ async function juger(mut = {}) {
   if (!/hreflang="en" href="https:\/\/vrm\.center\/en\/"/.test(idx)) rouges.push('V7 index.html : hreflang de l’accueil');
   // V9
   const vj = mut.vercel != null ? mut.vercel : lire('vercel.json');
-  for (const re of ['/(en|es|it|de)/?', '/(combien-je-touche|vrm-ou-autre-outil|kit-createur)', '/(en|es|it|de)/(combien-je-touche|vrm-ou-autre-outil|kit-createur)', '/cas-clients/([a-z0-9-]+)']) if (!vj.includes(`"source": "${re}"`)) rouges.push(`V9 vercel.json ne sert pas ${re}`);
+  for (const re of ['/(en|es|it|de)', '/(combien-je-touche|vrm-ou-autre-outil|kit-createur)', '/(en|es|it|de)/(combien-je-touche|vrm-ou-autre-outil|kit-createur)', '/cas-clients/([a-z0-9-]+)']) if (!vj.includes(`"source": "${re}"`)) rouges.push(`V9 vercel.json ne sert pas ${re}`);
   const sm = lire('public/sitemap.xml') || '';
   for (const l of V.LANGUES_VITRINE) for (const c of V.PAGES_VITRINE) if (!sm.includes(`<loc>https://vrm.center${V.cheminDe(l, c)}</loc>`)) rouges.push(`V9 plan du site : ${V.cheminDe(l, c)}`);
   if (!/xmlns:xhtml=/.test(sm) || !sm.includes('<xhtml:link rel="alternate" hreflang="de" href="https://vrm.center/legal/de/cgv.html"/>')) rouges.push('V9 plan du site : hreflang');

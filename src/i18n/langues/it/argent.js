@@ -87,7 +87,7 @@ export default {
   "ac.dr.titreAnnee": "La tua dichiarazione dei redditi {annee}",
   "ac.dr.encours": "Lettura…",
   "ac.dr.statut": "Il tuo stato non è scelto: nessuna casella proposta.",
-  "ac.dr.passu": "Apri Vendite una volta: la cifra dell’anno non è ancora pubblicata.",
+  "ac.dr.passu": "VRM lo sta calcolando: comparirà qui.",
   "ac.dr.quandEnCours": "Anno in corso, per prevedere · da dichiarare in primavera {annee} (2042-C-PRO)",
   "ac.dr.quandPret": "Da riportare in primavera {annee} (2042-C-PRO)",
   "ac.dr.case": "Casella {c}",

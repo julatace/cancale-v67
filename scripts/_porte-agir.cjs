@@ -133,7 +133,12 @@ async function regle({ code, porte, repli }) {
 // (25 nov.) messages-pro : la carte porte aussi `decrit` (le bandeau « Lecture seule ») et nomme le geste en entier.
 function offreVinted(app, agir) {
   const corps = (t, debut) => { const i = t.indexOf(debut); if (i < 0) return ''; const j = t.indexOf('\nexport ', i + 1); return t.slice(i, j < 0 ? i + 3000 : j); };
-  return regle({ code: (String(app).match(/<GestesOffreVinted compte=\{[^\n]*/) || [''])[0] + '\n' + corps(String(agir), 'export function GestesOffreVinted('),
+  // (26 déc.) DEUX emplois : la carte du fil et la ligne du tableau « Offres » de l'ordinateur. CHACUN nomme son compte, SA transaction,
+  // SON offre, sa conversation et le prix de CETTE offre ; un emploi incomplet, ou un troisième pas décrit ici ⇒ rouge.
+  const emplois = [...String(app).matchAll(/<GestesOffreVinted compte=\{[^\n]*/g)].map((m) => m[0]);
+  const duFil = emplois.filter((e) => /compte=\{String\(openConv\./.test(e)), duTableau = emplois.filter((e) => /^<GestesOffreVinted compte=\{uid\} tx=\{off\.tx\} oid=\{off\.oid\} conv=\{c\.id\} prix=\{off\.prix\} contre=\{contreMini!=null&&contreMini>=1\?contreMini:null\}/.test(e));
+  if (duFil.length + duTableau.length !== emplois.length) return { ok: false, detail: 'un emploi de GestesOffreVinted ne nomme pas son offre' };
+  return regle({ code: (duFil[0] || '') + '\n' + corps(String(agir), 'export function GestesOffreVinted('),
     porte: /<GestesOffreVinted compte=\{String\(openConv\.acc\?\.vinted_user_id\|\|''\)\} tx=\{off\.tx\} oid=\{off\.oid\} conv=\{openConv\.convId\} prix=\{off\.prix\} contre=\{contreMini!=null&&contreMini>=1\?contreMini:null\}(?: decrit=\{\w+\})?(?: plancher=\{[^\n]*?)?\/>[\s\S]*envoyerGeste\(\{ (?:\.\.\.base|site: 'vinted', compte, geste: 'offre'|site: 'vinted', compte, geste: distGeste === 'accepter' \? 'accepter' : 'offre'), distGeste, args, confirme \}\)[\s\S]*const ids = \{ tx: String\(tx\), oid: String\(oid\)[\s\S]*onClick=\{(?:enCours(?: \|\| gardeSite)? \? undefined : )?\(\) => setConfirmer\(true\)\}[\s\S]*partir\('accepter', \{ \.\.\.ids, prix(?:, [^\n]*?)? \}, true\)/,
     repli: /<BoutonAgir \{\.\.\.base\} par="file"/ });
 }

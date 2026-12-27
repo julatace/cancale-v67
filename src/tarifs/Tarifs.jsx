@@ -16,18 +16,16 @@
 // CSP : aucun script en ligne (editeur.js est un fichier servi par VRM, `script-src 'self'`).
 // ══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
+import { ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
+import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import { poserIcone, iconePosee } from '../natif/icones.jsx';
 import { IconeOffres } from '../abonnement/iconesOffres.jsx';
-if (!iconePosee()) poserIcone(IconeOffres);   // (24 déc.) /tarifs n'a pas l'app : les icônes des offres, tracés de l'app recopiés
-import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
@@ -39,6 +37,7 @@ export const LIEN_GERER = '/?tab=settings&reglage=abonnement';   // (5 déc.) le
 import './tarifs.css';
 import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
+if (!iconePosee()) poserIcone(IconeOffres);   // /tarifs n'a pas l'app : un composant commun qui dessine un glyphe y trouve son tracé, jamais un rond vide
 
 ajouterTextes({ fr, en, es, it, de });
 
@@ -111,33 +110,19 @@ export default function Tarifs() {
         </nav>
       </header>
       <main className="vt-in">
-        <section className="vt-hero">
-          <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
-          <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
-          <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })} <MentionTva/></p>
-          {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
-          <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>
-          {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
-          {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
-        </section>
-
-        {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}
-        {/* (23 déc., offres-v3 — l'étude des pages de prix, décision de Julien « ça c'est parfait, applique ») Les offres de l'app
-            (src/abonnement/OffresV3.jsx), mêmes prix (règle du serveur, api/_lib/plan-regle.js) ; chaque geste est un lien vers
-            l'inscription (`lien`). Le comparatif et l'essai restent ceux de cette page (pas de doublon). */}
+        {/* (26 déc.) Les offres SONT le haut de la page : le titre en deux temps, la bascule, trois cartes, Gratuit dessous (src/abonnement/
+            OffresV3.jsx ⇒ CartesOffres.jsx, le même composant que l'accueil et Paramètres). La réassurance, l'année et la TVA y sont dites, une fois. */}
         <section className="vt-offres" data-offres-vtools="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
           {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
               (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
-          <OffresV3 titre={false} lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false} comparatif={false} bas={false} theme="sombre"/>
+          <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false}
+            avant={<>
+              {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
+              <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>
+              {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+              {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
+            </>}/>
         </section>
-        {/* (21 déc., landing-seo — conseils #67, #24) Sous les cartes, sans toucher à leur style : la réassurance (vraie) et
-            l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle »). Les mêmes clés que la page d'accueil. */}
-        <ul className="vt-rassure" data-rassure="">
-          <li data-rassure-ligne="paiement">{tr('accueil.rassure.paiement')}</li>
-          <li data-rassure-ligne="engagement">{tr('accueil.rassure.engagement')}</li>
-          <li data-rassure-ligne="resilier">{tr('accueil.risque.resiliable')}</li>
-        </ul>
-        <p className="vt-note vt-an" data-prix-an="">{tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prix(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prix(PRIX_PRO_AN) })} <MentionTva/></p>
 
         <section className="vt-section vt-section-cmp" aria-labelledby="vt-cmp" data-comparaison="">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>

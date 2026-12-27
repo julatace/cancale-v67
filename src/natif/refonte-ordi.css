@@ -1,0 +1,155 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LA REFONTE DE L'ORDINATEUR (26 déc. — maquette VALIDÉE par Julien : « Vas-y applique tout c'est parfait »)
+   docs/design/maquette-2026-12-26/ (191 écrans). Noir, sobre, minimaliste : filets fins, texte 13-14, un seul bouton blanc par écran.
+   L'iPhone garde son design (« Ne modifie pas sur iPhone, mais sur l'ordi ») : cette feuille n'est téléchargée QUE dans la coque
+   d'ordinateur (src/natif/BarreLaterale.jsx, avec v4-ordinateur.css, APRÈS elle) et tout y est sous la règle de coque.
+   Au doigt (iPad), les cibles gardent 44 px ; à la souris les contrôles font 36 comme la maquette.
+   Couche `vrm-ordi` : la première nommée (index.html), ses `!important` passent avant toutes les autres.
+   ════════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root[data-theme="dark"], html:root:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
+    --ro-page: #0B0B0D; --ro-1: #101012; --ro-2: #17171A; --ro-3: #212125; --ro-filet: #1E1E22; --ro-filet-2: #2C2C32; --ro-t: #F4F4F5; --ro-t2: #A6A6AF; --ro-t3: #8E8E96; --ro-sur: #0A0A0B; --ro-menu: #131316;
+  }
+  html:root:root:root:not([data-theme="dark"]) {
+    --ro-page: #FAFAFA; --ro-1: #F4F4F5; --ro-2: #EDEDEF; --ro-3: #E4E4E7; --ro-filet: #E7E7EA; --ro-filet-2: #D4D4D9; --ro-t: #131316; --ro-t2: #55555E; --ro-t3: #6A6A73; --ro-sur: #FFFFFF; --ro-menu: #FFFFFF;
+  }
+}
+@layer vrm-ordi {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  /* ── 1 · LA COLONNE ── */
+  nav.n-laterale { background: var(--ro-page) !important; border-right: 1px solid var(--ro-filet) !important; }
+  nav.n-laterale:not([data-n-reduite]) { width: 232px !important; padding-inline: 10px !important; }
+  .n-laterale .n-laterale-entree { border-radius: 7px !important; padding: 0 10px !important; gap: 10px !important; background: transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; letter-spacing: 0 !important; transition: background .15s, color .15s; }
+  .n-laterale .n-laterale-entree:hover { background: var(--ro-1) !important; color: var(--ro-t) !important; }
+  .n-laterale .n-laterale-entree[aria-current="page"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .n-laterale .n-laterale-entree .n-laterale-icone svg { width: 17px !important; height: 17px !important; }
+  .n-laterale .n-laterale-titre { font: 500 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; padding: 12px 10px 5px !important; margin: 0 !important; }
+  .n-laterale .n-laterale-pli { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; background: none !important; border: 0 !important; cursor: pointer; text-align: left; border-radius: 7px !important; }
+  .n-laterale .n-laterale-pli:hover { color: var(--ro-t) !important; }
+  .n-laterale .n-laterale-pli svg { transition: transform .2s; }
+  .n-laterale .n-laterale-pli[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .n-laterale .n-laterale-pli-rang { display: flex; align-items: center; position: relative; }
+  .n-laterale .n-laterale-fin { position: absolute; right: 24px; top: 50%; transform: translateY(-42%); display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--ro-t3); cursor: pointer; }
+  .n-laterale .n-laterale-fin:hover { background: var(--ro-2); color: var(--ro-t); }
+  .n-laterale[data-n-reduite] .n-laterale-pli-rang { display: none !important; }
+  .n-laterale .n-laterale-groupe { margin: 0 !important; gap: 1px !important; }
+  .n-laterale[data-n-reduite] :is(.n-laterale-titre, .n-laterale-pli) { display: none !important; }
+  .n-laterale .n-laterale-creer { border: 1px solid var(--ro-filet-2) !important; background: transparent !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; box-shadow: none !important; white-space: nowrap !important; padding-inline: 8px !important; }
+  .n-laterale .n-laterale-creer:hover { background: var(--ro-2) !important; }
+  .n-laterale .n-laterale-plus { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  .n-laterale .n-laterale-plus-disque { background: transparent !important; color: var(--ro-t2) !important; box-shadow: none !important; border: 0 !important; }
+  .n-laterale :is(.n-laterale-plus, .n-laterale-reduire):hover { background: var(--ro-2) !important; border-radius: 8px !important; }
+  .n-laterale .n-laterale-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .n-laterale .n-laterale-pied { border-top: 1px solid var(--ro-filet) !important; }
+  .n-laterale .n-laterale-compte { border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .n-laterale .n-laterale-compte:hover { background: var(--ro-1) !important; }
+  .n-laterale .n-laterale-compte-nom { font: 500 13px/18px var(--n-police) !important; }
+  .n-laterale .n-laterale-compte-sous { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+
+  /* ── 2 · LA PAGE ET SON EN-TÊTE : une ligne de 60 px, titre 17, un filet. Toute la largeur, jamais une colonne au milieu. ── */
+  .vrm-app-shell, .vrm-app-shell > .vrm-main, .n-coque-detail { background: var(--ro-page) !important; background-image: none !important; }
+  .vrm-main > .vrm-barre-haut, .vrm-barre-haut { top: 0 !important; height: 60px !important; align-items: center !important; gap: 8px !important; }
+  .vrm-main h1.n-grand-titre { margin: 0 -32px 16px !important; padding: 0 32px !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
+  .vrm-main :is(.vrm-tache-tete > h1, .vrm-tete-row h1.vrm-display, h1.sj-titre, h1.vrm-fu-titre-tete, h1.sm-titre, .v2-titre-ligne > h1, .n-tb-titre, .vrm-set-tete > .vrm-set-h1) { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; margin: 0 !important; }
+
+  .vrm-app-shell > .vrm-main { --ro-marge: 32px; padding: 0 var(--ro-marge) 80px !important; position: relative !important; }
+  .vrm-main :is(.vrm-attente, .vrm-attente-pret, .vrm-tache, .vrm-finance-page, .vrm-achats, .vrm-day-layout, .n-page, .n-page-contenu) { max-width: none !important; }
+  .vrm-main .vrm-attente-pret > *, .vrm-main .vrm-attente-pret > div > .vrm-day-layout { width: auto !important; max-width: none !important; margin-inline: 0 !important; }
+  .vrm-main .vrm-achats { margin-inline: 0 !important; padding-inline: 0 !important; }
+  /* L'en-tête posé par l'écran (Achats, Argent…) : la même ligne de 60 que celle de la coque. */
+  .vrm-main .vrm-tache-tete { margin: 0 calc(-1 * var(--ro-marge)) 14px !important; padding: 0 150px 0 var(--ro-marge) !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; gap: 8px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-screen-head { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-screen-head .vrm-tete-row { padding: 0 !important; margin: 0 !important; min-height: 60px !important; }
+  .vrm-main .vrm-screen-head-titre { display: grid !important; grid-template-columns: auto auto 1fr !important; align-items: center !important; column-gap: 8px !important; }
+  .vrm-main .vrm-screen-head-titre > h1 { line-height: 60px !important; height: 60px !important; }
+  .vrm-main .vrm-screen-head-sous { grid-column: 1 / -1 !important; margin: 0 calc(-1 * var(--ro-marge)) 14px !important; padding: 0 var(--ro-marge) !important; border-top: 1px solid var(--ro-filet) !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-phrase-ecran { margin: 0 !important; }
+  .vrm-main .vrm-barre-haut { right: 24px !important; }
+  /* « Comptes » (et les sites, hors d'un espace) : dans la ligne du titre, à gauche des ronds. */
+  .vrm-main .n-fsc-colle { position: absolute !important; top: 0 !important; left: auto !important; right: calc(var(--vrm-ile, 60px) + 30px) !important; width: auto !important; height: 60px !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center !important; background: transparent !important; box-shadow: none !important; z-index: 6 !important; }
+  .vrm-main .n-fsc-colle .n-fsc { width: auto !important; margin: 0 !important; padding: 0 !important; background: transparent !important; gap: 8px !important; }
+  .vrm-main[data-espace] .n-fsc-colle [data-fsc-site] { }
+
+  /* ── 3 · LES CONTRÔLES : filet fin, rayon 8, fond nu. Un seul plein par écran. ── */
+  .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-fsc-b, .n-cc-bouton):hover { background: var(--ro-2) !important; }
+  .vrm-main .n-ad-puce > .n-ad-puce-pilule { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font: inherit !important; }
+  .vrm-main :is(.n-tt-bouton[aria-expanded="true"], .n-tt-bouton[aria-pressed="true"], .n-v3-pilule[aria-pressed="true"]) { background: var(--ro-3) !important; border-color: var(--ro-filet-2) !important; }
+  .vrm-main .n-bouton[data-n-variante="plein"], .vrm-main .n-af-publier-tete { border-radius: 12px !important; border: 1px solid var(--ro-t) !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone), .vrm-main .n-af-publier-tete > span { color: inherit !important; font: inherit !important; }
+  .vrm-main .n-bouton .n-bouton-libelle { font: inherit !important; }
+  .vrm-main :is(.n-bouton-icone-seule, .n-tb-rond, .sb-rond, .vrm-aide-bouton) { border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  .vrm-main :is(.n-bouton-icone-seule, .n-tb-rond, .sb-rond, .n-tt-table .n-tt-bouton-icone):hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-tt-vues { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; padding: 2px !important; gap: 2px !important; height: auto !important; box-shadow: none !important; }
+  .vrm-main .n-tt-vues .n-tt-bouton { border: 0 !important; border-radius: 6px !important; }
+  .vrm-main .n-tt-vues .n-tt-bouton::after, .vrm-main .n-tt-bouton[data-tt-actif]::before { display: none !important; }
+  .vrm-main .n-recherche { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-recherche:focus-within { border-color: var(--ro-t3) !important; }
+  .vrm-main .n-recherche-champ { font: 400 13.5px/20px var(--n-police) !important; background: transparent !important; }
+
+  /* Onglets d'une page (segmentés et pilules de navigation) : un mot souligné. */
+  .vrm-main .n-segmente:not(.n-tt-vues) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-main .n-vt-segment { gap: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; padding-block: 0 !important; margin-bottom: 14px !important; height: auto !important; }
+  .vrm-main .n-vt-segment .n-segmente { gap: 22px !important; padding: 0 !important; margin: 0 !important; height: auto !important; }
+  .vrm-main .n-vt-segment .n-segmente + .n-segmente { margin-left: 22px !important; padding-left: 22px !important; border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-vt-segment .n-segmente-choix { background: transparent !important; box-shadow: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; padding: 0 !important; margin: 0 0 -1px !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .n-vt-segment .n-segmente-choix::before, .vrm-main .n-vt-segment .n-segmente-choix::after { display: none !important; }
+  .vrm-main .n-vt-segment .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]) { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
+  .vrm-main .n-ad-puce-n.n-fsc-n-site { color: var(--ro-t) !important; }   /* (27 déc.) 12 px : lisible à 4,5:1 */
+  .vrm-main .n-vt-segment .n-segmente-n { color: var(--ro-t) !important; background: transparent !important; font: 400 12px/18px var(--n-police) !important; padding: 0 !important; }
+  .vrm-main .vrm-argent-nav, .vrm-main .vrm-argent-nav :is(.vrm-seg-cadre, .vrm-seg) { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-argent-nav .vrm-seg { display: flex !important; gap: 22px !important; width: 100% !important; }
+  .vrm-main .vrm-argent-nav .vrm-seg-btn { flex: 0 0 auto !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; border-bottom: 2px solid transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-argent-nav .vrm-seg-btn[aria-current], .vrm-main .vrm-argent-nav .vrm-seg-btn.is-actif, .vrm-main .vrm-argent-nav .vrm-seg-btn[aria-selected="true"], .vrm-main .vrm-argent-nav .vrm-seg-btn[aria-pressed="true"] { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
+
+  /* ── 4 · LE TABLEAU : aucun cadre, des filets. ── */
+  .vrm-main .n-tt-colle { background: var(--ro-page) !important; box-shadow: none !important; backdrop-filter: none !important; }
+  .vrm-main .n-tt-outils { border: 0 !important; background: transparent !important; box-shadow: none !important; padding-block: 0 !important; margin-bottom: 10px !important; }
+  .vrm-main .n-tt-nombre { background: transparent !important; color: var(--ro-t2) !important; padding-block: 0 !important; min-height: 40px !important; height: auto !important; }
+  .vrm-main .n-tt-nombre-texte { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-tt-cadre { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin-top: 6px !important; }
+  .vrm-main .n-tt-table, .vrm-main .n-tt-table :is(thead, tbody, tr, th, td) { background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-tt-table thead :is(th, .n-tt-tri) { font: 500 12.5px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-tt-table thead th { height: 36px !important; border-bottom: 1px solid var(--ro-filet) !important; background: var(--ro-page) !important; }
+  .vrm-main .n-tt-tri-signe { opacity: .55; font-size: 10px !important; }
+  .vrm-main .n-tt-table .n-tt-tr > td { border-bottom: 1px solid var(--ro-filet) !important; border-top: 0 !important; height: 60px !important; padding-block: 6px !important; font-size: 13.5px !important; }
+  .vrm-main .n-tt-table .n-tt-tr:hover > td { background: var(--ro-1) !important; }
+  .vrm-main .n-tt-table .n-tt-tr:is([aria-selected="true"], [data-tt-cochee], .is-cochee) > td { background: var(--ro-2) !important; }
+  .vrm-main .n-tt-table .n-tt-intertitre > th { border-bottom: 1px solid var(--ro-filet) !important; height: 40px !important; padding-block: 6px !important; }
+  .vrm-main .n-tt-table .n-tt-bouton-icone { border-color: transparent !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-tt-coche { width: 16px !important; height: 16px !important; border-radius: 4px !important; }
+  .vrm-main .n-tt-table :is(.n-pastille-etat, .n-statut, .n-tt-statut) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font: 500 13px/18px var(--n-police) !important; }
+
+  /* ── 5 · LES CARTES : un filet, aucun aplat. ── */
+  .vrm-main .n-groupe-carte, .vrm-main .sb-tuile, .vrm-main .vg-carte, .vrm-main .vrm-fu-carte, .vrm-main .n-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+
+  /* ── 6 · LES MENUS ── */
+  :is(.n-tt-menu, .n-tt-panneau, .n-lat-menu, .n-menu, .vrm-menu-flottant) { background: var(--ro-menu) !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgb(0 0 0 / .6) !important; padding: 5px !important; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }
+    /* Deux gestes se visent sur 44 px (bancs ce-matin, lbc-boite) ; leur dessin reste celui des boutons voisins (36) : le fond s'arrête au cadre. */
+    .vrm-main .n-bouton:is([data-colis-barre-btn="imprimer"], [data-lbc-boite-ouvrir]) { height: 44px !important; min-height: 44px !important; margin-block: -4px !important; border-block: 4px solid transparent !important; background-clip: padding-box !important; box-shadow: none !important; }
+    .n-laterale .n-laterale-entree[data-fgs-menu] { min-height: 44px !important; height: 44px !important; }
+    .n-laterale .n-laterale-pli { min-height: 32px !important; }
+    .n-laterale .n-laterale-creer { min-height: 36px !important; height: 36px !important; }
+    .n-laterale :is(.n-laterale-plus, .n-laterale-reduire) { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; }
+    .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton, .n-v3-pilule, .n-fsc-b, .n-cc-bouton, .n-recherche, .n-af-publier-tete) { height: 36px !important; min-height: 36px !important; padding-inline: 12px !important; }
+    .vrm-main .n-recherche { padding-inline: 10px 2px !important; }
+    .vrm-main .n-recherche :is(.n-recherche-champ, .n-recherche-bouton) { height: 34px !important; min-height: 34px !important; }
+    .vrm-main .n-recherche-bouton { width: 32px !important; min-width: 32px !important; }
+    .vrm-main :is(.n-bouton-icone-seule, .n-tb-rond, .sb-rond, .vrm-aide-bouton, .n-tt-bouton-icone) { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; }
+    .vrm-main .n-tt-vues .n-tt-bouton { width: 32px !important; min-width: 32px !important; height: 30px !important; min-height: 30px !important; }
+    .vrm-main :is(.n-vt-segment .n-segmente-choix, .vrm-argent-nav .vrm-seg-btn) { min-height: 38px !important; height: 38px !important; }
+    .vrm-main .n-tt-tri { min-height: 34px !important; height: 34px !important; }
+  }
+
+  /* La surbrillance « Nouveau » LUMINEUSE (Julien, 24 déc. ; redit le 26 déc. : « ça doit rester ») : cette couche rend les tableaux et les
+     cartes transparents, elle remet donc elle-même la lumière, avec les jetons de src/vu/nouveaute.css — une seule recette. */
+  html:root:root:root body :is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]):not(tr) { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child { position: relative !important; box-shadow: inset 16px 0 18px -14px color-mix(in srgb, var(--vrm-nouveau-lumiere) 55%, transparent) !important; }
+  html:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child::before { content: "" !important; display: block !important; position: absolute !important; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--vrm-nouveau-lumiere) !important; box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vrm-nouveau-lumiere) 60%, transparent) !important; }
+  html:root:root:root body .vrm-nouveau:not(.is-vu) { background: var(--vrm-nouveau-lumiere) !important; color: var(--n-fond, #FFFFFF) !important; }
+}
+}

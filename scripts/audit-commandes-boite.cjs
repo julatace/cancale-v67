@@ -294,14 +294,14 @@ function monter(etat = {}) {
     dit(m.cmds('orders_sold').length === 2, '9. rien écrit');
   });
 
-  console.log('\n── 10. Le budget de lecture (20/h) tient, boîte pleine');
+  console.log('\n── 10. Le budget de l’ESSENTIEL (40/h, son compte : 5.806) tient, boîte pleine');
   await essaie('budget', async () => {
     const plein = [];
     for (let i = 0; i < 80; i++) plein.push({ id: 6600 + i, tx: 7600 + i, s: 1, d: () => detail({ tx: 7600 + i, conv: 6600 + i, s: 1, titre: '' }) });
     const m = monter({ convs: plein });
     for (let i = 0; i < 12; i++) { await m.tick(); m.avance(4 * 60000 + 30000); }   // 54 min
     const r = m.f.j.vinted.filter((x) => /\/api\/v2\/(inbox|conversations|transactions)/.test(x.chemin));
-    dit(r.length > 0 && r.length <= 20, '10. au plus 20 lectures dans l’heure', `${r.length} lecture(s)`);
+    dit(r.length > 20 && r.length <= 40, '10. plus que les 20 d’avant, au plus 40 lectures dans l’heure', `${r.length} lecture(s)`);
     dit(m.req(/\/api\/v2\/transactions\//).length === 0, '10. aucune conversation sans commande ne coûte un détail');
   });
 

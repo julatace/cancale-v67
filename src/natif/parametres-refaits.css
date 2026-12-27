@@ -1,0 +1,161 @@
+/* ── src/natif/parametres-refaits.css — PARAMÈTRES REFAITS (26 déc. 2026) ────────────────────────────────────────────────
+   Julien : « un design nouveau sur tous les onglets », « pas beaucoup de phrases », « sobre, magnifique, minimaliste ».
+   Noir, carré, encadré : un cadre = un sujet (filet 1, rayon 10), rien ne flotte hors d'un cadre, une seule couleur vive.
+   Ordinateur : la page d'accueil (l'état, puis une carte par catégorie) et des pages en deux colonnes de cadres.
+   Téléphone : l'état en trois cases, puis des listes courtes, marges 16. Les phrases sont derrière le « ? » de la page.
+   Couche `vrm-ordi` : la première nommée (index.html), ses `!important` passent avant v3, v4 et l'ancien. */
+:root { --pr-carte: #FFFFFF; --pr-bord: #DCDCE0; --pr-trait: #E9E9EC; --pr-appui: #F4F4F5; --pr-encre: #111113; --pr-second: #55585E; }
+:root[data-theme="dark"] { --pr-carte: #121214; --pr-bord: #26262A; --pr-trait: #1C1C20; --pr-appui: #161618; --pr-encre: #F4F4F5; --pr-second: #A9ABB1; }
+@layer vrm-ordi {
+/* ── LES ÉTATS : une rangée de cases dans UN cadre, un filet entre deux ── */
+.vrm-set .pr-etats { box-sizing: border-box; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 0 16px !important; border: 1px solid var(--pr-bord); border-radius: 10px; background: var(--pr-carte); overflow: hidden; }
+.vrm-set .pr-etats > .pr-etat { all: unset; box-sizing: border-box; min-width: 0; min-height: 76px; padding: 13px 14px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; cursor: pointer; }
+.vrm-set .pr-etat + .pr-etat { border-left: 1px solid var(--pr-trait); }
+.vrm-set .pr-etat-nom { font: 400 13px/17px var(--n-police); color: var(--pr-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-set .pr-etat-val { font: 600 22px/27px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--pr-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-set .pr-etat[data-pr-vif="1"] .pr-etat-val { color: var(--vrm-vif); }
+.vrm-set .pr-etat:active { background: var(--pr-appui); }
+.vrm-set :is(.pr-etat, .pr-carte-tete, .pr-aide):focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; border-radius: 9px; }
+/* nos boutons-cadres : aucun fond venu d'ailleurs */
+:root:root:root body .vrm-set :is(.pr-etat, .pr-carte-tete, .pr-aide) { background: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
+:root:root:root body .vrm-set :is(.pr-etat, .pr-carte-tete) { height: auto; border-width: 0 !important; text-align: left !important; }
+:root:root:root body .vrm-set .pr-etats > .pr-etat + .pr-etat { border-left: 1px solid var(--pr-trait) !important; }
+:root:root:root body .vrm-set :is(.pr-etat, .pr-carte-tete):active { background: var(--pr-appui) !important; }
+:root:root:root body .vrm-set .pr-etat-nom { font: 400 13px/17px var(--n-police) !important; color: var(--pr-second) !important; }
+:root:root:root body .vrm-set .pr-etat-val { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--pr-encre) !important; }
+:root:root:root body .vrm-set .pr-etat-val.is-texte { font-size: 17px !important; }
+:root:root:root body .vrm-set .pr-etat[data-pr-vif="1"] .pr-etat-val { color: var(--vrm-vif) !important; }
+:root:root:root body .vrm-set .pr-aide { border: 0 !important; border-radius: 8px !important; color: var(--pr-second) !important; font: 500 15px/20px var(--n-police) !important; min-height: 0 !important; padding: 0 !important; }
+:root:root:root body .vrm-set .pr-aide[aria-pressed="true"] { color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; }
+/* ── LE « ? » : les phrases de la page, d'un toucher ── */
+.vrm-set .pr-aide { all: unset; box-sizing: border-box; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; font: 500 15px/20px var(--n-police); color: var(--pr-second); cursor: pointer; }
+.vrm-set .pr-aide[aria-pressed="true"] { color: var(--vrm-vif); background: var(--vrm-vif-fond); }
+:root:root:root body .vrm-set[data-pr-aide-on="0"] .vrm-set-ligne .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase="courte"], :root:root:root body .vrm-set .pmc-lib > .pmc-sous { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+:root:root:root body .vrm-set[data-pr-aide-on="1"] .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase] { white-space: normal !important; overflow: visible !important; margin-top: 2px !important; }
+/* ── LE TÉLÉPHONE ── */
+:root:root:root body .vrm-set.vrm-pm[data-reglages-disposition="telephone"] { padding: 0 16px 34px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.v2-pm-liste, .vrm-set-liste) { margin: 0 0 16px !important; padding: 0 14px !important; border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > *) + :is(.v2-rangee, *) { border-top: 1px solid var(--pr-trait) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne) { min-height: 52px !important; padding: 8px 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-ic, .v2-pm-ic, .vrm-pm-cat-ic):not(.v2-pm-av) { flex: 0 0 22px !important; width: 22px !important; height: 22px !important; border-radius: 0 !important; background: none !important; color: var(--pr-second) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-ic, .v2-pm-ic, .vrm-pm-cat-ic) svg { width: 18px !important; height: 18px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-champ-recherche.vrm-set-recherche { margin: 0 0 16px !important; border: 1px solid var(--pr-bord) !important; border-radius: 8px !important; background: var(--pr-carte) !important; padding: 0 12px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-set-titre { margin: 0 0 8px !important; font: 500 14px/20px var(--n-police) !important; color: var(--pr-second) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-pm-moi { min-height: 64px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-pm-cat, :root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-pm4-page { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .pr-aide { order: 9; align-self: center; width: auto !important; padding: 0 14px !important; font-size: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .pr-aide::after { content: attr(data-pr-mot); font: 500 14px/20px var(--n-police); }
+/* les cadres des panneaux : le même filet, le même rayon, la même marge */
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.n-groupe-carte, .vrm-set-carte, .vrm-set-panneau, .vrm-set-profil, .vrm-ios-groupe-carte, .vrm-abo-tete) { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; box-shadow: none !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau):has(.n-groupe, .vrm-ios-groupe, .vrm-set-liste) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] :is(.vrm-set-carte, .vrm-set-panneau) :is(.vrm-set-carte, .vrm-set-panneau) { border: 0 !important; padding: 0 !important; }
+@media (max-width: 420px) { .vrm-set .pr-etats > .pr-etat { padding-inline: 10px 6px; min-height: 70px; } :root:root:root body .vrm-set .pr-etat-nom { font: 400 12px/17px var(--n-police) !important; letter-spacing: -.01em; } }
+}
+@layer vrm-ordi {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  /* ── L'ORDINATEUR : la colonne, la page large ── */
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu, html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { max-width: 1120px !important; }
+  html body .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: 220px minmax(0, 1fr) !important; column-gap: 32px !important; }
+  html body .vrm-main .vrm-set > .vrm-pm-bureau[data-pm-bureau-panneau]:not([data-pm-bureau-panneau="abonnement"]) { grid-template-columns: 220px minmax(0, 1fr) !important; gap: 32px !important; }
+  /* sans alerte en tête, la page commence à la hauteur de la recherche */
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""]:not([data-vrm-d111]) .vrm-pm-contenu { grid-row: 2 / span 3 !important; margin-top: 18px !important; padding-top: 0 !important; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { padding-top: 0 !important; }
+  :root:root:root body .vrm-set .pr-etat-val { font-size: 25px !important; line-height: 31px !important; }
+  :root:root:root body .vrm-set .pr-etat-val.is-texte { font-size: 19px !important; }
+  /* un champ, un bouton dans une carte : jamais un ruban pleine largeur */
+  html body .vrm-main .vrm-set .vrm-pm-contenu [data-sous-ecran] :is(.n-bouton, .vrm-b, .vrm-ui-bouton):not(.n-bouton-icone-seule) { max-width: 320px !important; border-radius: 8px !important; }
+  .vrm-set .pr-etats > .pr-etat { min-height: 92px; padding: 16px 18px 15px; transition: background .15s; }
+  .vrm-set .pr-etat-val { font-size: 25px; line-height: 31px; }
+  :root:root:root body .vrm-set .pr-etats > .pr-etat:hover { background: var(--pr-appui) !important; }
+  /* deux colonnes de cartes : chacune sa hauteur, aucun trou */
+  .vrm-set .pr-cartes { columns: 2; column-gap: 16px; }
+  .vrm-set .pr-carte { break-inside: avoid; margin: 0 0 16px !important; border: 1px solid var(--pr-bord); border-radius: 10px; background: var(--pr-carte); overflow: hidden; }
+  .vrm-set .pr-carte > .pr-carte-tete { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; height: 48px !important; min-height: 48px !important; padding: 0 16px !important; cursor: pointer; transition: background .15s; }
+  :root:root:root body .vrm-set .pr-carte > .pr-carte-tete:hover { background: var(--pr-appui) !important; }
+  .vrm-set .pr-carte-ic { flex: none; width: 17px; height: 17px; display: grid; place-items: center; color: var(--pr-second); }
+  .vrm-set .pr-carte-nom { flex: 1; min-width: 0; font: 600 14px/20px var(--n-police); color: var(--pr-encre); }
+  .vrm-set .pr-carte-val { font: 400 13px/18px var(--n-police); color: var(--pr-second); }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps.vrm-set-liste { border: 0 !important; border-top: 1px solid var(--pr-trait) !important; border-radius: 0 !important; padding: 4px 0 !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps.vrm-set-liste > .vrm-set-ligne { min-height: 40px !important; padding: 4px 16px !important; border: 0 !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps .vrm-set-ic { display: none !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps .vrm-set-lib > b { font-weight: 400 !important; color: var(--pr-second) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps .vrm-set-val { color: var(--pr-encre) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps .vrm-set-chev { width: 6px !important; height: 10px !important; opacity: .45 !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte .pr-carte-nom { font: 600 14px/20px var(--n-police) !important; color: var(--pr-encre) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte .pr-carte-tete > .vrm-set-chev { width: 7px !important; height: 12px !important; opacity: .7 !important; }
+  /* une page : son titre et son « ? », puis ses cadres côte à côte ; le titre d'un groupe est DANS son cadre */
+  .vrm-set .pr-tete { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin: 0 0 14px !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-tete > .vrm-pm-cat-h { margin: 0 !important; }
+  .vrm-set .pr-aide { width: 36px; height: 36px; font-size: 14px; }
+  :root:root:root body .vrm-set .pr-aide:hover { background: var(--pr-appui) !important; }
+  .vrm-set .vrm-pm4-page > .pr-aide { position: absolute; right: 0; top: -52px; }
+  .vrm-set .vrm-pm4-page { position: relative; }
+  html body .vrm-main .vrm-set .pr-groupes { display: block !important; columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set .pr-groupes[data-pr-groupes="1"] { columns: 1; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe { box-sizing: border-box !important; break-inside: avoid; margin: 0 0 16px !important; border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; overflow: hidden !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe > .vrm-set-titre { box-sizing: border-box !important; height: 46px !important; margin: 0 !important; padding: 14px 16px 0 !important; font: 600 14px/20px var(--n-police) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes > .vrm-set-groupe > .vrm-set-liste { border: 0 !important; border-radius: 0 !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes .vrm-set-liste > * + * { border-top: 1px solid var(--pr-trait) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .vrm-set-liste, html body .vrm-main .vrm-set [data-sous-ecran] :is(.vrm-set-carte, .n-groupe-carte) { border-color: var(--pr-bord) !important; border-radius: 10px !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pmc-connexions { margin-bottom: 16px !important; }
+  /* un seul groupe : ses réglages côte à côte */
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] > .vrm-set-groupe > .vrm-set-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] .vrm-set-liste > *:nth-child(2) { border-top: 0 !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] .vrm-set-liste > *:nth-child(even) { border-left: 1px solid var(--pr-trait) !important; }
+  html body .vrm-main .vrm-set .vrm-pm-contenu .pr-groupes[data-pr-groupes="1"] .vrm-set-liste > *:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+  @media (pointer: coarse) { .vrm-set .pr-aide { width: 44px; height: 44px; } html body .vrm-main .vrm-set .vrm-pm-contenu .pr-carte-corps.vrm-set-liste > .vrm-set-ligne { min-height: 44px !important; } }
+}
+}
+/* ── « COMPTES ET SITES » : les groupes côte à côte ; une ligne pas reliée dit son geste, sa phrase est sous le « ? » ── */
+@layer vrm-ordi {
+:root:root:root body .vrm-set[data-pr-aide-on="0"] .cxt .cxt-rangee.is-estompe:not([data-cxt-etat="bientot"]) .n-rangee-sous { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe { margin-inline: 0 !important; padding: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .cxt .n-groupe-carte { margin-inline: 0 !important; }
+@media (min-width: 1024px) {
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt { columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt > * { break-inside: avoid; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt > :not(.n-groupe):not(section) { column-span: all; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt .n-groupe { margin: 0 0 16px !important; border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; overflow: hidden !important; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt .n-groupe-tete { margin: 0 !important; padding: 13px 16px 8px !important; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .cxt .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: none !important; }
+}
+}
+/* un mode d'emploi : des étapes numérotées, une par ligne */
+@layer vrm-ordi {
+html body .vrm-set .pr-etapes { list-style: none; counter-reset: pr; margin: 0; padding: 0; font: 400 14px/20px var(--n-police); color: var(--pr-encre); }
+html body .vrm-set .pr-etapes > li { counter-increment: pr; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: baseline; padding: 10px 0; }
+html body .vrm-set .pr-etapes > li + li { border-top: 1px solid var(--pr-trait); }
+html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--vrm-vif); font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+/* téléphone : un panneau commence 12 sous le titre, ses groupes n'ont pas de marge à eux, aucun aplat dans un cadre */
+@layer vrm-ordi {
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran]:not([hidden]) { padding-top: 12px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-groupe, .vrm-ios-groupe) { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-groupe-carte, .vrm-ios-groupe-liste, .vrm-ios-liste) { margin-left: 0 !important; margin-right: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] .n-groupe-carte > .n-rangee { background: transparent !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] [data-sous-ecran] :is(.n-bouton, .vrm-b, .vrm-sec-bouton):not(.n-bouton-icone-seule) { border-radius: 8px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-etat-panne { border: 1px solid var(--pr-bord) !important; border-radius: 10px !important; background: var(--pr-carte) !important; }
+}
+/* téléphone : le retour, le titre et l'état de l'enregistrement sur UNE bande, puis la page */
+@layer vrm-ordi {
+:root:root:root body .n-v3-tete[data-v3-bande]:not([data-v3-titre-dessous]) .n-v3-titre { font: 700 21px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 4px 0 0 !important; padding: 0 !important; max-width: 176px; font: 400 12px/15px var(--n-police) !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status > span:not(.vrm-settings-status-pt) { max-width: 82px; text-align: right; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] { font: 400 11px/14px var(--n-police) !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] > span { max-width: 164px; }
+/* (27 déc.) La recherche au focus : UN anneau, sur le cadre (loupe comprise). */
+:root:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-encre) !important; }
+/* « Pourquoi ? » d'une ligne de « Tout va bien ? » : dans la marge de sa ligne, pas collé au cadre. */
+:root:root:root body .vrm-set .vrm-tvb-sonde .n-rangee-pied .n-pourquoi { padding-inline: 14px !important; }
+:root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status button { min-height: 44px !important; padding: 0 10px !important; font: 600 13px/18px var(--n-police) !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-tete > .vrm-set-h1 { display: none !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] > .vrm-set-recherche { margin-top: 8px !important; }
+:root:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-pm-racine { margin-top: 0 !important; padding-top: 0 !important; }
+}
+@layer vrm-ordi { @media (min-width: 1024px) {
+  /* « Comptes et sites » : les cadres des connexions et ceux des réglages dans la MÊME colonne, 16 entre deux, aucun trou */
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat:has(> .pmc-connexions) { columns: 2; column-gap: 16px; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] > .pr-tete { column-span: all; }
+  html body .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-cat[data-vrm-d112] :is(.pmc-connexions, .cxt, .pr-groupes) { display: contents !important; columns: auto !important; margin: 0 !important; }
+} }

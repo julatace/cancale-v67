@@ -31,6 +31,7 @@ export function enteteDuPoint(g, { tiret = '—' } = {}) {
   const ville = p ? lisibleVille(p.ville) : '';
   // La ville au bout du nom (« Consigne Pickup Super U Cancale ») n'est pas répétée : elle est déjà en tête.
   if (commerce && ville) { const n = sansAccent(commerce), v = sansAccent(ville); if (n.endsWith(' ' + v) && n.length > v.length + 3) commerce = commerce.slice(0, commerce.length - ville.length).trim(); }
+  commerce = commerce.replace(/[\s·,–—-]+$/, '');   // (26 déc.) « Speed Queen - » : le tiret qui restait devant la ville
   const manque = !commerce && !ville ? 'tout' : !commerce ? 'commerce' : !ville ? 'ville' : '';
   return { ville, commerce, manque, texte: `${ville || tiret} · ${commerce || tiret}` };
 }

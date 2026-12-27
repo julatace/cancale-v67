@@ -10,5 +10,5 @@ export default {
   "formule.titre": "Forma de pago",
   "formule.annuelleActuelle": "Pago anual",
   "formule.changer": "Cambiar la forma de pago",
-  "formule.changerDetail": "Mensual o anual, en Stripe"
+  "formule.changerDetail": "Al mes, al final de tu año"
 };

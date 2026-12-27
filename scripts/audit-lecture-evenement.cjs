@@ -270,12 +270,12 @@ const fmt = (ms) => (ms == null ? 'jamais' : ms < H ? `${Math.round(ms / MIN)} m
     const f = faireFond({ src: SRC, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
       onglets: [{ id: 7, url: 'https://www.vinted.fr/member/' + PID, status: 'complete' }],
       lignes: { [`harvest_${UID}_billing`]: { type: 'billing', uid: UID, capturedAt: iso(T0 - H), payload: { main: { amount: '100.0', currency_code: 'EUR' } } } },
-      store: { vrmLectures: { [UID]: plein }, vrmDeclencheurs: { [UID]: { argent: { at: T0 - MIN, tx: '7001', essai: 0 } } } }, vinted: vintedDuJour(etat) });
+      store: { vrmLectures: { ['ess' + UID]: [...plein, ...plein] }, vrmDeclencheurs: { [UID]: { argent: { at: T0 - MIN, tx: '7001', essai: 0 } } } }, vinted: vintedDuJour(etat) });
     vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', f.ctx);
     f.ctx.__decalage = 0; f.ctx.domaineVintedOuvert = async () => 'www.vinted.fr';
     await f.ctx.declencheursTick();
     const wal = () => f.j.vinted.filter((x) => /wallet/.test(x.chemin)).length;
-    dit(wal() === 0, '8. budget plein : le porte-monnaie n’est PAS lu', `${wal()} lecture(s)`);
+    dit(wal() === 0, '8. budget de l’essentiel plein (40, son compte : 5.806) : le porte-monnaie n’est PAS lu', `${wal()} lecture(s)`);
     dit(!!(f.store.vrmDeclencheurs && f.store.vrmDeclencheurs[UID] && f.store.vrmDeclencheurs[UID].argent), '8. le déclencheur est GARDÉ (« pas su » ne vaut pas « fait »)', JSON.stringify(f.store.vrmDeclencheurs));
     await f.ctx.declencheursTick();
     dit(wal() === 0, '8. pas de nouvel essai avant 2 min');

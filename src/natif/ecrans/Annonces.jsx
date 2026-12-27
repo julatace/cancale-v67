@@ -57,6 +57,8 @@ import './annonces.css';
 import '../v4-annonces.css';
 import '../carte-article-tel.css';   // (23 déc., design-partout) la carte d'article au téléphone, forme « rangee » ou « grille »   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
 import '../annonces-v5.css';   // (23 déc., offres-v3) les petites cartes du téléphone, les pastilles à nombre
+import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
+import '../refonte-tel-fiches.css';
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
@@ -109,8 +111,8 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
       {/* (23 déc., offres-v3 — Julien : « le 47 favoris, mets-le en filtre ») les pastilles de filtre AVEC leur nombre (favoris
           connus seulement : un nombre pas lu n'entre dans aucune). Toucher = filtrer, retoucher = retirer. */}
       {Array.isArray(pastilles) && pastilles.length ? <div className="n-af-pastilles" role="group" aria-label={tr('v4a.f.pastilles')}>
-        {pastilles.map((p) => <Puce key={p.cle} tuile presse={!!p.presse} className="n-af-pastille" onClick={p.onClick} attrs={{ 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) }}>
-          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{nombreI18n(p.n)}</span></Puce>)}
+        {pastilles.map((p) => <Puce key={p.cle} tuile presse={!!p.presse} className="n-af-pastille" onClick={p.attente ? () => {} : p.onClick} attrs={p.attente ? { 'data-ad-puce-attente': p.cle, 'aria-disabled': 'true' } : { 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) }}>
+          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{p.attente ? <span style={{ display: 'inline-block', width: p.ch + 'ch' }}/> : nombreI18n(p.n)}</span></Puce>)}
       </div> : null}
       {/* (19 déc., extension-etat-visible) la ligne calme « Relu il y a … » prend la place vide à gauche du tri (même ligne de 44, rien ne bouge). */}
       {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}
@@ -242,9 +244,14 @@ export function gestesParRaison(gestes) {
 // « rangee » 92 px ; « grille » deux colonnes, la photo carrée + 58 px de texte, 16 px entre les cases ; sinon la rangée v4 (76).
 const geoCarteTel = (sel = false) => { const f = sel ? '' : formeCarteTel(); return f === 'grille' ? { corps: 58, colonnesTel: 2, gap: 16 } : { ligne: f === 'rangee' ? 92 : LIGNE_ANNONCE, gap: 0 }; };
 export function formeCarteTel() { try { const v = localStorage.getItem('vrm_carte_annonce'); return v === 'rangee' || v === 'grille' ? v : ''; } catch (_) { return ''; } }
+// (26 déc., refonte de l'ordinateur) assez large ⇒ « Créer une nouvelle annonce » est au bout de la barre d'outils du tableau (LE plein de
+// l'écran) ; plus étroit (tablette), il reste dans la ligne du titre, comme avant : jamais seul sur une 2e ligne.
+const MQ_CREER = '(min-width: 1180px)';
+const suivreCreer = (fn) => { try { const m = window.matchMedia(MQ_CREER); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; } };
+const lireCreer = () => { try { return window.matchMedia(MQ_CREER).matches; } catch (_) { return false; } };
 export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, piedJamais = '', comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
-  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete = null, onEcranSite = null, ecransRelies = [], travail = null,
+  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete: slotTeteLu = null, onEcranSite = null, ecransRelies = [], travail = null,
   filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, sansCompte = null, priorite = null, photoDouble = null, parMail = null, ventesMailSeules = null, fp = null, barreSites = null, dorment = null, froides = null, enAttente = null, aReglerV2 = null,
   triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30, facettes = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
   // (24 déc., nouvel-utilisateur) `jamaisLu` = { phrase, ligne, action } : AUCUN dressing jamais lu (pas un échec). La liste vaut
@@ -252,6 +259,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const articles = jamaisLu ? null : articlesLus;
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
+  const slotTete = React.useSyncExternalStore(suivreCreer, lireCreer, () => false) ? null : slotTeteLu;
   // (20 nov.) RELIER DEPUIS LA LISTE : l'état du lien et LA proposition de chaque annonce (`liaison.de(a)`, lu dans
   // src/liaisonEtat.js) ; « Relier les N sûres » est une action de la sélection comme les autres (la relecture, puis un geste).
   const lienDe = (a) => (liaison && a ? liaison.de(a) : null);
@@ -814,6 +822,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const chiffresVus = (() => { try { const o = JSON.parse(vusTxt || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } })();
   if (listeSue && PILULES_V4.every((e) => nCompte(e) != null)) {
     const o = {}; for (const e of PILULES_V4) o[e] = String(nombreI18n(nCompte(e))).replace(/\D/g, '').length;
+    // (26 déc., chargement à sa place) la rangée « Avec favoris · Sans favoris » et la largeur de ses nombres (0 : pastille absente)
+    if (!A) { const nf = (t) => { const k = liste.filter(t).length; return k ? String(nombreI18n(k)).replace(/\D/g, '').length : 0; }; o.af = nf((a) => Number.isFinite(a.favoris) && a.favoris > 0); o.sf = nf((a) => a.favoris === 0); }
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
@@ -852,7 +862,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // (23 déc., offres-v3) « Avec favoris 12 · Sans favoris 30 » : les nombres de la liste affichée (avant cette pastille), favoris LUS.
   const nAvecFav = Array.isArray(articles) ? liste.filter((a) => Number.isFinite(a.favoris) && a.favoris > 0).length : 0;
   const nSansFav = Array.isArray(articles) ? liste.filter((a) => a.favoris === 0).length : 0;
-  const pastillesFav = A || !Array.isArray(articles) ? null : [
+  // (26 déc., chargement à sa place) Pendant la lecture, la rangée est DÉJÀ là (ses noms, la case de leur nombre vide, inertes) : elle
+  // arrivait avec la liste et poussait « Plus récentes » de 44 px. Absente la dernière fois ⇒ pas réservée.
+  const pastillesFav = A ? null : articles === undefined ? [['avecfav', 'v4a.f.avecFav', chiffresVus.af === undefined ? 3 : chiffresVus.af], ['sansfav', 'v4a.f.sansFav', chiffresVus.sf === undefined ? 2 : chiffresVus.sf]].filter((x) => x[2] > 0).map(([cle, lib, ch]) => ({ cle, lib: tr(lib), ch: Math.min(5, ch), attente: true })) : !Array.isArray(articles) ? null : [
     nAvecFav || puce === 'avecfav' ? { cle: 'avecfav', lib: tr('v4a.f.avecFav'), n: nAvecFav, presse: puce === 'avecfav', onClick: () => setPuce((p) => (p === 'avecfav' ? '' : 'avecfav')) } : null,
     nSansFav || puce === 'sansfav' ? { cle: 'sansfav', lib: tr('v4a.f.sansFav'), n: nSansFav, presse: puce === 'sansfav', onClick: () => setPuce((p) => (p === 'sansfav' ? '' : 'sansfav')) } : null,
   ].filter(Boolean);

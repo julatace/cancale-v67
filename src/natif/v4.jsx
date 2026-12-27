@@ -20,6 +20,7 @@ import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
+import { useOrdinateur } from './Coque.jsx';
 import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import './v4.css';
 
@@ -123,6 +124,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
   const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
   const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
   const { i: ti0, attrs: tAttrs } = useToucheGraphe(L.length);
+  const ordinateurC = useOrdinateur();
   const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
   const tVal = tj ? valeurTexte(vals[ti]) : '';
@@ -145,6 +147,8 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
         {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
         {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
       </svg>
+      {/* (26 déc., refonte de l'ordinateur) Deux séries ⇒ la légende dit laquelle est laquelle. À l'ordinateur seulement. */}
+      {avecAvant && ordinateurC ? <ul className="n-v4-legende" aria-hidden="true" data-v4-legende=""><li><i/>{tr('v4.courbe.cette')}</li><li><i className="is-avant"/>{tr('v4.courbe.passee')}</li></ul> : null}
       {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate}/>}
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
@@ -174,11 +178,14 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
 // minuscules prend une majuscule au début (« nike samba » → « Nike samba ») ; les autres mots ne changent pas.
 // (20 déc., Achats) Le tiret long de Vinted (« Veste camel – Taille 38 ») part avec la taille : avant, « Veste camel – · 38 ».
 const TAILLE_ECRITE = /(?:taille|pointure|size|t\.|t(?=\s*\d)|eu)/.source;
+// (26 déc., captures : « Asics GT-2160 blanc argen · 42 », « très bon éta · 44 ») Le « t » de « T42 » doit commencer un mot : « argent 42 »
+// perdait sa dernière lettre. Un début, une espace ou un trait avant lui — jamais une lettre.
+const AVANT_TAILLE = '(?:^|\\s+[-–—,·]?\\s*|[-–—,·]\\s*)';
 const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x);
 export function titreTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
   if (!t) {
-    const m = new RegExp('^(.*?)\\s*[-–—,·]?\\s*(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    const m = new RegExp('^(.*?)' + AVANT_TAILLE + '(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
     // (12 déc., lot stock-suite) « T37 » / « T. 37 » (la taille d'un vêtement) reste « T37 » : avant, la lettre tombait (« · 37 »,
     // une pointure ?). « taille 40 », « pointure 40 », « EU 40 » ⇒ « · 40 », comme avant.
     const val = m ? m[3].replace(/\s+/g, ' ') : '';
@@ -188,7 +195,7 @@ export function titreTaille(titre, taille) {
   // « 36,5 » = « 36.5 » (la virgule et le point s'échangent) ; une taille écrite nue à la FIN du titre (« … Air Max 1 36,5 ») est
   // retirée aussi — dite une fois, après « · ».
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?[.,]/g, '[.,]');
-  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
+  const base = ti.replace(new RegExp(AVANT_TAILLE + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
     .replace(new RegExp('\\s+[-–—,·]?\\s*' + e + '\\s*$'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
@@ -203,7 +210,7 @@ export function titreSansTaille(titre, taille) {
   if (!t || !ti) return ti;
   // (24 déc., #2214) La même comparaison en nombre que titreTaille (« 36,5 » = « 36.5 », taille nue en fin de titre).
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?[.,]/g, '[.,]');
-  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
+  const base = ti.replace(new RegExp(AVANT_TAILLE + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
     .replace(new RegExp('\\s+[-–—,·]?\\s*' + e + '\\s*$'), '').trim();
   return base || ti;
 }

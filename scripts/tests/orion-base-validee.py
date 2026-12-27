@@ -92,6 +92,12 @@ nommément (un autre ajout reste refusé) :
   · 5.775.0 (23 déc., ext-pratique, livré dans le train ext 16 en 5.780.0) : `pratique-popup.js` (« Prête ✓ », reste de
     l'heure et réglages dans la fenêtre de l'extension, chargé par popup.html APRÈS popup.js) — fichier SEULEMENT, aucun bloc
     de content_scripts, aucun droit — rien d'autre.
+  · 5.806.0 (26 déc., refonte du panneau, décisions de Julien du 26 déc.) : les pages du grand panneau, dans SON bloc et seulement
+    lui, entre vrm-publier.js et vrm-accueil.js : `vrm-vrac-regles.js`, `vrm-annonce-form.js`, `vrm-vrac.js` (créer une annonce,
+    photos en vrac), `vrm-parrainage.js`, `vrm-mails-regles.js`, `vrm-mails.js` (E-mails), `vrm-pages.js`, `vrm-gestion-regles.js`,
+    `vrm-gestion-mots.js`, `vrm-gestion.js` (Statistiques, Comptabilité, Stock), `vrm-cloud.js`, `vrm-offres.js` ; `vrm-tuto.js` avant
+    vrm-badge.js et `vrm-taches.js` juste après ; `vrm-vrac-ia.js` : chargé par ia-hors-ecran.html SEULEMENT (absent du manifeste).
+    Aucun droit ni hôte de plus dans le manifeste — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -109,6 +115,9 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'} | {'ia-hors-ecran.html', 'ia-hors-ecran.js'}
     membres_attendus |= {'pratique-popup.js'}  # 5.775 (ext-pratique), voir la liste ci-dessus
     membres_attendus |= {'autoriser.html', 'autoriser.js'}  # 5.783 (eBay facultatif) puis 5.793 (Leboncoin, Vestiaire) : la carte « Autoriser », page de l'extension, absente du manifeste ; sans effet sur Orion (aucun droit facultatif)
+    PAGES_5806 = ['vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-pages.js',
+                  'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-offres.js']  # 5.806, voir la liste ci-dessus
+    membres_attendus |= {*PAGES_5806, 'vrm-tuto.js', 'vrm-taches.js', 'vrm-vrac-ia.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -198,11 +207,11 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert len(o_commun) == 3 and o_commun == o_orion, f'{OFFRE_SITE} : blocs communs {o_commun} ≠ blocs Orion {o_orion}'
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
-    for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], []),
-                                ([], ['vrm-depot.js', 'vrm-publier.js', 'vrm-accueil.js', 'vrm-capte.js'], ['vrm-badge.js'])):   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
+    for avant, ajout, apres, fin in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], [], []),
+                                ([], ['vrm-depot.js', 'vrm-publier.js', *PAGES_5806, 'vrm-accueil.js', 'vrm-capte.js', 'vrm-tuto.js'], ['vrm-badge.js'], ['vrm-taches.js'])):   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
-            avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]
-            assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'
+            avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres, *fin]]
+            assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres, *fin]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'
             avec[0]['js'] = [*pre, *avant, *apres]
     # 5.771 (23 déc., train ext 15, concurrents-vinted `payseuro`) : les 12 autres pays Vinted EN EUROS, approuvés NOMMÉMENT,
     # juste après vinted.de partout où vinted.de est servi (permissions et blocs de scripts), dans la base commune comme ici.

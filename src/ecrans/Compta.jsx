@@ -60,7 +60,7 @@ import { ResumeRecusFactures } from '../mentor/RecuAchat.jsx';   // (15 déc., m
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
-import { achatDuNumeroLu, Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
+import { beneficeAnneePub, achatDuNumeroLu, Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
@@ -4748,6 +4748,19 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
+    // (26 déc., Julien : « j'avais fait 100 000 € sur Vinted et je ne les ai plus depuis le début ») LE TOTAL DEPUIS LE DÉBUT, à la vue, au
+    // Mois comme à l'Année : la MÊME règle que « Vendu en … » (`valeurChiffre('vendu')`, date de VENTE), sans borne. Le reçu, lui, est daté
+    // au versement : une vente sans date de versement n'y entre pas, et le total de sa vie de vendeur semblait perdu.
+    const tout = (() => {
+      const p = { de: 1, a: Date.now() + 86400000 };
+      const x = sansCompteSur(valeurChiffre('vendu', { id: 'vendu', p }, S, sel, REGLES_CARTE), S), nX = sansCompteSur(valeurChiffre('ventes', { id: 'ventes', p }, S, sel, REGLES_CARTE), S);
+      return x && x.valeur > 0 ? { valeur: x.valeur, partiel: !!x.partiel, n: nX && nX.valeur != null ? Number(nX.valeur) : null } : null;
+    })();
+    if (tout) { mois.tout = tout; an.tout = tout; }
+    // (26 déc.) LES GRAPHIQUES : les lignes VENDU telles quelles (`ventesFaites`, la source de `valeurChiffre('vendu')`) ; `undefined` en
+    // lecture · `null` pas su. Partiel ⇒ dit sur le graphique, comme sur la rangée.
+    const LG = liveStats || liveCoque, gx = { V: S.vendu === undefined ? undefined : S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, partiel: !!(tout && tout.partiel), owner: (AUTH.user && AUTH.user.id) || '', onPrix: versSaisiePrix, onAchats: onNav ? () => onNav('achats') : null, aVenir: LG ? LG.aVenir : undefined, manqueV: (LG && LG.venduManque) || [], nonCompteesV: (LG && LG.venduNonComptees) || [] };
+    mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();
   return <ArgentMoisV2Vue vsMois={vsMois} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
@@ -4820,6 +4833,15 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
   const allerVentes = () => onNav && onNav('cat_ventes');
+  // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
+  // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
+  const [pubB] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
+  const [comptaB] = useLigneSynchro('vrm_compta', lireComptaSynchro);
+  const recuAn = (an) => { const ymC = ymCourant(), AD = ligne && ligne.aDater && ligne.aDater.parMois ? ligne.aDater.parMois : {}; return Array.from({ length: 12 }, (_, i) => { const ym = `${an}-${String(i + 1).padStart(2, '0')}`, futur = ym > ymC, R = futur || !ligne ? { valeur: null } : recuPublieEntre(ligne, { ym, complet: true });
+    return { ym, c: R.valeur == null ? null : Math.round(R.valeur * 100), futur, courant: ym === ymC, partiel: !!R.partiel || Number(AD[ym]) > 0, declare: !!(regPret && moisDeclare(regLu, ym)) }; }); };
+  const yG = new Date().getFullYear(), BAn = React.useMemo(() => (pubB && comptaB !== undefined ? beneficeAnneePub({ pub: pubB, compta: comptaB, ligneUrssaf: ligne, regime }) : null), [pubB, comptaB, ligne, regime]);
+  const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), reste: BAn ? { ...herosBenefice(BAn), ca: BAn.ca, n: BAn.n, nCout: BAn.nCout, caCouvert: BAn.caCouvert, cout: BAn.cout, frais: BAn.frais, charges: BAn.charges, cotis: BAn.sansCotis ? 0 : BAn.cotis } : null, onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
+    seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.annuel }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au
   // téléphone, le détail sous le guide à l'ordinateur. Rien n'est perdu : tout ce qui n'est pas l'une des cinq étapes est là.
@@ -4879,7 +4901,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const nSitesManque = manque.filter((m) => m.attrs && m.attrs['data-dg-paslu']).length;
     const quoiManque = [nVentesManque ? tr(nVentesManque === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nVentesManque }) : '',
       nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : tr('v4ns.partiel'))
+    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: tr('dg.e2.titre') }) : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
@@ -4917,6 +4939,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       plus,
     };
   }
+  if (D.etat !== 'lecture' && !D.question) D.tableau = tableau;
   // La prévision publiée, telle quelle, sur la racine du guide (les bancs lisent ces nombres ; aucun n'est recalculé ici).
   if (D.etat !== 'lecture') D.racine = { 'data-prevision-carte': P.etat, 'data-prevision-label': P.label || '', 'data-prevision-ca': P.ca == null ? '' : String(P.ca),
     'data-prevision-apayer': P.apayer == null ? '' : String(P.apayer), 'data-prevision-adater': P.aDater || '', 'data-prevision-partiel': P.partiel ? '1' : '',

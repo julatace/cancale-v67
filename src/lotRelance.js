@@ -37,7 +37,7 @@ function lrPlancher(mini, regle, prix) {
 // Ses réglages (section `lotFavoris` / `relanceOffres` de vinted_bleam, par compte).
 // (22 nov., ext. 5.438 — Julien, choix 6) `actif` = « Proposer seul » : le lot part SEUL aux personnes qui aiment ≥ 2 articles
 // (éteint par défaut ; allumer = SA confirmation). Éteint, le lot reste proposé sur SON toucher comme avant.
-function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, taux: lrEnt(x.taux, LR_TAUX_LOT_MIN, LR_TAUX_LOT_MAX, LR_TAUX_LOT_DEFAUT) }; }
+function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return Object.assign({ actif: x.actif === true, taux: lrEnt(x.taux, LR_TAUX_LOT_MIN, LR_TAUX_LOT_MAX, LR_TAUX_LOT_DEFAUT) }, x.essai === true || x.essai === 'oui' ? { essai: true } : {}); }   // 5.806 `essai` : le lot est montré, rien ne part
 // (5.438) `messages` : SES versions du message joint à la relance ({pseudo}, {prix}, {article}) — tirées au hasard, jamais
 // la même deux fois de suite ; aucune ⇒ la contre-offre part seule (comme avant).
 // (21 déc.) `acceptee` : aussi une CONTRE-OFFRE au prix accepté à l'offre acceptée pas payée (non par défaut). L'offre acceptée

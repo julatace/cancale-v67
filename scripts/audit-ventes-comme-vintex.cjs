@@ -93,7 +93,7 @@ function monter(etat) {
     if (/\/api\/v2\/wallet/.test(ch)) return { status: 200, body: {} };
     return { status: 404, body: {} };
   };
-  const store = etat.vintex ? { __cmdVintex: true } : {};
+  const store = etat.defaut ? { __cmdVintex: true } : etat.vintex ? { vrmCmdChemin: 'vintex' } : {};
   const f = faireFond({ src: SRC, lignes, connecte: UID, store, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     onglets: [{ id: 7, url: `https://www.vinted.fr/member/${PID}`, status: 'complete', active: true, windowId: 1 }], vinted });
   vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', f.ctx);
@@ -113,7 +113,16 @@ function monter(etat) {
 }
 
 (async () => {
-  console.log('\nV1. Par défaut, comme Vintex : aucune liste de commandes demandée par la moisson');
+  console.log('\nV0. Par défaut (5.806, mesuré le 26 déc.) : la liste de « Mes commandes » est lue, une fois par côté, sur l’hôte d’API, depuis la page');
+  await essaie('defaut', async () => {
+    const m = monter({ defaut: true, cmd: 'ok' });
+    await m.passage();
+    const l = m.cmdReqs();
+    dit(l.length === 2 && l.every((x) => x.hote === 'api.vinted.fr' && x.chemin.startsWith(CH + '?')) && l.some((x) => /type=sold/.test(x.chemin)) && l.some((x) => /type=purchased/.test(x.chemin)), 'V0 ventes et achats : une requête chacun', JSON.stringify(l.map((x) => x.hote + x.chemin)));
+    dit(!m.pause().jusqua, 'V0 aucune pause', JSON.stringify(m.pause()));
+  });
+
+  console.log('\nV1. Réserve « vintex » : aucune liste de commandes demandée par la moisson');
   await essaie('vintex', async () => {
     const m = monter({ vintex: true, cmd: 'ok' });
     await m.passage();
@@ -137,7 +146,7 @@ function monter(etat) {
     dit(p1.req && p1.req.h === 'api' && p1.req.c === CH, 'V2 la pause nomme LA requête refusée (api, chemin de la liste)', JSON.stringify(p1.req));
     const rf = (m.f.store.vrmRefusVinted || []).slice(-1)[0] || {};
     dit(rf.req && rf.req.h === 'api' && rf.req.c === CH && rf.rep && rf.rep.code === 'ACCESS_DENIED' && rf.origine === 'page', 'V2 le refus noté dit la requête, partie de la page, et le code de Vinted', JSON.stringify(rf));
-    dit(!!(m.f.store.vrmListeCmdRefusee || {}).sold, 'V2 la liste des ventes est mise de côté', JSON.stringify(m.f.store.vrmListeCmdRefusee));
+    dit(!!(m.f.store.vrmListeCmdRefusee2 || {}).sold, 'V2 la liste des ventes est mise de côté', JSON.stringify(m.f.store.vrmListeCmdRefusee2));
     m.avance(20 * 60000);
     await m.passage();
     const p2 = m.pause();

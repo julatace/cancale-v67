@@ -520,20 +520,21 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       const acc = { vinted_user_id: '111', domain: 'www.vinted.fr', access_token: 'jeton' };
       await Promise.all([f.ctx.capterSuivisAchats('111'), f.ctx.vintedGet(acc, '/api/v2/users/111'), f.ctx.vintedGet(acc, '/api/v2/users/111')]);
       const l1 = lusJ(f);
-      dit(l1.length === 3, 'au plus 3 suivis lus par visite', l1.length);
+      // (26 déc., 5.806) 10 par visite (`SUIVI_MAX_PAR_VISITE`), 40 par heure, dans un compte à part : les 5 passent d'un coup.
+      dit(l1.length === 5, 'les 5 suivis lus en une visite (10 au plus)', l1.length);
       dit(f.j.maxEnVol <= 1, 'une requête Vinted à la fois (la file commune, même avec d’autres lectures en même temps)', f.j.maxEnVol);
       dit(!l1.some((v) => /3100000001[0-3]|31000000099/.test(v.chemin)), 'jamais une commande finalisée, un achat pas encore expédié, une VENTE, ni un achat livré', l1.map((v) => v.chemin.split('/')[4]).join(' '));
-      dit(l1.length === 3 && l1.every((v) => lignes[`harvest_111_suivi_${v.chemin.split('/')[4]}`]), 'chaque suivi lu est rangé', Object.keys(lignes).filter((k) => /_suivi_/.test(k)).join(' '));
+      dit(l1.length === 5 && l1.every((v) => lignes[`harvest_111_suivi_${v.chemin.split('/')[4]}`]), 'chaque suivi lu est rangé', Object.keys(lignes).filter((k) => /_suivi_/.test(k)).join(' '));
       const dues = ((f.store.vrmLecturesDues || {})['111'] || {}).suivi;
       // (19 nov., 5.409 — chantier colis-achat-auto) Le n° de suivi d'un achat EXPÉDIÉ sans n° est une lecture de COLIS :
       // il entre dans la réserve, pour ce qui lui RESTE (5 expédiés sans n°, 3 lus ⇒ 2), plafonné à 3 par visite
       // (`lecteursPrioritaires`). Les achats déjà numérotés ou pas encore expédiés n'y entrent pas (le risque du 24 oct.).
-      dit(!!dues && Number(dues.reste) === 2, 'le suivi réserve seulement ce qui reste à lire des achats EXPÉDIÉS sans n° (5.409 : 2 sur 5)', JSON.stringify(dues));
+      dit(!!dues && Number(dues.reste) === 0, 'le suivi réserve seulement ce qui reste à lire (5 lus sur 5 : 0)', JSON.stringify(dues));
       await f.ctx.capterSuivisAchats('111');
       const l2 = lusJ(f);
       // (5.372) Chaque achat sans n° coûte aussi le détail de sa transaction : la visite 2 lit
       // d'AUTRES achats que la 1re ; puis les 6 lectures de l'heure sont prises (plus rien).
-      dit(l2.length > l1.length && !l2.slice(l1.length).some((v) => l1.map((x) => x.chemin).includes(v.chemin)), 'la visite suivante lit les suivants (pas les mêmes avant 3 h)', l2.length);
+      dit(l2.length === l1.length, 'la visite suivante ne relit pas les mêmes avant 3 h', l2.length);
       // (5.409) l'achat pas encore expédié (classe « suivi ») peut passer à la visite 3, une fois la part des colis lue ;
       // puis tout est dans le mémo de 3 h ou les 6 lectures de l'heure.
       await f.ctx.capterSuivisAchats('111');
@@ -547,11 +548,12 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       const avant = f.j.posts.length;
       await f.ctx.capterSuivisAchats('111');
       dit(lusJ(f).length > l2.length && f.j.posts.slice(avant).every((ids) => !ids.some((id) => /_suivi_/.test(id))), 'après 3 h : relus, et rien de neuf n’est réécrit', `${lusJ(f).length} ${JSON.stringify(f.j.posts.slice(avant))}`);
-      // 6 par heure au plus, sur un compte (10 achats en route, trois visites)
-      const ach = []; for (let i = 0; i < 10; i++) ach.push(commande(String(33000000000 + i), 'Colis expédié', 'waiting', 10 + i));
+      // (26 déc., 5.806) 10 par visite et 40 par heure au plus, sur un compte (60 achats en route, huit visites)
+      const ach = []; for (let i = 0; i < 60; i++) ach.push(commande(String(33000000000 + i), 'Colis expédié', 'waiting', 10 + i));
       const fh = faireFond({ src: BG, lignes: { harvest_111_orders_purchased: { type: 'orders_purchased', payload: { my_orders: ach } } }, vinted: vintedSuivi() });
-      for (let v = 0; v < 3; v++) await fh.ctx.capterSuivisAchats('111');
-      dit(lusJ(fh).length === 6, '6 lectures du suivi par heure au plus (trois visites : 3, 3, 0)', lusJ(fh).length);
+      const parV = []; for (let v = 0; v < 8; v++) { const a = lusJ(fh).length; await fh.ctx.capterSuivisAchats('111'); parV.push(lusJ(fh).length - a); }
+      const totH = fh.j.vinted.filter((v) => /\/shipment/.test(v.chemin)).length;
+      dit(Math.max(...parV) <= 10 && parV[0] >= 5 && totH <= 40 && parV[7] === 0, 'au plus 10 suivis par visite et 40 lectures par heure (huit visites)', JSON.stringify({ parV, totH }));
     });
     await essaie('F2', async () => {
       // un 429 : on s'arrête, la pause est posée, la transaction n'est pas bloquée 3 h
@@ -919,10 +921,10 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       const lus = fk.j.vinted.filter((e) => /journey_summary/.test(e.chemin)).length;
       const code = fk.j.vinted.filter((e) => /\/conversations\/899999/.test(e.chemin)).length;
       dit(code >= 1, 'le code du colis arrivé au point relais est lu, malgré 35 achats en route', `lectures de sa conversation : ${code}`);
-      dit(lus <= 6, 'le suivi lit 6 achats au plus dans l’heure, sur un compte', `${lus} lecture(s)`);
+      dit(lus <= 40, 'le suivi lit 40 achats au plus dans l’heure, sur un compte (5.806)', `${lus} lecture(s)`);
       const rP = await faireFond({ src: BG, lignes: {} }).ctx.reserveLectures('111', 'photos');
       // (19 nov., 5.409) la part du suivi des achats EXPÉDIÉS sans n° (au plus 3) entre dans la réserve : 13 + 3 relecture + 3 suivi.
-      dit(rP === 19, 'la réserve que les photos laissent compte la part du suivi des achats expédiés (19 : 13 + 3 relecture + 3 suivi, « pas su »)', `réserve=${rP}`);
+      dit(rP === 16, 'la réserve que les photos laissent (16 : 13 + 3 relecture ; le suivi a son compte à part depuis la 5.806)', `réserve=${rP}`);
       // b. une forme jamais reconnue : une lecture de mesure, pas 12 toutes les 3 h
       const ach2 = []; for (let i = 0; i < 12; i++) ach2.push({ transaction_id: 34000000000 + i, title: 'Achat ' + i, status: "Commande expédiée et en cours d'acheminement ! ", transaction_user_status: 'waiting', date: H(24 + i) });
       const fi = faireFond({ src: BG, lignes: { harvest_111_orders_purchased: { type: 'orders_purchased', payload: { my_orders: ach2 } } },
@@ -941,17 +943,18 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       // (19 déc., 5.714 `achatsdest`) arrivé avec son n° mais SANS point jamais lu : relu UNE fois (son point avec son n°) ;
       //    l'expédition lue sans point ⇒ `pointVuAt`, et plus relu ensuite (pas une lecture toutes les 3 h pour rien).
       const lr2 = JSON.parse(JSON.stringify(lr)); delete lr2.harvest_111_suivi_35000000001.relaisNom;
+      // (26 déc., 5.806) MESURÉ 16 fois sur 16 : l'expédition se demande au n° de TRANSACTION, jamais à `order.id`.
       lr2.harvest_111_txn_35000000001 = { payload: { transaction: { id: 35000000001, order: { id: 85000000001, transaction_id: 35000000001 } } } };
-      const fr2 = faireFond({ src: BG, lignes: lr2, vinted: (e) => (/escrow_orders\/85000000001\/shipment/.test(e.chemin) ? { status: 200, body: { id: 1, code: 1, type: 1, status: 1, sender_id: 9, receiver_id: 111, entry_type: 1, shipping_order_id: 1, pickup_type: null, to_address_id: null, pickup_point_name: null, pickup_point_address: null, carrier: { name: 'Relais Banc', icon: null, reservation_link: null, drop_off_point_url: null, drop_off_map_available: null } } } : vintedSuivi()(e)) });
+      const fr2 = faireFond({ src: BG, lignes: lr2, vinted: (e) => (/escrow_orders\/35000000001\/shipment/.test(e.chemin) ? { status: 200, body: { id: 1, code: 1, type: 1, status: 1, sender_id: 9, receiver_id: 111, entry_type: 1, shipping_order_id: 1, pickup_type: null, to_address_id: null, pickup_point_name: null, pickup_point_address: null, carrier: { name: 'Relais Banc', icon: null, reservation_link: null, drop_off_point_url: null, drop_off_map_available: null } } } : vintedSuivi()(e)) });
       await fr2.ctx.capterSuivisAchats('111');
       const ch2 = lusJ(fr2).map((v) => v.chemin.split('/')[4]);
-      const esc2 = fr2.j.vinted.filter((v) => /escrow_orders\/85000000001\/shipment/.test(v.chemin)).length;
+      const esc2 = fr2.j.vinted.filter((v) => /escrow_orders\/35000000001\/shipment/.test(v.chemin)).length;
       dit(!ch2.includes('35000000001') && esc2 === 1 && !!(fr2.lignes.harvest_111_suivi_35000000001 || {}).pointVuAt, '5.714 : arrivé sans point lu ⇒ l’expédition de SA commande lue UNE fois, sans relire son suivi (pointVuAt)', JSON.stringify({ ch2, esc2, pv: (fr2.lignes.harvest_111_suivi_35000000001 || {}).pointVuAt }));
       for (const k of Object.keys(fr2.store.vrmSuiviFaits || {})) fr2.store.vrmSuiviFaits[k] = Date.now() - 3 * 3600000 - 60000;
       for (const c of ['vrmSuiviLus', 'vrmLectures']) for (const k of Object.keys(fr2.store[c] || {})) fr2.store[c][k] = fr2.store[c][k].map((t) => t - 3 * 3600000 - 60000);
       const n2 = lusJ(fr2).length;
       await fr2.ctx.capterSuivisAchats('111');
-      const esc3 = fr2.j.vinted.filter((v) => /escrow_orders\/85000000001\/shipment/.test(v.chemin)).length;
+      const esc3 = fr2.j.vinted.filter((v) => /escrow_orders\/35000000001\/shipment/.test(v.chemin)).length;
       dit(!lusJ(fr2).slice(n2).some((v) => /35000000001/.test(v.chemin)) && esc3 === 1, '5.714 : puis plus relu (point « vu sans point »)', JSON.stringify({ esc3, lus: lusJ(fr2).slice(n2).map((v) => v.chemin) }));
     });
 
@@ -978,11 +981,11 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       const fl = faireFond({ src: BG, lignes: ll, vinted: vintedSuivi() });
       await fl.ctx.capterSuivisAchats('111');
       const v1 = lusJ(fl).map((v) => v.chemin.split('/')[4]);
-      dit(JSON.stringify(v1) === JSON.stringify(['36000000007', '36000000001', '36000000002']), 'première visite : d’abord les achats au point relais sans n° (jamais lus — le plus ancien d’abord —, puis déjà lus), avant ceux en route (5.372)', JSON.stringify(v1));
+      dit(JSON.stringify(v1.slice(0, 3)) === JSON.stringify(['36000000007', '36000000001', '36000000002']), 'première visite : d’abord les achats au point relais sans n° (jamais lus — le plus ancien d’abord —, puis déjà lus), avant ceux en route (5.372)', JSON.stringify(v1));
       await fl.ctx.capterSuivisAchats('111');
       const v2 = lusJ(fl).map((v) => v.chemin.split('/')[4]).slice(3);
       dit(v2[0] === '36000000003', 'ensuite l’achat en route jamais lu, avant ceux en route déjà lus', JSON.stringify(v2));
-      dit(v2.length === 3 && v2.slice(1).every((t) => ['36000000004', '36000000005', '36000000006'].includes(t)), 'puis ceux en route déjà lus (le plus récent d’abord)', JSON.stringify(v2));
+      dit(v2.length === 4 && v2.slice(1).every((t) => ['36000000004', '36000000005', '36000000006'].includes(t)), 'puis ceux en route déjà lus (le plus récent d’abord)', JSON.stringify(v2));
     });
   } finally {
     nettoyer();

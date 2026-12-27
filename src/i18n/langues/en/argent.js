@@ -87,7 +87,7 @@ export default {
   "ac.dr.titreAnnee": "Your {annee} income tax return",
   "ac.dr.encours": "Reading…",
   "ac.dr.statut": "Your status is not chosen: no box is suggested.",
-  "ac.dr.passu": "Open Sales once: the yearly figure is not published yet.",
+  "ac.dr.passu": "VRM is working it out: it will appear here.",
   "ac.dr.quandEnCours": "Current year, to plan ahead · to declare in spring {annee} (2042-C-PRO)",
   "ac.dr.quandPret": "To report in spring {annee} (2042-C-PRO)",
   "ac.dr.case": "Box {c}",

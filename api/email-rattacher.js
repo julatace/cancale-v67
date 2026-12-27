@@ -30,6 +30,9 @@ import { langueMail } from './_lib/mail-textes.js';
 import { lireIncoherences, choisir as choisirIncoherenceRoute } from './_lib/incoherences-route.js';   // (22 déc., lot emails-ia) les incohérences d'e-mails
 import { modifierLigneCas } from './_lib/cas.js';   // (7 déc., fix-mails-cycle) la langue du compte pour le lien de preuve
 
+import { porteEmails, reponseSelonDroits, refusOffre } from './_lib/emails-offre.js';   // (26 déc.) e-mails dès 9,99 €, dans l'app et l'extension
+import { LUS_ID, appliquerGestes } from './_lib/emails-lus.js';
+
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const ANON = process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
 const SERVICE = process.env.SUPABASE_SERVICE_KEY || ANON;
@@ -505,6 +508,23 @@ export default async function handler(req, res) {
   if (repondreSansCleService(res)) return;
   const mode = String((req.query && req.query.mode) || '');
   if (req.method === 'GET' && mode === 'preuves') return preuves(req, res);
+  // (26 déc.) L'onglet « E-mails » de l'extension (`par=extension`) : la porte de l'offre AVANT toute lecture d'e-mail ou d'adresse.
+  let porte = null, moi = null;
+  if ((mode === 'journal' && req.method === 'GET') || mode === 'lus' || (mode === 'adresse-unique' && String((req.query && req.query.par) || '') === 'extension')) {
+    const u = await utilisateurDuJeton(jetonDe(req));
+    if (u === undefined) { connexionInjoignable(res); return; }
+    if (!u) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
+    moi = u.id;
+    // Les compteurs seuls et le texte d'un e-mail ne portent aucun N° VRM : l'app ne paie pas la lecture de son offre pour eux.
+    const legere = String((req.query && req.query.par) || '') !== 'extension' && mode === 'journal' && (String(req.query.compte || '') === '1' || !!req.query.texte);
+    porte = legere ? { pasSu: false, droits: null } : await porteEmails(req, moi);
+    // Marquer lu passe par la clé de service : jamais pour une offre sans e-mails.
+    if (mode === 'lus' && !porte.droits.emails) { res.status(403).json(refusOffre()); return; }
+    if (String((req.query && req.query.par) || '') === 'extension') {
+      if (porte.pasSu) { indispo(res); return; }
+      if (!porte.droits.emails) { res.status(403).json(refusOffre()); return; }
+    }
+  }
   if ((req.method === 'GET' || req.method === 'POST') && mode === 'adresse-unique') return adresseUnique(req, res);
   if (req.method === 'POST' && mode === 'preuve-demander') return preuveDemander(req, res);
   if (req.method === 'POST' && mode === 'preuve-confirmer') return preuveConfirmer(req, res);
@@ -523,18 +543,28 @@ export default async function handler(req, res) {
   // texte d'UN email (`texte=<id de sa ligne>`). Même garde que la réception :
   // session prouvée, base cloisonnée, filtre par SON owner ; pas su ⇒ 503.
   if (req.method === 'GET' && mode === 'journal') {
-    const owner = await vendeurDuJeton(jetonDe(req));
-    if (owner === undefined) {connexionInjoignable(res);return;}
-    if (!owner) {res.status(401).json({ok:false,error:'connexion requise'});return;}
+    const owner = moi;
     if (await sondeCloisonnee() !== true) {indispo(res);return;}
     const q = req.query || {};
     try {
       if (q.texte) {res.status(200).json(await lireTexteEmail({owner,url:SUPABASE_URL,headers:HEADERS,id:String(q.texte)}));return;}
       // (5 nov.) La boîte de réception : UN email (sujet, expéditeur, date, texte, pièces).
-      if (q.lire) {res.status(200).json(await lireEmailBoite({owner,url:SUPABASE_URL,headers:HEADERS,id:String(q.lire),html:String(q.html||'')==='1'}));return;}
-      res.status(200).json(await lireJournalEmail({owner,url:SUPABASE_URL,headers:HEADERS,page:q.page,etat:String(q.etat||''),type:String(q.type||''),adresse:String(q.adresse||''),boite:String(q.boite||''),cherche:String(q.cherche||''),compteSeul:String(q.compte||'')==='1',nonlus:String(q.nonlus||'')==='1',parPage:Number.parseInt(q.parPage,10)||undefined}));
+      if (q.lire) {res.status(200).json(reponseSelonDroits(await lireEmailBoite({owner,url:SUPABASE_URL,headers:HEADERS,id:String(q.lire),html:String(q.html||'')==='1'}),porte.droits));return;}
+      res.status(200).json(reponseSelonDroits(await lireJournalEmail({owner,url:SUPABASE_URL,headers:HEADERS,page:q.page,etat:String(q.etat||''),type:String(q.type||''),adresse:String(q.adresse||''),boite:String(q.boite||''),cherche:String(q.cherche||''),compteSeul:String(q.compte||'')==='1',nonlus:String(q.nonlus||'')==='1',parPage:Number.parseInt(q.parPage,10)||undefined,tri:String(q.tri||'')}),porte.droits));
     } catch (e) { if (e && (e.message === 'identifiant' || e.message === 'rubrique')) res.status(400).json({ok:false,error:e.message}); else indispo(res); }
     return;
+  }
+  // (26 déc.) LU / NON LU, sur SON geste, depuis l'extension : les MÊMES gestes que l'app (`appliquerGestes`), sur la ligne RELUE
+  // par comparer-et-échanger. Lecture ou écriture ratée ⇒ 503, rien n'est écrit.
+  if (req.method === 'POST' && mode === 'lus') {
+    const owner = moi;
+    if (await sondeCloisonnee() !== true) { indispo(res); return; }
+    const corps = corpsDe(req), g = corps && Array.isArray(corps.gestes) ? corps.gestes : [];
+    const bons = g.length > 0 && g.length <= 100 && g.every((x) => x && (x.k === 'tout' ? Number.isFinite(Date.parse(x.jusqua || '')) : ['lu', 'nonlu'].includes(x.k) && /^email_reception_[0-9a-f]{16,64}$/.test(String(x.id || '')) && Number.isFinite(Date.parse(x.at || ''))));
+    if (!bons) { res.status(400).json({ ok: false, error: 'gestes' }); return; }
+    const r = await modifierLigneCas({ url: SUPABASE_URL, entetes: HEADERS, owner, id: LUS_ID, modifier: (d) => appliquerGestes(d, g) });
+    if (r !== true) { indispo(res); return; }
+    res.status(200).json({ ok: true }); return;
   }
   // (22 déc., lot emails-ia) LES INCOHÉRENCES DE SES E-MAILS (api/_lib/incoherences-route.js) : les lire, SON choix.
   if ((req.method === 'GET' && mode === 'incoherences') || (req.method === 'POST' && mode === 'incoherence')) {

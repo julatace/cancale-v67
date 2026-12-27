@@ -69,7 +69,7 @@ export default {
   "treso.att.periode": "Zeitraum",
   "treso.att.douze": "Letzte 12 Monate",
   "treso.att.enCours": "{annee} bis heute",
-  "treso.att.passu": "Dein gemeldeter Umsatz ist noch nicht berechnet: öffne einmal Verkäufe.",
+  "treso.att.passu": "VRM berechnet es gerade: es erscheint hier.",
   "treso.att.du": "Von {debut} bis {fin}",
   "treso.att.versement": "datiert auf den Tag des Geldeingangs",
   "treso.att.pdf": "PDF herunterladen",

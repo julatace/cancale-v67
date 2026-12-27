@@ -22,15 +22,22 @@
 export const ADRESSE_EXEMPLE = 'camille.exemple@boite.test';
 export const BOITE_VRM_EXEMPLE = 'vrm-exemple@collecte.test';
 
+const SUIVI = 'suivi, colis disponibles', DISPONIBLE = 'Votre colis est disponible', EN_RELAIS = 'Votre colis est en point relais', ARRIVE = 'Votre colis est arrivé';
 export const EXPEDITEURS = [
   { id: 'vinted', nom: 'Vinted', mot: 'vinted', domaines: ['vinted.fr', 'vinted.com'], sujet: 'Ton article a été vendu', quoi: 'ventes, bordereaux, reçus d’achat, offres' },
   { id: 'vintedgo', nom: 'Vinted Go', mot: 'vintedgo', domaines: ['vintedgo.com'], sujet: 'Ton colis t’attend au casier', quoi: 'codes de retrait des casiers' },
-  { id: 'mondialrelay', nom: 'Mondial Relay', mot: 'mondialrelay', domaines: ['mondialrelay.fr', 'mondialrelay.com'], sujet: 'Votre colis est disponible', quoi: 'colis arrivés, codes de retrait' },
-  { id: 'chronopost', nom: 'Chronopost', mot: 'chronopost', domaines: ['chronopost.fr'], sujet: 'Votre colis est en point relais', quoi: 'suivi, colis disponibles' },
-  { id: 'relaiscolis', nom: 'Relais Colis', mot: 'relaiscolis', domaines: ['relaiscolis.com'], sujet: 'Votre colis est arrivé', quoi: 'colis disponibles' },
+  { id: 'mondialrelay', nom: 'Mondial Relay', mot: 'mondialrelay', domaines: ['mondialrelay.fr', 'mondialrelay.com'], sujet: DISPONIBLE, quoi: 'colis arrivés, codes de retrait' },
+  { id: 'chronopost', nom: 'Chronopost', mot: 'chronopost', domaines: ['chronopost.fr'], sujet: EN_RELAIS, quoi: SUIVI },
+  { id: 'relaiscolis', nom: 'Relais Colis', mot: 'relaiscolis', domaines: ['relaiscolis.com'], sujet: ARRIVE, quoi: 'colis disponibles' },
   { id: 'leboncoin', nom: 'Leboncoin', mot: 'leboncoin', domaines: ['leboncoin.fr'], sujet: 'Votre annonce a trouvé preneur', quoi: 'ventes et messages Leboncoin' },
   { id: 'ebay', nom: 'eBay', mot: 'ebay', domaines: ['ebay.fr', 'ebay.com'], sujet: 'Votre objet est vendu', quoi: 'ventes et offres eBay' },
   { id: 'vestiaire', nom: 'Vestiaire Collective', mot: 'vestiairecollective', domaines: ['vestiairecollective.com'], sujet: 'Félicitations, votre article est vendu', quoi: 'ventes Vestiaire' },
+  // (26 déc., filtre Gmail par défaut) Les autres transporteurs que la réception sait classer (api/_lib/expediteur-authentifie.js). `filtre` :
+  // ce que Gmail cherche — un DOMAINE quand le mot seul prendrait du courrier personnel (laposte.net est une messagerie grand public).
+  { id: 'colissimo', nom: 'Colissimo, La Poste', mot: 'colissimo', filtre: ['colissimo', 'laposte.fr'], domaines: ['colissimo.fr', 'laposte.fr'], sujet: DISPONIBLE, quoi: SUIVI },
+  { id: 'dpd', nom: 'DPD', mot: 'dpd', filtre: ['dpd.fr', 'dpd.com', 'dpdgroup.com'], domaines: ['dpd.fr', 'dpd.com', 'dpdgroup.com'], sujet: EN_RELAIS, quoi: SUIVI },
+  { id: 'gls', nom: 'GLS', mot: 'gls', filtre: ['gls-france.com', 'gls-group.eu', 'gls-group.com'], domaines: ['gls-france.com', 'gls-group.eu', 'gls-group.com'], sujet: ARRIVE, quoi: SUIVI },
+  { id: 'ups', nom: 'UPS', mot: 'ups', filtre: ['ups.com'], domaines: ['ups.com'], sujet: DISPONIBLE, quoi: SUIVI },
 ];
 
 // Les scènes de l'animation (une par étape) : l'écran sait les dessiner.
@@ -116,11 +123,22 @@ export function regleFiltre(messagerie, ids) {
   // Yahoo (toute la boîte) et le relais d'Apple : aucune règle d'expéditeur à poser.
   if (m.regle === 'transfert' || m.regle === 'relais') return { lignes: [], texte: '' };
   if (m.regle === 'filtre') {
-    const texte = choisis.length === 1 ? choisis[0].mot : `${choisis.map((x) => x.mot).join(' OR ')}`;
+    const texte = choisis.flatMap((x) => x.filtre || [x.mot]).join(' OR ');
     return { lignes: [texte], texte };
   }
   const lignes = choisis.map((x) => `L’expéditeur contient « ${x.mot} »`);
   return { lignes, texte: choisis.map((x) => x.mot).join('\n') };
+}
+
+// (26 déc.) LA CHAÎNE À COLLER DANS LE CHAMP « DE » DU FILTRE GMAIL : tous les expéditeurs que VRM sait ranger, et eux seuls.
+export const FILTRE_VENTE = regleFiltre('gmail', EXPEDITEURS.map((x) => x.id)).texte;
+
+// CET EXPÉDITEUR PASSE-T-IL LE FILTRE ? La même lecture que Gmail (des mots entiers, à la suite), sur l'ADRESSE seule : un nom affiché
+// « Vinted » ne prouve rien. L'alias d'un relais d'Apple (« x_at_vinted_fr_… ») se lit comme l'adresse qu'il porte.
+export function dansLeFiltre(de) {
+  const a = (String(de || '').match(/[^\s<>"'()]+@[^\s<>"'()]+/) || [''])[0].toLowerCase().replace(/_at_/g, '@').replace(/_/g, '.');
+  const mots = (s) => ' ' + s.split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ', d = a.indexOf('@') < 0 ? '' : mots(a.slice(a.indexOf('@') + 1));
+  return !!d && FILTRE_VENTE.split(' OR ').some((x) => d.includes(mots(x)));
 }
 
 // (6 nov., onglets C) Les mots de la scène animée selon la façon dont la messagerie

@@ -129,7 +129,7 @@ function fond(store = {}) {
       const post = (u, b) => fetch(u, { method: 'POST', headers: H, body: JSON.stringify(b) }).then((r) => r.text());
       await post('https://api.vinted.fr/messaging/main/inquiries', { item_ids: [ITEM], receiver_id: USER });
       await post(`/api/v2/transactions/${TX}/offers`, { offer: { currency: 'EUR', price: '45.0' } });
-      await post(`https://api.vinted.fr/messaging/main/conversations/${UUID}/replies`, { content: MSG, is_personal_data_sharing_check_skipped: false });
+      await post(`https://api.vinted.fr/messaging/main/conversations/${UUID}/replies`, { content: MSG, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null });   // (26 déc.) la forme mesurée : 12 réponses sur 12
       const fd = new FormData(); fd.append('photo[type]', 'item'); fd.append('photo[file]', new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }), 'p.jpg'); fd.append('photo[temp_uuid]', TEMP);
       await fetch('/api/v2/photos', { method: 'POST', body: fd }).then((r) => r.text());
       const ph = { id: 9911, orientation: 0, ai_detected: false, c2pa_read_error: 'other', digital_source_type: [] };

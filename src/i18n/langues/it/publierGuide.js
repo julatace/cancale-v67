@@ -22,7 +22,7 @@ export default {
   "pg.pas.brouillon": "Bozza",
   "pg.pas.enligne": "Online",
   "pg.horsOffreCompte": "Fuori dal tuo piano",
-  "pg.avecToutVrm": "Con Tout VRM",
+  "pg.avecToutVrm": "Con il piano Pro",
   "pg.voirOffres": "Vedi i piani",
   "pg.c.categorie": "Categoria",
   "pg.c.categorieOptions": "Categoria e opzioni",

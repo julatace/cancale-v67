@@ -87,7 +87,7 @@ export default {
   "ac.dr.titreAnnee": "Ta déclaration de revenus {annee}",
   "ac.dr.encours": "Lecture…",
   "ac.dr.statut": "Ton statut n’est pas choisi : aucune case n’est proposée.",
-  "ac.dr.passu": "Ouvre Ventes une fois : le chiffre de l’année n’est pas encore publié.",
+  "ac.dr.passu": "VRM le calcule : il arrive ici tout seul.",
   "ac.dr.quandEnCours": "Année en cours, pour prévoir · à déclarer au printemps {annee} (2042-C-PRO)",
   "ac.dr.quandPret": "À reporter au printemps {annee} (2042-C-PRO)",
   "ac.dr.case": "Case {c}",

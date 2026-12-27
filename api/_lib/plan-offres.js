@@ -79,15 +79,19 @@ export const LIMITES_OFFRES = Object.freeze({
   illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, compta: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes', ia: true }),
 });
 
+// ⚠️ LES NOMS DES OFFRES (26 déc., Julien : « Starter, Pro, Elite ») — LA source. Les mêmes dans les 5 langues (`offres.nom.*`
+// des dictionnaires, comparés par scripts/audit-noms-offres.cjs). Les clés (`extension`, `pro`, `illimite`) et celles de Stripe ne changent pas.
+export const NOMS_OFFRES = Object.freeze({ gratuit: 'Gratuit', extension: 'Starter', solo: 'Une plateforme', pro: 'Pro', illimite: 'Elite' });
+
 // Les offres, en clair : une phrase par offre, la même dans l'app, la page d'accueil et (en substance) les CGV.
 // L'id `pro` reste celui de la base (colonne `abonnements.plan`, migration 028) : seul le nom affiché change.
 // (23 déc., lot essentiel-leger) Les phrases réécrites : « Vinted ou eBay, au choix » pour 9,99 et 19,99 ; 24,99 = les deux.
 export const OFFRES = Object.freeze({
-  gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
-  extension: Object.freeze({ nom: 'Essentiel', phrase: 'Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite, 10 annonces rédigées par l’IA offertes par mois. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €.' }),
-  solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, CRM, lecture des bots d’achat et IA.' }),
-  illimite: Object.freeze({ nom: 'Tout VRM 2 plateformes', phrase: 'Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),
+  gratuit: Object.freeze({ nom: NOMS_OFFRES.gratuit, phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
+  extension: Object.freeze({ nom: NOMS_OFFRES.extension, phrase: 'Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris de Vinted, tes colis, bordereaux et codes de retrait, les automatisations de Vinted sans quota (sur eBay, tout se fait à la main), 10 annonces rédigées par l’IA par mois, pour tester. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €.' }),
+  solo: Object.freeze({ nom: NOMS_OFFRES.solo, phrase: 'Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
+  pro: Object.freeze({ nom: NOMS_OFFRES.pro, phrase: 'Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, fiches des acheteurs eBay, lecture de ton bot d’achat et IA.' }),
+  illimite: Object.freeze({ nom: NOMS_OFFRES.illimite, phrase: 'Vinted et eBay ensemble, bientôt : tout VRM, IA comprise, comptes illimités.' }),
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -96,9 +100,7 @@ export const OFFRES = Object.freeze({
 //  navigateur) n'est donnée qu'à un abonné PAYÉ (jamais pendant l'essai de 3 jours), par mois civil, sans report :
 //    (23 déc., intégration IA) LA PORTE est `iaPermise` (plan-regle.js) ; ce tableau ne donne que les QUANTITÉS.
 //    · 19,99 € (`pro`) : 25 annonces et 500 réponses par mois, compteur visible (ancien solo et propriétaire : les mêmes) ;
-//    · 24,99 € (`illimite`) : affichée ILLIMITÉE, aucun compteur ; un PLAFOND DE SÉCURITÉ CACHÉ, 2 000 annonces et
-//      20 000 réponses par mois : au-delà « Usage inhabituel, contacte-nous », aucun frais en plus, l'Administration le
-//      signale (CGV : « usage raisonnable ») ;
+//    · 24,99 € (`illimite`) : 300 annonces et 5 000 réponses par mois, compteur visible (26 déc.) ;
 //    · Gratuit et 9,99 € (`extension`) : AUCUNE IA (ni en ligne ni celle de Chrome, grille du 22 déc.).
 //  `budgetCentimes` : la dépense IA maximale d'UN compte sur un mois (au-delà, « usage inhabituel » : un usage anormal
 //  ne coûte jamais plus que ce que l'abonné paie). Calcul et sources : docs/passation/2026-12-22-ia-en-ligne.md.
@@ -111,10 +113,15 @@ export const IA_EN_LIGNE = Object.freeze({
   // vérifiée par le serveur) ne recompte pas (`generationsParCredit` 50 : borné, le budget aussi). Budget : 10 annonces ×
   // ≈ 0,006 € (avec la catégorie cran par cran) ≈ 0,06 €, relances comprises ≈ 0,20 € ; 0,50 € = la marge (~5 % de 9,99 €).
   // Ni l'IA de Chrome ni aucune autre IA à 9,99 € hors de ces 10 (`iaPermise` reste fermée).
-  extension: Object.freeze({ annonces: 10, reponses: 0, illimiteAffiche: false, budgetCentimes: 50, offertes: true, generationsParCredit: 50 }),
+  // (26 déc., Julien : « l'offre à 9,99, l'intelligence artificielle, c'est juste un test… c'est 20 annonces test par mois ») 10 ⇒ 20, dites « pour tester ».
+  // (26 déc., le soir, Julien : « à 9,99, on peut mettre 10 annonces en fait ; 10 par mois, c'est déjà énorme ») 20 ⇒ 10, budget en proportion. Un
+  // compteur déjà au-dessus de 10 ce mois-ci ⇒ « épuisé » (`droitsIa` compare, jamais une soustraction affichée).
+  extension: Object.freeze({ annonces: 10, reponses: 0, illimiteAffiche: false, budgetCentimes: 25, offertes: true, generationsParCredit: 50 }),
   pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
-  // (23 déc., correction légale) 24,99 € est PLAFONNÉ (2 000 / 20 000 par mois) : jamais affiché « illimité » (pratique trompeuse) ;
+  // (23 déc., correction légale) 24,99 € est PLAFONNÉ : jamais affiché « illimité » (pratique trompeuse) ;
   // le compteur montre le vrai plafond, comme à 19,99 €.
-  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: false, budgetCentimes: 2000 }),
+  // (26 déc., Julien : « il faut forcément le baisser, c'est obligé ») À 2 000 / 20 000, un client qui utilisait tout coûtait ≈ 17 € d'IA pour
+  // 24,99 € : ramené à 300 annonces et 5 000 réponses par mois, 5 € d'IA au plus (offre pas encore en vente).
+  illimite: Object.freeze({ annonces: 300, reponses: 5000, illimiteAffiche: false, budgetCentimes: 500 }),
 });
 

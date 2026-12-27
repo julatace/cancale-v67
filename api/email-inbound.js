@@ -3639,6 +3639,9 @@ export async function traiterEmail(req, res) {
       // (28 nov.) Le n° de transaction est celui d'une de SES VENTES (son bordereau `email_bord_{tx}` existe) :
       // le colis est SORTANT (jamais « à retirer » chez lui). Lecture ratée ⇒ pas su : rien ne change.
       const txLigne = txLu || (prevLigne && /^\d{6,20}$/.test(String(prevLigne.transaction || '')) ? String(prevLigne.transaction) : '');
+      // (26 déc., Julien : « tu dois être sûr ») L'e-mail de Vinted qui porte à la fois ce n° de suivi et le lien d'UNE seule conversation : l'identité de
+      // l'achat (`commandeDuColisRegle` : la conversation d'abord). Plusieurs conversations ⇒ rien. Un e-mail suivant du même n° la garde.
+      const convLigne = conversationVinted(mail) || (prevLigne && prevLigne.conv ? String(prevLigne.conv) : '');
       if (!sensLigne && txLigne) {
         const bt = await lireLignes(`id=eq.email_bord_${txLigne}&select=id`);
         if (Array.isArray(bt) && bt.length) sensLigne = 'sortant';
@@ -3654,7 +3657,7 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: rowId, data: {
         type: 'suivi', carrier, suivi: track.suivi || '', status: track.status,
         ...(iaLigne ? { ia: iaLigne } : {}),
-        ...(txLigne ? { transaction: txLigne } : {}),
+        ...(txLigne ? { transaction: txLigne } : {}), ...(convLigne ? { conv: convLigne } : {}),
         statusLabel: track.label, subject: sujetGarde, receivedAt: now,
         ...(sensLigne ? { sens: sensLigne } : {}),
         ...(emailAtLigne ? { emailAt: emailAtLigne } : {}),

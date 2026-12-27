@@ -251,9 +251,9 @@ const chemin = (cle) => String(cle || '').replace(/^[A-Z]+ /, '');
 // de l'e-mail et Paramètres → Tout va bien ?, jamais le corps de la notification.
 //   { title: 'Lectures de Vinted en panne', body: 'Les messages ne sont plus lus depuis le 14 déc. Ouvre tes messages…', pourquoi: 'Vinted a changé une adresse (…).' }
 export const GESTES = Object.freeze({
-  boite: 'Ouvre tes messages sur vinted.fr une fois, sur chaque compte : VRM y apprend la nouvelle adresse.',
-  ventes: 'Ouvre « Mes commandes » sur vinted.fr.',
-  achats: 'Ouvre « Mes commandes » sur vinted.fr.',
+  boite: 'Ouvre Vinted sur chaque compte : VRM les relit seul.',
+  ventes: 'Ouvre Vinted : VRM relit tes commandes seul.',
+  achats: 'Ouvre Vinted : VRM relit tes commandes seul.',
 });
 export const GESTE_DEFAUT = 'Ouvre Vinted sur un de tes comptes ; si rien ne repart demain, lance une session Claude.';
 const gestesDe = (types) => [...new Set(types.map((t) => GESTES[t] || GESTE_DEFAUT))];

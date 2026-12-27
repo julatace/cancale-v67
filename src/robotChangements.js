@@ -13,21 +13,55 @@
 //   · Première lecture d'une identité (aucun état rangé) ⇒ aucun changement dit : c'est le point de départ.
 //   · Plusieurs ⇒ groupés par sorte et par geste, 3 noms au plus puis « et N autres ».
 //   · L'argent est en euros : un prix dans une autre devise n'est pas dit (« — » n'est pas mis à la place d'un montant).
+//   · (26 déc., Julien : « il dit beaucoup de la merde ») LA PORTE DE LA PAROLE, mesurée sur ses vraies lectures :
+//       – un état se compare par son ÉTAPE (`rcEtape`), jamais par ses mots : la même liste relue en anglais faisait dire
+//         « 124 ventes mises à jour » alors que rien n'avait bougé ;
+//       – une vente annulée ou remboursée n'est jamais « 1 nouvelle vente », un achat remboursé jamais « 1 nouvel achat » ;
+//       – « nouveau » = né il y a moins de RC_NEUF_MS (48 h) : après 40 jours sans ouvrir le compte, il annonçait 62
+//         « nouvelles ventes », presque toutes déjà terminées ;
+//       – un état rangé il y a plus de RC_ETAT_FRAIS_MS (3 jours) devient un point de départ, en silence ;
+//       – de ce qui change, il ne dit que ce qui compte : vendu, argent reçu, annulé, arrivé au point relais, offre reçue.
+//         Le reste (prix, pause, colis en route…) reste lisible dans son journal, sans être dit (`rcAVoix`).
 // </robot-changements-regle>
 
 export const RC_SORTES = ['ventes', 'achats', 'annonces', 'offres', 'messages', 'aimes'];
 // Les gestes, dans l'ordre où on les dit.
-export const RC_GESTES = ['nouv', 'relais', 'pause', 'ligne', 'reservee', 'prix', 'etat'];
+export const RC_GESTES = ['nouv', 'relais', 'finie', 'annulee', 'pause', 'ligne', 'reservee', 'prix', 'etat'];
 export const RC_NOMS_MAX = 3;
 export const RC_ETATS_MAX = 3000;          // identités gardées par sorte (les plus récentes)
 const RC_GESTES_SORTE = {
   annonces: ['nouv', 'pause', 'ligne', 'reservee', 'prix'],
-  ventes: ['nouv', 'etat'],
-  achats: ['nouv', 'relais', 'etat'],
+  ventes: ['nouv', 'finie', 'annulee', 'etat'],
+  achats: ['nouv', 'relais', 'annulee', 'etat'],
   offres: ['nouv'],
   messages: ['nouv'],
   aimes: ['nouv'],
 };
+export const RC_NEUF_MS = 48 * 3600000;
+export const RC_ETAT_FRAIS_MS = 3 * 86400000;
+// L'ÉTAPE d'une commande, quel que soit la langue ou la tournure de son état. L'ordre compte : une commande « annulée et
+// remboursée » n'est pas « terminée ». Un état que la règle ne connaît pas ⇒ null : rien n'est dit de lui.
+const RC_ETAPES = [
+  ['annulee', /annul|cancel|rembours|refund|reembols|rimbors|erstatt|storn|refus|[ée]chou|[ée]chec|fail|non r[ée]clam|retourn|returned/i],
+  ['litige', /suspend|suspens|retour|return|litige|dispute|devoluci|reso\b|r[üu]cksend/i],
+  ['finie', /finalis|termin|complet|abgeschlossen|\baccepted the item/i],
+  ['relais', /^relais$|pr[êe]te? [àa] [êe]tre retir|ready (?:for|to) (?:be )?(?:pick|collect)/i],
+  ['livree', /livr[ée]e|delivered|entregad|consegnat|zugestellt/i],
+  ['envoyee', /exp[ée]di|shipped|on its way|enviad|spedit|versendet|achemin/i],
+  ['payee', /bordereau|shipping label|paiement (?:a [ée]t[ée] )?valid|payment|etiqueta|etichetta|versandetikett|pago|pagament|zahlung/i],
+];
+export function rcEtape(etat) {
+  const t = String(etat == null ? '' : etat).trim();
+  if (!t) return null;
+  for (const [k, re] of RC_ETAPES) if (re.test(t)) return k;
+  return null;
+}
+// Né il y a moins de 48 h ? Sans date lisible ⇒ pas « nouveau » (« pas su » ne vaut pas « oui »).
+export const rcRecent = (t, maintenant) => { const n = Number(t); return Number.isFinite(n) && n > 0 && maintenant - n < RC_NEUF_MS && n - maintenant < 3600000; };
+// Une commande qui n'en est plus une (annulée, remboursée, litige) n'est jamais annoncée comme neuve.
+export const rcVivante = (sorte, etat) => !((sorte === 'ventes' || sorte === 'achats') && ['annulee', 'litige'].includes(rcEtape(etat)));
+// Ce que le robot dit À VOIX HAUTE ; le reste (prix, pause, étapes d'un colis…) est noté dans son journal, à sa demande.
+export { rcAVoix } from './robotVoix.js';   // ce qui se DIT : à part, la coque le lit au démarrage sans les phrases `rj.*`
 const RE_ID = /^[\w:.@+-]{1,120}$/;
 // Un texte de donnée (titre, taille, statut) remis propre : sans caractère de contrôle, espaces resserrés, borné.
 export function rcTexteDonnee(x, max = 60) {
@@ -71,7 +105,7 @@ export function rcComparer(sorte, avant, items, nouveaux) {
     vus.add(it.id);
     const r = lireRange(base, it.id);
     const ligne = { id: it.id, m: it.m, p: it.p, z: it.z, e: it.e };
-    if (neufs.has(it.id) && gestes.includes('nouv')) ch.push(Object.assign({ g: 'nouv' }, ligne));
+    if (neufs.has(it.id) && gestes.includes('nouv')) { if (rcVivante(sorte, it.e)) ch.push(Object.assign({ g: 'nouv' }, ligne)); }
     else if (r) {
       const e0 = r.e, e1 = it.e;
       let g = null;
@@ -80,10 +114,14 @@ export function rcComparer(sorte, avant, items, nouveaux) {
         else if (e1 === 'ligne' && e0 === 'pause') g = 'ligne';
         else if (e1 === 'reservee' && e0 && e0 !== 'reservee') g = 'reservee';
       } else if (sorte === 'achats') {
-        if (e1 === 'relais' && e0 && e0 !== 'relais') g = 'relais';
-        else if (e0 && e1 && e0 !== e1 && e1 !== 'relais') g = 'etat';
+        // Deux ÉTAPES connues et différentes : la même étape dite autrement (langue, tournure) n'est pas un changement.
+        const a = rcEtape(e0), b = rcEtape(e1);
+        // « relais » est jugé par la règle AT_RELAY sur SON statut (le code `relais`) : l'étape d'avant n'a pas besoin d'être connue.
+        if (e0 && b === 'relais' && a !== 'relais') g = 'relais';
+        else if (a && b && a !== b) g = b === 'annulee' ? 'annulee' : 'etat';
       } else if (sorte === 'ventes') {
-        if (e0 && e1 && e0 !== e1) g = 'etat';
+        const a = rcEtape(e0), b = rcEtape(e1);
+        if (a && b && a !== b) g = b === 'finie' ? 'finie' : b === 'annulee' ? 'annulee' : 'etat';
       }
       if (g && gestes.includes(g)) ch.push(Object.assign({ g }, ligne));
       else if (gestes.includes('prix') && e0 === e1 && r.p != null && it.p != null && r.p !== it.p) ch.push(Object.assign({ g: 'prix', a: r.p }, ligne));
@@ -157,7 +195,8 @@ export function rcTexte(phrase, traduire, locale) {
     if (ph.s === 'offres') return o.p != null ? (m ? tx('rc_offre_item', { p: eur(o.p), m }) : eur(o.p)) : m;
     if (ph.g === 'prix') return o.a != null && o.p != null ? (m ? tx('rc_prix_item', { m, a: eur(o.a), p: eur(o.p) }) : eur(o.a) + ' → ' + eur(o.p)) : m;
     if (ph.g === 'etat') return m ? (o.e ? m + ' (' + o.e + ')' : m) : (o.e || '');
-    if (!m) return ph.g === 'nouv' && ph.s === 'ventes' && o.p != null ? eur(o.p) : '';
+    if (!m) return (ph.g === 'nouv' || ph.g === 'finie') && ph.s === 'ventes' && o.p != null ? eur(o.p) : '';
+    if (ph.g === 'finie') return o.p != null ? m + ', ' + eur(o.p) : m;
     if (ph.s === 'achats') return o.z ? m + ' · ' + o.z : m;
     if (ph.g === 'nouv' && ph.s === 'ventes') return o.p != null ? m + ', ' + eur(o.p) : m;
     return m;

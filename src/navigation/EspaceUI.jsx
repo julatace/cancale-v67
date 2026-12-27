@@ -33,9 +33,13 @@ export function PointSite({ site, taille = 10 }) {
 // La tête d'un espace : « ‹ » (retour au niveau 1) et le « ⋯ » de l'espace. ⚠️ (24 déc.) PLUS de nom de site, PLUS de pilules des
 // autres sites — le titre de l'écran est le grand titre de la coque dessous (TeteNative). Pour changer de site : « ‹ » puis le site au
 // niveau 1. `onPlus` : le « ⋯ » (pages de l'espace, réglages du site, Menu).
-export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icone }) {
+let teteDejaVue = false;
+export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icone, attente = false }) {
   // Monté à l'entrée dans l'espace (une clé par site) : la poussée latérale une fois, puis plus rien.
-  const [sens, setSens] = React.useState('entree');
+  // (26 déc., chargement à sa place) La PREMIÈRE tête de la page (l'app s'ouvre sur cet écran) n'entre pas : elle prend la place de la
+  // forme d'attente, à la même place — « ‹ » et « ⋯ » ne glissent pas. `attente` : la même tête, muette, avant que l'espace soit su.
+  const [sens, setSens] = React.useState(() => (attente || !teteDejaVue ? '' : 'entree'));
+  React.useEffect(() => { if (!attente) teteDejaVue = true; }, [attente]);
   React.useEffect(() => { const id = setTimeout(() => setSens(''), 320); return () => clearTimeout(id); }, []);
   return (
     <div className="vrm-esp-bandeau" data-esp-bandeau={site} data-esp-sens={sens || undefined}>
@@ -44,8 +48,10 @@ export function BandeauEspace({ site, onRetour, onPlus, plusOuvert = false, Icon
           <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <span className="vrm-esp-ressort"/>
-        <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={tr('esp.plus', { site: nomSite(site) })} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
-          {Icone ? <Icone name="more" size={20}/> : '⋯'}
+        <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={site ? tr('esp.plus', { site: nomSite(site) }) : undefined} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
+          {/* (26 déc., refonte du téléphone) Sur la même ligne que le « ⋯ » de l'écran : trois traits (les pages et réglages du site), jamais
+              deux « ⋯ » côte à côte. */}
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
       </div>
       <div className="vrm-esp-filet" aria-hidden="true"/>
@@ -136,7 +142,7 @@ export function useArcPublication() {
       const d = (e && e.detail) || {};
       const s = d.sourceRect;
       const sites = d.sites && typeof d.sites === 'object' ? Object.keys(d.sites).filter((k) => d.sites[k]) : [];
-      const cible = sites.map((x) => document.querySelector(`[data-esp-autre-site="${x}"], [data-n1-site="${x}"]`)).find((x) => x && x.getClientRects().length) || null;
+      const cible = sites.map((x) => document.querySelector(`[data-esp-autre-site="${x}"], [data-n1-site="${x}"], [data-lat-pli="${x}"]`)).find((x) => x && x.getClientRects().length) || null;
       if (courant) { try { courant.anim.cancel(); courant.el.remove(); } catch (_) {} courant = null; }
       if (!s || !cible) return;
       const t = cible.getBoundingClientRect();

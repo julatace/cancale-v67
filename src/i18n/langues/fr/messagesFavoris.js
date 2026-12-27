@@ -1,5 +1,15 @@
 // fr · Messages refait et les favoris dans Messages (21 déc., lot messages-favoris-21dec) — src/messages/
 export default {
+  "mf.phrase": "{p} a ajouté ton article {t} à ses favoris",
+  "mf.col.quoi": "Notification",
+  "mf.col.statut": "Statut",
+  "mf.col.quand": "Reçue le",
+  "mf.j3": "3 jours",
+  "mf.actions": "Actions pour {p}",
+  "mf.voir": "Voir l’annonce",
+  "mf.unSeul": "Écrire à cette personne",
+  "mf.selCourt": {"one":"{n} sélectionné","other":"{n} sélectionnés"},
+  "mf.desel": "Désélectionner",
   "mf.nouveaux": "Nouveaux favoris",
   "mf.envoyes": "Message envoyé",
   "mf.quelquun": "Quelqu'un",

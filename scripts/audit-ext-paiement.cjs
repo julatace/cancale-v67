@@ -25,6 +25,9 @@ const EXT = (() => { const i = process.argv.indexOf('--ext'); return i > 0 ? pat
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 
 const MUTATIONS = {
+  'changer-sans-les-cases': ['background.js', "if (confirme && (msg.cgv !== true || msg.accesImmediat !== true)) return { ok: false, code: 'cases' };", ''],
+  'montant-pas-lu-confirmable': ['background.js', "!ENTIER_CENT(a.aujourdhui)) return false;", "false) return false;"],
+  'reponse-perdue-dite-ratee': ['background.js', "if (confirme && !r.status) return { ok: false, code: 'inconnu' };", ''],
   'cases-pas-exigees': ['background.js', "    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };\n", ''],
   'stripe-url-libre': ['background.js', "if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
   'portail-url-libre': ['background.js', "if (!r.ok || !RE_PORTAIL_STRIPE.test(url)) return", "if (!r.ok || !url) return"],
@@ -99,6 +102,7 @@ function fauxVrm(etat) {
     if (e.mode === 'checkout') return { status: 200, body: { url: etat.urlCheckout || 'https://checkout.stripe.com/c/pay/cs_test_banc#fid' } };
     if (e.mode === 'portail') return { status: 200, body: { url: etat.urlPortail || 'https://billing.stripe.com/p/session/test_banc' } };
     if (e.mode === 'essai-sans-carte') { etat.plan = 'pro'; return { status: 200, body: { ok: true } }; }
+    if (e.mode === 'changer-plan') { (etat.chg = etat.chg || []).push(e.corps || {}); const x = etat.fileChg && etat.fileChg.shift(); if (x === 'coupe') throw new Error('reseau'); return x || { status: 200, body: { ok: true } }; }
     if (e.mode === 'parrainage') return { status: 200, body: { ok: true } };
     if (e.mode === 'permis') {
       const c = e.corps || {};
@@ -236,10 +240,28 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const t2 = await f2.ctx.tiersDansOffreLu();
     dit(t2 && t2.etat === 'oui', 'E4 à 19,99 € (Tout VRM) : Kops ouvert');
   }
+  // ── H. CHANGER D'OFFRE DANS LE PANNEAU (26 déc.) : le montant exact d'abord ────────────────────────────────────────────
+  {
+    const AP = { sens: 'monte', plan: 'pro', planActuel: 'extension', dateProrata: 1000, valideS: 600, aujourdhui: 643, montantVu: 643, prochain: { centimes: 1999, le: '2027-01-14T10:00:00Z' } }, ok200 = (b) => ({ status: 200, body: b });
+    const jouer = async (file, m) => { const etat = { plan: 'extension', fileChg: file }; const f = faireFond({ src, connecte: '111', vrm: fauxVrm(etat) }); return { r: await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'changer', plan: 'pro', ...m }, ONGLET), chg: etat.chg || [] }; };
+    let x = await jouer([ok200({ ok: true, apercu: AP })], {});
+    dit(x.r && x.r.ok && x.r.apercu && x.r.apercu.aujourdhui === 643 && x.chg.length === 1 && x.chg[0].apercu === true && !x.chg[0].cgv, 'H1 sans confirmation : l’aperçu seul est demandé, rien n’est écrit', JSON.stringify(x));
+    x = await jouer([ok200({ ok: true, apercu: { ...AP, aujourdhui: null } })], {});
+    dit(x.r && x.r.ok === false && x.r.code === 'illisible', 'H2 un montant pas lu : rien à confirmer', JSON.stringify(x.r));
+    x = await jouer([], { confirme: true, cgv: true });
+    dit(x.r && x.r.code === 'cases' && x.chg.length === 0, 'H3 sans SES deux cases, rien ne part', JSON.stringify(x));
+    const oui = { confirme: true, cgv: true, accesImmediat: true, sens: 'monte', dateProrata: 1000, montantVu: 643 };
+    x = await jouer([ok200({ ok: true, effet: 'immediat' })], oui);
+    dit(x.r && x.r.ok && x.chg.length === 1 && x.chg[0].dateProrata === 1000 && x.chg[0].montantVu === 643 && x.chg[0].cgv === true && x.chg[0].accesImmediat === true && !x.chg[0].apercu, 'H4 confirmé : à la date et au montant de l’aperçu montré', JSON.stringify(x));
+    x = await jouer([{ status: 409, body: { erreur: 'montant-change', apercu: { ...AP, aujourdhui: 700, montantVu: 700 } } }], oui);
+    dit(x.r && x.r.apercu && x.r.apercu.aujourdhui === 700 && x.r.note === 'montant-change' && !('effet' in x.r), 'H5 montant changé : le nouveau est rendu, jamais accepté à sa place', JSON.stringify(x.r));
+    x = await jouer(['coupe'], oui);
+    dit(x.r && x.r.ok === false && x.r.code === 'inconnu', 'H6 réponse perdue après le départ : « inconnu », jamais « rien n’a changé »', JSON.stringify(x.r));
+  }
   // ── F. LE PANNEAU ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
     const b = lire('vrm-badge.js');
-    dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);\s*ouvrirOffres8\(/.test(b),
+    dit(/carte\.addEventListener\('click', \(ev\) => \{\s*const b = ev\.target && ev\.target\.closest \? ev\.target\.closest\('\[data-offre-passer\], \[data-upsell-voir\], \[data-offres-ouvrir\]'\) : null;\s*if \(!b \|\| \(b\.closest && b\.closest\('\.of8-voile'\)\)\) return;\s*ev\.preventDefault\(\); ev\.stopPropagation\(\);[^{}]{0,400}ouvrirOffres8\(/.test(b),
       'F1 chaque bouton d’offre du panneau ouvre la feuille des offres (plus de détour par le site)');
     dit(/const prixUp6 = \(cible\) => \{ const o = offreE\(\); const t = o && o\.prix && typeof o\.prix\[cible\] === 'string' \? o\.prix\[cible\] : ''; return t; \};/.test(b) && !/PRIX_OFFRES6/.test(b), 'F2 les prix des propositions sont lus du serveur, aucune copie');
     dit(/action: 'offresCompte', quoi: 'payer'/.test(b) === false && /envoiOffres8\(\{ quoi: 'payer', plan: b\.getAttribute\('data-of8-payer'\), intervalle: of8An \? 'annuel' : 'mensuel', cgv: of8Cases\.cgv === true, accesImmediat: of8Cases\.acces === true \}/.test(b),
@@ -252,9 +274,10 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const valeurs = (t) => { const out = []; const re = /\b(?:fr|en|es|it|de):\s*(["'`])((?:\\.|(?!\1).)*)\1/g; let m; while ((m = re.exec(t))) out.push(m[2]); return out; };
     const ui = lire('vrm-ui.js'), acc = lire('vrm-accueil.js'), vos = lire('vrm-offre-site.js'), badge = lire('vrm-badge.js');
     // Seule exception : la carte « Autoriser eBay ? » (clés `ae_`, autoriser.html), ouverte par l'APP sur un geste eBay qu'il a lancé.
-    const uiSansAe = ui.split('\n').filter((l) => !/^\s*ae_[a-z_]+:/.test(l)).join('\n');
+    // (26 déc.) et ce que l'offre Elite ajoute (Vinted et eBay ensemble), dit sur les cartes d'offres : `of8_n_ordi`, `up_b_sites`.
+    const uiSansAe = ui.split('\n').filter((l) => !/^\s*(?:ae_[a-z_]+|of8_n_ordi|up_b_sites):/.test(l)).join('\n');
     const fautifs = [...valeurs(uiSansAe), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
-    dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay', fautifs.slice(0, 5).join(' | '));
+    dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay (sauf les cartes d’offres)', fautifs.slice(0, 5).join(' | '));
     let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
     // G2 (nom et résumé du manifeste) : portés par la branche Web Store du train 17 (`__MSG_description__`, _locales/*).
     const surEbay = (man.content_scripts || []).filter((c) => (c.matches || []).some((m) => /ebay/i.test(m))).flatMap((c) => c.js || []);

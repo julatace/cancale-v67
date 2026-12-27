@@ -5,7 +5,7 @@ import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) l
 import {modifierNeutre} from './neutre-cas.js';
 // (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
 import {decisionServeur,accesDeRequete} from './offres-serveur.js';
-import {iaPermise} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
+import {iaPermise,avecPlanPaye} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
@@ -280,7 +280,7 @@ export async function routeFavoris(req,res){
   if(req.method==='POST'&&!permisSansAbonnement(req.body)){
     const consommer=req.body&&req.body.action==='consommer';
     // (21 déc.) Le compte Vinted de la file (`uid` de la demande) : dans les places de l'offre (Gratuit 1, Extension 5).
-    const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null,compte:String(req.query?.uid||'')});
+    const g=avecPlanPaye(await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null,compte:String(req.query?.uid||'')}));   // (26 déc.) tout est ouvert ⇒ SON offre payée dit encore SON IA
     if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':g.raison==='comptes'?'comptes':'abonnement',quota:g.quota||null,message:g.message});
     planGeste=g.plan||null;
   }

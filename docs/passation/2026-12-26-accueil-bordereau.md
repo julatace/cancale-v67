@@ -1,0 +1,7 @@
+# 26 déc. — Accueil de l'extension, texte du bordereau, mots qui arrêtent
+
+- **Accueil** (`vrm-accueil.js` `page`) : même disposition à 9,99 € et 19,99 €. Starter : aucun total en euros, aucun bénéfice ; les quatre cases « Avec Pro » et les automatisations hors offre (`droits.ia` du serveur) ouvrent les offres, Pro choisi. Quota IA = ce que compte `/api/ai?mode=en-ligne`. « Achats en cours » = somme des barres.
+- **Ce qui s'écrit** : le réglage est celui de l'app (`vrm_tampons`), la règle `src/etiquetage/etiquetteBordereau.js`, recopiée par `recopier-gardes-extension.cjs`. Demandé à la 1re impression, bouton à côté d'« Imprimer », Paramètres → Bordereau. Vente → annonce par identifiant ; lot, deux annonces ou pas lue ⇒ titre de la vente, dit. Le texte va dans une bande blanche en haut : le bordereau est réduit de 3 à 6 %, jamais recouvert (`vrm-pdf.js`).
+- **Génération seule** (`<garde-bordereau>`, background.js) : éteinte par défaut. Part 1 à 3 min après une vente captée, puis toutes les 20 min, onglet vinted.fr ouvert. Conversation relue juste avant ; un mot arrête ; pas lue ⇒ rien. Réussie ⇒ jamais rejouée.
+- **Mots** : `src/bordereaux/gardeConversation.js` (règles), `scripts/mots-bordereau.cjs --liste` (16 825 formulations, 340 phrases ordinaires).
+- **Preuve** : `audit-bordereau-extension` (52 contrôles, 18 rouges sur le code d'avant, `--mutations`). Pas vérifié : le vrai Vinted, une vraie imprimante.

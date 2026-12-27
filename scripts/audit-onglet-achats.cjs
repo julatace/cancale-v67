@@ -110,7 +110,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/'achats'/.test(onglets), 'E : « achats » est une page du panneau (ONGLETS5)', onglets);
   dit(/achats:\s*'v6_achats'/.test(Bc) && /nav\('achats'/.test(Bc) && /tab\('achats'/.test(Bc), 'E : l’onglet est dans la barre (ordinateur, téléphone, petit panneau)');
   dit(/action: 'carteAchats'/.test(Bc), 'E : le panneau demande `carteAchats` au fond');
-  dit(/action: 'achatsLier'/.test(Bc) && /data-achats-lier="relier"/.test(Bc) && /data-achats-lier="non"/.test(Bc), 'E : la suggestion a « Relier » et « Non », envoyés au fond (`achatsLier`)');
+  dit(/action: 'achatsLier'/.test(Bc) && /data-achats-lier="\$\{d\}"/.test(Bc) && /\bbouton\('relier'/.test(Bc) && /\bbouton\('non'/.test(Bc), 'E : la suggestion a « Relier » et « Non », envoyés au fond (`achatsLier`)');
   dit(!/tiersBandeauHtml\(\)\s*,|\$\{tiersBandeauHtml\(\)\}/.test(Bc), 'E : le bandeau « Autorise VRM à lire tes comptes d’achat » n’est plus posé sur chaque page');
   const cles = [...new Set([...Bc.matchAll(/TU\('(ac9_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]))];
   const dyn = ['ac9_s_paye', 'ac9_s_expedie', 'ac9_s_relais', 'ac9_s_recu', 'ac9_s_annule', 'ac9_s_retour', 'ac9_s_litige', 'ac9_r_base', 'ac9_r_inconnue'];

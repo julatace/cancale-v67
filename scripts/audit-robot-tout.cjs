@@ -245,7 +245,7 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     const e = trouve(f, 'commandes');
     dit(!!e && e.v.i === 'apprise' && texte(f, e) === 'Commandes : adresse apprise', `E7 « ${texte(f, e) || '(rien)'} »`, JSON.stringify(journal(f)));
     const manque = f.ctx.rjEnTexte(RJ.rjPhrase({ id: 'x1', at: Date.now(), k: 'commandes', v: { i: 'manque' } }), 'fr', Date.now());
-    dit(manque === 'Commandes : ouvre Mes commandes une fois', `E7 rien appris : « ${manque} »`);
+    dit(manque === 'Commandes : pas encore lues, VRM réessaie seul', `E7 rien appris : « ${manque} »`);
     const zip = path.join(__dirname, '..', 'public', 'VRM-Orion-dossier.zip');
     let om = '';
     try { om = execFileSync('unzip', ['-p', zip, '*/orion-main.js'], { encoding: 'utf8', maxBuffer: 1 << 28 }); } catch (_) { om = ''; }
@@ -279,7 +279,7 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     const r3 = await g.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
     dit(r3 && r3.sansCompte === true && r3.lecture == null, 'E9 compte de l’onglet pas reconnu ⇒ `sansCompte` (le seul cas « Ouvre tes annonces »)', JSON.stringify(r3));
     const d = (await details(g)).map((x) => x.texte);
-    dit(d.includes('Compte de l’onglet pas reconnu : ouvre tes annonces une fois'), 'E9 « Pourquoi ? » dit pourquoi', JSON.stringify(d));
+    dit(d.includes('Compte de l’onglet pas encore reconnu : VRM réessaie seul'), 'E9 « Pourquoi ? » dit pourquoi', JSON.stringify(d));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-robot-tout : ${ok} vert(s), ${ko} rouge(s)`);

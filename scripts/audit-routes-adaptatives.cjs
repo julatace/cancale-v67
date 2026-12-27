@@ -188,7 +188,7 @@ const TABLE_ANNONCES = { v: 1, version: 2, notions: { annonces: { routes: [
     dit(d.n === 'boite' && d.ok === false && !d.vers, 'B2. le changement « pas repris » est noté pour le propriétaire', m.f.store.vrmDerives);
     const n0 = m.f.j.vinted.length;
     const r2 = await lireBoite(m);
-    dit(m.f.j.vinted.length === n0 && r2 && r2.ok === false && /Ouvre tes messages sur vinted\.fr une fois/.test(String(r2.raison || '')), 'B2. ensuite : rien ne part (aucune adresse devinée), la raison est le geste', { de_plus: m.f.j.vinted.length - n0, r2 });
+    dit(m.f.j.vinted.length === n0 && r2 && r2.ok === false && /Ta boîte Vinted n’a pas répondu : VRM réessaie seul/.test(String(r2.raison || '')), 'B2. ensuite : rien ne part (aucune adresse devinée), la raison est le geste', { de_plus: m.f.j.vinted.length - n0, r2 });
   });
 
   console.log('\n── A1. Une table servie par vrm.center ajoute une route pour les annonces');
@@ -339,7 +339,7 @@ const TABLE_ANNONCES = { v: 1, version: 2, notions: { annonces: { routes: [
     const r1 = u.messageLectureUtilisateur(g, { heure: 12, dites: [] });
     dit(!!(r1.message && r1.message.cle === 'fraicheur.boiteGeste'), 'U2. la boîte sans reprise : UN message', r1);
     const texteFr = (fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', 'fr-accueil.js'), 'utf8').match(/"fraicheur\.boiteGeste": "([^"]+)"/) || [])[1] || '';
-    dit(/Ouvre tes messages sur vinted\.fr une fois/.test(texteFr) && !/\d{3}|\/api|code/i.test(texteFr), 'U2. en mots simples, le geste, aucun code ni adresse', texteFr);
+    dit(/Ouvre Vinted : VRM relit tes messages seul/.test(texteFr) && !/\d{3}|\/api|code/i.test(texteFr), 'U2. en mots simples, le geste, aucun code ni adresse', texteFr);
     dit(u.messageLectureUtilisateur(g, { heure: 12, dites: r1.dites }).message === null, 'U3. une fois par incident (pas redit)');
     const nuit = u.messageLectureUtilisateur(g, { heure: 23, dites: [] });
     dit(nuit.message === null && !nuit.dites.length && u.messageLectureUtilisateur(g, { heure: 3, dites: [] }).message === null, 'U4. jamais la nuit (et rien marqué « dit » : il l’aura le matin)', nuit);

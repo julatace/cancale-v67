@@ -117,13 +117,14 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
   console.log('── S. Inscription : langue affichée, prénom, parrain');
   const signup = entre(CX, '// ⟦← App.jsx #4⟧', 'const authReset');
   const { LANGUES_COMPTE, langueNavigateur, langueDesMails } = await import(path.join(RACINE, 'src', 'langueCompte.js'));
+  const { groupeEnAttente } = await import('file://' + path.join(RACINE, 'src', 'communaute', 'lienGroupe.js'));   // (26 déc.) le lien d'un groupe part avec l'inscription : la VRAIE règle
   const inscrire = async (langueAffichee, prenom, stock) => {
     let corps = null;
     const ls = stockage(stock || {});
     const ctx = vm.createContext({
       paysLu: () => null, localStorage: ls, noterLienDemande: () => {}, avecRetour: (p) => p,
       codeParrainGarde: () => { const c = String(ls.getItem('vrm_parrain_code') || ''); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : ''; },
-      codePartenaireGarde: () => '', LANGUES_COMPTE, langueCourante: () => langueAffichee,
+      codePartenaireGarde: () => '', groupeEnAttente, LANGUES_COMPTE, langueCourante: () => langueAffichee,
       // (23 déc., international-ebay) la vraie règle `langueDesMails` (src/langueCompte.js), choix de langue OUVERT : la langue affichée.
       langueDesMails, choixLangueOuvert: () => true, langueChoisie: () => null,
       // Un navigateur réglé en italien : l'ancienne règle n'en tirait que 'fr'.
@@ -219,7 +220,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
         ['incomplète', { ok: true, status: 200, json: {} }],
       ]) {
         await essaie('T up ' + quoi, async () => {
-          const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé : jugé par inscription-parcours et pays-inscription */, localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '',
+          const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé : jugé par inscription-parcours et pays-inscription */, localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '', groupeEnAttente,
             LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', langueDesMails, choixLangueOuvert: () => true, langueChoisie: () => null, tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
             writeSession: () => {}, sessionFrom: (j) => j, String, JSON, authCall: async () => rep });
           vm.runInContext(signup + ';globalThis.__f = authSignUp;', ctx);

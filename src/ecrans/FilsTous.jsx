@@ -59,11 +59,13 @@ import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) la maquette v4 19 au téléphone
 import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
+import { ecartOffre } from '../messages/offreCarte.js';
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (18 déc., rangée façon Kops) l'article en vignette, à droite
 import { ordreGroupesMessages } from '../messages/ordreMessages.js';
 import '../messages/messages-21dec.css';   // (22 déc.) un seul point par rangée : « Nouveau » ; non lu = le gras   // (21 déc.) l'onglet d'abord, toujours
 import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
 import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
+import '../messages/refonte-tel-messages.css';   // (26 déc.) la refonte du téléphone
 import '../messages/messages-clair.css';   // (23 déc., messages-design) la liste plus claire — chargée APRÈS la rangée façon Kops
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
@@ -315,7 +317,18 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 // (23 déc., nouvelle navigation — un espace par site, Julien) `site` : un site IMPOSÉ ('vinted', 'ebay'…) — la liste ne montre que
 // ses conversations et la puce des sites disparaît (le filtre des comptes reste) ; absent : tous les sites, filtres visibles.
 // L'écran ne suppose jamais d'où il est ouvert (rond de la tête, onglet d'un espace, barre principale).
-export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '' }) {
+// (26 déc., chargement à sa place) Combien de chiffres portait chaque vue la dernière fois sur cet appareil (une commodité d'affichage) :
+// pendant la lecture, la case du nombre est tenue VIDE à cette largeur (espaces d'un chiffre) — « Offres » et « Non lues » ne sont plus
+// poussées par « À répondre 3 ». La forme d'attente d'avant l'app lit la même clé (public/demarrage-titres.js).
+const CLE_CH_PILULES = 'vrm_msg_pilules_ch';
+let chVus = null;
+const chPilules = () => { if (!chVus) { try { chVus = JSON.parse(localStorage.getItem(CLE_CH_PILULES) || 'null') || {}; } catch (_) { chVus = {}; } } return chVus; };
+const noterChPilules = (vues) => {
+  const o = {}; for (const [k, , n] of vues) o[k] = n > 0 ? String(n).length : 0;
+  if (JSON.stringify(o) === JSON.stringify(chVus)) return;
+  chVus = o; setTimeout(() => { try { localStorage.setItem(CLE_CH_PILULES, JSON.stringify(o)); } catch (_) { /* rien */ } }, 0);
+};
+export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', ligneOffre = null }) {
   const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
@@ -524,6 +537,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     return <div className="n-fil-article" data-fil-article={f.num || ''}><span className="n-fil-article-photo">{ph ? <PhotoVinted src={ph} alt="" loading="lazy"/> : <Icon name="image" size={20}/>}</span>
       <span className="n-fil-article-texte"><span className="n-fil-article-titre">{titre}</span>
         <span className="n-fil-article-sous">{[f.num ? 'N°' + f.num : '', o ? tr('verre2.msg.offreDe', { m: montantCourt(o.prix) }) : '', mini != null ? tr('egalite.mini', { p: montantCourt(mini) }) : tr('tableau.msg.sansMini')].filter(Boolean).join(' · ')}</span></span></div>; };
+  const tableOffres = ordinateur && vue === 'offres' && !choisi && filsMontres.length > 0;
   const panneau = () => {
     // (1er déc., debutant-2) L'état vide de l'ordinateur : une illustration légère (deux bulles au trait), la phrase qui dit
     // où toucher, et ce que ce volet montrera — plus un « Choisis un fil » seul dans un cadre pointillé.
@@ -633,7 +647,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       </div> : null}
       {/* (17 déc., audit tablette T2) `data-fils-espace` / `data-fil-ouvert` : dans la coque d'ordinateur étroite (iPad en portrait), la
           liste OU la conversation (styles-mineral.css) — côte à côte, la conversation tombait à 136 px. */}
-      <div className="vrm-message-workspace" ref={refEspace} data-fils-espace="" data-fil-ouvert={choisi ? '' : undefined}>
+      <div className="vrm-message-workspace" ref={refEspace} data-fils-espace="" data-fil-ouvert={choisi ? '' : undefined} data-offres-table={tableOffres ? '' : undefined}>
         <div className="vrm-inbox-column vrm-ms-colonne">
           {/* (14 nov., refonte — AJOUT 3) Les questions « Peut-être la même paire ? » passent dans UNE ligne
               « À faire · N › » : la feuille montre la question du moment avec SES deux gestes (Oui / Non),
@@ -692,8 +706,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               Messages au 2e toucher : 0,3 s « vide » entre la copie et la liste). */}
           {/* (8 déc., cases-fixes-2) Des CLÉS : la même rangée des vues reste le même nœud quand la liste arrive, et l'attente ne
               devient pas la rangée des vues (React réutilisait son <div>, qui « remontait » de 50 px — banc cases-fixes, froid). */}
-          {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue} enAttente
-              options={[['toutes', tr('verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
+          {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
+              options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: chPilules()[k] > 0 ? '\u2007'.repeat(Math.min(5, chPilules()[k])) : null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : site === 'vinted' ? 'mclair.videVinted' : 'messages.aucuneConversationLue')}</div>))
@@ -705,7 +719,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }; })}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
@@ -728,6 +742,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                       {['vinted', 'leboncoin', 'vestiaire'].includes(g.plateforme) && g.compte ? <BadgeLectureSeule forme="icone" site={g.plateforme} compte={String(g.compte).replace(/^lbc-account:/, '')}/> : null}
                     </h3>
                     <div className="vrm-msg-list vg-ms-liste">
+                      {tableOffres ? <div className="vrm-ofl vrm-ofl-tete" aria-hidden="true"><span className="vrm-ofl-corps">{['article', 'acheteur', 'prix', 'offre', 'ecart'].map((k) => <span key={k}>{tr('verre2.ofl.' + k)}</span>)}</span><span className="vrm-ofl-gestes"/></div> : null}
                       {vus.map((f, i) => {
                         const d = f.dernier || f.convs[f.convs.length - 1];
                         const offre = offreDe(f);
@@ -741,6 +756,21 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         // (18 déc.) Une PERSONNE nommée : son pseudo Vinted ou Vestiaire, ou sa photo de profil. Leboncoin et eBay ne la nomment pas
                         // (le `nom` d'une conversation Leboncoin est celui du COMPTE) : le logo du site, jamais les initiales d'« Acheteur Leboncoin ».
                         const nommee = f.convs.some((c) => ((c.plateforme === 'vinted' || c.plateforme === 'vestiaire') && c.nom) || c.avatar);
+                        // (26 déc., refonte de l'ordinateur — Julien : « une offre = une ligne ») La vue « Offres », rien d'ouvert : un tableau.
+                        if (tableOffres && offre) {
+                          const cv = f.convs.filter((c) => c.offre).pop(), brut = cv && cv.plateforme === 'vinted' ? vintedDe(cv) : null, lo = brut && ligneOffre ? ligneOffre(brut) : null;
+                          const ecart = lo && lo.affiche != null ? ecartOffre(offre.prix, lo.affiche) : null;
+                          return <div key={f.cle} className="vrm-ofl" data-offre-ligne={f.cle}>
+                            <button type="button" className={'vg-fil' + ' vrm-ofl-corps' + (f.nonLu === true ? ' is-nonlu' : '')} data-fil={f.cle} data-fil-num={f.num || undefined} data-fil-offre={String(offre.prix)} onClick={() => ouvrir(f)}>
+                              <span className="vrm-ofl-art"><MiniatureArticle photo={photo} Photo={PhotoVinted} className="vrm-ofl-ph"/><span className="vrm-ofl-art-t"><b>{titreF || '—'}</b><small>{f.num ? <span className="vrm-ofl-num">N° {f.num}</span> : null}{lo && lo.mini != null ? <span>{tr('egalite.mini', { p: montantCourt(lo.mini) })}</span> : null}</small></span></span>
+                              <span className="vrm-ofl-qui"><b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b><small>{f.at ? <QuandRelatif at={f.at}/> : null}<PastilleArnaque motif={motif}/></small></span>
+                              <span className="vrm-ofl-n" data-ofl-affiche={lo && lo.affiche != null ? String(lo.affiche) : ''}>{lo && lo.affiche != null ? montantCourt(lo.affiche) : '—'}</span>
+                              <span className="vrm-ofl-n vrm-ofl-offre" data-ofl-offre={String(offre.prix)}>{montantCourt(offre.prix)}</span>
+                              <span className="vrm-ofl-n vrm-ofl-ecart">{ecart != null ? '−' + ecart + ' %' : '—'}</span>
+                            </button>
+                            <div className="vrm-ofl-gestes">{lo ? lo.gestes : <BoutonNatif variante="texte" ajuste onClick={() => ouvrir(f)}>{tr('acc.ouvrir')}</BoutonNatif>}</div>
+                          </div>;
+                        }
                         return (
                           <button key={f.cle} type="button" className={'vg-fil' + ' vrm-kr' + (f.nonLu === true ? ' is-nonlu' : '') + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
                             data-fil={f.cle} data-fil-convs={String(f.convs.length)} data-fil-sites={f.plateformes.join(',')} data-fil-num={f.num || undefined} data-nonlu={f.nonLu === true ? '1' : undefined}

@@ -10,6 +10,21 @@
 // n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
 // La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
 export const ORDRE_V4 = ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+// (26 déc., refonte) LA PAGE D'ACCUEIL (ordinateur) : sous chaque catégorie, ses réglages les plus utilisés — les mêmes rangées que sur sa page.
+// Une rangée qui n'existe pas ici (offre, appareil) est sautée, la suivante prend sa place (`ACCUEIL_LIGNES` au plus).
+export const ACCUEIL_LIGNES = 3;
+export const APERCU_V4 = {
+  plateformes: ['liens', 'adresse-vrm', 'adresses', 'mes-plateformes', 'sms-colis'],
+  extension: ['automatisations-ext', 'automatismes-ecran', 'adistance', 'capte', 'connexionsext'],
+  prix: ['proteger-prix', 'offres-auto-sites'],
+  ventes: ['imprimante', 'format-colis', 'carte-merci'],
+  rangement: ['numeros', 'etiquetage', 'modeles', 'publier-reglages'],
+  argent: ['regime', 'objectif-mois', 'prixachat'],
+  notifications: ['push', 'alertes', 'decisions', 'rappels'],
+  apparence: ['taille-texte', 'zoom', 'affichage-mode', 'langue'],
+  'securite-donnees': ['export', 'corbeille', 'securite'],
+  aide: ['toutvabien', 'aide-extension', 'quoi-de-neuf', 'version'],
+};
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
 export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
 // (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
@@ -20,7 +35,7 @@ export const PAGES_V4 = {
     { items: ['@mon-profil'] },
     // (12 déc., parametres-propres) L'aide d'un assistant était en trois endroits (Équipe · Lien pour ton aide · Partager le stock
     // avec un aidant, ce dernier dans Ventes) : UNE entrée, « Équipe et aidants », qui ouvre les trois.
-    { items: ['abonnement', '@connexion-securite', '@equipe-aide', 'parrainage-v4'] },
+    { items: ['abonnement', '@connexion-securite', '@equipe-aide', 'communaute-visible', 'parrainage-v4'] },
     { items: ['deconnexion'] },
     { items: ['fermer'] },
   ],

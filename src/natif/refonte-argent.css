@@ -1,0 +1,978 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LA REFONTE DE L'ORDINATEUR · AUJOURD'HUI, MA SEMAINE, ARGENT (26 déc., maquette validée par Julien)
+   Résumé · Statistiques · Déclarer · Factures, leurs feuilles et le bilan de l'année. Chargée après refonte-ordi.css, à l'ordinateur
+   seulement. Aucun chiffre ne change, aucune carte ne disparaît : bande de chiffres, cartes à filet fin, trois colonnes.
+   ════════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root[data-theme="dark"] { --ro-c1: #50A2CB; --ro-c2: #B8994B; --ro-c3: #009B8E; --ro-c4: #3C639E; --ro-c5: #6EAF78; --ro-c6: #636914; --ro-cn: #5E6066; }
+  html:root:root:root:not([data-theme="dark"]) { --ro-c1: #3B98C2; --ro-c2: #997C2E; --ro-c3: #1CA597; --ro-c4: #2E558E; --ro-c5: #50A460; --ro-c6: #555B00; --ro-cn: #868A90; }
+}
+@layer vrm-ordi {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  /* ── 0 · COMMUN : l'en-tête d'Argent (titre et aide sur la ligne de 60, onglets dessous), les surfaces, les champs ── */
+  .vrm-main :is(.vrm-finance-page, [data-argent-factures], .vrm-ms) { padding: 0 !important; }
+  .vrm-main :is([data-espace="argent"], .vrm-ms) .vrm-screen-head-titre { grid-template-columns: auto 1fr !important; }
+  .vrm-main :is([data-espace="argent"], .vrm-ms) .vrm-screen-head-titre > h1 { grid-row: 1 !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main [data-espace="argent"] .vrm-screen-head-titre > .vrm-phrase-ecran { grid-row: 1 !important; height: 60px !important; padding: 0 !important; display: flex !important; align-items: center !important; }
+  .vrm-main [data-espace="argent"] .vrm-screen-head-sous { padding-top: 0 !important; padding-bottom: 0 !important; }
+  .vrm-main [data-espace="argent"] :is(.vrm-surface, .vrm-sv-carte, .vrm-sv-tuile, .vrm-fp-section, .argan-carte, .vrm-cl, .vrm-frais-sites, .vrm-cm, .vrm-ap-carte, .vrm-ac-carte, .vrm-fc-carte, .vrm-rep-carte, .vg-carte, .n-carte, .vrm-stats-repli, .vrm-compta-replis, .vrm-d7-carte, .n-v3-liste, .n-v4-rep) { background: transparent !important; background-image: none !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main [data-espace="argent"] :is(.vrm-surface, .n-carte, .vrm-sv-carte, .vrm-ap-carte, .vrm-cm, .vrm-rep-carte, .vrm-compta-repli-corps, .vrm-stats-repli-corps) :is(.n-v3-liste, .n-v4-rep, .n-groupe-carte, .n-carte-corps, .vrm-ac-carte, .vrm-surface) { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main [data-espace="argent"] :is(.vrm-sv-carte-titre, .n-carte-titre, .vrm-ac-titre, .vrm-fc-titre, .argan-q, .vrm-mb-titre, .vrm-titre-compta, .n-dg-titre, .vrm-sv-repliee-titre, .n-groupe-titre-texte, .vrm-ap-tete > :first-child, .vrm-cm-tete > :first-child, .vrm-stats-repli-titre, .vrm-compta-repli-titre, .n-fd-reglage-titre, [data-titre-section], .n-sa-parcours-titre) { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main [data-espace="argent"] :is(.vrm-sv-note, .n-carte-sous, .vrm-ac-couv, .argan-ligne, .argan-phrase, .vrm-aide, .vrm-sv-repliee-raison, .vrm-cr-note, .n-dg-phrase, .vrm-ap-sous, .vrm-ap-pied, .vrm-cl-phrase, .n-groupe-pied, .n-arg-pied) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main [data-espace="argent"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; color: var(--ro-t) !important; font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-main [data-espace="argent"] :is(input, select, textarea):focus { border-color: var(--ro-t3) !important; }
+  .vrm-main [data-espace="argent"] select option { background: var(--ro-menu); color: var(--ro-t); }
+  .vrm-main [data-espace="argent"] :is(.n-pourquoi, .argan-pourquoi, .vrm-ac-repli, .vrm-pano-tableau) > summary { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; background: transparent !important; border: 0 !important; padding-inline: 0 !important; }
+  .vrm-main [data-espace="argent"] :is(.n-pourquoi, .argan-pourquoi) > summary:hover { color: var(--ro-t) !important; }
+  .vrm-main [data-espace="argent"] :is(.n-pourquoi-texte, .argan-pourquoi-txt, .argan-pourquoi-txt p) { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; padding-inline: 0 !important; }
+  .vrm-main [data-espace="argent"] .n-pastille { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 12.5px/18px var(--n-police) !important; }
+  .vrm-main [data-espace="argent"] .n-pastille::before { content: "" !important; display: inline-block !important; width: 6px !important; height: 6px !important; border-radius: 9px !important; background: currentColor !important; margin-right: 7px !important; vertical-align: 2px !important; }
+  /* Un choix (Semaine · Mois · Année ; Jour · Semaine · Mois ; Ce mois · Cette année · Tout) : un cadre fin, le choisi en gris. */
+  .vrm-main [data-espace="argent"] :is(.n-segmente, .argan-periodes, .argan-choix, .vrm-stats-sous-nav > .vrm-seg-cadre > .vrm-seg, .vrm-seg[data-fac-zones]) { display: inline-flex !important; width: auto !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; gap: 2px !important; padding: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
+  .vrm-main [data-espace="argent"] :is(.n-segmente, .vrm-seg[data-fac-zones], .vrm-stats-sous-nav .vrm-seg)::before, .vrm-main [data-espace="argent"] :is(.n-segmente, .vrm-seg[data-fac-zones], .vrm-stats-sous-nav .vrm-seg)::after { display: none !important; }
+  .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { width: auto !important; min-width: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; transform: none !important; }
+  .vrm-main [data-espace="argent"] .n-segmente-libelle { background: transparent !important; color: inherit !important; font: inherit !important; padding: 0 !important; height: auto !important; min-height: 0 !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-main [data-espace="argent"] .n-segmente-choix::before, .vrm-main [data-espace="argent"] .n-segmente-choix::after { display: none !important; }
+  .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, [data-fac-zones] .vrm-seg-btn):hover { color: var(--ro-t) !important; }
+
+  /* ── 1 · AUJOURD'HUI ── */
+  .vrm-main .n-page-contenu[data-v4-journee] { padding: 0 !important; max-width: none !important; }
+  .vrm-main .n-v4-journee { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important; gap: 0 16px !important; padding: 0 !important; margin: 0 !important; max-width: none !important; align-items: start !important; }
+  .vrm-main .n-v4-journee > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 0 16px !important; max-width: none !important; }
+  .vrm-main .n-v4-journee > .vrm-rc-ici { margin: 0 !important; }
+  .vrm-main .n-v4-journee > .n-tb-tete { height: 60px !important; min-height: 60px !important; width: auto !important; margin: 0 calc(-1 * var(--ro-marge)) 16px !important; padding: 0 24px 0 var(--ro-marge) !important; border-bottom: 1px solid var(--ro-filet) !important; display: flex !important; align-items: center !important; justify-content: space-between !important; background: transparent !important; }
+  .vrm-main .n-tb-lu { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4-journee > [data-tb="alertes"]:empty { display: none !important; }
+  .vrm-main .n-v4-journee > [data-tb="alertes"] > .n-groupe { margin: 0 !important; }
+  .vrm-main .n-v4-journee > .n-v4-j-gauche { grid-column: 1 !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; align-content: flex-start !important; gap: 0 8px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 18px 16px !important; align-self: stretch !important; }
+  .vrm-main .n-v4-j-gauche > * { flex: 0 0 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-graphe { margin: 14px 0 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-espace-geste { height: 16px !important; min-height: 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-a-envoyer:empty { height: 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-plein { flex: 0 0 auto !important; width: auto !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-creer { flex: 0 0 auto !important; width: auto !important; border: 0 !important; }
+  .vrm-main .n-v4-creer .n-groupe-carte { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; overflow: hidden !important; background: transparent !important; }
+  /* (26 déc.) plus fort que la rangée native (56 px) : son texte était coupé en bas du cadre. */
+  html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { min-height: 34px !important; height: 34px !important; margin: 0 !important; }
+  .vrm-main .n-v4-creer .n-rangee-corps { padding: 0 12px 0 10px !important; gap: 8px !important; align-items: center !important; }
+  .vrm-main .n-v4-creer .n-rangee-icone, .vrm-main .n-v4-creer .n-rangee-icone svg { width: 16px !important; height: 16px !important; margin: 0 !important; }
+  .vrm-main .n-v4-creer .n-rangee-fin { display: none !important; }
+  .vrm-main .n-v4-journee > .n-v4-j-droite { grid-column: 2 !important; padding: 0 !important; align-self: stretch !important; display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4-journee .n-v4-duo { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; margin: 0 0 16px !important; }
+  .vrm-main .n-v4-journee .n-v4-case { background: transparent !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; padding: 14px 18px !important; height: auto !important; min-height: 0 !important; display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: flex-end !important; gap: 4px !important; }
+  .vrm-main .n-v4-journee .n-v4-case + .n-v4-case { border-left: 1px solid var(--ro-filet) !important; border-radius: 0 12px 12px 0 !important; }
+  .vrm-main .n-v4-journee .n-v4-case:hover { background: var(--ro-1) !important; }
+  .vrm-main .n-v4-journee .n-v4-case-v, .vrm-main .n-v4-journee .n-v4-case-v * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-v4-journee .n-v4-case-l, .vrm-main .n-v4-journee .n-v4-case-l * { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-v4-j-droite > .n-v4-lab-section { border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; padding: 14px 18px 10px !important; margin: 0 !important; }
+  .vrm-main .n-v4-j-droite > .n-v4-photos { border: solid var(--ro-filet) !important; border-width: 0 1px !important; padding: 0 18px !important; margin: 0 !important; gap: 10px !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4-j-droite > .n-v4-photos-pied { border: 1px solid var(--ro-filet) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; padding: 8px 18px 14px !important; margin: 0 !important; gap: 10px !important; flex: 1 0 auto !important; }
+  .vrm-main .n-v4-photos-pied > span { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .n-v4-j-droite .n-v4-ph, .vrm-main .n-v4-j-droite .n-v4-ph :is(.n-vignette, .n-v4-repli) { border-radius: 7px !important; box-shadow: none !important; }
+  /* Les indicateurs : une carte, le choix de la période dans son en-tête. */
+  .vrm-main .n-v4-journee > .n-v4-ind-tout { grid-column: 1 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout + .n-v4-rep { grid-column: 2 !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout > .n-v4-ind-seg { margin: 10px 14px !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout > .n-v4-ind-bloc { border-width: 1px 0 0 !important; border-radius: 0 !important; }
+  .vrm-main .n-v4-ind-seg { display: inline-flex !important; width: auto !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; padding: 2px !important; gap: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-v4-ind-seg::before, .vrm-main .n-v4-ind-seg::after { display: none !important; }
+  .vrm-main .n-v4-ind-seg-c { width: auto !important; flex: 0 0 auto !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .n-v4-ind-seg-c:hover { color: var(--ro-t) !important; }
+  .vrm-main .n-v4-ind-seg-c[aria-checked="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4-ind-bloc { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-v4-ind { gap: 0 !important; margin: 0 !important; padding: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; grid-template-columns: none !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-v4-ind-c { background: transparent !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; padding: 12px 18px !important; margin: 0 !important; min-width: 0 !important; }
+  .vrm-main .n-v4-ind-c:first-child { border-left: 0 !important; }
+  .vrm-main button.n-v4-ind-c:hover { background: var(--ro-1) !important; }
+  .vrm-main .n-v4-ind-l, .vrm-main .n-v4-ind-s { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-v4-ind-v, .vrm-main .n-v4-ind-c.is-grand .n-v4-ind-v { font: 600 20px/30px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4-ind-graphe { margin: 0 !important; padding: 14px 18px 12px !important; }
+  .vrm-main .n-v4-ind-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4-ind-cles span, .vrm-main .n-v4-ind-legende { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-v4-ind-col-l { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-v4-ind-col.on .n-v4-ind-col-l { color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .n-v4-ind-col-zone > i { border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .n-v4-journee > .n-sa-journee { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .n-sa-journee > .n-v4-lab-section { margin: 0 !important; padding: 14px 18px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-sa-journee > .n-v4-ind-tout { margin: 0 !important; }
+  .vrm-main .n-sa-journee .n-v4-ind-bloc { border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .n-sa-journee .n-v4-ind-bloc:has(> .n-aj-marques) { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important; grid-template-rows: auto auto 1fr !important; }
+  .vrm-main .n-sa-journee .n-v4-ind-bloc > :not(.n-aj-marques) { grid-column: 1 !important; }
+  .vrm-main .n-sa-journee .n-v4-ind-bloc > .n-aj-marques { grid-column: 2 !important; grid-row: 1 / span 3 !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; padding: 14px 18px !important; margin: 0 !important; }
+  .vrm-main .n-aj-marques-choix { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 8px 0 0 !important; }
+  .vrm-main .n-aj-marques-vue .n-donut { flex-direction: column !important; align-items: center !important; display: flex !important; gap: 14px !important; }
+  .vrm-main .n-aj-marques-vue .n-donut-legende { width: 100% !important; max-width: none !important; margin: 0 !important; }
+  .vrm-main .n-donut-ligne, .vrm-main .n-donut-ligne * { font-size: 13px !important; line-height: 18px !important; }
+  .vrm-main .n-donut-centre b { font: 600 20px/26px var(--n-police) !important; }
+  .vrm-main .n-sa-journee > .n-v4-rep { margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; }
+  .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe { margin: 0 !important; }
+
+  /* Les formes communes (chiffres, listes, libellés, bouton blanc), sur ces écrans. */
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-lab { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-lab-section { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-gros, .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-gros * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-gros { margin: 4px 0 2px !important; padding: 0 !important; min-height: 0 !important; height: auto !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-gros small { margin-left: .2em !important; color: var(--ro-t2) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-sous, .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-sous * { font: 400 12.5px/18px var(--n-police) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-sous { color: var(--ro-t3) !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-heros { background: transparent !important; box-shadow: none !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep > .n-v4-r { min-height: 52px !important; height: auto !important; padding: 8px 16px !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; width: 100% !important; box-sizing: border-box !important; background: transparent !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep > .n-v4-r:first-child { border-top: 0 !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep > .n-v4-r::before, .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep > .n-v4-r::after { display: none !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-rep > button.n-v4-r:hover { background: var(--ro-1) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-r > span:first-child { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-r > b, .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-r > b > span:not(:has(small)) { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-plein { height: 36px !important; min-height: 36px !important; width: auto !important; max-width: none !important; padding: 0 14px !important; border-radius: 12px !important; border: 1px solid var(--ro-t) !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; box-shadow: none !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-plein .n-v4-plein-centre { position: static !important; transform: none !important; gap: 8px !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-plein .n-v4-plein-txt { font: 600 13.5px/20px var(--n-police) !important; color: inherit !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-plein .n-v4-plein-ic, .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-v4-plein .n-v4-plein-ic svg { width: 16px !important; height: 16px !important; color: inherit !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-groupe:not(.n-v4-creer) > .n-groupe-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) .n-rangee-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main:is([data-ecran="journee"], [data-ecran="semaine"], [data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="invoices"]) :is(.n-rangee-sous, .n-rangee-sous-texte) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .rbia-demander { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .rbia-demander:hover { background: var(--ro-1) !important; }
+
+  /* Les pages d'Argent (Mois · Année · Statistiques · Déclarer · Factures) : des mots soulignés, sur un filet. */
+  .vrm-main .n-v4a-barre, .vrm-main .n-arg-nav { display: flex !important; align-items: center !important; gap: 8px !important; height: auto !important; min-height: 0 !important; margin: 0 calc(-1 * var(--ro-marge)) 16px !important; padding: 8px 24px 0 var(--ro-marge) !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; box-shadow: none !important; position: relative !important; top: auto !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] { flex: 1 1 auto !important; display: flex !important; gap: 22px !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; mask: none !important; -webkit-mask: none !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] > .n-segmente { display: flex !important; gap: 22px !important; width: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] > .n-segmente::before, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] > .n-segmente::after { display: none !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0 !important; margin: 0 0 -1px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; min-height: 44px !important; height: 44px !important; transform: none !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > * { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; color: inherit !important; font: 500 13.5px/20px var(--n-police) !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]::before, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]::after, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > *::before, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > *::after { display: none !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]:hover { color: var(--ro-t) !important; background: transparent !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
+  .vrm-main .n-arg-comptes { margin: 0 !important; padding: 0 12px !important; min-height: 32px !important; height: 32px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; background: transparent !important; white-space: nowrap !important; }
+  .vrm-main .n-arg-comptes:hover { background: var(--ro-2) !important; }
+  .vrm-main [data-espace="argent"] .vrm-screen-head-sous { margin: 0 calc(-1 * var(--ro-marge)) !important; width: auto !important; max-width: none !important; border-top: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; }
+
+  /* ── 2 · MA SEMAINE : la semaine dans la ligne du titre, une bande de chiffres, le graphique. ── */
+  .vrm-main .vrm-ms { display: flex !important; flex-direction: column !important; gap: 16px !important; position: static !important; }
+  .vrm-main .vrm-ms > .vrm-screen-head { margin: 0 calc(-1 * var(--ro-marge)) !important; padding: 0 var(--ro-marge) !important; border-bottom: 1px solid var(--ro-filet) !important; height: 60px !important; }
+  .vrm-main .vrm-ms > .vrm-ms-nav { position: absolute !important; top: 0 !important; right: calc(var(--vrm-ile, 60px) + 40px) !important; width: auto !important; height: 60px !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center !important; gap: 10px !important; }
+  .vrm-main .vrm-ms-nav-b { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; border-radius: 8px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ms-nav-b:hover:not(:disabled) { background: var(--ro-2) !important; }
+  .vrm-main .vrm-ms-nav-b svg { width: 16px !important; height: 16px !important; }
+  .vrm-main .vrm-ms-quand { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 8px !important; white-space: nowrap !important; }
+  .vrm-main .vrm-ms-quand > b { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-ms-quand > span { font: 400 13px/20px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ms-w { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; }
+  .vrm-main button.vrm-ms-w:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-ms-l { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-main .vrm-ms-v, .vrm-main .vrm-ms-v.is-grand { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; margin: 4px 0 2px !important; color: var(--ro-t) !important; }
+  .vrm-main :is(.vrm-ms-sous, .vrm-ms-ecart, .vrm-ms-pied) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; background: transparent !important; padding: 0 !important; }
+  .vrm-main .vrm-ms-barres { height: 230px !important; margin: 18px 0 0 !important; padding: 0 !important; align-items: stretch !important; background: linear-gradient(var(--ro-filet), var(--ro-filet)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--ro-filet), var(--ro-filet)) 0 100px / 100% 1px no-repeat, linear-gradient(var(--ro-filet), var(--ro-filet)) 0 200px / 100% 1px no-repeat !important; }
+  .vrm-main .vrm-ms-jour { height: 230px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; }
+  .vrm-main .vrm-ms-barre { width: 38px !important; height: 200px !important; border-radius: 3px 3px 0 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: hidden !important; position: relative !important; flex: none !important; }
+  .vrm-main .vrm-ms-barre::before { content: none !important; }
+  .vrm-main .vrm-ms-barre::after { content: "" !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; height: max(2px, calc(var(--h, 0) * 200px)) !important; background: color-mix(in srgb, var(--ro-t) 30%, var(--ro-page)) !important; border-radius: 3px 3px 0 0 !important; transform: none !important; }
+  .vrm-main .vrm-ms-jour[data-auj] .vrm-ms-barre::after { background: var(--ro-t) !important; }
+  .vrm-main .vrm-ms-jour > span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-main .vrm-ms-jour[data-auj] > span { color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .vrm-ms-grille { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 16px !important; margin: 0 !important; }
+  .vrm-main .vrm-ms-grille > .vrm-ms-w { grid-column: span 1 !important; }
+  .vrm-main .vrm-ms-grille > :is(.vrm-ms-gestes, [data-ms-chiffre="vitesse"]) { grid-column: span 2 !important; }
+  .vrm-main .vrm-ms-geste { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-height: 40px !important; }
+  .vrm-main .vrm-ms-geste-t { font: 500 13.5px/20px var(--n-police) !important; }
+
+  /* ── 3 · ARGENT, MOIS ET ANNÉE : la bande de chiffres, le graphique et l'argent à venir, puis les volets et les analyses. ── */
+  .vrm-main .n-arg-v4 { margin: 0 !important; padding: 0 !important; position: relative !important; }
+  .vrm-main .n-v4a-vue { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  /* Le mois affiché : dans la ligne des pages, à gauche des « ⋯ ». */
+  .vrm-main .n-v4a-choix { position: absolute !important; top: 5px !important; right: 36px !important; z-index: 3 !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main .n-v4a-haut { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important; gap: 16px !important; align-items: start !important; margin: 0 !important; }
+  .vrm-main .n-v4a-haut > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; }
+  .vrm-main .n-v4a-haut > .n-v4a-b-graphe { grid-column: 1 !important; grid-row: 2 / span 2 !important; }
+  .vrm-main .n-v4a-haut > .n-v4a-b-avenir { grid-column: 2 !important; grid-row: 2 !important; }
+  .vrm-main .n-v4a-haut > .n-v4a-b-site { grid-column: 2 !important; grid-row: 3 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps-duo { display: block !important; }
+  .vrm-main .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important; gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
+  .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
+  .vrm-main .n-v4a-tete2 > .n-v4-rep { border: 0 !important; border-radius: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+  .vrm-main .n-v4a-tete2 > .n-v4-rep > .n-v4-r { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; text-align: left !important; gap: 4px !important; padding: 14px 18px !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-v4a-tete2 .n-v4-r > span:first-child { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-v4a-tete2 .n-v4-r > b { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; text-align: left !important; margin: 0 !important; width: auto !important; align-self: flex-start !important; display: block !important; }
+  .vrm-main .n-v4a-tete2 .n-v4-r > b > span { font: inherit !important; letter-spacing: inherit !important; text-align: left !important; align-items: flex-start !important; }
+  .vrm-main .n-v4a-tete2 .n-v4-r > b small, .vrm-main .n-v4a-tete2 .n-v4-r > b small * { font: 400 12.5px/18px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t3) !important; text-align: left !important; }
+  .vrm-main .n-v4a-manque { min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+  .vrm-main .n-v4a-manque-pil { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t2) !important; font: 500 12.5px/18px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-main .n-v4a-manque:hover .n-v4a-manque-pil { color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-b-graphe { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 18px !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-gr-tete .n-v4-lab { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-gr-total, .vrm-main .n-v4a-gr-total * { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; letter-spacing: 0 !important; }
+  .vrm-main .n-v4a-gr-plot, .vrm-main .n-v4a-gr-zone { background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-v4a-gr-vide { background: transparent !important; border: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4a-b-avenir > .n-v4-lab-section, .vrm-main .n-v4a-b-site .n-v4-lab-section { padding: 14px 16px 10px !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; }
+  .vrm-main .n-v4a-b-avenir > .n-v4-lab-section + .n-v4-rep, .vrm-main .n-v4a-b-site .n-v4-lab-section + .n-v4-rep { border-radius: 0 0 12px 12px !important; }
+  .vrm-main .argan { margin: 16px 0 0 !important; }
+  .vrm-main .argan-vide { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; padding: 10px 16px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; }
+  .vrm-main .argan-vide > b { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .argan-vide > .argan-geste { margin: 0 !important; }
+  .vrm-main .vrm-compta-q[data-compta-q="detail"] { margin-top: 16px !important; }
+  /* Mois et année avec des chiffres : le graphe a sa couleur (ventes = c1, bénéfice = blanc), la hauteur de sa carte, chaque bloc son cadre. */
+  .vrm-main .n-v4a-b-graphe { display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-b-graphe > .n-v4a-gr { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; --gr-barre: var(--ro-c1) !important; --gr-pale: var(--ro-filet-2) !important; }
+  .vrm-main .n-v4a-b-graphe > .n-v4a-gr > .n-v4a-gr-zone { flex: 1 1 auto !important; height: auto !important; min-height: 260px !important; display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-zone > .n-v4a-gr-plot { flex: 1 1 auto !important; height: auto !important; min-height: 200px !important; background: linear-gradient(var(--ro-filet), var(--ro-filet)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--ro-filet), var(--ro-filet)) 0 50% / 100% 1px no-repeat !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-plot > .n-v4a-gr-barres > span.is-plein i { background: var(--ro-c1) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-zone.is-touche .n-v4a-gr-plot > .n-v4a-gr-barres > span.is-plein:not(.touche) i { opacity: .45 !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef-plot .n-v4a-gr-barres > span i { background: var(--ro-t) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef { border-top: 1px solid var(--ro-filet) !important; padding-top: 14px !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-benef-titre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; margin-bottom: 18px !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-axe > span { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4a-b-graphe .n-v4a-gr-axe > span.on { color: var(--ro-t) !important; font-weight: 600 !important; }
+  .vrm-main .n-v4a-heros-manque, .vrm-main [data-arg-heros] .n-rv-roule { display: inline-flex !important; gap: 10px !important; align-items: baseline !important; }
+  .vrm-main [data-arg-heros] .n-v4a-manque-pil, .vrm-main [data-arg-heros] .n-v4a-manque-pil * { font: 500 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps { overflow: hidden !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-parts { margin: 0 16px 6px !important; width: auto !important; gap: 2px !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-r { padding: 11px 16px !important; box-sizing: border-box !important; width: 100% !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-nom { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-ca { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-l3, .vrm-main .n-v4a-ps .n-v4a-ps-l3 *, .vrm-main .n-v4a-ps .n-v4a-ps-part { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4a-ps .n-v4a-ps-pastille { width: 10px !important; height: 10px !important; border-radius: 3px !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="1"] { background: var(--ro-c1) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="2"] { background: var(--ro-c2) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="3"] { background: var(--ro-c3) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="4"] { background: var(--ro-c4) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="5"] { background: var(--ro-c5) !important; }
+  .vrm-main .n-v4a-ps [data-ps-rang="6"] { background: var(--ro-c6) !important; }
+  .vrm-main .n-v4a-par-site { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-par-site > .n-v4-lab-section, .vrm-main .n-v4a-b-site .n-v4a-par-site > .n-v4-rep { border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .n-v4a-par-site > details.n-pourquoi { border-top: 1px solid var(--ro-filet) !important; padding: 0 16px !important; margin: 0 !important; }
+  .vrm-main .n-v4a-par-site + .n-v4a-par-site { margin-top: 16px !important; }
+  .vrm-main .n-v4a-b-sorties > .n-v4-lab-section, .vrm-main .vrm-ca-par-annee > .n-v4-lab-section { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; padding: 14px 16px 10px !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; height: auto !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-b-sorties > .n-v4-lab-section + .n-v4-rep, .vrm-main .vrm-ca-par-annee > .n-v3-liste { border-radius: 0 0 12px 12px !important; margin: 0 !important; }
+  .vrm-main .n-v4a-b-annulees small { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-v4a-lib2 { display: flex !important; flex-direction: column !important; align-items: flex-start !important; }
+  .vrm-main .vrm-ca-par-annee { margin: 16px 0 !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-corps { padding: 10px 16px !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-textes { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-ca-par-annee .n-v3-ligne-titre, .vrm-main .vrm-ca-par-annee .vrm-cest-valeur b { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-ca-par-annee > .vrm-ca-par-annee-pourquoi { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 16px !important; margin: 8px 0 0 !important; }
+  .vrm-main .vrm-ca-par-annee-pourquoi summary { min-height: 40px !important; display: flex !important; align-items: center !important; margin: 0 !important; padding: 0 !important; }
+  /* Les volets repliés : des lignes. */
+  .vrm-main .vrm-compta-replis { overflow: hidden !important; padding: 0 !important; margin: 0 !important; gap: 0 !important; }
+  .vrm-main .vrm-compta-replis > .vrm-compta-repli { border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-compta-replis > .vrm-compta-repli:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-compta-repli:not(.vrm-compta-replis > *) { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-compta-repli > summary { min-height: 54px !important; padding: 8px 16px !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vrm-compta-repli > summary:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-compta-repli-tete { padding: 0 !important; }
+  .vrm-main .vrm-compta-repli-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-compta-repli-tete > :not(.vrm-compta-repli-titre) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-compta-repli-corps { padding: 6px 16px 16px !important; margin: 0 !important; }
+  /* Analyses et constats : trois colonnes serrées, chaque carte à sa hauteur. */
+  .vrm-main .argan-tete { display: grid !important; grid-template-columns: auto 1fr auto !important; align-items: center !important; gap: 0 10px !important; margin: 0 0 12px !important; }
+  .vrm-main .argan-titre { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; margin: 0 !important; }
+  .vrm-main .argan-phrase { margin: 0 !important; }
+  .vrm-main .argan-tete > .argan-periodes { justify-self: end !important; margin: 0 !important; }
+  .vrm-main .argan-grille { display: block !important; columns: 3 280px !important; column-gap: 16px !important; margin: 0 !important; }
+  .vrm-main .argan-grille > * { break-inside: avoid !important; margin: 0 0 16px !important; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .argcd { margin: 12px 0 0 !important; }
+  .vrm-main .argan-carte { padding: 14px 16px 8px !important; }
+  .vrm-main .argan-q { margin: 0 0 6px !important; }
+  .vrm-main .argan-chiffre, .vrm-main .argan-chiffre-n { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; margin: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .argan-chiffre[data-argan-pas-su] .argan-chiffre-n { color: var(--ro-t2) !important; }
+  .vrm-main .argan-chiffre > :not(.argan-chiffre-n) { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; letter-spacing: 0 !important; }
+  .vrm-main .argan-ligne { margin: 2px 0 0 !important; }
+  .vrm-main .argan-sous { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 14px 0 6px !important; }
+  .vrm-main .argan-duo { gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; margin: 10px 0 0 !important; }
+  .vrm-main .argan-duo-case { background: transparent !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; border-radius: 0 !important; box-shadow: none !important; padding: 8px 12px !important; }
+  .vrm-main .argan-duo-case:first-child { border-left: 0 !important; }
+  .vrm-main .argan-duo-case b { font: 600 15px/22px var(--n-police) !important; }
+  .vrm-main .argan-duo-case span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .argan-geste { margin: 10px 0 0 !important; }
+  .vrm-main .argan-pourquoi { margin: 8px 0 0 !important; border-top: 1px solid var(--ro-filet) !important; padding: 0 !important; }
+  .vrm-main .argan-pourquoi > summary { min-height: 36px !important; height: 36px !important; }
+  .vrm-main .argan-cols .argan-col-piste i { background: color-mix(in srgb, var(--ro-t) 30%, var(--ro-page)) !important; border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .argan-cols .argan-col[data-vide] .argan-col-piste i { background: var(--ro-filet) !important; border: 0 !important; height: 2px !important; align-self: end !important; margin-top: auto !important; }
+  .vrm-main .argan-cols .argan-col[aria-pressed="true"]:not([data-vide]) .argan-col-piste i { background: var(--ro-t) !important; }
+  .vrm-main .argan-cols .argan-col-l { font: 400 11.5px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .argan-cols .argan-col[aria-pressed="true"] .argan-col-l { color: var(--ro-t) !important; }
+  .vrm-main .argan-barre { min-height: 32px !important; }
+  .vrm-main .argan-barre-txt { font: 400 13px/18px var(--n-police) !important; }
+  .vrm-main .argan-barre-v { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .argan-barre-piste, .vrm-main .argan-barre-piste > i { height: 6px !important; border-radius: 6px !important; }
+  .vrm-main .argan-barre-piste { background: var(--ro-2) !important; }
+  .vrm-main .argan-barre-piste > i { background: var(--ro-t2) !important; }
+  .vrm-main .argan-pile { height: 6px !important; }
+  .vrm-main .argan-pile-0 { background: color-mix(in srgb, var(--ro-t) 25%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-1 { background: color-mix(in srgb, var(--ro-t) 45%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-2 { background: color-mix(in srgb, var(--ro-t) 68%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-3 { background: var(--ro-t) !important; }
+  .vrm-main .argan-legende :is(span, b) { font-size: 12.5px !important; }
+  .vrm-main .argcd .argan-carte :is(ul, ol, dl) > * { font: 400 13px/19px var(--n-police) !important; }
+
+  /* ── 4 · STATISTIQUES : une bande de chiffres, le graphique sobre, puis les cartes en trois colonnes. ── */
+  .vrm-main .vrm-statistiques-premium { display: block !important; columns: 3 290px !important; column-gap: 16px !important; }
+  .vrm-main .vrm-statistiques-premium > *, .vrm-main .vrm-stats-vitrine > *, .vrm-main .vrm-rep-pile > *, .vrm-main .vrm-stats-vitrine > .vrm-sv-rangee > * { break-inside: avoid !important; margin: 0 0 16px !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-stats-vitrine, .vrm-rep-pile), .vrm-main .vrm-stats-vitrine > .vrm-sv-rangee { display: contents !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-screen-head, .vrm-main .vrm-stats-vitrine > :is(.svd-entree, .vrm-sv-sous-titre, .vrm-pano, .vrm-objectif-argent, .vrm-sp-tuiles, .vrm-stats-repli), .vrm-main .vrm-statistiques-premium > .vrm-stats-repli, .vrm-main .vrm-rep-achats { column-span: all !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-screen-head { margin: 0 0 16px !important; break-inside: auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-tete-row { display: block !important; position: relative !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-screen-head-sous { margin-bottom: 0 !important; border-bottom: 0 !important; }
+  .vrm-main .vrm-stats-sous-nav { display: block !important; }
+  .vrm-main .vrm-stats-sous-nav > .vrm-seg-cadre { padding: 0 !important; margin: 0 !important; background: transparent !important; width: auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-screen-actions { position: absolute !important; right: 0 !important; bottom: 0 !important; max-width: 60% !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-stats-pilotage, .vrm-main .n-ps, .vrm-main .n-ps > .n-colonnes { margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
+  .vrm-main .n-ps > .n-colonnes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; align-items: start !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne { grid-column: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:is(:first-child, :last-child:nth-child(odd), :has(> [data-sa-bloc="bref"]), :has(> [data-ps-bloc="ventes"]), :has(> [data-ps-bloc="gains"])) { grid-column: 1 / -1 !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:first-child { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 10px 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 10px 16px 10px 12px !important; }
+  .vrm-main .n-ps-mois { display: flex !important; align-items: baseline !important; gap: 10px !important; padding: 0 !important; margin: 0 !important; order: 2 !important; }
+  .vrm-main .n-ps-mois-lib { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-main .n-ps-mois-v { font: 600 20px/28px var(--n-police) !important; letter-spacing: -.02em !important; margin: 0 !important; }
+  .vrm-main .n-ps-barre { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; width: auto !important; }
+  .vrm-main .n-st2-choix { display: inline-flex !important; gap: 2px !important; padding: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; width: auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  .vrm-main .n-st2-choix-c { width: auto !important; min-width: 0 !important; flex: 0 0 auto !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .n-st2-choix-c > .n-st2-diode { display: none !important; }
+  .vrm-main .n-st2-choix-c:hover { color: var(--ro-t) !important; }
+  .vrm-main .n-st2-choix-c[aria-checked="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-ps-fenetre { height: 36px !important; min-height: 36px !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .vrm-main .n-ps-fenetre > select { height: 36px !important; min-height: 36px !important; }
+  .vrm-main .n-st2-duo { background: transparent !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-st2-cote { background: transparent !important; box-shadow: none !important; }
+  .vrm-main .n-st2-qui { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-st2-qui-pastille[data-st2-ton="ventes"] { background: var(--ro-t2) !important; }
+  .vrm-main .n-st2-tuile-lib, .vrm-main .n-st2-tuile-note { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-st2-tuile-v { font: 600 20px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-ps .n-carte-titre { text-transform: none !important; }
+  .vrm-main .n-ps .n-fait-libelle { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-ps .n-fait-valeur { font: 600 20px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-ps .n-faits { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-ps :is(.n-tuile, .n-tuiles) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  /* « Prix qui marche » : une ligne entière, comme « Mes chiffres ». */
+  .vrm-main .v2-stats-ligne { display: block !important; padding: 0 !important; margin: 16px 0 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main .v2-stats-ligne .n-bouton { width: 100% !important; height: 48px !important; min-height: 48px !important; padding: 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; justify-content: flex-start !important; text-align: left !important; }
+  .vrm-main .v2-stats-ligne .n-bouton:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-stats-vitrine > .svd-entree { min-height: 48px !important; height: auto !important; padding: 0 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .vrm-stats-vitrine > .svd-entree:hover { background: var(--ro-1) !important; }
+  .vrm-main .svd-entree-txt { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 10px !important; }
+  .vrm-main .svd-entree-txt > b { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .svd-entree-txt > span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-sv-sous-titre, .vrm-main .vrm-sv-sous-titre .vrm-sv-note { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-sv-sous-titre { margin-bottom: 10px !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-pano { display: flex !important; flex-wrap: wrap !important; gap: 0 !important; align-items: stretch !important; break-inside: auto !important; }
+  .vrm-main .vrm-pano > .vrm-sv-tuile { flex: 1 1 0 !important; min-width: 150px !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-sp-tuiles { display: flex !important; gap: 0 !important; }
+  .vrm-main .vrm-sp-tuiles > .vrm-sv-tuile { flex: 1 1 0 !important; }
+  .vrm-main .vrm-stats-vitrine :is(.vrm-pano, .vrm-sp-tuiles) > .vrm-sv-tuile { border-radius: 0 !important; border-left-width: 0 !important; padding: 14px 18px !important; margin: 0 !important; display: flex !important; flex-direction: column !important; gap: 0 !important; min-height: 0 !important; }
+  .vrm-main .vrm-stats-vitrine :is(.vrm-pano, .vrm-sp-tuiles) > .vrm-sv-tuile:first-child { border-left-width: 1px !important; border-radius: 12px 0 0 12px !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-pano > .vrm-sv-tuile:not(:has(+ .vrm-sv-tuile)), .vrm-main .vrm-stats-vitrine .vrm-sp-tuiles > .vrm-sv-tuile:last-child { border-radius: 0 12px 12px 0 !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-sv-tuile-lib { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-sv-tuile-val { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; margin: 4px 0 2px !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile :is(.vrm-sv-tuile-sous, .vrm-sv-tuile-sous *) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; background: transparent !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-sv-tuile-sous { margin: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-pano-ecart { padding: 0 !important; border: 0 !important; color: var(--ro-t2) !important; font-weight: 500 !important; margin: 0 4px 0 0 !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-pano-ecart-ligne { display: inline !important; margin: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-sv-tuile .vrm-sv-tuile-courbe { height: 24px !important; margin: 2px 0 !important; order: 9 !important; }
+  .vrm-main .vrm-pano > .vrm-pano-carte { margin: 16px 0 0 !important; padding: 14px 16px !important; align-self: stretch !important; }
+  .vrm-main .vrm-pano > .vrm-pano-carte[data-pano-carte="evolution"] { flex: 1.7 1 520px !important; }
+  .vrm-main .vrm-pano > .vrm-pano-carte[data-pano-carte="evolution"]:has(+ .vrm-pano-carte) { margin-right: 16px !important; }
+  .vrm-main .vrm-pano > .vrm-pano-carte:not([data-pano-carte="evolution"]) { flex: 1 1 300px !important; }
+  .vrm-main .vrm-pano-evo { position: relative !important; }
+  .vrm-main .vrm-pano-grain { position: absolute !important; right: 0 !important; top: -36px !important; margin: 0 !important; }
+  .vrm-main .vrm-pano-carte[data-pano-carte="evolution"] .vrm-sv-carte-tete { min-height: 34px !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important; margin: 0 0 8px !important; padding-right: 230px !important; }
+  .vrm-main .vrm-pano-sous-titre { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-pano-compte, .vrm-main .vrm-pano-compte * { font-size: 13px !important; }
+  .vrm-main .vrm-pano-lu { min-height: 24px !important; margin: 0 !important; }
+  .vrm-main .vrm-pano-lu-aide { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-pano-legende span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-pano-libs span { color: var(--ro-t3) !important; }
+  .vrm-main .vrm-pano-tableau > summary { min-height: 34px !important; height: 34px !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-objectif-argent > .vrm-surface { padding: 6px 16px !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-objectif-argent.vrm-surface { padding: 6px 16px !important; }
+  .vrm-main .vrm-stats-repli { padding: 0 !important; }
+  .vrm-main .vrm-stats-repli > summary { min-height: 48px !important; height: auto !important; padding: 8px 16px !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+  .vrm-main .vrm-stats-repli > summary:hover { background: var(--ro-1) !important; border-radius: 12px !important; }
+  .vrm-main .vrm-stats-repli-tete { padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center !important; min-height: 0 !important; height: auto !important; }
+  .vrm-main .vrm-stats-repli-corps { padding: 4px 16px 0 !important; }
+  .vrm-main .vrm-stats-repli .vrm-sp-corps { display: block !important; columns: 2 360px !important; column-gap: 16px !important; }
+  .vrm-main .vrm-sp-corps > *, .vrm-main .vrm-sp-corps > .vrm-sv-rangee > * { break-inside: avoid !important; margin: 0 0 16px !important; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-sp-corps > .vrm-sv-rangee { display: contents !important; }
+  .vrm-main .vrm-stats-repli-corps .vrm-sv-carte { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  /* Chaque carte : 14 px de titre, 13 px de contenu. */
+  .vrm-main .vrm-statistiques-premium .vrm-sv-carte { padding: 14px 16px !important; min-height: 0 !important; height: auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sv-carte-tete { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px 10px !important; margin: 0 0 8px !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte { padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte-tete { padding: 14px 16px 6px !important; margin: 0 !important; min-height: 0 !important; display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 10px !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte-tete :is(.n-carte-titre, .n-carte-sous) { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte-corps { padding: 0 0 10px !important; }
+  .vrm-main .vrm-statistiques-premium .n-rangee { border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+  .vrm-main .vrm-statistiques-premium .n-rangee::before, .vrm-main .vrm-statistiques-premium .n-rangee::after { display: none !important; }
+  .vrm-main .vrm-statistiques-premium .n-rangee-corps { padding-inline: 16px !important; }
+  .vrm-main .vrm-statistiques-premium :is(.n-rangee-titre, .n-rangee-valeur, .n-v3-ligne-titre, .n-v3-ligne-valeur) { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.n-rangee-sous, .n-rangee-sous-texte, .n-rangee-detail, .n-v3-ligne-sous) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.n-arg-pied, .vrm-ms-hors) { padding: 8px 16px 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-sv-nom, .vrm-sv-n, .vrm-sv-chiffre, .vrm-ve-nom, .vrm-ve-val) { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sv-ligne-compte { min-height: 40px !important; padding-block: 6px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sv-carte.vrm-sv-repliee { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-sv-piste, .vrm-ve-piste, .vrm-mp-piste) { background: var(--ro-2) !important; height: 6px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-ve-tout > b { font: 600 22px/28px var(--n-police) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sp-records { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sp-records > * { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 10px 14px !important; margin: 0 !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sp-records > :nth-child(even) { border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sp-records > :nth-child(n+3) { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-sp-records .vrm-display { font: 600 16px/24px var(--n-police) !important; }
+  /* Le tableau des comptes tient dans une colonne. */
+  .vrm-main .vrm-cv-table { table-layout: auto !important; width: 100% !important; }
+  .vrm-main .vrm-cv-table :is(th, td) { padding: 8px 0 8px 6px !important; font: 400 12.5px/17px var(--n-police) !important; border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; height: auto !important; white-space: normal !important; }
+  .vrm-main .vrm-cv-table :is(th, td):first-child { padding-left: 0 !important; }
+  .vrm-main .vrm-cv-table thead th { color: var(--ro-t3) !important; font-weight: 500 !important; vertical-align: bottom !important; }
+  .vrm-main .vrm-cv-table tbody th { font-weight: 500 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-cv-table td { white-space: nowrap !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-cv-carte { min-height: 0 !important; }
+  /* Vues → favoris → vente, boosts, offres : des cartes comme les autres. */
+  .vrm-main .vrm-stats-vitrine > .n-groupe, .vrm-main .vrm-conv > .n-groupe { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 0 10px !important; overflow: hidden !important; margin-inline: 0 !important; }
+  .vrm-main .vrm-conv > .n-groupe { margin: 0 !important; width: 100% !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe-tete { padding: 14px 16px 6px !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe-titre { margin: 0 !important; padding: 0 !important; height: auto !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe-carte { border: 0 !important; border-radius: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe-pied { padding: 8px 16px 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-conv-phrase { font: 400 13px/19px var(--n-police) !important; color: var(--ro-t2) !important; padding: 0 16px 8px !important; margin: 0 !important; }
+  .vrm-main .vrm-conv-choix { padding: 0 16px 10px !important; margin: 0 !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-ac-section, .vrm-cv:not(.vrm-rep-achats), .vrm-fc) { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-ac-section, .vrm-cv, .vrm-fc) :is(.vrm-ac-carte, .vrm-fc-carte, .vrm-rep-carte) { border: 0 !important; padding: 0 !important; margin: 8px 0 0 !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-ac-tete, .vrm-fc-tete) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 4px 10px !important; margin: 0 0 4px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-ap-carte { padding: 14px 16px !important; }
+  .vrm-main .vrm-ap-grand { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .vrm-ap-piste { height: 6px !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-lien-action { text-align: left !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-cm { padding: 14px 16px !important; }
+  .vrm-main .vrm-cm-tete { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px 8px !important; }
+  .vrm-main .vrm-cm-tete > :first-child { flex: 1 0 100% !important; }
+  .vrm-main .vrm-cm-tete select { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; height: 36px !important; }
+  .vrm-main .vrm-cm-grille { grid-template-columns: minmax(58px, .8fr) repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; padding-inline: 0 !important; }
+  .vrm-main .vrm-cm-grille, .vrm-main .vrm-cm-grille * { font-size: 12.5px !important; line-height: 17px !important; }
+  .vrm-main .vrm-cm-ligne { min-height: 44px !important; border-color: var(--ro-filet) !important; }
+  .vrm-main .vrm-cm-pourquoi, .vrm-main .vrm-cm-pourquoi * { font: 400 12px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-frais-sites { padding: 14px 16px !important; margin-top: 10px !important; }
+  /* Achats : pleine largeur, ses blocs en deux colonnes. */
+  .vrm-main .vrm-rep-achats > .vrm-rep-carte { padding: 16px !important; margin-top: 10px !important; }
+  .vrm-main .vrm-rep-achats .n-sa { display: block !important; columns: 2 380px !important; column-gap: 32px !important; max-width: none !important; }
+  .vrm-main .vrm-rep-achats .n-sa > * { break-inside: avoid !important; margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .n-sa .n-v4-gros, .vrm-main .n-sa .n-v4-gros * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-sa :is(.n-v4-lab, .n-v4-sous) { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-sa .n-v4-lab-section { font: 600 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 18px 0 6px !important; }
+  .vrm-main .n-sa .n-v4-r { min-height: 40px !important; height: auto !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-sa .n-v4-r > :is(span, b) { font: 400 13.5px/20px var(--n-police) !important; }
+  .vrm-main .n-sa .n-v3-ligne { padding: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; margin: 0 !important; }
+  .vrm-main .n-sa .n-v3-ligne-corps { padding-inline: 0 !important; }
+  .vrm-main .n-sa-parcours { padding: 0 0 12px !important; }
+  .vrm-main .n-sa-ex { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-main .n-sa-ex-carte { background: var(--ro-1) !important; border-radius: 8px !important; }
+  .vrm-main .n-sa-ex :is(span, figcaption) { font-size: 12.5px !important; }
+  .vrm-main .n-sa-parcours-gestes { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+  .vrm-main .n-sa-parcours-gestes :is(.n-v4-plein, .n-sa-parcours-lien) { width: auto !important; min-width: 0 !important; max-width: none !important; height: 36px !important; min-height: 36px !important; margin: 0 !important; padding: 0 14px !important; border-radius: 12px !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; text-decoration: none !important; }
+  .vrm-main .n-sa-parcours-gestes .n-v4-plein { background: var(--ro-t) !important; color: var(--ro-sur) !important; }
+  .vrm-main .n-sa-parcours-gestes .n-sa-parcours-lien { font-weight: 500 !important; color: var(--ro-t2) !important; }
+
+  /* ── 5 · DÉCLARER : à gauche ce qu'il déclare, à droite la clôture et les documents. ── */
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] { display: block !important; columns: 2 420px !important; column-gap: 16px !important; margin-top: 4px !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .vrm-compta-q { display: contents !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > *, .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .vrm-compta-q > * { break-inside: avoid !important; margin: 0 0 16px !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .vrm-compta-q > .vrm-compta-q-tete { display: none; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .vrm-surface { padding: 14px 16px !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .n-dg { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-dg-etape { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 14px 16px !important; margin: 0 0 12px !important; }
+  .vrm-main .n-dg-num { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; font: 500 12px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-dg .n-dg-corps, .vrm-main .n-dg .n-dg-etape > .n-pourquoi { margin-left: 38px !important; }
+  .vrm-main .n-dg .n-dg-large { width: auto !important; }
+  .vrm-main .n-dg .n-v4-lab-section { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 8px 0 6px !important; }
+  .vrm-main .n-dg .n-v3-ligne-corps { padding: 0 16px !important; min-height: 44px !important; }
+  .vrm-main .n-dg .n-v3-ligne-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-cl { padding: 14px 16px !important; }
+  .vrm-main .vrm-cl-tete { gap: 12px !important; align-items: center !important; margin: 0 0 10px !important; }
+  .vrm-main .vrm-cl-anneau, .vrm-main .vrm-cl-anneau svg { width: 36px !important; height: 36px !important; }
+  .vrm-main .vrm-cl-progres { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; }
+  .vrm-main .vrm-cl-phrase { margin: 0 !important; }
+  .vrm-main .vrm-cl-communs { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .vrm-cl-commun { min-height: 44px !important; border-top: 1px solid var(--ro-filet) !important; display: flex !important; align-items: center !important; }
+  .vrm-main .vrm-cl-commun > span { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-cl-groupe { margin: 0 !important; }
+  .vrm-main .vrm-cl-groupe-titre { font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; padding: 12px 0 6px !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-cl-liste { display: block !important; }
+  .vrm-main .vrm-cl-etape { padding: 6px 0 !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-cl-ligne { align-items: center !important; min-height: 42px !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-cl-med { width: 24px !important; height: 24px !important; min-width: 24px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-cl-med svg { width: 17px !important; height: 17px !important; }
+  .vrm-main .vrm-cl-corps :is(b, h4, h5, .vrm-cl-nom, .vrm-cl-titre) { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-cl-etape .n-pourquoi { margin: 0 !important; padding-left: 36px !important; }
+  .vrm-main .vrm-cl-etape .n-pourquoi > summary { min-height: 28px !important; height: 28px !important; margin: 0 !important; }
+  .vrm-main .vrm-cl-verbe { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .vrm-cl-verbe:hover { background: var(--ro-2) !important; }
+  .vrm-main .vrm-ca-pied { border-top: 1px solid var(--ro-filet) !important; padding: 12px 0 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-ca-fini { height: 36px !important; min-height: 36px !important; padding: 0 14px !important; border-radius: 8px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t) !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .vrm-compta-q > .n-carte { padding: 14px 16px !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .n-carte-tete { padding: 0 !important; margin: 0 !important; align-items: center !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .n-carte-corps { padding: 8px 0 0 !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] > .vrm-ac-section { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] select { height: 36px !important; min-height: 36px !important; }
+  .vrm-main .vrm-statut-grille { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  .vrm-main .vrm-statut-option { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; padding: 10px 12px !important; min-height: 0 !important; }
+  .vrm-main .vrm-statut-option:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-statut-option[aria-pressed="true"] { border-color: var(--ro-t) !important; background: var(--ro-2) !important; }
+  .vrm-main .vrm-statut-t { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-statut-s { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-registre { border-top: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; }
+  .vrm-main .vrm-registre > span:first-child > span:first-child { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-registre > span:first-child > .vrm-display { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-d7-liste { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) !important; gap: 12px !important; }
+  .vrm-main .vrm-d7-rapport { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; }
+  .vrm-main .vrm-d7-seuil { font: 500 13.5px/20px var(--n-police) !important; }
+
+  /* ── 6 · FACTURES ── */
+  .vrm-main .v2-fac { max-width: none !important; position: relative !important; }
+  .vrm-main .v2-fac > .v2-tete-tache { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; display: block !important; }
+  .vrm-main .v2-fac .v2-titre-ligne { height: 60px !important; min-height: 60px !important; margin: 0 calc(-1 * var(--ro-marge)) !important; padding: 0 var(--ro-marge) !important; border-bottom: 1px solid var(--ro-filet) !important; display: flex !important; align-items: center !important; }
+  .vrm-main .v2-fac > .v2-fac-outils { min-height: 36px !important; margin: 0 0 12px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
+  /* Aucune facture : il ne reste que « ⋯ » — dans la ligne des pages. */
+  .vrm-main .v2-fac > .v2-fac-outils[data-fac-aucune] { position: absolute !important; top: 65px !important; right: 0 !important; margin: 0 !important; width: auto !important; z-index: 2 !important; }
+  .vrm-main .v2-fac:has(> .v2-fac-outils[data-fac-aucune]) { --ro-nav-d: 76px; }
+  .vrm-main .v2-fac .n-arg-nav { padding-right: var(--ro-nav-d, 24px) !important; }
+  .vrm-main .v2-fac .vrm-fp-section { padding: 14px 16px !important; margin: 0 0 16px !important; }
+  .vrm-main .v2-fac .n-fd-reglage { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .v2-fac .vrm-fp-muet { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .v2-fac-vide { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 28px 20px !important; margin: 0 0 16px !important; }
+  .vrm-main .ars-fac-heros-ic { width: 36px !important; height: 36px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-main .ars-fac-heros-ic svg { width: 26px !important; height: 26px !important; color: var(--ro-t3) !important; }
+  .vrm-main .ars-fac-heros-titre { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main .ars-fe-rangee { width: 100% !important; min-height: 54px !important; height: auto !important; padding: 8px 16px !important; margin: 0 0 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .ars-fe-rangee:hover { background: var(--ro-1) !important; }
+  .vrm-main :is(.ars-fe-rangee, .ars-tuile) .ars-tuile-ic { width: 24px !important; height: 24px !important; min-width: 24px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main :is(.ars-fe-rangee, .ars-tuile) .ars-tuile-ic svg { width: 18px !important; height: 18px !important; }
+  .vrm-main :is(.ars-fe-rangee-titre, .ars-tuile-verbe) { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .ars-fe-rangee-etat { background: transparent !important; border: 0 !important; padding: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .ars-tuiles { gap: 16px !important; margin: 0 !important; }
+  .vrm-main .ars-tuile { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; width: 100% !important; min-height: 54px !important; height: auto !important; padding: 8px 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .ars-tuile:hover { background: var(--ro-1) !important; }
+
+  /* ── 7 · « TOUT DOIT ÊTRE CARRÉ » (26 déc.) : aucun texte ni bouton hors d'un cadre ; une ligne entière par élément. ── */
+  .vrm-main .argan-tete { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 10px 12px 10px 16px !important; min-height: 56px !important; box-sizing: border-box !important; }
+  .vrm-main [data-compta-pas-calcule] { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; padding: 8px 12px 8px 16px !important; margin: 0 0 16px !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-lien-action { min-height: 48px !important; padding: 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-lien-action:hover { background: var(--ro-1) !important; }
+  .vrm-main .vrm-stats-vitrine > .vrm-sv-sous-titre { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 13px 16px !important; }
+
+  /* ── 8 · AJUSTEMENTS ── */
+  .vrm-main[data-ecran] .vrm-barre-haut { background: transparent !important; }
+  .vrm-main[data-ecran] :is(.vrm-finance-page, .vrm-ms) .vrm-screen-head-titre > h1.vrm-display { grid-column: 1 !important; display: flex !important; align-items: center !important; height: 60px !important; line-height: 24px !important; padding: 0 !important; margin: 0 !important; width: auto !important; }
+  .vrm-main[data-ecran] .vrm-finance-page .vrm-screen-head-titre > .vrm-phrase-ecran { grid-column: 2 !important; }
+  .vrm-main[data-ecran] :is(.vrm-finance-page, .vrm-ms) .vrm-tete-row { padding: 0 !important; margin: 0 !important; min-height: 60px !important; }
+  .vrm-main[data-ecran] .vrm-finance-page:not(.vrm-statistiques-premium) { gap: 0 !important; }
+  .vrm-main[data-ecran] .vrm-finance-page > .vrm-screen-head { margin: 0 !important; }
+  .vrm-main .n-arg-nav[data-v2-argent-nav="resume"] { padding: 0 !important; margin: 0 !important; border: 0 !important; }
+  .vrm-main .vrm-screen-head-sous:has(> .n-arg-nav[data-v2-argent-nav="resume"]) { height: 0 !important; min-height: 0 !important; padding: 0 !important; }
+  .vrm-main .n-arg-nav { flex-wrap: nowrap !important; flex-direction: row !important; }
+  .vrm-main .n-arg-nav > .n-v3-pilules { width: auto !important; }
+  .vrm-main .n-arg-nav > .n-arg-comptes { flex: 0 0 auto !important; margin: 0 0 6px !important; }
+  /* Les pages d'Argent passent avant tout ; « À régler » est une carte. */
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"]:not([hidden]) { display: flex !important; flex-direction: column !important; gap: 0 !important; position: relative !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] > .n-arg-v4 { display: contents !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-barre { order: -3 !important; min-width: 0 !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] > .n-groupe { order: -2 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 0 !important; margin: 0 0 16px !important; overflow: hidden !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-vue { order: -1 !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] > .n-groupe > .n-groupe-tete { padding: 0 16px !important; margin: 0 !important; min-height: 48px !important; height: auto !important; display: flex !important; align-items: center !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] > .n-groupe > .n-groupe-carte { border-width: 1px 0 0 !important; border-radius: 0 !important; }
+  .vrm-main [data-argent-vue="resume"] > .n-groupe .n-groupe-titre { padding: 0 !important; margin: 0 !important; width: 100% !important; }
+  .vrm-main [data-argent-vue="resume"] > .n-groupe .n-groupe-repli { padding: 0 !important; margin: 0 !important; width: 100% !important; text-align: left !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-choix { top: 5px !important; right: 40px !important; }
+  .vrm-main .n-v4a-haut :is(.n-v4a-haut-g, .n-v4a-haut-d) { display: contents !important; }
+  .vrm-main .n-v4a-haut .n-v4a-tete2 { grid-column: 1 / -1 !important; margin: 0 !important; width: auto !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-graphe { grid-column: 1 !important; grid-row: 2 / span 2 !important; margin: 0 !important; min-width: 0 !important; align-self: stretch !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-avenir { grid-column: 2 !important; grid-row: 2 !important; margin: 0 !important; min-width: 0 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-site { grid-column: 2 !important; grid-row: 3 !important; margin: 0 !important; min-width: 0 !important; }
+  /* (26 déc., Julien : « applique exactement ça ») Le grand graphique, sa liste, LA GRILLE ; puis les chiffres du mois et leurs détails : à gauche
+     les jours, à droite à venir · ce qui sort · annulées ; les comptes dessous, sur toute la largeur. Les parts en teintes de l'accent. */
+  .vrm-main .n-v4a-vue { display: flex !important; flex-direction: column !important; }
+  .vrm-main .n-v4a-vue > * { order: 0; width: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-choix { width: auto !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-gx.is-bas { order: 1; margin: 0 0 16px !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-gx.is-bas:empty { min-height: var(--gx-place, 0px) !important; }
+  .vrm-main .n-v4a-vue > .n-v4a-haut { order: 2; grid-template-rows: auto auto auto 1fr auto !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-graphe { grid-row: 2 / 5 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-sorties { grid-column: 2 !important; grid-row: 3 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-annulees { grid-column: 2 !important; grid-row: 4 !important; align-self: start !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-site { grid-column: 1 / -1 !important; grid-row: 5 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps > :not(.n-v4a-ps-r) { grid-column: 1 / -1 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps-r { border: 0 !important; }
+  .vrm-main .n-v4a-b-site .n-v4a-ps-marge > i { background: var(--vrm-vif, #5EC8CF) !important; }
+  .vrm-main .n-v4a-gr-tete { margin: 0 !important; padding: 0 !important; }
+  .vrm-main .n-v4a-tete2 .n-v4-r > b [data-v4-tiret] { font: inherit !important; }
+
+  /* Aujourd'hui : même marge que les autres écrans ; à droite des indicateurs, les cartes s'empilent. */
+  .vrm-main .n-page-contenu[data-v4-journee] { margin: 0 !important; width: auto !important; }
+  .vrm-main :has(> .n-page-contenu[data-v4-journee]) { padding-top: 0 !important; margin-top: 0 !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout { grid-row: span 3 !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout ~ :is(.n-v4-rep, .n-v4-pp, .rbia-zone) { grid-column: 2 !important; }
+  .vrm-main .n-v4-journee > .n-sa-journee { order: 1 !important; }
+  .vrm-main .n-v4-journee > .n-sa-journee ~ :not(.n-v4-pp):not(.rbia-zone) { order: 2 !important; }
+  .vrm-main .n-v4-j-gauche .n-v4-plein, .vrm-main .n-sa-parcours-gestes .n-v4-plein { display: inline-flex !important; align-items: center !important; justify-content: center !important; overflow: visible !important; }
+  .vrm-main :is(.n-v4-j-gauche, .n-sa-parcours-gestes) .n-v4-plein-centre { display: inline-flex !important; align-items: center !important; position: static !important; transform: none !important; inset: auto !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: visible !important; color: inherit !important; font: inherit !important; }
+  .vrm-main :is(.n-v4-j-gauche, .n-sa-parcours-gestes) .n-v4-plein-centre * { overflow: visible !important; max-width: none !important; color: inherit !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-a-envoyer:not(:empty) { height: auto !important; padding: 14px 0 0 !important; }
+  .vrm-main .n-v4-journee .n-v4-ind-c { height: auto !important; min-height: 0 !important; display: block !important; text-align: left !important; }
+  .vrm-main .n-v4-journee .n-v4-ind-c > :is(.n-v4-ind-l, .n-v4-ind-s) { display: block !important; height: 18px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  .vrm-main .n-v4-journee .n-v4-ind-c > .n-v4-ind-v { display: block !important; height: 30px !important; }
+  .vrm-main[data-ecran="journee"] .n-v4-j-droite > .n-v4-lab.n-v4-lab-section { padding: 14px 18px 10px !important; }
+  .vrm-main[data-ecran="journee"] .n-sa-journee > .n-v4-lab.n-v4-lab-section { padding: 14px 18px !important; }
+  .vrm-main[data-ecran="journee"] .n-sa-journee > .n-v4-rep { border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; }
+
+  /* Ma semaine */
+  .vrm-main .vrm-ms-grille > [data-ms-chiffre="vitesse"] { grid-column: span 3 !important; }
+  .vrm-main .vrm-ms > .vrm-ms-pied { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 13px 18px !important; }
+
+  /* Résumé : l'en-tête d'un groupe et ses cartes, au même pas. */
+  .vrm-main .argan-carte { display: block !important; }
+  .vrm-main .argan .argan-carte[data-argan-vide-carte] { padding: 0 16px !important; }
+  .vrm-main .argan .argan-carte[data-argan-vide-carte="ouverte"] { padding-bottom: 12px !important; }
+  .vrm-main .argan-corps > .argan-ligne { margin: 0 !important; }
+  .vrm-main .argan-corps > .argan-chiffre { margin: 2px 0 !important; min-height: 0 !important; display: block !important; }
+  .vrm-main .argan-axes { display: inline-flex !important; gap: 2px !important; padding: 2px !important; margin: 10px 0 6px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; }
+  .vrm-main .argan-axe { padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .argan-axe:hover { color: var(--ro-t) !important; }
+  .vrm-main .argan-axe[aria-checked="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .argan-geste, .vrm-main .vrm-mp-saisir { width: 100% !important; justify-content: space-between !important; display: flex !important; align-items: center !important; text-align: left !important; }
+  .vrm-main .argan-vide > .argan-geste { width: auto !important; }
+  .vrm-main .argan-liste > * { border-top: 1px solid var(--ro-filet) !important; padding: 7px 0 !important; margin: 0 !important; }
+
+  /* Statistiques */
+  .vrm-main .n-ps, .vrm-main .n-ps * { --n-bt-serie: color-mix(in srgb, var(--ro-t) 42%, var(--ro-page)) !important; }
+  .vrm-main .n-ps > .n-colonnes { align-items: stretch !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne > .n-carte { height: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:first-child { flex-direction: row !important; width: auto !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:first-child > * { flex: 0 0 auto !important; width: auto !important; align-self: center !important; }
+  .vrm-main :is(.vrm-stats-repli-tete, .vrm-ac-tete) { flex-direction: row !important; justify-content: space-between !important; text-align: left !important; }
+  .vrm-main .vrm-sv-carte.vrm-sv-repliee > .vrm-sv-repliee-raison { flex: 0 0 auto !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe .n-groupe-carte { border: 0 !important; border-radius: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-stats-vitrine .vrm-conv .n-groupe-carte { border-top: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe .n-rangee-corps { padding-inline: 16px !important; }
+  .vrm-main .vrm-stats-vitrine .n-groupe .n-groupe-carte > .n-rangee:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-stats-vitrine .n-rangee-sous-texte { white-space: normal !important; -webkit-line-clamp: 3 !important; }
+  .vrm-main .vrm-conv-phrase, .vrm-main .vrm-conv-choix { padding-inline: 16px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv-table thead th { font-size: 12px !important; line-height: 16px !important; overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; padding-left: 4px !important; letter-spacing: -.01em !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv-table { table-layout: auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv-table thead th { width: auto !important; }
+  .vrm-main .vrm-mp-saisir { min-height: 40px !important; padding: 0 !important; margin: 8px 0 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-cr-titre, .vrm-cr-nom, .vrm-cr-item b) { font-size: 13.5px !important; line-height: 20px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-rep-achats { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-rep-achats > .vrm-rep-carte { padding: 12px 0 0 !important; margin: 10px 0 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; border-radius: 0 !important; }
+  .vrm-main .n-sa .n-sa-jours-epars { display: flex !important; justify-content: space-between !important; }
+  .vrm-main .n-sa .n-sa-jours-epars > span { position: static !important; margin: 0 !important; width: auto !important; min-width: 0 !important; }
+  .vrm-main .n-sa .n-sa-jours-epars > span:empty { display: none !important; }
+  .vrm-main .n-sa .n-v3-liste, .vrm-main .n-sa .n-v3-liste > *, .vrm-main .n-sa .n-v4-r { margin-inline: 0 !important; padding-inline: 0 !important; }
+  .vrm-main .n-sa-parcours-ligne { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-stats-repli > .vrm-stats-repli-corps { padding: 0 16px 0 !important; }
+  .vrm-main .vrm-stats-repli:not([data-stats-repli="plus-natif"]) > .vrm-stats-repli-corps { display: block !important; columns: 2 420px !important; column-gap: 16px !important; }
+  .vrm-main .vrm-stats-repli:not([data-stats-repli="plus-natif"]) > .vrm-stats-repli-corps > * { break-inside: avoid !important; width: 100% !important; box-sizing: border-box !important; margin: 0 0 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 14px 16px !important; }
+  .vrm-main .vrm-stats-repli-corps :is([style*="background: rgb(46"], [style*="background:rgb(46"]) { background: transparent !important; }
+
+  /* Déclarer */
+  .vrm-main .n-dg > .n-v4-lab[data-dg-plus-titre] { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; padding: 14px 16px 10px !important; margin: 0 !important; }
+  .vrm-main .n-dg > .n-v4-lab[data-dg-plus-titre] + .n-dg-plus { border-radius: 0 0 12px 12px !important; margin: 0 !important; }
+  .vrm-main .n-dg-ordi > .n-dg > * { max-width: none !important; }
+  .vrm-main .n-dg .n-dg-etape { margin: 0 0 16px !important; }
+  .vrm-main .n-dg .n-v3-ligne { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-cl-tete { display: flex !important; }
+  .vrm-main .vrm-cl-liste { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-cl-ligne { display: flex !important; gap: 12px !important; }
+  .vrm-main .vrm-cl-ligne > .vrm-cl-corps { flex: 1 1 auto !important; min-width: 0 !important; }
+  .vrm-main .vrm-cl-ligne > .vrm-cl-med { flex: 0 0 24px !important; display: grid !important; place-items: center !important; }
+  .vrm-main .vrm-cl-etape .n-pourquoi > .n-pourquoi-texte, .vrm-main .vrm-cl-etape .n-pourquoi > summary { margin-left: 0 !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"][hidden], .vrm-main .vrm-argent-partie[hidden] { display: none !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="declarer"] .vrm-compta-carte { padding: 0 !important; border: 0 !important; background: transparent !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="factures"]:not([hidden]) { padding: 0 !important; margin: 0 !important; }
+
+  /* Le bouton blanc : son contenu au centre, dans le flux. */
+  .vrm-main .n-v4-plein .n-v4-plein-centre { translate: none !important; left: auto !important; top: auto !important; }
+  .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-choix { top: 12px !important; }
+  .vrm-main .n-v4-journee > .n-v4-ind-tout ~ :is(.n-v4-rep, .n-v4-pp, .rbia-zone) { align-self: stretch !important; }
+  .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe, .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe > .n-groupe-carte, .vrm-main .n-v4-journee > .rbia-zone > .rbia-demander { height: 100% !important; box-sizing: border-box !important; }
+  .vrm-main .v2-fac { gap: 0 !important; display: block !important; }
+  .vrm-main .v2-stats-ligne { margin-bottom: 0 !important; }
+  .vrm-main .vrm-stats-vitrine > .svd-entree { margin-top: 0 !important; }
+  .vrm-main .vrm-statistiques-premium > .vrm-screen-head { margin-bottom: 16px !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-rep-achats, .vrm-main .vrm-statistiques-premium > .vrm-stats-repli { margin-top: 16px !important; }
+  .vrm-main .n-ps-mois { text-align: right !important; }
+  .vrm-main .n-ps-mois > * { text-align: right !important; }
+  .vrm-main [data-espace="argent"] :is(.n-pourquoi, .argan-pourquoi) > summary { margin-inline: 0 !important; }
+  .vrm-main [data-espace="argent"] .n-pourquoi > .n-pourquoi-texte { margin-inline: 0 !important; }
+  .vrm-main .argan { display: block !important; }
+  .vrm-main .argan-pile { margin-bottom: 8px !important; }
+  .vrm-main .argan-liste { margin-top: 8px !important; }
+  .vrm-main .n-dg-ordi > .n-dg { display: block !important; }
+  .vrm-main .n-dg-ordi { padding: 0 !important; }
+  .vrm-main .vrm-cl-tete > .vrm-cl-anneau { flex: 0 0 36px !important; min-width: 0 !important; }
+  .vrm-main .n-sa-parcours-gestes .n-sa-parcours-lien { border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; background: transparent !important; }
+  .vrm-main .n-sa-parcours-gestes .n-sa-parcours-lien:hover { background: var(--ro-2) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-cv-vide, .vrm-sv-annul-mois, .vrm-cv-pq > summary, .vrm-cv p, .vrm-sv-notes-pied) { font: 400 13px/19px var(--n-police) !important; }
+  .vrm-main .n-arg-v4 .n-bouton-icone-seule[data-arg-v4-plus] { margin-bottom: 2px !important; }
+
+  .vrm-main .v2-stats-ligne { padding-bottom: 16px !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:is(:has([data-pt-bloc]), :has(> [data-ps-bloc="activite"]), :has(> [data-ps-bloc="journal-vide"]), :has(> [data-ps-bloc="mieux"])) { grid-column: 1 / -1 !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne > p, .vrm-main .n-ps > .n-colonnes > p { max-width: none !important; margin: 0 !important; padding: 13px 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-ps > .n-colonnes > .n-colonne:has(> p) { grid-column: 1 / -1 !important; max-width: none !important; }
+  .vrm-main .n-ps { --n-graphe-barre: var(--ro-c1) !important; --n-graphe-barre-fort: var(--ro-c1) !important; }
+  .vrm-main [data-espace="argent"] .n-segmente-choix .n-segmente-libelle * { color: inherit !important; }
+  .vrm-main [data-espace="argent"] .n-segmente { justify-self: start !important; align-self: flex-start !important; flex: 0 1 auto !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv .vrm-cv-carte, .vrm-main .vrm-statistiques-premium .vrm-cv [class*="vrm-cv-porte"] { background: var(--ro-1) !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-cv > button, .vrm-main .vrm-statistiques-premium .vrm-cv > details > summary { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; padding-inline: 0 !important; }
+  .vrm-main .vrm-statistiques-premium .n-carte-action { align-self: flex-start !important; margin-top: -6px !important; }
+  .vrm-main .vrm-statistiques-premium .n-arg-sc { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-dg-ordi { margin-bottom: 0 !important; }
+  .vrm-main .n-ps-courbe .n-courbe-plein { background: var(--ro-c1) !important; border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .vrm-finance-result > [data-compta-resultat] { padding: 0 !important; }
+  .vrm-main .vrm-finance-result .vrm-display { letter-spacing: 0 !important; }
+  .vrm-main [data-profil-fiscal] > div:first-child { padding: 0 0 12px !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main [data-profil-fiscal] > div:first-child > div > div:first-child { font: 600 14px/20px var(--n-police) !important; }
+  .vrm-main [data-profil-fiscal] > div:not(:first-child) { padding-left: 0 !important; padding-right: 0 !important; }
+  .vrm-main [data-export-comptable-sous] { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-fp-muet > .n-pourquoi > summary { margin: 0 !important; padding-left: 0 !important; }
+  .vrm-main .vrm-cv-nom > .vrm-marque-site { flex: none !important; margin: 0 !important; transform: scale(.8) !important; transform-origin: left center !important; margin-right: -4px !important; }
+  .vrm-main .argan-vide, .vrm-main .argan-vide > b { text-align: left !important; align-items: flex-start !important; justify-items: start !important; }
+  .vrm-main .vrm-ca-par-annee-pourquoi summary { justify-content: flex-start !important; text-align: left !important; }
+  .vrm-main .n-arg-seuils > .n-carte-tete { padding: 13px 16px !important; margin: 0 !important; height: auto !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .n-arg-seuils > .n-carte-corps > .n-rangee { margin: 0 !important; padding: 0 16px !important; min-height: 48px !important; }
+  .vrm-main .n-arg-seuils > .n-carte-corps { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .n-v4a-haut .n-v4a-b-sorties, .vrm-main .n-v4a-haut .n-v4a-b-annulees { margin: 0 !important; }
+  .vrm-main [data-arg-partage-slot] > button { margin-right: 0 !important; width: 100% !important; padding: 0 16px !important; }
+  .vrm-main .vrm-surface > [data-compta-resultat] { padding: 0 !important; }
+  .vrm-main [data-compta-resultat] .vrm-display { letter-spacing: 0 !important; }
+  .vrm-main .n-v4-j-droite > :is(.n-v4-photos, .n-v4-lab-section) { flex: none !important; }
+  .vrm-main .n-v4-j-droite > .n-v4-photos-pied { flex: 1 0 auto !important; height: auto !important; min-height: 42px !important; overflow: visible !important; align-items: start !important; }
+  .vrm-main .n-v4-j-droite > .n-v4-photos-pied > span { height: 18px !important; min-height: 18px !important; overflow: visible !important; }
+  .vrm-main .vrm-stva { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 16px !important; margin: 16px 0 !important; }
+  .vrm-main .vrm-stva-titre { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-stva-chiffre b { font: 600 22px/28px var(--n-police) !important; letter-spacing: 0 !important; }
+  .vrm-main .vrm-stva-chiffre small, .vrm-main .vrm-stva-calme { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-stva-anneau-plein { stroke: var(--ro-c1) !important; }
+  .vrm-main .vrm-stva-anneau-fond { stroke: var(--ro-3) !important; }
+  .vrm-main .vrm-stva-pourquoi > summary { padding-left: 0 !important; margin-left: 0 !important; }
+  .vrm-main .n-fd-reglage .n-pourquoi > summary, .vrm-main .vrm-cl-ca .n-pourquoi > summary { padding-left: 0 !important; margin-left: 0 !important; }
+  .vrm-main .vrm-ap-cout { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 12px 0 0 !important; }
+  .vrm-main .vrm-ap-cout > .n-segmente { margin: 0 16px !important; }
+  .vrm-main .vrm-ap-cout > :not(.n-segmente) { border: 0 !important; margin: 0 !important; }
+  .vrm-main [data-compta-resultat] div.vrm-display { font: 600 22px/28px var(--n-police) !important; }
+  .vrm-main .n-fd-reglage .n-pourquoi, .vrm-main .n-sa .n-pourquoi { padding-left: 0 !important; padding-right: 0 !important; }
+  .vrm-main .n-sa .n-sa-tout { display: flex !important; justify-content: flex-start !important; }
+  .vrm-main .n-sa .n-sa-tout > button { width: 100% !important; min-height: 36px !important; height: 36px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t) !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-fc .vrm-fc-rangee { padding: 8px 0 !important; }
+  .vrm-main .vrm-fc .vrm-fc-nom-t { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-fc .vrm-fc-ligne-vide { font: 400 13px/18px var(--n-police) !important; }
+  /* ── 10 · LES VOLETS OUVERTS (dépenses, porte-monnaie, trésorerie), « PRIX QUI MARCHE » ── */
+  .vrm-main .vrm-attente-pret > [data-espace="argent"] { padding: 0 !important; }
+  .vrm-main :is(.vrm-compta-repli, [data-espace="argent"]) :is(.vrm-set-groupe, .vrm-set-liste) { background: transparent !important; box-shadow: none !important; border-radius: 12px !important; }
+  .vrm-main .vrm-compta-groupe { border: 1px solid var(--ro-filet) !important; padding: 0 !important; overflow: hidden !important; }
+  .vrm-main .vrm-compta-groupe .vrm-compta-groupe { border: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-compta-groupe:has(> .vrm-compta-groupe), .vrm-main .vrm-compta-groupe:has(> div > .vrm-compta-groupe) { border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  .vrm-main .vrm-compta-groupe > .vrm-set-liste { border-width: 1px 0 0 !important; border-color: var(--ro-filet) !important; border-radius: 0 !important; }
+  .vrm-main .vrm-compta-groupe > .vrm-set-liste:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-compta-groupe > :is(h3, h4, .vrm-set-titre, .vrm-set-groupe-titre) { font: 600 14px/20px var(--n-police) !important; padding: 12px 16px !important; margin: 0 !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-compta-groupe .vrm-set-ligne { padding: 8px 16px !important; min-height: 48px !important; }
+  .vrm-main .vrm-pm-case { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 2px !important; box-shadow: none !important; flex: 0 0 auto !important; width: auto !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) > .vrm-seg-btn { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 6px !important; color: var(--ro-t2) !important; font: 500 13px/18px var(--n-police) !important; padding: 0 12px !important; min-height: 32px !important; height: 32px !important; }
+  .vrm-main [data-espace="argent"] .vrm-seg[data-segment]:not(.vrm-platform-tabs) > .vrm-seg-btn[aria-pressed="true"] { background: var(--ro-3) !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-compta-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 8px 0 !important; }
+  .vrm-main .vrm-compta-carte .vrm-compta-phrase { font: 400 13.5px/20px var(--n-police) !important; max-width: none !important; padding: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-compta-repli-corps > .vrm-surface { padding: 0 !important; border: 0 !important; }
+  .vrm-main .vrm-compta-sous-replis { border-radius: 12px !important; }
+  .vrm-main [data-argent-vue] :is(.vrm-bilan-ligne, .vrm-pm-ligne, .vrm-tc-rangee) { border-top: 1px solid var(--ro-filet) !important; padding-block: 9px !important; min-height: 48px !important; box-sizing: border-box !important; font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main [data-argent-vue] :is(.vrm-bilan-ligne, .vrm-pm-ligne, .vrm-tc-rangee) :is(b, strong) { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main [data-argent-vue] .vrm-tc-rangee small, .vrm-main [data-argent-vue] .vrm-tc-rangee span > span { font-size: 12.5px !important; line-height: 18px !important; }
+  .vrm-main .vrm-tc-titre { font: 600 13.5px/20px var(--n-police) !important; }
+  .vrm-main .argcd-budget { display: flex !important; align-items: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }
+  .vrm-main .argcd-budget-l { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; gap: 6px !important; min-width: 0 !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .argcd-budget-l input { width: 100% !important; height: 36px !important; padding: 0 10px !important; box-sizing: border-box !important; }
+  .vrm-main .n-pm-tete { padding: 16px !important; background: transparent !important; }
+  .vrm-main .n-pm-v, .vrm-main .n-pm-v * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-pm-lib, .vrm-main .n-pm-sur { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .n-pm-graphe-titre, .vrm-main .n-pm-section { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-pm-graphe-piste { height: 8px !important; background: var(--ro-2) !important; }
+  .vrm-main .n-pm-graphe-plein { height: 8px !important; background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .n-pm-graphe-plein.is-fort { background: var(--ro-c1) !important; }
+  .vrm-main .n-pm-graphe-nom, .vrm-main .n-pm-graphe-n { font: 500 13px/18px var(--n-police) !important; }
+  .vrm-main .n-pm-top-carte, .vrm-main .n-pm-modeles { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; }
+  .vrm-main .n-pm-top-prix { font: 600 18px/24px var(--n-police) !important; }
+  .vrm-main .n-pm-pastille { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 6px !important; box-shadow: none !important; font: 500 12px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-pm-modele-nom { font: 500 13.5px/20px var(--n-police) !important; }
+  .vrm-main .n-pm .n-recherche { border-radius: 8px !important; }
+
+  /* ── 11 · LES FENÊTRES d'Argent : un cadre, une ligne de titre de 58, le contenu en lignes à filet. ── */
+  :is(.n-feuille, .vrm-fs):is([data-feuille-plus="argent"], [data-fac-menu], [data-registres-vue], [data-fe-feuille], [data-arg-v4-feuille], [data-arg-v4-dec-detail], [data-fac-v4-electronique-feuille], [data-fac-v4-recues-feuille], [data-fac-v4-fiche-feuille], [data-feuille-tvb], :has(.n-arg-aide-texte), :has([data-registre-export]), :has(> .vrm-fs-corps > .vrm-fiche-menu)) { background: var(--ro-1) !important; background-image: none !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 14px !important; box-shadow: 0 30px 90px rgb(0 0 0 / .6) !important; outline: 0 !important; overflow: hidden !important; }
+  .vrm-fs[data-fac-menu], .vrm-fs[data-registres-vue] { margin-block: auto !important; }
+  .n-feuille[data-arg-v4-feuille] .n-feuille-tete, .n-feuille[data-fe-feuille] .n-feuille-tete, .n-feuille .n-feuille-tete:has(~ * .n-arg-aide-texte), .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { min-height: 56px !important; height: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; background: transparent !important; display: flex !important; align-items: center !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-barre { width: 100% !important; padding: 0 12px 0 20px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 56px !important; box-sizing: border-box !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-titre, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; text-align: left !important; margin: 0 !important; position: static !important; transform: none !important; color: var(--ro-t) !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-droite { margin-left: auto !important; width: auto !important; flex: 0 0 auto !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-croix, .vrm-fs:is([data-fac-menu], [data-registres-vue]) :is(.vrm-fs-croix, .vrm-fs-croix-rond) { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; color: var(--ro-t2) !important; }
+  .n-feuille:is([data-arg-v4-feuille], [data-fe-feuille], :has(.n-arg-aide-texte)) .n-feuille-croix:hover, .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-croix:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
+  .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-poignee-zone { display: none !important; }
+  .vrm-fs:is([data-fac-menu], [data-registres-vue]) .vrm-fs-tete { padding: 0 12px 0 20px !important; }
+  .vrm-fs[data-fac-menu] .vrm-fs-corps { padding: 6px !important; }
+  .vrm-fs[data-fac-menu] .vrm-fiche-menu > button { min-height: 44px !important; height: 44px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-fac-menu] .vrm-fiche-menu > button:hover { background: var(--ro-3) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-feuille-corps { padding: 16px 20px 20px !important; }
+  .n-feuille[data-arg-v4-feuille] .n-groupe { margin: 0 0 12px !important; padding: 0 !important; }
+  .n-feuille[data-arg-v4-feuille] .n-groupe-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee { margin: 0 !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee:first-child { border-top: 0 !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-corps { min-height: 48px !important; padding: 6px 16px !important; align-items: center !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-corps:hover { background: var(--ro-2) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-icone { background: transparent !important; box-shadow: none !important; width: 20px !important; height: 20px !important; color: var(--ro-t2) !important; }
+  .n-feuille[data-arg-v4-feuille] .n-rangee-titre { font: 500 13.5px/20px var(--n-police) !important; }
+  .n-feuille .n-arg-aide-texte { padding: 16px 20px 20px !important; font: 400 13.5px/21px var(--n-police) !important; }
+  .n-feuille .n-arg-aide-texte p { font: inherit !important; padding: 0 !important; color: var(--ro-t2) !important; }
+  .n-feuille[data-fe-feuille] .n-feuille-corps { padding: 0 20px 20px !important; }
+  .n-feuille[data-fe-feuille] .ars-fe-corps { width: auto !important; }
+  .n-feuille[data-fe-feuille] .ars-fe-titre { font: 600 14px/20px var(--n-police) !important; }
+  .vrm-fs[data-registres-vue] :is(select, input), .n-feuille[data-fe-feuille] select { background-color: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; height: 36px !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-fs[data-registres-vue] .n-segmente { width: auto !important; height: auto !important; padding: 2px !important; gap: 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .vrm-fs[data-registres-vue] .n-segmente::before { display: none !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-choix { height: 30px !important; min-height: 30px !important; padding: 0 12px !important; margin: 0 !important; width: auto !important; border-radius: 6px !important; background: transparent !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-libelle { background: transparent !important; box-shadow: none !important; font: 500 13px/18px var(--n-police) !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  .vrm-fs[data-registres-vue] .n-segmente-choix[aria-checked="true"] { background: var(--ro-3) !important; }
+
+  /* ── 12 · LE BILAN DE L'ANNÉE, plein écran : noir, le grand chiffre au centre, trois cases à filet. ── */
+  .vrm-an.vrm-an-bilan { background: var(--ro-page) !important; background-image: none !important; }
+  .vrm-an-bilan .vrm-an-lumiere { display: none !important; }
+  .vrm-an-bilan .vrm-an-cadre { width: min(760px, 92vw) !important; max-width: none !important; padding: 0 20px !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; }
+  .vrm-an-bilan .vrm-an-corps { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; text-align: center !important; height: auto !important; gap: 0 !important; }
+  .vrm-an-bilan .vrm-an-surtitre { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
+  .vrm-an-bilan .vrm-an-titre { font: 600 17px/24px var(--n-police) !important; letter-spacing: 0 !important; margin: 4px 0 12px !important; color: var(--ro-t) !important; }
+  .vrm-an-bilan .vrm-an-affiche { margin: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
+  .vrm-an-bilan .vrm-an-chiffre { font: 600 72px/80px var(--n-police) !important; letter-spacing: -.035em !important; color: var(--ro-t) !important; }
+  .vrm-an-bilan .vrm-an-sous { font: 400 15px/22px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-an-bilan .vrm-an-courbe-hote { width: 100% !important; margin: 36px 0 32px !important; color: var(--ro-c1) !important; }
+  .vrm-an-bilan .vrm-an-tuiles { width: 100% !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; grid-template-columns: none !important; gap: 0 !important; margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
+  .vrm-an-bilan .vrm-an-tuiles > * + * { border-left: 1px solid var(--ro-filet) !important; }
+  .vrm-an-bilan .vrm-an-tuile { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 16px 14px !important; text-align: center !important; height: auto !important; min-height: 0 !important; display: flex !important; flex-direction: column-reverse !important; gap: 4px !important; align-items: center !important; }
+  .vrm-an-bilan .vrm-an-tuile > b { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-an-bilan .vrm-an-tuile > span { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-an-bilan .vrm-an-pied { margin: 28px 0 0 !important; padding: 0 !important; width: auto !important; position: static !important; display: flex !important; justify-content: center !important; }
+  .vrm-an-bilan .vrm-an-principal { width: auto !important; min-width: 160px !important; height: 40px !important; min-height: 40px !important; padding: 0 20px !important; border-radius: 8px !important; background: var(--ro-t) !important; color: var(--ro-sur) !important; font: 600 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
+  .vrm-an-bilan .vrm-an-passer { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+
+  .vrm-an-bilan .vrm-an-liste { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; width: 100% !important; padding: 0 !important; margin: 12px 0 0 !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-liste > * { padding: 12px 18px !important; border: 0 !important; border-top: 1px solid var(--ro-filet) !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-liste > *:first-child { border-top: 0 !important; }
+  .vrm-an-bilan .vrm-an-liste > *::before, .vrm-an-bilan .vrm-an-liste > *::after { display: none !important; }
+  .vrm-an-bilan .vrm-an-pastille { background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; }
+  .vrm-an-bilan .vrm-an-liste b { font: 500 14px/20px var(--n-police) !important; display: block !important; text-align: left !important; }
+  .vrm-an-bilan .vrm-an-note { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 16px 0 0 !important; }
+  .vrm-main .n-pm-section { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 13px 16px !important; margin: 16px 0 !important; }
+  .vrm-main[data-ecran] [data-espace="argent"] .vrm-screen-head-titre > h1.vrm-display { display: flex !important; align-items: center !important; height: 60px !important; line-height: 24px !important; padding: 0 !important; margin: 0 !important; width: auto !important; }
+  .vrm-main .vrm-compta-groupe:not(:has(.vrm-compta-groupe)) { padding-bottom: 8px !important; }
+  .vrm-main .vrm-compta-groupe:not([data-vrm-d113]) > :first-child:not(.vrm-set-liste) { min-height: 48px !important; display: flex !important; align-items: center !important; padding: 0 16px !important; margin: 0 !important; box-sizing: border-box !important; }
+  .vrm-main .vrm-compta-groupe .vrm-set-liste > * { font-size: 13.5px !important; }
+  /* ── 9 · LES GRAPHIQUES (26 déc., Julien : « garde les camemberts, de vraies couleurs, et un petit carré de couleur avec ce que ça
+     veut dire ») — la palette (--ro-c1…6) est validée contre le daltonisme et le contraste, sombre et clair (validateur dataviz) : ni
+     violet, ni orange, ni rouge ; « Autres » et « non renseigné » en gris. Ventes = glacier, achats = sable, partout. ── */
+  .n-donut, .n-donut[data-donut-gamme] { --n-donut-1: var(--ro-c1) !important; --n-donut-2: var(--ro-c2) !important; --n-donut-3: var(--ro-c3) !important; --n-donut-4: var(--ro-c4) !important; --n-donut-5: var(--ro-c5) !important; --n-donut-6: var(--ro-c6) !important; --n-donut-n: var(--ro-cn) !important; }
+  .vrm-repartition-anneau { --n-anneau-1: var(--ro-c1); --n-anneau-2: var(--ro-c2); --n-anneau-3: var(--ro-c3); --n-anneau-4: var(--ro-c4); --n-anneau-5: var(--ro-c5); --n-anneau-6: var(--ro-c6); --n-anneau-n: var(--ro-cn); }
+  .n-pr { --pr-d0: var(--ro-c1) !important; --pr-d1: var(--ro-c2) !important; --pr-d2: var(--ro-c3) !important; --pr-d3: var(--ro-c4) !important; --pr-d4: var(--ro-c5) !important; --pr-paslu: var(--ro-3) !important; }
+  .n-donut-part { stroke-width: 11 !important; }
+  .n-donut { display: flex !important; flex-flow: row wrap !important; align-items: center !important; justify-content: center !important; gap: 16px 28px !important; }
+  .n-donut-anneau { flex: 0 0 156px !important; width: 156px !important; height: 156px !important; }
+  .n-donut-centre b { font: 600 20px/26px var(--n-police) !important; }
+  .n-donut-legende { flex: 1 1 230px !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+  .vrm-main .n-aj-marques-vue .n-donut { flex-direction: row !important; }
+  .n-donut-ligne { grid-template-columns: 12px minmax(0, 1fr) minmax(44px, auto) 48px !important; gap: 10px !important; min-height: 34px !important; padding: 6px 0 !important; }
+  .n-donut-ligne:hover { background: var(--ro-1) !important; }
+  .n-donut-legende li + li .n-donut-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  .n-donut-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .n-donut-pastille[data-donut-ton="n"] { background: var(--ro-cn) !important; }
+  .n-donut-nom { font: 500 13px/18px var(--n-police) !important; white-space: normal !important; }
+  .n-donut-val { font: 500 13px/18px var(--n-police) !important; }
+  .n-donut-pct { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .n-pr-part { stroke: var(--ro-page) !important; stroke-width: 2 !important; }
+  .n-pr-part-0 { fill: var(--ro-c1); }
+  .n-pr-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; box-shadow: none !important; }
+  .n-pr-rang { min-height: 44px !important; }
+  .n-pr-nom, .n-pr-n { font: 500 13px/18px var(--n-police) !important; }
+  .n-pr-ville, .n-pr-pct { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main .vrm-statistiques-premium .vrm-analyse-mini { grid-template-columns: 116px minmax(0, 1fr) !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; }
+  .vrm-main .vrm-analyse-mini .vrm-repartition-anneau { width: 116px !important; margin: 0 !important; }
+  .vrm-main .vrm-analyse-mini h4 { font: 600 13.5px/20px var(--n-police) !important; }
+  .vrm-main .vrm-analyse-mini li { font: 400 13px/18px var(--n-police) !important; margin: 0 !important; padding: 6px 0 !important; border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main .vrm-analyse-mini li:first-child { border-top: 0 !important; }
+  .vrm-main .vrm-analyse-mini li > span::before { width: 12px !important; height: 12px !important; border-radius: 3px !important; margin-right: 9px !important; vertical-align: -1px !important; background: var(--ro-c1) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(2) > span::before { background: var(--ro-c2) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(3) > span::before { background: var(--ro-c3) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(4) > span::before { background: var(--ro-c4) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(5) > span::before { background: var(--ro-c5) !important; }
+  .vrm-main .vrm-analyse-mini li:nth-child(6) > span::before { background: var(--ro-cn) !important; }
+  .vrm-main .vrm-analyses-duo { grid-template-columns: 1fr !important; }
+
+  /* Deux séries : la même couleur dans le graphique et dans son petit carré. */
+  .vrm-main .n-ps, .vrm-main .n-ps * { --n-bt-serie: var(--ro-c1) !important; --n-bt-courant: var(--ro-t) !important; }
+  .vrm-main .n-ps [data-st2-cote="achats"], .vrm-main .n-ps [data-st2-cote="achats"] * { --n-bt-serie: var(--ro-c2) !important; }
+  .vrm-main .n-st2-qui-pastille { width: 12px !important; height: 12px !important; border-radius: 3px !important; box-shadow: none !important; }
+  .vrm-main .n-st2-qui-pastille[data-st2-ton="ventes"] { background: var(--ro-c1) !important; }
+  .vrm-main .n-st2-qui-pastille[data-st2-ton="achats"] { background: var(--ro-c2) !important; }
+  .vrm-main .n-bt-repere-v, .vrm-main .n-sg-repere-v, .vrm-main .n-sg-axe-x { color: var(--ro-t3) !important; font-size: 12px !important; }
+  .vrm-main .n-v4-journee, .vrm-main .n-v4-journee * { --n-v4-ind-ca: var(--ro-c1) !important; }
+  .vrm-main .n-v4-ind-cles i { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .vrm-main .n-v4-ind-cles span { gap: 7px !important; }
+  .vrm-main .n-v4-ind-cles i.is-ca { background: var(--ro-c1) !important; }
+  .vrm-main .n-aj .n-v4-ind-cles i.is-benef { background: var(--ro-c2) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-v:not(.is-partiel) { background: var(--ro-c1) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-a:not(.is-partiel) { background: var(--ro-c2) !important; }
+  .vrm-main .n-aj-batons .n-v4-ind-col-zone > i.n-aj-a.is-partiel { background: repeating-linear-gradient(135deg, var(--ro-c2) 0 3px, color-mix(in srgb, var(--ro-c2) 35%, transparent) 3px 6px) !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-graphe { color: var(--ro-c1) !important; }
+  .vrm-main .n-v4-j-gauche .n-v4-courbe-avant { stroke: var(--ro-t2) !important; stroke-opacity: .8 !important; }
+  .vrm-main .n-v4-legende { position: absolute !important; top: -62px !important; right: 0 !important; display: flex !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+  .vrm-main .n-v4-legende li, .vrm-main .n-sg-legende li { display: inline-flex !important; align-items: center !important; gap: 7px !important; font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4-legende i, .vrm-main .n-sg-trait { width: 12px !important; height: 12px !important; border-radius: 3px !important; border: 0 !important; background: var(--ro-c1) !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4-legende i.is-avant, .vrm-main .n-sg-trait.is-avant { background: transparent !important; border: 1.5px dashed var(--ro-t2) !important; }
+  .vrm-main .n-sg-ligne:not(.is-avant) { stroke: var(--ro-c1) !important; }
+  .vrm-main .n-sg-point { background: var(--ro-c1) !important; }
+  .vrm-main .n-sg-repere { border-top-color: var(--ro-filet) !important; }
+  .vrm-main .n-sg-ecart { background: var(--ro-page) !important; box-shadow: inset 0 0 0 1px var(--ro-filet-2) !important; border-radius: 6px !important; }
+  .vrm-main .vrm-pano, .vrm-main .vrm-pano * { --pano-vendu: var(--ro-c1) !important; --pano-recu: var(--ro-c4) !important; --n-graphe-ligne: var(--ro-t) !important; }
+  .vrm-main .vrm-pano .vrm-pano-cle { width: 12px !important; height: 12px !important; border-radius: 3px !important; vertical-align: -1px !important; }
+  .vrm-main .argan-cols .argan-col:not([data-vide]) .argan-col-piste i { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .argan-cols .argan-col[aria-pressed="true"]:not([data-vide]) .argan-col-piste i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-cols .argan-col:hover:not([data-vide]) .argan-col-piste i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-barre-piste > i { background: var(--ro-c1) !important; }
+  .vrm-main .argan-legende i { width: 12px !important; height: 12px !important; border-radius: 3px !important; }
+  .vrm-main .argan-pile-0 { background: color-mix(in srgb, var(--ro-c1) 35%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-1 { background: color-mix(in srgb, var(--ro-c1) 60%, var(--ro-page)) !important; }
+  .vrm-main .argan-pile-2 { background: var(--ro-c1) !important; }
+  .vrm-main .argan-pile-3 { background: color-mix(in srgb, var(--ro-c1) 45%, var(--ro-t)) !important; }
+  .vrm-main .vrm-statistiques-premium :is(.vrm-sv-piste, .vrm-ve-piste, .vrm-mp-piste) > span { background: var(--ro-c1) !important; }
+  .vrm-main .n-sa .n-v4-graphe { color: var(--ro-c2) !important; }
+  .vrm-main .n-sa .n-v4-barres > div > i { background: color-mix(in srgb, var(--ro-c2) 55%, var(--ro-page)) !important; border-radius: 3px 3px 0 0 !important; }
+  .vrm-main .n-sa .n-v4-barres > div.on > i { background: var(--ro-c2) !important; }
+  .vrm-main .vrm-ms-barre::after { background: color-mix(in srgb, var(--ro-c1) 55%, var(--ro-page)) !important; }
+  .vrm-main .vrm-ms-jour[data-auj] .vrm-ms-barre::after, .vrm-main .vrm-ms-jour:hover .vrm-ms-barre::after { background: var(--ro-c1) !important; }
+
+  /* LA SURBRILLANCE « NOUVEAU » (décision de Julien, 24 déc.) passe avant tout habillage de cette feuille. */
+  html body [data-vrm-nouveau="1"]:not(tr):not(#ro):not(#ro2), html body [data-vrm-nouveau="fort"]:not(tr):not(#ro):not(#ro2) { background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
+
+  .n-donut-nom { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
+  @media (max-width: 1360px) { .vrm-main .n-donut-ligne { grid-template-columns: 10px minmax(0, 1fr) auto 38px !important; gap: 7px !important; } }
+  .vrm-main .os-cr-axes { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  .vrm-main .os-cr-axes .n-segmente { flex-wrap: wrap !important; height: auto !important; max-width: 100% !important; overflow: visible !important; box-sizing: border-box !important; }
+  .vrm-main .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { background: transparent !important; }
+  .vrm-main .vrm-cl .vrm-cl-barre { background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 55%, var(--ro-page)) !important; }
+  .vrm-main .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--vrm-vif, #5EC8CF) !important; }
+  .vrm-main .vrm-cl .vrm-cl-val { white-space: nowrap !important; letter-spacing: -.2px !important; font: 500 10.5px/16px var(--n-police) !important; }
+  .vrm-main .vrm-cl .vrm-cl-ca, .vrm-main .vrm-cl .vrm-cl-meilleur { margin-left: 0 !important; padding-left: 0 !important; }
+  .vrm-main .n-sa .n-sa-barre > i { background: var(--ro-c2) !important; }
+  @media (hover: hover) and (pointer: fine) {
+    .vrm-main :is(.n-v4-ind-seg-c, .n-st2-choix-c, .argan-axe) { height: 30px !important; min-height: 30px !important; }
+    .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { height: 38px !important; min-height: 38px !important; }
+    .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { height: 30px !important; min-height: 30px !important; }
+  }
+}
+}
+/* (26 déc.) Dans Argent, une part se lit à sa teinte d'accent, jamais à un arc-en-ciel : la palette de l'écran entier en dégradés de teal. */
+@layer vrm-ordi {
+  html:root:root:root .vrm-argent-partie, html:root:root:root .vrm-statistiques-premium { --ro-c1: var(--vrm-vif) !important; --ro-c2: color-mix(in srgb, var(--vrm-vif) 68%, var(--ro-page)) !important; --ro-c3: color-mix(in srgb, var(--vrm-vif) 50%, var(--ro-page)) !important; --ro-c4: color-mix(in srgb, var(--vrm-vif) 38%, var(--ro-page)) !important; --ro-c5: color-mix(in srgb, var(--vrm-vif) 28%, var(--ro-page)) !important; --ro-c6: var(--ro-cn) !important; }
+}
+/* (27 déc.) Les gestes de l'export URSSAF gardent 44 px à la souris aussi (banc compta-export). */
+@layer vrm-ordi { html:root:root:root:root:root body .vrm-main [data-export-urssaf] :is(button, select) { min-height: 44px !important; height: 44px !important; } }

@@ -1,0 +1,125 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES OFFRES, PARTOUT LE MÊME DESSIN (26 déc. 2026) — src/abonnement/CartesOffres.jsx.
+   Noir, fin, carré (rayon 10). Le bleu-vert (l'accent validé, `--vrm-vif`) ne dit qu'UNE chose : la carte ALLUMÉE (choisie, survolée ou au
+   focus). Aucun halo, aucune ombre qui sort de la carte, aucun déplacement. L'alignement : `subgrid` : 14 lignes communes aux trois cartes (les 8 lignes de la liste comprises).
+   ════════════════════════════════════════════════════════════════════════════ */
+.co {
+  --co-carte: #FFFFFF; --co-encre: #0B0B0D; --co-texte: #3A3A40; --co-gris: #65656D; --co-pale: #74747C; --co-trait: #E2E2E6; --co-trait-btn: #CFCFD5; --co-piste: #EFEFF2; --co-pilule: #FFFFFF;
+  --co-vif: #0B7A82; --co-vif-fond: rgb(14 142 151 / .07); --co-sur-vif: #FFFFFF;
+  position: relative; isolation: isolate; container: co / inline-size; width: 100%; color: var(--co-texte); text-align: start; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] .co, [data-co-theme="sombre"] .co {
+  --co-carte: #111113; --co-encre: #F5F5F7; --co-texte: #C9C9CF; --co-gris: #9A9AA2; --co-pale: #83838B; --co-trait: #27272B; --co-trait-btn: #3A3A40; --co-piste: #161618; --co-pilule: #2A2A2E;
+  --co-vif: #5EC8CF; --co-vif-fond: rgb(94 200 207 / .07); --co-sur-vif: #08181A;
+}
+:root:root:root:root:root body .co :is(.co-prix b, .co-titre) { font-weight: 700 !important; }
+:root:root:root:root:root body .co :is(.co-nom, .co-lignes li[data-ok="oui"] b, .co-gratuit-nom) { font-weight: 650 !important; }
+.co *, .co *::before, .co *::after { box-sizing: border-box; }
+.co p, .co ul { margin: 0; padding: 0; }
+.co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.co .co-titre { margin: 0; text-align: center; text-wrap: balance; font-size: clamp(34px, 5.4cqi, 60px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; color: var(--co-encre); }
+.co .co-titre em { font-style: normal; color: var(--co-gris); }
+
+.co-periode { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; margin: 28px auto 0; padding: 4px; gap: 2px; border-radius: 10px; background: var(--co-piste); border: 1px solid var(--co-trait); }
+.co-periode button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 7px; cursor: pointer; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--co-gris); transition: background-color 150ms ease-out, color 150ms ease-out; }
+.co-periode button[aria-pressed="true"] { background: var(--co-pilule); color: var(--co-encre); font-weight: 600; }
+.co-periode button span { font-size: 13px; font-weight: 600; color: var(--co-vif); }
+.co-periode button:focus-visible { outline: 2px solid var(--co-encre); outline-offset: -2px; }
+
+/* ── Les cartes ── */
+.co-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 44px; }
+.co-carte { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding: 28px 24px 24px; border-radius: 10px; background: var(--co-carte); border: 1px solid var(--co-trait); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out; }
+.co-carte[data-allumee] { border-color: var(--co-vif); box-shadow: inset 0 0 0 1px var(--co-vif); background-image: linear-gradient(180deg, var(--co-vif-fond), transparent 46%); }
+.co-mention { position: absolute; top: 0; left: 23px; transform: translateY(-50%); display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--co-trait-btn); background: var(--co-carte); color: var(--co-encre); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+.co-carte[data-allumee] .co-mention { background: var(--co-vif); border-color: var(--co-vif); color: var(--co-sur-vif); }
+.co-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.co .co-nom { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--co-encre); }
+.co-lui { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--co-trait-btn); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--co-texte); white-space: nowrap; }
+.co .co-lui p { margin: 0; font: inherit; color: inherit; }
+.co-tete > .co-lui { margin-right: auto; }
+.co .co-rond { all: unset; box-sizing: border-box; position: relative; flex: none; width: 20px; height: 20px; min-width: 0 !important; min-height: 0 !important; max-height: 20px; border-radius: 50%; border: 1.5px solid var(--co-trait-btn); cursor: pointer; transition: border-color 150ms ease-out; }
+.co .co-rond::before { content: ""; position: absolute; inset: -13px; }
+.co .co-rond::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--co-vif); opacity: 0; transition: opacity 150ms ease-out; }
+.co .co-carte[data-allumee] .co-rond { border-color: var(--co-vif); }
+.co .co-carte[data-allumee] .co-rond::after { opacity: 1; }
+.co .co-rond:focus-visible { outline: 2px solid var(--co-vif); outline-offset: 3px; }
+.co .co-pour { margin-top: 2px; font-size: 15px; line-height: 21px; color: var(--co-gris); }
+.co .co-prix { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.co-prix b { font-size: clamp(38px, 4.5cqi, 50px); line-height: 1.05; font-weight: 700; letter-spacing: -.045em; color: var(--co-encre); }
+.co-prix span { font-size: 16px; color: var(--co-gris); }
+.co .co-suite { margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--co-gris); }
+.co-site { margin-top: 18px; padding-bottom: 22px; border-bottom: 1px solid var(--co-trait); }
+.co .co-lignes { list-style: none; margin-top: 22px; display: grid; gap: 13px; align-content: start; }
+.co-lignes li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 11px; font-size: 15px; line-height: 20px; color: var(--co-texte); }
+.co-lignes b { font-weight: 650; color: var(--co-encre); }
+.co-lignes svg { margin-top: 2px; color: var(--co-encre); transition: color 150ms ease-out; }
+.co-carte[data-allumee] .co-lignes .co-coche { color: var(--co-vif); }
+.co-lignes li[data-ok="non"], .co-lignes li[data-ok="non"] :is(svg, b) { color: var(--co-pale); font-weight: 400; }
+.co-pied { margin-top: 28px; align-self: end; }
+.co .co-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--co-trait-btn); background: transparent; color: var(--co-encre); font-size: 16px; line-height: 20px; font-weight: 600; text-align: center; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+.co .co-carte[data-allumee] .co-btn:not(:disabled) { background: var(--co-vif); border-color: var(--co-vif); color: var(--co-sur-vif); }
+.co .co-btn:focus-visible { outline: 2px solid var(--co-encre); outline-offset: 3px; }
+.co .co-btn:disabled { cursor: default; color: var(--co-gris); }
+
+/* « Tout voir » : seulement quand les cartes sont l'une sous l'autre (téléphone). */
+.co-tout { all: unset; box-sizing: border-box; justify-self: start; display: none; align-items: center; gap: 6px; min-height: 44px; margin: 4px 0 -10px; font-size: 14px; font-weight: 600; color: var(--co-gris); cursor: pointer; }
+.co-tout[aria-expanded="true"] svg { transform: rotate(180deg); }
+.co-tout:focus-visible { outline: 2px solid var(--co-encre); outline-offset: 2px; border-radius: 6px; }
+@container co (max-width: 819px) {
+  .co-tout { display: inline-flex; }
+  .co-lignes:not([data-tout]) li[data-co-plus] { display: none; }
+  .co-carte { padding: 24px 20px 20px; }
+  .co-mention { left: 19px; }
+  .co .co-prix { margin-top: 12px; }
+  .co-site { margin-top: 10px; padding-bottom: 18px; }
+  .co .co-lignes { margin-top: 18px; gap: 11px; }
+  .co-pied { margin-top: 14px; }
+  .co-grille { gap: 22px; }
+}
+
+/* Un site au choix · les deux ensemble : deux petites touches, la même hauteur sur les trois cartes. */
+.co .vs-court { margin: 0; gap: 8px; }
+.co .vs-court .vs-titre { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; opacity: 1; color: var(--co-gris); }
+/* Dites seulement (pages publiques, les deux d'Elite) : une ligne de texte, rien qui ressemble à un bouton. */
+.co .vs-court:not([data-versions-choix]) .vs-titre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.co .vs-court:not([data-versions-choix]) .vs-l { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; min-height: 24px; }
+.co .vs-court:not([data-versions-choix]) .vs-v { min-height: 0; padding: 0; border: 0; gap: 7px; color: var(--co-encre); font-size: 15px; line-height: 24px; }
+.co .vs-court .vs-mot { font-size: 15px; line-height: 24px; color: var(--co-gris); }
+.co .vs-court[data-versions-choix] .vs-l { grid-template-columns: 1fr 1fr; gap: 8px; }
+.co .vs-court button.vs-v { min-height: 44px; padding: 4px 12px; border-radius: 8px; border-color: var(--co-trait-btn); color: var(--co-encre); font-size: 14px; }
+.co .vs-court .vs-v[data-coche] { border-color: var(--co-vif); box-shadow: inset 0 0 0 1px var(--co-vif); }
+
+/* ── Gratuit : une rangée discrète ── */
+.co-gratuit { display: grid; gap: 16px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--co-trait); border-radius: 10px; }
+.co-gratuit-ligne { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 16px; line-height: 24px; color: var(--co-gris); }
+.co-gratuit-nom { font-weight: 650; color: var(--co-encre); }
+.co .co-gratuit-l { margin-top: 2px; font-size: 14px; line-height: 21px; color: var(--co-gris); }
+.co-gratuit-l b { font-weight: 600; color: var(--co-texte); }
+.co-gratuit .co-pied { margin: 0; align-self: center; }
+.co .co-gratuit .co-btn { min-height: 44px; font-size: 15px; }
+
+/* ── Dessous, centré ── */
+.co-bas { margin-top: 36px; display: grid; justify-items: center; gap: 18px; text-align: center; }
+.co-parrain { color: var(--co-encre); font-size: 16px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--co-vif); text-decoration-thickness: 2px; text-underline-offset: 6px; padding: 10px 4px; }
+.co-toutes { max-width: 44em; font-size: 15px; line-height: 22px; color: var(--co-gris); text-wrap: balance; }
+.co .co-rassure { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; font-size: 15px; line-height: 20px; }
+.co-rassure li { display: inline-flex; align-items: center; gap: 8px; }
+.co-rassure svg { color: var(--co-vif); }
+.co .co-sans { margin: 16px 0 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--co-gris); text-wrap: balance; }
+.co .co-notes { display: grid; gap: 4px; max-width: 46em; font-size: 14px; line-height: 20px; color: var(--co-gris); text-wrap: balance; }
+.co-tva, .co-tva small { font-size: 13px; line-height: 18px; color: var(--co-gris); }
+
+@container co (min-width: 520px) { .co-gratuit { grid-template-columns: minmax(0, 1fr) auto; } .co .co-gratuit .co-btn { padding-inline: 22px; } }
+@container co (min-width: 820px) {
+  .co-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(13, auto) 1fr; column-gap: 16px; row-gap: 0; margin-top: 56px; }
+  .co-carte { grid-row: span 14; grid-template-rows: subgrid; padding: 30px 26px 26px; }
+  .co .co-lignes { grid-row: span 8; grid-template-rows: subgrid; gap: 0; margin-top: 0; }
+  .co-lignes li { padding-top: 13px; }
+  .co-lignes li:first-child { padding-top: 22px; }
+  .co-gratuit { padding-inline: 26px; }
+}
+@container co (min-width: 820px) and (max-width: 1070px) { .co-carte { padding-inline: 18px; } .co-lignes li { font-size: 13px; letter-spacing: -.01em; gap: 8px; } .co-mention { left: 19px; } .co-gratuit { padding-inline: 20px; } }
+@container co (min-width: 820px) and (max-width: 920px) { .co-carte { padding-inline: 14px; } .co-grille { column-gap: 12px; } .co-mention { left: 13px; } }
+@media (prefers-reduced-motion: reduce) { .co *, .co-carte { transition-property: opacity, background-color, border-color, color !important; } }
+

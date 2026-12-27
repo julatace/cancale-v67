@@ -19,7 +19,7 @@ export default {
   "kops.lecteur.personne": "Aucune extension ne lit Kops en ce moment",
   "kops.lecteur.dernier": "Dernier signe à {quand}",
   "kops.petite.installer": "Installer VRM Kops",
-  "kops.petite.pourquoi": "Elle copie tout ce que Kops affiche, pour l’envoyer",
+  "kops.petite.pourquoi": "Copie ce que Kops affiche",
   "kseul.etiq": "Kops · achats",
   "kseul.etiqVtools": "VTools · achats",
   "kseul.etiqSouk": "Souk · achats",

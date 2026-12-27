@@ -9,4 +9,10 @@ export default {
   "os.ton": "Your site: {site}",
   "os.passer": "Switch to {site}",
   "os.prochain": "Next switch on {date}",
+  "os.deux": "Both sites together",
+  "os.ou": "or",
+  "os.auChoix": "your choice",
+  "os.et": "and",
+  "os.ensemble": "together",
+  "os.un": "One site, your choice",
 };

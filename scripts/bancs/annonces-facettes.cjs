@@ -163,7 +163,9 @@ async function principal() {
         dit(e.btn.h >= 44 || !tel, `F1 ${ou} : 44 px au doigt (${e.btn.w}×${e.btn.h})`, e.btn);
         const ligneOutils = (e, quand) => {
           if (tel) return;
-          dit(e.pubTete && !e.pubOutils && e.pubCloche != null && e.pubCloche >= 0 && e.pubCloche <= 16, `F9 ${ou} ${quand} : « Nouvel article » est dans l'île du titre, à côté de la cloche (${e.pubCloche} px)`, { pubTete: e.pubTete, pubOutils: e.pubOutils, pubCloche: e.pubCloche });
+          // (26 déc., refonte de l'ordinateur, maquette validée) assez large (≥ 1180) : au bout de la barre d'outils, sur SA ligne (jamais seul sur une 2e) ; plus étroit : dans l'île du titre, à côté de la cloche.
+          const large = Number(fen) >= 1180;
+          dit(large ? (e.pubOutils && !e.pubTete) : (e.pubTete && !e.pubOutils && e.pubCloche != null && e.pubCloche >= 0 && e.pubCloche <= 16), `F9 ${ou} ${quand} : « Créer une nouvelle annonce » est ${large ? 'au bout de la barre d’outils' : `dans l'île du titre, à côté de la cloche (${e.pubCloche} px)`}`, { pubTete: e.pubTete, pubOutils: e.pubOutils, pubCloche: e.pubCloche });
           const seuls = e.lignesOutils.filter((l) => l.length === 1);
           dit(e.lignesOutils.length === 1 && !seuls.length, `F9 ${ou} ${quand} : la barre d'outils tient sur UNE ligne, aucun outil seul sur la sienne (${e.lignesOutils.map((l) => l.length).join(' + ')})`, e.lignesOutils);
         };

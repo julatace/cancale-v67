@@ -244,6 +244,17 @@ export function barreDe(brut, { appareil = 'tel', barre = 'n1', sites = null } =
 // l'ordinateur : SA barre de l'ordinateur (téléphone et ordinateur restent deux barres, décision de Julien), PLUS « Admin » quand le
 // propriétaire l'a posé dans la barre de l'un OU de l'autre — l'outil du propriétaire ne dépend pas de l'appareil où il l'a posé.
 // Un autre compte : « Admin » n'est dans aucun catalogue (`catalogueBarre`), donc jamais ici, même rangé.
+// ⚠️ (26 déc., Julien : « tu peux enlever, genre, les sites. Le Bon Coin et Vestiaire Collectif. Sur l'ordi pour l'instant ») LES SITES DE
+// LA COLONNE de l'ordinateur : Leboncoin et Vestiaire n'y sont plus (ni groupe, ni « Arrive bientôt ») ; remplace, à l'ordinateur SEUL, le
+// 23 déc. (« On laisse le bouton ») — le Menu du téléphone garde leurs boutons. Leur chemin : le menu du compte (« Mes sites », et une ligne
+// par site relié), la recherche et les liens. L'espace OUVERT garde son groupe (jamais un écran sans colonne) ; un vendeur qui n'a
+// QUE ces sites les garde (un ancien abonné n'est jamais enfermé dehors).
+export const SITES_HORS_COLONNE = Object.freeze(['leboncoin', 'vestiaire']);
+export function sitesColonne(ids, espSite = '') {
+  const l = SITES_ESPACE.filter((s) => (Array.isArray(ids) ? ids : []).includes(s) || s === espSite);
+  const v = l.filter((s) => !SITES_HORS_COLONNE.includes(s) || s === espSite);
+  return v.some((s) => !SITES_HORS_COLONNE.includes(s)) ? v : l;
+}
 export function barreColonne(brut, sites = null) {
   const ordi = barreDe(brut, { appareil: 'ordi', barre: 'n1', sites }).ids;
   if (!proprietaireBarre || ordi.includes(ID_ADMIN)) return ordi;
@@ -331,6 +342,19 @@ export function sectionsSousOnglet(site, onglet, sous) {
   if (site !== 'ebay') return sous;
   const l = sous.filter(([id]) => (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);
   return l.length >= 2 ? l : null;
+}
+
+// ⚠️⚠️ (26 déc. 2026, Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE. Un écran commun
+// (Ventes) ouvert dans l'espace d'un site n'y montre QUE ce site : ses lignes, ses compteurs, ses cartes. UNE règle, lue par l'hôte
+// (`rendreTache`) et passée à tout ce qu'il monte ; elle ne dépend ni du chemin (« Tout l'écran eBay », la barre, le retour du
+// navigateur, un rechargement) ni d'un filtre retenu. `sub` : le site écrit par l'écran (« ebay », « ebay.offres ») ; `sitesLus` faux =
+// les sites prouvés ne sont pas encore lus (l'espace n'est pas encore posé) : le site écrit vaut déjà. Rend '' hors d'un espace
+// (« Toutes les ventes », un vendeur à un seul site sans site écrit) : rien n'est retiré.
+export function siteImpose({ sub, espace = null, sitesLus = true } = {}) {
+  const ecrit = String(sub == null ? '' : sub).split('.')[0];
+  if (!SITES_ESPACE.includes(ecrit)) return '';
+  if (espace && espace.site) return espace.site === ecrit ? ecrit : '';
+  return sitesLus ? '' : ecrit;
 }
 
 // Le grand titre dans un espace : le nom de l'onglet choisi (« Offres », « Commandes »), jamais celui de l'écran commun (« Ventes »).

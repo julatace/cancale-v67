@@ -32,6 +32,7 @@ import { lireGestesAutomatismes, lireBaissesRegle, lireReponsesIA } from '../../
 import { lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, resteObjectif } from '../../objectifMois.js';
 import { BilanPartage } from '../BilanPartage.jsx';   // (22 déc., bilan-vacances) « Partager mon mois »
 import { demandeValide, CLE_BILAN_OUVRIR } from '../../bilanMoisPartage.js';   // (22 déc.) « une fois par mois » : la demande d'Aujourd'hui
+import { BlocChaleur, BlocCascade, BlocDelai } from '../../graphes/Graphes.jsx';   // (26 déc.) les graphiques, sur les articles FILTRÉS
 import '../v4-argent.css';
 
 const Z_PAGE = 18000;
@@ -379,6 +380,10 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
           <Case k="depot" lib={tr('svd.c.depot')} etat={etatR} val={Dep && Dep.medianeHeures != null ? duree(Dep.medianeHeures * 60) : null}
             sous={Dep ? (Dep.medianeHeures != null ? tr('svd.colis', { k: Dep.k, n: Dep.n }) : tr('svd.pasAssez')) : tr('svd.raison.depot')} attrs={{ 'data-svd-v': Dep && Dep.medianeHeures != null ? String(Dep.medianeHeures) : '' }}/>
         </div>
+
+        {/* (26 déc., Julien : « je voudrais que des graphiques explicatifs ») Les mêmes ventes, les mêmes filtres : où part l'argent, quand il
+            vend, en combien de temps. Les cases et les blocs d'avant restent, chacun sa liste. */}
+        {Array.isArray(A) && A.length ? <div className="gx svd-gx" data-svd-gx=""><div className="gx-grille"><BlocCascade A={A}/><BlocDelai A={A}/><BlocChaleur V={A}/></div></div> : null}
 
         <div className="svd-grille">
           <Bloc k="marche" titre={tr('svd.b.marche')} phrase={C && C.meilleur ? tr('svd.meilleur', { k: nomAxe(axe, C.meilleur) }) : ''} pourquoi={tr('svd.pq.marche', { n: S.MIN_CLASSER })} large>

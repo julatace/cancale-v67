@@ -50,6 +50,8 @@ export default {
  "rbia.limite": "antes del {jour}",
  "rbia.estimee": "estimada",
  "rbia.lecture": "Aquí leo y muestro, no hago ninguna acción.",
+ "rbia.vus.titre": "Lo que veo",
+ "rbia.vus.vide": "Nada que señalar.",
  "rbia.journal.titre": "Lo que hice",
  "rbia.journal.vide": "Nada todavía.",
  "rbia.journal.fois": "×{n}",

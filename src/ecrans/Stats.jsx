@@ -4,7 +4,7 @@ import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   /
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
-import { BoutonV2 } from '../designV2/BoutonV2.jsx';
+import { BoutonV2, RangeeTouchable } from '../designV2/BoutonV2.jsx';
 import { motsVendeur } from '../profilVendeur.js';
 import { lienVenteVinted } from '../annulationsCompte.js';
 import { ventesAnnulees, bilanAnnulees } from '../ventesAnnulees.js';   // (22 nov.) les annulées de TOUTES les plateformes
@@ -58,6 +58,7 @@ import { lazySur } from '../chargementSur.js';
 const RentabiliteSources = lazySur(() => import('../RentabiliteSources.jsx'));   // (9 déc., lot message-vente-source) bénéfice par source d'achat
 import { useJournalRepub } from '../HistoriqueRepub.jsx';
 import { lireVitesse } from '../vitesseEnvoi.js';
+import { PorteGraphes } from '../graphes/Porte.jsx';   // (26 déc.) le mur de graphiques, à la demande
 // (19 déc., lot stats-vendeur) « MES CHIFFRES » — la page des statistiques du vendeur, tous sites (src/natif/ecrans/StatsVendeur.jsx,
 // règles src/statsVendeur.js). Chargée au premier toucher. Elle reçoit les lignes du relevé (`useReleveStats`, les mêmes que cet
 // écran), l'objectif du mois (LE réglage `useObjectifMois` et LA valeur `valeurObjectif` de la carte — aucune seconde somme), le
@@ -103,6 +104,7 @@ import AvisLus from "../AvisVinted.jsx";   // (10 nov., lot BN) les avis Vinted 
 import CarteOffres from "../design/CarteOffres.jsx";
 import { GrandChiffre } from "../design/CarteMois.jsx";   // (11 nov., pire cas) un montant long tient dans sa tuile
 import { statsOffres } from "../statsOffres.js";
+import { deposerOffres } from "../gestionExt/publier.js";   // (26 déc., ro-gestion) les offres par mois pour l'extension
 import { statsParCategorie, stockParFamille, familleDeVente, cleVente, tableFamilles, ecritureCategoriesMain, afficherCategories, FAMILLES_STATS, titreFamille, CLE_CATEGORIES_MAIN } from '../statsCategories.js';   // (11 nov., lot stats-categories)
 import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import '../stats-categories.css';
@@ -403,6 +405,17 @@ function RepliStats({ id, titre, phrase, children, ouvertDefaut = false }) {
     </details>
   );
 }
+// (26 déc.) « Mes chiffres, avec les filtres » depuis le mur de graphiques : la MÊME page, les MÊMES lignes (`useReleveStats`), montée au toucher.
+function MesChiffresDirect({ onFermer, liveStats, onGo, panelOff }) {
+  const R = useReleveStats();
+  return <MesChiffresPorte ouvert onFermer={onFermer} R={R} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/>;
+}
+// (26 déc., Julien : « je voudrais que des graphiques […] tout ce qui est genre ça, je trouve ça moche ») STATISTIQUES S'OUVRE SUR LE MUR DE
+// GRAPHIQUES ; tout ce que la page montrait (Aperçu, Pilotage, Finances, Gains, Livreurs, les cartes, les volets) est derrière UN toucher,
+// « Tous les chiffres en détail » — rien n'est retiré. Ouvert ou fermé : retenu sur l'appareil. Ouvert d'office quand une demande vise ce
+// détail (le bilan du mois, une nouveauté), et dans les bancs qui jugent ce détail (`__vrmBancStatsDetail`, scripts/bancs/_porte-banc.cjs).
+const CLE_DETAIL_ST = 'vrm_stats_detail';
+const detailStOuvert = () => { try { return globalThis.__vrmBancStatsDetail === true || localStorage.getItem(CLE_DETAIL_ST) === '1' || !!localStorage.getItem('vrm_bilan_mois_ouvrir'); } catch (_) { return false; } };
 function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,onGo,actions,baseKO,premierJour,lbcVentes={ventes:[],inconnues:0},lbcLu,ebayCa=null,ebayCommandes,panelOff=null,ventesVc,sousNav=null,versPrix=null}) {
   const designV2 = useDesignV2();   // (17 nov., phase 2) un seul segmenté : la période en menu compact, « Prix qui marche » en lien
   // Les N° des annonces « à confirmer » (la liste dépliée sous « Annonces en ligne ») :
@@ -777,12 +790,27 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const sHero = {fontWeight:700,color:C.text,letterSpacing:-1,lineHeight:1.05,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap'};
   const sCarte = {padding:18,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,boxShadow:C.shadow};
 
+  const [detailG, setDetailG] = useState(detailStOuvert);
+  const [mcDirect, setMcDirect] = useState(false);
+  const detailVu = !pilotage || detailG;
+  const ecarteG = useCompteEcarte(panelOff);
+  const venduG = !liveStats ? undefined : liveStats.venduPasSu ? null : liveStats.venduLignes;
+  const basculerDetail = () => setDetailG((o) => { try { localStorage.setItem(CLE_DETAIL_ST, o ? '0' : '1'); } catch (_) { /* une commodité */ } return !o; });
+  const murG = pilotage ? <div className="vrm-stats-mur" data-stats-mur="">
+    <PorteGraphes place={1200} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
+    <div className="vrm-stats-portes">
+      <RangeeTouchable className="vrm-stats-porte" onClick={() => setMcDirect(true)} attrs={{ 'data-stats-mes-chiffres': '' }}><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></RangeeTouchable>
+      <RangeeTouchable className="vrm-stats-porte" onClick={basculerDetail} attrs={{ 'aria-expanded': detailG ? 'true' : 'false', 'data-stats-detail': detailG ? '1' : '0' }}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></RangeeTouchable>
+    </div>
+    {mcDirect ? <MesChiffresDirect onFermer={() => setMcDirect(false)} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/> : null}
+  </div> : null;
+
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
-      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
+      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
-        {pilotage && !telSt ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
+        {pilotage && !telSt && detailVu ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 && detailVu ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
         {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
         {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -790,6 +818,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
         {versPrix ? <BoutonV2 role="texte" onClick={versPrix} attrs={{ 'data-v2-stats-prix': '' }}>{tr('v2.st.prix')}</BoutonV2> : null}
       </div> : null}</div> : null} right={designV2 ? null : <Segmente label={tr('stats.periode')} className="vrm-sv-periode" value={periodeStats} onChange={setPeriodeStats} options={Object.entries(PERIODES).map(([v,l])=>({v,l,data:{'data-sv-choix':v}}))}/>}/>
 
+      {detailVu ? <>
       {/* (21 nov., lot journee-stats) PILOTAGE · FINANCES, 7 j · 30 j · 90 j — src/natif/ecrans/StatsPilotage.jsx : dans la tête (plus haut). */}
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
@@ -1250,6 +1279,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           </div>
         </Card>
       )}
+      </> : null}
 
     </div>
   );
@@ -2157,6 +2187,11 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const ventes = Array.isArray(vendu) ? vendu.filter((l) => l.plateforme === 'Vinted') : null;
     return statsOffres({ convs, lectures, ventes, txn: offresBrut.txn, de: b.de, a: b.a, maintenant });
   }, [offresBrut, vendu, ecarteStats, b, maintenant]);
+  React.useEffect(() => {
+    if (!offresBrut || !Array.isArray(offresBrut.convs) || !Array.isArray(vendu)) return;
+    const convs = offresBrut.convs.filter((c) => !ecarteStats(c.compte)), lectures = Object.fromEntries(Object.entries(offresBrut.lectures || {}).filter(([u]) => !ecarteStats(u))), ventes = vendu.filter((l) => l.plateforme === 'Vinted');
+    deposerOffres({ owner: AUTH.user?.id, calculer: (de, a) => statsOffres({ convs, lectures, ventes, txn: offresBrut.txn, de, a }).total });
+  }, [offresBrut, vendu, ecarteStats]);
   // (14 nov., lot argent-prix — 113) Acceptées et PAYÉES, compte par compte (src/tauxOffres.js) : les mêmes
   // conversations ; « payée » = la transaction de la conversation est une vente prouvée (`vendu`, toutes dates).
   const tauxOffres = React.useMemo(() => {

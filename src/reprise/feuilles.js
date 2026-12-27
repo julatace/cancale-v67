@@ -91,7 +91,7 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   'stock-inventaire': {},                                      // Stock : l'inventaire
   organisation: { section: [true, enumere('atelier', 'missions', 'reservations', 'lots', 'consommables', 'receptions', 'dossiers', 'veilles')] },
   favoris: { uid: [true, RE_COMPTE], cmd: [false, RE_CMD] },   // Favoris : le compte, et l'envoi suivi (RELU dans la file, jamais relancé)
-  'argent-vue': { v: [true, enumere('annee')] },               // Argent : « Année » (Mois est le défaut)
+  'argent-vue': { v: [true, /^(annee|tout)$/] },               // Argent : « Année » (Mois est le défaut)
   'facture-pas-a-pas': {},                                     // Argent → Factures : la feuille pas à pas
 });
 export const NOMS_FEUILLES = Object.freeze(Object.keys(FEUILLES_REPRENABLES));

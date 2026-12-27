@@ -127,7 +127,7 @@ export default {
   "clo.ePasLu": "nicht gelesen",
   "clo.exportSous": "Zeitraum {annee}",
   "clo.exportPourquoi": "VRM weiß nicht, ob der Export versandt wurde: er wird nie abgehakt.",
-  "clo.rPublication": "öffne einmal Verkäufe",
+  "clo.rPublication": "wird berechnet",
   "clo.communPublication": "Öffne einmal Verkäufe, um alles zu berechnen",
   "clo.communOuvrir": "Verkäufe öffnen",
   "clo.communStatut": "Wähle deinen Status, um den Rest zu berechnen",

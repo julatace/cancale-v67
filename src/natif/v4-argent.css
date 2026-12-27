@@ -237,7 +237,7 @@
      chiffre (jamais 0, jamais un grand « — » seul). La boîte garde la géométrie de l'attente (titre, 64, 28) : rien ne bouge à la
      lecture (onglets-v3 V1, layout-shift = 0). */
   :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { align-items: center !important; gap: 14px !important; }
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-manque { margin: 0 !important; }
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-manque { margin: 0 0 0 10px !important; }
   /* (16 déc., revue-parfaite-c) Pas su : la ligne du dessous reste (rien ne bouge à la lecture, onglets-v3 V1) et n'est
      plus vide : elle dit ce que la pilule ouvre. */
   :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-heros-raison { min-width: 0 !important; font: 400 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
@@ -988,5 +988,67 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-corps { margin-left: 38px !important; }
     :root:root body .n-dg .n-pourquoi { margin-left: 38px !important; }
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
+  }
+}
+@layer vrm-v3 {
+@media (max-width: 743px) {
+  /* (26 déc., mode comptoir) La photo en bandeau (article relié), le QR le plus grand possible, le code dessous, « 2 sur 4 », « Retiré ». Rien d'autre : le code se
+     copie d'un toucher ; les détails et l'envoi sont en haut. */
+  :root:root body .n-gc-tete { gap: 8px !important; }
+  :root:root body .n-gc-diapo { justify-content: flex-start !important; padding: 6px 16px 150px !important; gap: 0 !important; }
+  :root:root body .n-gc-diapo > :is(.n-gc-v4-point) { order: 2 !important; margin-top: 8px !important; }
+  :root:root body .n-gc-paire { width: 100% !important; flex-direction: column !important; gap: 0 !important; margin: 0 !important; }
+  :root:root body .n-gc-photo[data-gc-photo="1"] { display: block !important; width: 100% !important; height: 160px !important; border-radius: 10px !important; margin: 0 !important; }
+  :root:root body .n-gc-paire-titre { display: none !important; }
+  :root:root body .n-gc-diapo > .n-gc-blanc { order: 3 !important; margin: auto 0 !important; width: 100% !important; }
+  :root:root body .n-gc-qr { width: min(100%, 44dvh) !important; height: auto !important; aspect-ratio: 1 !important; border-radius: 10px !important; background: #fff !important; padding: 18px !important; margin: 0 auto !important; }
+  :root:root body .n-gc-code-bloc { position: relative !important; margin-top: 12px !important; }
+  :root:root body .n-gc-code { font: 750 clamp(60px, 19vw, 92px)/1.04 var(--n-police) !important; letter-spacing: .01em !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-gc-code.is-long, :root:root body .n-gc-code.is-moyen, :root:root body .n-gc-code-bloc.is-second .n-gc-code { font-size: 40px !important; }
+  :root:root body .n-gc-blanc[data-vrm-d127] .n-gc-code { font-size: 44px !important; }
+  :root:root body .n-gc-copier { position: absolute !important; inset: -8px 0 !important; width: 100% !important; height: auto !important; margin: 0 !important; opacity: 0 !important; }
+  :root:root body .n-gc-copier[data-gc-copier-etat] { inset: auto 0 -40px !important; width: max-content !important; margin: 0 auto !important; opacity: 1 !important; }
+  :root:root body .n-gc-copier:focus-visible { opacity: 1 !important; inset: auto 0 -40px !important; width: max-content !important; margin: 0 auto !important; }
+  :root:root body .n-gc-v4-sous, :root:root body .n-gc-b.is-lien[data-gc-details], :root:root body .n-gc-points { display: none !important; }
+  :root:root body .n-gc-geste { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px) !important; }
+  :root:root body .n-gc-pied { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; flex-direction: row !important; justify-content: center !important; gap: 16px !important; }
+  :root:root body .n-gc[data-vrm-d128]:not(._):not(._) .n-gc-pied { visibility: hidden !important; }
+  :root:root body .n-gc-b.is-plein { border-radius: 10px !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste > .n-gc-fait { grid-column: 1 / -1 !important; }
+  :root:root body .n-gc-apres { display: contents !important; }
+  :root:root body .n-gc-diapo.is-retire .n-gc-geste .n-gc-b:not(.is-lien) { box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: 48px !important; min-height: 48px !important; padding: 0 8px !important; border-radius: 10px !important; font: 600 15px/20px var(--n-police) !important; text-decoration: none !important; color: var(--n-v3-encre) !important; }
+}
+}
+
+
+/* ── (26 déc., Julien : « l'argent, c'est toujours pas ouf ») ARGENT AU TÉLÉPHONE : le graphique d'abord, puis des cartes noires encadrées, des
+   barres en couleur ; le bénéfice sans chiffre est une carte et son geste, plus un grand tiret. L'ordinateur a sa feuille (refonte-argent.css). */
+.n-v4a-gx { width: 100%; min-width: 0; margin: 0 0 16px; }
+.n-v4a-gx.is-bas { margin: 16px 0; }
+@layer vrm-ordi {
+  @media (max-width: 743px) {
+    /* Une seule marge de 16 ; la période du mois se choisit DANS l'en-tête du graphique (une ligne de moins avant lui). */
+    html body .n-v4a-vue { padding-inline: 16px !important; }
+    html body .n-v4a-barre > .n-v3-pilules[data-arg-pilules="v4"] { padding-inline: 16px !important; }
+    html body .n-v4a-vue > .n-v4a-choix { position: relative !important; z-index: 3 !important; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+    html body .n-v4a-vue > .n-v4a-choix > .n-v3-pilule { position: absolute !important; top: 11px !important; right: 98px !important; height: 44px !important; padding: 0 4px !important; background: transparent !important; border: 0 !important; font-size: 14px !important; color: var(--gx-encre) !important; }
+    html body .n-v4a-vue > .n-v4a-choix .n-v3-pilule-texte { font-size: 14px !important; font-weight: 600 !important; }
+    html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix { padding-inline: 9px !important; font-size: 14px !important; letter-spacing: -.01em !important; }
+    html body .n-v3-pilules[data-arg-pilules="v4"] .n-segmente-choix[aria-checked="true"] { padding-inline: 21px 10px !important; }
+    html body .n-v4a-vue :is(.n-v4-rep, .n-v3-liste, .n-v4a-parsite-carte), html body .n-v4a-tete2 > [data-arg-heros] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
+    html body .n-v4a-tete2 > [data-arg-heros] { padding: 14px 16px 16px !important; margin-bottom: 12px !important; }
+    html:root:root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { overflow: visible !important; height: auto !important; min-height: 52px !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4-inconnu { display: none !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque { width: 100% !important; margin: 4px 0 2px !important; }
+    html body .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-manque-pil { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; height: 42px !important; box-sizing: border-box !important; padding: 0 16px !important; border: 1px solid var(--vrm-vif) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; font-size: 15px !important; font-weight: 600 !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="1"] { background: var(--vrm-vif) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="2"] { background: color-mix(in srgb, var(--vrm-vif) 68%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="3"] { background: color-mix(in srgb, var(--vrm-vif) 50%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="4"] { background: color-mix(in srgb, var(--vrm-vif) 38%, var(--n-carte)) !important; }
+    html body .n-v4a-vue :is(.n-v4a-ps-seg, .n-v4a-ps-pastille)[data-ps-rang="5"] { background: color-mix(in srgb, var(--vrm-vif) 28%, var(--n-carte)) !important; }
+    html body .vrm-ca-par-annee .n-v3-liste, html body .vrm-ca-par-annee [data-n-liste] { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 10px !important; box-shadow: none !important; }
+    html body .n-v4a-gr-barres > span > i { background: color-mix(in srgb, var(--vrm-vif) 62%, transparent) !important; }
+    html body .n-v4a-gr-barres > span:is(.on, .touche) > i { background: var(--vrm-vif) !important; }
   }
 }

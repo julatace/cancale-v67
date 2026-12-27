@@ -22,6 +22,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import '../refonte-tel-fiches.css';   // (26 déc.) la refonte du téléphone : la fiche
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
@@ -176,6 +177,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {histoire ? <section className="nf-section nf-frise-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fd-frise="recent-en-haut"
             data-fiche-hist={tous.length} data-fd-frise-lecture={histoire.lecture ? '1' : undefined} aria-busy={histoire.lecture ? 'true' : undefined}>
             <h3 className="nf-section-titre">{T.histoire}</h3>
+            {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}
             {histoire.double ? <p className="nf-vide" data-fd-frise-double="">{T.friseDouble}</p>
               : tous.length ? <ol className="nf-frise">
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
@@ -411,6 +413,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           ].filter((c) => !(achatSeul && c.cle === 'prix'));
             return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
           {blocCarteAchat}
+          {/* (26 déc., lot ro-relier) la chaîne figée : achat → annonce → vente → bénéfice (src/relier/ChaineLien.jsx) */}
+          {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}
           {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
               Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
               passés tout traduits par la coque (src/App.jsx). */}
@@ -425,7 +429,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
               // (17 déc., argent-fiche-achats) Le site, puis le compte ENTIER sur sa ligne (« atelier_sneak… » était coupé par l'état à droite).
               return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
-                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
+                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : s.etat === 'pas-su' ? <span className="n-v4f-passu">{T.raisonSite(s)}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(s.bientot ? { 'data-fiche-site-bientot': '' } : {}), ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}

@@ -25,6 +25,7 @@ function monter(dom, boite, extra = {}) {
   const f = faireFond({ src: SRC, lignes, connecte: UID, store: extra.store || {}, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: dom, access_token: 'jeton' }],
     onglets: [{ id: 7, url: `https://${dom}/member/${PID}`, status: 'complete' }],
     vinted: (r) => { const ch = r.chemin;
+      if (extra.faux && extra.faux.test(r.hote || '')) return { status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } };
       if (/users\/current/.test(ch)) return { status: 200, body: { user: { id: PID, login: 'compte_banc' } } };
       if (/wardrobe/.test(ch)) return { status: 200, body: { items: [], pagination: { total_entries: 0, total_pages: 1 } } };
       if (/messaging\/main\/inbox/.test(ch)) return boite();
@@ -59,11 +60,13 @@ const BOITE = /messaging\/main\/inbox/;
     dit(f(conv(1)) === true, 'B2. inject.js (la page) reconnaît la même forme');
     dit(f({ id: 7, last_message: {} }) === false && f({ id: U(1), opposite_users: [{ type: 'user', data: {} }], last_message: {} }) === false, 'B3. sans personne identifiée : toujours refusée');
   });
-  console.log('\n── C. vinted.com : jamais demandée ; ailleurs refusée : une fois, pas à chaque visite');
+  console.log('\n── C. vinted.com : lue sur l’hôte de la page ; ailleurs refusée : une fois, pas à chaque visite');
   await essaie('C', async () => {
-    { const c = monter('www.vinted.com', () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } }));
+    // 5.806 (26 déc., Observateur) : sur vinted.com c'est l'HÔTE qui était faux — `api.vinted.com` 403, `api.www.vinted.com` 200.
+    { const c = monter('www.vinted.com', () => ({ status: 200, body: reponse([conv(1), conv(2)]) }), { faux: /^api\.vinted\.com$/ });
       await c.f.ctx.runActiveUnPassage();
-      dit(c.n(BOITE) === 0 && c.f.j.vinted.length > 0 && !(await c.f.ctx.pauseVinted()), 'C0. vinted.com : la boîte n’est pas demandée, le reste est lu, AUCUNE pause (sa republication ne s’arrête plus)', c.n(BOITE)); }
+      const h = c.f.j.vinted.filter((x) => BOITE.test(x.chemin)).map((x) => x.hote);
+      dit(h.length === 1 && h[0] === 'api.www.vinted.com' && c.convs().length === 3 && !(await c.f.ctx.pauseVinted()), 'C0. vinted.com : la boîte est lue sur l’hôte de la page (api.www.vinted.com), rangée, aucune pause', { h, n: c.convs().length }); }
     const m = monter('www.vinted.fr', () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'Access denied.' } }));
     await m.f.ctx.runActiveUnPassage();
     const n1 = m.n(BOITE);

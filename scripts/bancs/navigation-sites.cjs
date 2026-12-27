@@ -18,7 +18,8 @@ require('./_porte-banc.cjs');
 //    E10 (390) l'appui long sur la barre ouvre « Modifier la barre » ;  E11 filtres d'Annonces dans Vinted : « Relié », sans Plateforme ;
 //    E5  (390) lien profond `?tab=plat_ebay&section=offres` ⇒ l'espace eBay sur Offres (vinted-ebay) ;
 //    E6  (390) « ⋯ » de l'espace ⇒ « Réglages Vinted » ⇒ Paramètres ouvert sur les réglages de Vinted, la barre de Vinted gardée ;
-//    C1  (1512) la colonne du niveau 1 : la même tête (sans Messages depuis le 24 déc. : il est dans « Gestion ») ; un clic sur Vinted ⇒ la colonne de l'espace (« ‹ Vinted », ses onglets) ;
+//    C1  (1512) la colonne (26 déc.) : Général sans Messages ni Favoris, un groupe par site avec ses onglets, qui ne change pas en y entrant ;
+//    C2  (1512) ni Leboncoin ni Vestiaire dans la colonne (26 déc., Julien : « sur l'ordi pour l'instant ») ; le téléphone garde leurs boutons ;
 //    Z   aucune erreur de page.
 //  ROUGE sur le code d'avant (`BANC_DIST=<dist d'avant>`) : N1 (la barre était Aujourd'hui · Annonces · Ventes · Achats · Argent), E1–E6, C1.
 //  `SHOTS=dossier` garde les captures ; `PROFILS=vinted-ebay` en choisit.
@@ -30,7 +31,7 @@ process.env.BANC_DESIGN_V2 = 'defaut';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, PORT, chromium } = P;
-const ORIGINE = `http://127.0.0.1:${PORT}`;
+const ORIGINE = process.env.BANC_URL || `http://127.0.0.1:${PORT}`;
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-navigation-sites');
 fs.mkdirSync(SHOTS, { recursive: true });
 let ok = 0, ko = 0;
@@ -186,20 +187,28 @@ async function ordinateur(nav, b0, p, erreursTout) {
   const t = `[${p.nom} · 1512]`;
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre: true, b: profil(b0, p), url: '/?tab=journee' });
   await pret(pg);
-  const tete = await pg.evaluate(() => { const g = document.querySelector('[data-rail-natif] .n-laterale-groupe'); return g ? [...g.querySelectorAll('[data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')) : null; });
-  const attendu = [...p.n1];
-  dit(egal(tete, attendu), `C1 ${t} la colonne du niveau 1 : ${attendu.join(' · ')}`, tete);
-  dit(Array.isArray(tete) && !tete.some((id) => MELANGES.includes(id)), `N0 ${t} aucune entrée mélangée en tête de la colonne`, tete);
+  // ⚠️⚠️ (26 déc., refonte de l'ordinateur validée par Julien, puis « laisser email et stock, tu enlèves messages et favoris, c'est déjà dans
+  // chaque plateforme… enlever Le Bon Coin et Vestiaire Collectif, sur l'ordi pour l'instant ») La colonne montre TOUT, en groupes : Général
+  // (Ma journée · Stock · Argent · E-mails), un groupe par site (ses onglets), Outils. Sans aucun site : la tête du niveau 1, comme avant.
+  const lireCol = () => pg.evaluate(() => ({ groupes: [...document.querySelectorAll('[data-rail-natif] .n-laterale-groupe')].map((g) => ({ site: (g.querySelector('[data-lat-pli]') || { getAttribute: () => '' }).getAttribute('data-lat-pli'),
+      ids: [...g.querySelectorAll('[data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')) })), retour: !!document.querySelector('[data-rail-natif] [data-esp-retour]'),
+    hors: [...document.querySelectorAll('[data-rail-natif] .n-laterale-groupe [data-menu-bientot], [data-rail-natif] [data-espace-site], [data-rail-natif] [data-lat-pli], [data-rail-natif] .n-laterale-groupe [data-n1-site]')].map((x) => x.getAttribute('data-menu-bientot') || x.getAttribute('data-espace-site') || x.getAttribute('data-lat-pli') || x.getAttribute('data-n1-site')).filter((x) => /leboncoin|vestiaire/.test(x || '')),
+    ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
+  const sitesP = p.n1.filter((id) => ['vinted', 'ebay'].includes(id));
+  const c0 = await lireCol(); const tete = c0.groupes[0] && c0.groupes[0].ids;
+  const attendu = sitesP.length ? ['journee', 'garage', 'compta', 'emails'] : [...p.n1];
+  dit(egal(tete, attendu), `C1 ${t} la colonne, en tête : ${attendu.join(' · ')}`, tete);
+  dit(Array.isArray(tete) && !tete.some((id) => MELANGES.includes(id)), `N0 ${t} ni Messages ni Favoris en tête de la colonne`, tete);
+  dit(egal(c0.groupes.map((g) => g.site).filter(Boolean), sitesP), `C1 ${t} un groupe par site : ${sitesP.join(' · ') || 'aucun'}`, c0.groupes);
+  dit(!c0.hors.length, `C2 ${t} ni Leboncoin ni Vestiaire dans la colonne (26 déc.)`, c0.hors);
   await pg.screenshot({ path: path.join(SHOTS, `${p.id}-1512-n1.png`) });
-  if (p.n1.includes('vinted')) {
-    await pg.click('[data-rail-natif] [data-n1-site="vinted"]').catch(() => {}); await pg.waitForTimeout(2200);
-    const c = await pg.evaluate(() => { const n = document.querySelector('[data-rail-natif]'); return { esp: n && n.getAttribute('data-lat-espace'), retour: !!document.querySelector('[data-rail-natif] [data-esp-retour]'),
-      onglets: [...document.querySelectorAll('[data-rail-natif] [data-espace-onglet]')].map((x) => x.getAttribute('data-espace-onglet')), ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }; });
-    dit(c.esp === 'vinted' && c.retour && c.onglets.slice(0, 5).join(',') === VINTED.join(','), `C1 ${t} Vinted : la colonne de l'espace (« ‹ Vinted », ses onglets)`, c);
+  if (sitesP.includes('vinted')) {
+    const gv = c0.groupes.find((g) => g.site === 'vinted');
+    dit(gv && egal(gv.ids.slice(0, 5), VINTED), `C1 ${t} sous Vinted : ses onglets, Messages et Favoris compris`, gv);
+    await pg.click('[data-rail-natif] [data-espace-site="vinted"][data-espace-onglet="ventes"]').catch(() => {}); await pg.waitForTimeout(2200);
+    const c = await lireCol();
+    dit(c.ecran === 'ventes' && !c.retour && egal(c.groupes[0].ids, attendu), `C1 ${t} entrer dans Vinted · Ventes : la colonne ne change pas (plus de « ‹ »)`, c);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-1512-vinted.png`) });
-    await pg.click('[data-rail-natif] [data-esp-retour]').catch(() => {}); await pg.waitForTimeout(2000);
-    const c2 = await pg.evaluate(() => (document.querySelector('[data-rail-natif]') || { getAttribute: () => 'x' }).getAttribute('data-lat-espace'));
-    dit(!c2, `C1 ${t} « ‹ » : la colonne revient au niveau 1`, c2);
   }
   erreursTout.push(...erreurs.map((e) => `${t} ${e}`));
   await ctx.close();

@@ -128,6 +128,8 @@ function monde({ auto = true, relances = true } = {}) {
     [`harvest_${A}_listings`]: { capturedAt: iso(T0), payload: { items: OFFRES_A.map((o) => ({ id: o.item, title: 'Paire', price: { amount: String(Math.round(o.prix * 120) / 100) } })) } },
     [`harvest_${B}_listings`]: { capturedAt: iso(T0), payload: { items: OFFRES_B.map((o) => ({ id: o.item, title: 'Paire', price: { amount: String(Math.round(o.prix * 120) / 100) } })) } },
   };
+  // (26 déc., 5.806) le profil dit SON id de membre (différent de l'id de session, comme en vrai).
+  lignes[`harvest_${A}_profile`] = { capturedAt: iso(T0), payload: { user: { id: 700001, login: 'compte_a' } } };
   for (const o of OFFRES_A) lignes[`harvest_${A}_conv_${o.oid}`] = convOffre(o);
   for (const o of OFFRES_B) lignes[`harvest_${B}_conv_${o.oid}`] = convOffre(o);
   for (const [tx, d] of Object.entries(FILS_A)) lignes[`harvest_${A}_conv_9${tx}`] = d;

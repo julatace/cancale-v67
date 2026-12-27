@@ -6,12 +6,12 @@
 //  src/publier/moteurIA.js), le serveur (route api/ai.js?mode=en-ligne, action « chrome ») et l'extension (messages seuls,
 //  `iaDansOffre` : fermée à 9,99 €, inchangée).
 //  Ce banc EXÉCUTE les vrais modules (import ESM) et prouve :
-//    A. la règle : Gratuit fermé · 9,99 € ouvert pour une annonce jusqu'à 10, fermé à la 11e, fermé pour un message ·
+//    A. la règle : Gratuit fermé · 9,99 € ouvert pour une annonce jusqu'à 10, fermé à la 21e, fermé pour un message ·
 //       19,99 € (et 24,99 €) ouvert · « pas su » fermé ; `iaPermise` (la porte globale) reste fermée à 9,99 € ;
 //    B. le serveur : l'action « chrome » prend la place dans le MÊME compteur que l'IA en ligne (`vrm_ia_prendre`, sorte
 //       « annonce », coût 0, total 10), refuse la 11e, refuse un message, le Gratuit, l'essai, « pas su » ; 19,99 € sans compteur ;
 //    C. l'app : à 9,99 € le moteur d'une ANNONCE est Chrome (place prise au serveur UNE fois, avant toute session), fermé pour
-//       une réponse, fermé à la 11e (« epuise »), fermé si le serveur refuse ; Gratuit et « pas su » fermés ; 19,99 € ouvert
+//       une réponse, fermé à la 21e (« epuise »), fermé si le serveur refuse ; Gratuit et « pas su » fermés ; 19,99 € ouvert
 //       sans compteur ; sans l'IA de Chrome, l'IA en ligne reprend les 10 annonces (la promesse reste vraie partout).
 //  `--racine <dossier>` : jouer sur un autre arbre (le code d'avant doit être ROUGE). `--mutations` : chaque garde affaiblie
 //  doit rendre le banc rouge.
@@ -27,7 +27,7 @@ const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.resolve(__dirname, '.
 const MUTER = args.includes('--mutations');
 
 const MUTATIONS = [
-  ['la 11e annonce ouverte', 'api/_lib/plan-regle.js', "return utilise < IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';", "return utilise <= IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';"],
+  ['la 21e annonce ouverte', 'api/_lib/plan-regle.js', "return utilise < IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';", "return utilise <= IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';"],
   ['un message ouvert à 9,99 €', 'api/_lib/plan-regle.js', "export const USAGES_IA_OFFERTE = Object.freeze(['annonce', 'categorie']);", "export const USAGES_IA_OFFERTE = Object.freeze(['annonce', 'categorie', 'reponse']);"],
   ['compteur « pas su » ouvert', 'api/_lib/plan-regle.js', "if (!Number.isInteger(utilise) || utilise < 0) return 'pas-su';", "if (!Number.isInteger(utilise) || utilise < 0) return 'offerte';"],
   ['plan « pas su » ouvert', 'api/_lib/plan-regle.js', "if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(RANG_OFFRE, plan)) return 'pas-su';", "if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(RANG_OFFRE, plan)) return 'offerte';"],
@@ -62,7 +62,7 @@ async function jouer(racine) {
   for (const u of ['annonce', 'categorie', 'reponse', 'message', 'negociation']) ok(!ouvert(P('gratuit', u, 0)), `A. Gratuit fermé (${u})`);
   for (let n = 0; n < 10; n++) ok(P('extension', 'annonce', n) === 'offerte', `A. 9,99 € : annonce n° ${n + 1} ouverte (compteur ${n})`);
   ok(P('extension', 'categorie', 3) === 'offerte', 'A. 9,99 € : la catégorie d’une annonce ouverte');
-  ok(P('extension', 'annonce', 10) === 'epuise' && P('extension', 'annonce', 11) === 'epuise', 'A. 9,99 € : 11e annonce fermée (« epuise » : dès 19,99 €)');
+  ok(P('extension', 'annonce', 10) === 'epuise' && P('extension', 'annonce', 11) === 'epuise' && P('extension', 'annonce', 17) === 'epuise', 'A. 9,99 € : 11e annonce fermée (« epuise » : dès 19,99 €) ; un compteur déjà à 17 (l’ancien plafond de 20) ⇒ épuisé, jamais négatif');
   for (const u of ['reponse', 'message', 'negociation', 'ticket', '', undefined]) ok(!ouvert(P('extension', u, 0)), `A. 9,99 € : ${JSON.stringify(u)} fermé (seulement créer une annonce)`);
   for (const p of ['pro', 'illimite']) for (const u of ['annonce', 'reponse', 'negociation']) ok(P(p, u, 999) === 'ouverte' && P(p, u, undefined) === 'ouverte', `A. ${p} : ${u} ouvert, sans compteur`);
   for (const p of [null, undefined, '', 'inconnu', '__proto__', 'constructor']) ok(P(p, 'annonce', 0) === 'pas-su', `A. plan ${JSON.stringify(p)} : « pas su » ⇒ fermé`);
@@ -93,13 +93,14 @@ async function jouer(racine) {
       return S;
     };
     let nG = 0;
+    const vraieHeure = Date.now.bind(Date); Date.now = () => vraieHeure() + nG * 4000;   // (26 déc.) 20 par minute au plus (`prendreDebit`) : les demandes s'espacent
     const gen = () => 'gench' + String(++nG).padStart(8, '0');
     const appeler = async (owner, ab, sql, corps, fournisseur = async () => { throw new Error('jamais'); }) => {
       const r = { code: 0, corps: null, setHeader() {}, status(c) { r.code = c; return r; }, json(o) { r.corps = o; return r; } };
       let fournisseurAppele = false;
       await M.routeIaEnLigne({ method: 'POST', headers: {} }, r, corps, {
         utilisateurDe: async () => ({ id: owner }), lireAbonnement: async () => ab, lireCompteurs: async () => ({ annonce: sql.n, reponse: 0 }),
-        lireGlobal: async () => 0, rpc: sql.rpc, articleConnu: async () => false, proprietaire: async () => null, maintenant: () => T,
+        lireGlobal: async () => 0, rpc: sql.rpc, articleConnu: async () => false, proprietaire: async () => null, maintenant: () => T + nG * 4000,   // 20 par minute au plus : les demandes s’espacent
         fournisseur: async (...a) => { fournisseurAppele = true; return fournisseur(...a); }, cle: '', palier: '', verdictsBanc: async () => null,
       });
       r.fournisseurAppele = fournisseurAppele;
@@ -152,7 +153,7 @@ async function jouer(racine) {
     const etat = (utilise, extra = {}) => ({ ok: true, plan: 'extension', offertes: true, actif: false, branche: false, illimite: false, annonces: { utilise, total: 10 }, reponses: { utilise: 0, total: 0 }, ...extra });
     // un faux réseau : la route, action « chrome » (réponse au choix) ; toute autre action ⇒ erreur
     const reseau = (rep) => { const n = { chrome: 0, autres: 0 }; return { n, fetcher: async (u, o) => { const c = JSON.parse(o.body); if (c.action === 'chrome') { n.chrome++; return { json: async () => rep(c) }; } n.autres++; return { json: async () => ({ ok: false, raison: 'pas-su' }) }; } }; };
-    const essai = async ({ sorte = 'annonce', w = faux, e, rep = () => ({ ok: true, credit: true, utilise: 4, total: 10 }) }) => {
+    const essai = async ({ sorte = 'annonce', w = faux, e, rep = () => ({ ok: true, credit: true, utilise: 4, total: 20 }) }) => {
       const R0 = reseau(rep);
       const m = await MI.moteurIA({ sorte, w, fetcher: R0.fetcher, lireEnLigne: async () => e });
       let cree = null;
@@ -208,7 +209,7 @@ async function jouer(racine) {
 (async () => {
   const ko = await jouer(RACINE);
   if (ko.length) console.log('ROUGE audit-ia-offertes-chrome :\n  - ' + ko.join('\n  - '));
-  else console.log('VERT audit-ia-offertes-chrome : Gratuit fermé ; 9,99 € = Chrome pour une annonce jusqu’à 10 (même compteur, serveur), fermé à la 11e et pour un message ; 19,99 € ouvert ; « pas su » fermé ; sans Chrome, l’IA en ligne.');
+  else console.log('VERT audit-ia-offertes-chrome : Gratuit fermé ; 9,99 € = Chrome pour une annonce jusqu’à 20 (même compteur, serveur), fermé à la 21e et pour un message ; 19,99 € ouvert ; « pas su » fermé ; sans Chrome, l’IA en ligne.');
   if (!MUTER) process.exit(ko.length ? 1 : 0);
   if (ko.length) process.exit(1);
   let survivantes = 0;

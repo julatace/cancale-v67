@@ -45,7 +45,7 @@ export default {
   "etqv.apercu.pasSu": "Annonces pas lues : —",
   "etqv.apercu.resume": "{lus} N° lus sur {total} annonces · {q} à confirmer",
   "etqv.apercu.question": "à confirmer",
-  "etqv.apercu.pied": "{p} photos lues ici, {n} N° rangés, {m} annonces modifiées",
+  "etqv.apercu.pied": "{p} photos · {n} N° · {m} modifiées",
   "etqv.mes.titre": "Mes numéros",
   "etqv.mes.pied": "À part des N° de VRM. Touche pour corriger.",
   "etqv.mes.main": "Écrit par toi",

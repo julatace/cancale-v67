@@ -1,0 +1,65 @@
+/* ── src/natif/couleur-active.css — LA COULEUR DE CE QUI EST CHOISI OU TOUCHÉ (26 déc. 2026) ─────────────────────────────────────
+   Julien, devant la fine barre bleu-vert sous la tête : « la petite barre en haut, à moitié bleue, je kiffe vraiment… quand on clique sur
+   les onglets, ce qui est blanc est remplacé par la couleur… et pareil quand on clique sur un bouton ». Une seule teinte, celle de la
+   barre (`--vrm-site-vinted`, src/navigation/espaces.css) : l'onglet choisi, le point d'un choix, et tout bouton PENDANT qu'on le touche.
+   Au repos rien ne change (un bouton blanc reste blanc). Jamais sur un nombre, un texte ni une carte. Couche `vrm-ordi` : la première
+   nommée, donc la plus forte pour un `!important`. */
+:root { --vrm-vif: #0A6A71; --vrm-vif-fond: rgb(14 142 151 / .12); --vrm-vif-trait: rgb(14 142 151 / .45); --vrm-sur-vif: #FFFFFF; }
+:root[data-theme="dark"] { --vrm-vif: #5EC8CF; --vrm-vif-fond: rgb(94 200 207 / .14); --vrm-vif-trait: rgb(94 200 207 / .42); --vrm-sur-vif: #08181A; }
+
+@layer vrm-ordi {
+  /* 1 · L'onglet où l'on est : la barre du bas (téléphone), la colonne (ordinateur). */
+  html:root:root:root:root:root:root body .n-onglets .n-onglet[aria-current="page"] :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--vrm-vif) !important; }
+  html:root:root:root:root:root:root body .n-onglets .n-onglet[aria-current="page"]::before { background: var(--vrm-vif-fond) !important; }
+  html:root:root:root:root:root:root body .n-laterale .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--vrm-vif) !important; }
+  html:root:root:root:root:root:root body .n-laterale .n-laterale-entree[aria-current="page"] { box-shadow: inset 2px 0 0 0 var(--vrm-vif) !important; }
+
+  /* 2 · Un choix (Mois · Année, En ligne · Brouillons, À retirer · En route…) : le point et le filet prennent la couleur. */
+  html:root:root:root:root:root:root:root:root:root:root:root body :is(.n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"], .stc-b .stc-puce[aria-checked="true"]) {
+    background-color: var(--vrm-vif-fond) !important; background-image: radial-gradient(circle at 11px 50%, var(--vrm-vif) 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important;
+    box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+  /* Les cases d'Achats (le nom, puis le nombre dessous) : le point dans le coin, jamais posé sur le mot (capture du 26 déc.). */
+  html:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"] { background-image: none !important; position: relative !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before {
+    position: absolute !important; top: 9px !important; right: 9px !important; left: auto !important; bottom: auto !important; margin: 0 !important; width: 6px !important; height: 6px !important; background: var(--vrm-vif) !important; box-shadow: none !important; }
+
+  /* 3 · Pendant qu'on touche. Le bouton plein (blanc) devient la couleur ; les autres en prennent la teinte. Un geste sans retour (supprimer,
+     rouge) garde la sienne. */
+  html:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"]):not(:disabled):not([aria-disabled="true"]):not([data-n-ton="rouge"]):not([data-n-ton="danger"]):active {
+    background: var(--vrm-vif) !important; border-color: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; filter: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"]):not(:disabled):not([aria-disabled="true"]):not([data-n-ton="rouge"]):not([data-n-ton="danger"]):active * { color: inherit !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-touche, .sb-rond, .n-bouton:not([data-n-variante="plein"]), .n-bouton-icone-seule, .n-contour, .n-v3-pilule, .stc-puce, .n-segmente-choix, .n-laterale-entree):not(:disabled):not([aria-disabled="true"]):not([data-n-ton="rouge"]):not([data-n-ton="danger"]):active {
+    background-color: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+  html:root:root:root:root:root:root body .n-onglets .n-onglet:active :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--vrm-vif) !important; }
+}
+
+/* ── (26 déc., Julien : « pour ma journée de iPhone, met le bleu, applique le bleu ») AUJOURD'HUI AU TÉLÉPHONE : la même place, les mêmes
+   tailles ; seule la couleur change. La courbe de SA semaine, le point du jour, le geste du jour, les barres et les icônes en bleu VRM ; la
+   semaine passée (pointillé) et les nombres restent neutres. */
+@layer vrm-ordi {
+  @media (max-width: 743px) {
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe > svg { color: var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe > svg .n-v4-courbe-avant { color: var(--n-v3-gris, var(--n-encre-2)) !important; stroke-opacity: .7 !important; }
+    html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-point-dernier { background: var(--vrm-vif) !important; box-shadow: 0 0 0 4px var(--vrm-vif-fond) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-jours span.on { color: var(--vrm-vif) !important; font-weight: 600 !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-plein:not(.is-etat) { background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-case-barre > i { background: var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-creer .n-rangee-icone { color: var(--vrm-vif) !important; }
+    /* L'objectif du mois, les bâtons (ventes en bleu, bénéfice et achats en clair), Jour · Semaine · Mois, les icônes des rangées. */
+    html:root:root:root:root:root:root body .n-v4-journee .n-oma-fait { stroke: var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee :is(.n-v4-ind-tout, .n-aj) { --n-v4-ind-ca: var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-ind-col.on .n-v4-ind-col-l { color: var(--vrm-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-ind-seg > .n-v4-ind-seg-c[aria-checked="true"] { background: var(--vrm-vif-fond) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+    /* (14 déc., Julien : « ça dépasse ») la pastille tient DANS le rail : la cible de 44 est son ::after, jamais la boîte peinte. */
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-ind-seg > .n-v4-ind-seg-c { height: 32px !important; min-height: 0 !important; max-height: 32px !important; }
+    html:root:root:root:root:root:root body .n-v4-journee > [data-ventes-pas-relues] { margin: 16px 0 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-r-ic { color: var(--vrm-vif) !important; }
+  }
+}
+
+/* ── (27 déc.) DES CIBLES DE 44 GARDÉES À L'ORDINATEUR AUSSI ── Le style compact (36) avait rétréci ces gestes : l'objectif du mois et la
+   réponse à une question eBay. Leur taille d'avant, tenue par le banc offres-objectif. */
+@layer vrm-ordi {
+  html:root:root:root:root:root:root body [data-objectif-bloc] :is(button, input) { min-height: 44px !important; box-sizing: border-box !important; }
+  html:root:root:root:root:root:root body [data-fil-ebay] button { min-height: 44px !important; min-width: 44px !important; box-sizing: border-box !important; }
+}
