@@ -67,6 +67,21 @@ export async function reprogrammerFileAussi(M, quoi, cles) {
   return { ok: true };
 }
 
+// (27 déc., publications) SON geste sur la liste « Publications en attente » (src/enAttente/publications.js `pbGeste`) : le compte,
+// l'heure, l'ordre, pause, maintenant, retirer. ⇒ { ok, n, refuses } | { ok: false, raison }. Une tâche déjà partie n'est jamais touchée.
+export async function gesteFileAussi(M, geste, cles, params = {}) {
+  if (M && typeof M.gesteFileAussi === 'function') return M.gesteFileAussi(geste, cles, params);   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  const { modifierLigneCas } = await import('../ligneCas.js');
+  const { pbGeste } = await import('./publications.js');
+  let x = null;
+  const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (h) => M.sbAuth(h), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),
+    modifier: (actuel) => { x = pbGeste(faLigne(actuel).jobs, geste, cles, params, Date.now()); return x.ok ? { ...(actuel || {}), v: 1, jobs: x.jobs, at: Date.now() } : undefined; } });
+  if (x && !x.ok) return { ok: false, raison: x.code };
+  if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture' };
+  return { ok: true, n: x.n, refuses: x.refuses };
+}
+
 // (15 déc., publier-prepare-robot) SON « Mettre en ligne » d'un brouillon rangé par la file (« Brouillon d'abord ») : l'heure de son
 // toucher (`enLigne`) sur la tâche « brouillon » ; l'extension la met en ligne quand CE compte est ouvert dans un onglet vinted.fr
 // (requêtes de la page, ses plafonds), « en ligne » seulement VU. Une tâche qui n'est plus « brouillon » ⇒ refus, rien n'est écrit.

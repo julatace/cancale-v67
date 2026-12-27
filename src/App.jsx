@@ -565,6 +565,7 @@ const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirAtelierVente, EVT_ATELIER_VENTE } from "./atelier/ouvrir.js";   // (9 déc., atelier-vente)
 import { ouvrirScannerFiligrane, EVT_SCANNER_FILIGRANE } from "./scanner/ouvrir.js";
+import { ouvrirPublications, EVT_PUBLICATIONS, poserModulePublications, useNbPublications } from "./enAttente/publicationsEntree.jsx";   // (27 déc., publications)
 import { ouvrirSerie, EVT_SERIE } from "./serie/ouvrir.js";   // (21 déc., publier-serie)   // (20 déc., scanner-filigrane)
 import { EVT_PUBLICATION } from "./publier/ouvrirPublication.js";   // (23 déc., publier-deux-sites)
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
@@ -646,6 +647,17 @@ function HoteSerie() {
     stockageExtOk: () => Object.prototype.hasOwnProperty.call(EXT_CAPACITES, 'studiostockage') && extSait('studiostockage') === 'ok' }), []);
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><PublierSerie key={etat.n} M={M} ouverte={etat.ouverte} fichiers={etat.fichiers} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
+}
+// (27 déc., publications) « PUBLICATIONS EN ATTENTE » : la liste (src/enAttente/Publications.jsx), montée à la demande — le Menu, la colonne,
+// Annonces, « Voir la liste » après une préparation. Le nombre du menu est lu dans la même file (src/enAttente/publicationsEntree.jsx).
+const Publications = lazySur(() => import("./enAttente/Publications.jsx"));
+function HotePublications() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, n: 0 });
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, ouverte: true, n: o.n + 1 })); window.addEventListener(EVT_PUBLICATIONS, f); return () => window.removeEventListener(EVT_PUBLICATIONS, f); }, []);
+  const M = React.useMemo(() => ({ load, save, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth, withOwner, get AUTH() { return AUTH; } }), []);
+  React.useEffect(() => { poserModulePublications(M); }, [M]);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><Publications key={etat.n} M={M} ouverte={etat.ouverte} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
 function HoteNouveau() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
@@ -19787,7 +19799,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const proprioLat = useEstProprietaire();   // (22 déc., admin-visible) « Administration » dans les Outils de la colonne
   // (24 déc., audit train 7 I7) Les groupes « Sites » et « Arrive bientôt » étaient une rangée de logos SANS nom (le « V » de Vinted
   // nu à côté de la tuile eBay) : ils sont maintenant des entrées nommées, logo + nom, comme le reste de la colonne.
-  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, idsN1: idsNiveau1(), proprio: proprioLat }).map((g) => ({ titre: g.titre, rangee: false, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
+  const nPubLat = useNbPublications();   // (27 déc.) ses publications en attente
+  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, idsN1: idsNiveau1(), proprio: proprioLat, nPub: nPubLat }).map((g) => ({ titre: g.titre, rangee: false, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   // ⚠️ (14 déc., barre-laterale — plan validé par Julien) LA CARTE DU COMPTE OUVRE UN MENU (avant : Paramètres directement, et
   // quatre icônes muettes dessous). Le menu porte, NOMMÉS : Mes comptes · Brancher VRM · Paramètres · Communauté (· Parrainage) ·
   // Aide, puis les outils (Scanner, Mode stream / Cacher les montants, Mode présentation). Deux clics au plus pour chacun.
@@ -20229,7 +20242,7 @@ const ouvrirCentreNotifs = () => { try { window.dispatchEvent(new Event('vrm:cen
 const ONGLETS_RETOUCHE = new Set(['journee', 'annonces', 'ventes', 'achats', 'compta']);
 // (23 déc.) Les sites dont le bouton reste visible « Arrive bientôt » quand ils sont fermés à ce compte (décision de Julien).
 const SITES_BIENTOT_MENU = Object.freeze(['leboncoin', 'vestiaire']);
-function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, idsN1 = [], proprio = false }) {
+function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, idsN1 = [], proprio = false, nPub = null }) {
   const vus = new Set(groupesVisibles(sites, () => true, ordi).flatMap((g) => g.items.map((t) => t.id)));
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
@@ -20337,6 +20350,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
   const journalIa = { cle: 'ia', libelle: tr(ordi ? 'iaJ.titre' : 'iaJ.court'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
+  // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
+  const publications = { cle: 'publications', libelle: tr(ordi ? 'pubf.titre' : 'pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE
@@ -20345,7 +20360,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
-      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
+      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
@@ -20376,7 +20391,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
     // (24 déc.) Messages (tous sites) n'est plus en tête de la colonne (décision « rien de mélangé dans la barre ») : il est ici, à l'ordinateur aussi.
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [tuile('messages'), vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [tuile('messages'), publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails')].filter(Boolean) },
     // (21 déc., après la fusion de main) « Scanner colis » reste au MENU du téléphone ; à l'ordinateur la barre du haut, Ventes et Achats
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
     // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le
@@ -20415,7 +20430,8 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   // (9 déc., onglets-au-choix ; 10 déc., barre eBay) SA barre : quand elle porte « Plus » (ou qu'eBay y a pris la place d'Argent), ce
   // Menu porte en tête ses écrans hors de la barre, et « Modifier ».
   const proprioMenu = useEstProprietaire();   // (22 déc., admin-visible) « Administration » en tête des Outils
-  const tousGroupes = groupesMenu({ tab, setTab, badges, sites, taille: 22, idsN1: idsNiveau1(), proprio: proprioMenu });
+  const nPubMenu = useNbPublications();
+  const tousGroupes = groupesMenu({ tab, setTab, badges, sites, taille: 22, idsN1: idsNiveau1(), proprio: proprioMenu, nPub: nPubMenu });
   const groupePlus = tousGroupes.find((g) => g.cle === 'plus') || null;
   const groupes = tousGroupes.filter((g) => g !== groupePlus);
   const boutonModifier = <Natif.Bouton variante="texte" onClick={ouvrirModifierOnglets} className="n-grille-menu-action" attrs={{ 'data-onglets-modifier-ouvrir': 'plus' }}>{tr('onglets.modifier')}</Natif.Bouton>;
@@ -40197,6 +40213,7 @@ function AppCoeur() {
       {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
       <HoteSerie/>
+      <HotePublications/>
       <HoteAtelierVente/>
       <HotePublication/>
       <HoteNouveau/>
