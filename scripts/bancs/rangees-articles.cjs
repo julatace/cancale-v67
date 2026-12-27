@@ -48,9 +48,13 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         // (20 déc., suite-trains) Achats aux six onglets (19 déc.) : tant que les colis ne sont pas lus, « À retirer » montre SON
         // attente (au plus 15 s, `data-av-attente`) ; lus, la règle choisit l'onglet. Les colonnes se jugent sur l'écran posé.
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
-        // Les colonnes de Kops sont celles des ARTICLES (les colis « À retirer » se rangent par point) : l'onglet « En route ».
+        // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) « En livraison » et « À retirer » se rangent PAR POINT, en cartes ; le
+        // tableau des articles (20 déc. : « laisse en liste tout le temps ») reste celui des achats TERMINÉS : c'est là que ses colonnes se jugent.
+        const parPoint = await (async () => { await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(900);
+          return o.pg.evaluate(() => ({ cartes: [...document.querySelectorAll('.av3 [data-av-arrivee]')].filter((e) => e.getClientRects().length).length, tableau: document.querySelectorAll('[data-av-tt-tete]').length })); })();
+        dire(parPoint.cartes >= 1 && parPoint.tableau === 0, `${vue} · A1 « En livraison » : une carte par point d'arrivée, pas de tableau (${JSON.stringify(parPoint)})`);
         for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
-          await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+          await o.pg.locator('[data-av3-tuile="finalises"]:visible').first().click({ timeout: 8000 }).catch(() => {});
           await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 5000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(1200);

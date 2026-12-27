@@ -20099,13 +20099,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      // (27 déc.) Argent : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
+      // (27 déc.) Argent (et Ventes) : touché pendant que l'écran se pose (sa copie est là, son écouteur pas encore), le « ⋯ » menait au Menu. On redonne
       // le geste à l'écran jusqu'à ce qu'il le prenne, 3 s au plus ; sinon le Menu, comme avant.
       const menu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
-      if (!pris && ongletV4 === 'argent' && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
+      if (!pris && (ongletV4 === 'argent' || ongletV4 === 'ventes') && document.querySelector('[data-v2-argent-mois], [data-demarrage-attente], .vrm-attente-cache')) {
         const fin = Date.now() + 3000, chemin = window.location.href; let n = 0;
         const t = setInterval(() => { n += 1; if (window.location.href !== chemin) { clearInterval(t); return; }
-          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
+          let p2 = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); p2 = ev.defaultPrevented; } catch (_) {}
           if (p2) clearInterval(t); else if (n >= 20 || Date.now() > fin) { clearInterval(t); menu(); } }, 150);
         return;
       }
@@ -20153,7 +20153,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         navigation (Comptes, Réglages, Menu), pas ces gestes : sans ce rond, le prix mini et les actions en lot étaient injoignables au
         téléphone dans l'espace Vinted (banc prix-mini-en-ligne, 12 rouges au 390). Annonces PREND toujours `vrm:v4-plus` (le repli vers le
         Menu ne se déclenche pas). L'espace eBay (ongletV4 'ebay') garde zéro rond (navigation-sites E7). */}
-    {ongletV4 === 'annonces' || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
+    {/* ⚠️ (27 déc., banc tout-imprimer) Même exception pour VENTES et ACHATS dans l'espace Vinted : leur feuille (Choisir les bordereaux, Imprimante,
+        Exporter, Carte de remerciement, Relier en série · Comptes, Trier…) n'avait plus AUCUNE porte au téléphone. L'espace eBay reste sans rond (E7). */}
+    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay') || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent

@@ -59,7 +59,9 @@ const barre = async (pg, id) => {
   const sub = DANS_VINTED[id], cible = sub || id;
   if (!(await onglet(pg, cible).count())) {
     if (!sub || !(await onglet(pg, 'vinted').count())) { await pg.locator('[data-esp-retour]:visible').first().tap({ timeout: 8000 }); await onglet(pg, 'journee').waitFor({ timeout: 8000 }); }
-    if (sub) { await onglet(pg, 'vinted').tap({ timeout: 8000 }); await onglet(pg, sub).waitFor({ timeout: 8000 }); await attendre(pg, 1200); }
+    if (sub) { await onglet(pg, 'vinted').tap({ timeout: 8000 }); await onglet(pg, sub).waitFor({ timeout: 8000 }); await attendre(pg, 1200);
+      // Vinted rouvre SON dernier onglet : s'il est déjà celui voulu, on y est — le retoucher serait un autre geste (N4 : remonter en haut).
+      if ((await onglet(pg, sub).getAttribute('aria-current')) === 'page') { await attendre(pg, 600); return; } }
   }
   await onglet(pg, cible).tap({ timeout: 8000 }); await attendre(pg, 1800);
 };
@@ -148,6 +150,8 @@ const segment = async (pg, libelle) => {
         await l.first().tap({ timeout: 4000 }).catch((e) => console.log(`   (N3 « ${c.t} » : toucher impossible : ${String(e.message).split('\n')[0]})`));
         await pg.waitForFunction((a) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') !== a; }, avant.ecran, { timeout: 8000 }).catch(() => {});
         await attendre(pg, 1500);
+        // L'onglet allumé suit l'écran (l'espace du site se pose avec lui) : l'état attendu, 8 s au plus — jamais allumé ⇒ rouge (§6.5).
+        await pg.waitForFunction((A) => { const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); const v = m && A[m.getAttribute('data-ecran')]; return !v || (a && a.getAttribute('data-nav-entree') === v); }, ATTENDU, { timeout: 8000 }).catch(() => {});
         const e = await etat(pg);
         if (e.ecran === avant.ecran) { console.log(`   (N3 « ${c.t} » : reste sur ${e.ecran})`); continue; }
         vues++;
