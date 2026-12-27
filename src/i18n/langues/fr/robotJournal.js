@@ -287,7 +287,7 @@ export default {
   "rj.cr.quoi_n": "Raté : {s} · N° {n}",
   "rj.cr.parti_non": "Rien n’est parti (vérifié)",
   "rj.cr.parti_oui": "Quelque chose est parti",
-  "rj.cr.parti_passu": "Regarde sur le site si c’est parti",
+  "rj.cr.parti_passu": "Peut-être parti",
   "rj.cr.g.attendre": "Attends l’heure suivante, ça repart",
   "rj.cr.g.demain": "Ça repart demain",
   "rj.cr.g.seul": "Rien à faire, ça reprend seul",

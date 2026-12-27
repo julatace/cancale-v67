@@ -287,7 +287,7 @@ export default {
   "rj.cr.quoi_n": "Fallido: {s} · N.º {n}",
   "rj.cr.parti_non": "No salió nada (comprobado)",
   "rj.cr.parti_oui": "Algo salió",
-  "rj.cr.parti_passu": "Mira en el sitio si se envió",
+  "rj.cr.parti_passu": "Quizá enviado",
   "rj.cr.g.attendre": "Espera a la hora siguiente, vuelve a arrancar",
   "rj.cr.g.demain": "Vuelve mañana",
   "rj.cr.g.seul": "Nada que hacer, se reanuda solo",

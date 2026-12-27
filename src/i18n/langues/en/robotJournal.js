@@ -287,7 +287,7 @@ export default {
   "rj.cr.quoi_n": "Failed: {s} · No. {n}",
   "rj.cr.parti_non": "Nothing went out (checked)",
   "rj.cr.parti_oui": "Something went out",
-  "rj.cr.parti_passu": "Check on the site if it went through",
+  "rj.cr.parti_passu": "Maybe sent",
   "rj.cr.g.attendre": "Wait for the next hour, it restarts",
   "rj.cr.g.demain": "It restarts tomorrow",
   "rj.cr.g.seul": "Nothing to do, it resumes by itself",

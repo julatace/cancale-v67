@@ -287,7 +287,7 @@ export default {
   "rj.cr.quoi_n": "Non riuscito: {s} · N. {n}",
   "rj.cr.parti_non": "Non è partito nulla (verificato)",
   "rj.cr.parti_oui": "Qualcosa è partito",
-  "rj.cr.parti_passu": "Guarda sul sito se è partito",
+  "rj.cr.parti_passu": "Forse inviato",
   "rj.cr.g.attendre": "Aspetta l’ora successiva, riparte",
   "rj.cr.g.demain": "Riparte domani",
   "rj.cr.g.seul": "Niente da fare, riprende da solo",

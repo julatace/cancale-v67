@@ -287,7 +287,7 @@ export default {
   "rj.cr.quoi_n": "Fehlgeschlagen: {s} · Nr. {n}",
   "rj.cr.parti_non": "Nichts gesendet (geprüft)",
   "rj.cr.parti_oui": "Etwas wurde gesendet",
-  "rj.cr.parti_passu": "Prüfe auf der Seite, ob es ankam",
+  "rj.cr.parti_passu": "Vielleicht gesendet",
   "rj.cr.g.attendre": "Warte auf die nächste Stunde, dann geht es weiter",
   "rj.cr.g.demain": "Geht morgen weiter",
   "rj.cr.g.seul": "Nichts zu tun, geht von selbst weiter",
