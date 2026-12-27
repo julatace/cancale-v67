@@ -36,9 +36,13 @@
     lecture: { fr: 'Lecture', en: 'Read', es: 'Lectura', it: 'Lettura', de: 'Abfrage' },
     lecture_complete: { fr: 'jusqu’à la dernière page', en: 'to the last page', es: 'hasta la última página', it: 'fino all’ultima pagina', de: 'bis zur letzten Seite' },
     lecture_partielle: { fr: 'partielle, rien conclu', en: 'partial, nothing concluded', es: 'parcial, nada concluido', it: 'parziale, nulla concluso', de: 'teilweise, nichts gefolgert' },
+    lus_en_partie: { fr: 'Lus en partie', en: 'Partly read', es: 'Leídas en parte', it: 'Letti in parte', de: 'Teilweise gelesen' },
     compte_partiel: { fr: '{nom} : {lus} lus sur {att}', en: '{nom}: {lus} read of {att}', es: '{nom}: {lus} leídas de {att}', it: '{nom}: {lus} letti su {att}', de: '{nom}: {lus} von {att} gelesen' },
     'a-prix-pas-lu': { fr: '{n} prix pas lus : « — » dans VRM', en: '{n} prices not read: “—” in VRM', es: '{n} precios no leídos: «—» en VRM', it: '{n} prezzi non letti: «—» in VRM', de: '{n} Preise nicht gelesen: „—“ in VRM' },
     'a-lecture-partielle': { fr: '{n} listes pas lues jusqu’au bout', en: '{n} lists not read to the end', es: '{n} listas no leídas hasta el final', it: '{n} elenchi non letti fino in fondo', de: '{n} Listen nicht bis zum Ende gelesen' },
+    'a-prix-pas-lu-1': { fr: '1 prix pas lu : « — » dans VRM', en: '1 price not read: “—” in VRM', es: '1 precio no leído: «—» en VRM', it: '1 prezzo non letto: «—» in VRM', de: '1 Preis nicht gelesen: „—“ in VRM' },
+    'a-lecture-partielle-1': { fr: '1 liste pas lue jusqu’au bout', en: '1 list not read to the end', es: '1 lista no leída hasta el final', it: '1 elenco non letto fino in fondo', de: '1 Liste nicht bis zum Ende gelesen' },
+    'a-compte-partiel-1': { fr: '1 compte lu en partie', en: '1 account partly read', es: '1 cuenta leída en parte', it: '1 account letto in parte', de: '1 Konto teilweise gelesen' },
     'a-compte-partiel': { fr: '{n} comptes lus en partie', en: '{n} accounts partly read', es: '{n} cuentas leídas en parte', it: '{n} account letti in parte', de: '{n} Konten teilweise gelesen' },
     'a-deja-ailleurs': { fr: '{n} déjà lus dans un autre outil : comptés une fois', en: '{n} already read in another tool: counted once', es: '{n} ya leídas en otra herramienta: contadas una vez', it: '{n} già letti in un altro strumento: contati una volta', de: '{n} schon in einem anderen Tool gelesen: einmal gezählt' },
     comptes_zero: { fr: '{n} · {z} sans achat', en: '{n} · {z} without purchase', es: '{n} · {z} sin compra', it: '{n} · {z} senza acquisti', de: '{n} · {z} ohne Kauf' },
@@ -180,7 +184,9 @@
     o.maj = a.maj === null || b.maj === null ? null : (a.maj || 0) + (b.maj || 0);
     o.lus = (a.lus || 0) + (b.lus || 0);
     o.ecartes = Object.assign({}, a.ecartes); for (const [k, v] of Object.entries(b.ecartes || {})) o.ecartes[k] = Math.max(o.ecartes[k] || 0, v);
-    o.anomalies = (a.anomalies || []).slice(); for (const x of b.anomalies || []) if (!o.anomalies.some((y) => y.code === x.code && y.type === x.type)) o.anomalies.push(x);
+    // 5.817 : « lu en partie » se dit de la DERNIÈRE lecture seulement — un début de lecture restait affiché une fois tout lu (« jusqu’à la dernière page » et « pas lues jusqu’au bout » sur la même carte).
+    const DERNIERE = ['lecture-partielle', 'compte-partiel'];
+    o.anomalies = (a.anomalies || []).filter((x) => !DERNIERE.includes(x.code)); for (const x of b.anomalies || []) if (!o.anomalies.some((y) => y.code === x.code && y.type === x.type)) o.anomalies.push(x);
     o.montrer = !!(a.montrer || b.montrer); o.premier = !!(a.premier || b.premier); o.pasSu = a.pasSu || b.pasSu;
     return o;
   }
@@ -251,7 +257,7 @@
       if (Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0) > 0) return rs || '—';
       return T('a-ecartes', { n: a.n || Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0), r: rs || '—' });
     }
-    const t = T('a-' + a.code, { n: a.n || 0 });
+    const t = T('a-' + a.code + (Number(a.n) === 1 && MOTS['a-' + a.code + '-1'] ? '-1' : ''), { n: a.n || 0 });
     return a.type ? t + ' · ' + T(a.type) : t;
   }
   function carte(b) {
@@ -272,7 +278,7 @@
     if (b.comptes != null) ligne(T('comptes'), b.comptesZero ? T('comptes_zero', { n: b.comptes, z: b.comptesZero }) : String(b.comptes), 'comptes');
     // 5.785 (`botstout`) : « Lecture : jusqu'à la dernière page » seulement quand le bot l'a DIT ; partielle ⇒ dit ; pas su ⇒ rien.
     if (b.complet === true || b.complet === false) ligne(T('lecture'), T(b.complet ? 'lecture_complete' : 'lecture_partielle'), 'lecture-' + (b.complet ? 'complete' : 'partielle'));
-    for (const c of (b.comptesPartiels || []).slice(0, 3)) ligne(T('comptes'), T('compte_partiel', { nom: c.nom || '—', lus: c.lus, att: c.attendus }), 'compte-partiel');
+    for (const c of (b.comptesPartiels || []).slice(0, 3)) ligne(T('lus_en_partie'), T('compte_partiel', { nom: c.nom || '—', lus: c.lus, att: c.attendus }), 'compte-partiel');
     const ne = Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0);
     if (ne) ligne(T('ecartes'), String(ne), 'ecartes');
     const ch = Object.values(nv).some((v) => v > 0) || b.maj > 0;

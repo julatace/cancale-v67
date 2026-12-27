@@ -189,9 +189,10 @@
   const K_PRIX_C = N(['pricecents', 'priceincents', 'itempricecents']);
   const K_TOTAL = N(['total', 'totalprice', 'totalamount', 'totalpaid', 'amountpaid', 'totalpricenumeric', 'paidamount', 'totalpaye', 'totalitemprice']);
   const K_TOTAL_C = N(['totalcents', 'totalpricecents', 'totalamountcents', 'amountpaidcents']);
-  const K_PROT = N(['servicefee', 'buyerprotectionfee', 'buyerprotection', 'protectionfee', 'buyerfee']);
+  const K_PROT = N(['servicefee', 'servicefeeamount', 'buyerprotectionfee', 'buyerprotection', 'protectionfee', 'buyerfee']);
+  const K_HORS_PORT = N(['totalamountwithouttax']);
   const K_PORT = N(['shippingfee', 'shipmentprice', 'shippingprice', 'shippingcost', 'deliveryprice', 'postageprice', 'shippingamount']);
-  const K_DEVISE = N(['currency', 'currencycode', 'currencyiso', 'devise']);
+  const K_DEVISE = N(['pricecurrency', 'currency', 'currencycode', 'currencyiso', 'devise']);
   const K_MONTANT = N(['amount', 'value', 'montant', 'amountnumeric']);
   const K_TITRE = N(['title', 'itemtitle', 'titre']);
   const K_TAILLE = N(['size', 'sizetitle', 'sizelabel', 'taille']);
@@ -287,6 +288,7 @@
     if (typeof v !== 'string') return null;
     let t = v.replace(/[\s  €]|eur(?:os?)?/gi, '').replace(/^[-−]/, '');
     if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(',', '.');
+    t = t.replace(/^(\d+\.\d{2})0+$/, '$1');   // 5.817 (mesuré chez lui : « 9.0000 ») quatre décimales, les deux dernières nulles : les mêmes centimes
     if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
     const c = enCentimes ? Number(t) : Math.round(Number(t) * 100);
     return Number.isSafeInteger(c) ? { c, entier: false } : null;
@@ -577,8 +579,12 @@
     // une page « Achats » charge aussi des listes d'articles à vendre).
     const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage)) || (SOUK && !!tx && RE_CTX_ACHAT_SOUK.test(ctxApi + ' ' + ctxPage));
     if (!achatDit) return { ecarte: 'pas-un-achat', tx, items };
-    const prix = montant(o, K_PRIX, K_PRIX_C) || montantMotif(o, RE_PRIX_M, RE_PRIX_MC), total = montant(o, K_TOTAL, K_TOTAL_C) || montantMotif(o, RE_TOTAL_M, RE_TOTAL_MC);
+    let prix = montant(o, K_PRIX, K_PRIX_C) || montantMotif(o, RE_PRIX_M, RE_PRIX_MC), total = montant(o, K_TOTAL, K_TOTAL_C) || montantMotif(o, RE_TOTAL_M, RE_TOTAL_MC);
     const dv = prendre(o, K_DEVISE, 0);
+    // 5.817 : l'outil donne aussi `total_amount_without_tax` = article + protection, SANS le port (mesuré : toujours moins que le reçu payé). Il sert
+    // seulement à savoir ce que dit `price_amount` : l'article seul, ou plus. Jamais montré comme le total payé.
+    const hors = montant(o, K_HORS_PORT), protH = montant(o, K_PROT);
+    if (prix && hors && protH && !prix.entier && hors.c > protH.c && prix.c !== hors.c - protH.c && prix.c >= hors.c) { if (!total && prix.c > hors.c) total = { ...prix }; prix = { ...prix, c: hors.c - protH.c }; }
     const deviseAchat = dv ? deviseDe(dv.v) : '';
     const devises = [prix, total].filter(Boolean).map((m) => m.devise || deviseAchat);
     if (devises.some((d) => d && d !== 'EUR')) return { ecarte: 'autre-devise', tx, items };
@@ -1095,6 +1101,14 @@
   const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
   const BUDGET_PAGE = 60;
+  // 5.817 (27 déc. — Julien : « je suis sur la page et ça capte tout seul ») MESURÉ chez lui : la liste des achats de Kops est
+  // `/api/buying/orders/scroll?limit`, rangée par onglets (`tab` = une clé de `counts` : in_delivery, done, cancelled…). Sans onglet, les ANNULÉES
+  // n'y sont pas : « 14 lus sur 19 ». Dès que la page a fait une lecture de ce même espace (`/api/buying/…`), VRM demande cette liste avec la
+  // MÊME session, puis chaque onglet non vide pas encore lu — GET, une à la fois, dans le budget. Aucun clic, aucun onglet ouvert.
+  const LISTE_MESURE = { 'kops.gg': { espace: /^\/api\/buying\//, chemin: '/api/buying/orders/scroll', depart: '?limit=50', onglet: 'tab' } };
+  const LM = LISTE_MESURE[DOMAINE] || null;
+  let dernierEspace = null, departFait = false;   // la dernière lecture de la page dans cet espace (hôte + même façon de demander)
+  const ongletsLus = new Set();
   // 5.785 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
   // UNE LISTE SE LIT JUSQU'AU BOUT, comme le dressing du 19 déc. Le budget (60 par page chargée, +20 au rafraîchissement) ne
   // compte plus que les PREMIÈRES pages (celles que nous redemandons) ; les pages SUIVANTES d'une liste que le bot dit
@@ -1124,9 +1138,40 @@
       const pageInit = init && typeof init === 'object' ? Object.assign({}, init, { signal: undefined }) : undefined;
       const req = entree && typeof entree === 'object' && 'url' in entree ? entree : null;
       const base = new URL(u.href); const pc = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE]; if (pc) base.searchParams.delete(pc);
-      routes.set(cle, { base: base.href, faire: (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr)) });
+      const faire = (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr));
+      routes.set(cle, { base: base.href, faire });
+      if (LM && LM.espace.test(u.pathname)) { dernierEspace = { hote: u.origin, faire }; preparerDepart(); }
       if (routes.size > 20) routes.delete(routes.keys().next().value);
     } catch (_) {}
+  }
+  // La page n'a pas demandé ses achats d'elle-même : 6 à 12 s après sa première lecture, VRM demande la liste (une fois par page chargée, puis au rafraîchissement).
+  function preparerDepart() {
+    if (departFait) return; departFait = true;
+    const t = setTimeout(() => demanderDepart(), 6000 + Math.floor(Math.random() * 6000)); if (t && typeof t.unref === 'function') t.unref();
+  }
+  function demanderDepart(force = false) {
+    if (!LM || !dernierEspace) return;
+    const adr = dernierEspace.hote + LM.chemin + LM.depart, cle = cleRoute(new URL(adr));
+    if (!force && ongletsLus.has('')) return;
+    if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
+    enfiler(cle, adr);
+  }
+  // L'onglet d'une adresse de cette liste ('' = sans onglet) ; null = une autre liste, ou une liste filtrée (recherche, compte) : elle ne compte pas.
+  function ongletDe(u) {
+    if (!LM || u.pathname !== LM.chemin) return null;
+    for (const k of u.searchParams.keys()) if (![LM.onglet, 'limit', 'cursor', 'group_by'].includes(k)) return null;
+    return u.searchParams.get(LM.onglet) || '';
+  }
+  // Les onglets NON VIDES que l'outil annonce (`counts`) et que personne n'a encore lus sur cette page.
+  function suivreOnglets(u, d) {
+    const ici = ongletDe(u); if (ici == null) return;
+    if (!u.searchParams.has('cursor')) ongletsLus.add(ici);
+    if (!objet(d.counts)) return;
+    for (const [k, n] of Object.entries(d.counts)) {
+      if (k === 'all' || !/^[a-z_]{2,30}$/.test(k) || !Number.isSafeInteger(n) || n <= 0 || ongletsLus.has(k)) continue;
+      ongletsLus.add(k);
+      const s = new URL(u.origin + LM.chemin + LM.depart); s.searchParams.set(LM.onglet, k); enfiler(cleRoute(s), s.href, false, true);
+    }
   }
   // Les champs de PAGINATION, reconnus par leur RÔLE : au premier niveau, ou sous une branche de pagination (`meta`,
   // `pagination`, `page_info`, `links`…, deux niveaux). Rien de lu ⇒ `undefined` (pas su), jamais 0.
@@ -1172,9 +1217,12 @@
     if (role) { nomsAppris.set(cle, l[0]); if (nomsAppris.size > 80) nomsAppris.delete(nomsAppris.keys().next().value); }
     return l[0];
   }
+  // Une série = une liste ET son onglet : deux onglets de la même route ne se marchent pas dessus.
+  const cleSerie = (cle, adr) => { const o = ongletDe(new URL(adr)); return o ? cle + '#' + o : cle; };
+  const chaines = new Map();   // adresse de la page suivante ⇒ la série qui l'a déjà demandée
   function serieDe(cle, u, suite) {
     let s = series.get(cle);
-    if (!s || !suite) { s = { chemin: cheminCtx(u.href), pages: 0, etat: 'en-cours', raison: '', connue: false }; series.set(cle, s); if (series.size > 20) series.delete(series.keys().next().value); }
+    if (!s || !suite) { const o = ongletDe(u); s = { chemin: cheminCtx(u.href) + (o ? '/' + o : ''), pages: 0, etat: 'en-cours', raison: '', connue: false }; series.set(cle, s); if (series.size > 20) series.delete(series.keys().next().value); }
     s.pages++;
     return s;
   }
@@ -1190,7 +1238,7 @@
       const ip = infosPage(d);
       const signes = Object.values(ip).some((v) => v !== undefined);
       if (!signes && !suite) return;   // une réponse sans pagination dite : rien n'est conclu (ni complète, ni partielle)
-      const s = serieDe(cle, u, suite);
+      const s = serieDe(cleSerie(cle, u.href), u, suite);
       const fini = ip.plus === false || (ip.plus !== true && !ip.curseur && !ip.lien && (
         (ip.page !== undefined && ip.pages !== undefined && ip.pages > 0 && ip.page >= ip.pages) ||
         (ip.offset !== undefined && ip.parPage > 0 && ip.total !== undefined && ip.offset + ip.parPage >= ip.total) ||
@@ -1221,16 +1269,20 @@
         // rien de clair (des champs de pagination sans sens sûr) ⇒ `pas-su` — jamais « complète ».
         if (!adr) ch = finir(s, 'partielle', plusDit ? 'nom-inconnu' : 'pas-su');
         else if (s.pages >= GARDE_SERIE) ch = finir(s, 'partielle', 'garde');
+        // 5.817 : la page a redemandé sa première page (retour sur l'onglet, rafraîchissement) : la suite est déjà lue ou en route — elle garde
+        // l'état de cette lecture-là. Avant : dite « pas lue jusqu'au bout » alors que tout était lu. Une vraie boucle (dans une suite) reste dite.
+        else if (lecture.enFile.has(adr) && !suite && chaines.has(adr)) { const av = chaines.get(adr); if (av !== s) { s.pages = Math.max(s.pages, av.pages); s.connue = true; s.etat = av.etat; s.raison = av.raison; if (av.etat === 'en-cours') { series.set(cleSerie(cle, u.href), av); } ch = true; } }
         else if (lecture.enFile.has(adr)) ch = finir(s, 'partielle', 'boucle');
         else if (lecture.arret) ch = finir(s, 'partielle', lecture.arret);
-        else { s.connue = true; s.etat = 'en-cours'; s.raison = ''; enfiler(cle, adr, true); }
+        else { s.connue = true; s.etat = 'en-cours'; s.raison = ''; chaines.set(adr, s); if (chaines.size > 400) chaines.delete(chaines.keys().next().value); enfiler(cle, adr, true); }
       }
       if (ch) direListes();
+      suivreOnglets(u, d);
     } catch (_) {}
   }
-  function enfiler(cle, adr, suite = false) {
+  function enfiler(cle, adr, suite = false, doux = false) {
     if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return;
-    lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite });
+    lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite, doux });
     pomper();
   }
   const attendreMs = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1247,11 +1299,12 @@
         const t = lecture.file.shift();
         const r = routes.get(t.cle); if (!r) continue;
         // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
-        if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(t.cle); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
+        if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));
         lecture.rejouees++;
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
+        if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) continue;   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
         if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0)); break; }
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);
@@ -1264,8 +1317,9 @@
     try {
       lecture.budget = Math.min(BUDGET_PAGE, lecture.budget + 20);
       if (lecture.arret === 'budget') lecture.arret = '';
-      lecture.enFile.clear();
-      for (const [cle, r] of routes) enfiler(cle, r.base);
+      lecture.enFile.clear(); chaines.clear(); ongletsLus.clear();
+      for (const [cle, r] of routes) if (!(LM && dernierEspace && cle === cleRoute(new URL(dernierEspace.hote + LM.chemin)))) enfiler(cle, r.base);
+      demanderDepart(true);
     } catch (_) {}
     armerRafraichir();
   }
