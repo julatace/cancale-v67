@@ -199,6 +199,11 @@ async function scenario(b, nom, vue, LIGNES) {
   // sous Safari, `bs[-1].click` arrêtait le banc sans dire si la question s'était refermée ou si son bouton était illisible.
   if (q) {
     const B = () => { const bs = [...document.querySelectorAll('button')].filter((x) => /J.ai vérifié, imprimer/.test(x.innerText)); if (!bs.length) return false; bs[bs.length - 1].click(); return true; };
+    // (27 déc.) Le texte du bouton se MESURE : posé en absolu dans un bouton à sa largeur, il faisait 0 px (un pavé blanc sans texte), et Chromium
+    // le rendait quand même dans `innerText`.
+    await pg.waitForTimeout(500);
+    const lib = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v4d-principal]')].pop(); if (!b) return null; const r = document.createRange(); r.selectNodeContents(b); const t = b.querySelector('.n-v4-plein-txt') || b, q = t.getBoundingClientRect(), c = b.getBoundingClientRect(); return { texte: b.textContent, l: Math.round(q.width), voulu: t.scrollWidth, bouton: Math.round(c.width) }; });
+    dit(lib && lib.l >= 40 && lib.l >= lib.voulu - 1 && lib.bouton >= lib.l, `${nom} : C le bouton de la question MONTRE son texte en entier`, JSON.stringify(lib));
     const touche = await pg.waitForFunction(B, null, { timeout: 10000, polling: 200 }).then(() => true).catch(() => false);
     dit(touche, `${nom} : C la question « à vérifier » porte son bouton « J'ai vérifié, imprimer »`, touche ? '' : JSON.stringify(await pg.evaluate(() => ({ question: /N°23 n.est pas encore vérifié/.test(document.body.innerText), dialogues: [...document.querySelectorAll('[data-v4-dialogue]')].map((e) => [e.innerText.slice(0, 120), e.textContent.slice(-60), [...e.querySelectorAll('button')].map((b) => [b.innerText, b.textContent, getComputedStyle(b).visibility, getComputedStyle(b).display])]), apercu: (document.querySelector('[data-impr-apercu]') || { getAttribute: () => null }).getAttribute('data-impr-apercu'), pdfs: (window.__pdfs || []).length }))).slice(0, 900));
   }
