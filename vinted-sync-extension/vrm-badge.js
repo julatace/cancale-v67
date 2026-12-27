@@ -6023,7 +6023,7 @@ function vrmVerifVisible(sel) {
     // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
     if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
     listesEnVol = true; listesParti = Date.now(); listesErreur = '';
-    const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes) { listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000);
+    const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes && Date.now() - listesAt > 60000) { listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000);
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
@@ -13474,7 +13474,7 @@ function vrmVerifVisible(sel) {
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0;
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -13508,18 +13508,19 @@ function vrmVerifVisible(sel) {
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pm_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
     // (27 déc.) 3 s sans réponse ⇒ c'est DIT (« VRM ne répond pas », « Réessayer »), jamais « Vérification… » sans fin ; ce qui est affiché reste.
     if (!sansReponse) sansReponse = Date.now();   // depuis la PREMIÈRE demande restée sans réponse : une relecture de plus ne repousse pas la phrase
-    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet) { muet = true; rendre(); } }, MUET_APRES_MS);
+    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet && Date.now() - reponduAt > 60000) { muet = true; rendre(); } }, MUET_APRES_MS);
     const r = await demander();
     clearTimeout(dire);
     if (r === undefined) { hote.remove(); return; }
     if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
     tourVu = tour;
+    if (r && !r.deGarde) reponduAt = Date.now();
     if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
     pasSu = r === null;
     if (r) garderConnu(r);

@@ -45,7 +45,7 @@ async function ouvrir(nav, EXT, { url, html, scripts, rep, stock = {} }) {
 const N = 200;
 const GRILLE = `<div id="g">${Array.from({ length: N }, (_, i) => `<div class="cel" data-c="${10000 + i}"><div><a href="/items/${10000 + i}-x"><img width="40" height="90" alt=""></a></div><p><a href="/items/${10000 + i}-x">x</a></p></div>`).join('')}</div>`;
 
-async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.split(',') : null) {
+async function juger(nav, EXT, seules = null) {
   const veut = (k) => !seules || seules.includes(k);
   if (veut('A')) {   // 5 · vinted-infos.js : la ligne sous SES annonces, en un passage
     const p = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/member/77-moi', html: GRILLE, scripts: ['vrm-ui.js', 'vrm-mots.js', 'vrm-regles-achat.js', 'vinted-infos.js'],
@@ -195,7 +195,7 @@ async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.
     await photo('panneau-garde-apres-3-s');
     dit(a.muet, 'J2 la phrase tient tant que rien ne répond'); const n0 = a.etats; await q.evaluate(() => { window.__cas.muet = false; window.__racines['vrm-badge'].querySelector('[data-panneau-reessayer]').click(); }); a = await jusqua(q, (x) => !x.muet && /shop_frais/.test(x.texte), 9000); dit(a.etats > n0 && !a.muet && /shop_frais/.test(a.texte), 'J3 « Réessayer » : la réponse arrive, la bande s’en va', { muet: a.muet }); await q.close();
     q = await lancer({ garde: true, delai: 20000 }); a = await jusqua(q, (x) => x.muet, 9000); dit(a.muet && a.menu >= 6, 'J4 serveur à 20 s : le panneau est là, et c’est dit'); a = await jusqua(q, (x) => !x.muet && /shop_frais/.test(x.texte), 45000); dit(!a.muet && /shop_frais/.test(a.texte), 'J4 … la réponse tardive remplace les données gardées', { muet: a.muet }); await q.close();
-    q = await lancer({ garde: false, muet: true }); a = await q.lu(); const al = await q.evaluate(() => { const r = window.__racines['vrm-badge'], x = (k) => { const n = r.querySelector(k), g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); }, t = x('[data-vx-titre]'), p = x('[data-panneau-ouvre]'), h = r.querySelector('.tete6').getBoundingClientRect(); return { dx: Math.abs(t.left - p.left), air: p.top - h.bottom }; }); dit(al.dx <= 1 && al.air >= 15, 'J5 la phrase du squelette est alignée sur le titre, avec 16 px d’air', al); dit(a.ouvert && a.grand && !/Vérification…/.test(a.texte) && /Ventes/.test(a.texte), 'J5 rien de gardé, fond muet : le GRAND panneau à places fixes, jamais « Vérification… »', a); a = await jusqua(q, (x) => x.muet, 9000); dit(a.muet && a.reessayer, 'J5 … puis « VRM ne répond pas » et « Réessayer »', a.texte); await q.close();
+    q = await lancer({ garde: false, muet: true }); a = await q.lu(); const al = await q.evaluate(() => { const r = window.__racines['vrm-badge']; if (!r.querySelector('[data-vx-titre]') || !r.querySelector('[data-panneau-ouvre]')) return { dx: 999, air: 0 }; const x = (k) => { const n = r.querySelector(k), g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); }, t = x('[data-vx-titre]'), p = x('[data-panneau-ouvre]'), h = r.querySelector('.tete6').getBoundingClientRect(); return { dx: Math.abs(t.left - p.left), air: p.top - h.bottom }; }); dit(al.dx <= 1 && al.air >= 15, 'J5 la phrase du squelette est alignée sur le titre, avec 16 px d’air', al); dit(a.ouvert && a.grand && !/Vérification…/.test(a.texte) && /Ventes/.test(a.texte), 'J5 rien de gardé, fond muet : le GRAND panneau à places fixes, jamais « Vérification… »', a); a = await jusqua(q, (x) => x.muet, 9000); dit(a.muet && a.reessayer, 'J5 … puis « VRM ne répond pas » et « Réessayer »', a.texte); await q.close();
     for (const [nom, cas] of [['fond muet', { muet: true }], ['fond à 20 s', { delai: 20000 }], ['base en 504 (rien d’offre ni de listes)', { garde: true, sansOffre: true }]]) { let ms = Infinity; for (let k = 0; k < 3 && !(ms < 300); k++) { if (k) await q.close(); q = await lancer(cas); a = await q.lu(); ms = Math.min(ms, a.ms > 0 ? a.ms : Infinity); }   /* le meilleur de trois : une machine chargée n'est pas l'extension */ dit(a.grand && a.ouvert && ms < 300, `J8 ${nom} : le grand panneau est ouvert en moins de 300 ms`, { ms: a.ms, grand: a.grand }); if (process.env.SHOTS) await att(700); if (process.env.SHOTS) await q.screenshot({ path: path.join(process.env.SHOTS, 'panneau-' + nom.replace(/[^a-z0-9]+/gi, '-') + '.png') }); await q.close(); }
     for (const reseau of ['504', 'muet']) {   // le VRAI fond, sa vraie réponse « etat », la base en 504 puis sans réponse du tout
       const f = faireFond({ src: path.join(EXT, 'background.js') }), vrai = f.ctx.fetch; f.ctx.fetch = (u, o) => (/supabase|vrm\.center/.test(String(u)) ? (reseau === '504' ? Promise.resolve({ ok: false, status: 504, headers: { get: () => null }, json: async () => { throw new Error('504'); }, text: async () => 'gateway timeout' }) : new Promise(() => {})) : vrai(u, o));
@@ -234,12 +234,12 @@ async function juger(nav, EXT, seules = process.env.SEULES ? process.env.SEULES.
 }
 
 const MUTATIONS = {
-  'bloc-sur-les-boutons': ['K', 'vrm-taches.js', "vus.add(k); n += /^(BUTTON", "vus.add(k); n += 0 * /^(BUTTON"],
+  'bloc-sur-les-boutons': ['K', 'vrm-taches.js', "vus.add(k); n += /^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(k.tagName) ? 3 : 1;", "vus.add(k);"],
   'relance-en-double': ['K', 'background.js', 'delete m[fid]; return y; });', 'return y; });'],
   'incertain-relance': ['K', 'background.js', "if (rejeu && issueFile(r, err) === 'pas-partie')", 'if (rejeu)'],
-  'jamais-dit': ['J', 'vrm-badge.js', '- 50 && !muet) { muet = true; rendre(); }', '- 50 && !muet) { }'],
+  'jamais-dit': ['J', 'vrm-badge.js', 'reponduAt > 60000) { muet = true; rendre(); }', 'reponduAt > 60000) { }'],
   'attend-le-serveur': ['J', 'vrm-badge.js', '\n  ouvrirGarde();\n  rafraichir();', '\n  rafraichir();'],
-  'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', ''],
+  'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', 'void 0;'],
   'petite-carte': ['J', 'vrm-badge.js', 'if (!e && !lignePerime && grandVide())', 'if (false)'],
   'garde-autre-compte': ['J', 'background.js', "g.owner === String(s.user_id) ? g.c['vinted:' + uid] : null", 'true ? Object.values(g.c)[0] : null'],
   'raison-perdue': ['H', 'background.js', "_moissonRefus = { code: 'plafond-heure'", "const rien = { code: 'plafond-heure'"],
@@ -263,17 +263,26 @@ const MUTATIONS = {
   'taches-mesure-sans-fin': ['F', 'vrm-taches.js', 'if (change || s !== placeVue || Date.now() - placeAt > 20000)', 'if (true)'],
   'action-sans-pause': ['G', 'vrm-action.js', 'rendre(); } }, 200);', 'rendre(); } }, 0);'],
 };
+// Une zone = SON navigateur, et au plus 4 min : un onglet qui plante ne fige plus l'audit. Sans réponse ⇒ une seconde fois, puis rouge (« non conclu »).
+const ZONES = 'ABCDEFGHIJK'.split('');
+async function zone(z, EXT) {
+  for (let essai = 0; essai < 2; essai++) {
+    const o0 = ok, k0 = ko; const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] }); let m = null;
+    const r = await Promise.race([juger(nav, EXT, [z]).then(() => 'fini', (e) => 'erreur ' + String((e && e.message) || e).split('\n')[0]), new Promise((f) => { m = setTimeout(() => f('muet'), 240000); })]); clearTimeout(m); await Promise.race([nav.close().catch(() => {}), att(5000)]);
+    if (r === 'fini') return true; ok = o0; ko = k0; if (essai) { dit(false, `zone ${z} non conclue : ${r}`); return false; }
+  }
+}
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
-  await juger(nav, EXT0);
+  for (const z of ZONES) if (!process.env.SEULES || process.env.SEULES.split(',').includes(z)) await zone(z, EXT0);
   if (PROUVE && !ko) {
     const T = fs.mkdtempSync(path.join(os.tmpdir(), 'v18-panneau-')); fs.cpSync(EXT0, T, { recursive: true });
-    for (const [nom, [zone, f, ...subs]] of Object.entries(MUTATIONS)) {
+    for (const [nom, [z, f, ...subs]] of Object.entries(MUTATIONS)) {
+      if (process.env.SEULES && !process.env.SEULES.split(',').includes(z)) continue;
       const av = fs.readFileSync(path.join(EXT0, f), 'utf8'); let s = av, pris = true; for (let i = 0; i < subs.length; i += 2) { if (!s.includes(subs[i])) pris = false; s = s.replace(subs[i], () => subs[i + 1]); }
-      fs.writeFileSync(path.join(T, f), s); const o0 = ok, k0 = ko; muet = true; try { await juger(nav, T, [zone]); } catch (_) { ko++; } muet = false; const rouge = ko > k0; ok = o0; ko = k0; fs.writeFileSync(path.join(T, f), av);
-      dit(pris && rouge, `mutation ${nom} : ${pris ? (rouge ? 'rouge' : 'VERTE') : 'texte introuvable'}`);
+      fs.writeFileSync(path.join(T, f), s); const o0 = ok, k0 = ko; muet = true; const conclu = pris ? await zone(z, T) : false; muet = false; const rouge = ko > k0; ok = o0; ko = k0; fs.writeFileSync(path.join(T, f), av);
+      dit(pris && conclu && rouge, `mutation ${nom} : ${!pris ? 'texte introuvable' : !conclu ? 'non conclue' : rouge ? 'rouge' : 'VERTE'}`);
     }
     fs.rmSync(T, { recursive: true, force: true });
   }
-  await nav.close(); console.log(`\n${ko ? '❌' : '✅'} audit-v18-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
+  console.log(`\n${ko ? '❌' : '✅'} audit-v18-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });
