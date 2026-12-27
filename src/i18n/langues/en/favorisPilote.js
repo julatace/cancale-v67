@@ -56,6 +56,10 @@ export default {
   "fp.tt.pasSu": "Favourites not read.",
   // (8 déc., ext. 5.580 `modelestirage`) ses modèles de messages dans l'app
   "fpm.ouvrir": "Messages",
+  "fpm.lot.titre": "Your messages written by AI: {n}",
+  "fpm.lot.note": "They go out first. Edit them in the extension.",
+  "fpm.lot.article": "Black dress",
+  "fpm.lot.pasSu": "AI messages not read for now.",
   "fpm.compteur": {"one": "{n} message", "other": "{n} messages"},
   "fpm.hasard": "Random",
   "fpm.ia": "Written by AI for each favourite",

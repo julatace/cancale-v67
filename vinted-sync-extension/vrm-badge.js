@@ -1576,6 +1576,14 @@ function vrmVerifVisible(sel) {
   /* (23 déc.) Les offres et le paiement dans le panneau — la même zone sombre que les propositions (exception VTools). */
   .of8-voile { overflow: auto; align-items: flex-start !important; }
   .of8-voile .vt6-f { width: min(460px, 100%); margin: auto 0; }
+  .ri17 { padding: 20px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); display: grid; gap: 12px; }
+  .ri17 h3 { margin: 0; font: 600 17px/24px var(--n-police); } .ri17-n { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); }
+  .ri17-c { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 10px; font: 400 14px/20px var(--n-police); cursor: pointer; }
+  .ri17-c input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #2DD4BF; }
+  .ri17-l { min-height: 44px; display: inline-flex; align-items: center; justify-self: start; font: 500 13.5px/19px var(--n-police); color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; }
+  .ri17-b { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ri17-b .vu-btn { min-height: 44px; }
+  .ri17-b [data-ri-non] { background: transparent !important; color: var(--n-encre) !important; border: 1px solid color-mix(in srgb, var(--n-encre) 18%, transparent) !important; }
+  .ri17-voile.ri17-voile { z-index: 2147483000 !important; position: fixed; background: rgb(0 0 0 / .72); }
   [data-offres-vtools].of8 .of8-dit { margin: 10px 0 0; font-size: 13.5px; line-height: 19px; color: var(--vf-gris); }
   [data-offres-vtools].of8 .of8-r { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--vf-vert-doux); color: var(--vf-encre); font-size: 14px; line-height: 19px; font-weight: 600; }
   [data-offres-vtools].of8 .of8-l { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -2999,7 +3007,26 @@ function vrmVerifVisible(sel) {
   .fa14 { display: grid; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa14-r { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 16px; } .fa14-r + .fa14-r { border-top: 1px solid color-mix(in srgb, var(--n-encre) 7%, transparent); } .fa14-r > span { font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa14-r > span small { display: block; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
   .carte .fa14-seg { display: flex; flex-wrap: wrap; justify-self: start; gap: 8px; padding: 0 !important; background: transparent !important; border: 0 !important; } .carte .fa14-seg button { flex: none; min-height: 36px; padding: 0 14px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent) !important; border-radius: 8px !important; background: transparent !important; color: var(--n-encre-2) !important; font: 500 13.5px/18px var(--n-police, system-ui) !important; box-shadow: none !important; } .carte .fa14-seg button[aria-pressed="true"] { border-color: var(--vrm-vif, #5EC8CF) !important; color: var(--n-encre) !important; background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 12%, transparent) !important; }
   .fa14-o, .fa14-p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .fa14-pct { display: inline-flex; align-items: center; gap: 6px; } .carte .fa14-pct input { width: 84px; } .fa14-pct i { font-style: normal; color: var(--n-encre-2); } .carte .fa14 input { box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); } .fa14-p input { flex: 1 1 220px; min-width: 0; } .carte .fa14-p .vu-btn { width: auto !important; flex: none; } .fa14-dit { margin: 0; padding: 0 16px 12px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .fa16-l { list-style: none; margin: 0; padding: 0 16px 12px; display: grid; } .fa16-l li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 7%, transparent); } .fa16-l p { flex: 1; margin: 0; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .carte .fa16-x { flex: none; width: 44px; height: 44px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 400 18px/1 system-ui; cursor: pointer; } .carte .fa16 .fa14-p .vu-btn { flex: none; }
+  .fa16 { display: grid; gap: 14px; padding: 18px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa16 > h3 { margin: 0; padding: 0; font: 600 16px/22px var(--n-police, system-ui); color: var(--n-encre); }
+  .fa18-e { display: grid; gap: 12px; padding: 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 8px; min-width: 0; } .fa18-e > h4 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa18-e > h4 i { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--n-encre) 22%, transparent); border-radius: 6px; font: 600 12.5px/1 var(--n-police, system-ui); font-style: normal; }
+  .fa18-e > .p17-d { border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 8px; }
+  .fa18-cs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; } .fa18-c { display: grid;  border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 8px; min-width: 0; } .fa18-c[data-pris] { border-color: var(--vrm-vif, #5EC8CF); background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 8%, transparent); }
+  .carte .fa18-c > [data-fa18-ia] { display: grid; gap: 4px; align-content: start; width: 100%; min-height: 104px; margin: 0; padding: 14px; border: 0; border-radius: 7px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; } .carte .fa18-c > [data-fa18-ia]:disabled { cursor: default; opacity: 1; } .fa18-c b { font: 600 14.5px/20px var(--n-police, system-ui); } .fa18-c button small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .fa18-s { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 500 13px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .fa18-s i { flex: none; width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--n-encre-2); } .fa18-c[data-fa18-etat="prete"] .fa18-s i { background: var(--vrm-vif, #5EC8CF); border-color: var(--vrm-vif, #5EC8CF); } .fa18-c:not([data-fa18-etat="prete"]) .fa18-s { color: var(--n-encre-2); }
+  .fa18-c { position: relative; } .carte .fa18-c > .fa18-in { position: absolute; right: 10px; bottom: 10px; width: auto !important; min-height: 44px; margin: 0 !important; } .fa18-pr { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 4px; } .carte .fa18-a .vu-btn, .carte .fa18-k .vu-btn, .carte .fa18-eb .vu-btn { width: auto !important; flex: none; min-height: 44px; margin: 0 !important; }
+  .fa18-b { display: block; flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--n-encre) 12%, transparent); } .fa18-b > i { display: block; height: 100%; background: var(--vrm-vif, #5EC8CF); transition: width 240ms cubic-bezier(.23, 1, .32, 1); }
+  .fa18-v { display: grid; gap: 12px; outline: none; } .fa18-v p, .fa18-h p { display: grid; gap: 2px; margin: 0; outline: none; } .fa18-v b, .fa18-h b { font: 600 15px/21px var(--n-police, system-ui); color: var(--n-encre); font-variant-numeric: tabular-nums; } .fa18-v small, .fa18-h small, .fa18-a small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .fa18-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; } .fa18-a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .fa18-h .fa18-a { flex: none; flex-direction: column; align-items: flex-end; max-width: 46%; } .fa18-h .fa18-a small { text-align: right; } .fa18-a small[data-fa18-non] { color: var(--n-encre); font-weight: 600; }
+  .fa18-k { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--n-encre) 26%, transparent); border-radius: 8px; font: 600 13.5px/19px var(--n-police, system-ui); color: var(--n-encre); } .fa18-k > span { flex: 1 1 200px; }
+  .fa18-l { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .fa16-l { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 8px; } .fa16-l li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; min-height: 60px; } .fa16-l li + li { border-top: 1px solid color-mix(in srgb, var(--n-encre) 8%, transparent); } .fa16-l li > i { font: 500 13px/20px var(--n-police, system-ui); font-style: normal; font-variant-numeric: tabular-nums; color: var(--n-encre-2); } .fa16-l li[data-vol] p { opacity: .5; }
+  .fa16-l p { margin: 0; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); overflow-wrap: anywhere; } .fa16-l p u { text-decoration: underline; text-decoration-color: var(--vrm-vif, #5EC8CF); text-underline-offset: 3px; text-decoration-thickness: 1px; } .fa16-l p small { display: block; margin-top: 2px; font: 500 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); } .fa16-l p small[role="alert"] { color: var(--n-encre); }
+  .fa18-g { display: flex; gap: 6px; } .carte .fa18-g button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre-2); cursor: pointer; } .carte .fa18-g button:disabled { opacity: .45; cursor: default; } @media (hover: hover) { .carte .fa18-g button:not(:disabled):hover { color: var(--n-encre); border-color: color-mix(in srgb, var(--n-encre) 32%, transparent); } }
+  .carte .fa16-l li[data-vol] [data-fa18-un] { opacity: 1; color: var(--vrm-vif, #5EC8CF); } .fa16-l li[data-vol] [data-fa18-un] svg { animation: fa18-tourne 900ms linear infinite; } @keyframes fa18-tourne { to { transform: rotate(360deg); } }
+  .fa16-l li[data-fa18-edition] { grid-template-columns: 28px minmax(0, 1fr); align-items: start; padding: 14px; } .fa18-ed { display: grid; gap: 8px; } .carte .fa18-ed textarea { width: 100%; box-sizing: border-box; min-height: 84px; margin: 0; padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--n-encre) 22%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre); font: 400 14px/21px var(--n-police, system-ui); resize: vertical; } .fa18-ed small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .fa18-ed small[data-fa18-refus] { color: var(--n-encre); font-weight: 600; } .fa18-eb { display: flex; gap: 8px; }
+  .fa16 button:focus-visible, .fa16 textarea:focus-visible { outline: 2px solid var(--vrm-vif, #5EC8CF); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .fa18-b > i { transition: none; } .fa16-l li[data-vol] [data-fa18-un] svg { animation: none; } }
+  @media (max-width: 760px) { .fa16 { padding: 16px 12px; } .fa18-e { padding: 14px 12px; } .fa18-cs { grid-template-columns: 1fr; } .fa18-h { display: grid; } .fa18-h .fa18-a { max-width: none; flex-direction: row; align-items: center; } .fa18-h .fa18-a small { text-align: left; } .fa16-l li { grid-template-columns: 24px minmax(0, 1fr); align-items: start; padding: 12px; gap: 8px; } .fa16-l li[data-fa18-edition] { grid-template-columns: 24px minmax(0, 1fr); padding: 12px; } .fa18-g { grid-column: 2; justify-content: flex-end; } }
   @media (max-width: 760px) { .fa14-r { grid-template-columns: 1fr; gap: 8px; } }
   /* 5.814 (vidéo de Julien, 27 déc. : « ça va pas du tout ») : allumer demande dans une FENÊTRE au centre ; rien ne se décale dessous, elle ne reste jamais sous un autre réglage. */
   .carte[data-grand] .conf5[data-bm-confirme], .carte[data-grand] .conf5[data-ra-confirme], .carte[data-grand] .ag6-conf[data-ag-confirme] { position: fixed !important; inset: 0 !important; z-index: 60; width: min(440px, calc(100% - 48px)) !important; height: fit-content; max-height: calc(100% - 48px); overflow: auto; margin: auto !important; box-sizing: border-box; display: grid !important; gap: 12px; padding: 22px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent) !important; border-radius: 12px !important; background: var(--n-carte) !important; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62) !important; }
@@ -3092,6 +3119,7 @@ function vrmVerifVisible(sel) {
   .vx6 .side6 { scrollbar-width: thin; scrollbar-color: var(--ro-3, transparent) transparent; } .side6 .nav6, .side6 .grp6, .side6 .marque6 { flex: none; }
   .nav6 .cad9 { flex: none; margin-left: auto; color: var(--n-encre-2); } .nav6 .n9 { flex: none; margin-left: auto; min-width: 20px; padding: 0 6px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 5px; font: 600 12px/18px var(--n-police); text-align: center; color: var(--n-encre); } .nav6 .n9 + .nv8n { margin-left: 4px; }
   .vx6[data-reduit] .nav6 :is(.cad9, .n9) { display: none; }
+  @media (max-width: 760px) { .side6 > .nav6 { position: relative; } .side6 > .nav6 .n9 { position: absolute; top: 4px; left: calc(50% + 8px); margin: 0; min-width: 16px; padding: 0 4px; font-size: 11px; line-height: 16px; background: var(--ro-1, var(--n-carte, #0B0B0D)); } }   /* (27 déc.) au téléphone, le nombre sur l'icône : rien ne se décale */
   @media (max-width: 760px) { .vx6[data-plus] .plus6g { max-height: calc(100dvh - 130px); overflow-y: auto; } .vx6[data-plus] .plus6g > :not(.bas6) { flex: none; } .vx6[data-plus] .plus6g .grp6 { display: block !important; padding: 14px 12px 4px; } }
   /* LA CASE « N° VRM » de chaque article : toujours là, encadrée ; vide = ce que l'offre au-dessus attribue seule. */
   .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(220px, 1fr) 88px minmax(0, max-content) 44px; }
@@ -4991,19 +5019,104 @@ function vrmVerifVisible(sel) {
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute) return; if (c.hasAttribute('data-fa14-plus')) { fa14Plus = c.value; const b = c.parentElement.querySelector('[data-fa14-plus-ok]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) { b.disabled = fa14Plus.trim() === String((f && f.style && f.style.plus) || ''); b.title = b.disabled ? TU('fa11_m_rien') : ''; } } }, true);
   carte.addEventListener('change', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa14-pct')) return; const n = Math.round(Number(c.value)); if (!(n >= 1 && n <= 50)) return; poserOffre14(n); }, true);
   // 5.816 (Julien, 27 déc. : « elle clique sur générer […] 20 ou 30 messages d'un coup et après c'est automatique ») SES messages d'avance.
-  let lot16, lot16Vol = '', lot16Ko = '', lot16Tout = false, lot16Cpt = '';
-  function lireLot16(m) { const c = String((listes && listes.compte && listes.compte.id) || ''); if (m.quoi === 'lire' && (lot16Vol || (lot16 !== undefined && lot16Cpt === c))) return; lot16Vol = m.quoi; lot16Ko = ''; lot16Cpt = c; if (m.quoi !== 'lire') rendre();
-    const f = (r) => { lot16Vol = ''; if (r && r.ok) { lot16 = r.lot || null; } else { if (lot16 === undefined) lot16 = null; if (m.quoi !== 'lire') lot16Ko = (r && r.raison) || TU(r && r.code === 'horsoffre' ? 'ac9_kops_offre' : 'fa16_ko'); } rendre(); };
-    try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'favorisLot' }, m), (r) => { void chrome.runtime.lastError; f(r); }); } catch (_) { f(null); } }
-  function lotHtml16(offre, style) {
-    lireLot16({ quoi: 'lire' }); const L = lot16 && Array.isArray(lot16.textes) ? lot16.textes : [], n = L.length, vol = lot16Vol === 'generer';
-    const vieux = n && (lot16.offre !== offre || JSON.stringify(lot16.style || {}) !== JSON.stringify(style || {}));
-    return `<div class="fa14-r fa16" data-fa16="${n}"><span>${esc(TU('fa16_t'))}<small>${esc(vol ? TU('fa16_ecrit') : lot16Ko || (n ? TU(vieux ? 'fa16_vieux' : 'fa16_prets', { n }) : TU('fa16_n')))}</small></span><div class="fa14-p"><button type="button" class="vu-btn${n && !vieux ? '' : ' vu-plein'}" data-fa16-generer${vol || lot16 === undefined ? ' disabled' : ''}>${esc(TU(n ? 'fa16_refaire' : 'fa16_generer'))}</button>${n > 3 ? `<button type="button" class="vu-btn" data-fa16-tout aria-expanded="${lot16Tout}">${esc(TU(lot16Tout ? 'fa16_moins' : 'fa16_voir', { n }))}</button>` : ''}</div></div>`
-      + (n ? `<ul class="fa16-l">${(lot16Tout ? L : L.slice(0, 3)).map((t) => `<li><p>${esc(t.replace(/\{pseudo\}/g, 'marie_35').replace(/\{article\}/g, TU('fa16_article')).replace(/\{prix_offre\}/g, '24 €'))}</p><button type="button" class="fa16-x" data-fa16-retirer="${esc(t)}" aria-label="${esc(TU('fa16_retirer'))}" title="${esc(TU('fa16_retirer'))}"${lot16Vol ? ' disabled' : ''}>×</button></li>`).join('')}</ul>` : '');
+  // 27 déc. (`favorislot30`, Julien : « soit on génère avec notre IA payante, soit avec l'IA de Google » ; « un accompagnement où l'utilisateur comprend
+  //    tout ce qu'il fait » ; « on les affiche tous, une flèche à côté régénère ») — TROIS ÉTAPES : 1 l'IA · 2 le style et l'offre (les réglages de
+  //    fa14, posés ici) · 3 générer, relire. Tout vient du fond (`favorisLotCarte`) ; jamais une IA à la place de l'autre.
+  let lot16, lot16Vol = '', lot16Ko = null, lot16Cpt = '', lot16Cours = null, lot16Moins = 0, lot16Conf = false, lot16Un = '', lot16UnKo = null, lot16Edit = null, lot16Pas = false;
+  let ia18, ia18Vol = false, ia18Attend = 0, ia18T = 0, sui18T = 0;
+  const cpt16 = () => String((listes && listes.compte && listes.compte.id) || ''), bloc16 = () => carte.querySelector('[data-fa16]');
+  const dire16 = (m, f) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'favorisLot' }, m), (r) => { void chrome.runtime.lastError; f(r || { ok: false, code: 'ia' }); }); } catch (_) { f({ ok: false, code: 'ia' }); } };
+  // Un rendu qui garde le bouton touché sous le clavier (les champs le sont déjà, `poserHtml`) ; `vers` : où aller s'il a disparu.
+  function rendre16(vers) {
+    const n = bloc16(), f = n && ombre.activeElement && n.contains(ombre.activeElement) && ombre.activeElement.tagName === 'BUTTON' ? ombre.activeElement : null, C = ['data-fa18-ia', 'data-fa16-generer', 'data-fa18-installer', 'data-fa18-un', 'data-fa18-modifier', 'data-fa16-retirer', 'data-fa18-prendre', 'data-fa18-relire'];
+    const c = f && C.find((x) => f.hasAttribute(x)), v = c ? f.getAttribute(c) : ''; rendre();
+    const B = bloc16(); if (!B || (!f && !vers)) return;
+    const q = (vers && B.querySelector(vers)) || (c && [...B.querySelectorAll('[' + c + ']')].find((x) => x.getAttribute(c) === v)); if (q && !q.disabled) try { q.focus({ preventScroll: true }); } catch (_) {}
   }
-  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa16-generer], [data-fa16-tout], [data-fa16-retirer]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation();
-    if (b.hasAttribute('data-fa16-tout')) { lot16Tout = !lot16Tout; rendre(); return; } if (lot16Vol) return;
-    lireLot16(b.hasAttribute('data-fa16-generer') ? { quoi: 'generer' } : { quoi: 'retirer', texte: b.getAttribute('data-fa16-retirer') }); }, true);
+  const ko16 = (r) => { const c = String((r && r.code) || 'ia').replace(/-/g, '_'); return { c, ia: (r && r.ia) || '', t: TU(c === 'ia' ? 'fa16_ko' : ['chrome', 'ia_chrome', 'ia_refus', 'quota', 'vrm_offre', 'vrm_fermee', 'vite', 'horsoffre', 'encours', 'lecture'].includes(c) ? 'fa18_k_' + c : 'fa18_k_ecriture') }; };
+  const quota16 = (r) => { if (r && r.quota && ia18 && ia18.vrm) ia18.vrm = Object.assign({}, ia18.vrm, { etat: r.quota.reste > 0 ? 'prete' : 'epuise' }, r.quota); };
+  function lireLot16(force) {
+    const c = cpt16(); if (!force && (lot16Vol || (lot16 !== undefined && lot16Cpt === c) || (lot16Pas && lot16Cpt === c))) return;
+    if (lot16Cpt !== c) { lot16 = undefined; ia18 = undefined; ia18Vol = false; lot16Ko = lot16UnKo = lot16Edit = null; lot16Un = ''; lot16Moins = 0; lot16Conf = false; } lot16Cpt = c; lot16Vol = 'lire'; lot16Pas = false;
+    dire16({ quoi: 'lire' }, (r) => { if (lot16Cpt !== c) return; lot16Vol = ''; if (r.ok) { lot16 = r.lot || null; if (r.cours && r.cours.quoi === 'generer') { lot16Vol = 'generer'; lot16Cours = r.cours; suivre16(true); } } else { lot16Pas = true; lot16Ko = ko16({ code: 'lecture' }); } rendre16(); });
+  }
+  // L'état des deux IA ; pendant une installation, relu toutes les 3 s tant que le bloc est à l'écran.
+  function lireIa18(force) {
+    if (ia18Vol || (ia18 !== undefined && !force)) return; ia18Vol = true; const c = lot16Cpt, avant = JSON.stringify(ia18 || null);
+    dire16({ quoi: 'etat' }, (r) => { if (lot16Cpt !== c) return; ia18Vol = false; ia18 = r.ok ? r : (ia18 || null); if (JSON.stringify(ia18) !== avant || !force) rendre16();
+      const e = ia18 && ia18.chrome && ia18.chrome.etat; clearTimeout(ia18T); if (e === 'en-cours' || (e === 'installer' && Date.now() < ia18Attend)) ia18T = setTimeout(() => { if (bloc16() && !document.hidden) lireIa18(true); else if (bloc16()) ia18T = setTimeout(() => lireIa18(true), 6000); }, 3000); });
+  }
+  // La VRAIE avancée : les messages déjà vérifiés par le fond, à mesure. `repris` : une génération lancée avant que la page soit rouverte.
+  function suivre16(repris) {
+    clearTimeout(sui18T); sui18T = setTimeout(() => { if (lot16Vol !== 'generer') return; dire16({ quoi: 'suivi' }, (r) => { if (lot16Vol !== 'generer') return;
+      if (r.ok && r.cours) { const n = lot16Cours ? lot16Cours.n : -1; lot16Cours = r.cours; if (r.cours.n !== n) rendre16(); } else if (repris) { lot16Vol = ''; lot16Cours = null; lireLot16(true); return; }
+      suivre16(repris); }); }, 700);
+  }
+  function generer16() {
+    if (lot16Vol || lot16Un) return; lot16Vol = 'generer'; lot16Ko = lot16UnKo = lot16Edit = null; lot16Conf = false; lot16Moins = 0; lot16Cours = { n: 0, total: 30, textes: [], ia: (ia18 && ia18.ia) || '' }; rendre16('[data-fa18-avance]'); suivre16(false);
+    dire16({ quoi: 'generer' }, (r) => { lot16Vol = ''; lot16Cours = null; clearTimeout(sui18T); quota16(r); if (r.ok) { lot16 = r.lot || null; lot16Moins = lot16 && lot16.textes.length < 30 ? lot16.textes.length : 0; } else { lot16Ko = ko16(r); if (r.chrome && ia18) ia18.chrome = r.chrome; } rendre16(r.ok ? '[data-fa18-prets]' : '[data-fa16-generer]'); });
+  }
+  function unGeste16(quoi, texte, plus) {
+    if (lot16Vol || lot16Un) return; lot16UnKo = null; if (quoi !== 'modifier') lot16Edit = null; lot16Un = texte; lot16Vol = quoi; rendre16();
+    const rang = lot16 ? lot16.textes.indexOf(texte) : -1;
+    dire16(Object.assign({ quoi, texte }, plus || {}), (r) => { lot16Un = ''; lot16Vol = ''; quota16(r);
+      if (r.ok) { lot16 = r.lot || null; lot16Edit = null; lot16Moins = 0; }
+      else if (quoi === 'modifier' && lot16Edit) lot16Edit.ko = r.code === 'texte' ? TU('fa18_p_' + (r.pourquoi || 'forme')) : ko16(r).t;
+      else lot16UnKo = Object.assign(ko16(r), { texte });
+      const n = lot16 ? lot16.textes.length : 0; rendre16(r.ok && n ? `[data-fa18-n="${Math.min(n, rang + 1)}"] [data-fa18-un]` : null); });
+  }
+  const carteIa18 = (k, etat, detail, pris, off, note) => `<div class="fa18-c" data-fa18-carte="${k}" data-fa18-etat="${esc(etat)}"${pris ? ' data-pris' : ''}><button type="button" data-fa18-ia="${k}" aria-pressed="${pris}"${off ? ' disabled' : ''}><b>${esc(TU(k === 'chrome' ? 'fa18_c_t' : 'fa18_v_t'))}</b><small>${esc(note || TU(k === 'chrome' ? 'fa18_c_n' : 'fa18_v_n'))}</small><span class="fa18-s"><i aria-hidden="true"></i>${esc(detail)}</span></button>`;
+  function choixIa18() {
+    const x = ia18, c = x && x.chrome, v = x && x.vrm, ia = x && x.ia, off = !!lot16Vol || !!lot16Un || !x;
+    const dc = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : c.etat === 'prete' ? TU('fa18_e_prete') : c.etat === 'installer' ? TU('fa18_e_installer') : c.etat === 'en-cours' ? (c.p != null ? TU('fa18_e_cours_p', { p: Math.floor(c.p * 100) }) : TU('fa18_e_cours')) : TU('fa18_e_indispo');
+    const dv = !x ? TU(x === undefined ? 'fa18_e_lecture' : 'fa18_e_passu') : v.etat === 'prete' ? (v.total ? TU('fa18_e_reste', { r: v.reste, t: v.total }) : TU('fa18_e_prete')) : v.etat === 'epuise' ? TU('fa18_e_epuise', { t: v.total }) : TU({ offre: 'fa18_e_offre', fermee: 'fa18_e_fermee' }[v.etat] || 'fa18_e_passu');
+    const pq = x && c.etat === 'indisponible' ? TU('fa18_r_' + (c.raison || 'inconnu')) : '';   // la vraie raison, à la place de la promesse
+    const bas = !x ? '' : c.etat === 'installer' ? `<button type="button" class="vu-btn fa18-in" data-fa18-installer${off ? ' disabled' : ''}>${esc(TU('fa18_installer'))}</button>` : c.etat === 'en-cours' && c.p != null ? `<span class="fa18-b fa18-pr" aria-hidden="true"><i style="width:${Math.floor(c.p * 100)}%"></i></span>` : '';
+    return `<div class="fa18-cs" role="group" aria-label="${esc(TU('fa18_1'))}">${carteIa18('chrome', x ? c.etat : 'lecture', dc, ia === 'chrome', off || c.etat !== 'prete', pq)}${bas}</div>${carteIa18('vrm', x ? v.etat : 'lecture', dv, ia === 'vrm', off || !['prete', 'pas-su'].includes(v.etat))}</div></div>`;
+  }
+  const apercu18 = (t) => esc(t).replace(/\{pseudo\}/g, '<u>marie_35</u>').replace(/\{article\}/g, () => `<u>${esc(TU('fa16_article'))}</u>`).replace(/\{prix_offre\}/g, '<u>24 €</u>');
+  const IC18 = { refaire: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L20 9"/><path d="M20 4v5h-5"/>', croix: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const ico18 = (k) => (IC18[k] ? `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC18[k]}</svg>` : icoAnn6(k));
+  function message18(t, i, fige, ia) {
+    const n = i + 1; if (fige) return `<li data-fa18-n="${n}"><i>${n}</i><p>${apercu18(t)}</p></li>`;
+    if (lot16Edit && lot16Edit.texte === t) { const e = lot16Edit, vol = lot16Un === t; return `<li data-fa18-n="${n}" data-fa18-edition><i>${n}</i><div class="fa18-ed"><textarea data-fa18-saisie rows="3" maxlength="280" aria-label="${esc(TU('fa18_modifier', { n }))}" aria-describedby="fa18-aide"${e.ko ? ' aria-invalid="true"' : ''}>${esc(e.v)}</textarea><small id="fa18-aide"${e.ko ? ' role="alert" data-fa18-refus' : ''}>${esc(e.ko || TU(lot16 && lot16.offre ? 'fa18_vars_o' : 'fa18_vars'))}</small><div class="fa18-eb"><button type="button" class="vu-btn" data-fa18-garder${vol || e.v.trim() === t ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button><button type="button" class="vu-btn" data-fa18-annuler>${esc(TU('ra_annuler'))}</button></div></div></li>`; }
+    const vol = lot16Un === t && lot16Vol === 'regenerer', off = lot16Vol || lot16Un ? ' disabled' : '', ko = lot16UnKo && lot16UnKo.texte === t ? lot16UnKo : null, main = lot16 && Array.isArray(lot16.mains) && lot16.mains.includes(t);
+    return `<li data-fa18-n="${n}"${vol ? ' data-vol aria-busy="true"' : ''}><i>${n}</i><p>${apercu18(t)}${main ? `<small>${esc(TU('fa18_main'))}</small>` : ''}${ko ? `<small role="alert" data-fa18-un-ko="${esc(ko.c)}">${esc(ko.t)} ${esc(TU('fa18_garde'))}</small>` : ''}</p><span class="fa18-g"><button type="button" data-fa18-un="${esc(t)}" aria-label="${esc(TU('fa18_un', { n }))}" title="${esc(TU(ia === 'chrome' ? 'fa18_un_c' : 'fa18_un_v'))}"${off}>${ico18('refaire')}</button><button type="button" data-fa18-modifier="${esc(t)}" aria-label="${esc(TU('fa18_modifier', { n }))}" title="${esc(TU('fa18_modifier', { n }))}"${off}>${ico18('modifier')}</button><button type="button" class="fa16-x" data-fa16-retirer="${esc(t)}" aria-label="${esc(TU('fa18_retirer', { n }))}" title="${esc(TU('fa18_retirer', { n }))}"${off}>${ico18('croix')}</button></span></li>`;
+  }
+  const etape18 = (n, titre, corps) => `<section class="fa18-e" data-fa18-etape="${n}" aria-labelledby="fa18-t${n}"><h4 id="fa18-t${n}"><i aria-hidden="true">${n}</i>${esc(TU(titre))}</h4>${corps}</section>`;
+  function lotHtml16(offre, style, reglages, parHeure) {
+    lireLot16(); lireIa18(); const L = lot16 && Array.isArray(lot16.textes) ? lot16.textes : [], n = L.length, enVol = lot16Vol === 'generer', x = ia18, ia = (x && x.ia) || 'vrm', K = lot16Cours || { n: 0, total: 30, textes: [] };
+    const vieux = n && (lot16.offre !== offre || JSON.stringify(lot16.style || {}) !== JSON.stringify(style || {})), etat = x ? x[ia].etat : '', pret = etat === 'prete' || etat === 'pas-su', autre = ia === 'chrome' ? 'vrm' : 'chrome', autreOk = x && x[autre].etat === 'prete';
+    const non = !x || pret ? '' : TU(ia === 'chrome' ? 'fa18_k_chrome' : etat === 'epuise' ? 'fa18_k_quota' : etat === 'offre' ? 'fa18_k_vrm_offre' : 'fa18_k_vrm_fermee');
+    let corps;
+    if (enVol) corps = `<div class="fa18-v" data-fa18-avance tabindex="-1"><p role="status"><b>${esc(TU('fa18_avance', { n: K.n, t: K.total || 30 }))}</b><small>${esc(TU('fa18_ecrit'))}</small></p><div class="fa18-b" role="progressbar" aria-valuemin="0" aria-valuemax="${K.total || 30}" aria-valuenow="${K.n}" aria-label="${esc(TU('fa18_3'))}"><i style="width:${Math.round(100 * K.n / (K.total || 30))}%"></i></div></div>${K.textes.length ? `<ol class="fa16-l">${K.textes.map((t, i) => message18(t, i, true)).join('')}</ol>` : ''}`;
+    else {
+      const ko = lot16Ko ? `<div class="fa18-k" role="alert" data-fa18-ko="${esc(lot16Ko.c)}"><span>${esc(lot16Ko.t)}</span>${lot16Pas ? `<button type="button" class="vu-btn" data-fa18-relire>${esc(TU('fa18_relire'))}</button>` : autreOk && lot16Ko.ia === ia ? `<button type="button" class="vu-btn" data-fa18-prendre="${autre}">${esc(TU('fa18_prendre_' + autre))}</button>` : ''}</div>` : '';
+      const mains = n && Array.isArray(lot16.mains) ? lot16.mains.length : 0, bouton = `<button type="button" class="vu-btn${n && !vieux ? '' : ' vu-plein'}" data-fa16-generer aria-describedby="fa18-cout"${!pret || lot16Vol || lot16Conf || lot16 === undefined ? ' disabled' : ''}>${esc(TU(n ? 'fa16_refaire' : 'fa18_generer'))}</button>`;
+      const cout = `<small id="fa18-cout"${non ? ' data-fa18-non' : ''}>${esc(non || TU(ia === 'chrome' ? 'fa18_cout_chrome' : 'fa18_cout_vrm'))}</small>`;
+      const conf = lot16Conf && mains ? `<div class="fa18-k" role="alertdialog" aria-label="${esc(TU('fa16_refaire'))}" data-fa18-conf><span>${esc(TU('fa18_conf', { n: mains }))}</span><button type="button" class="vu-btn" data-fa18-conf-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn" data-fa18-conf-oui>${esc(TU('fa16_refaire'))}</button></div>` : '';
+      corps = n ? `<div class="fa18-h"><p data-fa18-prets="${n}" tabindex="-1"><b>${esc(n === 1 ? TU('fa18_pret1') : TU('fa18_prets', { n }))}</b><small>${esc(vieux ? TU('fa16_vieux') : lot16Moins ? TU('fa18_moins', { n: lot16Moins }) : TU('fa18_usage', { h: parHeure || 15 }))}</small>${vieux || lot16Moins ? '' : `<small>${esc(TU('fa18_usage2'))}</small>`}</p><div class="fa18-a">${bouton}${cout}</div></div>${conf}${ko}<p class="fa18-l"><span>${esc(TU('fa18_souligne'))}</span><span>${esc(TU(ia === 'chrome' ? 'fa18_fleche_c' : 'fa18_fleche_v'))}</span></p><ol class="fa16-l" data-fa18-liste="${n}">${L.map((t, i) => message18(t, i, false, ia)).join('')}</ol>`
+        : `<div class="fa18-a">${bouton}${cout}</div>${ko}`;
+    }
+    return `<div class="fa16" data-fa16="${n}"><h3>${esc(TU('fa18_t'))}</h3>${etape18(1, 'fa18_1', choixIa18())}${etape18(2, 'fa18_2', reglages)}${etape18(3, 'fa18_3', corps)}</div>`;
+  }
+  function choisirIa18(k) {
+    if (!ia18 || lot16Vol || lot16Un || ia18.ia === k) return; const avant = ia18.ia; ia18.ia = k; lot16Ko = lot16UnKo = null; lot16Vol = 'choisir'; rendre16();
+    dire16({ quoi: 'choisir', ia: k }, (r) => { lot16Vol = ''; if (!r.ok) { ia18.ia = avant; lot16Ko = ko16({ code: 'ecriture' }); } rendre16(`[data-fa18-ia="${k}"]`); });
+  }
+  carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa18-saisie') || !lot16Edit) return; lot16Edit.v = c.value; const b = c.parentElement.querySelector('[data-fa18-garder]'); if (b) b.disabled = !c.value.trim() || c.value.trim() === lot16Edit.texte; }, true);
+  carte.addEventListener('keydown', (ev) => { const c = ev.target; if (ev.key !== 'Escape' || !lot16Edit || !c || !c.hasAttribute || !c.hasAttribute('data-fa18-saisie')) return; ev.preventDefault(); ev.stopPropagation(); fermerEdition16(); }, true);
+  function fermerEdition16() { const t = lot16Edit && lot16Edit.texte, i = lot16 ? lot16.textes.indexOf(t) : -1; lot16Edit = null; rendre16(`[data-fa18-n="${i + 1}"] [data-fa18-modifier]`); }
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa16] button') : null; if (!b) return; const a = (k) => b.hasAttribute(k), v = (k) => b.getAttribute(k);
+    if (![...b.attributes].some((x) => /^data-fa1[68]-/.test(x.name))) return; ev.preventDefault(); ev.stopPropagation();
+    if (a('data-fa18-ia')) choisirIa18(v('data-fa18-ia')); else if (a('data-fa18-prendre')) choisirIa18(v('data-fa18-prendre'));
+    else if (a('data-fa18-installer')) { ia18Attend = Date.now() + 10 * 60000; dire16({ quoi: 'installer' }, () => lireIa18(true)); }
+    else if (a('data-fa16-generer')) { if (lot16 && Array.isArray(lot16.mains) && lot16.mains.length) { lot16Conf = true; rendre16('[data-fa18-conf-non]'); } else generer16(); }
+    else if (a('data-fa18-conf-oui')) generer16(); else if (a('data-fa18-conf-non')) { lot16Conf = false; rendre16('[data-fa16-generer]'); }
+    else if (a('data-fa18-un')) unGeste16('regenerer', v('data-fa18-un')); else if (a('data-fa16-retirer')) unGeste16('retirer', v('data-fa16-retirer'));
+    else if (a('data-fa18-modifier')) { lot16UnKo = null; lot16Edit = { texte: v('data-fa18-modifier'), v: v('data-fa18-modifier'), ko: '' }; rendre16('[data-fa18-saisie]'); }
+    else if (a('data-fa18-annuler')) fermerEdition16(); else if (a('data-fa18-garder') && lot16Edit) { lot16Edit.ko = ''; unGeste16('modifier', lot16Edit.texte, { nouveau: lot16Edit.v }); }
+    else if (a('data-fa18-relire')) { lot16Ko = null; lireLot16(true); lireIa18(true); rendre16(); } }, true);
   function poserOffre14(pct) { const f = (listes && listes.automatisations && listes.automatisations.favoris) || {}, arrondi = !!(f.offre && f.offre.arrondi);
     envoyer11({ action: 'reglagesFavoris', offre: pct > 0 ? { pct, arrondi } : null }, (r) => { if (r.ok) { f.offre = pct > 0 ? { mode: 'pct', pct, valeur: null, arrondi } : null; iaEx9 = null; fa11Dit = TU('ra_ok'); } else fa11Dit = r.raison || TU('ra_ko'); }); }
   function envoyer11(m, fin) { if (fa11Vol) return; fa11Vol = true; fa11Dit = ''; rendre(); const f = (r) => { fa11Vol = false; fin(r || { ok: false }); chargerListes(true); rendre(); }; try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, m), (r) => { void chrome.runtime.lastError; f(r); }); } catch (_) { f(null); } }
@@ -5110,7 +5223,8 @@ function vrmVerifVisible(sel) {
     const offre14 = `<div class="fa14-r"><span>${esc(TU('fa14_offre'))}<small>${esc(TU('fa14_offre_n'))}</small></span><div class="fa14-o"><div class="vu-seg fa14-seg" role="group" aria-label="${esc(TU('fa14_offre'))}">${connus14.map((n) => `<button type="button" data-fa14-o="${n}" aria-pressed="${pct === n}"${fa11Vol ? ' disabled' : ''}>${n ? '−' + n + ' %' : esc(TU('fa14_sans'))}</button>`).join('')}</div><label class="fa14-pct"><input type="number" min="1" max="50" step="1" inputmode="numeric" data-fa14-pct value="${connus14.includes(pct) ? '' : pct}" placeholder="${esc(TU('fa14_autre'))}" aria-label="${esc(TU('fa14_autre'))}"${fa11Vol ? ' disabled' : ''}><i>%</i></label></div></div>`;
     const style14 = avecIa ? seg14('adresse', 'fa14_adresse', [['tu', 'fa14_tu'], ['vous', 'fa14_vous'], ['libre', 'fa14_libre']]) + seg14('ton', 'fa14_ton', [['chaleureux', 'fa14_chaleureux'], ['simple', 'fa14_simple'], ['direct', 'fa14_direct'], ['libre', 'fa14_libre']]) + seg14('longueur', 'fa14_longueur', [['court', 'fa14_court'], ['normal', 'fa14_normal'], ['libre', 'fa14_libre']]) + seg14('emoji', 'fa14_emoji', [['0', 'fa14_e_sans'], ['1', 'fa14_e_un']]) + seg14('elan', 'fa14_elan', [['1', 'fa14_oui'], ['0', 'fa14_non']])
       + `<div class="fa14-r"><span>${esc(TU('fa14_plus'))}<small id="p17-plus-r">${esc(TU('fa11_m_rien'))}</small></span><div class="fa14-p"><input type="text" maxlength="120" data-fa14-plus value="${esc(plus14)}" placeholder="${esc(TU('fa14_plus_ph'))}" aria-label="${esc(TU('fa14_plus'))}"><button type="button" class="vu-btn" data-fa14-plus-ok aria-describedby="p17-plus-r"${fa11Vol || plus14.trim() === String(st.plus || '') ? ` disabled title="${esc(TU('fa11_m_rien'))}"` : ''}>${esc(TU('fa11_m_sauver'))}</button></div></div>` : '';
-    const reglages14 = `<div class="fa14" data-fa14>${heure17Html(r)}${pause17Html()}<details class="p17-d" data-p17-details${details17 === true ? ' open' : ''}><summary><b>${esc(TU('m17_style'))}</b><span>${esc(resume17(st, pct, avecIa))}</span></summary>${style14}${offre14}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style) : ''}</details>${avecIa && fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
+    const details14 = `<details class="p17-d" data-p17-details${details17 === true ? ' open' : ''}><summary><b>${esc(TU('m17_style'))}</b><span>${esc(resume17(st, pct, avecIa))}</span></summary>${style14}${offre14}</details>`;
+    const reglages14 = `<div class="fa14" data-fa14>${heure17Html(r)}${pause17Html()}${avecIa ? lotHtml16(!!(((listes.automatisations || {}).favoris || {}).offre), r.style, details14, r.parHeure) : details14}${avecIa && fa11Dit ? `<p class="fa14-dit" role="status">${esc(fa11Dit)}</p>` : ''}</div>`;
     const jr = (Array.isArray(ag.journal) ? ag.journal : []).slice(0, 6);
     const ligne = (j) => { const fv = l.find((y) => y.id === j.n) || null, ok = j.etat === 'envoye';
       return `<li data-ag-j="${esc(j.etat)}"><time>${esc(heure6(j.at))}</time><span><b>${esc((fv && fv.pseudo) || TU('fl_acheteur'))}</b> ${esc((fv && fv.titre) || '#' + j.item)}${ok && j.t ? `<p>${esc(j.t)}</p>` : !ok ? `<p>${esc((raison6(j.r || '') || '').replace(/^./, (c) => c.toUpperCase()))}</p>` : ''}</span><i${ok ? ' data-ok' : ''}>${esc(TU(ok ? (j.ia ? 'fa11_envoye_ia' : 'ij_i_envoye') : 'fa11_pas'))}</i></li>`; };
@@ -9457,7 +9571,7 @@ function vrmVerifVisible(sel) {
       } else {
         const pct = Number(b0.pct || (ba && ba.pct) || 5), jours = Number(b0.jours || (ba && ba.jours) || 14);
         const seg = (k, l, v, suf) => `<div class="vu-seg vue5" role="group" data-ra-seg="${k}">${l.map((x) => `<button type="button" data-ra-${k}="${x}" aria-pressed="${x === v}">${x}${suf}</button>`).join('')}</div>`;
-        corpsR = section('au6_regle', `<div class="rg6"><span><b>${esc(TU('ra_pct'))}</b></span>${seg('pct', [5, 10, 15], pct, ' %')}</div><div class="rg6"><span><b>${esc(TU('ra_jours'))}</b></span>${seg('jours', [7, 14, 30], jours, ' j')}</div><p class="note5">${esc(TU('au_baisse_plancher'))}</p>${au.site === 'vestiaire' ? `<p class="note5" data-au-baisse-vc-date>${esc(TU('g6_vc_date'))}</p>` : ''}`);
+        corpsR = section('au6_regle', `<div class="rg6"><span><b>${esc(TU('ra_pct'))}</b></span>${seg('pct', [5, 10, 15], pct, ' %')}</div><div class="rg6"><span><b>${esc(TU('ra_jours'))}</b></span>${seg('jours', [7, 14, 30], jours, ' j')}</div><p class="note5">${esc(TU('au_baisse_plancher'))}</p>${au.baisse && au.baisse.bilan && au.baisse.bilan.sansPlancher > 0 ? `<p class="note5" data-au-baisse-bilan="${Number(au.baisse.bilan.sansPlancher)}">${esc(TU('au_baisse_sans', { n: au.baisse.bilan.sansPlancher }))}</p>` : ''}${au.site === 'vestiaire' ? `<p class="note5" data-au-baisse-vc-date>${esc(TU('g6_vc_date'))}</p>` : ''}`);
       }
       droite = tete + conf + etat + `<div data-ra-detail="${esc(cleDe)}">${corpsR}</div>`;
     }
@@ -11178,7 +11292,7 @@ function vrmVerifVisible(sel) {
   const lignesHtml8 = (id, o) => { const g = (o.grille && o.grille[id]) || {}; return `<ul class="of8-li" data-of8-lignes="${id}">${lignes8(id, g.limites, o.etatOffres).map((x) => `<li data-of8-ligne="${x.k}" data-ok="${x.ok ? 'oui' : 'non'}">${x.ok ? COCHE6 : CROIX8}<span>${x.ok ? '' : `<i class="of8-sr">${esc(TU('of8_non'))} </i>`}${GRAS8(x.t)}</span></li>`).join('')}</ul>`; };
   const CROIX8 = '<svg class="of8-croix" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
   const ORDRE8 = ['gratuit', 'extension', 'pro', 'illimite'];
-  let of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
+  let of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false, risques: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
   let of8Arrivee = false;   // à l'ouverture seulement : l'offre lue du serveur corrige le choix d'arrivée (jamais SON toucher)
   let of8Sujet = '', of8Article = null, of8Tuto = null, of8Chg = null;   // le sujet (et l'article touché) qui a mené ici ; l'hôte du tuto ; le changement d'offre en cours
   function of8Lire() {
@@ -11196,7 +11310,7 @@ function vrmVerifVisible(sel) {
     if (monPlan === 'pro' && (choix === 'pro' || choix === 'extension')) choix = 'illimite';
     of8Sujet = SUJET8.test(String(sujet || '')) ? String(sujet) : ''; of8Article = article && typeof article === 'object' ? article : null; of8Tuto = null; of8Chg = null;
     if (of8Sujet && !choix) choix = 'pro';
-    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8Lien = undefined; of8LienCopie = false; of8FxOuvert = false; of8Fx = undefined;
+    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false, risques: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8Lien = undefined; of8LienCopie = false; of8FxOuvert = false; of8Fx = undefined;
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
     of8Arrivee = true; of8Lire(); poserFeuilleOffres8();
   }
@@ -11236,13 +11350,46 @@ function vrmVerifVisible(sel) {
       <p class="of8-ve">${site}</p>
       ${lignesHtml8(id, o)}<div class="of8-g">${geste}</div></li>`;
   }
+  // ══ (27 déc., Julien : « elle accepte bien de prendre les risques ») LE RISQUE, AVANT LE PREMIER AUTOMATISME ALLUMÉ <risques-panneau> ══
+  //  Tout « Oui, allumer » du panneau (les quatre formes de confirmation) passe ici d'abord : déjà accepté (au paiement ou une autre
+  //  fois) ⇒ rien ne se voit ; sinon une feuille, SA case non cochée, et la preuve rangée par le serveur AVANT que l'automatisme
+  //  s'allume (la confirmation attend dessous). « Annuler » ⇒ rien n'est allumé. Une fois par compte VRM et par version du texte. </risques-panneau>
+  const RI_OUI17 = '[data-ra-oui], [data-bm-oui], [data-ag-oui], [data-of9-oui], [data-ir9-oui]';
+  let ri17 = null, riOk17 = false, riLu17 = false;   // { coche, vol, ko }
+  // Accepté ⇒ la confirmation, restée ouverte dessous, se touche (jamais un clic rejoué par le code : audit-confiance-publique G5).
+  const riSuite17 = () => { riOk17 = true; ri17 = null; poserRisques17(); const b = ombre.querySelector(RI_OUI17); if (b) b.focus({ preventScroll: true }); };
+  // Lu UNE fois, panneau ouvert et relié : « déjà accepté » est su avant le premier « Oui, allumer » (rien ne se voit alors).
+  const riLire17 = () => { if (riLu17 || LISTES || !carte.classList.contains('on') || !etat || !etat.vrm || etat.vrm.connecte !== true) return; riLu17 = true; riDemander17({ quoi: 'risques-lire' }, (x) => { if (x.ok && x.accepte) riOk17 = true; }); };
+  const riDemander17 = (d, f) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'offresCompte' }, d), (x) => { void chrome.runtime.lastError; f(x || { ok: false }); }); } catch (_) { f({ ok: false }); } };
+  ombre.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest(RI_OUI17) : null; if (!b || riOk17) return;
+    ev.stopImmediatePropagation(); ev.preventDefault(); if (ri17) return;
+    ri17 = { coche: false, vol: false, ko: '' }; poserRisques17();
+  }, true);
+  function poserRisques17() {
+    let v = carte.querySelector(':scope > .ri17-voile');
+    if (!ri17) { if (v) v.remove(); return; }
+    const neuf = !v, fermer = () => { ri17 = null; poserRisques17(); };
+    if (neuf) {
+      v = document.createElement('div'); v.className = 'vt6-voile ri17-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-risques-feuille', ''); v.setAttribute('aria-label', TU('ri_titre'));
+      v.addEventListener('click', (ev) => { if (ev.target === v && !(ri17 && ri17.vol)) fermer(); }); v.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fermer(); });
+      carte.appendChild(v);
+    }
+    v.innerHTML = `<div class="vt6-f"><section class="ri17"><h3>${esc(TU('ri_titre'))}</h3><p class="ri17-n">${esc(TU('ri_note'))}</p><label class="ri17-c"><input type="checkbox" data-ri-case${ri17.coche ? ' checked' : ''}><span>${esc(TU('ri_case'))}</span></label><a class="ri17-l" href="https://vrm.center/legal/cgv.html#risques" target="_blank" rel="noopener">${esc(TU('ri_lire'))}</a>${ri17.ko ? `<p class="ri17-n" role="alert" data-ri-ko>${esc(ri17.ko)}</p>` : ''}<div class="ri17-b"><button type="button" class="vu-btn" data-ri-non>${esc(TU('ri_non'))}</button><button type="button" class="vu-btn vu-plein" data-ri-oui${ri17.coche && !ri17.vol ? '' : ' disabled'}>${esc(TU('ri_oui'))}</button></div></section></div>`;
+    const c = v.querySelector('[data-ri-case]'); c.addEventListener('change', () => { ri17.coche = c.checked; ri17.ko = ''; poserRisques17(); });
+    v.querySelector('[data-ri-non]').addEventListener('click', fermer);
+    v.querySelector('[data-ri-oui]').addEventListener('click', () => { if (!ri17 || !ri17.coche || ri17.vol) return; ri17.vol = true; ri17.ko = ''; poserRisques17();
+      riDemander17({ quoi: 'risques-accepter', coche: true, langue: U.langue ? U.langue() : 'fr' }, (x) => { if (!ri17) return; if (x.ok && x.accepte) return riSuite17(); ri17.vol = false; ri17.ko = x.message || TU('ri_ko'); poserRisques17(); }); });
+    c.focus({ preventScroll: true });
+  }
   // Le paiement (ou le changement d'offre) de la carte choisie : UN panneau sous les cartes, elles gardent leur hauteur.
-  const cases8 = () => `<label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
-        <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>`;
+  const cases8 = (paie) => `<label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
+        <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>${paie ? `
+        <label class="of8-case"><input type="checkbox" data-of8-risques${of8Cases.risques ? ' checked' : ''}><span>${esc(TU('ri_case'))} <a href="https://vrm.center/legal/cgv.html#risques" target="_blank" rel="noopener">${esc(TU('ri_lire'))}</a></span></label>` : ''}`;
   function payerHtml8(o) {
     const id = of8Choix; if (!id) return '';
     const g = (o.grille && o.grille[id]) || {}, ouvert = of8An ? !!(g.annuel && g.annuel.ouvert) : !!g.ouvert, prix = of8An && g.annuel ? g.annuel.texte : g.texte, nom = TU(NOMS_OFFRE8[id]);
-    const pret = of8Cases.cgv && of8Cases.acces && !of8EnVol;
+    const pret = of8Cases.cgv && of8Cases.acces && (o.actif || of8Cases.risques) && !of8EnVol;
     if (o.actif) {
       if (!of8Chg || of8Chg.plan !== id) return '';
       if (of8Chg.lecture) return `<section class="of8-payer" data-of8-change="lecture"><p class="of8-dit" role="status">${esc(TU('of8_c_lecture'))}</p></section>`;
@@ -11253,7 +11400,7 @@ function vrmVerifVisible(sel) {
     }
     if (!ouvert || !o.paiementOuvert) return '';
     const essai = id === 'pro' && o.essaiDispo ? `<button type="button" class="of8-b of8-essai" data-of8-essai>${esc(TU(of8Essai ? 'of8_essai_sur' : 'of8_essai', { n: o.essaiJours || 3 }))}</button>` : '';
-    return `<section class="of8-payer" data-of8-payer-bloc="${id}"><h3>${esc(nom)}</h3>${essai}${cases8()}
+    return `<section class="of8-payer" data-of8-payer-bloc="${id}"><h3>${esc(nom)}</h3>${essai}${cases8(true)}
         <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${pret ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></section>`;
   }
   // La phrase du montant exact (lu chez Stripe par le serveur, api/_lib/apercu-changement.js) ; les mêmes cas que l'app (apercuProrata.js).
@@ -11265,7 +11412,7 @@ function vrmVerifVisible(sel) {
   }
   function changer8(id, confirme) {
     const vu = confirme && of8Chg && of8Chg.a ? of8Chg.a : null;
-    of8Choix = id; if (!vu) { of8Chg = { plan: id, lecture: true }; of8Cases = { cgv: false, acces: false }; } of8Etat = null;
+    of8Choix = id; if (!vu) { of8Chg = { plan: id, lecture: true }; of8Cases = { cgv: false, acces: false, risques: false }; } of8Etat = null;
     const fini = (r) => {
       if (r.ok && r.apercu) { of8Chg = { plan: id, a: r.apercu, note: r.note || '' }; return; }
       if (r.ok) { of8Chg = null; of8Choix = null; of8Etat = { ok: true, texte: r.le ? TU('of8_c_prevu', { date: dateRepart(String(r.le).slice(0, 10)) }) : TU('of8_c_fait', { nom: TU(NOMS_OFFRE8[id]) }) }; of8Lire(); lireOffreApres8(); return; }
@@ -11477,10 +11624,10 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-connecter]', () => { fermerOffres8(); formulaireDemande = true; doigt = true; rendre(); });
     sur('[data-of8-an]', (b) => { of8An = b.getAttribute('data-of8-an') === 'oui'; poserFeuilleOffres8(); });
     sur('[data-of8-choisir]', (b) => { const id = b.getAttribute('data-of8-choisir'); of8Choix = id; of8Etat = null; poserFeuilleOffres8(); const pb = v.querySelector('.of8-payer'); if (pb) pb.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
-    v.querySelectorAll('[data-of8-cgv], [data-of8-acces]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : 'acces'] = c.checked; if (of8Etat && !of8Etat.ok) of8Etat = null; poserFeuilleOffres8(); }));
+    v.querySelectorAll('[data-of8-cgv], [data-of8-acces], [data-of8-risques]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : c.hasAttribute('data-of8-risques') ? 'risques' : 'acces'] = c.checked; if (of8Etat && !of8Etat.ok) of8Etat = null; poserFeuilleOffres8(); }));
     sur('[data-of8-payer]', (b) => {
-      if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
-      envoiOffres8({ quoi: 'payer', plan: b.getAttribute('data-of8-payer'), intervalle: of8An ? 'annuel' : 'mensuel', cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true },
+      if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces || !of8Cases.risques) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
+      envoiOffres8({ quoi: 'payer', plan: b.getAttribute('data-of8-payer'), intervalle: of8An ? 'annuel' : 'mensuel', cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true, risques: of8Cases.risques === true },
         (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet') } : { ok: false, texte: raisonOffre8(r) }; });
     });
     sur('[data-of8-gerer]', () => envoiOffres8({ quoi: 'gerer' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
@@ -11703,7 +11850,7 @@ function vrmVerifVisible(sel) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
     const ici9 = actif9();
     // Un cadenas (hors de son offre) : le même onglet, à la même place ; le toucher ouvre les offres, Pro déjà choisi.
-    const nav = (k, cl) => { const v = verrou9(k), t = v ? TU('pg9_verrou', { nom: nomPage6(k) }) : nomPage6(k), n = k === 'bordereaux' && listes && listes.ventes && Array.isArray(listes.ventes.liste) ? listes.ventes.liste.filter(imprimable).length : 0;
+    const nav = (k, cl) => { const v = verrou9(k), t = v ? TU('pg9_verrou', { nom: nomPage6(k) }) : nomPage6(k), n = k === 'bordereaux' && listes && listes.ventes && Array.isArray(listes.ventes.liste) ? listes.ventes.liste.filter(imprimable).length : k === 'annonces' && !v && publierVue() && publierVue().nombre ? publierVue().nombre() || 0 : 0;   // (27 déc.) + ses publications en attente
       return `<button type="button" class="nav6${cl ? ' ' + cl : ''}" ${NAV9[k] ? 'data-nav9' : 'data-onglet-b'}="${k}"${v ? ' data-verrou9' : ''} aria-current="${ici9 === k || (k === 'parametres' && ici9 === 'automatisations' && (tel10() || window.innerWidth <= 760)) ? 'page' : 'false'}" title="${esc(t)}"${v ? ` aria-label="${esc(t)}"` : ''}>${ico6(k)}<span>${esc(nomPage6(k))}</span>${n ? `<em class="n9" data-n9="${n}">${n}</em>` : ''}${v ? '<svg class="cad9" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>' : ''}${badge8(k, true)}</button>`; };
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
@@ -12617,6 +12764,7 @@ function vrmVerifVisible(sel) {
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();
+    riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();   // la feuille du risque survit à un rendu
     try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
@@ -13137,7 +13285,7 @@ function vrmVerifVisible(sel) {
   // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
-  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false;
+  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false, jetonsEfface = false;
   // 19 déc. (train 2) : seulement sur la réponse du FOND (`null` = pas répondu) ; un état qui ne dit rien de l'accord
   // (`undefined`) ne pose pas la question à sa place. La porte des jetons reste au fond (`accordJetons`), quoi qu'on affiche.
   const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
@@ -13150,7 +13298,7 @@ function vrmVerifVisible(sel) {
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
-        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; }
+        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; jetonsEfface = r.efface === true; }
         else jetonsErreur = "Pas noté. Réessaie dans un moment.";
         rendre();
       });
@@ -13173,7 +13321,7 @@ function vrmVerifVisible(sel) {
     poserHtml(question, `<button class="fermer" data-jetons-vu title="Fermer" aria-label="Fermer">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-jetons-refus>Refusé : ta session reste ici.</div>
-      <div class="val gris">Fonctions du serveur éteintes. Modifiable dans l'extension.</div>`);
+      <div class="val gris" data-jetons-efface="${jetonsEfface ? 'oui' : 'non'}">${esc(TU(jetonsEfface ? 'jt_efface' : 'jt_pas_efface'))}</div>`);
     question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
     carte.classList.remove('on');
   }

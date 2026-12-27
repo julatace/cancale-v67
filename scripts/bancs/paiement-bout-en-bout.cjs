@@ -86,7 +86,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   // dès qu'il y a deux sites ouverts — eBay ouvert aux clients depuis le train (api/_lib/plateformes-ouvertes.js) : sans site,
   // `siteAuPaiement` répond 400 « plateforme/choisir ». Le parcours choisit donc Vinted avant de payer (extra peut l'écraser).
   const abonner = async (qui, extra = {}, carte) => {
-    const r = await route(qui, 'checkout', { cgv: true, accesImmediat: true, plateforme: 'vinted', ...extra });
+    const r = await route(qui, 'checkout', { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted', ...extra });
     if (r.code !== 200) throw new Error('checkout ' + r.code + ' ' + JSON.stringify(r.corps));
     const p = M.payer(sessionDe(r.corps.url), carte ? { empreinte: carte } : {});
     await livrer(compte, M, p.evenements);
@@ -111,7 +111,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     dit(r2.code >= 400 && r2.corps.raison === 'soi-meme', '  soi-même : refusé', JSON.stringify(r2.corps));
   });
   await essaie('E2 route', async () => {
-    const sans = await route(F, 'checkout', { accesImmediat: true });
+    const sans = await route(F, 'checkout', { accesImmediat: true, risques: true });
     dit(sans.code === 400 && sans.corps.erreur === 'cgv' && !Object.keys(M.stripe.sessions).some((k) => M.stripe.sessions[k].f.client_reference_id === F.id), 'E2 · sans CGV cochées : refusé, aucune session Stripe', `HTTP ${sans.code}`);
   });
 
@@ -203,7 +203,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     await capture(pg, 'e1-inscription-390');
     const bouton = pg.locator('[data-offre="pro"] [data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
-    await pg.locator('[data-offre="pro"] [data-case-cgv] input').check(); await pg.locator('[data-offre="pro"] [data-case-acces-immediat] input').check();   // la CASE (le libellé porte un lien vers les CGV)
+    await pg.locator('[data-offre="pro"] [data-case-cgv] input').check(); await pg.locator('[data-offre="pro"] [data-case-acces-immediat] input').check(); await pg.locator('[data-offre="pro"] [data-case-risques] input').check();   // la CASE (le libellé porte un lien vers les CGV)
     dit(!(await bouton.isDisabled()), '  les deux cases cochées : « S’abonner » s’ouvre');
     // (24 déc., finitions-offres) Deux sites ouverts (Vinted + eBay) : le site se CHOISIT avant de payer (VersionsSite,
     // src/abonnement/VersionsSite.jsx ; sans lui le clic ne part pas, « choisis ton site »). On choisit la version Vinted.
@@ -228,7 +228,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const sess = Object.values(M.stripe.sessions).find((x) => x.f.client_reference_id === F.id);
     dit(a.statut === 'active' && a.actif === true && a.plan === 'pro' && sess && !sess.f['subscription_data[trial_period_days]'] && sess.f['discounts[0][coupon]'] === 'VRM_PARRAINAGE_10',
       'E2 (route) · payé : abonnée Tout VRM tout de suite (aucun essai chez Stripe), la remise de filleule posée (VRM_PARRAINAGE_10)', JSON.stringify({ s: a.statut, plan: a.plan, essai: sess && sess.f['subscription_data[trial_period_days]'], remise: sess && sess.f['discounts[0][coupon]'] }));
-    const encore = await route(F, 'checkout', { cgv: true, accesImmediat: true });
+    const encore = await route(F, 'checkout', { cgv: true, accesImmediat: true, risques: true });
     dit(encore.code === 409 && encore.corps.erreur === 'deja', '  un 2e paiement : refusé (« déjà abonné »)', `HTTP ${encore.code}`);
     const soldes = Object.values(M.stripe.soldes).flat().length;
     dit(soldes === 0, 'E5b · le premier paiement n’offre AUCUN mois (22 déc. : plus de jour offert)', `${soldes} crédit(s)`);
@@ -294,7 +294,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     // deux sites ne sont pas ouverts aux clients, PAYABLE quand ils le sont (eBay ouvert sur ce train ⇒ 200 + session). On lit la
     // règle de la source (plan.illimiteOuvertAuxClients) pour rester juste quel que soit l'état d'ouverture — sans affaiblir la garde.
     const illOuvert = plan.illimiteOuvertAuxClients();
-    const ill = await route(H, 'checkout', { cgv: true, accesImmediat: true, plan: 'illimite' });
+    const ill = await route(H, 'checkout', { cgv: true, accesImmediat: true, risques: true, plan: 'illimite' });
     const sessionH = () => Object.values(M.stripe.sessions).some((x) => x.f.client_reference_id === H.id);
     if (illOuvert) dit(ill.code === 200 && !!ill.corps.url && sessionH(), '  24,99 € (Vinted + eBay) ouvert : la session de paiement s’ouvre', `HTTP ${ill.code}`);
     else dit(ill.code === 409 && ill.corps.raison === 'bientot' && !sessionH(), '  24,99 € (Vinted + eBay) : « Bientôt », aucune session de paiement', `HTTP ${ill.code}`);

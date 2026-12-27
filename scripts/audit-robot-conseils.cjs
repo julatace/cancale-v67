@@ -74,7 +74,7 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(cpro.some((c) => c.id === 'pro' && c.vars.compte === 'boutique' && c.geste && c.geste.tab === 'invoices'), 'compte pro LU : « tes factures se préparent » (le compte nommé, geste Factures)');
   dit(!cpro.some((c) => c.id === 'particulier'), 'compte pro : aucun conseil de particulier');
   dit(!cpro.some((c) => /^relier-/.test(c.id)), 'les sites qu’il a choisis dans « Où vends-tu ? » : pas reproposés (Mes sites les dit déjà)');
-  dit(choix(PROFILS.pro, { ecran: 'compta' }) === null && (choix(neuf(PROFILS.pro), { ecran: 'compta' }) || {}).id === 'pro', 'pro : dit sur Compta la première semaine, plus ensuite');
+  dit(choix(PROFILS.pro, { ecran: 'compta' }) === null && (choix(neuf(PROFILS.pro), { ecran: 'compta' }) || {}).id !== 'pro' && (choix(neuf(PROFILS.pro), { ecran: 'journee' }) || {}).id !== 'pro', 'pro : jamais dit de lui-même (27 déc., « c’est une fois » : la feuille le dit), seulement quand on demande au robot');
   const ck = cand(PROFILS.kops);
   dit(ck.some((c) => c.id === 'kops' && c.geste && c.geste.tab === 'achats') && !ck.some((c) => c.id === 'vtools'), 'Kops lu : « tes achats Kops arrivent dans Achats », pas VTools');
   dit(choix(PROFILS.kops, { ecran: 'achats' }) === null && (choix(neuf(PROFILS.kops), { ecran: 'achats' }) || {}).id === 'kops', 'Kops : dit sur Achats la première semaine, plus ensuite');

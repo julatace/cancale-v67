@@ -108,7 +108,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     const p = pushes[0] || {};
     dit(p.title && !EMOJI.test(p.title + p.body) && p.title.length <= 40, 'F1 aucun emoji, titre ≤ 40 caractères', JSON.stringify(p.title));
     dit(p.title === 'N°12 vendu sur Vinted' && /^Encore en ligne sur Leboncoin · Baskets de banc$/.test(p.body || ''), 'F2 le fait trop long est coupé sur son séparateur : rien n’est perdu (« Leboncoin » descend dans le corps)', `${p.title} / ${p.body}`);
-    dit(p.icon === '/vrm-icon-v5-192.png' && p.badge === '/vrm-badge-96.png' && fs.existsSync(path.join(R, 'public', 'vrm-badge-96.png')), 'F3 icône v5 et badge monochrome 96 px (fichier présent)');
+    dit(p.icon === '/vrm-icon-v6-192.png' && p.badge === '/vrm-badge-96.png' && fs.existsSync(path.join(R, 'public', 'vrm-badge-96.png')), 'F3 icône v5 et badge monochrome 96 px (fichier présent)');
     const e = journal().entrees[0] || {};
     dit(e.titre === p.title && e.texte === p.body, 'F4 la cloche range le MÊME texte que le téléphone', JSON.stringify([e.titre, e.texte]));
   }));

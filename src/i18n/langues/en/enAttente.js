@@ -1,6 +1,6 @@
 // en · En attente de publication (29 nov., lot en-attente) — src/enAttente/EnAttente.jsx, src/enAttente.js.
 export default {
-  "ea.titre": "Waiting to be posted",
+  "ea.titre": "Prepared items",
   "ea.rangee.aConfirmer": "{n} to confirm: is it one of your items?",
   "ea.rangee.pasVues": { one: "{n} posted, not seen by VRM yet", other: "{n} posted, not seen by VRM yet" },
   "ea.rangee.aPoster": "{n} to post",
@@ -350,7 +350,7 @@ export default {
   "eap.vue.original": "Original",
   "eap.garderOriginal": "Keep the original",
   "eap.pqAuto": "VRM prepares each added photo: better light, nothing else — no cropping, no background change, natural colours. If the adjustment could harm the photo, it is skipped. The original is kept.",
-  "ea.v3.n": "{n} waiting",
+  "ea.v3.n": "{n} prepared",
   "ea.v3.bloque": "account blocked",
   "ea.v3.aConfirmer": "{n} to confirm",
   // (9 déc., photos-guidees) l'appareil guidé : les vues attendues (src/photosGuidees.js)

@@ -11,12 +11,13 @@ chrome.runtime.onMessage.addListener((msg, sender, repondre) => {
     if (msg.quoi === 'vrac-etat') { let etat = 'absente'; try { if (api) etat = String(await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] })); } catch (_) {} return { etat, image: etat === 'available' }; }
     if (msg.quoi === 'vrac-remplir' && msg.moteur === 'en-ligne') return vracRemplir(msg, null);
     if (!api) return msg.quoi === 'etat' ? { etat: 'unavailable' } : { ok: false };
-    const options = msg.options && typeof msg.options === 'object' ? msg.options : {};
+    let options = msg.options && typeof msg.options === 'object' ? msg.options : {};
     if (msg.quoi === 'etat') {
       try { let a = await api.availability(options); if (a === 'unavailable') a = await api.availability(); return { etat: String(a) }; } catch (_) { return { etat: 'unavailable' }; }
     }
     if (msg.quoi === 'demande') {
-      try { if ((await api.availability(options)) !== 'available') return { ok: false }; } catch (_) { return { ok: false }; }
+      // (27 déc.) Langue inconnue de ce Chrome, mais son IA prête : sans la contrainte de langue, comme « etat » ci-dessus (l'appelant vérifie le texte).
+      try { let a = await api.availability(options); if (a === 'unavailable') { a = await api.availability(); options = {}; } if (a !== 'available') return { ok: false }; } catch (_) { return { ok: false }; }
       let s = null;
       try {
         s = await api.create(Object.assign({ initialPrompts: [{ role: 'system', content: String(msg.systeme || '').slice(0, 4000) }] }, options));

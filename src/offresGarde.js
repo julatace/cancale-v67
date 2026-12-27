@@ -27,7 +27,7 @@ export function gardeOffres(data, calcul, maintenant = Date.now()) {
     if (l && l.plateforme === 'Vinted' && l.id != null) items.add(String(l.id));
   // 2. Vendue sur Vinted même (vente prouvée) : l'annonce n'est plus active.
   for (const a of (data && data.annonces) || [])
-    if (a && a.plateforme === 'Vinted' && a.active === false && a.id != null) items.add(String(a.id));
+    if (a && a.plateforme === 'Vinted' && a.active === false && a.masquee !== true && a.id != null) items.add(String(a.id));
   const manques = Array.isArray(data && data.manques) ? data.manques.map(String) : ['rien lu'];
   return {
     v: GARDE_OFFRES_VERSION,

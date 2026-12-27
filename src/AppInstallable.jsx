@@ -183,7 +183,7 @@ export function AideInstallation({ actif = true }) {
         </div>
       ) : (
         <>
-          <img className="vrm-inst-icone" src="/vrm-icon-v5-192.png" alt="" width="44" height="44" />
+          <img className="vrm-inst-icone" src="/vrm-icon-v6-192.png" alt="" width="44" height="44" />
           <div className="vrm-inst-corps">
             <strong className="vrm-inst-titre">{tr('installer.titre')}</strong>
             <p className="vrm-inst-texte">{tr(plateforme === 'ordinateur' ? 'installer.ordinateur.texte' : 'installer.android.texte')}</p>

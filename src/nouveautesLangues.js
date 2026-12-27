@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'risque-plateformes': {
+    en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
+    es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],
+    it: ["Condizioni di vendita e privacy aggiornate", "Il rischio con Vinted è detto e accettato una volta."],
+    de: ["Verkaufsbedingungen und Datenschutz aktualisiert", "Das Risiko mit Vinted steht da, einmal akzeptiert."],
+  },
+  'marque-invisible': {
+    en: ["The invisible mark, shown on your photo", "Before, after, and proof that it is read back."],
+    es: ["La marca invisible, mostrada en tu foto", "Antes, después y la prueba de que se lee."],
+    it: ["Il segno invisibile, mostrato sulla tua foto", "Prima, dopo e la prova che viene riletto."],
+    de: ["Die unsichtbare Markierung auf deinem Foto", "Vorher, nachher und der Beweis, dass sie lesbar ist."],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],
@@ -3599,6 +3611,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
     it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
     de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  },
+  'publications-attente': {
+    en: ['Scheduled listings, account by account', 'Change account, time, price; nothing goes out elsewhere.'],
+    es: ['Publicaciones en espera, cuenta por cuenta', 'Cambia cuenta, hora, precio; nada sale en otra.'],
+    it: ['Pubblicazioni in attesa, account per account', 'Cambia account, ora, prezzo; nulla parte altrove.'],
+    de: ['Wartende Veröffentlichungen, Konto für Konto', 'Ändere Konto, Uhrzeit, Preis; nichts geht woanders raus.'],
   },
   'stock-a-ranger': {
     en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
