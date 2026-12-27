@@ -18,7 +18,7 @@
     .cadre { margin: 18px 0; padding: 16px; border: 1px solid var(--trait); border-radius: 8px; background: var(--carte); display: grid; gap: 10px; }
     #etat { font-weight: 600; font-variant-numeric: tabular-nums; } #aide { color: var(--encre-2); font-size: 14px; line-height: 20px; }
     .barre { height: 6px; border-radius: 3px; background: var(--trait); overflow: hidden; } .barre i { display: block; height: 100%; width: 100%; background: var(--vif); transform: scaleX(0); transform-origin: left; transition: transform 240ms cubic-bezier(.23, 1, .32, 1); }
-    button { width: 100%; min-height: 48px; border-radius: 8px; border: 1px solid var(--trait); background: transparent; color: var(--encre); font: 600 15px/20px inherit; font-family: inherit; cursor: pointer; } button + button { margin-top: 8px; }
+    button { width: 100%; min-height: 48px; border-radius: 8px; border: 1px solid var(--trait); background: transparent; color: var(--encre); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 20px; cursor: pointer; } button + button { margin-top: 8px; }
     button.plein { background: var(--vif); border-color: var(--vif); color: var(--sur-vif); } button:focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { .barre i { transition: none; } }
     [hidden] { display: none !important; }
