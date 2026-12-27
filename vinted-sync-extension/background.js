@@ -29927,6 +29927,22 @@ async function uuidDuFil(uid, conv) {
   // (27 déc., audit) la boîte l'a notée sous son uuid seul : le fil RANGÉ porte les deux noms (une identité, jamais une ressemblance).
   try { const f = await filVintedRange(String(uid), c); return ((f && f.alias) || []).find((a) => RE_UUID_CONV.test(a)) || ''; } catch (_) { return ''; }
 }
+// 5.818 (27 déc., « rien n'est parti : la page ne montre pas la bonne conversation ») : l'uuid pas su (base muette, fil jamais ouvert) ⇒ la boîte
+//    de la nouvelle messagerie, UNE lecture, dit elle-même « uuid ⇄ ancien n° » (`core_id_deprecated`). Une identité, jamais un pseudo. Retenu
+//    ici pour les fois d'après. Pas trouvé ⇒ '' : la page, comme avant.
+async function uuidDuFilSur(acc, uid, conv) {
+  const c = String(conv == null ? '' : conv), su = await uuidDuFil(uid, c); if (su) return su;
+  if (!/^[1-9]\d{0,19}$/.test(c)) return '';
+  const adr = adresseMessagerieApi((acc && acc.domain) || 'www.vinted.fr', 'inbox'); if (!adr) return '';
+  const r = await vintedPage(acc, 'GET', adr, null, { timeoutMs: 12000, travail: false }).catch(() => null);
+  const b = r && r.ok && r.json ? boiteNormalisee(r.json) : null;
+  const l = (b && b.conversations || []).filter((x) => x && String(x.id) === c && RE_UUID_CONV.test(String(x.uuid || '')));
+  const us = [...new Set(l.map((x) => String(x.uuid).toLowerCase()))];
+  noterDiag(us.length === 1 ? 'uuid_fil_par_boite' : b ? 'uuid_fil_pas_dans_boite' : 'uuid_fil_boite_pas_lue');
+  if (us.length !== 1) return '';
+  await majFils(uid, (f) => { f[c] = Object.assign(f[c] || { a: 0 }, { u: us[0] }); });
+  return us[0];
+}
 // 5.817 (27 déc., « ça ne répond pas ») : LE FIL RELU AVANT UN GESTE, une seule règle pour tous. La conversation dont l'uuid est connu
 //    se lit à l'adresse de la nouvelle messagerie (l'ancienne ne la rend plus), sinon à l'ancienne ; la réponse est rendue sous la forme
 //    d'avant (`{conversation}`, `id` = CELUI demandé), et SEULEMENT si c'est bien CETTE conversation (n° ou uuid). Une seule requête.
@@ -30118,14 +30134,14 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
   // 5.806 (<message-requete-regle>) : répondre = LA requête de la page, sans ouvrir la conversation (rapport du 26 déc.) ; uuid pas su ⇒ comme avant.
   if (geste === 'message' && !x.favori && !x.taper && x.conv != null && typeof x.texte === 'string' && x.texte.trim()) {
-    const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);
+    const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFilSur(acc, uid, x.conv);
     if (u) return auPassageFile({ sorte: 'message', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => messageParRequete(acc, uid, String(x.conv), u, x.texte));
   }
   // (26 déc.) <masquer-requete-regle> : « Masquer » / « Afficher » = la requête prouvée de la page ; la réserve `interface` reste.
   if (geste === 'masquer' && x.id != null && typeof x.voulu === 'boolean' && (await cheminModif()) === 'requetes') return masquerParRequete(acc, String(x.id), x.voulu, x.num || '');
   // 5.806 : une OFFRE (répondre, contre-offre, offre à l'acheteur) = la requête mesurée de sa page ; uuid ou n° pas sus ⇒ comme avant.
   if ((geste === 'repondreOffre' || geste === 'offre') && !x.favori && x.conv != null && x.tx != null && (geste === 'offre' || x.oid != null)) {
-    const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFil(uid, x.conv);
+    const u = RE_UUID_CONV.test(String(x.route || '')) ? String(x.route).toLowerCase() : await uuidDuFilSur(acc, uid, x.conv);
     if (u) return auPassageFile({ sorte: 'offre', site: 'vinted', uid, itemId: x.itemId || '', num: x.num || '' }, () => offreParRequete(acc, uid, geste, x, u));
   }
   // 5.433 (`filevisible`) : le geste entre dans la file AVANT la file des requêtes (une étape de l'action en cours, ou une
