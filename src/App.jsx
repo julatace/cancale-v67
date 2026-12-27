@@ -16782,7 +16782,7 @@ function pushNotif(title, body, vers){
   try{
     if(typeof Notification!=='undefined' && Notification.permission==='granted'){
       // (5 nov.) En mode stream, la notification affichée suit la même règle que l'écran.
-      const n=new Notification(textePourStream(title), { body: textePourStream(body), icon:'/vrm-icon-v5-192.png', badge:'/vrm-icon-v5-192.png' });
+      const n=new Notification(textePourStream(title), { body: textePourStream(body), icon:'/vrm-icon-v6-192.png', badge:'/vrm-icon-v6-192.png' });
       if(vers) n.onclick=()=>{ try{ window.focus(); }catch(_){} try{ window.dispatchEvent(new CustomEvent('vrm:aller',{detail:vers})); }catch(_){} try{ n.close(); }catch(_){} };
       return true;
     }

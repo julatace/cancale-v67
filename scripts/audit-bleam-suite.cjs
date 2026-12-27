@@ -28,7 +28,7 @@ const MUTATIONS = {
   deuxFois: ["  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); return { saute: 'stockage' }; }\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
   delaiRelais: ["      if (attend) continue;                                          // pas encore l'heure : rien noté, il viendra\n", ''],
   eteint: ["  if (!allume) return { saute: 'eteint' };", "  if (false) return { saute: 'eteint' };"],
-  appris: ["  if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, code: 'pas-appris' }; }", "  const appris0 = appris || { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n  { const appris = appris0;"],
+  appris: ["function evaluationApprise(rows) {\n", "function evaluationApprise(rows) { if (!(rows || []).length) return { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n"],
   boite: ["  return v == null ? { refus:", "  return v == null ? { dropOff: null, r:"],
   plancherCycle: ["      if (v < plancherC) v = plancherC;\n", ''],
   creneau: ["  if (!creneauOuvert(plan.rythme, t)) return { saute: 'creneau' };", ''],
@@ -54,7 +54,6 @@ if (mut) {
   let s = fs.readFileSync(BG0, 'utf8');
   if (!s.includes(a)) { console.log('mutation introuvable : ' + mut); process.exit(2); }
   s = s.replace(a, b);
-  if (mut === 'appris') s = s.replace("  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });\n  return { ok: true };\n}", "  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });\n  return { ok: true };\n  }\n}");
   // (23 déc.) la copie mutée va dans le dossier temporaire, JAMAIS dans vinted-sync-extension/ : en CI (audits en parallèle) elle entrait dans les zips refaits par audit-web-store.
   BG = path.join(require('os').tmpdir(), `.mut-bleam-${mut}-${process.pid}.js`);
   fs.writeFileSync(BG, s);

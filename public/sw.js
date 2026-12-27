@@ -301,7 +301,7 @@ const avecNotif = (url, n) => {
 // (Android, Chrome, Edge ; iOS l'ignore) qui ouvre le même écran que le toucher.
 // L'image n'arrive que prouvée (la photo de l'e-mail de CETTE vente).
 const cheminApp = (u) => (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') ? u : '/');
-const ICONE_VRM = '/vrm-icon-v5-192.png', BADGE_VRM = '/vrm-badge-96.png';
+const ICONE_VRM = '/vrm-icon-v6-192.png', BADGE_VRM = '/vrm-badge-96.png';
 const SAFARI = (() => { try { const u = String(self.navigator && self.navigator.userAgent || ''); return /AppleWebKit/.test(u) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(u); } catch (_) { return false; } })();
 async function signalerApp() {
   const fen = await clients.matchAll({ type: 'window', includeUncontrolled: true });
