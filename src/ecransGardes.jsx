@@ -25,18 +25,27 @@
 //     demande lue AU MONTAGE (une cible, un filtre) : l'écran est alors remonté,
 //     comme avant.
 //   · JAMAIS PÉRIMÉ : une donnée changée pendant qu'il était caché (une
-//     sauvegarde d'une clé qui compte, une relecture du nuage, un signal de
-//     l'extension ou des transporteurs, un retour au premier plan après 20 s)
-//     ⇒ il est remonté, comme avant. Au-delà de 10 min caché, aussi. Ses
+//     sauvegarde d'une clé qui compte, une relecture du nuage)
+//     ⇒ il est remonté, comme avant. Le jour a changé, ou plus de
+//     AGE_MAX_GARDE_MS caché : aussi. Caché plus de 10 min : il revient tout de
+//     suite et relit TOUT derrière (`surVieux`), comme au retour sur l'app. Ses
 //     écoutes qui LISENT se taisent pendant qu'il est caché (`useVivant`) : pas
-//     de lectures en double ; elles n'ont rien à rattraper, puisque le signal
-//     le fera remonter.
+//     de lectures en double.
+//   · UN SIGNAL SE RATTRAPE (27 déc., Julien : « ça fait que recharger ») :
+//     l'extension, les transporteurs, les suivis et le retour au premier plan
+//     parlent toute la journée ; chacun faisait remonter tous les écrans gardés —
+//     à chaque toucher d'onglet, tout l'écran repartait de zéro. Une écoute muette
+//     NOTE maintenant ce qu'elle a manqué (`ecouteRattrapee`) : l'écran revient tout
+//     de suite avec ce qu'il montrait, puis ses relectures partent, une fois, au
+//     repos. Trop de signaux manqués (`MAX_MANQUES`) ⇒ remonté, comme avant.
 //   · MÉMOIRE BORNÉE : au plus MAX_GARDES écrans (le plus ancien part).
 //  Hors de ce mécanisme (tout autre écran), rien ne change.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { noterSuspens } from './journalSuspens.js';
 import { espaceDe } from './design/espace.js';
+import { CLES_MEMOIRES_PARESSEUSES } from './envoiParesseux.js';
+import { estPublication } from './clesPublications.js';
 import { createPortal } from 'react-dom';
 
 // ⚠️ Pas Annonces (mesuré le 8 nov., CPU ×4) : sa grille rattachée d'un bloc (style et mise
@@ -53,6 +62,9 @@ import { createPortal } from 'react-dom';
 export const ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces', 'compta'];
 export const MAX_GARDES = 5;
 export const AGE_MAX_CACHE_MS = 10 * 60 * 1000;
+// (27 déc.) Un écran caché depuis plus de 10 min n'est plus remonté : il se montre, puis relit (`surVieux`). Au plus 2 h, et le même jour.
+export const AGE_MAX_GARDE_MS = 2 * 60 * 60 * 1000;
+export const memeJour = (a, b) => { const x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
 // Clés dont la sauvegarde ne rend aucun écran périmé : des préférences d'affichage
 // d'UN écran (repliée / dépliée), réécrites à chaque montage de Comptabilite.
 // (11 nov., reprise-ecrans) + `vrm_reprise_ecrans` : l'écran ouvert et les filtres retenus,
@@ -64,24 +76,39 @@ export const AGE_MAX_CACHE_MS = 10 * 60 * 1000;
 // qui le montre se met à jour à son retour, rien n'y est périmé.
 export const CLES_NEUTRES = ['vinted_analyse_open', 'vinted_tips_open', 'vinted_off_open', 'vrm_reprise_ecrans', 'vrm_a_trancher'];
 // Signaux de données (même sans sauvegarde) : l'écran caché ne les a pas suivis.
-const SIGNAUX = ['vrm:transp-maj', 'vrm:ebay-maj', 'vrm:suivis-relire', 'vrm:suivis-manuels', 'vrm:nuage-relu', 'vrm-prefixe', 'vrm-numero-ecrit'];
+const SIGNAUX = ['vrm:transp-maj', 'vrm:ebay-maj', 'vrm:suivis-relire', 'vrm:suivis-manuels', 'vrm-prefixe', 'vrm-numero-ecrit'];
+// (27 déc.) Ceux que les écrans gardés RATTRAPENT à leur retour (`ecouteRattrapee`) : ils ne font plus remonter l'écran.
+export const SIGNAUX_RATTRAPES = ['vrm:ext', 'vrm:transp-maj', 'vrm:suivis-relire', 'vrm:suivis-manuels'];
+// (27 déc.) Les mémoires qui bougent à CHAQUE changement d'onglet, sans geste (« déjà vu », le robot) : leurs lecteurs ont leur propre
+// écoute (src/vu/Nouveaute.jsx) ; aucun chiffre d'un écran n'en vient.
+export const CLES_MEMOIRES = CLES_MEMOIRES_PARESSEUSES;
+const memoire = (k) => CLES_MEMOIRES.includes(k);
+// Les écrans gardés montés : une PUBLICATION (src/clesPublications.js) changée pendant qu'ils sont cachés les fait redessiner une fois à leur
+// retour (`surPublication`), jamais remonter.
+const VIVANTS = new Set();
+const publier = () => { for (const v of VIVANTS) if (!v.actif) for (const fn of v.publications) v.manques.set(fn, { e: null, f: fn }); };
 
 // ── La génération des données : tout ce qui rend un écran caché périmé ──────
-let generation = 0;
+// Deux compteurs : `generation` (tout ce qui a bougé — l'histoire des N°, src/histoireGardee.js) et `remontage` (ce qu'un écran gardé
+// ne sait pas rattraper seul : lui seul décide d'un remontage).
+let generation = 0, remontage = 0;
 export const generationDonnees = () => generation;
-export const perimer = () => { generation++; };
+export const generationRemontage = () => remontage;
+export const perimer = () => { generation++; remontage++; };
+const signaler = () => { generation++; };
 let poses = false;
 function poserEcoutes() {
   if (poses || typeof window === 'undefined') return;
   poses = true;
   // (22 nov.) `__vrmPerimes` (diagnostic, bornée à 40) : la clé qui a rendu les écrans gardés périmés — banc fluidite-generale.
   const noter = (k) => { try { const L = window.__vrmPerimes || (window.__vrmPerimes = []); L.push(String(k || '?')); if (L.length > 40) L.shift(); } catch (_) {} };
-  window.addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; if (!d || !d.k || d.distant || !CLES_NEUTRES.includes(d.k)) { noter(d && d.k); perimer(); } });
-  window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj') noter('ext'); });
-  window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj') perimer(); });
-  for (const n of SIGNAUX) window.addEventListener(n, () => { noter(n); perimer(); });
+  window.addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; if (d && d.k && memoire(d.k)) return; if (d && d.leger === true) { signaler(); return; } if (d && d.k && estPublication(d.k)) { signaler(); publier(); return; } if (!d || !d.k || d.distant || !CLES_NEUTRES.includes(d.k)) { noter(d && d.k); perimer(); } });
+  // Le nuage relu : ses clés arrivent aussi une par une (`vrm:save`, `distant`) ; seules des mémoires ont bougé ⇒ rien à refaire.
+  window.addEventListener('vrm:nuage-relu', (e) => { const l = e && e.detail && e.detail.cles; if (Array.isArray(l) && l.length && l.every((k) => memoire(k) || estPublication(k))) return; noter('vrm:nuage-relu'); perimer(); });
+  window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj') signaler(); });
+  for (const n of SIGNAUX) window.addEventListener(n, () => { if (SIGNAUX_RATTRAPES.includes(n)) { signaler(); return; } noter(n); perimer(); });
   let cacheA = 0;
-  try { document.addEventListener('visibilitychange', () => { if (document.hidden) cacheA = Date.now(); else { if (cacheA && Date.now() - cacheA >= 20000) perimer(); cacheA = 0; } }); } catch (_) {}
+  try { document.addEventListener('visibilitychange', () => { if (document.hidden) cacheA = Date.now(); else { if (cacheA && Date.now() - cacheA >= 20000) signaler(); cacheA = 0; } }); } catch (_) {}
 }
 poserEcoutes();
 
@@ -100,6 +127,34 @@ const PRETS = new Map();   // tab → { gen, quitte }
 const VivantCtx = React.createContext(null);
 export const useVivant = () => React.useContext(VivantCtx);
 export const estCache = (v) => !!(v && !v.actif);
+// (27 déc.) CE QU'UN ÉCRAN CACHÉ A MANQUÉ. `ecouteRattrapee(vivant, f, cle)` : montré, `f(e)` tout de suite ; caché, `f(e)` est noté — un seul
+// par `cle(e)`, le dernier (dix signaux « ventes » du même compte = une relecture), ou les deux FONDUS (`fondre(avant, e)` : rien n'est perdu) — et part à son retour, au repos, après l'image.
+export const MAX_MANQUES = 60;
+let _ecoute = 0;
+export function ecouteRattrapee(vivant, f, cle = null, fondre = null) {
+  const moi = 'e' + (++_ecoute) + ':';
+  return (e) => {
+    if (!estCache(vivant)) return f(e);
+    let k = ''; try { k = cle ? String(cle(e)) : ''; } catch (_) { k = ''; }
+    const a = vivant.manques.get(moi + k); let ev = e;
+    if (a && fondre) { try { ev = fondre(a.e, e) || e; } catch (_) { ev = e; } }
+    vivant.manques.delete(moi + k); vivant.manques.set(moi + k, { e: ev, f });
+    return undefined;
+  };
+}
+// Rejoués un par un, au repos : jamais dans l'image du toucher. Recaché entre-temps ⇒ le reste attend le retour suivant.
+export function rejouerManques(vivant, attente = (fn) => { try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(fn, { timeout: 1500 }); return; } } catch (_) {} setTimeout(fn, 60); }) {
+  if (!vivant || !vivant.manques.size || vivant.rejoue) return;
+  vivant.rejoue = true;
+  const pas = () => {
+    const k = vivant.actif ? vivant.manques.keys().next() : { done: true };
+    if (k.done) { vivant.rejoue = false; return; }
+    const m = vivant.manques.get(k.value); vivant.manques.delete(k.value);
+    try { m.f(m.e); } catch (_) {}
+    attente(pas);
+  };
+  attente(pas);
+}
 // Montré ou non, en valeur (re-rend le composant qui le lit) : pour les portails
 // vers la coque (`DansBarreHaut`) qui ne doivent pas rester derrière l'écran.
 const MontreCtx = React.createContext(true);
@@ -181,7 +236,7 @@ export function egalRendu(a, b, budget = { n: 20000 }, pile = null) {
   return true;
 }
 
-function Vivant({ tab = '', actif, hote, evincer, children }) {
+function Vivant({ tab = '', actif, hote, evincer, fiche = null, children }) {
   const dernier = React.useRef(null);
   // Caché : le DERNIER élément montré (jamais `null`) — un rendu qui traverse l'écran caché sans le geler n'y change rien.
   let rendu = actif ? children : dernier.current;
@@ -192,9 +247,12 @@ function Vivant({ tab = '', actif, hote, evincer, children }) {
   }
   const vivant = React.useRef(null);
   if (!vivant.current) {
-    const retours = new Set();
-    vivant.current = { actif, retours, surRetour(fn) { retours.add(fn); return () => retours.delete(fn); } };
+    const retours = new Set(), vieux = new Set();
+    vivant.current = { actif, retours, manques: new Map(), rejoue: false, surRetour(fn) { retours.add(fn); return () => retours.delete(fn); },
+      publications: new Set(), surPublication(fn) { const v = this; v.publications.add(fn); return () => v.publications.delete(fn); },
+      quitteA: 0, surVieux(fn) { vieux.add(fn); return () => vieux.delete(fn); }, vieux };
   }
+  if (fiche) fiche.vivant = vivant.current;   // la coque compte ce qu'il a manqué
   // (14 nov., Studio bleu clair) La racine de l'écran gardé porte son ESPACE (src/design/espace.js) : studio.css y règle l'aplat.
   const [conteneur] = React.useState(() => { const d = document.createElement('div'); d.className = 'vrm-ecran-vivant'; if (tab) d.setAttribute('data-espace', espaceDe(tab)); return d; });
   const [fige, setFige] = React.useState(false);
@@ -252,6 +310,7 @@ function Attacheur({ actif, hote, conteneur, vivant, setFige, gel, dejaMontre, e
       // `GardeEcran` affiché) — y revenir doit le relancer à neuf (banc garde-ecrans P4).
       if (feuilleOuverte(conteneur) || conteneur.querySelector('[data-garde-ecran]')) { evincerRef.current(); return; }
       if (conteneur.parentNode) conteneur.parentNode.removeChild(conteneur);
+      vivant.quitteA = Date.now();
     }
     // Se cacher : le gel URGENT (`permis` le temps de ce rendu synchrone). Se montrer : dégelé.
     if (actif) setFige(false);
@@ -259,9 +318,12 @@ function Attacheur({ actif, hote, conteneur, vivant, setFige, gel, dejaMontre, e
   }, [actif, hote, conteneur, vivant, setFige, gel]);
   React.useEffect(() => {
     if (!actif) return;
-    if (dejaMontre.current) for (const fn of [...vivant.retours]) { try { fn(); } catch (_) {} }
+    if (dejaMontre.current) { for (const fn of [...vivant.retours]) { try { fn(); } catch (_) {} }
+      if (vivant.quitteA && Date.now() - vivant.quitteA >= AGE_MAX_CACHE_MS) for (const fn of [...vivant.vieux]) vivant.manques.set(fn, { e: null, f: fn });
+      vivant.quitteA = 0; rejouerManques(vivant); }
     dejaMontre.current = true;
   }, [actif, vivant, dejaMontre]);
+  React.useEffect(() => { VIVANTS.add(vivant); return () => { VIVANTS.delete(vivant); }; }, [vivant]);
   React.useLayoutEffect(() => () => { if (conteneur.parentNode) conteneur.parentNode.removeChild(conteneur); }, [conteneur]);
   return null;
 }
@@ -282,12 +344,12 @@ export function EcransGardes({ ecran, cle = '', pret = true, children }) {
   // Décidé UNE fois par changement d'écran (rendu rejoué ⇒ même décision).
   if (e.dernier !== ecran) {
     const parti = e.liste.find((x) => x.tab === e.dernier);
-    if (parti) { parti.quitte = Date.now(); parti.gen = generation; PRETS.set(parti.tab, { gen: parti.gen, quitte: parti.quitte }); }
+    if (parti) { parti.quitte = Date.now(); parti.gen = remontage; PRETS.set(parti.tab, { gen: parti.gen, quitte: parti.quitte }); }
     if (gardable) {
       const ici = e.liste.find((x) => x.tab === ecran);
-      const garder = ici && navigationSimple(ecran) && ici.gen === generation && Date.now() - ici.quitte < AGE_MAX_CACHE_MS;
+      const garder = ici && navigationSimple(ecran) && ici.gen === remontage && !(ici.vivant && ici.vivant.manques.size > MAX_MANQUES) && Date.now() - ici.quitte < AGE_MAX_GARDE_MS && memeJour(ici.quitte, Date.now());
       if (ici && !garder) ici.cle = ecran + '#' + (++e.n);       // remonté, comme avant
-      if (!ici) e.liste.push({ tab: ecran, cle: ecran + '#' + (++e.n), quitte: 0, gen: generation });
+      if (!ici) e.liste.push({ tab: ecran, cle: ecran + '#' + (++e.n), quitte: 0, gen: remontage });
       PRETS.delete(ecran);
       // Au-delà de MAX_GARDES, le plus anciennement quitté part (l'ordre de la liste ne bouge pas).
       while (e.liste.length > maxGardes) {
@@ -309,7 +371,7 @@ export function EcransGardes({ ecran, cle = '', pret = true, children }) {
   return (
     <>
       <div ref={hote} className="vrm-ecrans-gardes" data-ecrans-gardes={e.liste.map((x) => x.tab).join(' ')}/>
-      {e.liste.map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)}>{x.tab === montre ? children : null}</Vivant>)}
+      {e.liste.map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)} fiche={x}>{x.tab === montre ? children : null}</Vivant>)}
       {!gardable && children}
     </>
   );
