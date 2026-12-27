@@ -556,6 +556,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preuvesStock, coqueVentes.ventes, lecture, numeros, vendusPublies, aExpCles]);
   const vendus = ev.vendus;
+  const preuvesLues = preuvesStock !== undefined;   // `null` = pas su (lecture ratée) : la publication d'Annonces reste le repli
   const estVendu = (f) => vendus.has(cleNum(f.numero));
   // Vendu mais l'envoi pas lu : ni « en ligne », ni « vendu, à envoyer » (« pas su » ne compte dans aucun des deux) — il est dans « À vérifier ».
   const statutDe = (k) => (ev.envoiPasLu.has(k) ? null : statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }));
@@ -710,7 +711,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // ⚠️ (19 déc., Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ») LA règle
   // unique `regleARanger` (src/stockARanger.js) : en ligne, fiche préparée « à poster » — rien d'autre (masquées et « à confirmer » à part) (un retour
   // ou un article remis qui n'est ni en ligne ni préparé n'y est plus) ; lecture pas faite ⇒ `n` null (« — »), jamais 0.
-  const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su), auMoins: !!(aa && aa.auMoins), lectureManque: !!(aa && aa.manque.length),
+  const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su) && preuvesLues, auMoins: !!(aa && aa.auMoins), lectureManque: !!(aa && aa.manque.length),   // (27 déc.) tant que les ventes ne sont pas lues, RIEN n'est proposé : un vendu y passait le temps de la lecture
     posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock });
   const aRanger = regleAR.liste
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
@@ -737,7 +738,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (22 déc., stock-rapide) La liste triée une fois (rangées d'abord, puis par N°) : la liste d'avant et les rangées du Stock la lisent.
   const articlesTries = articlesVus.slice().sort((a, b) => (articleRange(a) - articleRange(b)) || triNum(a.numero, b.numero));
   return { setARanger, cacheCases, articlesTries, garder, vcStock0, vcStock, aa, actuellesCles, fichesParCle, lusOk, vcNonJugeesCles, jugeable, neuvesArrivee, physRetours, retoursStock, retoursANumeroter, aPosterFiches, aPosterCles, cleVigAP, photoAP, etatsRangees, nomsVinted, annonceSC, ligneSC, enLigneSC, pasLusSC, optionsSitesSC, sitesSC, comptesTousSC, comptesSC, optionsComptesSC, gardeSC, correspondFiltre, reperesSC, filtreActif, fiches, vus, remises, ficheParCle, rangeeEtat, cleDeFiche, posee, parCase, tousCase, occupant, noteeIci, dblSigStock, doublonsStock, libelleRetour, photoKeyStock, regleAR, aRanger, clesARanger, comptesNoms, parEtat, articlesVus, nAffiche, nAConf, nMasq, articleRange, nRangees, nSansNum };
-  }, [lecture, numeros, slots, meubles, journal, pairsLost, vcLocStock, choixSitesSC.join(','), choixComptesSC.join(','), sitesStock ? sitesStock.join(',') : null, vigAP, vendus, aExpCles, ev]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lecture, numeros, slots, meubles, journal, pairsLost, vcLocStock, choixSitesSC.join(','), choixComptesSC.join(','), sitesStock ? sitesStock.join(',') : null, vigAP, vendus, aExpCles, ev, preuvesLues]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!cleVigAP) return undefined; let vivant = true;
     lireVignettesStudio(STUDIO_BASE, cleNum, cleVigAP.split(',')).then((v) => { if (vivant && v) setVigAP((o) => ({ ...o, ...v })); });
@@ -815,7 +816,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const ficheDeCle = (k) => ficheParCle[k] || (fichesParCle[k] || []).map((f) => ({ ...f, title: f.title || '' }))[0] || null;
   const lignesAExpedier = ev.su || aExpCles.size ? [...ev.aExpedier].map((k) => { const f = ficheDeCle(k); if (!f) return null; const d = ev.etat.get(k);
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), etat: d ? d.etat : 'vendue' }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero)) : [];
-  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...(coqueVentes.ventes === undefined ? [] : [...ev.envoiPasLu]).map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
+  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...(coqueVentes.ventes === undefined ? [] : [...ev.envoiPasLu].filter((k) => slots[k] || !ev.partisDit.has(k))).map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), raison }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero));
   const pretImage = !!(ev.su && aa && aa.su && lecture && Array.isArray(coqueVentes.ventes));
   const presentsCles = pretImage ? [...new Set([...aRanger.map(cleDeFiche), ...Object.keys(slots).filter((k) => ficheParCle[k] && !vendus.has(k)), ...aPosterCles].filter((k) => k && !vendus.has(k)))] : [];
@@ -1585,7 +1586,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
                   {a.cle ? <NotePaireCoque numero={a.numero} ajout rangee/> : null}
                 </span>
               </span>
-              {a.cle && f && <button className="vrm-ms-geste" type="button" data-stock-annonce-geste={ou ? 'voir' : 'ranger'} onClick={() => { if (ou) montrer(fOu); else if (designV2) setPlace(a.cle); else { setPlace(a.cle); const c = caseProposeeDe(a.cle); if (c) { viserCase(c.meubleId, c.i); toast(tr('stock.toucheCaseRanges', { placeNum: String(a.numero), caseEnMots: String(caseEnMots(c)) })); } else toast(tr('stock.toucheCaseRanges3', { numero: String(a.numero) })); } }}>{ou ? tr('stock.voir') : tr('stock.ranger2')}</button>}
+              {a.cle && f && (ou || !estVendu(f)) && <button className="vrm-ms-geste" type="button" data-stock-annonce-geste={ou ? 'voir' : 'ranger'} onClick={() => { if (ou) montrer(fOu); else if (designV2) setPlace(a.cle); else { setPlace(a.cle); const c = caseProposeeDe(a.cle); if (c) { viserCase(c.meubleId, c.i); toast(tr('stock.toucheCaseRanges', { placeNum: String(a.numero), caseEnMots: String(caseEnMots(c)) })); } else toast(tr('stock.toucheCaseRanges3', { numero: String(a.numero) })); } }}>{ou ? tr('stock.voir') : tr('stock.ranger2')}</button>}
               {a.cle ? <span className="sb-avant-place" data-sb-avant-place=""/> : null}
             </div>); })}
       </div>
@@ -1661,6 +1662,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // là », et `jugeable` (la même question que « Plus en ligne »). Les jugements, le
   // bilan, la fusion et l'écriture sont dans src/inventaire.js. AUCUN N° n'est changé :
   // l'écran n'écrit que `vrm_inventaire` ; « Je l'ai sortie » est `sortir` d'ici.
+  // (27 déc.) La preuve lue par le Stock lui-même compte autant que la publication d'Annonces : sans elle, un vendu était « attendu »,
+  // et l'inventaire tournant le proposait parmi les 10 à vérifier.
+  const vendusSus = ev.su || !!(venduSig && Array.isArray(venduSig.nums));
   const fabriquerStockInv = () => {
     let stockInv;
     if (lecture === undefined) stockInv = undefined;
@@ -1675,7 +1679,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       const gardees = {};
       for (const k of Object.keys(garder)) { const f = (fichesParCle[k] || []).find((x) => !horsCompte(x)); if (f) gardees[k] = { numero: f.numero, titre: f.title || '', photo: f.photo || null }; }
       stockInv = { su: aa.su, articles: aa.articles, manque: aa.manque,
-        vendus: venduSig && Array.isArray(venduSig.nums) ? vendus : null,
+        vendus: vendusSus ? vendus : null,
         physiques: physSig && Array.isArray(physSig.nums) ? new Set(physSig.nums.map((x) => cleNum(x)).filter(Boolean)) : null,
         garder, gardees, jugeable, connues, archive: archiveNumeros(),
         doublons: dblSig && Array.isArray(dblSig.nums) ? new Set(dblSig.nums.map((x) => cleNum(x)).filter(Boolean)) : null, slots };
@@ -1686,7 +1690,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // appareil au nom de CE vendeur (src/inventaireHorsLigne.js), chaque fois que le Stock
   // l'a LUE (`aa.su`) — jamais une liste « pas su ». Les réponses de `jugeable` sont
   // rejouées pour chaque N° qui a une fiche ; aucune écriture de N° (sa seule clé).
-  const sigAttendu = aa && aa.su ? [aa.articles.length, aa.manque.length, lecture && lecture.at, Object.keys(slots || {}).length, Object.keys(garder).length, meubles.length, venduSig && Array.isArray(venduSig.nums) ? venduSig.nums.length : -1].join('|') : '';
+  const sigAttendu = aa && aa.su ? [aa.articles.length, aa.manque.length, lecture && lecture.at, Object.keys(slots || {}).length, Object.keys(garder).length, meubles.length, vendusSus ? [...vendus].sort().join(',') : -1].join('|') : '';
   React.useEffect(() => {
     if (!sigAttendu || etatHl) return;   // (13 nov.) hors réseau, la liste n'est pas « relue » : jamais refigée à l'heure d'aujourd'hui
     const uidV = AUTH.user && AUTH.user.id; if (!uidV) return;
@@ -1702,9 +1706,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }, [sigAttendu, etatHl]);
   // (14 nov., lot 129) L'INVENTAIRE TOURNANT : les unités de l'attendu (src/inventaire.js, la même règle
   // que « Faire l'inventaire » : paires présentes, par N°), recalculées quand l'attendu change (`sigAttendu`).
+  // (27 déc.) Jamais un vendu parmi les 10 du jour (`indexerAttendu` ne dit pas « vendu » : la preuve l'écarte ici).
   const unitesTournant = React.useMemo(() => {
     if (!sigAttendu) return null;
-    try { const st = fabriquerStockInv(); return st && st.su ? indexerAttendu(st, cleNum).unites : null; } catch (_) { return null; }
+    try { const st = fabriquerStockInv(); return st && st.su ? indexerAttendu(st, cleNum).unites.filter((u) => !(st.vendus && u.cles.some((k) => st.vendus.has(k)))) : null; } catch (_) { return null; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sigAttendu]);
   const elInventaire = inventaire ? (() => {
@@ -1937,7 +1942,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   }
   // (19 déc., stock-sans-vendus) Vendu et expédié, sans case : plus sur l'étagère (la case d'un rangé se libère seule, plus haut).
   // (sur le train stock-rapide) un NOUVEAU tableau : les rangées gardées par `memoV2` ne sont jamais modifiées en place.
-  lignesV2 = lignesV2.filter((l) => !(l.cle && ev.expedies.has(l.cle) && !slots[l.cle]));
+  lignesV2 = lignesV2.filter((l) => !(l.cle && (ev.expedies.has(l.cle) || (ev.envoiPasLu.has(l.cle) && ev.partisDit.has(l.cle))) && !slots[l.cle]));   // (27 déc.) + livré selon SA transaction
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
@@ -1950,6 +1955,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC,
     // (19 déc., stock-sans-vendus) « À expédier » (SON N°, SA case), « À vérifier », ce qui a bougé (src/stockV2/AExpedier.jsx).
     aExpedier: [...lignesAExpedier.map((l) => (mouvements.arrivants.includes(l.cle) ? { ...l, arrivant: true } : l)), ...mouvements.partants.filter((p) => !lignesAExpedier.some((l) => l.cle === p.cle))].sort((a, b) => triNum(a.numero, b.numero)), aVerifier: lignesAVerifier,
+    // (27 déc.) Les achats dont l'article (relié à SON n° de transaction, jamais au titre) est prouvé vendu : plus « arrivés, à ranger ».
+    achatsVendus: new Set([...Object.values(numeros || {}).filter((f) => f && f.buyFromId).map((f) => [f.numero, f.buyFromId]), ...Object.values(load('vrm_fiches_neuves', {}) || {}).filter((f) => f && f.achat && f.achat.tx && !f.retireeAt).map((f) => [f.numero, f.achat.tx])]
+      .filter(([n]) => vendus.has(cleNum(n))).map(([, tx]) => String(tx))),
     arrivants: mouvements.arrivants, depuisVisite, oublierDepuis: () => setDepuisVisite(null),
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     // (11 déc., recherche-historique) LES GESTES EN SÉRIE DU STOCK qui partent chez Vinted (baisser, modifier, publier ailleurs) :
@@ -1962,7 +1970,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     aRanger, meubles: meublesVus,
     // (19 déc., stock-a-ranger) « À ranger » en groupes (en ligne · à poster) : la règle `regleARanger`, ses lignes
     // prêtes à dessiner (N°, photo, doublon — le seul rouge), et « pas su » (`n` null) jamais dit 0.
-    aRangerInfo: { su: regleAR.su, n: regleAR.n, auMoins: regleAR.auMoins, attente: lecture === undefined,
+    aRangerInfo: { su: regleAR.su, n: regleAR.n, auMoins: regleAR.auMoins, attente: lecture === undefined || (!preuvesLues && !!(aa && aa.su)),
       // (19 déc.) Ce qui n'est PAS dans « À ranger », DIT à part (les mêmes nombres que « ⋯ ») : sans N°, à confirmer, masquées.
       apart: aa && aa.su ? { sansNum: nSansTout, aConfirmer: nAConf, masquees: nMasq } : null,
       lignes: aRanger.map((f) => { const k = cleDeFiche(f); return { key: 'ar:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, groupe: f.groupeARanger,

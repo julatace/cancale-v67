@@ -16,7 +16,9 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { reglagesDe, couleurMeuble, teinteCarton, etiquetteVue } from '../etageres/reglages.js';
 import { placesCase, caseHors, caseAbsorbee, caseFusionnee, divisionsCase } from '../caseCapacite.js';   // (4 déc., stock-simple)
+import { plancheSous } from './meubleVue.js';
 import './meubles.css';
+import './meuble-vu.css';
 
 // Au-delà, la vue d'ensemble dessine les boîtes sans leur N° (le meuble seul les montre).
 const CASES_MAX_LOIN = 400;
@@ -119,7 +121,7 @@ function Portant({ m, info, mode, vise, ici, arrivee, onCase, refCase, attrs }) 
       </div>);
   }
   return (
-    <div className="sm-meuble" data-sm-meuble={String(m.id)} data-sm-forme="portant" data-sm-affichage={reg.affichage} data-sm-couleur={couleur} data-sm-mode={mode}
+    <div className="sm-meuble" data-sm-meuble={String(m.id)} data-sm-forme="portant" data-sm-affichage={reg.affichage} data-sm-couleur={couleur} data-sm-neutre={m.couleur ? undefined : ''} data-sm-mode={mode}
       data-sm-cols={cols} data-sm-rows={rows} style={{ '--sm-cols': unitesMax }} role={onCase ? 'group' : 'img'} aria-label={nom} {...(attrs || {})}>
       <div className="sm-bati">
         <span className="sm-montant" data-sm-montant="g" aria-hidden="true"/>
@@ -141,6 +143,7 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
   const pres = mode === 'pres';
   const sansNum = !pres && cols * rows > CASES_MAX_LOIN;
   const nom = String(m.name || '');
+  const sous = plancheSous(m);   // (27 déc.) la planche seulement là où il y en a une
   const cases = [];
   // (4 déc., stock-simple) Une case HORS SERVICE se dessine barrée et ne se touche pas ; une GRANDE case prend la place de sa
   // voisine de droite (absorbée : rien n'est dessiné) ; une case DIVISÉE montre ses compartiments ; une case qui tient
@@ -187,10 +190,10 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
         ? <button key={k} type="button" className={cls} {...data} ref={refCase ? (el) => refCase(i, el) : undefined} aria-label={libelle} aria-current={estIci ? 'true' : undefined} disabled={estIci} onClick={() => onCase(i)}>{dedans}{aSortir}{estVise ? <span className="sm-ici-mot" aria-hidden="true">{tr('sm.ici')}</span> : null}</button>
         : <span key={k} className={cls} {...data} ref={refCase ? (el) => refCase(i, el) : undefined}>{dedans}{aSortir}{estVise ? <span className="sm-ici-mot" aria-hidden="true">{tr('sm.ici')}</span> : null}</span>);
     }
-    cases.push(<div key={r} className="sm-etage" data-sm-rangee={r + 1}>{ligne}</div>);
+    cases.push(<div key={r} className="sm-etage" data-sm-rangee={r + 1} data-sm-sans-planche={Array.from({ length: cols }, (_, c) => sous(r + 1, c + 1)).some(Boolean) ? undefined : ''}>{ligne}</div>);
   }
   return (
-    <div className="sm-meuble" data-sm-meuble={String(m.id)} data-sm-forme={m.type || 'etagere'} data-sm-affichage={reg.affichage} data-sm-couleur={couleur} data-sm-mode={mode}
+    <div className="sm-meuble" data-sm-meuble={String(m.id)} data-sm-forme={m.type || 'etagere'} data-sm-affichage={reg.affichage} data-sm-couleur={couleur} data-sm-neutre={m.couleur ? undefined : ''} data-sm-mode={mode}
       data-sm-cols={cols} data-sm-rows={rows} style={{ '--sm-cols': cols }} role={onCase ? 'group' : 'img'} aria-label={nom} {...(attrs || {})}>
       <div className="sm-bati">
         <div className="sm-corps">{cases}</div>

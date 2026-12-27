@@ -29238,10 +29238,11 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     // — le prix d'achat demandé le jour de la vente (src/prixAchatVente.js).
     const paires = [];
     { const bordTx = preuvesParBordereau(bords, parCompte, rows).tx, vusP = new Set();
+      const etatTx = new Map(); for (const r of rows) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || '')); if (m && r.ti) etatTx.set(m[2], String(r.ti)); }
       for (const r of rows) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || '')); const it = r && r.it != null ? String(r.it) : '';
-        if (m && it && parTx.tx.has(m[2]) && vendus.has(it) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it }); } }
+        if (m && it && parTx.tx.has(m[2]) && vendus.has(it) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it, etat: String(r.ti || '') }); } }   // (27 déc.) `etat` : l'état écrit sur CETTE transaction (le Stock : « livrée » n'est pas « envoi pas lu »)
       for (const b of (bords || [])) { const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || '')); const it = String((b && b.it) == null ? '' : b.it).trim();
-        if (m && /^\d+$/.test(it) && bordTx.has(m[2]) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it }); } } }
+        if (m && /^\d+$/.test(it) && bordTx.has(m[2]) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it, etat: etatTx.get(m[2]) || '' }); } } }
     return { vendus, strict, sansPreuve, sansPreuveKO, ancienne: preuvesParTransaction(rows).items, revenuesItems, paires };
   } catch (_) { return null; }
 };

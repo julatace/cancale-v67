@@ -411,6 +411,7 @@ import ecran_galerie from './de/galerie.js';   // (23 déc.) toutes les photos d
 import ecran_stockV4 from './de/stockV4.js';
 import ecran_ongletsRefaits from './de/ongletsRefaits.js';
 import ecran_stockSansVendus from './de/stockSansVendus.js';
+import ecran_meubleVu from './de/meubleVu.js';
 import ecran_parametresV4 from './de/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './de/v4Argent.js';
 import ecran_statsQuestions from './de/statsQuestions.js';
@@ -2959,6 +2960,7 @@ export default {
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
+  ...ecran_meubleVu,
   ...ecran_ongletsRefaits,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
