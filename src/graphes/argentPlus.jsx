@@ -27,7 +27,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
     recu(x) {
       const R = x.recu; if (!R || R.valeur === undefined) return lecture('recu', x);
       const P = Array.isArray(R.points) ? R.points : [], jour = x.P.type === 'mois', nom = (p) => (jour ? dateLoc(new Date(p.cle + 'T12:00'), { weekday: 'short', day: 'numeric', month: 'short' }) : maj(dateLoc(new Date(p.cle + '-15T12:00'), { month: 'long' })));
-      if (R.valeur == null && !P.some((p) => p.c)) return passu('recu', x);
+      if (!P.some((p) => p.c) && !R.valeur) return passu('recu', x);   // rien reçu dans la période : « — », jamais un graphique de zéros
       const mx = Math.max(0, ...P.map((p) => p.c)), i = mx > 0 ? P.findIndex((p) => p.c === mx) : -1;
       return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'barres', v: P.map((p) => p.c), i },
         table: { tetes: [tr('gx.t.quand'), tr('gx.n.recu'), tr('gx.t.ventes')], lignes: P.filter((p) => p.n).reverse().map((p) => ({ k: p.cle, c: [nom(p), mC(p.c), nombre(p.n)] })) },
@@ -35,7 +35,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
     },
     avenir(x) {
       const A = x.aVenir, T = aVenirPour(A || null, {}); if (A && A.enCours) return lecture('avenir', x);
-      if (!A || T.valeur == null) return passu('avenir', x, tr('gx.avenir.passu'));
+      if (!A || T.valeur == null) return passu('avenir', x, tr('gx.avenir.passu')); if (!T.n && !T.valeur) return passu('avenir', x);
       const E = ETAPES.map((k) => ({ k, g: (A.parEtape || []).find((g) => g.etape === k) })).filter((e) => e.g), F = friseAVenir(A, x.now), total = E.reduce((s, e) => s + e.g.eur, 0) || 1;
       const semaines = F && F.datees ? [['semaine', F.semaine], ['suivante', F.suivante], ['plusTard', F.plusTard], ['sansDate', F.sansDate]].filter(([, g]) => g.n) : [];
       const L = (semaines.length ? semaines.map(([k, g]) => ({ k, nom: tr('gx.s.' + k), g })) : E.map((e) => ({ k: e.k, nom: tr('gx.e.' + e.k), g: e.g })));
