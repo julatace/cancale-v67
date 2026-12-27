@@ -404,6 +404,7 @@
   /* ════ D · LE CONTENU DES FENÊTRES COMMUNES ════ */
   @media (hover: hover) and (pointer: fine) {
     :is(.n-feuille, .vrm-fs, .n-poussee) :is(.n-bouton, .sb-touche, .vrm-b, .n-v4-plein, .sb-btn-plein, .n-v4d-secondaire, .n-v4d-tertiaire) { min-height: 36px !important; height: auto !important; padding: 7px 14px !important; }
+    html body :is(.n-feuille, .vrm-fs, .n-poussee) .n-bouton[data-reauth-renvoyer] { height: 44px !important; min-height: 44px !important; }   /* un geste de sécurité : la cible reste de 44 (banc reauth-mdp) */
     :is(.n-feuille, .vrm-fs) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select) { min-height: 36px !important; }
     :is(.n-feuille, .vrm-fs, .n-poussee) .n-segmente-choix { min-height: 30px !important; height: 30px !important; }
     :is(.n-feuille, .vrm-fs) .n-bouton-icone-seule { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; }

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 081 — GROUPES : L'ANNUAIRE, LA FICHE ET LA SOMME DES VENTES (26 déc. 2026) — BROUILLON, PAS APPLIQUÉ
+-- 081 — GROUPES : L'ANNUAIRE, LA FICHE ET LA SOMME DES VENTES (26 déc. 2026) — APPLIQUÉE le 27 déc. 2026
 -- ════════════════════════════════════════════════════════════════════════════
 -- Julien (26 déc.) : un annuaire des groupes ; une fiche (photo carrée, bannière, présentation, SON lien) ; la somme des ventes
 -- des membres et son évolution ; « demander à rejoindre » même sans le code, le propriétaire accepte ou refuse ; et chaque

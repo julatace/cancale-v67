@@ -4756,3 +4756,12 @@ Une ligne par chantier.
 - **24 déc. · Serveur** : e-mails non vitaux en FILE ; frein par vendeur (429 dit) ; erreurs du jour ; support ; export du jour par pg_cron (077).
 - **24 déc. · Compta et interface** : compta juste, trésorerie, restes ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; nettoyage (659 clés).
 - **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
+
+
+## Lignes du 24 déc. déplacées de CLAUDE.md §9 le 27 déc.
+- **24 déc. · Train app 7 (PR #2418)** : récits `docs/passation/2026-12-24-*.md`.
+- **24 déc. · Offres** : versions Vinted / eBay à 9,99 et 19,99 €, site choisi avant de payer ; montée, prolongation d'essai (080), fin d'essai, créateurs, vitrine en 5 langues.
+- **24 déc. · IA** : jetons économisés, IA de Chrome d'abord, prix proposé par l'IA (confirmé avant publication), messages aux favoris écrits par l'IA dès 19,99 € ; ⚠️ « prix » et « favori » changent l'empreinte ⇒ l'IA en ligne reste FERMÉE aux clients jusqu'à ce que Julien relance le banc qualité (Administration)
+- **24 déc. · eBay** : Europe (GPSR, .be/.nl/.at/.ie), prix mini au 1er article, autre prix gardé au serveur, quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
+- **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
+- **24 déc. · Extension 5.804.0** = 5.803 (ventes/messages « comme Vintex », IA) + gardes de prix du train app · `historique-vinted-extension.md`, `2026-12-24-ventes-403-vintex.md`, `2026-12-24-vieilles-pr-ext.md` · geste : installer 5.804.0.

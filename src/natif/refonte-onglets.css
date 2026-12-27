@@ -4,8 +4,8 @@
    « sobre, magnifique, minimaliste ». Un cadre = un filet, rayon 10, 16 px de marge ; un chiffre à 28 ; la couleur vive
    (`--vrm-vif`) pour ce qui est choisi et pour une série seule, gris pour le reste. Couche `vrm-ordi` (la première nommée,
    index.html) : ses `!important` passent avant les autres. Importée par les écrans, jamais au démarrage. */
-:root { --rg-carte: #FFFFFF; --rg-bord: #DCDCE0; --rg-trait: #E6E6EA; --rg-t: #131316; --rg-t2: #55555E; --rg-gris: #A9ADB4; --rg-pale: #D9DBDF; --rg-sur: rgb(0 0 0 / .035); }
-:root[data-theme="dark"] { --rg-carte: #0B0B0D; --rg-bord: #26262A; --rg-trait: #1E1E22; --rg-t: #F4F4F5; --rg-t2: #A6A6AF; --rg-gris: #6B6E76; --rg-pale: #303238; --rg-sur: rgb(255 255 255 / .04); }
+:root { --rg-carte: #FFFFFF; --rg-bord: #DCDCE0; --rg-trait: #E6E6EA; --rg-t: #131316; --rg-t2: #55555E; --rg-gris: #A9ADB4; --rg-pale: #D9DBDF; --rg-sur: rgb(0 0 0 / .035); --rg-actif: var(--rg-t); }
+:root[data-theme="dark"] { --rg-carte: #0B0B0D; --rg-bord: #26262A; --rg-trait: #1E1E22; --rg-t: #F4F4F5; --rg-t2: #A6A6AF; --rg-gris: #6B6E76; --rg-pale: #303238; --rg-sur: rgb(255 255 255 / .04); --rg-actif: var(--vrm-vif); }
 
 @layer vrm-ordi {
   /* ══ LE CADRE ET SES CHIFFRES ══ */
@@ -429,7 +429,7 @@
 
     /* les pastilles : le contour vif de ce qui est choisi, comme sur Achats */
     .vrm-main:is([data-ecran="garage"], [data-ecran="emails"]) .n-v3-pilule { height: 44px !important; min-height: 44px !important; padding: 0 14px !important; border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: var(--rg-carte) !important; box-shadow: none !important; color: var(--rg-t) !important; font: 500 14px/20px var(--n-police) !important; }
-    .vrm-main:is([data-ecran="garage"], [data-ecran="emails"]) .n-v3-pilule.is-actif { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
+    .vrm-main:is([data-ecran="garage"], [data-ecran="emails"]) .n-v3-pilule.is-actif { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--rg-actif) !important; }
     .vrm-main:is([data-ecran="garage"], [data-ecran="emails"]) .n-v3-pilule.is-actif :is(.n-v3-pilule-n, .n-v3-pilule-texte, span) { color: inherit !important; }
     .vrm-main:is([data-ecran="garage"], [data-ecran="emails"]) .n-v3-pilules { gap: 8px !important; }
 
@@ -476,7 +476,7 @@
     [data-favoris-panneau][data-favoris-v4] :is(.vfp, .vmf) { padding-inline: 0 !important; margin-inline: 0 !important; }
     .vmf .vmf-comptes { margin: 0 -16px !important; padding: 0 16px !important; }
     .vmf .vmf-compte { border-radius: 8px !important; background: var(--rg-carte) !important; border: 1px solid var(--rg-bord) !important; color: var(--rg-t) !important; }
-    .vmf .vmf-compte.is-actif { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; } .vmf .vmf-compte .vmf-diode { display: none; }
+    .vmf .vmf-compte.is-actif { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--rg-actif) !important; } .vmf .vmf-compte .vmf-diode { display: none; }
     .vmf .vmf-porte { margin: 0 !important; border: 1px solid var(--rg-bord) !important; border-radius: 8px !important; background: transparent !important; }
     .vfp-tete:has(.vfp-raison) { display: none !important; }   /* la même raison est dite juste dessous, avec « lecture seule » */
     .vmf .vmf-section-tete { margin: 6px 0 -4px !important; padding: 0 !important; } .vmf .vmf-h { font: 600 17px/24px var(--n-police) !important; }
@@ -513,6 +513,6 @@
     .n-segmente.ro-seg-colonne { display: flex !important; flex-direction: column !important; height: auto !important; gap: 0 !important; }
     .n-segmente.ro-seg-colonne .n-segmente-curseur { display: none !important; }
     .n-segmente.ro-seg-colonne .n-segmente-choix { flex: none !important; width: 100% !important; height: 44px !important; justify-content: flex-start !important; padding: 0 14px !important; text-align: left !important; }
-    .n-segmente.ro-seg-colonne .n-segmente-choix[aria-checked="true"] { background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
+    .n-segmente.ro-seg-colonne .n-segmente-choix[aria-checked="true"] { background: var(--vrm-vif-fond) !important; color: var(--rg-actif) !important; }
   }
 }

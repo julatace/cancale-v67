@@ -815,7 +815,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const ficheDeCle = (k) => ficheParCle[k] || (fichesParCle[k] || []).map((f) => ({ ...f, title: f.title || '' }))[0] || null;
   const lignesAExpedier = ev.su || aExpCles.size ? [...ev.aExpedier].map((k) => { const f = ficheDeCle(k); if (!f) return null; const d = ev.etat.get(k);
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), etat: d ? d.etat : 'vendue' }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero)) : [];
-  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...[...ev.envoiPasLu].map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
+  const lignesAVerifier = [...[...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]), ...(coqueVentes.ventes === undefined ? [] : [...ev.envoiPasLu]).map((k) => [k, 'envoi-pas-lu'])].map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
     return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), raison }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero));
   const pretImage = !!(ev.su && aa && aa.su && lecture && Array.isArray(coqueVentes.ventes));
   const presentsCles = pretImage ? [...new Set([...aRanger.map(cleDeFiche), ...Object.keys(slots).filter((k) => ficheParCle[k] && !vendus.has(k)), ...aPosterCles].filter((k) => k && !vendus.has(k)))] : [];
