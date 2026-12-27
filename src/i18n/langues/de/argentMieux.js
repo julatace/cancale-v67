@@ -60,6 +60,7 @@ export default {
   "nc.mb.comptes": "Öffne Vinted, angemeldet mit diesen Konten.",
   "nc.mb.frais": "Öffne Verkäufe: VRM liest die Gebühren neu.",
   "nc.mb.montant": "Öffne Verkäufe: VRM rechnet neu.",
+  "nc.verif": { "one": "{n} Preis zu prüfen (Pro-Konto)", "other": "{n} Preise zu prüfen (Pro-Konto)" },
   "nc.ecart": {
     "one": "davon {x} Differenz nicht gezählt ({n} Vinted-Pro-Verkauf zum Artikelpreis gezählt)",
     "other": "davon {x} Differenz nicht gezählt ({n} Vinted-Pro-Verkäufe zum Artikelpreis gezählt)"

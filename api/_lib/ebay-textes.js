@@ -331,7 +331,7 @@ export const CODES_TEXTE_EBAY = Object.freeze({
  "Ta numérotation est illisible — rien n'a été envoyé à eBay.": "numerotationIllisibleEnvoye",
  "Offre dans une autre devise — rien n'a été envoyé.": "offreAutreDeviseEnvoye",
  "L’offre a changé ou ses montants ne sont pas lisibles. Actualise-la.": "offreChangeMontantsSont",
- "eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.": "offreChoisisCommePlateforme",
+ "eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (24,99 €). Rien n’est parti.": "offreChoisisCommePlateforme",
  "Offre invalide.": "offreInvalide",
  "Offre non confirmée — rien n'a été envoyé.": "offreNonConfirmeeEnvoye",
  "eBay n’est pas dans ton offre : rien n’est parti.": "offreParti",

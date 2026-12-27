@@ -23,6 +23,7 @@ import { lireLigne, prendreNumero, avoirPiece } from './facture-pro.js';
 import { manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, refusMarge } from '../../src/facturePro/regle.js';
 import { PLATEFORMES, refValide, idFactureAutre, cleNumeroAutre, venteAutre, manquantsAcheteurSaisi, venteFacture } from '../../src/facturePro/sources.js';
 import { compteFacturable, compteDeVente } from '../../src/facturePro/comptes.js';
+import { comptaFermee, MESSAGE_COMPTA_OFFRE } from './plan-vendeur.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -99,6 +100,8 @@ async function emettre(owner, corps, res) {
   if (cfg === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'pas-su', message: PAS_SU });
   // Déjà émise : la MÊME (jamais un second numéro, jamais un contenu changé).
   if (ligne && ligne.contenu) return repondre(res, 200, { ok: true, deja: true, facture: factureAutrePublique(ligne, id) });
+  // (27 déc., audit serveur) Hors de l'offre : aucun numéro NEUF (une facture déjà émise est rendue juste au-dessus).
+  if (await comptaFermee(owner)) return repondre(res, 402, { erreur: 'offre', message: MESSAGE_COMPTA_OFFRE });
   const brut = await lireVenteAutre(owner, plateforme, ref);
   if (brut === undefined) return repondre(res, 503, { erreur: 'pas-su', message: PAS_SU });
   if (brut === 'double') return repondre(res, 409, { erreur: 'double', message: 'Deux commandes portent ce n° : pas de facture.' });

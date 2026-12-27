@@ -13,6 +13,7 @@
 -- Libres : le serveur et les migrations (rôle ≠ authenticated), le propriétaire de l'installation, l'abonnement pas encore
 -- obligatoire (`abonnement_obligatoire` ≠ '1'), toute offre avec la compta (Tout VRM, 24,99 €, l'ancien solo), un essai
 -- sans carte en cours d'une offre avec la compta, et un plan illisible (« pas su » ⇒ rien coupé).
+-- ⚠️ (27 déc.) Après elle, appliquer la 080 PUIS la 082 (la prolongation d'essai, l'essai du dessus, les créateurs partenaires).
 -- Annulation (à la main) :
 --   drop trigger if exists vrm_flux_legers on public.app_data;
 --   drop function if exists public.vrm_flux_legers();
@@ -24,7 +25,8 @@ declare
   u uuid := auth.uid();
   plan_ab text; statut_ab text; plan_essai text; plan_eff text;
 begin
-  if current_user <> 'authenticated' or u is null then return new; end if;
+  -- (27 déc.) le rôle de l'APPELANT, comme la 074 : `current_user` est celui de la fonction (SECURITY DEFINER).
+  if coalesce(pg_catalog.current_setting('role', true), '') <> 'authenticated' or u is null then return new; end if;
   if new.id is null or not (
        new.id ~ '^harvest_[1-9][0-9]{0,19}_(billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$'
     or new.id ~ '^harvest_[1-9][0-9]{0,19}_avis_laisses$') then return new; end if;

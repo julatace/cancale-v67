@@ -3730,6 +3730,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
           if (ncInfo && ncInfo.n > 0) morceaux.push(<div key="nc" data-urssaf-non-comptees={ncInfo.n}><NonComptees par={ncInfo.par} parC={ncInfo.parC} det={ncInfo.det}/>{ncInfo.par && Object.keys(ncInfo.par).some(k => k.startsWith('Vestiaire|')) ? <p className="vrm-nc-geste">{tr('compta.vrmSaitEncore').replace(/^\.\s*/, '')}.</p> : null}</div>);
           // (16 nov. au soir, décision de Julien) Ventes Pro à deux prix COMPTÉES au prix de l'article : l'écart du mois (ligne publiée), dit, jamais compté.
           if (Number(e.nEcart) > 0 && Number.isSafeInteger(e.ecartC)) morceaux.push(<Puce key="ec"><span data-urssaf-ecart-pro={e.ecartC} data-urssaf-ecart-n={e.nEcart}>{tr('nc.ecart', { n: Number(e.nEcart), x: fmt(e.ecartC / 100) })}</span></Puce>);
+          if (Number(e.nVerif) > 0) morceaux.push(<Puce key="vf"><span data-urssaf-verif-pro={e.nVerif}>{tr('nc.verif', { n: Number(e.nVerif) })}</span></Puce>);   // (27 déc.) comptées au prix de la liste
           // (15 nov., 5.390) Les ventes sans date de versement : UNE ligne, sans geste (ni « mets l’extension à jour », ni renvoi pour dater à la main).
           if (ad && Number(ad.n) > 0) morceaux.push(<Puce key="av"><LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="span" ad={ad} style={{fontSize:'inherit',color:'inherit'}}/></Puce>);
           // (29 oct.) « Vestiaire Co : pas encore relié » retiré : affiché à tous, même sans compte Vestiaire, il n'apprenait rien.
@@ -4901,8 +4902,11 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const nSitesManque = manque.filter((m) => m.attrs && m.attrs['data-dg-paslu']).length;
     const quoiManque = [nVentesManque ? tr(nVentesManque === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nVentesManque }) : '',
       nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : tr('v4ns.partiel'))
+    // (27 déc., audit « chiffres ») Les ventes Pro au détail pas encore lu sont DANS le montant, au prix de la liste : leur nombre, dit à côté.
+    const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && mois.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
+    const couverture0 = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
+    const couverture = [couverture0, nVerif ? tr('nc.verif', { n: nVerif }) : ''].filter(Boolean).join(' · ');
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
     const annee = String(new Date().getFullYear());

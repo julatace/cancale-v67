@@ -29,14 +29,14 @@ export function demoBienvenue(_vend = 'sneakers') {
 export const DEMO_BIENVENUE = [
   { cle: 'journee', titre: 'Ma journée', texte: "Chaque matin, l'essentiel : les colis à poster avant leur heure limite, ceux à retirer avec leur code, tes messages et l'argent reçu.",
     lignes: [['Colis à poster', 'avant 10 h'], ['À retirer', 'code 482 913'], ['Messages', '3 non lus']] },
-  { cle: 'plateformes', titre: 'Tes plateformes', texte: "Tous tes comptes Vinted au même endroit : ventes, annonces, messages. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.",
-    // (22 déc., Julien) Leboncoin, eBay et Vestiaire « Bientôt » pour les clients : la visite ne les montre plus comme déjà là.
-    lignes: [['Vinted', 'vendu'], ['Leboncoin', 'bientôt'], ['eBay', 'bientôt']] },
+  { cle: 'plateformes', titre: 'Tes plateformes', texte: "Tes comptes Vinted ou eBay au même endroit : ventes, annonces, messages. Leboncoin et Vestiaire Collective arrivent bientôt.",
+    // (22 déc., Julien) Leboncoin et Vestiaire « Bientôt » : jamais montrés comme déjà là. (27 déc.) eBay est ouvert (24 déc.).
+    lignes: [['Vinted', 'vendu'], ['eBay', 'vendu'], ['Leboncoin', 'bientôt']] },
   { cle: 'numeros', titre: 'Un numéro par article', texte: "Chaque article reçoit un numéro à écrire sur sa boîte ou son étiquette. Il est tamponné sur le bordereau et te montre où il est rangé. Deux articles n'ont jamais le même.",
     lignes: [['N°41', 'étagère 2 · case 3'], ['N°42', 'étagère 2 · case 4'], ['N°43', 'à ranger']] },
   { cle: 'compta', titre: 'Ta compta', texte: "Ce que tu vends, ce que tu reçois, ton bénéfice. Et selon ton statut, ce que tu dois déclarer. Rien n'est imposé : tu choisis quand tu veux.",
     lignes: [['Vendu ce mois', '1 240\u00a0€'], ['Reçu', '980\u00a0€'], ['Bénéfice', '+ 410\u00a0€']] },
-  { cle: 'extension', titre: "L'extension", texte: "Une extension pour ton navigateur lit tes ventes, tes colis et tes bordereaux sur Vinted, Leboncoin, eBay et Vestiaire. C'est la première chose à installer : on t'accompagne pas à pas.",
+  { cle: 'extension', titre: "L'extension", texte: "Une extension pour ton navigateur lit tes ventes, tes colis et tes bordereaux sur Vinted. C'est la première chose à installer : on t'accompagne pas à pas.",
     lignes: [['Ventes', 'lues'], ['Bordereaux', 'prêts à imprimer'], ['Colis', 'suivis']] },
 ];
 

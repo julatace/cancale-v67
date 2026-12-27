@@ -57,7 +57,7 @@ import { lireItemRelance, jugerRelance, xmlRelance, jugerPrixRelance, ID_ANNONCE
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre, offresDerniereHeure, OFFRES_PAR_HEURE } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
+import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, eteintGerer, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
 import { creerReglagesCompte } from './_lib/ebay-compte-reglages.js';   // (22 déc., ebay-poli) tous les paramètres du compte, et rejoindre un programme
@@ -2817,7 +2817,9 @@ async function handleApp(req, res) {
     const plan = pe && pe.plan;
     // Ce qui protège ses VENTES déjà faites (`EBAY_HORS_OFFRE` : état, commandes, envoi, argent, retirer) reste ouvert.
     const actionPe = String((req.body && req.body.action) || '');
-    const de = plan && plan !== PLAN_GRATUIT && !EBAY_HORS_OFFRE.has(actionPe) ? decisionEbayPlan(pe.regle, actionPe) : null;
+    let de = plan && plan !== PLAN_GRATUIT && !EBAY_HORS_OFFRE.has(actionPe) && !eteintGerer(actionPe, req.body) ? decisionEbayPlan(pe.regle, actionPe) : null;
+    // (27 déc., audit serveur) Accepter seul un retour ou une annulation, remettre seul une enchère : des automatisations (fermées à 9,99 € eBay).
+    if (de && de.ok && actionPe === 'gererregler' && droitsDuPlan(plan, 'ebay').automatismes === false) de = { ok: false, raison: 'plan' };
     if (!de && acces === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
     if (de && !de.ok) {
       const msg = de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (24,99 €)."
@@ -2856,7 +2858,7 @@ async function handleApp(req, res) {
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;
   // ce qui protège ses VENTES déjà faites reste ouvert (l'état, ses commandes et leur envoi, son argent, retirer une annonce
   // vendue ailleurs) : un colis caché est un colis perdu. Offre pas lue ⇒ 503, jamais ouvert.
-  if (!EBAY_HORS_OFFRE.has(action)) {
+  if (!EBAY_HORS_OFFRE.has(action) && !eteintGerer(action, b)) {
     let accPf = await accesDeRequete(req);
     // (22 déc., ebay-niveau) Le propriétaire PROUVÉ par VRM_OWNER_UID (session vérifiée par Supabase Auth) garde eBay quand
     // `vrm_acces` ne répond pas — la même règle que `decisionServeur` (api/_lib/offres-serveur.js) : jamais enfermé dehors.
@@ -2870,7 +2872,7 @@ async function handleApp(req, res) {
     // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation (api/_lib/plateformes-ouvertes.js).
     if (!plateformeOuverte({ proprietaire: proprioPf }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
     // (22 déc., grille) La RÈGLE (plan + SA plateforme choisie) : 10 € et 20 € eBay, ou 25 €.
-    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.' }); return; }
+    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (24,99 €). Rien n’est parti.' }); return; }
     // (22 déc. soir) Allumer un COMPTE SOURCE (ses articles Vinted mis sur eBay) ou confirmer son stock : l'offre qui contient
     // Vinted ET eBay seulement. Éteindre reste toujours permis.
     if (action === 'autoregler' && b && (b.stock != null || (b.reglages && b.reglages.vinted && b.reglages.vinted.sources && Object.values(b.reglages.vinted.sources).some((v) => v === true)))

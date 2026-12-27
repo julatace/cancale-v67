@@ -48,6 +48,7 @@ import { configurationRelances } from './relances-essai.js';
 // COPIE refabriquée par `node scripts/audit-ventes-lot.cjs --recopie` — jamais modifiée à la main.
 import { resumeVenteLot, lignesFactureLot } from './vente-lot-regle.js';
 import { langueFacture, langueFactureValide } from '../../src/facturePro/langues.js';   // (1er déc.) la langue par la destination
+import { comptaFermee, MESSAGE_COMPTA_OFFRE } from './plan-vendeur.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -351,6 +352,8 @@ export async function emettre(owner, corps, res) {
   if (cfg === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu : aucune facture n'a été numérotée. Réessaie." });
   // Déjà émise : on rend LA MÊME (jamais un second numéro, jamais un contenu changé).
   if (ligne && ligne.contenu) return repondre(res, 200, { ok: true, deja: true, facture: facturePublique(ligne, id) });
+  // (27 déc., audit serveur) Hors de l'offre : aucun numéro NEUF (une facture déjà émise est rendue juste au-dessus).
+  if (await comptaFermee(owner)) return repondre(res, 402, { erreur: 'offre', message: MESSAGE_COMPTA_OFFRE });
   const mv = manquantsVendeur(cfg || {});
   // (6 nov.) L'acheteur, le prix et la date viennent de la PREUVE lue par le
   // serveur — jamais du navigateur. Pas prouvé ⇒ aucune facture, aucun numéro.

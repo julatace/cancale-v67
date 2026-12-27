@@ -60,6 +60,7 @@ export default {
   "nc.mb.comptes": "Ouvre Vinted connecté sur ces comptes.",
   "nc.mb.frais": "Ouvre Ventes : VRM relit les frais.",
   "nc.mb.montant": "Ouvre Ventes : VRM recalcule.",
+  "nc.verif": { "one": "{n} prix à vérifier (compte Pro)", "other": "{n} prix à vérifier (compte Pro)" },
   "nc.ecart": {
     "one": "dont {x} d’écart non compté ({n} vente Vinted Pro comptée au prix de l’article)",
     "other": "dont {x} d’écart non compté ({n} ventes Vinted Pro comptées au prix de l’article)"

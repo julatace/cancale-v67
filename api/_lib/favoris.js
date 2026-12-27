@@ -4,7 +4,7 @@ import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
 // (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
-import {decisionServeur,accesDeRequete} from './offres-serveur.js';
+import {decisionServeur,accesDeRequete,rendreQuota,ownerCompteVinted} from './offres-serveur.js';
 import {iaPermise,avecPlanPaye} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques,defautsFavorisSansOffre} from '../../src/favorisDefauts.js';
@@ -285,6 +285,7 @@ export async function routeFavoris(req,res){
   // est celle de tous les gestes (api/_lib/offres-serveur.js `decisionServeur`) : chaque message CONSOMMÉ (l'autorisation à
   // usage unique que l'extension demande juste avant d'écrire chez Vinted) décompte une place, sa clé = le jeton (un
   // message ne se compte qu'une fois) ; les autres actions vérifient sans décompter. Refus ⇒ rien ne part, la raison dite.
+  let rendrePlace='';   // (27 déc., audit serveur) le jeton d'une tentative terminée SANS rien envoyer : sa place du mois est rendue
   let planGeste=null;   // (24 déc., favoris-ia) le plan lu par la porte, pour `messageIa` du travail
   if(req.method==='POST'&&!permisSansAbonnement(req.body)){
     const consommer=req.body&&req.body.action==='consommer';
@@ -381,7 +382,9 @@ export async function routeFavoris(req,res){
         // (5.376) La carte du logo rend la réponse BRUTE de l'extension : la traduction est
         // celle de l'app (traduireResultatFavori), une seule règle, faite ici.
         const t=c.brut&&typeof c.brut==='object'&&!Array.isArray(c.brut)?traduireResultatFavori(c.brut):{resultat:c.resultat,raison:c.raison,ecrits:c.ecrits,variante:c.variante};
-        decision=d=>terminerFile(d,{owner,jeton:c.jeton,resultat:t.resultat,raison:t.raison,maintenant,ecrits:Number.isInteger(t.ecrits)?t.ecrits:null,variante:Number.isInteger(t.variante)?t.variante:null,apresMs:Number.isSafeInteger(t.apresMs)?t.apresMs:null,etape:t.etape||null,cause:t.cause||null,aucunEnvoi:t.aucunEnvoi===true});
+        const rienParti=!['envoye','incertain'].includes(t.resultat)&&t.ecrits===0;
+        decision=d=>{const e=d&&d.enCours;rendrePlace=rienParti&&e&&e.owner===owner&&e.jeton===c.jeton?c.jeton:'';   // la tentative EN COURS seulement : un ancien jeton ne rend rien
+          return terminerFile(d,{owner,jeton:c.jeton,resultat:t.resultat,raison:t.raison,maintenant,ecrits:Number.isInteger(t.ecrits)?t.ecrits:null,variante:Number.isInteger(t.variante)?t.variante:null,apresMs:Number.isSafeInteger(t.apresMs)?t.apresMs:null,etape:t.etape||null,cause:t.cause||null,aucunEnvoi:t.aucunEnvoi===true});};
       }else if(c.action==='consommer'){
         const v=typeof c.version==='string'&&c.version.length<32?/^(\d+)\.(\d+)\.(\d+)$/.exec(c.version):null;
         if(!v||!(Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=217))throw new RefusFavoris('Recharge l’extension 5.217 pour vérifier l’historique avant tout envoi.');
@@ -407,6 +410,7 @@ export async function routeFavoris(req,res){
     }
     const r=await modifierNeutre(cle,decision);
     if(!r)throw new RefusFavoris('État non confirmé. Actualise la file : aucun nouvel envoi ne doit être lancé.',503);
+    if(rendrePlace)await rendreQuota([owner,ownerCompteVinted(uid)],'favori','fav:'+rendrePlace).catch(()=>null);
     // 5.459.1 (revue 2, défaut 3) : un renouvellement refusé (noté chez VRM) se dit en REFUS : l'extension arrête l'envoi avant sa prochaine écriture.
     if(req.body?.action==='prolonger'&&r.valeur?.prolonge===false)throw new RefusFavoris('La tentative n’est plus en cours.',409);
     // (28 oct., « que ça me prévienne ») La file vient de finir : une notification

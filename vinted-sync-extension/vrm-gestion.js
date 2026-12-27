@@ -271,7 +271,7 @@
   const SK = { q: '', f: '', max: 24 };
   const normN = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
   function stockage() {
-    const l = O.listes ? O.listes() : null, a = l && l.annonces, tt = a && Array.isArray(a.toutes) && !a.aConfirmer ? a.toutes.filter((x) => x.statut === 'en_vente') : null;
+    const l = O.listes ? O.listes() : null, a = l && l.annonces, tt = a && a.lu && Array.isArray(a.toutes) && !a.aConfirmer ? (a.enVente || a.toutes).filter((x) => x.statut === 'en_vente') : null;
     if (!tt) return bloc(T('pg9_stock'), `<div class="ge-gr" data-ge-pas-lu>—</div><small>${esc(T('ge_k_dressing'))}</small>`);
     const age = (x) => (x.jours == null || !Number.isFinite(Number(x.jours)) ? null : Number(x.jours)), avecA = tt.filter((x) => Number(x.achat) > 0), cts = (L, c) => L.reduce((s, x) => s + Math.round((Number(x[c]) || 0) * 100), 0) / 100;
     const F = { sans: tt.filter((x) => !x.num), peu: tt.filter((x) => Array.isArray(x.photos) && x.photos.length < 3), achat: tt.filter((x) => !(Number(x.achat) > 0)), dort: tt.filter((x) => age(x) != null && age(x) >= 60) };

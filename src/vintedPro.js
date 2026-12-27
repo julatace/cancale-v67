@@ -164,7 +164,7 @@ export const SELECT_TXN_PRO = 'id,tx:data->payload->transaction->>id,side:data->
 //     ligne ⇒ mise à part et NOMMÉE (« au moins ») ;
 //   · (16 nov. au soir, décision de Julien) liste AU-DESSUS de l'article de 2 € au plus, relevé
 //     muet ⇒ comptée au prix de l'ARTICLE, l'écart gardé à côté (`ecartC`, dit, jamais compté) ;
-//   · transaction pas lue ⇒ mise à part (« prix de l'article pas lu »).
+//   · transaction pas lue ⇒ comptée au prix de la liste, « à vérifier » (27 déc. ; mise à part avant : voir `prixVentePro`).
 // Une vente DÉJÀ DÉCLARÉE garde sa place (son mois de déclaration) : on ne retire
 // jamais une vente d'une déclaration faite.
 export const RAISON_DEUX_PRIX = 'deux prix chez Vinted';
@@ -172,13 +172,24 @@ export const RAISON_DEUX_PRIX_RELEVE = 'deux prix chez Vinted, le relevé en dit
 // (16 nov. au soir, décision de Julien) L'écart liste − article COMPTÉ au prix de l'article : 2 € au plus.
 export const ECART_MAX_C = 200;
 export const RAISON_PRO_PAS_LU = 'prix de l’article pas lu (compte Pro)';
-export function prixVentePro(o, txn, ligneReleve) {
+// ⚠️ (27 déc., audit « chiffres ») UNE VENTE N'EST PLUS JAMAIS EXCLUE PARCE QUE SON DÉTAIL N'EST PAS LU. Mesuré : le jour où le profil
+// d'un compte est lu « Pro », TOUT son passé (1 741 ventes sur 1 822, détail jamais relu) sortait du CA déclaré, du bénéfice, des seuils
+// de TVA et de l'URSSAF (novembre 2026 : 3 146,10 € ⇒ 2 423,10 €). Désormais :
+//   · vendue AVANT le passage en Pro (`depuis`, une date LUE — le profil capté aujourd'hui n'en porte aucune, donc null) ⇒ le prix
+//     de la liste, sans réserve (c'était un compte particulier) ;
+//   · détail pas lu ⇒ comptée au prix de la LISTE et marquée `aVerifier` (dite à côté du total : `aVerifierPro`). Écart mesuré
+//     liste − article : 1,45 € au plus par vente, sur 93.
+// Un détail LU garde les règles ci-dessus, inchangées ; un prix de liste illisible reste mis à part.
+export function prixVentePro(o, txn, ligneReleve, { depuis = null } = {}) {
   const liste = centimesVinted(o && o.price);
-  if (!txn) return { compter: false, code: 'pro-pas-lu', raison: RAISON_PRO_PAS_LU };
+  if (liste == null) return { compter: false, code: 'pro-pas-lu', raison: RAISON_PRO_PAS_LU };
+  const tVente = Date.parse((o && o.date) || '');
+  if (Number.isFinite(depuis) && depuis > 0 && Number.isFinite(tVente) && tVente < depuis) return { compter: true, code: 'avant-pro' };
+  if (!txn) return { compter: true, code: 'pro-a-verifier', aVerifier: true };
   const dev = txt(txn.devise).toUpperCase();
   if (dev && dev !== 'EUR') return { compter: false, code: 'devise', raison: 'autre devise que l’euro' };
   const art = centimesVinted(txn.prix);
-  if (art == null || liste == null) return { compter: false, code: 'pro-pas-lu', raison: RAISON_PRO_PAS_LU };
+  if (art == null) return { compter: true, code: 'pro-a-verifier', aVerifier: true };
   if (art === liste) return { compter: true };
   const cr = ligneReleve ? centimesVinted(ligneReleve.montant) : null;
   if (cr != null && cr === liste) return { compter: true, tranche: 'releve' };
@@ -200,14 +211,13 @@ export function prixVentePro(o, txn, ligneReleve) {
     : { compter: false, code: 'deux-prix', raison: RAISON_DEUX_PRIX, listeC: liste, artC: art };
 }
 // Pose `_prixPro` sur les ventes d'UN compte. pro : true · false · null ;
-// txns : Map(tx → scalaires) · null (pas lu) ; releve : Map(tx → ligne) · null.
-export function appliquerPrixPro(items, { pro = null, txns = null, releve = null } = {}) {
+// txns : Map(tx → scalaires) · null (pas lu) ; releve : Map(tx → ligne) · null ; depuis : le passage en Pro (ms), s'il est LU.
+export function appliquerPrixPro(items, { pro = null, txns = null, releve = null, depuis = null } = {}) {
   if (pro !== true || !Array.isArray(items)) return items;
   return items.map((o) => {
     if (!o || o.transaction_id == null) return o;
     const tx = String(o.transaction_id);
-    const r = txns ? prixVentePro(o, txns.get(tx) || null, releve ? releve.get(tx) || null : null)
-      : { compter: false, raison: 'ventes Pro pas lues (réessaie)' };
+    const r = prixVentePro(o, txns ? txns.get(tx) || null : null, releve ? releve.get(tx) || null : null, { depuis });
     const n = { ...o, _prixPro: r };
     if (r.prixArticle != null) { n._prixListe = o.price; n.price = { amount: (r.prixArticle / 100).toFixed(2), currency_code: 'EUR' }; }
     return n;
@@ -227,6 +237,9 @@ export function ecartNonCompte(lignes, garde = null) {
   }
   return { n, c };
 }
+
+// (27 déc.) Les ventes Pro comptées au prix de la LISTE, détail pas encore lu (`proAVerif`, posé par la règle) : leur nombre, DIT à côté.
+export const aVerifierPro = (lignes, garde = null) => (lignes || []).reduce((n, l) => n + (l && l.proAVerif === true && (!garde || garde(l)) ? 1 : 0), 0);
 
 // ── LES LECTURES D'UN COMPTE PRO, MISES EN FORME (16 nov. au soir, lot deux-prix-compter) ──────────────
 // UNE mise en forme pour l'app (`lecturePrixPro`, au chargement des ventes) ET le serveur (bilan de la

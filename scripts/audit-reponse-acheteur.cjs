@@ -184,7 +184,7 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   const UID = '111', T = Date.now();
   const msgA = (t) => ({ entity_type: 'message', entity: { user_id: 999, body: t } });
   const lignes = (sect, convs, mins = { '7001': { min: '45' }, '7002': { min: '30' } }) => {
-    const L = { main: { vinted_annonce_numeros: mins }, vinted_listing_dates: {},
+    const L = { main: { vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [] }, vinted_annonce_numeros: mins }, vinted_listing_dates: {},   // (27 déc., audit-envois-surs) une négociation automatique exige la garde « vendue ailleurs » que l'app publie
       ['harvest_' + UID + '_listings']: { capturedAt: new Date(T - 3600000).toISOString(), payload: { items: [{ id: 7001, title: 'Nike Dunk Low Panda', brand_title: 'Nike', size_title: '42', status: 'Très bon état', price: { amount: '60.0' }, photos: [{}, {}] }, { id: 7002, title: 'Adidas Samba OG', brand_title: 'Adidas', size_title: '39', status: 'Bon état', price: { amount: '45.0' }, photos: [{}] }] } },
       ['harvest_' + UID + '_inbox']: { payload: { conversations: Object.keys(convs).map((c) => ({ id: Number(c) })) } },
       vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: sect === undefined ? {} : { repondreAcheteurs: sect } } } } } };

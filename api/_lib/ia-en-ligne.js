@@ -27,7 +27,7 @@
 //      CRÉDIT (décompté AVANT l'appel), budget du compte, plafond GLOBAL du mois ; un refus n'écrit rien ; une réponse
 //      illisible ⇒ AUCUN appel.
 // Après l'appel : la réservation est ramenée au coût réel lu (`usageMetadata`) ; une PREMIÈRE question ratée rend son
-// crédit (la dépense réservée reste comptée : borne haute).
+// crédit ; sa réserve est rendue si Google a REFUSÉ (non facturé), gardée sur un délai ou une panne réseau (borne haute).
 //
 // (22 déc., revue indépendante) CE N'EST PAS UNE PASSERELLE GÉNÉRIQUE VERS LE MODÈLE :
 //   · LES CONSIGNES sont fixées ICI, par la sorte (`IA_CONSIGNES` : annonce, catégorie, réponse à un acheteur). Le
@@ -524,7 +524,13 @@ export async function routeIaEnLigne(req, res, corps, deps) {
       sortie = await deps.fournisseur({ cle: deps.cle, modele, systeme: d.systeme, texte: d.texte, images: d.images, schema: d.schema, sortieMax: d.sortieMax, signal: ctl.signal, ...(estProprio ? { secours: true } : {}) });
     } catch (_) { sortie = null; } finally { clearTimeout(minuteur); }
     if (!sortie || sortie.ok !== true || typeof sortie.texte !== 'string') {
-      if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
+      // (27 déc., audit serveur) Google ne facture pas une demande refusée (4xx, 5xx) : sa réserve est rendue ; une réponse tronquée est
+      // réglée au coût LU. Délai, réseau, « pas su » : la réserve RESTE (la demande a pu être servie : le plafond reste une borne haute).
+      const coutEchec = sortie && ['http', 'modele-retire'].includes(sortie.raison) ? 0 : (sortie && sortie.usage ? coutReelMicro(sortie.usage) : null);
+      if (coutEchec != null && coutEchec < reserve) await Promise.resolve(deps.rpc('vrm_ia_regler', { p_owner: u.id, p_periode: periode, p_reserve: reserve, p_reel: coutEchec })).catch(() => null);
+      // Toute génération NEUVE ratée est rendue, gratuite ou non (sinon deux relances ratées faisaient payer la suivante) ; la base ne
+      // retire que celle dont c'était la 1re question (`vrm_ia_rendre`, 067).
+      await Promise.resolve(deps.rpc('vrm_ia_rendre', { p_owner: u.id, p_periode: periode, p_generation: generation })).catch(() => null);
       await noter(null, true);
       return repondre(res, 502, { ok: false, raison: 'fournisseur', message: 'L’IA n’a pas répondu. Ton crédit n’est pas perdu : réessaie.' });
     }
@@ -576,9 +582,18 @@ export async function fournisseurGemini({ cle, modele, systeme, texte, images, s
   let j; try { j = await r.json(); } catch (_) { return { ok: false, raison: 'forme' }; }
   const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
   const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('') : '';
-  if (!t) return { ok: false, raison: 'vide' };
-  return { ok: true, texte: t, usage: j.usageMetadata || null };
+  const usage = (j && j.usageMetadata) || null;
+  // (27 déc., audit serveur) Une réponse COUPÉE (plafond de jetons, filtre) ou un JSON illisible n'est pas une réponse : dite ratée, jamais
+  // comptée ni gardée en mémoire (elle était resservie 30 min).
+  const fin = c && typeof c.finishReason === 'string' ? c.finishReason : '';
+  if (fin && fin !== 'STOP') return { ok: false, raison: 'tronque', usage };
+  if (!t) return { ok: false, raison: 'vide', usage };
+  if (schema && !jsonLisible(t)) return { ok: false, raison: 'forme', usage };
+  return { ok: true, texte: t, usage };
 }
+
+// L'objet JSON d'une réponse se lit-il ? (la même lecture que les clients : du premier « { » au dernier « } »)
+function jsonLisible(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) return false; try { const o = JSON.parse(t.slice(a, b + 1)); return !!o && typeof o === 'object'; } catch (_) { return false; } }
 
 // La version d'un nom de modèle Gemini (« gemini-2.5-flash » ⇒ 2.5), 0 si illisible.
 export function versionGemini(nom) { const m = /^(?:models\/)?gemini-(\d+(?:\.\d+)?)-/.exec(String(nom || '')); return m ? Number(m[1]) : 0; }

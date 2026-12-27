@@ -330,7 +330,7 @@ export default {
   "ebs.numerotationIllisibleEnvoye": "Ta numérotation est illisible — rien n'a été envoyé à eBay.",
   "ebs.offreAutreDeviseEnvoye": "Offre dans une autre devise — rien n'a été envoyé.",
   "ebs.offreChangeMontantsSont": "L’offre a changé ou ses montants ne sont pas lisibles. Actualise-la.",
-  "ebs.offreChoisisCommePlateforme": "eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.",
+  "ebs.offreChoisisCommePlateforme": "eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (24,99 €). Rien n’est parti.",
   "ebs.offreInvalide": "Offre invalide.",
   "ebs.offreNonConfirmeeEnvoye": "Offre non confirmée — rien n'a été envoyé.",
   "ebs.offreParti": "eBay n’est pas dans ton offre : rien n’est parti.",

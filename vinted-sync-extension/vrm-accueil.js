@@ -367,7 +367,10 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       if (t < de || x.etat === 'annulee') continue;
       const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
     }
-    return { jours, n: jours.reduce((s, j) => s + j.n, 0), eur: jours.reduce((s, j) => s + j.eur, 0), auMoins: Number(ventes.total) > ventes.liste.length && plusVieille > de };
+    // 5.813 : la liste lue s'arrête avant le début de la période ⇒ ces jours-là ne sont PAS à 0, ils ne sont pas lus (`n: null`).
+    const auMoins = Number(ventes.total) > ventes.liste.length && plusVieille > de, n2 = jours.reduce((s, j) => s + j.n, 0);
+    if (auMoins) { const lim = plusVieille < Infinity ? minuit(plusVieille).getTime() : Infinity; for (const j of jours) if (j.d.getTime() < lim) j.n = null; }
+    return { jours, n: n2, eur: jours.reduce((s, j) => s + j.eur, 0), auMoins };
   }
 
   function page({ TU, esc, d, H }) {
@@ -378,26 +381,26 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const lien = (page2, texte) => `<button type="button" class="mz-lien" data-onglet-b="${page2}">${texte}${I.fleche}</button>`;
 
     // 1. LES SIX NOMBRES
-    const K = d.nombres;
-    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${nb(n)}</b></button>`;
+    const K = d.nombres, B0 = (d.chiffres || {}).benefice;
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}" data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${k === 'v6_non_lus' && K.nonLusAuMoins && n != null ? nb(n) + '+' : nb(n)}</b></button>`;
     const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
     const court = (j, i) => (d.jours === 7 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'short' }).replace('.', '') : i % 5 === 4 || i === 0 ? j.d.toLocaleDateString(d.langue || 'fr-FR', { day: 'numeric', month: 'numeric' }) : '');
     const choix = `<span class="mz-choix" role="group" aria-label="${T('periode')}">${[7, 30].map((n) => `<button type="button" data-mz-jours="${n}" aria-pressed="${d.jours === n}">${T('jours', { n })}</button>`).join('')}</span>`;
-    const graphe = pj ? `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
-      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')} : ${pj.jours.map((j) => j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} : ${j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
+    const graphe = pj ? `<div class="mz-g" data-mz-graphe="${d.jours}" data-n="${pj.n}"><p class="mz-gros"><b>${pj.auMoins ? T('au_moins', { n: nb(pj.n) }) : nb(pj.n)}</b> ${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')}${d.pro && pj.n ? `<i>${pj.auMoins ? T('au_moins', { n: eur(pj.eur) }) : esc(eur(pj.eur))}</i>` : !d.pro && d.offre ? `<button type="button" class="mz-ca" data-offres-ouvrir="pro" data-mz-verrou="ca" aria-label="${T('ca')}, ${T('avec')}">${T('ca')}${I.verrou}</button>` : ''}</p>
+      <div class="mz-barres" role="img" aria-label="${T(pj.n > 1 ? 'ventes_n' : 'ventes_1')} : ${pj.jours.map((j) => j.n == null ? '—' : j.n).join(', ')}">${pj.jours.map((j, i) => `<span class="mz-b" title="${esc(j.d.toLocaleDateString(d.langue || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} : ${j.n == null ? T('pas_lu') : j.n}"${i === pj.jours.length - 1 ? ' data-auj' : ''}${j.n == null ? ' data-pas-lu' : ''}><em>${j.n && (d.jours === 7 || j.n === max) ? j.n : ''}</em><i style="height:${j.n ? Math.max(6, Math.round(j.n / max * 100)) : 0}%"></i><small>${esc(court(j, i))}</small></span>`).join('')}</div></div>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`;
 
     // 3. À FAIRE MAINTENANT
     const F = d.afaire;
     const geste = (k, ico, titre, sous, bouton) => `<li data-mz-faire="${k}">${ico}<span><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${bouton}</li>`;
     const voir = (p) => `<button type="button" class="vu-btn" data-onglet-b="${p}">${T('voir')}</button>`;
     const lignes = [
-      F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(F.prets.slice(0, 10).join(','))}"${H.enVol ? ' disabled' : ''}>${T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
+      F.prets.length ? geste('imprimer', I.imprimer, T(F.prets.length > 1 ? 'f_imprimer' : 'f_imprimer_1', { n: F.prets.length }), H.ecrit ? esc(H.ecrit) : '', `<span class="mz-duo"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc((F.lot || F.prets.slice(0, 10)).join(','))}"${H.enVol ? ' disabled' : ''}>${F.prets.length > 10 ? T('imprimer_n', { n: (F.lot || F.prets.slice(0, 10)).length }) : T('imprimer')}</button><button type="button" class="mz-ic" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${I.reglage}</button></span>`) : '',
       F.sansBordereau ? geste('bordereau', I.colis, T(F.sansBordereau > 1 ? 'f_bordereau' : 'f_bordereau_1', { n: F.sansBordereau }), F.arretes ? T(F.arretes > 1 ? 'f_arretes' : 'f_arrete', { n: F.arretes }) : H.auto === true ? T('f_auto_oui') : H.auto === false ? T('f_auto_non') : '', voir('ventes')) : '',
       F.offres ? geste('offres', I.offre, T(F.offres > 1 ? 'f_offres' : 'f_offre', { n: F.offres }), F.offreDit ? esc(F.offreDit) : '', voir(globalThis.VRM_OFFRES ? 'offres' : 'messages')) : '',
-      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
+      F.nonLus ? geste('messages', I.message, T(F.nonLus > 1 ? 'f_messages' : 'f_message', { n: K.nonLusAuMoins ? F.nonLus + '+' : F.nonLus }), F.messageDit ? esc(F.messageDit) : '', voir('messages')) : '',
       F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), F.pointDit ? esc(F.pointDit) : '', voir('achats')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
@@ -411,7 +414,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // Le bénéfice jour par jour (au-dessus de la ligne : gagné ; en dessous : perdu ; un jour sans prix d'achat connu : rien).
     const fil = (l) => { const h = Math.max(1, ...l.map((x) => Math.abs(x.net || 0))); return `<div class="mz-fil" role="img" aria-label="${T('g_benefice')}">${l.map((x) => `<span title="${esc(x.j)} : ${x.net == null ? '—' : esc(eur(x.net))}">${x.net ? `<i${x.net < 0 ? ' data-moins' : ''} style="height:${Math.max(4, Math.round(Math.abs(x.net) / h * 100))}%"></i>` : ''}</span>`).join('')}</div>`; };
     const parts = (l, lib) => { const t = Math.max(1, ...l.map((x) => x.n)); return `<ul class="mz-parts" aria-label="${lib}">${l.map((x) => `<li><span>${x.t}</span><i class="mz-j" aria-hidden="true"><i style="width:${Math.round(x.n / t * 100)}%"></i></i><b>${nb(x.n)}</b></li>`).join('')}</ul>`; };
-    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), b && b.jours && b.jours.length ? fil(b.jours) : '')
+    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && !b.perime && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? T('benefice_sur', { n: b.nCout, m: b.n }) : T('pas_lu'), (b && b.dit ? `<div class="mz-age" data-mz-age="${b.perime ? 'perime' : 'ancien'}"><span>${esc(b.dit)}</span><button type="button" class="mz-lien" data-mz-calculer${b.enVol ? ' disabled' : ''}>${T(b.enVol ? 'calcul_vol' : 'calculer')}</button></div>` : '') + (b && !b.perime && b.jours && b.jours.length ? fil(b.jours) : ''))
       + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? parts(s.ages.map((n, i) => ({ n, t: ['&lt; ' + T('g_7j'), '&lt; ' + T('g_30j'), '&lt; ' + T('g_60j'), T('g_plus')][i] })), T('g_age')) : '')
       + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.paye + ac.expedie + ac.relais) : '—', ac ? T('achats_sous', { k: nb(ac.relies) }) : T('pas_lu'), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
       + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 5).map((x) => { const c = `${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}`; return `<li>${x.ici ? `<button type="button" data-mz-conv="${esc(x.conv)}">${c}</button>` : /^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(x.conv || '')) ? `<a href="${esc((typeof location !== 'undefined' && /(^|\.)vinted\./.test(location.hostname) ? location.origin : 'https://www.vinted.fr') + '/inbox/' + x.conv)}" target="_blank" rel="noopener" data-mz-conv-vinted="${esc(x.conv)}">${c}</a>` : `<span>${c}</span>`}</li>`; }).join('')}</ul>` : cl ? `<p class="mz-vide">${T('ach_aucun')}</p>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
@@ -476,7 +479,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-gros{margin:0;color:var(--n-encre-2)}.mz-gros b{font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em;color:var(--n-encre)}.mz-gros i{float:right;font:600 16px/34px var(--n-police,system-ui);font-style:normal;color:var(--n-encre)}
 .mz-g{flex:1;display:flex;flex-direction:column;padding:14px 16px 12px}
 .mz-barres{flex:1;display:flex;gap:clamp(3px,1cqw,12px);min-height:172px;margin-top:10px;background:linear-gradient(var(--mz-f2),var(--mz-f2)) 0 calc(100% - 22px)/100% 1px no-repeat}
-.mz-b{flex:1;min-width:0;display:grid;grid-template-rows:18px minmax(0,1fr) 22px;justify-items:center}
+.mz-b{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:18px minmax(0,1fr) 22px;justify-items:center}
 .mz-b em{font:600 12px/18px var(--n-police,system-ui);font-style:normal;align-self:end}.mz-b i{grid-row:2;align-self:end;width:100%;max-width:44px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--mz-a) 45%,transparent)}
 .mz-b em{grid-row:1}.mz-b small{grid-row:3;align-self:end;font:400 12px/16px var(--n-police,system-ui);color:var(--n-encre-2);white-space:nowrap}
 .mz-b[data-auj] i,.mz-b:hover i{background:var(--mz-a)}.mz-b[data-auj] small{color:var(--n-encre);font-weight:600}
@@ -495,6 +498,8 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-v li{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr) 60px 116px;align-items:center;gap:0 14px;min-height:60px;padding:7px 12px 7px 16px}
 .mz-v .vig{width:44px;height:44px;border-radius:7px;object-fit:cover}.mz-vt b{display:block;font:500 13.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mz-vl,.mz-ve{color:var(--n-encre-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mz-vl .suivi6{display:none}.mz-vp{text-align:right;font-weight:600}.mz-vb{text-align:right}.mz-vb .imp6{margin:0!important}
+.mz-age{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin:0 16px 12px;padding:4px 0 4px 10px;border-left:2px solid var(--mz-a);color:var(--n-encre-2);font-size:12.5px;line-height:17px}.mz-age .mz-lien{color:var(--mz-a);font-weight:600}.mz-lien:disabled{opacity:.6;cursor:default}
+.mz-b[data-pas-lu]{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--mz-f2) 6px 7px) 0 0/100% calc(100% - 22px) no-repeat}
 .mz-lien{appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0;color:var(--n-encre-2);cursor:pointer;font:500 13px/18px var(--n-police,system-ui)}.mz-lien:hover{color:var(--mz-a)}.mz-lien svg{width:15px;height:15px}
 .mz-m{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 16px 0}.mz-m>span{color:var(--n-encre-2)}.mz-m b{font-weight:600}.mz-m b small{font:inherit;font-weight:400;color:var(--n-encre-2)}.mz-m .mz-j{grid-column:1/-1;height:5px;border-radius:3px;overflow:hidden}
 .mz-dl{margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--mz-f2)}.mz-dl>div{padding:11px 16px}.mz-dl>div+div{border-left:1px solid var(--mz-f2)}.mz-dl dt{color:var(--n-encre-2);font-size:12.5px}.mz-dl dd{margin:2px 0 0;font:600 18px/24px var(--n-police,system-ui)}
@@ -558,7 +563,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const R = m.reglage, touche = R.coupees.length || R.moins.length || R.plus.length;
     const puce = (x, q, a = x) => `<span class="gb-m">${esc(a)}<button type="button" ${q}="${esc(x)}" aria-label="${T('gb_retirer', { m: a })}">×</button></span>`;
     return `<section class="sec6 gb" data-gb><h3>${T('gb_titre')}</h3><p class="note5">${T('gb_note')}</p>${m.familles.map((f) => { const l = f.mots.filter((x) => !R.moins.includes(x.v)), on = !R.coupees.includes(f.k); return `<details class="gb-f" data-gb-f="${f.k}"${m.ouverte === f.k ? ' open' : ''}><summary><span><b>${T('gb_f_' + f.k)}</b><small>${T('gb_exemples', { n: l.length })}</small></span>${inter(`data-gb-famille="${f.k}"`, on, T('gb_f_' + f.k))}</summary><div class="gb-l">${l.map((x) => puce(x.v, 'data-gb-moins', x.a)).join('')}</div></details>`; }).join('')}
-      <div class="gb-f gb-plus"><b>${T('gb_f_plus')}</b><div class="gb-l">${R.plus.map((x) => puce(x, 'data-gb-ote')).join('')}</div><form data-gb-form><input type="text" maxlength="60" data-gb-champ placeholder="${T('gb_champ')}" aria-label="${T('gb_champ')}"><button type="submit" class="vu-btn">${T('gb_ajouter')}</button></form></div>
+      <div class="gb-f gb-plus"><b>${T('gb_f_plus')}</b><div class="gb-l">${R.plus.map((x) => puce(x, 'data-gb-ote')).join('')}</div><form data-gb-form><input type="text" maxlength="60" data-gb-champ value="${esc(m.tape || '')}" placeholder="${T('gb_champ')}" aria-label="${T('gb_champ')}"><button type="submit" class="vu-btn">${T('gb_ajouter')}</button></form></div>
       ${touche ? `<button type="button" class="etq-l" data-gb-remettre>${T('gb_remettre')}</button>` : ''}</section>`;
   }
   // Sous la vente : ce qui a arrêté SON bordereau, la phrase lue, ses gestes ; ou SON rappel.

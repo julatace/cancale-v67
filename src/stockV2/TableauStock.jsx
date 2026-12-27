@@ -46,7 +46,7 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
           <h2 className="ro-c-nom">{tr('ro.stock.tailles')}{inconnue ? <small title={tr('ro.stock.passu')}>{nombre(nLues)} / {nombre(nLues + inconnue.n)}</small> : null}</h2>
           <div className="ro-cols" style={{ '--ro-n': connues.length }}>
             {connues.map((g) => <button key={g.cle} type="button" className={cx('ro-col', g.n === max && 'is-max')} aria-pressed={taille === g.cle} onClick={() => setTaille && setTaille(taille === g.cle ? '' : g.cle)} data-ro-taille={g.cle}
-              aria-label={tr('ro.stock.graphe', { nom: g.libelle, n: nombre(g.n) })}><b>{nombre(g.n)}</b><i style={{ height: pc(g.n, max) }} aria-hidden="true"/><span>{g.libelle}</span></button>)}
+              aria-label={tr('ro.stock.graphe', { nom: g.libelle, n: nombre(g.n) })}><b>{nombre(g.n)}</b><i style={{ height: pc(g.n, max) }} aria-hidden="true"/><span title={g.libelle}>{String(g.libelle).split('/')[0].trim() || g.libelle}</span></button>)}
           </div>
         </section>) : null}
     </div>

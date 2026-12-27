@@ -155,7 +155,7 @@ async function g3() {
 async function g4() {
   const L = { etat: 'pret', acheteur: '9', item: '5', conv: '4242', tx: '8888', prix: 4000, noteBrute: null };
   const cas = async ({ prixOk = true, vinted = { ok: true, status: 200, data: {} } }) => {
-    const F = faireFond({ src: argSrc, lignes: {}, connecte: UID, store: { vrmRelancesPrevues: { [UID + '|9|5']: { at: Date.now() - 1000 } } } });
+    const F = faireFond({ src: argSrc, lignes: { main: { vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [] } } }, connecte: UID, store: { vrmRelancesPrevues: { [UID + '|9|5']: { at: Date.now() - 1000 } } } });
     const c = F.ctx; porteOuverte(c);
     const places = registre(c);
     c.bleamCompte = async () => ({ relanceOffres: { actif: true } });

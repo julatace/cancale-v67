@@ -60,6 +60,7 @@ export default {
   "nc.mb.comptes": "Apri Vinted collegato a questi account.",
   "nc.mb.frais": "Apri Vendite: VRM rilegge le commissioni.",
   "nc.mb.montant": "Apri Vendite: VRM ricalcola.",
+  "nc.verif": { "one": "{n} prezzo da verificare (account Pro)", "other": "{n} prezzi da verificare (account Pro)" },
   "nc.ecart": {
     "one": "di cui {x} di differenza non contata ({n} vendita Vinted Pro contata al prezzo dell’articolo)",
     "other": "di cui {x} di differenza non contata ({n} vendite Vinted Pro contate al prezzo dell’articolo)"

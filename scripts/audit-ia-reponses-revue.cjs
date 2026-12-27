@@ -25,7 +25,7 @@ const msgA = (t, opp = 999) => ({ entity_type: 'message', entity: { user_id: opp
 const offreV = (prix) => ({ entity_type: 'offer_message', entity: { user_id: 111, price: { amount: String(prix), currency_code: 'EUR' } } });
 const offreA = (prix) => ({ entity_type: 'offer_request_message', created_at_ts: Math.floor(T / 1000), entity: { user_id: 999, status: 10, current: true, price: { amount: String(prix) }, offer_request_id: 9, transaction_id: 55 } });
 const lignes = (sect, convs, extra = {}) => {
-  const L = { main: { vinted_annonce_numeros: { '7001': { min: '45' } } }, vinted_listing_dates: {},
+  const L = { main: { vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [] }, vinted_annonce_numeros: { '7001': { min: '45' } } }, vinted_listing_dates: {},   // (27 déc., audit-envois-surs) une négociation automatique exige la garde « vendue ailleurs » que l'app publie
     ['harvest_' + UID + '_listings']: { capturedAt: new Date(T - 3600000).toISOString(), payload: { items: [{ id: 7001, title: 'Nike Dunk Low Panda', brand_title: 'Nike', size_title: '42', status: 'Très bon état', price: { amount: '60.0' }, photos: [{}, {}] }] } },
     ['harvest_' + UID + '_inbox']: { payload: { conversations: Object.keys(convs).map((c) => ({ id: Number(c) })) } },
     vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: sect === undefined ? {} : { repondreAcheteurs: JSON.parse(JSON.stringify(sect)) } } } } } };
