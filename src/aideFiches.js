@@ -20,7 +20,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { motsArticle } from './profilVendeur.js';
 import { modeEquipeOuvert } from './modeEquipe.js';
-import { estPropose } from '../api/_lib/plateformes-ouvertes.js';
 import { TEXTES_SUPPORT } from './i18n/aideSupport.js';   // (22 déc.) le texte français des 3 questions du support, à côté de leurs traductions
 
 // Les écrans qui ont leur « ? » (clés de src/aideEcrans.js).
@@ -54,7 +53,7 @@ export const FICHES_AIDE = [
   { id: 'annonces-prix-achat', support: 16, ecran: 'annonces', q: 'Saisir le prix d’achat de {ce}', etapes: ['Ouvre l’annonce dans Annonces.', 'Tape le prix payé sur sa carte.', 'Le bénéfice se complète.'], aller: { lien: '?tab=annonces' }, mots: ['prix', 'achat', 'cout', 'paye', 'saisir', 'benefice'] },
   { id: 'annonces-republier', support: 12, ecran: 'annonces', niveau: 'complet', q: 'Republier des annonces', etapes: ['Annonces → Actions → Republier.', 'Choisis les annonces, l’ordre et l’espacement.', 'Lance : onglet Vinted ouvert.'], aller: { lien: '?tab=annonces&vue=republier' }, mots: ['republier', 'remonter', 'relancer', 'repost', 'remettre'] },
   { id: 'annonces-baisser', ecran: 'annonces', niveau: 'complet', q: 'Baisser le prix de plusieurs annonces', etapes: ['Annonces : coche les annonces.', 'Touche « Baisser le prix… ».', 'Vérifie l’aperçu, puis applique.'], aller: { lien: '?tab=annonces' }, mots: ['baisser', 'prix', 'reduire', 'promo', 'solde', 'diminuer'] },
-  // (27 déc., Julien) `publieSur` : la fiche « publier sur … » d'un site qui n'est plus proposé se tait.
+  // `publieSur` : la fiche « publier sur … » d'un site ; elle se tait quand il n'est plus proposé (`fermes`).
   { id: 'annonces-leboncoin', publieSur: 'leboncoin', ecran: 'annonces', niveau: 'complet', q: 'Publier sur Leboncoin', etapes: ['« M’y emmener » ouvre Annonces · Leboncoin.', 'Touche « Publier ».', 'Coche les annonces à publier.'], aller: { lien: '?tab=plat_leboncoin&section=annonces' }, mots: ['leboncoin', 'lbc', 'publier', 'mettre', 'ligne'] },
   { id: 'annonces-ebay', ecran: 'annonces', niveau: 'complet', q: 'Préparer une annonce sur eBay', etapes: ['« M’y emmener » ouvre Annonces · eBay.', 'Choisis l’annonce, vérifie le prix.', 'Touche « Préparer sur eBay ».'], aller: { lien: '?tab=plat_ebay&section=annonces' }, mots: ['ebay', 'publier', 'preparer', 'mettre', 'ligne'] },
   { id: 'annonces-vestiaire', publieSur: 'vestiaire', ecran: 'annonces', niveau: 'complet', q: 'Préparer une annonce sur Vestiaire', etapes: ['« M’y emmener » ouvre Annonces · Vestiaire.', 'Touche « Publier ».'], aller: { lien: '?tab=plat_vestiaire&section=annonces' }, mots: ['vestiaire', 'collective', 'publier', 'preparer'] },
@@ -179,10 +178,11 @@ export function pourVendeur(texte, vend) {
 }
 
 // Les fiches de CE vendeur : mots remplis, `seul` respecté, `avance` marqué.
-export function fichesPour({ vend = null, mode = 'complet' } = {}) {
+// (27 déc., Julien) `fermes` : les sites qui ne sont plus PROPOSÉS pour publier (l'app les donne) ; leur fiche « publier sur … » se tait.
+export function fichesPour({ vend = null, mode = 'complet', fermes = [] } = {}) {
   const v = vend === 'sneakers' ? 'sneakers' : 'autre';
   // (20 déc., equipe-bientot) le mode équipe mis de côté : sa fiche se tait (src/modeEquipe.js).
-  return FICHES_AIDE.filter((f) => (!f.seul || f.seul === v) && !(f.bientot === 'equipe' && !modeEquipeOuvert()) && !(f.publieSur && !estPropose(f.publieSur))).map((f) => ({
+  return FICHES_AIDE.filter((f) => (!f.seul || f.seul === v) && !(f.bientot === 'equipe' && !modeEquipeOuvert()) && !(f.publieSur && fermes.includes(f.publieSur))).map((f) => ({
     ...f, q: remplirMots(f.q, v), etapes: f.etapes.map((e) => remplirMots(e, v)),
     avance: f.niveau === 'complet', cachee: mode === 'simple' && f.niveau === 'complet',
   }));

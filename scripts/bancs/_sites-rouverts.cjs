@@ -12,4 +12,17 @@ const sitesRouverts = () => ({ name: 'sites-rouverts', setup(b) {
     if (!s.includes(AVANT)) throw new Error('sites-rouverts : la constante PLATEFORMES_POUR_TOUS a changé');
     return { contents: s.replace(AVANT, APRES), loader: 'js', resolveDir: path.dirname(a.path) }; });
 } });
-module.exports = { sitesRouverts };
+// Pour les bancs qui servent le paquet construit (dist) : la même constante, réécrite au passage dans le fichier servi. Reconnue par sa
+// voisine immédiate (PLATEFORMES_TOUTES_PO, puis PLATEFORMES_POUR_TOUS) : aucune autre liste « Vinted, eBay » n'est touchée.
+// `await rouvrirSites(ctx)` avant d'ouvrir la page ; `ctx.__sitesRouverts()` : le nombre de fichiers réécrits (0 ⇒ le banc ne rouvre rien).
+const PAIRE = /(\[\s*["']vinted["'],\s*["']leboncoin["'],\s*["']vestiaire["'],\s*["']ebay["']\s*\]\)[\s;,]*(?:const |let |var )?\s*[\w$]+\s*=\s*Object\.freeze\(\[)\s*["']vinted["'],\s*["']ebay["']\s*\]/;
+async function rouvrirSites(cible) {
+  let n = 0;
+  await cible.route(/^https?:\/\/(localhost|127\.0\.0\.1)[^?]*\.m?js(\?|$)/, async (r) => {
+    let rep; try { rep = await r.fetch(); } catch (_) { return r.continue().catch(() => {}); }
+    const s = await rep.text(); if (!PAIRE.test(s)) return r.fulfill({ response: rep, body: s }).catch(() => {});
+    n++; return r.fulfill({ response: rep, body: s.replace(PAIRE, '$1"vinted","leboncoin","vestiaire","ebay"]') }).catch(() => {});
+  });
+  cible.__sitesRouverts = () => n;
+}
+module.exports = { sitesRouverts, rouvrirSites };

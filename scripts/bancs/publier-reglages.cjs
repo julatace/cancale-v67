@@ -102,14 +102,14 @@ const lireMain = () => { const r = (M.st.tables.app_data || []).find((x) => x.id
       const errs = []; pg.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       pg.on('console', (m) => { if (m.type() === 'error' && /écran en erreur/.test(m.text())) errs.push(m.text().slice(0, 200)); });
       await pg.goto('https://vrm.center/?tab=settings&reglage=publier-reglages', { waitUntil: 'domcontentloaded' });
-      const vu = await attendreQue(pg, () => document.querySelectorAll('[data-pubr-site]').length >= 3 || null);
+      const vu = await attendreQue(pg, () => document.querySelectorAll('[data-pubr-site]').length >= 2 || null);
       await attendre(700); await photo(pg, `mise-en-ligne-${cas}`);
       const etat = () => pg.evaluate(() => ({ b: (document.querySelector('[data-pubr-brouillon]') || {}).getAttribute ? document.querySelector('[data-pubr-brouillon]').getAttribute('data-pubr-brouillon') : null,
         sites: [...document.querySelectorAll('[data-pubr-site]')].map((x) => x.getAttribute('data-pubr-site') + '=' + x.getAttribute('data-pubr-on')),
         desc: !!document.querySelector('[data-pubr-description]'), apercu: ((document.querySelector('[data-pubr-apercu]') || {}).textContent || '').replace(/\s+/g, ' ') })).catch(() => null);
       let e = await etat();
       dit(!!vu && e && e.b === '0', `M1 ${cas} : « Brouillon d'abord » éteint par défaut`, e);
-      dit(e && e.sites.length === 3 && e.sites.every((s) => /=0$/.test(s)) && e.sites.some((s) => s.startsWith('leboncoin:')), `M2 ${cas} : une rangée par compte (2 Vinted + Leboncoin), aucun coché d'office`, e && e.sites);
+      dit(e && e.sites.length === 2 && e.sites.every((s) => /=0$/.test(s)) && e.sites.every((s) => s.startsWith('vinted:')), `M2 ${cas} : une rangée par compte Vinted, aucun coché d'office ; son compte Leboncoin n'est plus proposé (27 déc., Julien)`, e && e.sites);
       dit(e && e.desc && !e.apercu, `M3 ${cas} : le champ « Description type », vide par défaut (rien d'inventé)`, e);
       const toucher = (sel) => pg.evaluate((q) => { const x = document.querySelector(q); if (x) x.click(); return !!x; }, sel);   // SON toucher (l'interrupteur, une case)
       await toucher('[data-pubr-brouillon]');

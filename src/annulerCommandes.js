@@ -31,7 +31,7 @@
 // Un champ absent avant vaut `undefined` (l'annulation le RETIRE, elle ne pose pas
 // `null` à sa place) — c'est ce qui rend l'état d'avant EXACT.
 import { motsVendeur } from './profilVendeur.js';
-import { seulAutreSite, sitesProposes } from '../api/_lib/plateformes-ouvertes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
+import { seulAutreSite, sitesProposes } from './sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
 export function champsAvant(entree, patch) {
   const e = entree && typeof entree === 'object' ? entree : {};
   const out = {};

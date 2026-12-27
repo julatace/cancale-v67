@@ -12,9 +12,8 @@
 // Le lecteur est À LA DEMANDE : ce fichier n'entre jamais dans le paquet du démarrage.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// (27 déc., Julien) « Publier » ne montre que les sites PROPOSÉS (api/_lib/plateformes-ouvertes.js) : le film suit la même constante.
-import { sitesProposes } from '../../api/_lib/plateformes-ouvertes.js';
-const OFFERTS = Object.freeze(sitesProposes());
+// (27 déc., Julien) « Publier » ne coche que les sites PROPOSÉS (Vinted, eBay) : audit-sites-proposes C4 le compare à la règle.
+const OFFERTS = Object.freeze(['vinted', 'ebay']);
 
 export const DEMOS = Object.freeze({
   brancher: {

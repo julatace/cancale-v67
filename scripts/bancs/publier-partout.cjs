@@ -114,7 +114,7 @@ const projette = (row, sel) => {
 };
 const svg = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="${c}"/></svg>`;
 
-async function preparer(b, vp, sombre) {
+async function preparer(b, vp, sombre, rouvert = true) {
   const ctx = await b.newContext({ viewport: vp, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
@@ -165,6 +165,7 @@ async function preparer(b, vp, sombre) {
     if (body.action === 'status') return j(LIGNES.some((r) => r.id === 'ebay_comptes') ? { ok: true, connected: true, comptes: [{ cle: K1, pseudo: 'paire_perso', principal: true, relie: true }] } : { ok: true, connected: false, comptes: [] });
     return j({ ok: true });
   });
+  if (rouvert) await require('./_sites-rouverts.cjs').rouvrirSites(pg);   // (27 déc., Julien : Leboncoin et Vestiaire ne sont plus PROPOSÉS) les parties A à I jouent leur réouverture ; J, la règle du jour
   return { ctx, pg, errs };
 }
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png'), fullPage: false }); };
@@ -207,6 +208,24 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
       console.log(`── ${nomVp}`);
       LIGNES = lignesDe(); POSTS.length = 0; ACTIONS_EBAY.length = 0;
       const { ctx, pg, errs } = await preparer(b, vp, sombre);
+      await essaie('J. La règle du jour : seul eBay est proposé', async () => {
+        const o = await preparer(b, vp, sombre, false);
+        try {
+          await aller(o.pg, 'tab=annonces'); await o.pg.waitForSelector('.vrm-main', { timeout: 25000 }); await o.pg.waitForTimeout(2500);
+          await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums: ['12', '13'] } })));
+          await o.pg.waitForSelector('[data-publier-partout] [data-pp-case]', { timeout: 25000 });
+          await o.pg.waitForFunction(() => !document.querySelector('[data-pp-lecture]'), null, { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(500);
+          const c = await cases(o.pg); const offertes = c.filter((x) => x.deja !== '1');
+          dit(offertes.length === 2 && offertes.every((x) => x.site === 'ebay'), `${nomVp} · J · une case par article, eBay seul`, JSON.stringify(c.map((x) => [x.cle, x.deja])));
+          dit(c.filter((x) => x.site !== 'ebay').every((x) => x.deja === '1' && x.cochable === '0') && c.some((x) => x.site === 'vestiaire'), `${nomVp} · J · l'article DÉJÀ sur Vestiaire garde « déjà en ligne », rien à cocher`, JSON.stringify(c));
+          const t = await o.pg.evaluate(() => ({ h: (document.querySelector('[data-publier-partout] h2') || {}).textContent || '', r: [...document.querySelectorAll('[data-pp-reglage-site]')].map((x) => x.getAttribute('data-pp-reglage-site')), tout: (document.querySelector('[data-publier-partout]') || {}).textContent || '' }));
+          dit(/Publier sur eBay/.test(t.h) && !/partout|Leboncoin/i.test(t.tout), `${nomVp} · J · « Publier sur eBay », ni « partout » ni Leboncoin`, t.h);
+          dit(t.r.join() === 'ebay', `${nomVp} · J · le prix ne se règle que pour eBay`, t.r.join());
+          await capture(o.pg, `partout-jour-${nomVp}`); await sain(o.pg, `${nomVp} · J`);
+          dit(!o.errs.length, `${nomVp} · J · aucune erreur`, o.errs.join(' | '));
+        } finally { await o.ctx.close(); }
+      });
+      LIGNES = lignesDe(); POSTS.length = 0; ACTIONS_EBAY.length = 0;
       await essaie('A. La fiche d’une annonce Vinted → Publier partout', async () => {
         // (15 nov.) Le chemin d'aujourd'hui (Studio, 14 nov.) : toucher la rangée de l'annonce ⇒ au téléphone
         // elle monte, son « ⋯ » ouvre LA fiche ; à l'ordinateur la fiche s'ouvre en plan ; puis son menu « ⋯ ».

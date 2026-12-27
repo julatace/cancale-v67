@@ -14,7 +14,7 @@
 // À LA MAIN :
 //   A. Annonces → À relancer · Qui dorment (30 j) : 700001 puis 700002 ; 700002 dit
 //      « vues pas lues » et « favoris pas lus » (jamais 0) ; « Agir » sur 700001 ⇒
-//      republier · prix · vinted · lbc · ebay · vestiaire · favoris (3 favoris lus) ;
+//      republier · prix · vinted · ebay · favoris (3 favoris lus) ;
 //      sur 700002 ⇒ pas de « favoris ». Rien ne part : aucun POST vers l'extension.
 //   B. Favoris sans vente (≥ 5) : les 50 annonces au même titre, 50 lignes, 50
 //      identifiants distincts ; 700001 (3) et 700003 (2) n'y sont pas.
@@ -170,7 +170,7 @@ const gestes=(pg)=>pg.evaluate(()=>[...document.querySelectorAll('[data-qd-choix
         await captureEl(pg,'[data-qui-dorment]',`dorment-${suf}`);
         await pg.locator('[data-qd-agir="700001"]').click(); await pg.waitForSelector('[data-qd-menu]',{timeout:5000}).catch(()=>{});
         let g=await gestes(pg);
-        dit(g.map(x=>x.k).join(',')==='republier,prix,vinted,lbc,ebay,vestiaire,favoris','Agir sur 700001 : Ajouter à Republier · Baisser le prix · Ouvrir sur Vinted · Leboncoin · eBay · Vestiaire · Offre aux favoris (3 favoris lus)',g.map(x=>x.k).join(','));
+        dit(g.map(x=>x.k).join(',')==='republier,prix,vinted,ebay,favoris','Agir sur 700001 : Ajouter à Republier · Baisser le prix · Ouvrir sur Vinted · eBay · Offre aux favoris (3 favoris lus) — ni Leboncoin ni Vestiaire (27 déc., Julien : plus proposés)',g.map(x=>x.k).join(','));
         dit(g.filter(x=>['republier','prix','favoris'].includes(x.k)).every(x=>x.off),'sans extension : Republier, Baisser et Offre aux favoris grisés (rien ne part)',JSON.stringify(g.map(x=>[x.k,x.off])));
         dit(g.every(x=>x.h>=44),'chaque geste fait 44 px ou plus',JSON.stringify(g.map(x=>Math.round(x.h))));
         dit(g.every(x=>!/\d+\s?€|\d+\s?%/.test(x.texte)),'aucun geste ne porte un prix',g.map(x=>x.texte).join(' / '));

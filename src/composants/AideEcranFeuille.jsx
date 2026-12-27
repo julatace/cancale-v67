@@ -13,6 +13,7 @@ import { BoutonBase } from './Bouton.jsx';
 import { AIDE_ECRANS, ARTICLES_AIDE } from '../aideEcrans.js';
 import { ETAPES_ECRANS } from '../aideEtapes.js';
 import { fichesPour, fichesEcran, chercherAide, pourVendeur, emmener, faqAide, questionsSupport, FICHES_AIDE } from '../aideFiches.js';
+import { sitesPasProposes } from '../sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés
 // (lot vocabulaire-article) d'abord la phrase « article » écrite en entier (PHRASES_ARTICLE), sinon pourVendeur.
 import { phraseVendeur } from '../profilVendeur.js';
 import { AideAnimation } from './AideAnimation.jsx';
@@ -75,7 +76,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
   const txFiche = (fr) => traduit(fr) || fr;   // une fiche : sa traduction si la table l'a (déjà « article », src/aideFiches.js `fichesPour`)
   const [etape, setEtape] = React.useState(-1);
   const [q, setQ] = React.useState(requete || '');
-  const fiches = React.useMemo(() => fichesPour({ vend, mode }), [vend, mode]);
+  const fiches = React.useMemo(() => fichesPour({ vend, mode, fermes: sitesPasProposes() }), [vend, mode]);
   const trouvees = React.useMemo(() => (q.trim() ? chercherAide(fiches, q) : null), [fiches, q]);
   React.useEffect(() => { if (!ficheOuverte) return; try { const el = document.querySelector(`[data-aide-fiche="${ficheOuverte}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } catch (_) {} }, [ficheOuverte]);
   if (!a) return null;

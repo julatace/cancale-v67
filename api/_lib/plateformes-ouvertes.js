@@ -59,6 +59,7 @@ export const ebayOuvertATous = () => PLATEFORMES_POUR_TOUS.includes('ebay');
 // a déjà sur un autre site (annonces, ventes, colis, compta, retrait, une publication lancée) reste visible et utilisable : c'est
 // `plateformesOuvertes`, une autre notion. Rouvrir un site = l'ajouter à PLATEFORMES_POUR_TOUS, rien d'autre.
 export const sitesProposes = () => PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p));
+export const sitesPasProposes = () => PLATEFORMES_TOUTES_PO.filter((p) => !PLATEFORMES_POUR_TOUS.includes(p));
 export const estPropose = (site) => { const p = plateformePO(site); return !!p && PLATEFORMES_POUR_TOUS.includes(p); };
 // Une liste d'écran réduite aux sites proposés ; `garde(site)` : un site fermé où il y a DÉJÀ quelque chose (dit, jamais offert).
 export const parmiProposes = (sites, garde = () => false) => (sites || []).filter((s) => estPropose(s) || garde(s) === true);

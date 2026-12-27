@@ -22,7 +22,7 @@
 // (src/verificationVinted.js, la même dans App.jsx et background.js). Champs
 // absents (dressing d'avant) ⇒ « pas su », jamais « en vérification ».
 import { motsNavigateur } from './navigateurExtension.js';
-import { seulAutreSite } from '../api/_lib/plateformes-ouvertes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
+import { seulAutreSite } from './sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés sont nommés
 import { enVerificationLue } from './verificationVinted.js';
 import { motsModele, ecartParRessemblance, pointsProches } from './republieeDisparue.js';
 // (11 nov., famille « N° par cleNum ») l'identité d'un N° : la règle `cleNum` (api/_lib/numerotation.js),

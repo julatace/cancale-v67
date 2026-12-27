@@ -120,10 +120,13 @@ const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'src/ecrans/Leboncoin.jsx': [/offreLbc = estPropose\('leboncoin'\)/, /!offreLbc \? null : <span[^>]*data-pa-entree/, /!offreLbc && !fileLbc\.length \? null : <Card className="vrm-lbc-a-publier"/],
       'src/ecrans/Vestiaire.jsx': [/!estPropose\('vestiaire'\) \? null : <span[^>]*data-pa-entree/, /offreVc \|\| jobs\['vc:'/],
       'src/robot/Intelligence.jsx': [/estBientotIci\(s\) \|\| !estPropose\(s\)/],
-      'src/aideFiches.js': [/f\.publieSur && !estPropose\(f\.publieSur\)/],
-      'src/App.jsx': [/includes\(d\.site\)&&estPropose\(d\.site\)\?d\.site:null/, /includes\(site\) && estPropose\(site\) \? site : null/],
+      'src/aideFiches.js': [/f\.publieSur && fermes\.includes\(f\.publieSur\)/],
+      'src/App.jsx': [/includes\(d\.site\)&&estPropose\(d\.site\)\?d\.site:null/],
     };
     for (const [f, l] of Object.entries(APPELS)) { const s = sansCom(lire(f)); const manque = l.filter((re) => !re.test(s)); dit(!manque.length, 'D1 ' + f + ' n’offre que les sites proposés', manque.map(String).join(' · ')); }
+    { const mauvais = ['src/robot/assistant/DemanderRobot.jsx', 'src/composants/SupportPlus.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/UneQuestion.jsx'].filter((f) => !/fichesPour\(\{[^}]*fermes: sitesPasProposes\(\) \}\)/.test(lire(f)));
+      const A = await charger("export { fichesPour } from './src/aideFiches.js'; export { sitesPasProposes } from './src/sitesProposes.js';"); const ids = A.fichesPour({ fermes: A.sitesPasProposes() }).map((f) => f.id);
+      dit(!mauvais.length && ids.includes('annonces-ebay') && !ids.includes('annonces-leboncoin') && !ids.includes('annonces-vestiaire'), 'D1 l’aide : « Publier sur eBay » reste, plus celles de Leboncoin et Vestiaire', mauvais.join()); }
     // Aucun autre fichier ne publie vers un site par le panneau ou la file sans la règle.
     const tous = []; (function va(d) { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (!/i18n$/.test(p)) va(p); } else if (/\.jsx?$/.test(e.name)) tous.push(p); } })('src');
     const offre = /action="publier"[^>]*site=|action: 'publier'[^}]*site:|site: [^,}]+, page: 'publier'|publierLbcDepuisVrm\(/;

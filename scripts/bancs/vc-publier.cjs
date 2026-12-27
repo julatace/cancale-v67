@@ -112,6 +112,7 @@ const PONT = ({ mode, version, suite = 'fait' }) => {
         return j([]);
       });
       await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+      await require('./_sites-rouverts.cjs').rouvrirSites(pg);   // (27 déc., Julien : Leboncoin et Vestiaire ne sont plus PROPOSÉS) ce banc joue leur réouverture ; la règle du jour : audit-sites-proposes
       await pg.goto(`http://localhost:${PORT}/?tab=plat_vestiaire`, { waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-vc-publier]', { timeout: 15000 }).catch(() => {});
       await pg.waitForSelector('[data-vc-publier="lu"]', { timeout: 15000 }).catch(() => {});

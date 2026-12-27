@@ -130,6 +130,7 @@ const PONT = ({ mode, version, suite = 'fait' }) => {
         return j([]);
       });
       await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+      await require('./_sites-rouverts.cjs').rouvrirSites(pg);   // (27 déc., Julien : Leboncoin et Vestiaire ne sont plus PROPOSÉS) ce banc joue leur réouverture ; la règle du jour : audit-sites-proposes
       await pg.goto(`http://localhost:${PORT}/?tab=leboncoin`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(3500);
       // Machine chargée : la file peut arriver après 3,5 s, et le banc lisait
