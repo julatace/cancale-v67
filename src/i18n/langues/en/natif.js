@@ -4,6 +4,8 @@ export default {
   "natif.bouton.echec": "That didn't work. Try again.",
   "natif.bouton.enCours": "Wait for the current action to finish.",
   "natif.plaque.prefixe": "No.",
+  "natif.plaque.bientot": "No. soon",
+  "natif.plaque.compare": "VRM compares the photo with your waiting items, then gives the number.",
   "natif.plaque.numero": "Number {numero}",
   "natif.plaque.doublon": "Number {numero}, used by two items",
   "natif.attente": "Loading…",

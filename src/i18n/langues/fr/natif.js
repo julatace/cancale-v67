@@ -4,6 +4,8 @@ export default {
   "natif.bouton.echec": "Ça n'a pas marché. Réessaie.",
   "natif.bouton.enCours": "Attends la fin du geste en cours.",
   "natif.plaque.prefixe": "N°",
+  "natif.plaque.bientot": "N° bientôt",
+  "natif.plaque.compare": "VRM compare la photo à tes articles en attente, puis donne le N°.",
   "natif.plaque.numero": "Numéro {numero}",
   "natif.plaque.doublon": "Numéro {numero}, porté par deux articles",
   "natif.attente": "Chargement…",

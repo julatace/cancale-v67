@@ -4,6 +4,8 @@ export default {
   "natif.bouton.echec": "Non ha funzionato. Riprova.",
   "natif.bouton.enCours": "Attendi la fine dell'azione in corso.",
   "natif.plaque.prefixe": "N.",
+  "natif.plaque.bientot": "N. a breve",
+  "natif.plaque.compare": "VRM confronta la foto con i tuoi articoli in attesa, poi assegna il numero.",
   "natif.plaque.numero": "Numero {numero}",
   "natif.plaque.doublon": "Numero {numero}, usato da due articoli",
   "natif.attente": "Caricamento…",

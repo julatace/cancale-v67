@@ -16810,6 +16810,28 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     lireEmpreintesPhotos().then((e) => { if (vivant) setEmpreintesVinted(e); }, () => { if (vivant) setEmpreintesVinted(null); });
     return () => { vivant = false; };
   }, [cloudReady, cleAnnoncesEmpreintes]);
+  // (27 déc.) LA COUVERTURE DES NOUVELLES ANNONCES, lue par l'app elle-même (src/enAttente/lectureCouverture.js) : une annonce sans N° n'attend plus
+  // l'extension quand sa photo dit déjà que ce n'est aucun des articles filigranés « En attente ». { [id]: { etat, code? } }, cette visite.
+  const [eaCouv, setEaCouv] = useState({});
+  const eaCouvVues = useRef(new Map());
+  useEffect(() => {
+    if (!cloudReady || !Array.isArray(listings.items) || !eaMarques || horsLigneMaintenant() || numeroEcritActif()) return undefined;
+    let vivant = true;
+    (async () => {
+      const M = await import('../enAttente/lectureCouverture.js');
+      const ouvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {});
+      const signe = M.fichesQuiFontAttendre(ouvertes).map((f) => f.id).sort().join(',');
+      if (!signe) return;
+      const deja = new Set([...Object.keys(eaMarques || {}), ...(eaMarquesSans || []), ...[...eaCouvVues.current].filter(([, v]) => v === signe).map(([k]) => k)].map(String));
+      const restent = M.COUVERTURES_PAR_OUVERTURE - eaCouvVues.current.size; if (restent <= 0) return;
+      const liste = M.couverturesALire({ annonces: listings.items, numeroDe: (it) => (numeros[it.id] || {}).numero, creeDe: (it) => dateMiseEnLigneMs(it, listingDates), fiches: ouvertes, deja, max: restent });
+      const cle = (load('vrm_cle_marque', null) || {}).cle; if (!liste.length || !cle) return;
+      const [P, E] = await Promise.all([import('../enAttente/photos.js'), import('../photosComptes.js')]);
+      await M.lireCouvertures({ liste, fiches: ouvertes, cle, octets: chargerPhotoBoite, lireMarque: P.lireMarqueCleImage, empreinte: E.empreinteImageLocale, continuer: () => vivant, surUne: (id, x) => { eaCouvVues.current.set(String(id), signe); if (x.etat !== 'pas-su') setEaCouv((v) => ({ ...v, [String(id)]: x })); } });
+    })().catch(() => {});
+    return () => { vivant = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudReady, listings.items, listingDates, eaMarques, eaMarquesSans, eaTick]);
   // Les propositions « N°42 republiée ? » (Ma journée) et le signal d'une réponse (relance la numérotation).
   const [propositionsRepub, setPropositionsRepub] = useState([]);
   const [reponsesRepubTick, setReponsesRepubTick] = useState(0);
@@ -16924,7 +16946,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const uid = String(it._acc?.vinted_user_id ?? '');
       // (29 nov., en-attente-3) L'annonce d'origine d'une reprise (restée sur le compte bloqué) ne compte pas pour SON N°.
       const porte = (k) => [...presents].some((pid) => pid !== String(it.id) && fiches[pid] && cleNum(fiches[pid].numero) === k && eaOrigines[pid] !== k);
-      let identite = identiteEnAttente({ itemId: it.id, lecture: it.numEcritDesc, codePhoto: (eaMarques && eaMarques[String(it.id)]) || '', ouvertes: eaOuvertes, enDouble: eaEnDouble, porteAilleurs: porte, cle: cleNum });
+      let identite = identiteEnAttente({ itemId: it.id, lecture: it.numEcritDesc, codePhoto: (eaMarques && eaMarques[String(it.id)]) || (typeof eaCouv !== 'undefined' && eaCouv[String(it.id)] && eaCouv[String(it.id)].code) || '', ouvertes: eaOuvertes, enDouble: eaEnDouble, porteAilleurs: porte, cle: cleNum });
       // (14 déc., filigrane-dossiers) SON « Ce n'est pas la même paire » (src/reconnu/regle.js) : la marque ne relie plus CETTE annonce à CE dossier.
       if (identite && identite.fiche && refuseePourRC(reconnuRefus, it.id, identite.fiche.id)) identite = null;
       const libres = eaOuvertes.filter((f) => !eaPrises.has(String(f.id)) && !porte(cleNum(f.numero)));
@@ -16932,7 +16954,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (11 déc., studio-photo) Ses photos pas encore lues alors qu'un dossier FILIGRANÉ l'attend peut-être : « pas su », aucun N° à ce passage.
       // (14 déc., filigrane-dossiers) Aussi un dossier marqué dont l'annonce a DISPARU : sa republication peut venir de n'importe quel compte.
       const repub = republiablesRC(eaOuvertes, { porte, vendu: (k) => Object.values(saleOv || {}).some((o) => o && cleNum(o.numero) === k), dejaVus: eaDejaVus, cle: cleNum });
-      const lire = !identite && attendLectureEA({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid }, ouvertes: [...libres, ...eaOuvertes.filter((f) => repub.has(String(f.id)) && !libres.includes(f))], republiables: repub, lecture: eaMarquesSans && eaMarquesSans.has(String(it.id)) ? 'sans' : undefined });
+      const lire = !identite && attendLectureEA({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid }, ouvertes: [...libres, ...eaOuvertes.filter((f) => repub.has(String(f.id)) && !libres.includes(f))], republiables: repub, lecture: (eaMarquesSans && eaMarquesSans.has(String(it.id))) || (typeof eaCouv !== 'undefined' && eaCouv[String(it.id)] && eaCouv[String(it.id)].etat === 'autre') ? 'sans' : undefined });
       return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     const eaAttente = [], eaReconnues = [];
@@ -17319,7 +17341,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, repubMainEff, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, repubMainEff, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, eaCouv]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {
