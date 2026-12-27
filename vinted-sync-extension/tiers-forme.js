@@ -146,7 +146,8 @@
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
       // 5.785 (`botstout`) : la page suivante D'ABORD (l'état de la liste part avec les achats de CETTE page).
       suivre(url, d, suite);   // 5.700 (`kopsrequetes`) : la page suivante, par la MÊME requête que la page
-      capter(d, cheminCtx(url));
+      const avant = achatsApi; capter(d, cheminCtx(url));
+      if (achatsApi > avant && !suite && String(methode || 'GET').toUpperCase() === 'GET') apprendreAdresse(url);   // 5.817 : l'adresse de SES achats, demandée par la page
       const c = chemin(url);
       if (!c) { noterAilleurs(url); return; }
       if (envois >= MAX_ENVOIS) return;
@@ -1129,9 +1130,63 @@
   const series = new Map();        // clé de route ⇒ { chemin, pages, etat, raison }
   const cleRoute = (u) => u.hostname.toLowerCase() + u.pathname;
   const routeLisible = (u) => memeOutil(u.hostname) && u.protocol === 'https:' && LECTURE_OK.test(u.pathname) && !LECTURE_NON.test(u.pathname);
+  // ══ 5.817 (27 déc. soir, Julien : « que la capture parte quelle que soit la page ») SES ACHATS, DEPUIS N'IMPORTE QUELLE PAGE DE L'OUTIL ══
+  // Kops : la liste est MESURÉE ; la première lecture que la page fait à l'API de l'outil suffit (sa session, sa façon de demander), pas seulement dans
+  // « Achats ». V-Tools, Souk : AUCUNE adresse n'est écrite ici — seulement celles que LA PAGE a déjà demandées elle-même et dont des achats SÛRS sont
+  // sortis (`apprendreAdresse`), gardées par l'extension (tiers-relais.js : l'adresse et la SORTE de session, jamais un jeton) et redemandées 6 à 12 s
+  // après l'ouverture d'une autre page de l'outil. Demandée sans en-tête (« simple ») ⇒ par le navigateur ; avec un en-tête à elle (« jeton ») ⇒ on
+  // attend une lecture de cette page au même hôte et on reprend SA façon de demander. Un GET, une fois par page, jamais si la page l'a déjà lue ;
+  // un 400 / 404 se tait, un refus arrête tout. Par XMLHttpRequest (« xhr »), VRM ne regarde pas les en-têtes : un essai par le navigateur ; refusé ⇒ noté,
+  // plus jamais redemandé (la lecture de la page, elle, continue).
+  const ENTETES_SIMPLES = /^(?:accept|accept-language|content-type|x-requested-with|cache-control|pragma)$/i;
+  const demandesVues = new Map();   // adresse que LA PAGE a demandée ⇒ { s: 'simple' | 'jeton' | 'xhr', c: credentials }
+  const parHote = new Map();        // hôte ⇒ la dernière façon de demander de la page (en-têtes compris, en mémoire seulement)
+  const apprises = new Set(), enAttente = [];
+  function sorteDemande(entree, init) {
+    const noms = [], req = entree && typeof entree === 'object' && 'url' in entree ? entree : null;
+    for (const h of [init && init.headers, req && req.headers]) { if (!h) continue; if (typeof h.forEach === 'function' && !Array.isArray(h)) h.forEach((v, k) => noms.push(k)); else if (Array.isArray(h)) for (const x of h) noms.push(x && x[0]); else noms.push(...Object.keys(h)); }
+    const c = (init && init.credentials) || (req && req.credentials) || 'same-origin';
+    return { s: noms.every((x) => ENTETES_SIMPLES.test(String(x))) ? 'simple' : 'jeton', c: ['include', 'same-origin', 'omit'].includes(c) ? c : 'same-origin' };
+  }
+  function noterDemande(u, sorte, faire) {
+    if (!memeOutil(u.hostname) || u.protocol !== 'https:') return;
+    demandesVues.set(u.href, sorte); if (demandesVues.size > 60) demandesVues.delete(demandesVues.keys().next().value);
+    if (faire) { parHote.set(u.hostname.toLowerCase(), faire); for (const a of enAttente.splice(0)) redemander(a); }
+  }
+  function apprendreAdresse(url) {
+    try {
+      const u = new URL(String(url), location.href), v = demandesVues.get(u.href);
+      if (LM || !v || !routeLisible(u)) return;   // Kops : sa liste est mesurée, rien à apprendre
+      for (const k of [...u.searchParams.keys()]) if (/^(?:cursor|after|page_?token|next)$/i.test(k) || k === curseurAppris.get(cleRoute(u))) u.searchParams.delete(k);
+      for (const k of ['page', 'offset', 'skip']) if (Number(u.searchParams.get(k)) > 1) return;   // une page du milieu n'est pas le début de la liste
+      if (u.href.length > 500 || /@/.test(u.href) || apprises.has(u.href) || apprises.size >= 5) return;
+      apprises.add(u.href); window.postMessage({ [ETIQ_A]: 1, adresse: { u: u.href, s: v.s, c: v.c } }, location.origin);
+    } catch (_) {}
+  }
+  function redemander(a) {
+    try {
+      const u = new URL(a.u), cle = cleRoute(u); if (routes.has(cle)) return;   // la page l'a lue elle-même : la suite est déjà en route
+      const faire = a.s !== 'jeton' ? (adr) => f0Page.call(window, adr, { credentials: a.c }) : parHote.get(u.hostname.toLowerCase());
+      if (!faire) { if (!enAttente.some((x) => x.u === a.u)) enAttente.push(a); return; }
+      routes.set(cle, { base: u.href, faire, essai: a.s === 'xhr' ? a.u : '' }); enfiler(cle, u.href, false, true);
+    } catch (_) {}
+  }
+  let f0Page = null, adressesRecues = false;
+  try { window.addEventListener('message', (ev) => {
+    if (adressesRecues || ev.source !== window || !ev.data || ev.data.__vrmTiersAdresses1 !== 1 || !Array.isArray(ev.data.adresses)) return;
+    adressesRecues = true;
+    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c }));
+    if (!l.length || LM) return;
+    const t = setTimeout(() => { for (const a of l) redemander(a); }, 6000 + Math.floor(Math.random() * 6000)); if (t && typeof t.unref === 'function') t.unref();
+  }); } catch (_) {}
   function noterRoute(f0, entree, init, url) {
     try {
       const u = new URL(String(url), location.href);
+      { const i2 = init && typeof init === 'object' ? Object.assign({}, init, { signal: undefined, body: undefined }) : undefined, r2 = entree && typeof entree === 'object' && 'url' in entree ? entree : null;
+        const f = (adr) => (r2 ? f0.call(window, new Request(adr, r2)) : i2 ? f0.call(window, adr, i2) : f0.call(window, adr));
+        noterDemande(u, sorteDemande(entree, init), f);
+        // Kops : n'importe quelle lecture à son API donne la session ; celle de l'espace d'achats, plus sûre, la remplace.
+        if (LM && memeOutil(u.hostname) && u.protocol === 'https:' && /^\/api\//.test(u.pathname) && !LM.espace.test(u.pathname) && !dernierEspace) { dernierEspace = { hote: u.origin, faire: f, doux: true }; preparerDepart(); } }
       if (!routeLisible(u)) return;
       const cle = cleRoute(u);
       for (const [k, v] of u.searchParams) if (curseursVus.get(v) === cle && /^[A-Za-z_][\w.-]{0,29}$/.test(k)) curseurAppris.set(cle, k);
@@ -1140,7 +1195,7 @@
       const base = new URL(u.href); const pc = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE]; if (pc) base.searchParams.delete(pc);
       const faire = (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr));
       routes.set(cle, { base: base.href, faire });
-      if (LM && LM.espace.test(u.pathname)) { dernierEspace = { hote: u.origin, faire }; preparerDepart(); }
+      if (LM && LM.espace.test(u.pathname)) { if (dernierEspace && dernierEspace.doux) departFait = false; dernierEspace = { hote: u.origin, faire }; preparerDepart(); }
       if (routes.size > 20) routes.delete(routes.keys().next().value);
     } catch (_) {}
   }
@@ -1154,7 +1209,7 @@
     const adr = dernierEspace.hote + LM.chemin + LM.depart, cle = cleRoute(new URL(adr));
     if (!force && ongletsLus.has('')) return;
     if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
-    enfiler(cle, adr);
+    enfiler(cle, adr, false, !!dernierEspace.doux);
   }
   // L'onglet d'une adresse de cette liste ('' = sans onglet) ; null = une autre liste, ou une liste filtrée (recherche, compte) : elle ne compte pas.
   function ongletDe(u) {
@@ -1305,6 +1360,7 @@
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
         if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) continue;   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
+        if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); window.postMessage({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
         if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0)); break; }
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);
@@ -1332,6 +1388,7 @@
   try {
     const f0 = window.fetch;
     if (typeof f0 === 'function') {
+      f0Page = f0;
       window.fetch = function (entree, init) {
         const p = f0.apply(this, arguments);
         try {
@@ -1380,6 +1437,7 @@
         try {
           const i = this.__vrmTiers;
           if (i) {
+            if (String(i.methode || 'GET').toUpperCase() === 'GET') noterDemande(new URL(String(i.url), location.href), { s: 'xhr', c: this.withCredentials ? 'include' : 'same-origin' }, null);
             const op = operation(corps);
             this.addEventListener('load', () => {
               try {

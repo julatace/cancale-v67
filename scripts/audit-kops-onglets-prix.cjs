@@ -53,7 +53,13 @@ async function juger(src) {
     const P = page(src, { chemin: '/home' }); await P.lire('/api/buying/inbox/stats'); await P.calme();
     ok(P.achats().size === 7, 'D · sur Kops hors de la page Achats, ' + P.achats().size + ' achats lus sur 7');
     const Q = page(src, { chemin: '/shop' }); await Q.lire('/api/shop/accounts'); await Q.calme();
-    ok(Q.demandes.length === 1, 'D · hors de l’espace d’achats, VRM a demandé : ' + Q.demandes.map((d) => d.u).join(' '));
+    // (27 déc. soir, Julien : « que la capture parte quelle que soit la page où il est ») toute lecture à l'API de Kops donne la session ; VRM ne demande QUE la liste mesurée.
+    ok(Q.achats().size === 7, 'D · sur une autre page de Kops, ' + Q.achats().size + ' achats lus sur 7');
+    ok(Q.demandes.slice(1).every((d) => /^\/api\/buying\/orders\/scroll\?/.test(d.u) && d.m === 'GET' && d.auth) && new Set(Q.demandes.map((d) => d.u)).size === Q.demandes.length, 'D · autre chose que la liste mesurée : ' + Q.demandes.map((d) => d.u).join(' '));
+    const Z = page(src, { chemin: '/shop' }); await Z.win.fetch('https://cdn.autre-banc.net/api/x.json'); await Z.calme();
+    ok(Z.demandes.length === 1, 'D · une lecture d’un autre domaine a déclenché une demande : ' + Z.demandes.map((d) => d.u).join(' '));
+    const Y = page(src, { chemin: '/shop', refus: { tous: 404 } }); await Y.lire('/api/shop/accounts'); await Y.calme();
+    ok(!Y.win.__vrmTiersLecture().arret, 'D · la liste absente (404) hors de l’espace d’achats a tout arrêté : ' + Y.win.__vrmTiersLecture().arret);
   }
   {
     const P = page(src, { refus: { in_delivery: 404 } }); await P.lire('/api/buying/orders/scroll?limit=50'); await P.calme();
@@ -70,6 +76,8 @@ const MUT = [
   ['les autres onglets jamais demandés', '      suivreOnglets(u, d);\n', ''],
   ['un onglet vide demandé', '|| n <= 0 || ongletsLus', '|| ongletsLus'],
   ['la liste jamais demandée seule', 'dernierEspace = { hote: u.origin, faire }; preparerDepart();', 'dernierEspace = { hote: u.origin, faire };'],
+  ['seulement depuis la page Achats', '&& !LM.espace.test(u.pathname) && !dernierEspace) {', '&& false) {'],
+  ['un 404 hors Achats arrête tout', '!!dernierEspace.doux', 'false'],
   ['la première page redemandée = boucle', '&& !suite && chaines.has(adr)', '&& false'],
   ['un onglet inconnu arrête tout', 'if (t.doux && rep', 'if (false && rep'],
   ['un 403 n’arrête plus', "(rep.status === 400 || rep.status === 404", "(rep.status === 403 || rep.status === 400 || rep.status === 404"],

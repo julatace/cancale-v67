@@ -6824,6 +6824,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     botsReferent(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
+  // 5.817 : l'adresse d'une liste d'achats que la PAGE de l'outil a demandée (gardée), et celles déjà apprises (rendues à une autre page de l'outil).
+  if (msg && msg.from === 'vrm-tiers' && (msg.action === 'adresse' || msg.action === 'adresses')) {
+    tiersAdressesApprises(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-tiers' && msg.action === 'discussions') {
     tiersRecevoirDiscussions(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -31611,6 +31616,40 @@ async function envoyerGestesAuto(maintenant = Date.now()) {
     } catch (_) {}
   }
   try { const cur = (await chrome.storage.local.get(GESTES_AUTO_PUSH))[GESTES_AUTO_PUSH] || {}; for (const k of Object.keys(cur)) if (!(k in m) && Number(cur[k]) <= maintenant - GESTES_AUTO_CALME_MS) delete cur[k]; await chrome.storage.local.set({ [GESTES_AUTO_PUSH]: cur }); } catch (_) {}
+  return n;
+}
+// ══ 5.817 (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS : UNE NOTIFICATION PAR SÉRIE ══════════
+//  Les identités rangées pour la PREMIÈRE fois sont gardées par outil (`aDire`, même si notre base n'a pas répondu), puis, la ligne ÉCRITE et une
+//  minute sans nouvelle identité ⇒ `/api/push { action: 'achats-outil', outil, ids }`. Le serveur relit la ligne, ne dit chaque achat qu'une fois.
+//  Une mise à jour seule n'a pas d'identité neuve : rien. La première lecture de l'outil (TIERS_PREMIERE_MS) ne sonne pas : ce sont ses achats
+//  d'avant, il est devant l'écran. Un réveil manqué est rattrapé au tour du bilan ; la note reste tant que le serveur n'a pas répondu 200.
+const TIERS_NOTIF = 'vrmTiersNotif';   // { [code]: { owner, ids: [], at } }
+const TIERS_NOTIF_CALME_MS = 60000, TIERS_PREMIERE_MS = 45 * 60000;
+let _tiersNotifMinuteur = null, _tiersNotifFil = Promise.resolve();
+function tiersNotifNoter(owner, code, ids) {
+  _tiersNotifFil = _tiersNotifFil.then(async () => {
+    const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}, a = m[code] && m[code].owner === owner ? m[code].ids : [];
+    m[code] = { owner, ids: [...new Set([...a, ...ids])].slice(-500), at: Date.now() };
+    await chrome.storage.local.set({ [TIERS_NOTIF]: m });
+  }).catch(() => {});
+  try { clearTimeout(_tiersNotifMinuteur); _tiersNotifMinuteur = setTimeout(() => { tiersNotifEnvoyer().catch(() => {}); }, TIERS_NOTIF_CALME_MS + 2000); } catch (_) {}
+  return _tiersNotifFil;
+}
+async function tiersNotifEnvoyer(maintenant = Date.now()) {
+  await _tiersNotifFil;
+  const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}; let n = 0;
+  for (const [code, x] of Object.entries(m)) {
+    if (!x || !Array.isArray(x.ids) || !x.ids.length || maintenant - Number(x.at) > 24 * 3600000) { delete m[code]; continue; }
+    if (maintenant - Number(x.at) < TIERS_NOTIF_CALME_MS) continue;
+    try {
+      const s = await loadSession(); if (!s || !s.access_token || String(s.user_id) !== x.owner) continue;   // un autre compte VRM : rien ne part pour lui
+      const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'achats-outil', outil: code, ids: x.ids }), signal: signalDelai(20000) });
+      if (r && r.status === 200) { delete m[code]; n++; }
+    } catch (_) {}
+  }
+  const cur = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {};
+  for (const k of Object.keys(cur)) if (!(k in m) && Number((cur[k] || {}).at) <= maintenant - TIERS_NOTIF_CALME_MS) delete cur[k];
+  await chrome.storage.local.set({ [TIERS_NOTIF]: cur });
   return n;
 }
 function noterJournal(uid, sorte, extra) {
@@ -82507,6 +82546,35 @@ async function tiersRecevoirAchats(msg, sender) {
 // conversations: { [n°]: rec }, n } — lire-fusionner-réécrire : la ligne RELUE avant la première écriture de cet appareil,
 // lecture ratée ⇒ RIEN écrit (gardé ici, réessayé au paquet suivant) ; la plus FRAÎCHE (`maj`) gagne, une case vide ne vide
 // rien ; rien n'est jamais retiré (3000 au plus, les plus récentes). Jamais un e-mail, une adresse, un jeton.
+// ══ 5.817 (27 déc., Julien : « que la capture parte quelle que soit la page ») — L'ADRESSE DE SES ACHATS, APPRISE DE LA PAGE ═════════════════
+// Rien n'est inventé : l'adresse vient de tiers-forme.js, qui l'a vue demandée PAR LA PAGE et a tiré des achats sûrs de sa réponse. Ici : https, le domaine de
+// l'outil de CET onglet, sans « @ » ni jeton ; 5 par outil, 60 jours, sur cet appareil seulement (jamais dans la base). `xhr` refusée ⇒ plus rendue.
+const TIERS_ADRESSES = 'vrmTiersAdresses', TIERS_ADRESSES_MS = 60 * 864e5;   // { [domaine]: [{ u, s, c, at, refus }] }
+function tiersAdresseNette(a, dom) {
+  try {
+    const u = new URL(String(a && a.u)), h = u.hostname.toLowerCase();
+    if (u.protocol !== 'https:' || u.username || u.password || !(h === dom || h.endsWith('.' + dom)) || u.href.length > 500 || /@|token|secret|password|apikey|api_key|signature/i.test(u.href)) return null;
+    return ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) ? { u: u.href, s: a.s, c: a.c } : null;
+  } catch (_) { return null; }
+}
+let _tiersAdrFil = Promise.resolve();
+function tiersAdressesApprises(msg, sender) {
+  const p = _tiersAdrFil.then(async () => {
+    if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+    let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+    const outil = tiersOutilDe(hote); if (!outil) return { ok: false, code: 'hote' };
+    if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
+    const dom = hote.split('.').slice(-2).join('.'), m = (await chrome.storage.local.get(TIERS_ADRESSES))[TIERS_ADRESSES] || {}, l = Array.isArray(m[dom]) ? m[dom] : [], t = Date.now();
+    if (msg.action === 'adresses') return { ok: true, adresses: l.filter((x) => x && !x.refus && t - Number(x.at) < TIERS_ADRESSES_MS).map((x) => tiersAdresseNette(x, dom)).filter(Boolean) };
+    const a = tiersAdresseNette(msg.adresse, dom); if (!a) return { ok: false, code: 'forme' };
+    const avant = l.find((x) => x && x.u === a.u), refus = msg.adresse.refus === true || !!(avant && avant.refus && a.s === 'xhr');
+    m[dom] = [{ ...a, at: t, ...(refus ? { refus: true } : {}) }, ...l.filter((x) => x && x.u !== a.u)].slice(0, 5);
+    await chrome.storage.local.set({ [TIERS_ADRESSES]: m }); noterDiag(refus ? 'tiers_adresse_refusee' : 'tiers_adresse_apprise');
+    return { ok: true };
+  });
+  _tiersAdrFil = p.catch(() => {});
+  return p;
+}
 const TIERS_MSGS = 'vrmTiersMessages';     // { owner, [code]: { conv: { [id]: rec }, base, ecrit } }
 const TIERS_MSGS_MAX = 3000;
 function tiersDiscussionNette(x) {
@@ -82915,40 +82983,6 @@ async function tiersRangerAchats(code, q) {
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
-}
-// ══ 5.817 (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS : UNE NOTIFICATION PAR SÉRIE ══════════
-//  Les identités rangées pour la PREMIÈRE fois sont gardées par outil (`aDire`, même si notre base n'a pas répondu), puis, la ligne ÉCRITE et une
-//  minute sans nouvelle identité ⇒ `/api/push { action: 'achats-outil', outil, ids }`. Le serveur relit la ligne, ne dit chaque achat qu'une fois.
-//  Une mise à jour seule n'a pas d'identité neuve : rien. La première lecture de l'outil (TIERS_PREMIERE_MS) ne sonne pas : ce sont ses achats
-//  d'avant, il est devant l'écran. Un réveil manqué est rattrapé au tour du bilan ; la note reste tant que le serveur n'a pas répondu 200.
-const TIERS_NOTIF = 'vrmTiersNotif';   // { [code]: { owner, ids: [], at } }
-const TIERS_NOTIF_CALME_MS = 60000, TIERS_PREMIERE_MS = 45 * 60000;
-let _tiersNotifMinuteur = null, _tiersNotifFil = Promise.resolve();
-function tiersNotifNoter(owner, code, ids) {
-  _tiersNotifFil = _tiersNotifFil.then(async () => {
-    const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}, a = m[code] && m[code].owner === owner ? m[code].ids : [];
-    m[code] = { owner, ids: [...new Set([...a, ...ids])].slice(-500), at: Date.now() };
-    await chrome.storage.local.set({ [TIERS_NOTIF]: m });
-  }).catch(() => {});
-  try { clearTimeout(_tiersNotifMinuteur); _tiersNotifMinuteur = setTimeout(() => { tiersNotifEnvoyer().catch(() => {}); }, TIERS_NOTIF_CALME_MS + 2000); } catch (_) {}
-  return _tiersNotifFil;
-}
-async function tiersNotifEnvoyer(maintenant = Date.now()) {
-  await _tiersNotifFil;
-  const m = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {}; let n = 0;
-  for (const [code, x] of Object.entries(m)) {
-    if (!x || !Array.isArray(x.ids) || !x.ids.length || maintenant - Number(x.at) > 24 * 3600000) { delete m[code]; continue; }
-    if (maintenant - Number(x.at) < TIERS_NOTIF_CALME_MS) continue;
-    try {
-      const s = await loadSession(); if (!s || !s.access_token || String(s.user_id) !== x.owner) continue;   // un autre compte VRM : rien ne part pour lui
-      const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'achats-outil', outil: code, ids: x.ids }), signal: signalDelai(20000) });
-      if (r && r.status === 200) { delete m[code]; n++; }
-    } catch (_) {}
-  }
-  const cur = (await chrome.storage.local.get(TIERS_NOTIF))[TIERS_NOTIF] || {};
-  for (const k of Object.keys(cur)) if (!(k in m) && Number((cur[k] || {}).at) <= maintenant - TIERS_NOTIF_CALME_MS) delete cur[k];
-  await chrome.storage.local.set({ [TIERS_NOTIF]: cur });
-  return n;
 }
 // ══ 5.802 (24 déc., `tierslignes` — Julien, 23 déc. : « un compte Vinted par compte VRM ») <tiers-lignes-regle> ═══════════════
 //  Ce que l'extension lit chez Kops / V-Tools / Souk ne s'écrit PLUS en direct dans la base (`supabaseUpsert`, sous RLS) : il passe
