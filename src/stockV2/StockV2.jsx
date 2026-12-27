@@ -31,7 +31,11 @@ import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » :
 import { Pourquoi } from '../natif/Actions.jsx';   // (19 déc., stock-a-ranger) la règle « À ranger » repliée
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce, useOrdinateur, ListeGroupee, LigneListe } from '../natif/index.js';
 import StockV4, { SitesARanger, ARangerApart } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
-import { lettresMeubles, dimsMeuble, estPortant, numeroVoisin } from './casesV4.js';
+import { lettresMeubles, dimsMeuble, estPortant, numeroVoisin, libelleCase } from './casesV4.js';
+import { plancheSous, planchesVues, planchesParDefaut } from './meubleVue.js';   // (27 déc.) la planche sous chaque case
+import { ReglesMeuble } from './ReglesMeuble.jsx';
+import { COULEURS, colonneEnPile, couleurCase, peindre, cleCase as cleCaseEtag } from '../stockEtageres.js';
+import { ChoixPlanches } from '../App.jsx';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
 import MeubleDessin, { comptePortant } from './MeubleDessin.jsx';
@@ -102,7 +106,8 @@ function Seance({ s, seance, ouverte, fermer }) {
   const refPhoto = React.useRef(null);
   const refCases = React.useRef(new Map());
   const file = seance ? seance.cles : [];
-  const cle = file.find((k) => !faits.includes(k) && !passes.includes(k)) || null;
+  const vendu = (k) => { const x = s.ficheDe(k); return !!(x && s.estVendu(x)); };   // vendu PENDANT la séance : passé
+  const cle = file.find((k) => !faits.includes(k) && !passes.includes(k) && !vendu(k)) || null;
   const f = cle ? s.ficheDe(cle) : null;
   const ou = f ? s.ouEst(f) : null;
   const total = file.length;
@@ -279,7 +284,9 @@ function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant, v4 = null }) {
 // Rien n'est écrit avant « Enregistrer » (le plein de la feuille) ; l'écriture est celle du Stock (`s.personnaliserMeuble` →
 // `enregistrerMeuble` : `vrm_meubles` sur main, et la question quand un meuble rétréci fait sortir des paires). Aucun N°
 // n'est touché. « Plus de réglages » ouvre l'éditeur complet d'hier (couleurs de cases, piles, planches).
-function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
+// (27 déc., Julien : « qu'on puisse appliquer les règles qu'il y avait d'habitude ») + les PLANCHES, les ARTICLES EMPILÉS, les colonnes en pile
+// et la couleur d'une case, qui ne vivaient plus que dans l'éditeur complet. `section` : la règle touchée sous le dessin (ReglesMeuble).
+function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null, section = '' }) {
   // (4 déc., stock-simple) « TOUT PERSONNALISABLE » (Julien) : la forme, le nom, la pièce, les rangées (étages, barres,
   // tiroirs), les cases par rangée (cases, cintres), les articles par place — avec l'APERÇU qui suit chaque toucher ; un
   // toucher sur une case de l'aperçu la règle seule (articles, diviser en 2 ou 3, grande case, hors service). Rien n'est écrit
@@ -287,9 +294,14 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
   const { Icon } = s;
   const [brouillon, setBrouillon] = React.useState(() => (m ? meubleRegle(m, {}) : null));
   const [affichage, setAffichage] = React.useState(m ? reglagesDe(m).affichage : 'cartons');
-  const [couleur, setCouleur] = React.useState(m ? couleurMeuble(m) : 'ciel');
+  const [couleur, setCouleur] = React.useState(m && COULEURS.includes(m.couleur) ? couleurMeuble(m) : null);   // (27 déc.) jamais peint sans SON toucher : enregistrer une autre règle ne colore plus le meuble
   const [caseChoisie, setCaseChoisie] = React.useState(null);
   const [enCours, setEnCours] = React.useState(false);
+  React.useEffect(() => {
+    if (!ouverte || !section || section === 'cases') return undefined;
+    const t = setTimeout(() => { try { const el = document.querySelector(`[data-stp-editeur] [data-mv-section="${section}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }, 380);
+    return () => clearTimeout(t);
+  }, [ouverte, section]);
   if (!m || !brouillon) return null;
   const forme = formeDe(brouillon);
   const b = bornesDe(forme);
@@ -341,6 +353,9 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
           <Rangee titre={tr('stp.articlesIci')} sousTitre={tr('stp.articlesIciEx')} valeur={pas('case-places', capC, (v) => setBrouillon((x) => avecCapacite(x, iC, v)), 1, PLACES_MAX, tr('stp.articlesIci').toLowerCase())}/>
           <Rangee titre={tr('stp.diviser')} valeur={<span className="stp-choix">{[1, 2, 3].map((n) => <Puce key={n} className="n-i29-puce" presse={divC === n} onClick={() => setBrouillon((x) => avecDivision(x, iC, n))} attrs={{ 'data-stp-diviser': n }}><span className="n-i29-pilule">{n === 1 ? tr('stp.diviser.non') : tr('stp.diviser.n', { n })}</span></Puce>)}</span>}/>
           {!derniereCol ? <Rangee titre={tr('stp.grande')} sousTitre={tr('stp.grandeEx')} fin={caseFusionnee(brouillon, iC) ? 'coche' : null} onClick={() => setBrouillon((x) => avecFusion(x, iC))} attrs={{ 'data-stp-grande': String(iC), 'aria-pressed': caseFusionnee(brouillon, iC) ? 'true' : 'false' }}/> : null}
+          <div className="sm-carte-pad"><p className="sm-aide">{tr('mv.couleurCase')}</p><div className="vrm-etag-palette" role="radiogroup" aria-label={tr('mv.couleurCase')}>
+            {[null, ...COULEURS].map((c) => { const k = cleCaseEtag(iC, brouillon); const a = (brouillon.couleurs && brouillon.couleurs[k]) || null; return <button key={c || 'aucune'} className="sb-rond vrm-etag-pastille-btn" type="button" role="radio" aria-checked={a === c} onClick={() => setBrouillon((x) => ({ ...x, couleurs: peindre(x.couleurs, [k], c) }))} aria-label={tr('etag.couleur.' + (c || 'aucune'))} data-mv-couleur-case={c || ''}><i className="vrm-etag-pastille" data-couleur={c || undefined} aria-hidden="true"/></button>; })}
+          </div></div>
           <Rangee titre={tr('stp.horsService')} sousTitre={tr('stp.horsServiceEx')} fin={caseHors(brouillon, iC) ? 'coche' : null} onClick={() => setBrouillon((x) => avecHors(x, iC))} attrs={{ 'data-stp-hors': String(iC), 'aria-pressed': caseHors(brouillon, iC) ? 'true' : 'false' }}/>
         </Groupe>) : null}
       <Groupe>
@@ -356,7 +371,7 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
         {pieces.length ? <div className="sm-carte-pad stp-formes">{pieces.map((p) => <Puce key={p} className="n-i29-puce" presse={pieceDe(brouillon) === p} onClick={() => setBrouillon((x) => ({ ...x, piece: p }))} attrs={{ 'data-stp-piece-choix': p }}><span className="n-i29-pilule">{p}</span></Puce>)}</div> : null}
       </Groupe>
       {forme !== 'carton' ? (
-        <Groupe titre={tr('cqm.meuble.cases')} pied={tr('stp.total', { n: nombre(remplissage(brouillon, {}).total) })}>
+        <Groupe titre={tr('cqm.meuble.cases')} pied={tr('stp.total', { n: nombre(remplissage(brouillon, {}).total) })} attrs={{ 'data-mv-section': 'max' }}>
           <Rangee titre={tr('stp.' + motRangee)} valeur={pas('rangees', rows, (v) => changer({ rows: v }), 1, b.rowsMax, tr('stp.' + motRangee).toLowerCase())}/>
           {b.colsMax > 1 ? <Rangee titre={tr(motRangee === 'barres' ? 'stp.cintresPar.barres' : motRangee === 'tiroirs' ? 'stp.casesPar.tiroirs' : 'stp.casesPar.etages')} valeur={pas('colonnes', cols, (v) => changer({ cols: v }), 1, b.colsMax, tr('stp.' + motCase).toLowerCase())}/> : null}
           <Rangee titre={tr('stp.parPlace')} sousTitre={tr('stp.parPlaceEx')} valeur={pas('par-place', capTout || 1, (v) => setBrouillon((x) => avecCapaciteTout(x, v)), 1, PLACES_MAX, tr('stp.parPlace').toLowerCase())}/>
@@ -364,12 +379,25 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
         <Groupe titre={tr('cqm.meuble.cases')}>
           <Rangee titre={tr('stp.parPlace')} sousTitre={tr('stp.cartonEx')} valeur={pas('par-place', capTout || 1, (v) => setBrouillon((x) => avecCapaciteTout(x, v)), 1, PLACES_MAX, tr('stp.parPlace').toLowerCase())}/>
         </Groupe>)}
+      {forme !== 'portant' && rows > 1 ? (
+        <Groupe titre={tr('mv.regle.planches')} attrs={{ 'data-mv-section': 'planches' }}>
+          <div className="sm-carte-pad" style={{ textAlign: 'center' }}><ChoixPlanches cols={cols} rows={rows} planches={planchesVues(brouillon)} setPlanches={(v) => setBrouillon((x) => ({ ...x, planches: v, planchesReglees: true }))}/></div>
+        </Groupe>) : null}
+      {forme !== 'portant' ? (
+        <Groupe titre={tr('mv.regle.empiles')} pied={tr('etag.pileAide')} attrs={{ 'data-mv-section': 'empiles' }}>
+          <Rangee titre={tr('stock.articlesEmpiles')} fin={brouillon.gravite || forme === 'pile' ? 'coche' : null} onClick={forme === 'pile' ? null : () => setBrouillon((x) => ({ ...x, gravite: !x.gravite, planches: planchesVues(x) }))} attrs={{ 'data-mv-empiles': '', 'aria-pressed': brouillon.gravite || forme === 'pile' ? 'true' : 'false' }}/>
+          {!brouillon.gravite && forme !== 'pile' && cols > 1 ? <div className="sm-carte-pad"><p className="sm-aide">{tr('etag.colonnesEnPile')}</p><div className="vrm-etag-choix vrm-etag-defile" role="group" aria-label={tr('etag.colonnesEnPile')}>
+            {Array.from({ length: cols }, (_, k) => k + 1).map((c) => { const on = colonneEnPile(brouillon, c); return <button key={c} className="sb-touche" type="button" aria-pressed={on} aria-label={tr('etag.colonneN', { n: c })} data-mv-pile={c}
+              onClick={() => setBrouillon((x) => ({ ...x, planches: planchesVues(x), planchesReglees: x.planchesReglees || planchesParDefaut(x), piles: on ? (x.piles || []).filter((y) => Number(y) !== c) : [...(x.piles || []), c].map(Number).sort((a, b) => a - b) }))}>{c}</button>; })}
+          </div></div> : null}
+        </Groupe>) : null}
       <Groupe titre={tr('cqm.meuble.style')}>
         <div className="sm-carte-pad">
           <Segmente libelle={tr('cqm.meuble.style')} valeur={affichage} onChange={setAffichage} options={AFFICHAGES.map((a) => ({ cle: a, libelle: tr('cqm.meuble.style.' + a) }))}/>
         </div>
       </Groupe>
-      <Groupe titre={tr('cqm.meuble.couleur')}>
+      <Groupe titre={tr('cqm.meuble.couleur')} attrs={{ 'data-mv-section': 'couleurs' }}>
+        <Rangee icone={<i className="vrm-etag-pastille" aria-hidden="true"/>} titre={tr('etag.couleur.aucune')} fin={!couleur ? 'coche' : null} onClick={() => setCouleur(null)} attrs={{ 'data-sm-perso-couleur': '', 'aria-pressed': !couleur ? 'true' : 'false' }}/>
         {COULEURS_MEUBLE.map((c) => <Rangee key={c} icone={<i className="vrm-etag-pastille" data-couleur={c} aria-hidden="true"/>} titre={tr('etag.couleur.' + c)} fin={couleur === c ? 'coche' : null}
           onClick={() => setCouleur(c)} attrs={{ 'data-sm-perso-couleur': c, 'aria-pressed': couleur === c ? 'true' : 'false' }}/>)}
       </Groupe>
@@ -622,6 +650,7 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
           <MeubleDessin m={m} info={(i) => s.caseInfo(m.id, i)} mode="pres" vise={vise && String(vise.m) === String(m.id) ? vise.i : null} onCase={(i) => s.toucherCase(m.id, i)}/>
         </div>
         <p className="sm-aide">{tr('sm.zoom.aide')}</p>
+        <ReglesMeuble m={m} regler={s.regler}/>
         <ContenuMeuble s={s} m={m} onArticle={(i, k) => s.toucherArticle(m.id, i, k)}/>
         {/* (20 nov., « ce qui manque ») « Personnaliser » (page native) et « La pièce » (l'ordre des meubles) remplacent
             « Modifier » et Monter / Descendre ici ; l'éditeur complet reste derrière « Personnaliser ». */}
@@ -720,16 +749,17 @@ function useProche(tot) {
   }, [vu]);
   return [vu, ref];
 }
-function Etagere({ s, statut }) {
+function Etagere({ s, statut, regler = null }) {
   if (!s.meubles.length) return null;
   const toutVoir = !!(s.cibles && s.cibles.length);
+  const lettres = lettresMeubles(s.meubles);
   return (
     <section className="et-etagere" data-et-etagere={s.meubles.length}>
-      {s.meubles.map((m, k) => <EtagereMeuble key={m.id} s={s} m={m} statut={statut} tot={toutVoir || k < ETAGERE_TOUT_DE_SUITE}/>)}
+      {s.meubles.map((m, k) => <EtagereMeuble key={m.id} s={s} m={m} lettre={lettres.get(String(m.id)) || ''} regler={regler} statut={statut} tot={toutVoir || k < ETAGERE_TOUT_DE_SUITE}/>)}
     </section>
   );
 }
-const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
+const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot, lettre = '', regler = null }) {
   const { Icon } = s;
   const [vu, ref] = useProche(tot);
   if (!vu) {
@@ -752,7 +782,7 @@ const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
         const portant = m.type === 'portant';
         const cintre = (o) => (portant ? { 'data-et-cintre': String(o.num) } : {});
         // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
-        const article = (o, attrs, label, onClick) => {
+        const article = (o, attrs, label, onClick, bas = null) => {
           const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
           const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
           const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
@@ -762,8 +792,14 @@ const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
               <span className="et-photo" aria-hidden="true">{o.photo ? <img src={photoAssez(o.photo, Math.ceil(facteurEcran() * 76))} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
               {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
               <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
+              {bas}
             </button>);
         };
+        // (27 déc., Julien : « je veux vraiment qu'on voit visuellement le meuble ») Des montants, le chant des planches QU'IL a posées,
+        // l'adresse de chaque case dessus (« B7 »), la couleur des cases qu'il a peintes — la même vue que le téléphone (EtagerePhotos).
+        const sous = plancheSous(m); let simple = true;
+        const adr = (i) => <span className="et-adr" data-et-adr={libelleCase(lettre, i)} data-et-sans-planche={sous(Math.floor(i / cols) + 1, (i % cols) + 1) ? undefined : ''} aria-hidden="true">{libelleCase(lettre, i)}</span>;
+        const teinteDe = (i) => { const c = couleurCase(m, i); return c.propre ? c.couleur : undefined; };
         for (let r = 0; r < rows; r++) {
           const places = [];
           let unites = 0;
@@ -773,35 +809,39 @@ const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
             const id = String(m.id) + ':' + i;
             const ou = tr(portant ? 'port.ou' : 'et.ou', { r: r + 1, c: k + 1 });
             // (7 déc., lot stock-portants) Une case HORS SERVICE (« Personnaliser ») n'est pas une place libre : barrée, rien ne s'y pose.
-            if (caseHors(m, i)) { unites += 1; places.push(<span key={id} className="et-place is-hors" data-et-hors={id} role="img" aria-label={tr('stp.case.hors', { r: r + 1, c: k + 1 })}><span className="et-hors" aria-hidden="true"/></span>); continue; }
+            if (caseHors(m, i)) { unites += 1; places.push(<span key={id} className="et-place is-hors" data-et-hors={id} role="img" aria-label={tr('stp.case.hors', { r: r + 1, c: k + 1 })}><span className="et-hors" aria-hidden="true"/>{adr(i)}</span>); continue; }
             const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
             const tient = Math.max(1, (o && Number(o.places)) || 1);
             // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
             // (chacun sa photo et SA plaque N° — jamais un N° pour deux), la place qui reste en creux, « 2/4 » dans le coin.
             // La case s'élargit de ce qu'elle tient : 3 pulls et une paire occupent la largeur de quatre places.
             if (o && (arts.length > 1 || tient > 1)) {
-              const w = Math.max(tient, arts.length); unites += w;
+              const w = Math.max(tient, arts.length); unites += w; simple = false;
               const reste = [];
               for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
               places.push(
-                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
+                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} data-couleur={teinteDe(i)} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
                   aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
                   {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
                   {reste}
                   <span className="et-cap" aria-hidden="true" data-et-cap={arts.length + '/' + tient}>{tr('cap.compte', { n: nombre(arts.length), t: nombre(tient) })}</span>
+                  {adr(i)}
                 </div>);
               continue;
             }
             unites += 1;
-            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr(portant ? 'port.libre' : 'et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
-            places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment>);
+            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} data-couleur={teinteDe(i)} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr(portant ? 'port.libre' : 'et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/>{adr(i)}</button>); continue; }
+            places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id, 'data-couleur': teinteDe(i) }, ou, () => s.toucherCase(m.id, i), adr(i))}</React.Fragment>);
           }
           unitesMax = Math.max(unitesMax, unites);
           etages.push(places);
         }
         // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
+        // La planche d'un étage : pleine, aucune, ou en morceaux (réglée colonne par colonne).
+        const segments = (r) => { const on = Array.from({ length: cols }, (_, k) => sous(r + 1, k + 1)); if (on.every(Boolean)) return undefined; if (!on.some(Boolean)) return 'none'; if (!simple || unitesMax !== cols) return undefined;
+          return `linear-gradient(to right, ${on.map((x, k) => `${x ? 'var(--mf-acier)' : 'transparent'} ${(k / cols * 100).toFixed(3)}% ${((k + 1) / cols * 100).toFixed(3)}%`).join(', ')})`; };
         const planches = etages.map((places, r) => { const cb = portant ? comptePortant(m, (i) => s.caseInfo(m.id, i), r) : null; return (
-          <div key={r} className={'et-etage' + (portant ? ' et-barre' : '')} data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={portant ? tr('port.barre', { r: r + 1, n: cb.n, t: cb.t }) : tr('et.etage', { r: r + 1 })}>
+          <div key={r} className={'et-etage' + (portant ? ' et-barre' : '')} data-et-etage={r + 1} data-et-planche={portant ? undefined : Array.from({ length: cols }, (_, k) => (sous(r + 1, k + 1) ? 1 : 0)).join('')} style={{ '--et-cols': unitesMax, ...(portant ? {} : { '--et-segments': segments(r) }) }} role="group" aria-label={portant ? tr('port.barre', { r: r + 1, n: cb.n, t: cb.t }) : tr('et.etage', { r: r + 1 })}>
             {portant ? <span className="et-tringle" data-et-tringle="" aria-hidden="true"/> : null}
             {portant ? <span className="et-remplissage" data-et-remplissage={cb.n + '/' + cb.t} aria-hidden="true">{tr('cap.compte', { n: cb.n, t: cb.t })}</span> : null}
             {places}
@@ -812,11 +852,12 @@ const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
               <h2 className="et-nom">{m.name}</h2>
               <span className="et-n">{pleinDe(s, m, c)}</span>
             </header>
-            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className={'et-planches' + (portant ? ' et-portant' : '')} data-et-portant={portant ? '' : undefined}>
+            <ReglesMeuble m={m} regler={regler}/>
+            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className={'et-planches' + (portant ? ' et-portant' : '')} data-et-portant={portant ? '' : undefined} data-couleur={couleurCase(m, -1).couleur || undefined}>
               {portant ? <><span className="et-montant" data-et-montant="g" aria-hidden="true"/><span className="et-montant" data-et-montant="d" aria-hidden="true"/></> : null}
               {planches}
               {portant ? <span className="et-socle" data-et-socle="" aria-hidden="true"/> : null}
-            </div></div>
+            </div>{portant ? null : <span className="et-pieds" data-couleur={couleurCase(m, -1).couleur || undefined} aria-hidden="true"/>}</div>
           </article>);
 });
 
@@ -842,7 +883,11 @@ function Statuts({ n, statut, setStatut }) {
   );
 }
 
-export default function StockV2({ s }) {
+export default function StockV2({ s: sRecu }) {
+  // (27 déc.) La règle touchée sous un meuble dessiné ⇒ le réglage de CE meuble, ouvert à cette règle (`Personnaliser`).
+  const [regle, setRegle] = React.useState(null);
+  const regler = React.useCallback((id, section) => setRegle({ id: String(id), section, k: Date.now() }), []);
+  const s = React.useMemo(() => ({ ...sRecu, regler }), [sRecu, regler]);
   const { Icon, Mic, mots } = s;
   const [seance, setSeance] = React.useState(null);      // { cles: [...], deplacer: bool }
   // (4 déc., stock-simple) « Aller chercher » : la liste est FIGÉE à l'ouverture (une sortie ne fait pas sauter la suivante).
@@ -884,7 +929,9 @@ export default function StockV2({ s }) {
   const [pointure, setPointureEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_taille') || ''; } catch (_) { return ''; } });
   const setPointure = (v) => { setPointureEtat(v); try { localStorage.setItem('vrm_stock_taille', v); } catch (_) {} };
   const aRangerCles = s.aRanger.map(s.cleDe).filter(Boolean);
-  const lancer = (cles, deplacer = false) => { if (cles.length) { fermerLigne(); setSeance({ cles, deplacer, id: Date.now() }); setSeanceOuverte(true); } };
+  // (27 déc.) Un article PROUVÉ vendu n'entre jamais dans la séance, d'où que vienne la demande (Annonces, une fiche, la recherche).
+  const pasVendu = (k) => { const f = s.ficheDe(k); return !(f && s.estVendu(f)); };
+  const lancer = (demandees, deplacer = false) => { const cles = demandees.filter(pasVendu); if (cles.length) { fermerLigne(); setSeance({ cles, deplacer, id: Date.now() }); setSeanceOuverte(true); } };
   const rangerA = (k) => lancer([k, ...aRangerCles.filter((x) => x !== k)]);
   // La feuille anime sa sortie (300 ms) avant que la séance soit oubliée ; une séance relancée entre-temps reste.
   const fermerSeance = () => { const id = seance ? seance.id : null; setSeanceOuverte(false); setTimeout(() => setSeance((x) => (x && x.id === id ? null : x)), 320); };
@@ -1031,8 +1078,7 @@ export default function StockV2({ s }) {
         <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
         <ArriveesStock cles={s.arrivants}/>
         <AExpedierStock ordi={ordinateur} lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
-        <AVerifierStock ordi={ordinateur} lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
-        <ArrivesARanger Icon={s.Icon}/>
+        <ArrivesARanger Icon={s.Icon} vendus={s.achatsVendus}/>
         {/* « À RANGER · N » : la liste d'abord, « Ranger » au bout de chaque rangée. */}
         {/* Pendant la lecture, le squelette a la FORME de « À ranger » (5 rangées) : la liste arrive à sa place, les meubles
             ne sautent pas (mesuré au banc stock-rangement : CLS 0,31 quand la liste arrivait sur une ligne de texte). */}
@@ -1051,6 +1097,8 @@ export default function StockV2({ s }) {
             <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{tr('ar.pourquoi')}</Pourquoi>
           </div>) : null}
         {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length) })}</Bouton></div> : null}
+        {/* (27 déc.) Après « À ranger » : une vente pas sûre est à regarder, elle n'est pas proposée. */}
+        <AVerifierStock ordi={ordinateur} lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
 
         {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
         {(s.aSortir || []).length ? (
@@ -1063,7 +1111,7 @@ export default function StockV2({ s }) {
         <SortisCarPartis s={s}/>
   </>);
   const vueStock = (<>
-        {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
+        {vueVue === 'etagere' ? <Etagere s={s} statut={statut} regler={s.regler}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}
           {pointureVue ? (
             <Groupe titre={pointureVue === INCONNUE ? tr('i29.pt.groupeInconnue', { n: nombre(lignesPointure.length) }) : tr('i29.pt.groupe', { t: libPointure(groupesP.find((g) => g.cle === pointureVue)), n: nombre(lignesPointure.length) })}
@@ -1138,6 +1186,7 @@ export default function StockV2({ s }) {
   </>);
   const feuilles = (<>
       {s.blocs.modale}
+      {(() => { const mr = regle ? s.meubles.find((x) => String(x.id) === regle.id) : null; return mr ? <Personnaliser key={'rg' + mr.id + regle.k} s={s} m={mr} section={regle.section} ouverte fermer={() => setRegle(null)} ouvrirMeuble={(id) => regler(String(id), 'cases')}/> : null; })()}
 
       <FeuilleVendueSansCase s={s} l={vendueSansCase} fermer={() => setVendueSansCase(null)} ouvrirFiche={ouvrirFiche}/>
       <InstallationGuidee s={s} ouverte={installation} fermer={() => { setInstallation(false); setBullesDemandees(true); }} rangerPremiere={() => lancer(aRangerCles)}/>
@@ -1183,7 +1232,7 @@ function StockTelephoneV4({ s, aRangerCles, lireLigneDe, dansFiche, corps, feuil
   return (
     <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sm-v4="">
       {s.blocs.inventaire}{s.blocs.annuel}
-      <StockV4 s={s} aRangerCles={aRangerCles} nAffiche={s.nombres.enLigne} ouvrirFiche={ouvrirFiche} ouvrirPlus={() => setPlus(true)} tailles={tailles} ouvrirTaille={ouvrirTaille}/>
+      <StockV4 s={s} aRangerCles={aRangerCles} nAffiche={s.nombres.enLigne} ouvrirFiche={ouvrirFiche} ouvrirPlus={() => setPlus(true)} tailles={tailles} ouvrirTaille={ouvrirTaille} regler={s.regler}/>
       {fiche ? dansFiche(fiche) : null}
       <Feuille ouverte={liste} onFermer={() => setListe(false)} titre={tr('v4st.toutStock')} detente="pleine" className="sr-feuille sm-feuille" attrs={{ 'data-v4st-liste': '' }}>
         {liste ? <div className="sr-ecran sm-ecran" data-sr-ecran="">{corps}</div> : null}

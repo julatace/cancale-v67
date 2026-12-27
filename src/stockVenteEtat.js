@@ -36,7 +36,7 @@ const RANG = { aexpedier: 3, vendue: 2, expedie: 1 };
 
 export const ETATS_VENTE_STOCK = Object.freeze(['aexpedier', 'vendue', 'expedie']);
 
-// preuves   : { vendus: Set<idAnnonce>, paires: [{ tx, uid, item }], revenuesItems: Set<idAnnonce> } | null | undefined
+// preuves   : { vendus: Set<idAnnonce>, paires: [{ tx, uid, item, etat }], revenuesItems: Set<idAnnonce> } | null | undefined
 // ventes    : les ventes Vinted lues par la coque (tableau) | null | undefined — { transaction_id, status, transaction_user_status, date }
 // numeros   : { [idAnnonce]: { numero } } — la fiche de chaque annonce Vinted
 // publies   : Set des clés de `vrm_stock_vendus` (Annonces : Vinted + Leboncoin, eBay, Vestiaire, par identité)
@@ -50,6 +50,7 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
   const etat = new Map();       // clé → { etat, tx, date, items:Set }
   const aVerifier = new Map();  // clé → raison
   const revenus = new Set();
+  const partisDit = new Set();      // (27 déc.) vendus dont la TRANSACTION elle-même dit le colis parti (« Commande livrée »)
   const pub = aSet(publies), aexp = aSet(aExpPub);
   const su = !!(preuves && preuves.vendus instanceof Set);
   const parTx = new Map();
@@ -72,6 +73,10 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
       if (o && typeof annulee === 'function' && annulee(o)) continue;            // annulée, retour : elle revient
       const date = o ? Date.parse(str(o.date)) : NaN;
       const e = !o ? 'vendue' : (typeof aExpedier === 'function' && aExpedier(o)) ? 'aexpedier' : (typeof parti === 'function' && parti(o)) ? 'expedie' : 'vendue';
+      // (27 déc., Julien : « arrête de proposer […] des articles qui sont déjà vendus ») La liste des ventes de ce compte n'est pas lue,
+      // mais la transaction qui prouve la vente dit « livrée » : l'envoi est SU. L'état reste 'vendue' (aucune case n'est libérée
+      // là-dessus : la sortie automatique garde sa preuve) ; l'écran ne montre plus un vendu livré qui n'est dans aucune case.
+      if (e === 'vendue' && str(p.etat) && typeof parti === 'function' && parti({ status: str(p.etat), transaction_user_status: '' })) partisDit.add(k);
       poser(k, e, str(p.tx), date, item);
     }
     for (const item of preuves.vendus) { if (vusItems.has(str(item))) continue; poser(numDe(item), 'vendue', '', NaN, item); }
@@ -92,11 +97,14 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
     if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); }
   }
   // Vinted dit « vendue » (annonce fermée) sans transaction qui le prouve : à vérifier, jamais retirée.
-  for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k)) aVerifier.set(k, 'vinted-sans-preuve'); }
+  // (27 déc.) Sauf si une AUTRE annonce, plus RÉCENTE (les identifiants de Vinted montent), est présente sous ce N° : il est en vente —
+  // le même article ne peut pas être à la fois « à ranger » et « Vinted dit vendu ».
+  const remisDepuis = (k, id) => { const a = act.get(k); const ids = a ? (a.ids instanceof Set ? a.ids : aSet(a.ids)) : null; const n = Number(id); return !!ids && Number.isFinite(n) && !ids.has(str(id)) && [...ids].some((x) => Number(x) > n); };
+  for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k) && !remisDepuis(k, id)) aVerifier.set(k, 'vinted-sans-preuve'); }
   const vendus = new Set(etat.keys());
   const de = (e) => [...etat].filter(([, v]) => v.etat === e).map(([k]) => k);
   // `aExpedier` : la règle unique, la même que Colis et Aujourd'hui. `envoiPasLu` : vendus dont l'envoi n'est pas su. `restants` : les deux.
-  return { su, etat, vendus, aExpedier: new Set(de('aexpedier')), envoiPasLu: new Set(de('vendue')), restants: new Set([...de('aexpedier'), ...de('vendue')]), expedies: new Set(de('expedie')), revenus, aVerifier };
+  return { su, etat, vendus, aExpedier: new Set(de('aexpedier')), envoiPasLu: new Set(de('vendue')), restants: new Set([...de('aexpedier'), ...de('vendue')]), expedies: new Set(de('expedie')), partisDit, revenus, aVerifier };
 }
 
 // ── « DEPUIS TA DERNIÈRE VISITE » ──────────────────────────────────────────────────────────────────────────────────────
