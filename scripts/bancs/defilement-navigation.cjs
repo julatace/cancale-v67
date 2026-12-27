@@ -40,7 +40,7 @@ const base = () => {
     vinted_urssaf_mois: { at: Date.now() - 3600000, mois: [{ ym: YM, ca: 300, n: 3, par: { Vinted: { n: 3, ca: 300 } } }], aDater: { n: 0, ca: 0, par: {} }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'nonRelie' } } });
   return { lignes, comptes: NV.JEU_COMPTES, ecritures: 0 };
 };
-const ATTENDU = { journee: 'journee', annonces: 'paires', garage: 'paires', achats: 'achats', ventes: 'ventes', cat_bord: 'ventes', compta: 'compta', dashboard: 'compta' };
+const ATTENDU = { journee: 'journee', annonces: 'annonces', garage: 'garage', achats: 'achats', ventes: 'ventes', cat_bord: 'ventes', compta: 'compta', dashboard: 'compta' };
 
 const etat = (pg) => pg.evaluate(() => {
   const m = document.querySelector('.vrm-main'); const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]');
@@ -51,7 +51,18 @@ const defiler = (pg, y) => pg.evaluate((y) => { const m = document.querySelector
 const attendre = (pg, ms = 1200) => pg.waitForTimeout(ms);
 // Le geste « pause » : la mémoire du défilement range la position à la sortie ; on laisse le temps au tenir (2,5 s) de finir.
 const poser = async (pg) => { await pg.mouse.move(5, 300).catch(() => {}); await attendre(pg, 2800); };
-const barre = async (pg, id) => { await pg.locator(`nav[data-n-onglets] [data-nav-entree="${id}"]`).first().tap(); await attendre(pg, 1800); };
+// (23 déc., Julien : « comme sur Boursorama ») La barre a deux niveaux : Aujourd'hui · Vinted · Stock · Argent ; Annonces, Ventes, Achats sont
+// dans l'espace Vinted (toucher « Vinted », puis l'onglet ; « ‹ » ramène au niveau 1). Le même chemin que son doigt, jamais une adresse.
+const DANS_VINTED = { paires: 'annonces', annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'favoris' };
+const onglet = (pg, id) => pg.locator(`nav[data-n-onglets] [data-nav-entree="${id}"]`).first();
+const barre = async (pg, id) => {
+  const sub = DANS_VINTED[id], cible = sub || id;
+  if (!(await onglet(pg, cible).count())) {
+    if (!sub || !(await onglet(pg, 'vinted').count())) { await pg.locator('[data-esp-retour]:visible').first().tap({ timeout: 8000 }); await onglet(pg, 'journee').waitFor({ timeout: 8000 }); }
+    if (sub) { await onglet(pg, 'vinted').tap({ timeout: 8000 }); await onglet(pg, sub).waitFor({ timeout: 8000 }); await attendre(pg, 1200); }
+  }
+  await onglet(pg, cible).tap({ timeout: 8000 }); await attendre(pg, 1800);
+};
 const segment = async (pg, libelle) => {
   const l = pg.locator('.vrm-main').getByRole('button', { name: new RegExp('^' + libelle + '$') }).first();
   if (await l.count()) await l.tap(); else await pg.locator(`.vrm-main :text-is("${libelle}")`).first().tap();

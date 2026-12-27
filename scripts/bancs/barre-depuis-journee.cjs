@@ -9,10 +9,14 @@
 //  visible : il n'y en a aucun sur Ma journée au téléphone ⇒ aucun toucher, « pas arrivé ».
 //  L'app, elle, y mène. Ce banc tient la promesse au doigt, pour TOUS les onglets :
 //
-//   J1  la barre = Aujourd'hui · Annonces (`paires`) · Ventes · Achats · Argent, chacun visible ;
+//  ⚠️⚠️ (23 déc., Julien : « comme sur Boursorama […] quand on clique dessus, on a annonces, achats, ventes […] remplacé par les
+//  onglets » ; « pour revenir […] une petite flèche en haut à gauche » — CLAUDE.md §3 « Onglets de site ») La barre a DEUX niveaux :
+//   J1  niveau 1 = Aujourd'hui · Vinted · Stock · Argent (Vinted seul site prouvé ici), chacun visible ;
+//       toucher « Vinted » REMPLACE la barre par la sienne : Annonces · Ventes · Achats · Messages · Favoris ;
 //   J2  ouverture sans rien de repris ⇒ Ma journée ; puis, au DOIGT (touchscreen.tap au centre
-//       de l'onglet, jamais un clic de souris), chaque onglet ⇒ SON écran (Annonces ⇒ annonces),
-//       lui seul allumé, puis Aujourd'hui ⇒ Ma journée, et ainsi de suite (aller-retour) ;
+//       de l'onglet, jamais un clic de souris), depuis Ma journée : Stock et Argent ⇒ LEUR écran ; Vinted puis chacun de ses
+//       onglets ⇒ SON écran, lui seul allumé ; retour à Ma journée par l'onglet (niveau 1) ou par « ‹ » (depuis Vinted), la
+//       barre du niveau 1 revenue ;
 //   J3  le cas du signalement : un dernier écran laissé il y a 13 h (`vrm_reprise_ecrans`, plus
 //       de 12 h ⇒ Ma journée) et une recherche d'Annonces de 11 min ⇒ Ma journée, puis les
 //       mêmes allers-retours ⇒ chaque écran ;
@@ -54,11 +58,14 @@ function fabriquer(reprise) {
     ],
   });
 }
-// L'onglet de la barre ⇒ l'écran attendu (Annonces : `paires` ouvre le dernier de Annonces · Stock ; appareil neuf ⇒ Annonces).
-// (23 nov., intégration) La barre native de main (`BarreOnglets`, 21 nov. « garde les onglets ») : Aujourd'hui · Annonces ·
-// Ventes · Achats · Argent ; ses onglets sont `[data-n-onglets] > .n-onglet` (l'identifiant reste `data-nav-entree`).
-const ONGLETS = [['paires', 'annonces'], ['ventes', 'ventes'], ['achats', 'achats'], ['compta', 'compta']];
-const BARRE = ['journee', 'paires', 'ventes', 'achats', 'compta'];
+// L'onglet de la barre ⇒ l'écran attendu. Ses onglets sont `[data-n-onglets] > .n-onglet` (l'identifiant : `data-nav-entree`).
+const BARRE = ['journee', 'vinted', 'garage', 'compta'];
+const N1 = [['garage', 'garage'], ['compta', 'compta']];
+const VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
+// « Favoris » ouvre Messages sur sa zone Favoris et offres (src/navigation/espaces.js `ongletDeLEcran`).
+const ECRANS_VINTED = [['annonces', 'annonces'], ['ventes', 'ventes'], ['achats', 'achats'], ['messages', 'messages'], ['favoris', 'messages']];
+const barreIds = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] > .n-onglet')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.getAttribute('data-nav-entree')));
+const barreEst = (pg, l, ms = 10000) => H.attendre(async () => JSON.stringify(await barreIds(pg)) === JSON.stringify(l), ms, 150);
 const ecran = (pg) => pg.evaluate(() => (document.querySelector('main.vrm-main') || {}).dataset?.ecran || '');
 const allumes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] > .n-onglet[aria-current="page"]')].map((b) => b.getAttribute('data-nav-entree')));
 const capture = async (pg, nom) => { try { await pg.screenshot({ path: path.join(CAPT, nom + '.png') }); } catch (_) {} };
@@ -81,32 +88,47 @@ async function toucherOnglet(pg, id) {
 }
 async function arrive(pg, voulu, ms = 10000) { return H.attendre(async () => (await ecran(pg)) === voulu, ms, 150); }
 
+const libelle = (pg, id) => pg.evaluate((id) => { const b = document.querySelector(`[data-n-onglets] > .n-onglet[data-nav-entree="${id}"] .n-onglet-libelle`); return b ? b.textContent.trim() : ''; }, id);
+// « ‹ » en haut à gauche de l'espace d'un site : au doigt, comme un onglet.
+async function toucherRetour(pg) {
+  const r = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-esp-retour]')].find((e) => e.getClientRects().length); if (!b) return null; const q = b.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; const d = document.elementFromPoint(x, y); return { x, y, w: q.width, h: q.height, sous: !!(d && b.contains(d)) }; });
+  if (r) await pg.touchscreen.tap(r.x, r.y);
+  return r;
+}
 async function parcours(pg, qui) {
-  // J1 · la barre
-  const ids = await pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] > .n-onglet')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.getAttribute('data-nav-entree')));
-  dit(JSON.stringify(ids) === JSON.stringify(BARRE), `J1 ${qui} : la barre = Aujourd'hui · Annonces (paires) · Ventes · Achats · Argent, visibles`, JSON.stringify(ids));
-  const libAnnonces = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglets] > .n-onglet[data-nav-entree="paires"] .n-onglet-libelle'); return b ? b.textContent.trim() : ''; });
-  dit(libAnnonces === 'Annonces', `J1 ${qui} : l'onglet « paires » s'appelle « Annonces »`, libAnnonces);
-  const vus = [];
-  for (const [id, voulu] of ONGLETS) {
-    // Depuis Ma journée.
-    if ((await ecran(pg)) !== 'journee') { await toucherOnglet(pg, 'journee'); await arrive(pg, 'journee'); }
-    const depart = await ecran(pg);
-    const { bx } = await toucherOnglet(pg, id);
-    const juste = await arrive(pg, voulu);
+  // J1 · la barre du niveau 1
+  dit(await barreEst(pg, BARRE), `J1 ${qui} : la barre = Aujourd'hui · Vinted · Stock · Argent, visibles`, JSON.stringify(await barreIds(pg)));
+  dit((await libelle(pg, 'vinted')) === 'Vinted', `J1 ${qui} : l'onglet du site s'appelle « Vinted »`, await libelle(pg, 'vinted'));
+  const depuisJournee = async () => { if ((await ecran(pg)) !== 'journee') { if ((await barreIds(pg)).includes('journee')) await toucherOnglet(pg, 'journee'); else await toucherRetour(pg); await arrive(pg, 'journee'); } return ecran(pg); };
+  const juger = async (depart, id, voulu, bx) => {
+    // « Favoris » et « Messages » partagent l'écran : c'est l'onglet allumé qui les distingue.
+    const juste = await H.attendre(async () => (await ecran(pg)) === voulu && JSON.stringify(await allumes(pg)) === JSON.stringify([id]), 10000, 150);
     await pg.waitForTimeout(300);
     const e = await ecran(pg), on = await allumes(pg);
-    vus.push({ id, depart, e, on, sous: bx && bx.sous, dessus: bx && bx.dessus });
     await capture(pg, `${qui}-${id}`);
     dit(depart === 'journee' && juste && e === voulu, `J2 ${qui} : Ma journée ⇒ toucher « ${id} » ⇒ ${voulu}`, `départ ${depart} · arrivé ${e}`);
     dit(on.length === 1 && on[0] === id, `J2 ${qui} : « ${id} » seul allumé`, JSON.stringify(on));
     dit(!!(bx && bx.sous && bx.w >= 44 && bx.h >= 44), `J4 ${qui} : le centre de « ${id} » est sous le doigt (≥ 44 px)`, JSON.stringify(bx));
-    // Retour à Ma journée par l'onglet.
+  };
+  for (const [id, voulu] of N1) {
+    const depart = await depuisJournee();
+    const { bx } = await toucherOnglet(pg, id);
+    await juger(depart, id, voulu, bx);
     await toucherOnglet(pg, 'journee');
-    const retour = await arrive(pg, 'journee');
-    dit(retour, `J2 ${qui} : « Aujourd'hui » ⇒ Ma journée (depuis ${voulu})`, await ecran(pg));
+    dit(await arrive(pg, 'journee'), `J2 ${qui} : « Aujourd'hui » ⇒ Ma journée (depuis ${voulu})`, await ecran(pg));
   }
-  return vus;
+  for (const [id, voulu] of ECRANS_VINTED) {
+    const depart = await depuisJournee();
+    const { bx: bv } = await toucherOnglet(pg, 'vinted');
+    const remplacee = await barreEst(pg, VINTED);
+    dit(remplacee && !!(bv && bv.sous && bv.h >= 44 && bv.w >= 44), `J1 ${qui} : toucher « Vinted » remplace la barre (${VINTED.join(' · ')})`, JSON.stringify({ barre: await barreIds(pg), bv }));
+    if (id === 'annonces') dit((await ecran(pg)) === 'annonces' && (await libelle(pg, 'annonces')) === 'Annonces', `J1 ${qui} : la première fois, Vinted s'ouvre sur « Annonces »`, `${await ecran(pg)} · ${await libelle(pg, 'annonces')}`);
+    const { bx } = await toucherOnglet(pg, id);
+    await juger(depart, id, voulu, bx);
+    const r = await toucherRetour(pg);
+    const retour = await arrive(pg, 'journee') && await barreEst(pg, BARRE);
+    dit(retour && !!(r && r.sous && r.w >= 44 && r.h >= 44), `J2 ${qui} : « ‹ » (≥ 44 px, sous le doigt) ⇒ Ma journée et la barre du niveau 1 (depuis ${id})`, JSON.stringify({ e: await ecran(pg), barre: await barreIds(pg), r }));
+  }
 }
 
 (async () => {
