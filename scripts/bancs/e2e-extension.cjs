@@ -259,6 +259,8 @@ const taperReduction = async (pg, v) => { await pg.evaluate((v) => { const c = d
 const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(() => {}); await attendreQue(async () => !(await lireFeuille(pg)), 4000, 200); };
 // Le temps a passé : Vinted est ouvert depuis longtemps (la discrétion a son audit), l'espace entre deux baisses aussi.
 const tempsPasse = (ctx) => dansSW(ctx, ID_COURANT, async () => { const m = (await chrome.storage.local.get('vrmOuverture')).vrmOuverture || {}; for (const k of Object.keys(m)) { m[k].depuis = Date.now() - 3600000; m[k].vu = Date.now(); } await chrome.storage.local.set({ vrmOuverture: m }); await chrome.storage.local.remove('vrmPrixAttSuivant'); });
+// SA règle générale : jamais sous 80 % du prix (`vrm_regle_prix`, src/regleOffresReglage.js).
+const poserPlancher = (pg) => pg.evaluate(() => localStorage.setItem('vrm_regle_prix', JSON.stringify({ v: 1, choix: 'regle', pct: 80, bas: null, sous: 'laisser', at: Date.now() })));
 // LE LIEN DU PANNEAU, tel que l'app l'écrit (`lienPanneau`) : un nouvel onglet.
 const LIEN_PANNEAU = (id) => `https://www.vinted.fr/?vrm=panneau&page=prix&ids=${id}&action=baisser`;
 async function ouvrirLienPanneau(ctx, id) { const p = await ctx.newPage(); await p.bringToFront(); await p.goto(LIEN_PANNEAU(id), { waitUntil: 'domcontentloaded' }).catch(() => {}); return p; }
@@ -476,7 +478,7 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       dit(!!f0 && f0.part === '0' && f0.lignes.length === 1 && f0.lignes[0].raison === 'sans-plancher' && !!f0.bouton && !f0.bouton.ouvert && r0.onglets === 0, '4a : sans plancher ⇒ sautée, dite, « Continuer » fermé', JSON.stringify(f0));
       await fermerFeuille(pg);
       // SA règle générale : jamais sous 80 % du prix (48 € pour 60 €).
-      await pg.evaluate(() => localStorage.setItem('vrm_regle_prix', JSON.stringify({ v: 1, choix: 'regle', pct: 80, bas: null, sous: 'laisser', at: Date.now() })));
+      await poserPlancher(pg);
       const rA = await baisserDepuisApp(ctx, pg, 91010001);
       const cleA = 'vinted:111:91010001';
       const fBas = await taperReduction(pg, '50');
@@ -583,6 +585,8 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       dit(!!v222 && !tx111.includes('8002001'), '5 : la vente d’autre_b est rangée sous autre_b, jamais sous vendeur_a', JSON.stringify({ v222: !!v222, tx111 }));
       // « Baisser » pour la paire de vendeur_a ; l'onglet est sur autre_b : la feuille la saute, le panneau ne la lance pas.
       await attendre(2000);
+      if (!/vrm\.center/.test(pg.url())) await pg.goto('https://vrm.center/', { waitUntil: 'domcontentloaded' });
+      await poserPlancher(pg);   // la seule raison de sauter la paire est le compte de l'onglet
       const d4 = vinted().length, t4 = Date.now();
       const r = await baisserDepuisApp(ctx, pg, 91010001);
       await capture(pg, '5-feuille');

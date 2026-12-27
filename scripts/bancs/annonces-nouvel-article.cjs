@@ -111,7 +111,10 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
             const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (!b) return null;
             // (27 déc., CI chargée : [] à 400 ms) l'état — le menu peint, deux fois le même —, 10 s au plus ; jamais là ⇒ rouge.
             const lire = () => [...document.querySelectorAll('[data-tt-plus-choix]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix'));
-            b.click(); let c = []; for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 250)); const x = lire(); if (x.length && x.join() === c.join()) break; c = x; }
+            let c = [];
+            // Un toucher pris pendant que la liste se redessine referme le menu : comme lui, on retouche (3 fois au plus, 5 s chacune).
+            for (let k = 0; k < 3 && !c.length; k++) { const b2 = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length && !e.closest('[inert], [aria-hidden="true"]')); if (!b2) { await new Promise((r) => setTimeout(r, 1500)); continue; }
+              b2.click(); for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 250)); const x = lire(); if (x.length && x.join() === c.join()) break; c = x; } }
             b.click(); return c;
           });
           dit(Array.isArray(cles) && cles.length > 0, `${vue} N4 : le « ⋯ » d'une ligne s'ouvre`, JSON.stringify(cles));

@@ -82,7 +82,10 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         const ca = await sansCompte(o);
         dire(ca === 0, `${vue} · C Achats : un seul compte ⇒ aucun compte écrit sur les rangées (${ca})`);
         // ── A2 · Ventes
-        await aller(o, 'ventes'); await photo(o, `rangees-ventes-${vue}`);
+        await aller(o, 'ventes');
+        // (27 déc.) les rangées PEINTES, 20 s au plus (0 rangée à 2,5 s sur une machine chargée) — jamais là ⇒ rouge (§6.5).
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].some((r) => r.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
+        await photo(o, `rangees-ventes-${vue}`);
         const V = await o.pg.evaluate(() => {
           const lignes = [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length);
           return { n: lignes.length, hMax: Math.max(0, ...lignes.map((l) => { const t = l.querySelector('.n-tt-article-titre'); return t ? Math.round(t.getBoundingClientRect().height) : 99; })),

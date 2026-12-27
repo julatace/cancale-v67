@@ -230,7 +230,7 @@ const attendrePublie=(pg)=>pg.waitForFunction(()=>{ try{ const v=JSON.parse(loca
     // posé comme son clic l'écrit (`vinted_urssaf_freq`).
     const RYTHME={ vinted_urssaf_freq:'trimestriel' };
     await essaie('A',async()=>{
-      const { ctx, pg, errs }=await page(b,{ main:RYTHME }); await pg.evaluate(TRACE);
+      const { ctx, pg, errs }=await page(b,{ main:RYTHME }); await pg.addInitScript(TRACE);
       await aller(pg,'compta','[data-stats-carte="mois"]',300);
       const pub=await attendrePublie(pg);
       dit(!!pub,'sans ouvrir Ventes, Argent calcule seul et publie (26 déc.)');
@@ -331,7 +331,7 @@ const attendrePublie=(pg)=>pg.waitForFunction(()=>{ try{ const v=JSON.parse(loca
       await ctx.close();
     });
     await essaie('D2',async()=>{
-      const { ctx, pg, errs }=await page(b,{ main:{ vrm_prenom:'' } }); await pg.evaluate(TRACE);
+      const { ctx, pg, errs }=await page(b,{ main:{ vrm_prenom:'' } }); await pg.addInitScript(TRACE);
       await aller(pg,'compta','[data-compta-resultat]',300);
       const pub=await attendrePublie(pg); await pg.waitForTimeout(1200);
       const tr=(await pg.evaluate(()=>window.__trace||[])).filter((x)=>x.etat!=null), sans=tr.filter((x)=>!x.pub);
