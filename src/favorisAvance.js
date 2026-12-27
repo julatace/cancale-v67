@@ -5,6 +5,7 @@
 //   · un message ne compte « envoyé » que relu chez Vinted (le journal du serveur : `etat: 'envoye'`) ;
 //   · arrêté ⇒ JAMAIS de « prochain » ni d'heure de départ : la vraie raison, et le geste qui relance ;
 //   · « pas su » (aucun tour récent, compte pas lu) se dit, jamais « tout va bien ».
+import { jourParis } from './dateParis.js';
 
 // <favoris-avance-regle>
 // Au-delà, le dernier tour de l'agent ne dit plus rien de maintenant (il passe toutes les 2 à 5 min).
@@ -24,7 +25,7 @@ const AV_ECARTS = { contacte_30j: 'contacte_30j', conversation_existante: 'conve
   destinataire_non_prouve: 'destinataire_non_prouve', identite_non_confirmee: 'destinataire_non_prouve', offre_sous_plancher: 'mini', sous_prix_mini: 'mini', offre_garde_prix: 'mini', offre_sans_plancher: 'sans_mini', filtre: 'filtre', exclu: 'filtre', conversation_refusee: 'refus', offre_refusee: 'refus', texte_refuse: 'refus' };
 export const avanceRaison = (c) => AV_ECARTS[String(c || '').replace(/-/g, '_')] || 'autre';
 const avEnt = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
-const avJour = (t) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return new Date(t).toISOString().slice(0, 10); } };
+const avJour = (t) => jourParis(t);
 // Le bilan du JOUR (heure de Paris), lu au journal du serveur : une personne compte une fois, son dernier état gagne.
 // `reprise` : rien n'est parti et le favori repassera — ni envoyé ni écarté.
 export function avanceJour(journal, maintenant) {

@@ -126,6 +126,7 @@ const COUPLES = {
   'src/fiscalitePays.js|www.vmi.lt': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/fiscalitePays.js|www.porezna-uprava.gov.hr': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/pays.js|www.irs.gov': ['lien', LIEN + ' — la SOURCE officielle d’une règle du pays (1099-K), ouverte sur SON toucher (23 déc., international-ebay)'],
+  'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — tâche en échec : ouvrir la conversation ou l’annonce, sur SON toucher (27 déc.)'],
   'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],
   'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » : la conversation ou l’annonce d’une tâche qui a échoué, sur SON toucher (27 déc.)'],
   'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
