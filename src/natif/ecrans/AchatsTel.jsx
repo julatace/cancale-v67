@@ -177,7 +177,17 @@ export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieurs
 
 // UN ACHAT. `mode` : 'route' (frise et lieu) · 'retire' (la date du retrait, l'état) · '' (À confirmer, Terminés, Annulés…).
 export { Vendeur };
-export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
+// Un colis marqué « Retiré » sans achat relié : son transporteur, son code, son n°, et l'inverse du geste.
+export function CarteColisRetire({ c, nomTransp }) {
+  const nomT = (nomTransp && nomTransp(c.transp)) || '';
+  return (
+    <article className="apt-carte apt-retire" data-av-coche-seul={c.cle}>
+      <div className="apt-tete"><CaseLogo cle={c.transp} nom={nomT}/><div className="apt-textes"><span className="apt-titre n-v3-ligne-titre">{c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis'))}</span><Meta>{[c.lieu, c.code, c.suivi ? groupesDe4(c.suivi) : ''].filter(Boolean).join(' · ')}</Meta></div></div>
+      <p className="apt-retire-le"><span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{c.ms ? tr('atel.retireLe', { date: jour(c.ms) }) : tr('atel.o.retires1')}</b></p>
+      <div className="apt-retour-gestes"><button type="button" className="sb-touche apt-touche" data-av-remettre={c.cle} onClick={c.remettre}>{tr('atel.remettre')}</button></div>
+    </article>);
+}
+export function CarteAchat({ t, Photo, onRemettre = null, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
   const l = t.ligne || null;
   const quand = quandRelatif(t.t);
   const mention = l && !l.lot ? mentionRecu(l.recuEtat) : null;
@@ -203,6 +213,8 @@ export function CarteAchat({ t, Photo, onToucher, attrs = {}, titre, mode = '', 
       </div>
       {mode === 'retire' && l && l.retrait ? <p className="apt-retire-le" data-av-retire-le={l.retrait.ms ? String(l.retrait.ms) : 'pas-lu'} data-av-retire-source={l.retrait.source}>
         <span className="apt-coche" aria-hidden="true"><IconeV3 nom="coche" taille={13}/></span><b>{l.retrait.ms ? tr('atel.retireLe', { date: jour(l.retrait.ms) }) : tr('atel.o.retires1')}</b><span>{l.etape && l.etape.valide ? tr('atel.fini') : tr('a3.o.confirmer')}</span></p> : null}
+      {onRemettre && l && l.retrait && l.retrait.source === 'clic' && !(l.etape && l.etape.valide) ? <div className="apt-retour-gestes"><button type="button" className="sb-touche apt-touche" data-av-remettre={t.cle} onClick={() => onRemettre(l)}>{tr('atel.remettre')}</button></div> : null}
+      {t.limiteSignaler ? <p className="apt-retour-etape est-presse" data-av-limite-signaler={String(t.limiteSignaler)}>{t.etat}</p> : null}
       {frise ? <div className="apt-suivi">{arrivee ? <p className="apt-arrivee" data-av-arrivee-prevue="">{arrivee}</p> : null}<Frise f={frise}/></div> : null}
       <PiedLieu l={l && !l.lot ? l : null} lieu={lieu} sansLieu={groupe} geste={mode !== 'retire'}/>
     </article>

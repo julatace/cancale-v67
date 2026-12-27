@@ -64,6 +64,12 @@
 .apt-retire > .apt-tete > .apt-photo { width: 80px; height: 80px; }
 .apt-retire .apt-textes { min-height: 80px; }
 
+/* (27 déc.) À valider, Retours et litiges : où il en est et sa date limite, puis le geste utile. */
+.apt-retour-etape { margin: 0; padding: 10px 14px; border-top: 1px solid var(--apt-filet); font: 400 14px/20px var(--n-police); color: var(--apt-gris); overflow-wrap: anywhere; }
+.apt-retour-etape.est-presse { color: var(--apt-encre); font-weight: 600; }
+.apt-retour-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
+.apt-retour-gestes > * { flex: 1 1 0; min-width: max-content; }
+
 /* À retirer : le code énorme, le QR à côté, la date limite, « Retiré ». */
 .apt-arrive { font: 600 13px/18px var(--n-police); color: var(--apt-encre); }
 .apt-ligne { padding: 0 14px 12px; }

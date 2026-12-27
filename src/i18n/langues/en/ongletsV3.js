@@ -314,4 +314,17 @@ export default {
   "atel.aussi": "Also at this point, per Vinted",
   "atel.numPasLu": "Tracking number not read yet",
   "atel.prets.peutEtre": "May already be above",
+  // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.demander": "Label to request",
+  "ru.deposerAvant": "Drop off before {d}",
+  "ru.delaiPasse": "Deadline passed on {d}",
+  "ru.avant": "before {d}",
+  "ru.initie": "Return started",
+  "ru.reparti": "Sent back to the seller",
+  "ru.perime": "No news of this return",
+  "ru.obtenir": "Get the label",
+  "ru.litige": "View the dispute",
+  "ru.conversation": "Open the conversation",
+  "ru.fiche": "Purchase details",
+  "atel.remettre": "Back to collect"
 };

@@ -314,4 +314,17 @@ export default {
   "atel.aussi": "Auch an diesem Punkt, laut Vinted",
   "atel.numPasLu": "Sendungsnummer noch nicht gelesen",
   "atel.prets.peutEtre": "Vielleicht schon oben",
+  // (27 déc.) « Retours et litiges » : une carte par commande ; « Remettre à retirer ».
+  "ru.demander": "Etikett anfordern",
+  "ru.deposerAvant": "Abgeben bis {d}",
+  "ru.delaiPasse": "Frist abgelaufen am {d}",
+  "ru.avant": "bis {d}",
+  "ru.initie": "Rücksendung gestartet",
+  "ru.reparti": "Zurück an den Verkäufer",
+  "ru.perime": "Keine Neuigkeiten zur Rücksendung",
+  "ru.obtenir": "Etikett holen",
+  "ru.litige": "Streitfall ansehen",
+  "ru.conversation": "Unterhaltung öffnen",
+  "ru.fiche": "Kaufdetails",
+  "atel.remettre": "Wieder abzuholen"
 };
