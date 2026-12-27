@@ -44,6 +44,7 @@ import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
 import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import '../refonte-tel-fiches.css';
+import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
@@ -1172,7 +1173,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {baseKO && !E.rangs.length ? pasLuBase
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
-              : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
+              : !E.lu && !E.rangs.length ? <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>
               : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>)
               : <>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;

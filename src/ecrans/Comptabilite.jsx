@@ -12329,6 +12329,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const maintenant = Date.now();
       const atAvant = avant ? Number(avant.at) : NaN;
       const fraiche = Number.isFinite(atAvant) && maintenant - atAvant < URSSAF_REDATE_MS && moisParis(atAvant) === moisParis(maintenant);
+      // (27 déc.) Le calcul lancé SEUL par Argent (`only="calculs"`, src/App.jsx `CalculArgentSeul`) ne remplace jamais une ligne encore fraîche
+      // (moins de 6 h, publiée ici ou par un autre appareil) : il ne la refait que si elle manque ou a vieilli.
+      if (only === 'calculs' && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
       if (!memeChose || !fraiche) save('vinted_urssaf_mois', { ...charge, at: maintenant });
     } catch (_) {}
   }, [sales.items, sales.failedUids, declarables, lbcLu, ebayCmd, declUrssaf, ventesVc, recuNonComptees]);
@@ -15890,7 +15893,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (qui lit les achats sans publier les colis à retirer), la préparation annoncée ne finissait qu'à sa borne de 8 s — la carte
   // des chiffres restait « en lecture » et l'écran ne s'ouvrait qu'au PLAFOND de 2,5 s, 1,7 s après ses données. Banc attente-levee.
   usePreparation('vrm_colis_retirer', litRetraits && accounts.length > 0, repondue(buys));
-  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
+  // (27 déc.) Leboncoin ou eBay ILLISIBLE (`null`) : aucun bénéfice ne sera publié (§5) — « pas su » tout de suite, jamais « lecture… » sans fin.
+  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO || lbcLu === null || ebayCmd === null);
   usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
   const prepCompta = useEnPreparation(CLES_PREPAREES);
   // Les résumés : seulement sur Messages, relus quand la liste change, au plus une
@@ -25375,7 +25379,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-conv-offre-carte="" data-cible="offre" data-offre="attente" data-offre-au-dessus-mini={auDessusMini?String(Math.round(mini)):undefined} data-offre-mini={mini!=null?String(mini):undefined} data-offre-contre={contreMini!=null?String(contreMini):undefined}>
         <CarteOffre qui={openConv.header?.login||''} offre={off.prix} affiche={afficheCompare} mini={mini} fmt={fmtE} quand={evt&&evt.ts||null}
           plancher={<LignePlancher plancher={plancherDeItem(itemF,pc?.devise)} puce offre={off.prix} mini={mini} ambre={C.warn} onSaisir={annonceParId.get(String(itemF))?()=>saisirPrixAnnonce(annonceParId.get(String(itemF))):null}/>}
-          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null} libelleContre={ordiCompta?tr('verre2.fil.offre'):''}/></div>}/>
+          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
         {offreMsg && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
       </div>) };
   };
@@ -25390,7 +25394,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ann=annonceParId.get(String(t.item_id)); if(!ann||(ann.currency&&ann.currency!=='EUR')) return null;
     const pA=Number(ann.price); const uid=String(openConv.acc?.vinted_user_id||'');
     return <div className="vrm-chat-faire-offre" data-cible="faire-offre" data-faire-offre-fil={String(openConv.convId||'')}>
-      <GesteFaireOffreVinted libelle={ordiCompta?tr('verre2.fil.offre'):''} compte={uid} tx={String(t.id)} conv={String(openConv.convId||'')} item={String(t.item_id)} affiche={isFinite(pA)&&pA>0?pA:null}
+      <GesteFaireOffreVinted compte={uid} tx={String(t.id)} conv={String(openConv.convId||'')} item={String(t.item_id)} affiche={isFinite(pA)&&pA>0?pA:null}
         plancher={plancherGardeApp(numeros[String(t.item_id)]||null)} decrit={idBandeau('vinted',openConv.convId)}
         avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/>
     </div>;

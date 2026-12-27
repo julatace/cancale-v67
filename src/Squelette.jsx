@@ -90,6 +90,18 @@ const formeSite = (ecran) => {
   // Messages et Favoris (leur grand titre sous la barre) : la page commence 4 px plus bas que leur contenu vrai.
   return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
 };
+// (27 déc.) LA SUITE de la même forme (titres et rangées seulement), dans l'écran déjà posé dont la liste se lit encore : exactement à la
+// place des rangées de l'écran de démarrage — avant, une dalle arrondie d'un autre dessin les remplaçait, puis les cartes vraies.
+export function AttenteSuite({ ecran, secours = null }) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const e = ref.current, main = e && e.closest('.vrm-main'), t = main && main.querySelector('.n-barre-titre.n-v3-tete'); if (!t) return;
+    const y = (t.closest('.n-v3-bloc') || t).getBoundingClientRect().bottom + 4 - main.scrollTop;
+    e.style.marginTop = Math.round(y - e.getBoundingClientRect().top) + 'px';
+  }, []);
+  const forme = formeSite(ecran);
+  return forme.type === 'div' ? <div ref={ref} className="fe-suite" data-attente-suite={ecran}>{forme}</div> : secours || forme;
+}
 // (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
 // recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,
 // scripts/bancs/reglages-attente.cjs) : la recherche (44, rayon 22), le compte (60), la liste des huit rubriques (8 × 54).

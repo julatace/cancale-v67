@@ -143,6 +143,8 @@ html body .vrm-set .pr-etapes > li::before { content: counter(pr); color: var(--
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status > span:not(.vrm-settings-status-pt) { max-width: 82px; text-align: right; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] { font: 400 11px/14px var(--n-police) !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status[data-statut-reglages="lecture-seule"] > span { max-width: 164px; }
+/* (27 déc.) La recherche au focus : UN anneau, sur le cadre (loupe comprise). */
+:root:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-encre) !important; }
 /* « Pourquoi ? » d'une ligne de « Tout va bien ? » : dans la marge de sa ligne, pas collé au cadre. */
 :root:root:root body .vrm-set .vrm-tvb-sonde .n-rangee-pied .n-pourquoi { padding-inline: 14px !important; }
 :root:root:root body .n-v3-tete[data-v3-bande] .n-barre-droite .vrm-settings-status button { min-height: 44px !important; padding: 0 10px !important; font: 600 13px/18px var(--n-police) !important; }

@@ -129,6 +129,7 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
+  HOTES.push('api.vinted.fr', 'api.www.vinted.fr');   // (27 déc.) l'hôte d'API (commandes, messagerie) : servi seulement quand `M.st.api` est vrai (scénario F)
   const tls = certificat(TMP);
   const distOk = fs.existsSync(path.join(DIST0, 'index.html'));
   const M = monde({ tls, port: PORT, dist: distOk ? DIST0 : TMP, comptes: COMPTES, journal: [] });
@@ -270,8 +271,15 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
     if (veut('F')) {
       console.log('\n── F. 403 avec défi DataDome');
       await oublierLectures(ctx);
-      M.st.forcer.push({ m: 'GET', re: /\/api\/v2\/(wardrobe|users\/current|my_orders)/, status: 403, fois: 50, html: '<html><body><div data-banc="captcha-delivery">datadome</div></body></html>' });
+      const n0F = M.st.vinted.length, servis = () => M.st.vinted.slice(n0F).filter((e) => e.status === 403 && !e.site);
+      M.st.api = true;
+      // (27 déc.) L'ancienne liste, plus les adresses que la 5.806 lit : la liste des commandes et la boîte sur l'hôte d'API, la boîte et les fils d'avant.
+      M.st.forcer.push({ m: 'GET', re: /\/api\/v2\/(wardrobe|users\/current|my_orders|inbox|conversations|transactions|current-user\/escrow-orders)|\/messaging\/main\/(inbox|conversations)/, status: 403, fois: 50, html: '<html><body><div data-banc="captcha-delivery">datadome</div></body></html>' });
       await visiter('301');
+      // Une visite déjà en cours ou un dressing « inchangé » peut ne rien demander : il recharge sa page (deux fois au plus) jusqu'à ce qu'UN 403 soit servi à l'extension.
+      for (let i = 0; i < 2 && !(await attendreQue(async () => servis().length, 15000, 300)); i++) { console.log(`     F : aucun 403 servi à l’extension, page rechargée (${i + 1})`); await oublierLectures(ctx); await visiter('301'); }
+      console.log(`     403 servis à l’extension : ${servis().map((e) => e.h + e.p).join(' · ') || 'aucun'}`);
+      dit(servis().length > 0, 'F : un 403 est bien servi à l’extension');
       const p = await attendreQue(async () => { const x = await local(ctx, ID, ['vrmPauseVinted', 'vrmCaptcha']); return x.vrmPauseVinted && Number(x.vrmPauseVinted.jusqua) > Date.now() ? x : null; }, 40000, 800);
       dit(!!p, 'F : le 403 pose l’arrêt (pause)', JSON.stringify(p));
       const g = await dansSW(ctx, ID, async () => garde('301', { domain: 'www.vinted.fr' }));
@@ -279,6 +287,16 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
       dit(g && typeof g.error === 'string' && g.error.length > 10, 'F : et dit pourquoi', JSON.stringify(g));
       const l301 = M.ligne('harvest_301_listings');
       dit(!!l301 && (l301.data.payload.items || []).length === 3, 'F : la liste rangée du compte reste entière', l301 ? (l301.data.payload.items || []).length : 'aucune');
+      // CHAQUE adresse, une par une, par la lecture de la page (`vintedPage`) : 403 ⇒ pause (c'est elle qui est nommée) ET prudence.
+      const UU = '11111111-2222-4333-8444-555555555555';
+      for (const [nom, adr] of [['dressing', '/api/v2/wardrobe/301/items?page=1&per_page=20'], ['compte', '/api/v2/users/current'], ['ventes', '/api/v2/my_orders?type=sold&page=1&per_page=40'], ['boîte d’avant', '/api/v2/inbox?page=1&per_page=20'], ['fil d’avant', '/api/v2/conversations/9301999'], ['transaction', '/api/v2/transactions/9301000'],
+        ['commandes (hôte d’API)', 'https://api.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?page=1&per_page=20&type=sold'], ['boîte (hôte d’API)', 'https://api.vinted.fr/messaging/main/inbox'], ['fil (hôte d’API)', `https://api.vinted.fr/messaging/main/conversations/${UU}`]]) {
+        await dansSW(ctx, ID, async () => chrome.storage.local.remove(['vrmPauseVinted', 'vrmPrudence', 'vrmCaptcha', 'vrmSecu', 'vrmSecuEtat']));
+        const avant = servis().length;
+        const r = await dansSW(ctx, ID, async (a) => { const x = await vintedPage({ vinted_user_id: '301', domain: 'www.vinted.fr' }, 'GET', a, null, { travail: false }); await new Promise((o) => setTimeout(o, 400)); const s = await chrome.storage.local.get(['vrmPauseVinted', 'vrmPrudence']); const v = await garde('301', { domain: 'www.vinted.fr' }); return { statut: x && x.status, raison: x && x.raison, pause: s.vrmPauseVinted || null, prudence: !!(s.vrmPrudence && s.vrmPrudence['301']), garde: v && v.ok === false }; }, adr);
+        dit(servis().length === avant + 1 && r && r.statut === 403 && r.pause && Number(r.pause.statut) === 403 && Number(r.pause.jusqua) > Date.now() && r.prudence && r.garde, `F : 403 sur ${nom} ⇒ pause, prudence, garde fermée`, JSON.stringify({ servis: servis().length - avant, r }));
+      }
+      M.st.api = false;
       await dansSW(ctx, ID, async () => chrome.storage.local.remove(['vrmPauseVinted', 'vrmPrudence', 'vrmCaptcha']));
       M.st.forcer = [];
     }

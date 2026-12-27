@@ -65,6 +65,7 @@ const lire = (pg) => pg.evaluate(() => {
           const faux = { g1: [], g2: [], g3: [], g4: [], g5: new Set(), g6: [] };
           for (const l of L) {
             await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"]`).click(), l.id); await pg.waitForTimeout(W < 600 ? 650 : 250);
+            l.v = await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"] b`).textContent.trim(), l.id);   // relue : le relevé des articles arrive après la liste
             const r = await lire(pg); if (!r) { faux.g1.push(l.id + ' rien'); continue; }
             if (r.id !== l.id || (r.val !== l.v && r.etat === 'lu')) faux.g1.push([l.id, r.id, l.v, r.val]);
             if (r.courbe != null && Number(r.courbe) !== r.total) faux.g2.push([l.id, r.courbe, r.total]);
@@ -72,7 +73,7 @@ const lire = (pg) => pg.evaluate(() => {
             if (r.coupe || r.sur.length || r.petits.length || r.sw > r.cw) faux.g4.push([l.id, r.coupe, r.sur, r.petits, r.sw - r.cw]);
             r.phrases.forEach((t) => faux.g5.add(t)); if (qui === 'neuf' && (r.val !== '—' || l.v !== '—')) faux.g6.push([l.id, l.v, r.val]);
             if (SHOTS && process.env.TOUS) { const c = await pg.$('.gx-scene'); if (c) await c.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-${l.id}.png`) }); }
-            if (r.svg && r.etat === 'lu' && l.id !== 'entonnoir') { const z = await pg.$('.gx-scene .gx-zone svg'), q = await z.boundingBox(); if (q) { await z.dispatchEvent('pointerdown', { clientX: q.x + q.width * 0.62, clientY: q.y + q.height * 0.55, pointerType: 'touch', bubbles: true }); await pg.waitForTimeout(120);
+            if (r.svg && r.etat === 'lu' && l.id !== 'entonnoir') { const z = await pg.$('.gx-scene .gx-zone svg'), q = await z.boundingBox(); if (q) { for (const fx of [0.62, 0.6, 0.64, 0.57]) { if (await pg.evaluate(() => !!(document.querySelector('.gx-scene .gx-lu') || {}).textContent)) break;   /* un vide entre deux barres ne dit rien : le doigt suivant tombe dessus */ await z.dispatchEvent('pointerdown', { clientX: q.x + q.width * fx, clientY: q.y + q.height * 0.55, pointerType: 'touch', bubbles: true }); await pg.waitForTimeout(120); }
               const v = await pg.evaluate(() => { const e = document.querySelector('.gx-scene .gx-lu'); return { t: e ? e.textContent : '', h: Math.round(document.querySelector('.gx-scene [data-gx]').getBoundingClientRect().height) }; }); if (!v.t || v.h !== r.h) faux.g3.push([l.id, v, r.h]); } }
           }
           dit(!faux.g1.length, `G1 ${nom} : chaque ligne ouvre SON graphique, même valeur`, faux.g1); if (qui === 'gros') { dit(!faux.g2.length, `G2 ${nom} : courbe et colonnes = le total`, faux.g2); dit(!faux.g3.length, `G3 ${nom} : toucher le dessin dit une valeur, rien ne bouge`, faux.g3); }
