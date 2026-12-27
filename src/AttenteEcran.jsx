@@ -130,6 +130,7 @@ const PLAFOND_HOTE_VIDE_PANNE_MS = 1500;
 // contenu venant bien après : une liste lisible s'effaçait pour rien. Derrière une copie, au plafond, l'écran vrai qui n'a encore que des os dans son
 // premier écran attend encore ; la copie dit « Mise à jour… ». Borné : au-delà, il s'ouvre comme avant.
 export const PLAFOND_OS_COPIE_MS = 30000;
+export const TOUCHER_COPIE_MS = 3000;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -271,6 +272,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // L'instantané n'est montré que tant que l'écran n'a jamais été ouvert : une fois ouvert, il le reste.
   const avecInstantane = !!instantane && !ouvert;
   const vuInstantane = React.useRef(false);
+  const refTouche = React.useRef(false);
   if (!visible && avecInstantane) vuInstantane.current = true;
   if (!visible && !avecInstantane) aAttendu.current = true;
   // (21 nov., fluidité) L'écran vrai est-il PEINT ? Ses données essentielles sont là, mais une partie de son premier écran
@@ -332,7 +334,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useEffect(() => {
     if (ouvert || hotePlein || !(plafond || baseKO) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
     const el = hoteVrai.current;
-    const pret = () => hoteMontrable(el) && (!avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
+    const pret = () => hoteMontrable(el) && (refTouche.current || !avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
     if (!el || typeof MutationObserver === 'undefined' || pret()) { setHotePlein(true); return undefined; }
     let obs = null, image = 0;
     const voir = () => { image = 0; if (pret()) setHotePlein(true); };
@@ -340,6 +342,16 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     const borne = setTimeout(() => setHotePlein(true), baseKO ? PLAFOND_HOTE_VIDE_PANNE_MS : avecInstantaneRef.current ? PLAFOND_OS_COPIE_MS : PLAFOND_HOTE_VIDE_MS);
     return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
   }, [ouvert, hotePlein, plafond, baseKO, enfants]);
+  // (27 déc., vers-ebay — Julien : « Relecture en cours, un instant » à chaque toucher, l'écran ne répondait pas) La copie est inerte. S'il
+  // la TOUCHE alors qu'elle est là depuis 3 s (base lente), il veut agir : l'écran vrai s'ouvre dès qu'il a quelque chose à montrer,
+  // sans attendre la fin des lectures (jusqu'à 50 s) ; ce qui manque garde son « chargement » à sa place.
+  React.useEffect(() => {
+    if (ouvert || !avecInstantane) return undefined;
+    const el = hoteVrai.current, zone = el && el.parentElement; if (!zone) return undefined;
+    const t0 = Date.now();
+    const f = () => { if (Date.now() - t0 < TOUCHER_COPIE_MS) return; refTouche.current = true; setPlafond(true); setPlafondLong(true); if (hoteVrai.current && hoteMontrable(hoteVrai.current)) setHotePlein(true); };
+    zone.addEventListener('click', f); return () => zone.removeEventListener('click', f);
+  }, [ouvert, avecInstantane]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
   const manquent = visible ? [] : attendus.filter((n) => !la(n));
   return <div className="vrm-attente" data-attente-tot={!visible && tot ? '' : undefined} data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>
