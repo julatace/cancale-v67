@@ -65457,6 +65457,7 @@ ${lettre[1]}`;
   var AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1e3;
   var AUTO_ECART_MS = [6e4, 12e4];
   var AUTO_PREMIER_MS = [2e4, 6e4];
+  var AUTO_SAUT_PASSAGER_MS = 45 * 6e4;
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
     const s2 = String(v2 ?? "").trim();
@@ -65524,9 +65525,16 @@ ${lettre[1]}`;
     reseau: "reseau",
     stockage: "reseau",
     vrm: "serveur",
+    "permis-pas-su": "serveur",
+    vrm_muet: "serveur",
+    exclusion_pas_sue: "serveur",
+    lecture: "serveur",
+    offre: "offre",
+    vacances: "vacances",
     eteint: "eteint"
   };
-  var AV_GESTES = { pause: "reprendre", tout: "reprendre_tout", session: "vinted", compte: "vinted", captcha: "vinted", onglet: "vinted", cloche: "cloche", message: "message", vrm: "vrm" };
+  var AV_GARDES = { jour: "jour", heure: "heure", sorte: "heure", "file-pause": "file" };
+  var AV_GESTES = { pause: "reprendre", tout: "reprendre_tout", session: "vinted", compte: "vinted", captcha: "vinted", onglet: "vinted", cloche: "cloche", message: "message", vrm: "vrm", offre: "offre" };
   var AV_ECARTS = {
     contacte_30j: "contacte_30j",
     conversation_existante: "conversation_existante",
@@ -65546,6 +65554,11 @@ ${lettre[1]}`;
     destinataire_non_prouve: "destinataire_non_prouve",
     identite_non_confirmee: "destinataire_non_prouve",
     offre_sous_plancher: "mini",
+    sous_prix_mini: "mini",
+    offre_garde_prix: "mini",
+    offre_sans_plancher: "sans_mini",
+    filtre: "filtre",
+    exclu: "filtre",
     conversation_refusee: "refus",
     offre_refusee: "refus",
     texte_refuse: "refus"
@@ -65592,7 +65605,7 @@ ${lettre[1]}`;
     if (!d || t - avEnt(d.at) > AVANCE_FRAIS_MS) return Object.assign(r, { etat: "passu", code: "endormi", geste: "vinted", depuis: d ? avEnt(d.at) : 0 });
     const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
     let code = d.etat === "onglet" && AV_ARRETS[d.raison] || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || "";
-    if (d.etat === "garde") code = d.quoi === "jour" ? "jour" : d.quoi === "heure" ? "heure" : "";
+    if (d.etat === "garde") code = AV_GARDES[d.quoi] || (jusqua ? "attente" : "");
     if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
     if (code) return arret(code, { jusqua });
     if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
@@ -66733,9 +66746,10 @@ ${lettre[1]}`;
   var MOT_VRM_ATTEND = dit("fav.bilan.r.vrm_attend", "VRM attend : recharge ta page vinted.fr");
   var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "offre_annonce_demande", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
+  var SAUTS_RELANCABLES = Object.freeze(["offre_sans_plancher", "offre_sous_plancher", "offre_garde_prix", "sous_prix_mini", "annonce_indisponible", "article_vendu", "filtre", "exclusion_pas_sue", "vrm_muet"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "offre_sans_plancher", "conversation_refusee"]);
-  var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", offre_sans_plancher: "pas de prix minimum : aucune offre", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
-  var MOTS_REFUS = Object.freeze({ vrm_attend: MOT_VRM_ATTEND, notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
+  var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", exclu: "membres exclus", filtre: "écartés par tes filtres", vrm_muet: "VRM n’a pas répondu", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", offre_sans_plancher: "pas de prix minimum : aucune offre", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
+  var MOTS_REFUS = Object.freeze({ vrm_attend: MOT_VRM_ATTEND, vrm_muet: "VRM n’a pas répondu", notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
     const m = (c, f) => typeof mot === "function" && mot(c, f) || (f === "saut" ? MOTS_SAUT : MOTS_REFUS)[c] || c;
@@ -66944,7 +66958,7 @@ ${[...new Set(reste)].join("\n")}`;
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
-  var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "geste", "eteint"];
+  var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "geste", "offre", "eteint"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
   var RF_VIE_MS = 24 * 36e5;
   var rfEnt = (x) => {
@@ -67069,6 +67083,7 @@ ${[...new Set(reste)].join("\n")}`;
       reglages: "geste",
       message_risque: "geste",
       capture: "geste",
+      offre: "offre",
       eteint: "eteint"
     }[String(etat || "")] || "";
   }

@@ -4322,7 +4322,7 @@ function vrmVerifVisible(sel) {
         + envParPersonneHtml(choisis)
         + (vs.length > 1 && !favEnv.edition ? `<div class="et10-v" role="group" aria-label="${esc(TU('e10_versions'))}" data-fav-env-versions="${vs.length}"><span class="fl-lbl">${esc(TU('e10_versions'))}</span>${vs.map((v, i) => `<button type="button" class="pu6" data-fav-env-version="${esc(v.id)}" aria-pressed="${favEnv.version === v.id ? 'true' : 'false'}">${esc(TU('fp_message_n', { n: i + 1 }))}</button>`).join('')}${favEnv.version ? `<button type="button" class="vu-lien" data-fav-env-version="">${esc(TU('e10_version_auto'))}</button>` : ''}</div>` : '');
     } else {
-      const t = favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? TU('e11_r_prix', { p: eurosFav(favEnv.prix) }) : favEnv.taux == null ? TU('fr_sans_offre') : TU('e10_r_taux', { t: favEnv.taux });
+      const t = favEnv.sansOffre ? TU('fr_sans_offre') : favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? TU('e11_r_prix', { p: eurosFav(favEnv.prix) }) : favEnv.taux == null ? TU('fr_sans_offre') : TU('e10_r_taux', { t: favEnv.taux });
       // 5.459.1 : le fond n'a pas (encore) répondu ⇒ le texte que le SERVEUR a préparé pour le 1er favori choisi (jamais « — »
       //    quand un texte existe), comme la bulle de l'étape « Message ».
       const msgCourt = (() => { const mm = favEnv.info && favEnv.info.ok && favEnv.info.message && favEnv.info.message.ok ? favEnv.info.message.texte : (favEnv.texte != null ? favEnv.texte : ((choisis[0] && choisis[0].texte) || '')); return mm ? (mm.length > 90 ? mm.slice(0, 88) + '…' : mm) : '—'; })();
@@ -4390,7 +4390,7 @@ function vrmVerifVisible(sel) {
     const modeHtml = `<div class="vu-seg env6-mode" role="group" aria-label="${esc(TU('e11_offre_mode'))}" data-fav-env-mode="${prixM ? 'prix' : 'pct'}"><button type="button" data-fav-env-mode-b="pct" aria-pressed="${!prixM}">${esc(TU('e11_mode_pct'))}</button><button type="button" data-fav-env-mode-b="prix" aria-pressed="${prixM}">${esc(TU('e11_mode_prix'))}</button></div>`;
     if (prixM) return `<div class="env6-taux" data-fav-env-taux="" data-fav-env-prix="${favEnv.prix == null ? '' : favEnv.prix}"><div class="fl-lbl">${esc(TU('e11_prix_titre'))}</div>${modeHtml}`
       + `<label class="env6-libre"><span>${esc(TU('e11_prix'))}</span><input type="number" min="1" max="99999" step="0.5" inputmode="decimal" data-fav-env-prix-v value="${esc(favEnv.prix == null ? '' : String(favEnv.prix))}" aria-label="${esc(TU('e11_prix'))}"><b>€</b></label>`
-      + `<p class="fl-note" data-fav-env-note>${esc(TU('e9_plancher'))}</p></div>`;
+      + `<p class="fl-note" data-fav-env-note>${esc(favEnv.sansOffre ? TU('e9_sm_dit') : TU('e11_ce_lot') + ' ' + TU('e9_plancher'))}</p></div>`;
     return `<div class="env6-taux" data-fav-env-taux="${t == null ? '' : t}"><div class="fl-lbl">${esc(TU('e9_taux'))}</div>${modeHtml}`
       + `<div class="env6-l"><div class="vu-seg env6-seg" role="group" aria-label="${esc(TU('e9_taux'))}">${ENV_TAUX.map((k) => `<button type="button" data-fav-env-pct="${k}" aria-pressed="${t === k}">−${k} %</button>`).join('')}</div>`
       + `<label class="env6-libre"><span>${esc(TU('e9_autre'))}</span><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fav-env-libre value="${esc(libre)}" aria-label="${esc(TU('e9_autre_aria'))}"><b>%</b></label></div>`
@@ -4494,7 +4494,7 @@ function vrmVerifVisible(sel) {
       favEnv.taux = v;
       f.querySelectorAll('[data-fav-env-pct]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-fav-env-pct')) === v)));
       const tx = f.querySelector('.env6-taux'); if (tx) tx.setAttribute('data-fav-env-taux', String(v));
-      const no = f.querySelector('[data-fav-env-note]'); if (no) no.textContent = TU('e9_plancher');
+      const no = f.querySelector('[data-fav-env-note]'); if (no) no.textContent = TU('e11_ce_lot') + ' ' + TU('e9_plancher');
       envDemander(a, false);
     });
     // 5.583 : % ou prix ; le prix du lot ; le texte de CHAQUE personne (aperçu relu par le fond pendant la frappe).
@@ -5045,9 +5045,9 @@ function vrmVerifVisible(sel) {
   const h17 = (t) => { try { const x = new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); return LANGUE_P().startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
   const aH17 = (t) => { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const auj = d.toDateString() === new Date().toDateString(); return auj ? TU('av17_a_h', { h: h17(t) }) : TU('av17_a_hj', { j: d.toLocaleDateString(LANGUE_P(), Math.abs(Date.now() - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }), h: h17(t) }); };
   function arret17(a) {
-    const c = a.code, h = c === 'endormi' ? (a.depuis ? h17(a.depuis) : '') : aH17(a.depuis), seul = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur'].includes(c);
+    const c = a.code, h = c === 'endormi' ? (a.depuis ? h17(a.depuis) : '') : aH17(a.depuis), seul = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'].includes(c);
     return { t: TU((c === 'tout' || c === 'pause' || c === 'endormi') && h ? 'av17_a_' + c + '_h' : 'av17_a_' + c, { h }), g: seul ? (a.jusqua ? TU('av17_g_h', { h: aH17(a.jusqua) }) : TU('av17_g_seul')) : c === 'passu' ? '' : TU('av17_g_' + c),
-      b: a.geste === 'reprendre' ? `<button type="button" class="vu-btn" data-ag-reprendre>${esc(TU('av17_reprendre'))}</button>` : '' };   // « Tout arrêter » : son « Reprendre » est déjà en haut de la page (arretToutHtml)
+      b: a.geste === 'reprendre' ? `<button type="button" class="vu-btn" data-ag-reprendre>${esc(TU('av17_reprendre'))}</button>` : a.geste === 'offre' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('av17_voir_offres'))}</button>` : '' };   // « Tout arrêter » : son « Reprendre » est déjà en haut de la page (arretToutHtml)
   }
   const voir17 = (a) => a.etat !== 'arret' && a.code === 'prochain' && a.prochain;
   let ecarts17 = false;
@@ -11774,7 +11774,7 @@ function vrmVerifVisible(sel) {
     demanderLong({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (r) => { iaF9Vol = false; if (!(r && r.ok)) { poserAutoFav9(!actif); iaF9Ko = (r && r.raison) || TU('ra_ko'); setTimeout(() => { iaF9Ko = ''; rendre(); }, 8000); } chargerListes(true); rendre(); });
   }
   carte.addEventListener('click', (ev) => {
-    const b = ev.target && ev.target.closest ? ev.target.closest('.ir9 button, [data-ir9-annuler], [data-ir9-texte]') : null; if (!b) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
+    const b = ev.target && ev.target.closest ? ev.target.closest('.ir9 button, [data-ir9-annuler], [data-ir9-texte], [data-ir9-pro]') : null; if (!b) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
     if (b.hasAttribute('data-ir9')) { const on = a('aria-checked') === 'true', q = a('data-ir9'); if (on) return REGLER_IA9[q](false); iaR9Conf = q === 'messages' && !iaR9Conf; iaO9Conf = q === 'offres' && !iaO9Conf; iaF9Conf = q === 'favoris' && !iaF9Conf; return rendre(); }
     if (b.hasAttribute('data-ir9-oui')) return REGLER_IA9[a('data-ir9-oui')](true); if (b.hasAttribute('data-ir9-non')) { iaR9Conf = iaO9Conf = iaF9Conf = false; return rendre(); }
     if (b.hasAttribute('data-ir9-reprendre')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-pro')) return ouvrirOffres8('pro');

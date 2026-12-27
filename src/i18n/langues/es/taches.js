@@ -123,5 +123,10 @@ export default {
   "taches.r_offre_incertaine": "Revisa la oferta en Vinted",
   "taches.r_offre_apres_message": "Mensaje enviado: haz la oferta a mano",
   "taches.r_historique_non_verifie": "Conversación ya empezada — no se envió nada",
-  "taches.r_vrm_attend": "VRM espera · recarga tu página vinted.fr"
+  "taches.r_vrm_attend": "VRM espera · recarga tu página vinted.fr",
+  "taches.r_offre_sans_plancher": "Sin precio mínimo: no se envió nada",
+  "taches.r_vrm_muet": "VRM no respondió — reintenta solo",
+  "taches.r_exclu": "En tu lista de exclusión",
+  "taches.r_sous_prix_mini": "Precio ya en el mínimo",
+  "taches.r_offre_garde_prix": "Precio ya en el mínimo"
 };
