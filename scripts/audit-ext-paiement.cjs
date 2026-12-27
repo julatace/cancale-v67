@@ -142,10 +142,10 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const avant = f.j.vrmApi.length;
     let r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true }, ONGLET);
     dit(r && r.ok === false && r.code === 'cases' && !f.j.vrmApi.slice(avant).some((x) => x.mode === 'checkout'), 'B1 sans SES deux cases (CGV + accès immédiat) : rien ne part', JSON.stringify(r));
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'ebay', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'ebay', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     dit(r && r.ok === false && r.code === 'plan', 'B2 une offre inconnue : refusée avant tout appel');
     const nOnglets = (await f.ctx.chrome.tabs.query({})).length;
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', intervalle: 'mensuel', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', intervalle: 'mensuel', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const co = f.j.vrmApi.find((x) => x.mode === 'checkout');
     dit(r && r.ok === true && !!co && co.methode === 'POST' && co.corps && co.corps.plan === 'extension' && co.corps.cgv === true && co.corps.accesImmediat === true && co.corps.intervalle === 'mensuel',
       'B3 SES cases cochées ⇒ POST mode=checkout (plan, rythme, cgv, accès immédiat) : le SERVEUR crée la session Stripe', JSON.stringify({ r, co: co && co.corps }));
@@ -153,7 +153,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     dit(ong.length === nOnglets + 1 && /^https:\/\/checkout\.stripe\.com\//.test(ong[ong.length - 1].url), 'B4 la page de paiement Stripe s’ouvre dans un onglet', JSON.stringify(ong.map((x) => x.url)));
     etat.urlCheckout = 'https://pirate.example/pay';
     const n2 = (await f.ctx.chrome.tabs.query({})).length;
-    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true }, ONGLET);
+    r = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     dit(r && r.ok === false && (await f.ctx.chrome.tabs.query({})).length === n2, 'B5 une adresse rendue qui n’est pas checkout.stripe.com : aucun onglet', JSON.stringify(r));
   }
   // ── C. LE RETOUR ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const etat = { plan: 'gratuit', planPaye: 'extension' };
     const f = faireFond({ src, connecte: '111', vrm: fauxVrm(etat), ongletsVrais: true });
     f.ctx.PAIEMENT_RELIRE_MS = 5;
-    await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     etat.lectures = 0; etat.payeApres = 2;   // le webhook de Stripe arrive après deux lectures
     const etatRetour = await f.ctx.paiementRetour('https://vrm.center/?tab=settings&vue=abonnement&abonnement=merci');
     const lu = await f.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, ONGLET);
@@ -172,13 +172,13 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const etatL = { plan: 'gratuit', planPaye: 'extension', payeApres: 1e9 };
     const fL = faireFond({ src, connecte: '111', vrm: fauxVrm(etatL), ongletsVrais: true });
     fL.ctx.PAIEMENT_RELIRE_MS = 1;
-    await fL.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await fL.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const rL = await fL.ctx.paiementRetour('https://vrm.center/?abonnement=merci');
     dit(rL === 'en-cours', 'C1 le plan payé n’est pas encore relu : « paiement reçu, ton offre arrive », jamais « débloqué »', rL);
     // Un autre compte VRM sur ce navigateur pendant le paiement ⇒ rien.
     const etat2 = { plan: 'gratuit', planPaye: 'extension', payeApres: 0 };
     const f2 = faireFond({ src, connecte: '111', vrm: fauxVrm(etat2), ongletsVrais: true });
-    await f2.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true }, ONGLET);
+    await f2.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'extension', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     f2.store.vrmSession = Object.assign({}, f2.store.vrmSession, { user_id: 'autre-compte' });
     require('vm').runInContext('VRM_SESSION = null;', f2.ctx);   // le compte VRM a changé (la session est relue du stockage)
     const r2 = await f2.ctx.paiementRetour('https://vrm.center/?abonnement=merci');
@@ -186,7 +186,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     // Annulé.
     const etat3 = { plan: 'gratuit' };
     const f3 = faireFond({ src, connecte: '111', vrm: fauxVrm(etat3), ongletsVrais: true });
-    await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true }, ONGLET);
+    await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'payer', plan: 'pro', cgv: true, accesImmediat: true, risques: true }, ONGLET);
     const r3 = await f3.ctx.paiementRetour('https://vrm.center/?tab=settings&vue=abonnement&abonnement=annule');
     const l3 = await f3.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'retour' }, ONGLET);
     dit(r3 === 'annule' && l3.retour && l3.retour.etat === 'annule', 'C4 paiement annulé : dit (« rien n’a été prélevé »)');

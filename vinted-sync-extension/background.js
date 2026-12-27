@@ -84886,7 +84886,7 @@ poserPageDesinstallation();
 //  Les MÊMES routes que l'app (api/compte.js), au nom de SA session VRM (jamais un identifiant écrit ici) :
 //   · lire   : GET ?mode=abonnement — la grille ACTUELLE (prix lus chez Stripe, `offres.*.texte`, annuel, lancement, limites),
 //              SON plan, l'essai, le portail. Rien n'est recopié ici : une offre fermée (prix pas posé) se dit « Bientôt ».
-//   · payer  : POST ?mode=checkout { plan, intervalle, cgv, accesImmediat, langue } — SES deux cases cochées (le serveur les
+//   · payer  : POST ?mode=checkout { plan, intervalle, cgv, accesImmediat, risques, langue } — SES trois cases cochées (le serveur les
 //              exige aussi) ; le serveur crée la session Stripe Checkout ; l'extension l'ouvre dans un onglet (adresse de
 //              checkout.stripe.com SEULEMENT). Au retour (la page de VRM `abonnement=merci|annule`), l'extension relit les droits
 //              (jusqu'à voir le plan payé, ou dit « en cours ») et le panneau s'ouvre sur ce qui vient d'être débloqué.
@@ -85032,6 +85032,25 @@ async function changerOffreExt(msg) {
   await oublierOffrePanneau(); _tiersOffreMemo = null;
   return { ok: true, effet: j.effet || null, le: j.effet === 'fin-periode' && j.prochainChangement ? j.prochainChangement.le || null : null };
 }
+// (27 déc., Julien : « elle accepte bien de prendre les risques ») LE RISQUE LIÉ AUX PLATEFORMES <risques-ext-regle> : accepté au
+//  paiement, ou ici avant le premier automatisme allumé. La PREUVE (version, date, langue, texte) est rangée par le SERVEUR
+//  (mode=risques, api/_lib/risques.js) ; ce navigateur ne garde qu'une copie « déjà accepté », pour CE compte VRM et CETTE version.
+//  Pas lu ⇒ jamais « accepté » : la case est montrée. </risques-ext-regle>
+const RISQUES_VERSION_EXT = '2026-12-27.1', RISQUES_LOCAL = 'vrmRisquesAcceptes';
+async function risquesExt(quoi, msg) {
+  const ss = await loadSession().catch(() => null), owner = String((ss && ss.user_id) || '');
+  if (!owner) return { ok: false, code: 'pas-connecte' };
+  if (quoi === 'risques-lire') {
+    let v = null; try { v = (await chrome.storage.local.get(RISQUES_LOCAL))[RISQUES_LOCAL] || null; } catch (_) {}
+    if (v && v.owner === owner && v.version === RISQUES_VERSION_EXT) return { ok: true, accepte: true };
+  }
+  const r = quoi === 'risques-lire' ? await routeCompteVrm('risques', 'GET')
+    : await routeCompteVrm('risques', 'POST', { accepte: msg && msg.coche === true, version: RISQUES_VERSION_EXT, langue: String((msg && msg.langue) || langueCompte()), ou: 'automatisme-extension' });
+  if (!r.ok || !r.j || r.j.ok !== true) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+  const oui = r.j.accepte === true && r.j.version === RISQUES_VERSION_EXT;
+  if (oui) { try { await chrome.storage.local.set({ [RISQUES_LOCAL]: { owner, version: RISQUES_VERSION_EXT } }); } catch (_) {} }
+  return { ok: true, accepte: oui };
+}
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
   if (quoi === 'lire') return offresCompteLire();
@@ -85044,11 +85063,11 @@ async function offresCompteCarte(msg) {
   if (quoi === 'payer') {
     const plan = String((msg && msg.plan) || ''), intervalle = msg && msg.intervalle === 'annuel' ? 'annuel' : 'mensuel';
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
-    // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
-    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
+    // SES trois cases (CGV, accès immédiat, risque des plateformes), cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
+    if (msg.cgv !== true || msg.accesImmediat !== true || msg.risques !== true) return { ok: false, code: 'cases' };
     // (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 et 19,99 € : le panneau vend la version VINTED (l'extension est
     // l'outil de Vinted) — le site part TOUJOURS avec le paiement, jamais laissé au serveur ; le serveur le vérifie (`siteAuPaiement`).
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, risques: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -85056,6 +85075,7 @@ async function offresCompteCarte(msg) {
     try { await chrome.tabs.create({ url, active: true }); } catch (_) { return { ok: false, code: 'onglet' }; }
     return { ok: true, ouvert: 'checkout' };
   }
+  if (quoi === 'risques-lire' || quoi === 'risques-accepter') return risquesExt(quoi, msg);   // (27 déc.) avant le premier automatisme allumé
   if (quoi === 'changer') return changerOffreExt(msg);   // (26 déc.) le montant exact, puis SON accord
   if (quoi === 'gerer') {
     const r = await routeCompteVrm('portail', 'POST', msg && msg.flux === 'formule' ? { flux: 'formule' } : {});

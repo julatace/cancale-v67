@@ -111,7 +111,7 @@ const MUTATIONS = [
   ['porte sans récapitulatif', 'src/App.jsx', '        {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}\n', ''],
   ['porte : prix fait à la main', 'src/App.jsx', ": tr('porte.offre', { nom: tr('offres.nom.pro') })}", ': `${prixLisible(info && info.prix)}, sans engagement.`}'],
   ['abonnement terminé : l’ancien prix dans la phrase', 'src/ecrans/Reglages.jsx', "`reprends l’abonnement${portePaiementFerme ? '' : ', sans engagement'}`", "`reprends l’abonnement${portePaiementFerme ? '' : ` : ${prixLisible(e.prix)}, sans engagement`}`"],
-  ['porte : paie une autre offre', 'src/App.jsx', "{ cgv: true, accesImmediat: true, plan: 'pro' }", '{ cgv: true, accesImmediat: true }'],
+  ['porte : paie une autre offre', 'src/App.jsx', "{ cgv: true, accesImmediat: true, risques: true, plan: 'pro' }", '{ cgv: true, accesImmediat: true, risques: true }'],
   ['vitrine : récapitulatif retiré', 'src/ecrans/Reglages.jsx', "      <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>\n", ''],
   ['composant : remise du serveur pas lue', 'src/abonnement/RecapPaiement.jsx', 'recapPaiement(offre, annuel, remisesDe(x, annuel))', 'recapPaiement(offre, annuel)'],
   ['règle : à vie oublié', 'src/abonnement/recapPaiement.js', '  const v = remises.vie;', '  const v = null;'],
