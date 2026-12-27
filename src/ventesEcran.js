@@ -98,7 +98,7 @@ export const categorieVente = (label) => {
   if (!t) return 'encours';
   if (t === L.aEnvoyer || /^(à|a) (expédier|poster|envoyer)$/i.test(t)) return 'envoyer';
   if (/annul|rembours/i.test(t)) return 'annulee';
-  if (/retour|litige|suspendu|retourn/i.test(t)) return 'litige';
+  if (/retour|litige|suspendu|retourn|disput|controvers|streitfall/i.test(t)) return 'litige';
   if (/^vendue$|finalis|termin/i.test(t)) return 'terminee';
   if (t === L.enRoute || /transit|route|post[ée]|envoy[ée]e|relais|livr|exp[ée]di[ée]/i.test(t)) return 'route';
   return 'encours';

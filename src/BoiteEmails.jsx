@@ -26,6 +26,7 @@
 // ⚠️ On ne jette rien : « Ranger » est une marque (`vrm_emails_ranges`), les rangés restent en bas de leur vue ;
 //    les e-mails qu'aucune adresse de réception n'attribue restent conservés au propriétaire neutre (20 déc. : sans réclamation).
 // ⚠️ Au téléphone, la feuille de lecture est OPAQUE dès sa première image.
+import { useKopsRelie, allerKops } from './kops/LigneKops.jsx';   // (27 déc.)
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -477,6 +478,14 @@ const courtARelier = (c) => (c.nSansEmail > 0 ? tr('emails.arelier.ventes', { n:
 const IconeRelier = () => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8.6 11.4a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2l-1 1M11.4 8.6a3 3 0 0 0-4.2 0l-2.8 2.8a3 3 0 0 0 4.2 4.2l1-1" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 // Le geste « Relier », DANS la rangée (la rangée entière se touche : jamais un bouton dans un bouton), sur une ligne.
 const MotRelier = () => <span className="n-mail-arelier-geste" aria-hidden="true"><IconeRelier/><span>{tr('emails.relierCourt')}</span></span>;
+// (27 déc., Julien) Kops dans « Comptes à relier » : une rangée sobre, relié ou pas relié, vers la mise en route existante (Comptes).
+function RangeeKops() {
+  const relie = useKopsRelie();
+  return <button type="button" className="n-mail-arelier-rangee" data-arelier-kops={relie === undefined ? 'lecture' : relie === null ? 'pas-su' : relie ? 'relie' : 'non'} onClick={allerKops}>
+    <span className="n-mail-arelier-qui"><b className="n-mail-arelier-nom">{tr('kops.titre')}</b><span className="n-mail-arelier-pourquoi">{relie === undefined || relie === null ? '—' : tr(relie ? 'lk.relie' : 'lk.pasRelie')}</span></span>
+    <span className="n-mail-arelier-chevron" aria-hidden="true">{Ic.chevron}</span>
+  </button>;
+}
 function ARelier({ comptes, onRelier }) {
   const [feuille, setFeuille] = useState(false);
   if (!Array.isArray(comptes) || !comptes.length) return null;
@@ -501,6 +510,7 @@ function ARelier({ comptes, onRelier }) {
           <span className="n-mail-arelier-qui"><b className="n-mail-arelier-nom vrm-sensible" data-stream-type="compte">{c.login}</b><span className="n-mail-arelier-pourquoi">{courtARelier(c)}</span></span>
           <MotRelier/>
         </button>)}
+        <RangeeKops/>
       </Groupe>
     </Feuille>}
   </>;

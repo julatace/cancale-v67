@@ -1,5 +1,6 @@
 /* src/litiges/LitigesSite.jsx — la feuille d'un litige ou d'un retour (24 déc., lot litiges-sites). Jetons du natif seulement. */
 @layer vrm-natif {
+  .lsi-blocs { padding-top: 14px; }
   .lsi-feuille { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 20px; }
   .lsi-tete { display: flex; align-items: center; gap: 12px; }
   .lsi-tete-corps { min-width: 0; flex: 1; }

@@ -53,8 +53,9 @@
   .gp-vis-cadre { transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
   .gp-photo:active .n-v4-vig { transform: scale(.985); transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
 }
-@keyframes gp-entree { from { transform: scale(.92); } to { transform: none; } }
-@keyframes gp-sortie { from { transform: translate3d(0, var(--gp-tire, 0), 0); } to { transform: translate3d(0, var(--gp-tire, 0), 0) scale(.92); visibility: hidden; } }
+/* (27 déc., Julien : « faut pas trop que ça zoome ») la photo s'ouvre presque à sa taille, en fondu. */
+@keyframes gp-entree { from { transform: scale(.99); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes gp-sortie { from { transform: translate3d(0, var(--gp-tire, 0), 0); } to { transform: translate3d(0, var(--gp-tire, 0), 0) scale(.99); opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .gp-vis, .gp-vis-cadre, .gp-point > span, .gp-vignette { animation: none !important; transition: none !important; }
 }

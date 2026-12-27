@@ -384,7 +384,7 @@ import { trierARefaire } from "../brouillonsARefaire.js";
 import { CLE_SANTE, publierSante } from "../santeDonnees.js";
 // ⟦← App.jsx #26⟧
 import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot litiges-retours)
-import { litigesDuSiteSens } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
+import { litigesDuSiteSens, fichesDeCase } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
 import LitigesSite from '../litiges/LitigesSite.jsx';
 import { lireEspacePage } from '../navigation/espaces.js';   // (24 déc., litiges-sites) le site de l'espace montré (Vinted · Ventes ⇒ « vinted »)
 // (28 nov., main-vert — budget-vitesse) Les blocs « Retours et litiges » (src/RetoursLitiges.jsx, ~15 Ko compressés et sa
@@ -944,7 +944,7 @@ import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.
 import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourquoiTrace.js';   // (16 déc.) « N° 117 · relié par … » : la raison écrite où le N° est posé
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
-import { deposerSuppressionDifferee } from '../agir/porte.js';
+import { deposerSuppressionDifferee, compteConnecteIci } from '../agir/porte.js';
 import { lirePhotosArticle } from '../republier/photosRepub.js';   // (20 déc., repub-photos) les photos de chaque article à republier
 import { useLiensFiges } from '../relier/useLiensFiges.js';   // (26 déc., lot ro-relier) un lien relié est figé
 import { autresPorteurs } from '../relier/lienFige.js';
@@ -22345,7 +22345,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ids = new Set(r ? r.fiches.filter((f) => f.identite.sorte === 'transaction').map((f) => f.identite.valeur) : []);
     const enPlus = cartes.filter((c) => !c.tx || !ids.has(String(c.tx)));
     for (const c of enPlus) if (c.tx) ids.add(String(c.tx));
-    return { ids, n: (r ? r.fiches.length : 0) + enPlus.length };
+    const nLitiges = r ? fichesDeCase(r.fiches, 'litiges').length : 0;   // (27 déc. soir) Litiges et À retourner : deux onglets, chaque fiche dans un seul
+    return { ids, n: (r ? r.fiches.length : 0) - nLitiges + enPlus.length, nLitiges };
   };
   // LES CARTES DE RETOUR (à renvoyer, « Imprimer », « Déposé ») puis celles sans nouvelles : une seule source, l'onglet « Retours ».
   const retoursOnglet = ({ sansAchatsSeuls = true, sansAnciens = true } = {}) => <>
@@ -22353,11 +22354,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     <RetoursAVerifier perimes={cartesDuCompte(retoursClasses.perimes)} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
   </>;
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
-  const blocLitigesSites = (sens, siteMontre) => {
+  const blocLitigesSites = (sens, siteMontre, laCase = '') => {
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).filter(([s, r]) => sites.length === 1 || (r && r.fiches.length));
+    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).map(([s, r]) => [s, laCase && r && Array.isArray(r.fiches) ? { ...r, fiches: fichesDeCase(r.fiches, laCase), nPresses: fichesDeCase(r.fiches, laCase).filter((f) => f.presse).length, nDejaMontres: r.fiches.length + (r.nDejaMontres || 0) } : r]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
     if (!L.length) return null;
-    return <div className="lsi-blocs" data-lsi-blocs={sens}>{L.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} Icon={Icon} Photo={PhotoVinted}
+    return <div className="lsi-blocs" data-lsi-blocs={sens}>{L.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} Icon={Icon} Photo={PhotoVinted}
       onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div>;
   };
   // (17 déc., retours-litiges) UN cas par vente (identité : transaction Vinted, retour eBay) : les litiges lus ET le colis qui
@@ -26253,7 +26254,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     {id:'messages-vinted',libelle:'Conversations Vinted',onglet:'cat_msg',comptes:accounts.filter(a=>!acctOff(a.vinted_user_id)).map(a=>({uid:String(a.vinted_user_id),nom:accNameOf(a)})),items:Array.isArray(convs.items)?convs.items.map(c=>({id:c.id,compte:String(c._acc?.vinted_user_id||''),titre:c.description||c.title||c.opposite_user?.login,valeurs:[c.last_message,c.updated_at,c.unread]})):null,charge:convs.loading,erreur:convs.error,echecs:(convs.ko||[]).map(a=>String(a.vinted_user_id)),partiel:true,revision:accounts.map(a=>_harvestSeen[`${a.vinted_user_id}_inbox`])}
   ];
   // (5 déc.) « Annulées » : la liste de VentesToutes, comme « Toutes ».
-  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && !['toutes', 'annulees', 'terminees', 'retours'].includes(ongletColis);
+  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && !['toutes', 'annulees', 'terminees', 'retours', 'litiges'].includes(ongletColis);
   return (
     // (11 nov., lot ventes-achats-visuel) En SECTION de Ventes / Achats (`colisDans`), le bas de 40 px de l'ancien
     // écran Colis laissait un trou avant la suite de l'écran : 12 px suffisent ; les outils de « À retirer »
@@ -31197,7 +31198,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
                 txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
-                argent={(o) => <>{o && o.caseA === 'retours' && !baseKO && (siteDeLEspace() || 'vinted') === 'vinted' ? retoursOnglet() : null}{o && o.caseA === 'retours' && !baseKO && retoursPrets ? blocLitigesSites('achat', siteDeLEspace() || 'vinted') : null}<AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/></>}/></>;
+                argent={(o) => <>{o && o.caseA === 'retours' && !baseKO && (siteDeLEspace() || 'vinted') === 'vinted' ? retoursOnglet() : null}{o && (o.caseA === 'retours' || o.caseA === 'litiges') && !baseKO && retoursPrets ? blocLitigesSites('achat', siteDeLEspace() || 'vinted', o.caseA) : null}{o && o.caseA === 'litiges' ? null : <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/>}</>}/></>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
@@ -33701,7 +33702,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // liste au téléphone (le scanner dans le champ ; posée sur la ligne du titre, la coque n'y a plus de loupe) et la
                 // feuille « ⋯ » des gestes (Choisir, Format, Préparer, Je dépose, la tournée, Emballer, Scanner).
                 if (!achatsSec) {
-                  const toutesSeules = ['toutes', 'annulees', 'terminees', 'retours'].includes(ongletColis);   // (10 déc.) + Terminées, Retours et litiges · (5 déc.) « Annulées » : la même liste (VentesToutes), réduite
+                  const toutesSeules = ['toutes', 'annulees', 'terminees', 'retours', 'litiges'].includes(ongletColis);   // (10 déc.) + Terminées, Retours et litiges · (5 déc.) « Annulées » : la même liste (VentesToutes), réduite
                   const ongletListe = toutesSeules ? ongletColis : 'toutes';
                   const filtreActif = filtreEnvoyer && filtreEnvoyer !== 'tous';
                   const ecV = ecartEnvoyer();
@@ -33790,7 +33791,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis) : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, ongletColis === 'litiges' ? 'litiges' : 'retours') : null}{ongletColis === 'litiges' ? null : retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }
@@ -34082,7 +34083,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         retirer: (x) => { poserDureeProchainGeste(6000); if (window.__vrmComptoir) return retirerRelais(x); sansAtelier.current = true; try { return retirerRelais(x); } finally { sansAtelier.current = false; } }, retirerTous: (xs) => retirerTousRelais(xs),
                         // (26 déc.) Après « Retiré » : la commande sur Vinted (tout est bon, un problème) et l'atelier (mettre en vente), seulement pour un achat RELIÉ.
                         apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return null;
-                          return { lien: lienConv(o) || '', vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
+                          return { lien: compteConnecteIci('vinted', o._acc && o._acc.vinted_user_id) ? lienConv(o) || '' : '', /* (27 déc., Julien) « Tout est bon », « Un problème » : seulement si l'extension est connectée à CE compte */ vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
                         annuler: (id) => { try { _gestes.annuler(id); } catch (_) {} },
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;
                           return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); },
@@ -35495,6 +35496,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 sous: [pickerFor.brand || extractBrand(String(pickerFor.title || '')) || '', pickerFor.size ? tr('vv.taille', { t: pickerFor.size }) : ''].filter(Boolean).join(' · '),
                 prix: pickerFor.price != null && Number.isFinite(Number(pickerFor.price)) ? eur(pickerFor.price) : null }}
               elements={relierOuvert ? feuillePicker.elements : []} certains={feuillePicker.certains} propositions={relierOuvert ? feuillePicker.propositions : null}
+              onPrix={(p)=>{ if (pickerFor._saleTx) setSaleOverride(pickerFor._saleTx, { buyPrice: p }); else ecrirePrixTape(pickerFor, String(p)); if (pickerFor._serie && serieRel) passerSerie(); else setPickerFor(null); }}
               onRelier={(el)=>relierAchat(el.a)} onDelier={delierPickerGeste} couleurDe={motCouleur} cibleLue={ciblePickerLue} lecture={lectureRelier} departageur={departageurRelier}
               note={achatsPick.caches ? { cle: 'kops-' + achatsPick.raison, texte: tr(achatsPick.raison === 'offre' ? 'vak.cache.offre' : 'vak.cache.pasSu', { n: String(achatsPick.caches) }) } : null}
               onEcarter={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (el)=>refuserLiaison(cibleRelier.key, el.cle) : null}

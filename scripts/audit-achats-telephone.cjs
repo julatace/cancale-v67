@@ -46,10 +46,10 @@ async function controles(mut = {}) {
   const P = { cours: [{ cle: '7000', cat: 'confirmer', t: NOW, ligne: { statut: 'retirer', etape: { step: 3 }, retrait: { ms: NOW, source: 'clic' } } }], finalises: [...fin, fin[0]], annules: [{ cle: '8000', ligne: { retrait: { ms: NOW } } }], retours: [], retirer: [], verif: [] };
   const o = O.partagerOnglets({ ...P, finalises: fin }, NOW), rs = O.achatsRetires(P);
   ok(rs.length === 41 && new Set(rs.map((t) => t.cle)).size === 41 && !rs.some((t) => t.cle === '8000'), `R5 41 retirés, chacun une fois, aucun annulé : ${rs.length}`);
-  ok(o.n.retires === 41 && o.total === 52, `R6 « Retirés » est une vue : le total reste ${o.total}, attendu 52 (50 finalisés, 1 au point, 1 annulé)`);
+  ok(o.n.retires > 0 && o.n.retires === o.retires.length && o.total === 52 && !o.retires.some((t) => o.confirmer.includes(t) || o.termines.includes(t) || o.probables.includes(t)) && o.retires.every((t) => t.ligne.retrait), `R6 « Retirés » est une case : le total reste ${o.total}, attendu 52 (50 finalisés, 1 au point, 1 annulé), aucun achat dans deux cases`);
   ok(o.auPoint.length === 0 && o.confirmer.some((t) => t.cle === '7000'), 'R7 retiré par SON toucher, Vinted pas relu : À confirmer, plus « au point »');
   const m = R.retiresParMois(rs); ok(m[0].mois === '2026-12' && m[1].mois === '2026-11' && m[m.length - 1].mois === '' && m.reduce((n, x) => n + x.l.length, 0) === 41, 'R8 par mois, le plus récent d’abord, sans date à la fin');
-  ok(/ONGLETS_TELEPHONE/.test(E) && O.ONGLETS_TELEPHONE.includes('retires') && !O.ONGLETS_ACHATS.includes('retires'), 'R9 la case « Retirés » au téléphone ; l’ordinateur ne change pas');
+  ok(/ONGLETS_TELEPHONE/.test(E) && O.ONGLETS_TELEPHONE.includes('retires') && O.ONGLETS_ACHATS.includes('retires'), 'R9 la case « Retirés » au téléphone ET à l’ordinateur (27 déc.)');
   return ko;
 }
 (async () => {
@@ -60,7 +60,7 @@ async function controles(mut = {}) {
     'point du voisin': { [ARR]: ['  if (!b) return null;', "  if (!b) return { sorte: 'relais', nom: 'Point habituel', brut: 'Point habituel', rue: '1 rue A', cp: '35000', ville: 'Rennes', lieu: '', adresse: '1 rue A, 35000 Rennes' };"] },
     'groupe par nom seul': { [ARR]: ['adresse: x.adresse, pointId: x.pointId, sorte: x.sorte, transporteur', "adresse: '35000 Rennes', pointId: '', sorte: x.sorte, transporteur"] },
     'disponible = retiré': { [RET]: ["(t.etat === 'retire' || t.etat === 'livre')", '(t.etat)'] }, 'domicile = retiré': { [RET]: ["if (livraison === 'domicile') return null;", ''] },
-    'redit deux fois': { [ONG]: [' || vus.has(String(t.cle))) continue;', ') continue;'] }, 'compté en plus': { [ONG]: ['n.termines + n.probables +', 'n.termines + n.retires + n.probables +'] } })) {
+    'redit deux fois': { [ONG]: [' || vus.has(String(t.cle))) continue;', ') continue;'] }, 'compté en plus': { [ONG]: ['n.termines + n.probables +', 'n.termines + n.retires + n.probables +'] }, 'deux cases': { [ONG]: ['!attendValidation(t) && !retire(t)', '!attendValidation(t)'] } })) {
     const k = await controles(m); if (!k.length) rates++; console.log((k.length ? '  ✅ rouge : ' : '  ❌ PASSE : ') + nom); }
   process.exit(ko.length || rates ? 1 : 0);
 })();

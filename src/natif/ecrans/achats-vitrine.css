@@ -171,3 +171,6 @@ html[data-theme="dark"] .achv {
 :root:root body .n-v4-lot-barre > span { display: block; height: 100%; border-radius: 2px; background: var(--n-encre); }
 :root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root:root body .av3-ligne-lot .n-v3-ligne-valeur { flex: none !important; white-space: nowrap !important; }
+
+/* (27 déc.) Au doigt : 16 px au moins dans un champ, sinon l'iPhone zoome la page au toucher. */
+@media (pointer: coarse) { .achv .achv-cherche input, .achv .achv-tri select { font-size: 16px; } }

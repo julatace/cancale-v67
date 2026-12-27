@@ -209,10 +209,11 @@ const cocher = async (pg, tx) => { await pg.evaluate((k) => { const c = document
       dit(c.cases.length === VEN.length && VEN.every((x) => c.cases.includes(x.tx)) && c.tout, `${T} C1 — une case sur chaque commande (${VEN.length}) et « tout sélectionner »`, JSON.stringify(c.cases));
       // C2 — les filtres rapides et leurs nombres
       const n = (k) => (c.filtres.find((f) => f.startsWith(k + ':')) || '').split(':')[1];
-      dit(n('tous') === '5' && n('sans_bord') === '1' && n('bord_pret') === '1' && n('en_route') === '1' && n('terminees') === '2', `${T} C2 — filtres rapides : Toutes 5 · sans bordereau 1 · prêt 1 · en route 1 · terminées 2`, JSON.stringify(c.filtres));
+      dit(n('tous') === '5' && n('a_expedier') === '2' && n('en_route') === '1' && n('terminees') === '1' && n('litiges') === '0' && n('retours') === '0' && n('annulees') === '1', `${T} C2 — filtres : Toutes 5 · à expédier 2 · en route 1 · terminées 1 · litiges 0 · retours 0 · annulées 1`, JSON.stringify(c.filtres));
       await cap(t.pg, N('1-commandes'));
       // C3 — « À expédier — sans bordereau » puis « tout sélectionner » : seulement CETTE commande
-      await clic(t.pg, '[data-ven-filtre="sans_bord"]');
+      await clic(t.pg, '[data-ven-filtre="a_expedier"]');
+      await clic(t.pg, '[data-ven-sous="sans_bord"]');   // (27 déc.) « Sans bordereau » est sous « À expédier »
       c = await lireC(t.pg);
       dit(c.cases.length === 1 && c.cases[0] === VEN[1].tx, `${T} C3 — le filtre « sans bordereau » montre la seule commande sans bordereau`, JSON.stringify(c.cases));
       await t.pg.evaluate(() => { const c0 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ven-tout]'); c0.checked = true; c0.dispatchEvent(new Event('change', { bubbles: true })); }); await t.pg.waitForTimeout(250);

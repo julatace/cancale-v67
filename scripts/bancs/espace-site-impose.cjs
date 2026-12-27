@@ -52,7 +52,7 @@ const vu = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-ma
   const esp = document.querySelector('[data-esp-bandeau]') || document.querySelector('[data-tache]');
   return { vinted: (t.match(/VINTSEUL/g) || []).length, ebay: (t.match(/EBAYSEUL/g) || []).length, cout: [...document.querySelectorAll('[data-vn-prix-achat]')].some(vis), n: n == null || n === '' ? null : Number(n),
     ecran: m ? m.getAttribute('data-ecran') : '', site: esp ? (esp.getAttribute('data-esp-bandeau') || esp.getAttribute('data-tache-site')) : '', q: location.search }; });
-const ONGLETS = [['cours', '[data-vq-case="cours"]'], ['envoyer', '[data-vq-sous="envoyer"], [data-n-segment="envoyer"]'], ['envoyes', '[data-vq-sous="envoyes"], [data-n-segment="envoyes"]'], ['terminees', '[data-vq-case="terminees"]'], ['annulees', '[data-vq-case="annulees"]'], ['retours', '[data-vq-case="retours"]'], ['toutes', '[data-colis-onglet-choix="toutes"]']];
+const ONGLETS = [['cours', '[data-vq-case="envoyer"]'], ['envoyer', '[data-vq-sous="envoyer"], [data-n-segment="envoyer"]'], ['envoyes', '[data-vq-sous="envoyes"], [data-n-segment="envoyes"]'], ['terminees', '[data-vq-case="terminees"]'], ['annulees', '[data-vq-case="annulees"]'], ['retours', '[data-vq-case="retours"]'], ['toutes', '[data-colis-onglet-choix="toutes"]']];
 const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return false; e.click(); return true; }, sel);
 async function parcourir(pg, t, site, seuls = null) {
   const autre = site === 'ebay' ? 'vinted' : 'ebay';

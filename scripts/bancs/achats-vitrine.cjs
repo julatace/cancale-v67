@@ -120,7 +120,7 @@ function base(cas) {
       }
       // (10 déc., Julien : « un achat finalisé, achat en cours et achat annulé ») trois cases, au téléphone comme à l'ordinateur.
       // (19 déc. soir, mis à jour : les cases deviennent les onglets de src/achats/ongletsAchats.js ; la somme reste le total.)
-      J.dit(nom, 'V2 les onglets (À retirer · En route · À confirmer · Terminés · Annulés), chacun SON nombre, la somme = le total', /^retirer,route,confirmer,termines,annules(,retours)?$/.test(m.past.map((x) => x.cle).join()) && m.past.reduce((t, x) => t + Number(x.n || 0), 0) + Number(m.aVerifier || 0) === Number(m.total), JSON.stringify({ past: m.past, t: m.total }));
+      J.dit(nom, 'V2 les onglets (les neuf, 27 déc.), chacun SON nombre, la somme = le total', m.past.map((x) => x.cle).join() === 'tous,route,retirer,confirmer,retires,retours,litiges,annules,termines' && m.past.filter((x) => x.cle !== 'tous').reduce((t, x) => t + Number(x.n || 0), 0) + Number(m.aVerifier || 0) === Number(m.total), JSON.stringify({ past: m.past, t: m.total }));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1, sites: 3 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);

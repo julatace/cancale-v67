@@ -4,6 +4,7 @@ import { tsLigne } from '../abonnement/offresApp.js';   // (20 déc.) la date d'
 import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from '../repriseSynchro.js';
 import { souvenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
+import { statutEnLitige } from '../litiges.js';   // (27 déc.) la case « Litiges »
 import React from 'react';
 import { versionMemoire } from '../versionDonnees.js';
 import { formaterMontantEbay } from '../montantsEbay.js';
@@ -164,7 +165,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         const tx = String(o.transaction_id != null ? o.transaction_id : o.id);
         out.push({ cle: 'vinted:' + tx, site: 'vinted', id: tx, titre: o.title || '(sans titre)', t: ts(o.date),
           prix: euro(o.price && typeof o.price === 'object' ? o.price.amount : o.price), devise: (o.price && o.price.currency_code) || 'EUR',
-          ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); return { etat: e.label, doute: e.doute || null }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
+          ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); const litige = statutEnLitige(o.status); return { etat: litige ? tr('vq.litige1') : e.label, doute: e.doute || null, litige }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
           compte: labels[uid] || (o._acc && o._acc.login) || '', compteCle: uid ? 'vinted:' + uid : '',
           // (15 déc., ventes-iphone — Julien : « numéros partout ») le N° de SA transaction, publié par Ventes (`numeroVente`, identité
           // seulement) ; `numPasSu` : les sources du N° pas encore lues (aucune plaque), jamais « N° ? » avant de savoir.
@@ -400,9 +401,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const etatsSC = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const manqueSC = [...new Set(etatsSC.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel').map((e) => e[0]))];
   // « Au moins 0 » ne se dit jamais (§5) : sans aucune vente connue, rien de provisoire (« en cours », comme avant).
-  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, autres: autresTousSC } : null;
+  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, litiges: Q.n.litiges, autres: autresTousSC } : null;
   const cleManqueSC = manqueSC.join(',');
-  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, litiges: enCours ? null : Q.n.litiges, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
   const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
@@ -562,7 +563,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
+              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : caseL === 'litiges' ? 'vq.vide.litiges' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}

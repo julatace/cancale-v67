@@ -174,7 +174,7 @@ const sain = async (pg, ecran) => {
           await pg.waitForTimeout(1500);
         };
         // C. LA PHOTO DE L'ARTICLE de chaque vente Vestiaire (par SA vente, jamais par le titre) : le sac parti la montre.
-        const enCours = pg.locator('[data-vq-case="cours"]').first();
+        const enCours = pg.locator('[data-vq-case="envoyer"]').first();
         if (await enCours.isVisible().catch(() => false)) { await enCours.click().catch(() => {}); await pg.waitForTimeout(1200); }
         await pg.waitForFunction(() => /Sac porté épaule/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(1200);

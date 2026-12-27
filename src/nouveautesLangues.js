@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'kops-prix-annulees': {
+    en: ['Kops: prices and cancelled orders, read by themselves', 'Open Kops, any page: your purchases follow.'],
+    es: ['Kops: los precios y los cancelados, leídos solos', 'Abre Kops, cualquier página: tus compras siguen.'],
+    it: ['Kops: prezzi e annullati, letti da soli', 'Apri Kops, qualsiasi pagina: i tuoi acquisti seguono.'],
+    de: ['Kops: Preise und Stornierte, von selbst gelesen', 'Öffne Kops, egal welche Seite: deine Käufe folgen.'],
+  },
+  'cases-achats-ventes': {
+    en: ['Collected, disputes, cancelled: a tab each', 'Purchases and Sales, in VRM and in the extension.'],
+    es: ['Recogidos, litigios, cancelados: cada uno su pestaña', 'Compras y Ventas, en VRM y en la extensión.'],
+    it: ['Ritirati, controversie, annullati: una scheda ciascuno', 'Acquisti e Vendite, in VRM e nell’estensione.'],
+    de: ['Abgeholt, Streitfälle, storniert: je ein Tab', 'Käufe und Verkäufe, in VRM und in der Erweiterung.'],
+  },
   'ext-messages-recents': {
     en: ['Extension: your latest messages first', 'Pickup codes, purchase receipts and true totals too.'],
     es: ['Extensión: tus últimos mensajes primero', 'Códigos de recogida, recibos y totales reales también.'],

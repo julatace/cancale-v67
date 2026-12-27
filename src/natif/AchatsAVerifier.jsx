@@ -9,12 +9,18 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette } from './Rangee.jsx';
 import { lienSignaler } from '../achatsAVerifier.js';
+import { useFaitsAgir } from '../agir/porte.js';
+import { etatCompteAgir } from '../agir/peutAgir.js';
 
 const quand = (ms) => {
   try { return new Date(ms).toLocaleString(localeCourante(), { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
 };
 
-export default function AchatsAVerifier({ liste, photo = null }) {
+// (27 déc., Julien) « À vérifier avant la date limite » et « Signaler un problème » ne se montrent QUE si l'extension est connectée au compte de CET
+// achat : sinon le geste ne mène pas à SA conversation. Pas su ⇒ pas montré ; l'achat reste dans « À confirmer ».
+export const aVerifierIci = (liste, faits, maintenant = Date.now()) => (Array.isArray(liste) && faits ? liste.filter(({ o }) => { const u = o && o._acc && o._acc.vinted_user_id; return u != null && String(u) !== '' && !etatCompteAgir({ ...faits, maintenant }, 'vinted', String(u)).lecture; }) : []);
+export default function AchatsAVerifier({ liste: toute, photo = null }) {
+  const liste = aVerifierIci(toute, useFaitsAgir());
   if (!Array.isArray(liste) || !liste.length) return null;
   return (
     <Groupe titre={tr('ap.verif.titre')} pied={tr('ap.verif.pied')} className="vrm-achats-a-verifier" attrs={{ 'data-achats-a-verifier': String(liste.length) }}>

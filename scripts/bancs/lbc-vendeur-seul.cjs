@@ -60,12 +60,12 @@ function base(cas) {
       // (24 déc., CI du train ext 19 : « En cours » lu avant son nombre sur un runner chargé) l'ÉTAT prêt, pas un délai (§6.5) :
       //   la case « En cours » porte son nombre ET la rangée Leboncoin est montrée — au plus 30 s ; sinon les contrôles disent ce qu'ils voient
       //   (l'état « sans compte » n'arrête pas l'attente : il passe le temps que la vente lue arrive).
-      await pg.waitForFunction(() => { const c = document.querySelector('[data-vq-case="cours"]'); const n = c && c.getAttribute('data-colis-onglet-n');
+      await pg.waitForFunction(() => { const c = document.querySelector('[data-vq-case="envoyer"]'); const n = c && c.getAttribute('data-colis-onglet-n');
         return !!(n != null && n !== '' && n !== '0' && document.querySelector('[data-vn-rang^="l:"]')); }, null, { timeout: 30000 }).catch(() => {});
       const V = await pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden],[inert]');
         const rangs = [...document.querySelectorAll('[data-vn-rang^="l:"]')].filter(vis).map((e) => ({ prix: e.getAttribute('data-vn-prix'), t: (e.innerText || '').replace(/\s+/g, ' ').trim() }));
-        const cours = document.querySelector('[data-vq-case="cours"]');
+        const cours = document.querySelector('[data-vq-case="envoyer"]');
         return { sansCompte: [...document.querySelectorAll('[data-colis-sans-compte]')].some(vis), cours: cours ? cours.getAttribute('data-colis-onglet-n') : null, rangs,
           brute: ((document.body.innerText || '').match(/\b(?:vq|vv|v2v|v4|vn|pil|uxr)\.[a-zA-Z.]+/) || [''])[0] };
       });
