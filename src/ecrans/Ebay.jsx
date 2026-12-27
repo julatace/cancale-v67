@@ -2044,7 +2044,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     </div>
   );
   return (
-    <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''}>
+    <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''} data-saisie-en-cours={ouvert && (pairId || titre.trim() || photos.trim() || desc.trim()) ? 'ebay' : undefined}>
       <div className="ebf-tete">
         <div className="ebf-tete-textes">
           <h2 className="ebf-tete-titre">{tr('plateformes.vendreEbay')}</h2>

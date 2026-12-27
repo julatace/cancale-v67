@@ -113,12 +113,18 @@ export async function oublierCoquille() {
 
 // (24 nov.) Un moment SÛR pour relire la page : aucun champ de texte en cours, aucune feuille ouverte
 // (src/App.jsx `FermeAuRetour` publie `__vrmFeuilles` ; une boîte `aria-modal` compte aussi). Pur sur `doc`/`win`.
+// (27 déc., vers-ebay — Julien : « ça bug de ouf, ça fait que recharger ») « Vendre sur eBay » n'est PAS une feuille : c'est un formulaire
+// posé dans l'écran. Ni champ actif ni feuille ⇒ la page se croyait libre et se rechargeait à chaque mise en ligne (à chaque retour
+// dans l'app), l'annonce préparée perdue. Tout formulaire en cours porte `data-saisie-en-cours` : jamais un moment sûr.
+export const SEL_TRAVAIL_EN_COURS = '[data-saisie-en-cours]';
+export const travailEnCours = (doc = (typeof document !== 'undefined' ? document : null)) => { try { return !!(doc && doc.querySelector(SEL_TRAVAIL_EN_COURS)); } catch (_) { return false; } };
 export function momentSur(doc = (typeof document !== 'undefined' ? document : null), win = (typeof window !== 'undefined' ? window : null)) {
   if (!doc) return false;
   try {
     if (estSaisie(doc.activeElement)) return false;
     if (win && Number(win.__vrmFeuilles) > 0) return false;
     if (doc.querySelector('[aria-modal="true"]')) return false;
+    if (travailEnCours(doc)) return false;
     if (win && win.history && win.history.state && win.history.state.vrmFeuille) return false;
   } catch (_) { return false; }
   return true;

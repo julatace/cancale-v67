@@ -1381,8 +1381,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Etapes etape={etape} phrase={phrase} onRetour={retour} onAller={allerA} loin={loin}/>
       {/* (27 déc., vers-ebay) Le geste « retour » du téléphone recule d'UNE étape (la feuille ne se ferme qu'à l'étape 1). */}
       {ouverte && retour ? <FermeAuRetourUi fermer={retour}/> : null}
-      {perdues ? <p className="ea-raison" role="status" data-na-perdues={perdues}>{tr('na.rb.perdues', { n: perdues })}</p> : null}
-      {reprise ? <p className="na-reprise" data-na-reprise=""><span>{tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
+      {reprise ? <p className="na-reprise" data-na-reprise="" data-na-perdues={perdues || undefined}><span>{perdues ? tr('na.rb.perdues', { n: perdues }) : tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
       {etape === 'photos' ? (<>
         <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
           {total ? <GrillePhotos photos={detour.on ? photos.map((p) => (p.detoure ? { ...p, img: p.detoure, apercu: p.detoure } : p)) : photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}

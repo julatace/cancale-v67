@@ -64,6 +64,10 @@ async function controler(remplace = {}) {
     dit(/const details = await avecToutesPhotos\(/.test(app) && /photosCompletes: toutesPh\.complete/.test(app), 'S3 « Vendre sur eBay » lit l’annonce enregistrée');
     dit(/if \(photosPartielles\) return \{ k: 'photos-partielles'/.test(eb) && /Number\(d\.photosTotal\) > urls\.length/.test(eb), 'S4 1 / 14 : « Publier » reste fermé, avec le nombre et le geste');
     for (const l of ['fr', 'en', 'es', 'it', 'de']) dit(/"ebm\.photos\.partielles"/.test(lire(`src/i18n/langues/${l}/ebayTraduction24.js`)) && /"eimp\.raison\.photosManquent"/.test(lire(`src/i18n/langues/${l}/ebayImport.js`)), 'S5 textes en ' + l);
+    // R — ne plus recharger ni figer un formulaire en cours
+    const ch = src('src/chargementSur.js');
+    dit(/if \(travailEnCours\(doc\)\) return false;/.test(ch) && /feuilleOuverte: travailEnCours\(\) \|\|/.test(src('src/main.jsx')) && /data-saisie-en-cours=\{ouvert &&/.test(eb), 'R1 une nouvelle version ne recharge jamais la page pendant « Vendre sur eBay »');
+    dit(/if \(racine\.querySelector\('\[data-saisie-en-cours\]'\)\) return null;/.test(src('src/copieEcran.js')), 'R2 un formulaire en cours n’est jamais photographié (copie figée qui ne répond pas)');
     // B — le brouillon (sans IndexedDB ici : la règle pure ; le vrai rechargement est au banc v18-vers-ebay)
     const B = await imp('src/enAttente/brouillonNa.js');
     if (typeof B.trierPhotosBrouillon !== 'function') dit(false, 'B0 la relecture des photos du brouillon est jugée');
@@ -79,6 +83,8 @@ async function controler(remplace = {}) {
   return res;
 }
 const MUT = [
+  ['src/chargementSur.js', '    if (travailEnCours(doc)) return false;', ''],
+  ['src/copieEcran.js', "if (racine.querySelector('[data-saisie-en-cours]')) return null;", ''],
   ['src/photosAnnonce.js', 'l = C.length >= total ? C :', 'l = P.length ? P :'],
   ['src/photosAnnonce.js', 'Math.min(PHOTOS_VINTED_MAX, total != null ? total : PHOTOS_VINTED_MAX)', '99'],
   ['src/photosAnnonce.js', 'manque === 0 && photos.length > 0', 'photos.length > 0'],

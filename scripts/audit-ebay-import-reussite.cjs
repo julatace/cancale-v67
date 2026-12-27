@@ -72,7 +72,7 @@ function textes(mut) {
 const cle = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
 const vendusVides = () => ({ vendus: new Map(), pasSu: [], enCours: false });
 // Une annonce inventée.
-const paire = (id, num, prix = 50, o = {}) => ({ id: String(id), num: num == null ? '' : String(num), title: 'Article test', prix: { amount: String(prix) }, photos: ['https://exemple.invalid/p' + id + '.jpg'], cover: 'https://exemple.invalid/p' + id + '.jpg', ...o });
+const paire = (id, num, prix = 50, o = {}) => ({ id: String(id), num: num == null ? '' : String(num), title: 'Article test', prix: { amount: String(prix) }, nPhotos: 1, photos: ['https://exemple.invalid/p' + id + '.jpg'], cover: 'https://exemple.invalid/p' + id + '.jpg', ...o });
 const base = (o = {}) => ({ paires: [], enLigne: new Set(), doubles: new Map(), ventes: vendusVides(), dejaSurEbay: new Map(), ebayLu: true, brouillons: {}, jumelles: new Map(), planchers: new Map(), majorer: null, cle, ...o });
 
 async function controles(M, T) {
