@@ -418,7 +418,7 @@
 
   /* Un écran vide : un cadre, le mot au milieu. Dans les panneaux, aucune icône teintée. */
   .vrm-main :is([data-ecran="annonces"], .n-tt) .n-vide, .vrm-main .n-tt .n-vide { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; margin: 12px var(--n-marge) 0 !important; padding-block: 44px !important; }
-  :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone, :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone > * { background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; border-color: transparent !important; }
+  :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone, :is(.n-poussee.n-fiche, .vrm-main .n-vt-volet, .n-feuille) .n-rangee-icone > :not(.vrm-etag-pastille) { background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; border-color: transparent !important; }
   .vrm-main .n-vt-volet .n-rangee :is(input) { background: transparent !important; box-shadow: none !important; }
   .n-poussee.n-fiche .nf-infos > .n-herite:not(:has(:is(p, b, button, a, input, img, span))) { display: none !important; }
 
