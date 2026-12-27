@@ -66,11 +66,14 @@ function tonsComptes(parts, ordre) {
 const nomDe = (id, x) => (id === 'comparer' ? tr('gx.n.comparer') : id === 'colonnes' ? tr(x && x.P.type === 'mois' ? 'gx.n.jours' : 'gx.n.mois') : id === 'cumul' && x && x.argent ? tr('gx.n.vendu') : tr('gx.n.' + id));
 const lu = (id, d) => ({ id, etat: 'lu', ...d });
 const passu = (id, x, texte = '', geste = null) => ({ id, etat: 'passu', nom: nomDe(id, x), aide: [texte || tr('gx.aucune')], geste });
+// (27 déc., chiffres) Les ventes sont LUES et la période n'en a aucune (le 1er du mois, le 1er janvier) : « 0,00 € · 0 vente »,
+// comme la carte du dessous — jamais un grand « — » qui veut dire « pas su ». Lecture partielle, ou aucune vente depuis toujours (aucun compte relié ?) ⇒ « — », comme avant.
+const aucune = (id, x) => (x.partiel || !(Array.isArray(x.V) && x.V.length) ? passu(id, x) : { ...passu(id, x), val: mC(0), couv: nV(0) });
 const lecture = (id, x) => ({ id, etat: 'lecture', nom: nomDe(id, x) });
 
 const BLOCS = {
   cumul(x) {
-    const C = K.cumul(x.V, x.P, x.now); if (!C.total.n) return passu('cumul', x);
+    const C = K.cumul(x.V, x.P, x.now); if (!C.total.n) return aucune('cumul', x);
     const dit = (P) => (P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime())));
     const reperes = (c, w) => {
       const n = c.nPas, L = [];

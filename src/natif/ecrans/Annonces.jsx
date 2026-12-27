@@ -326,6 +326,11 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ad-v4-filtres', filtres);
     return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ad-v4-filtres', filtres); };
   }, [ordinateur]);
+  // (27 déc., chiffres) Vinted pas relu depuis 24 h : TOUTES ses annonces sont « à confirmer ». L'écran disait « En ligne 0 · Aucune annonce
+  // en ligne · Publier un article » à un vendeur qui en a quatre-vingts. Il dit combien attendent, le geste (ouvrir vinted.fr) et les montre.
+  const nARelire = filtre.etat !== 'enligne' || recherche || !Array.isArray(articles) || liste.length ? 0 : (comptes && comptes[filtre.site] && comptes[filtre.site].aconfirmer) || 0;
+  const videARelire = nARelire ? <Vide icone={Icon ? <Icon name="sync" size={40}/> : null} phrase={tr('egalite.vide.aRelire', { n: nARelire })} detail={tr('egalite.vide.aRelireGeste')}
+    action={<Bouton variante="teinte" onClick={() => onFiltre({ ...filtre, etat: 'toutes' })} attrs={{ 'data-eg-vide-a-relire': String(nARelire) }}>{tr('egalite.vide.aRelireVoir')}</Bouton>}/> : null;
   const groupesTous = React.useMemo(() => groupesParCompte(liste, filtre.site, ETATS_FILTRE[filtre.etat]), [liste, filtre.site, filtre.etat]);
   const ordreVu = React.useRef({ vue: null, rang: new Map() });
   // (15 déc., annonces-vc-parfait) La rangée « En ligne · Brouillons · Toutes » défile de côté quand elle ne tient pas (nombres à 4
@@ -633,7 +638,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
             2e ligne de la barre d'outils, il avait l'air cassé. Sans île (écran gardé caché, tablette), il reste dans la barre. */}
         {slotTete && onPublier ? createPortal(<button type="button" className="sb-touche n-af-publier-tete" data-eg-publier="" data-af-publier-tete="" onClick={onPublier}>
           {Icon ? <Icon name="plus" size={16}/> : null}<span>{tr('egalite.publier')}</span></button>, slotTete) : null}
-        <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
+        <AnnoncesTableau aRelire={comptes && comptes[filtre.site] && !comptes[filtre.site].enligne ? comptes[filtre.site].aconfirmer : 0} site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} grouperActions={grouperTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{/* (21 déc., niveau Revolut — Julien : « écrit de manière bizarre ») plus la ligne des comptes : l'heure de lecture est dans « Comptes » */}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={jamaisLu ? '' : [manque, piedJamais].filter(Boolean).join(' · ')} pasSu={jamaisLu ? jamaisLu.phrase : ''} actionPasSu={jamaisLu ? jamaisLu.action : null} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
@@ -827,7 +832,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || (e === 'apublier' ? 2 : 3)));   // (27 déc.) jamais vu : trois chiffres, comme la forme d'attente (« En ligne 214 » poussait ses voisines)
-    return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
+    return { cle: e, libelle, n: e === 'enligne' && k === 0 && nARelire ? '—' : k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
     pilV4('apublier', tr('v4a.brouillons')),
@@ -945,6 +950,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
             : articles === null ? (jamaisLu ? <div data-eg-jamais-lu=""><Vide icone={Icon ? <Icon name="eye" size={40}/> : null} phrase={jamaisLu.phrase} detail={jamaisLu.ligne} action={jamaisLu.action}/></div> : <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>)
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
             : (!liste.length || !listeVue.length) && nFacettes ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('v4a.f.vide')} action={<Bouton variante="teinte" onClick={() => facettes.onChoix({})} attrs={{ 'data-af-vide-effacer': '' }}>{tr('v4a.f.toutEffacer')}</Bouton>} attrs={{ 'data-af-vide': '' }}/>
+            : videARelire && !videAction ? videARelire
             : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
             : listeV4}
         </>}
@@ -1057,6 +1063,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
           // (20 nov., chasse-bugs) Rien d'affiché ET une lecture ratée (`manque`) : « VRM n'a pas pu lire », jamais « Aucune annonce » (§5 : rien lu ≠ rien).
           : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
+          : videARelire && !videAction ? videARelire
           : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videGeste : null}/>
           : ordinateur ? tableau
           : <div data-eg-liste="" data-eg-groupes={String(groupes.length)} data-inv-arrivee={enArrivee ? '1' : undefined} data-ad-liste={vueG ? 'grille' : 'liste'}>{groupes.map((g) => {

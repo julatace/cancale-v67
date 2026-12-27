@@ -68,5 +68,19 @@ export function useLignesComptesAchats() {
   return lignesComptesAchats();
 }
 
+// ── (27 déc., chiffres — « En livraison 32 » sur l'onglet, « En route 31 » dans la bande juste dessous) LE PARTAGE DES ONGLETS
+// (src/achats/ongletsAchats.js) publie ses nombres ; la bande de chiffres d'Achats les LIT au lieu de recompter. `null` : pas su.
+let partage = null;
+export function publierPartageAchats(n) {
+  const v = n && Number.isFinite(n.route) && Number.isFinite(n.arrives) ? { route: n.route, arrives: n.arrives } : null;
+  if ((partage && v && partage.route === v.route && partage.arrives === v.arrives) || (!partage && !v)) return;
+  partage = v; prevenir();
+}
+export function usePartageAchats() {
+  const [, maj] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => { abonnes.add(maj); if (version) maj(); return () => { abonnes.delete(maj); }; }, []);
+  return partage;
+}
+
 // Pour les bancs : repartir de rien.
-export function viderNombresAchats() { parts.clear(); pasLus.clear(); comptesParts.clear(); prevenir(); }
+export function viderNombresAchats() { parts.clear(); pasLus.clear(); comptesParts.clear(); partage = null; prevenir(); }

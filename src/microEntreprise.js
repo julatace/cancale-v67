@@ -67,8 +67,10 @@ export const aDaterSurDansAnnee = (ligne, annee) => {
   const ad = ligne && ligne.aDater;
   if (!ad || !ad.annees || typeof ad.annees !== 'object') return null;
   const at = Number(ligne.at);
-  if (!(at > 0) || new Date(at).getFullYear() !== Number(annee)) return null;
-  const q = ad.annees[String(annee)];
+  if (!(at > 0)) return null;
+  // (27 déc., chiffres) Année finie : la part prouvée par la dernière lecture faite PENDANT cette année (`sures`, src/aDaterAnnee.js).
+  const lue = new Date(at).getFullYear();
+  const q = lue === Number(annee) ? ad.annees[String(annee)] : lue > Number(annee) && ad.sures ? ad.sures[String(annee)] : null;
   if (!q || !(Number(q.n) > 0) || !Number.isFinite(Number(q.ca))) return null;
   return { n: Number(q.n), ca: Number(q.ca), par: q.par && typeof q.par === 'object' ? q.par : {} };
 };

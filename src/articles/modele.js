@@ -260,9 +260,12 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
     return mots.every((m) => texte.includes(m));
   });
 }
+// (27 déc., chiffres) Présents dans une lecture de plus de 24 h, en ligne nulle part à lecture fraîche : dits à part, jamais comptés « en ligne ».
+const nAConfirmer = (articles, site) => arr(articles).filter((a) => { const L = a.annonces.filter((x) => site === 'tous' || x.site === site);
+  return L.some((x) => x.etat === 'aconfirmer') && !L.some((x) => ETATS_FILTRE.enligne.includes(x.etat)); }).length;
 export function compterArticles(articles, opts = {}) {
   const out = {};
-  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'masquees', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; }
+  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'masquees', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; out[s].aconfirmer = nAConfirmer(articles, s); }
   return out;
 }
 // (19 nov. soir, le tableau de travail) L'état d'un article pour le site et le compte choisis : le MEILLEUR état de SES annonces
