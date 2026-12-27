@@ -276,7 +276,30 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
 .apt-anneau > b { position: relative; font: 650 13px/16px var(--n-police); color: var(--apt-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .apt-anneau.est-plein > b { font-weight: 800; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .apt-anneau .est-ecoule { transition: none; } }
+/* LA PILE (src/natif/ecrans/PilePoint.jsx) : le bord de 2 cartes au plus sous celle du dessus ; déroulée, un défilement qui s'arrête sur chaque carte. */
+.apt-empile { padding-bottom: 12px; min-width: 0; }
+.apt-empile-boite { position: relative; display: grid; min-width: 0; }
+.apt-empile:not(.est-ouvert) > .apt-empile-boite { padding-bottom: 16px; cursor: pointer; }
+.apt-empile[data-av-pile="2"]:not(.est-ouvert) > .apt-empile-boite { padding-bottom: 8px; }
+.apt-empile .apt-pile { padding: 0; position: relative; z-index: 3; }
+.apt-bord { position: absolute; z-index: calc(3 - var(--k)); left: calc(var(--k) * 8px); right: calc(var(--k) * 8px); height: 40px; bottom: calc(16px - var(--k) * 8px); box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--apt-encre) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--apt-encre) calc(var(--k) * 5%), var(--apt-carte)); }
+.apt-empile[data-av-pile="2"] .apt-bord { bottom: 0; }
+.apt-empile:not(.est-ouvert) .apt-pile .apt-glisse { background-color: var(--apt-carte); }
+.apt-empile:not(.est-ouvert) .apt-pile .apt-glisse:is([data-glisse="tire"], [data-glisse="pret"], [data-glisse="parti"]) { background-color: #5EC8CF; }
+.apt-glisse-fond > small { font: 500 12px/15px var(--n-police); text-align: center; padding: 0 6px; }
+.apt-deroule { display: flex; align-items: stretch; gap: 10px; min-width: 0; margin-inline: calc(-1 * var(--apt-marge)); padding-inline: var(--apt-marge); scroll-padding-inline: var(--apt-marge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; outline-offset: -2px; }
+.apt-deroule::-webkit-scrollbar { display: none; }
+.apt-deroule > .apt-retrait { flex: 0 0 90%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; background: var(--apt-carte); border-radius: 10px; scroll-snap-align: start; scroll-snap-stop: always; content-visibility: visible; }
+.apt-deroule > .apt-retrait > .apt-colis-photo { aspect-ratio: auto; contain: size; min-height: 0; height: 100%; }
+.apt-deroule .apt-colis-bas { gap: 6px; padding-block: 6px 8px; }
+.apt-empile-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 6px; }
+.apt-empile-n { font: 600 14px/18px var(--n-police); color: var(--apt-encre); font-variant-numeric: tabular-nums; }
+.apt-points { display: inline-flex; align-items: center; gap: 10px; color: var(--vrm-vif); font: 650 14px/18px var(--n-police); font-variant-numeric: tabular-nums; }
+.apt-points > span { display: inline-flex; gap: 6px; }
+.apt-points i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--apt-encre) 26%, transparent); transition: background 160ms; }
+.apt-points i.est-la { background: var(--vrm-vif); }
 @layer vrm-ordi {
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-retire-btn { width: 100% !important; min-height: 44px !important; margin-top: auto !important; justify-content: center !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 :is(.apt-cote-code, .apt-cote-lieu, .apt-montrer) { all: unset !important; box-sizing: border-box !important; min-width: 0 !important; cursor: pointer !important; border-radius: 8px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 :is(.apt-cote-code, .apt-cote-lieu, .apt-montrer, .apt-ouvrir):focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-cote-code { display: flex !important; align-items: center !important; justify-content: center !important; min-height: 44px !important; padding: 0 2px !important; text-align: center !important; }
