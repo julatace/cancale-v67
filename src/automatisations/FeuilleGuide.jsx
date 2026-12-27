@@ -129,7 +129,7 @@ export default function FeuilleGuide({ enVolet = false, parDefaut = false, a, al
       ) : null}
       {/* (21 déc.) SES réglages, ici, compte par compte : délai, messages, conditions, « Ce qui partira ». */}
       {a.cle === 'repondreAcheteurs' && uids.length && typeof save === 'function' ? <ReglagesReponses entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} load={load} save={save} uids={uids} nomDe={nomDe} owner={owner}/> : null}
-      {a.cle === 'offreAcceptee' ? <IaClair lieu="relances" actif={!!on}/> : null}
+      {a.cle === 'offreAcceptee' ? <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="relances" actif={!!on}/></div></Groupe> : null}
       {EDITION[a.cle] && uids.length && typeof save === 'function' ? <ReglagesRegle a={a} load={load} save={save} uids={uids} nomDe={nomDe} lireOffresAcceptees={lireOffresAcceptees}/> : null}
       {serveur && !on ? <p className="n-auto-fait" data-auto-serveur-ext="">{tr('ac.f.serveur.allumer')}</p> : null}
       {(reglable || serveur) && on ? (

@@ -234,7 +234,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
           <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={(u) => setUid(u)} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-rac-uid': u } }))}/>
         </Groupe>
       ) : null}
-      <IaClair lieu="reponses" actif={R.actif === true} essai={R.actif === true && R.essai === true}/>
+      <Groupe attrs={{ 'data-ia-clair': '' }}><div style={{ padding: '4px 16px' }}><IaClair lieu="reponses" actif={R.actif === true} essai={R.actif === true && R.essai === true}/></div></Groupe>
       {/* (22 déc., décision de Julien : « elle doit tout faire toute seule ») Allumé = il agit ; « Essayer sans envoyer » est facultatif. */}
       <Groupe attrs={{ 'data-rac-bloc': 'mode' }}>
         <Rangee titre={tr('rac.essaiSeul')} sousTitre={R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')} lignes={2}
@@ -244,7 +244,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
           interrupteur={{ actif: R.langueAcheteur === true, onChange: (v) => ecrire({ langueAcheteur: !!v }), libelle: tr('rac.langueAcheteur'), attrs: { 'data-rac-langue-acheteur': R.langueAcheteur ? '1' : '0' } }}/>
       </Groupe>
       <Groupe titre={tr('rac.profil')} nu attrs={{ 'data-rac-bloc': 'profil' }}>
-        <Segmente libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
+        <Segmente forme="pilules" libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
       </Groupe>
       <Groupe titre={tr('rac.exemples')} attrs={{ 'data-rac-bloc': 'exemples' }}>
         {exemples.map(({ type, texte: t }, i) => <Rangee key={type} titre={t ? '« ' + t + ' »' : '—'} lignes={3} attrs={{ 'data-rac-exemple': String(i) }}/>)}
