@@ -555,7 +555,7 @@ const { completerMonde } = require(path.join(__dirname, '..', '_monde-offres.cjs
       remettre('pro', 'active');
       const { ctx, pg, appels } = await ouvrir({ largeur: 1512 });
       await pg.waitForSelector('[data-abonnement-etat="actif"]', { timeout: 12000 }).catch(() => {});
-      await pg.locator('[data-case-cgv] input').first().check().catch(() => {}); await pg.locator('[data-case-acces-immediat] input').first().check().catch(() => {});
+      await pg.locator('[data-case-cgv] input').first().check().catch(() => {}); await pg.locator('[data-case-acces-immediat] input').first().check().catch(() => {}); await pg.locator('[data-case-risques] input').first().check().catch(() => {});
       const b = pg.locator('[data-offre="extension"] button, [data-tuile="extension"] ~ * button').filter({ hasText: /Passer à Essentiel/ }).first();
       await b.waitFor({ timeout: 15000 }).catch(() => {});
       let conf = null;

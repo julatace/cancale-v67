@@ -203,7 +203,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     await capture(pg, 'e1-inscription-390');
     const bouton = pg.locator('[data-offre="pro"] [data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
-    await pg.locator('[data-offre="pro"] [data-case-cgv] input').check(); await pg.locator('[data-offre="pro"] [data-case-acces-immediat] input').check();   // la CASE (le libellé porte un lien vers les CGV)
+    await pg.locator('[data-offre="pro"] [data-case-cgv] input').check(); await pg.locator('[data-offre="pro"] [data-case-acces-immediat] input').check(); await pg.locator('[data-offre="pro"] [data-case-risques] input').check();   // la CASE (le libellé porte un lien vers les CGV)
     dit(!(await bouton.isDisabled()), '  les deux cases cochées : « S’abonner » s’ouvre');
     // (24 déc., finitions-offres) Deux sites ouverts (Vinted + eBay) : le site se CHOISIT avant de payer (VersionsSite,
     // src/abonnement/VersionsSite.jsx ; sans lui le clic ne part pas, « choisis ton site »). On choisit la version Vinted.
