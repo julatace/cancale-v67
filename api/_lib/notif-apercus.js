@@ -38,6 +38,7 @@ import { notifAlertes } from './ebay-alertes-texte.js';
 import { rediger } from './notif-redaction.js';
 import { texteCoucou } from '../../src/communaute/coucou.js';
 import { texteNotifParrain } from './parrainage-stats.js';
+import { redigerFavoriEnvoye, redigerFinFavoris } from './fin-lot-textes.js';   // (27 déc.) les messages aux favoris, le vrai texte
 import { redigerGestesAuto } from './gestes-auto-textes.js';   // (23 déc.) ce que VRM a fait seul, le vrai texte   // (22 déc.) les notifications au parrain, le vrai texte
 
 const court = (t, n) => { const x = String(t || ''); return x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x; };
@@ -202,6 +203,14 @@ export const APERCUS_NOTIF = {
     exemples: [
       { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
       { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
+  },
+  // (27 déc.) Chaque message aux favoris parti : le vrai texte (api/_lib/fin-lot-textes.js), sur un envoi d'exemple.
+  favoris: {
+    quoi: 'Chaque message parti vers un favori : la personne, l’article, l’offre. Puis le bilan de la file.',
+    exemples: [
+      { ...(({ title, body }) => ({ title, body }))(redigerFavoriEnvoye({ qui: 'lea.exemple', article: EX.article, prix: 25 }, 'fr')), mene: 'Messages · Favoris' },
+      { ...(({ title, body }) => ({ title, body }))(redigerFinFavoris({ nombres: { envoyes: 12, non: 0, incertains: 0, echecs: 0 } }, 'fr')), mene: 'Messages · Favoris' },
     ],
   },
   // (23 déc., ext. 5.791) Ce que VRM a fait SEUL : le vrai texte (api/_lib/gestes-auto-textes.js), sur des gestes d'exemple.
