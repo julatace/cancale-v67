@@ -105,6 +105,7 @@ import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.
 import ecran_notif_familles from './en/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_accueil_film from './en/accueilFilm.js';   // (22 déc.) le film de 30 s de l’accueil
+import ecran_animations from './en/animations.js';   // (27 déc.) Administration → « Animations »
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './en/rangement.js';
 import ecran_factures_acheteur from './en/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -2951,6 +2952,7 @@ export default {
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_accueil_film,
+  ...ecran_animations,
   ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
@@ -3101,4 +3103,5 @@ export default {
   ...ecran_arret_visible,
   ...ecran_train_app7,
   ...ecran_taches,
+  "base.lente": "VRM is slow to respond",
 };

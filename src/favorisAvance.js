@@ -56,6 +56,8 @@ export function favorisAvance(f, maintenant) {
   const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
   let code = (d.etat === 'onglet' && AV_ARRETS[d.raison]) || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || '';
   if (d.etat === 'garde') code = AV_GARDES[d.quoi] || (jusqua ? 'attente' : '');
+  // (27 déc., « tout plafond dit lequel, sa valeur et l'heure ») `max` et `sur` : des messages aux favoris, ou toutes les actions du compte.
+  if (code === 'heure' || code === 'jour') return arret(code, { jusqua, max: avEnt(d.limite), sur: d.etat === 'garde' && d.quoi !== 'sorte' ? 'actions' : 'favoris' });
   if (code === 'eteint') return Object.assign(r, { etat: 'eteint', code });
   if (code) return arret(code, { jusqua });
   if (d.etat === 'occupe') return Object.assign(r, { code: 'occupe' });

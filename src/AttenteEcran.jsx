@@ -54,6 +54,7 @@ export const PLAFOND_PEINT_MS = 1200;
 // (30 nov., copie fraîche — régression mesurée par bissection au merge #1529 : écran utile à FROID 6,96 → 10,07 s, au chaud
 // +1,1 s) 2 500 ms de plus retenaient l'écran vrai à chaque ouverture où une lecture de tête traînait. Ramené à 600 ms : la
 // lecture qui arrive vraiment tout de suite est attendue (l'écran arrive d'un bloc), une lecture lente ne retient plus rien.
+export const PLAFOND_TOUCHEE_MS = 4000;   // il a touché la copie : au bout de 4 s l'écran vrai la remplace, même incomplet
 export const PLAFOND_LECTURE_MS = 600;
 // Derrière une copie, les photos du premier écran retiennent l'écran vrai au plus ce temps (une photo lente, coupée ou en échec
 // ne le retient jamais jusqu'au plafond de 6 s).
@@ -130,6 +131,7 @@ const PLAFOND_HOTE_VIDE_PANNE_MS = 1500;
 // contenu venant bien après : une liste lisible s'effaçait pour rien. Derrière une copie, au plafond, l'écran vrai qui n'a encore que des os dans son
 // premier écran attend encore ; la copie dit « Mise à jour… ». Borné : au-delà, il s'ouvre comme avant.
 export const PLAFOND_OS_COPIE_MS = 30000;
+export const TOUCHER_COPIE_MS = 3000;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -246,7 +248,13 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera (« nuage », « sites »… ne seront jamais lus).
   // L'écran vrai se montre tout de suite et dit « — » avec sa raison, sous le bloc de panne ; plus de squelette (« ça arrive »).
   const baseKO = useBaseKO();
-  const visible = !garde && enfants && (ouvert || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
+  // (27 déc., Julien : « j'appuie sur des boutons, il se passe rien ») Il TOUCHE la copie : elle cède la place à l'écran vrai dès que ses données sont
+  // lues, sans attendre les photos ni les dernières briques ; pas lues après 4 s, dès que l'écran vrai a quelque chose à montrer (src/toucherCopie.js).
+  const [touchee, setTouchee] = React.useState(0);
+  React.useEffect(() => { if (ouvert || !instantane) return undefined; let t = 0;
+    const f = (e) => { if (e && e.detail && e.detail.ecran && instantane.props && instantane.props.copie && e.detail.ecran !== instantane.props.copie.ecran) return; setTouchee((v) => v || 1); if (!t) t = setTimeout(() => setTouchee(2), PLAFOND_TOUCHEE_MS); };
+    window.addEventListener('vrm:copie-touchee', f); return () => { window.removeEventListener('vrm:copie-touchee', f); clearTimeout(t); }; }, [ouvert, !!instantane]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const visible = !garde && enfants && (ouvert || (touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant
@@ -271,6 +279,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // L'instantané n'est montré que tant que l'écran n'a jamais été ouvert : une fois ouvert, il le reste.
   const avecInstantane = !!instantane && !ouvert;
   const vuInstantane = React.useRef(false);
+  const refTouche = React.useRef(false);
   if (!visible && avecInstantane) vuInstantane.current = true;
   if (!visible && !avecInstantane) aAttendu.current = true;
   // (21 nov., fluidité) L'écran vrai est-il PEINT ? Ses données essentielles sont là, mais une partie de son premier écran
@@ -330,16 +339,26 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   }, [ouvert, avecInstantane, plafondInstantaneMs]);
   // Au plafond : l'hôte a-t-il quelque chose à montrer ? (sinon ce qui est montré — copie, os — reste, borné)
   React.useEffect(() => {
-    if (ouvert || hotePlein || !(plafond || baseKO) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
+    if (ouvert || hotePlein || !(plafond || baseKO || touchee) || !enfants) return undefined;   // (27 déc.) base injoignable : l'écran s'ouvre dès qu'il a quelque chose à dire, pas avant (il restait noir)
     const el = hoteVrai.current;
-    const pret = () => hoteMontrable(el) && (!avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
+    const pret = () => hoteMontrable(el) && (touchee > 0 || refTouche.current || !avecInstantaneRef.current || !attenteDansPremierEcran(el));   // une copie n'est pas remplacée par des os
     if (!el || typeof MutationObserver === 'undefined' || pret()) { setHotePlein(true); return undefined; }
     let obs = null, image = 0;
     const voir = () => { image = 0; if (pret()) setHotePlein(true); };
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true, characterData: true }); } catch (_) {}
     const borne = setTimeout(() => setHotePlein(true), baseKO ? PLAFOND_HOTE_VIDE_PANNE_MS : avecInstantaneRef.current ? PLAFOND_OS_COPIE_MS : PLAFOND_HOTE_VIDE_MS);
     return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
-  }, [ouvert, hotePlein, plafond, baseKO, enfants]);
+  }, [ouvert, hotePlein, plafond, baseKO, enfants, touchee]);
+  // (27 déc., vers-ebay — Julien : « Relecture en cours, un instant » à chaque toucher, l'écran ne répondait pas) La copie est inerte. S'il
+  // la TOUCHE alors qu'elle est là depuis 3 s (base lente), il veut agir : l'écran vrai s'ouvre dès qu'il a quelque chose à montrer,
+  // sans attendre la fin des lectures (jusqu'à 50 s) ; ce qui manque garde son « chargement » à sa place.
+  React.useEffect(() => {
+    if (ouvert || !avecInstantane) return undefined;
+    const el = hoteVrai.current, zone = el && el.parentElement; if (!zone) return undefined;
+    const t0 = Date.now();
+    const f = () => { if (Date.now() - t0 < TOUCHER_COPIE_MS) return; refTouche.current = true; setPlafond(true); setPlafondLong(true); if (hoteVrai.current && hoteMontrable(hoteVrai.current)) setHotePlein(true); };
+    zone.addEventListener('click', f); return () => zone.removeEventListener('click', f);
+  }, [ouvert, avecInstantane]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
   const manquent = visible ? [] : attendus.filter((n) => !la(n));
   return <div className="vrm-attente" data-attente-tot={!visible && tot ? '' : undefined} data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>

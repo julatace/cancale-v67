@@ -5,7 +5,7 @@ import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
-import { exempleActif } from './modeExemple.js';
+import { exempleActif, bacASableAnim } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
 // (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
@@ -31,6 +31,7 @@ import './drapeauxRacine.js';
 import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le clavier : les anneaux de focus seulement au clavier
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
+import './toucherCopie.js';   // (27 déc.) un toucher sur la copie d'un écran est refait sur l'écran vrai, jamais perdu
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
 import NavigateurIntegre from './NavigateurIntegre.jsx';   // (24 déc., arrivee-client) TikTok, Instagram, Facebook, Messenger : « ouvre dans Safari / Chrome »
@@ -39,6 +40,7 @@ import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
 installerJournalLectures();
+import { installerBaseDouce } from './baseDouce.js';   // (27 déc.) la toute première garde de `fetch` : ne jamais noyer la base
 import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
@@ -59,7 +61,7 @@ import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // (15 nov., chantier « ouverture ») Un morceau de l'app qui ne se charge pas : relancé une fois, puis
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
 // `undefined … default` (src/chargementSur.js).
-import { lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
+import { travailEnCours, lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
 import MettreAJourVRM, { useCarteUnique } from './composants/MettreAJourVRM.jsx';
 // (16 nov., lot vitesse-lectures) Le journal lui-même (src/plantages.js) arrive après l'accueil ; un tampon
 // minuscule écoute dès maintenant et lui rend tout (src/plantagesTampon.js).
@@ -213,6 +215,7 @@ if (typeof window !== 'undefined') {
 // EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
 // (27 déc.) Celle de la refonte (refonte-large.css, huit feuilles en une) part avec elle : l'écran ne change plus de dessin après coup.
 const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return Promise.all([import('./natif/v4-ordinateur.css').catch(() => null), import('./natif/refonte-large.css').catch(() => null)]); } catch (_) {} return null; };
+const ScenesAnim = lazySur(() => Promise.all([import('./admin/animations/Scenes.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));   // (27 déc.) Administration → « Animations » : une animation jouée seule, dans le bac à sable
 const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
@@ -353,6 +356,7 @@ const apercuPossible = (() => {
     return !!ls.getItem('vrm_journee_instantane:' + uid);
   } catch (_) { return false; }
 })();
+installerBaseDouce((import.meta.env && import.meta.env.VITE_SUPABASE_URL) || 'https://lgonxzrzjcqthjtbdpzo.supabase.co');
 // (19 déc., ventes-rapide) Les lectures de la base que CET écran a faites à la dernière ouverture partent MAINTENANT, avec la
 // session de l'appareil (src/lecturesAvance.js) : l'app (3 à 4 s à s'exécuter au téléphone) les trouve arrivées au lieu de
 // les lancer après elle. Les mêmes exclusions que l'ouverture instantanée (film, comptable, partenaire, aidant, pages
@@ -371,7 +375,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && !bacASableAnim() && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -382,6 +386,7 @@ function Racine() {
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []);
+  if (bacASableAnim()) return <React.Suspense fallback={null}><ScenesAnim id={bacASableAnim()} /></React.Suspense>;
   if (comptableDemande) return <React.Suspense fallback={null}><VueComptable /></React.Suspense>;
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
@@ -562,7 +567,7 @@ if ('serviceWorker' in navigator) {
       demarrageVisible: !!(demarrage && !demarrage.hasAttribute('data-sortie')),
       saisieEnCours: estSaisie(document.activeElement),
       // (5 déc.) Une feuille ou une fenêtre ouverte : on ne la ferme pas sous ses yeux (« Mettre à jour » à la place).
-      feuilleOuverte: (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
+      feuilleOuverte: travailEnCours() || (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
       cacheeDepuisMs: cacheeA == null ? null : Date.now() - cacheeA,
     });
     cacheeA = null;

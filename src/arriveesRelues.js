@@ -25,7 +25,8 @@ export const MAX_ARRIVEES = 120;
 // la MÊME règle (`arriveeSansSujetRetenue`). Une des deux lectures ratée ⇒ la liste telle quelle (rien d'écarté).
 export const MAX_SANS_SUJET = 40;
 const SEL_ARRIVEES = 'id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut';
-const depuisArrivees = (maintenant) => new Date(maintenant - Math.max(21, GARDE_MAX_J * 3) * 86400000).toISOString();
+// (27 déc.) À l'HEURE ronde : à la milliseconde, l'adresse changeait à chaque appel et la même lecture n'était jamais partagée.
+const depuisArrivees = (maintenant) => new Date(Math.floor((maintenant - Math.max(21, GARDE_MAX_J * 3) * 86400000) / 3600000) * 3600000).toISOString();
 export const requeteArrivees = (maintenant = Date.now()) => {
   const depuis = depuisArrivees(maintenant);
   return `id=like.email_inconnu_*&meta->>receivedAt=gte.${encodeURIComponent(depuis)}&meta->>subject=ilike.*Commande%20mise*`

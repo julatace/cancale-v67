@@ -296,6 +296,7 @@ export default {
   "eauto.raison.numero-double": "este número está en dos anuncios de Vinted",
   "eauto.raison.deja-sur-ebay": "ya está en eBay (VRM-n.º), se deja igual",
   "eauto.raison.description-pas-lue": "descripción aún no leída: abre el anuncio en Vinted",
+  "eauto.raison.photos-pas-lues": "faltan fotos por leer: abre Vinted en tu ordenador",
   "eauto.raison.a-completer": "categoría de eBay o estado por elegir una vez en Publicar",
   "eauto.raison.sans-photo": "ninguna foto leída",
   "eauto.raison.agent-sans-photo": "ninguna foto leída",

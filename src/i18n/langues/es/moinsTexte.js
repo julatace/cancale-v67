@@ -13,6 +13,7 @@ export default {
   "disc.tout.marche": "Un toque lo detiene todo, en todas las cuentas",
   "disc.tout.arreteLigne": "Ofertas, favoritos, republicaciones, rebajas: no sale nada",
   "attente.feuille": "Abriendo…",
+  "attente.lente": "No se abre. Inténtalo de nuevo.",
   "disc.tout.pourquoi": "Detener no borra nada. Ninguna acción automática sale, en ninguna de tus cuentas, hasta que vuelvas a activar el interruptor. Tus propias acciones siguen pasando.",
   "v2.retirer.code": "código {code}",
   "jour.t.vendu": "Vendido",

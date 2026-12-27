@@ -21,7 +21,7 @@ import { poserFiligrane, numeroPortable } from '../../src/enAttente/filigrane.js
 
 export const COPIE_OCTETS_MAX = 8 * 1024 * 1024;
 export const COPIE_COTE_MAX = 2400;
-export const COPIE_PHOTOS_MAX = 12;
+export const COPIE_PHOTOS_MAX = 24;   // (27 déc.) la limite d'eBay : toutes les photos de l'annonce
 export const COPIE_QUALITE = 92;
 export const COPIE_DELAI_MS = 6000;
 const RE_PHOTO_VINTED = /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{8,600}$/i;

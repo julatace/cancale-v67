@@ -103,9 +103,12 @@ export function etatAuto(d,owner,maintenant){
   if(a.pauseAgent)return {etat:'pause_agent'};
   if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};
   const env=(Array.isArray(d.autoEnvois)?d.autoEnvois:[]).filter(t=>t>maintenant-AUTO_JOUR_MS);
-  if(env.filter(t=>t>maintenant-AUTO_HEURE_MS).length>=parHeureAuto(a.reglages))return {etat:'quota_heure',jusqua:Math.min(...env.filter(t=>t>maintenant-AUTO_HEURE_MS))+AUTO_HEURE_MS};
+  // (27 déc.) quelle limite, sa valeur, et l'heure EXACTE où une place se libère (celle du plus ancien message en trop, pas toujours le premier).
+  const libreA=(l,max,duree)=>[...l].sort((x,y)=>x-y)[Math.max(0,l.length-max)]+duree;
+  const envH=env.filter(t=>t>maintenant-AUTO_HEURE_MS),limH=parHeureAuto(a.reglages);
+  if(envH.length>=limH)return {etat:'quota_heure',limite:limH,jusqua:libreA(envH,limH,AUTO_HEURE_MS)};
   const lim=limiteJourAuto(a.reglages);
-  if(env.length>=lim)return {etat:'quota_jour',limite:lim,jusqua:Math.min(...env)+AUTO_JOUR_MS};
+  if(env.length>=lim)return {etat:'quota_jour',limite:lim,jusqua:libreA(env,lim,AUTO_JOUR_MS)};
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(prochain>maintenant)return {etat:'espacement',jusqua:prochain};
   return {etat:'libre',limite:lim};

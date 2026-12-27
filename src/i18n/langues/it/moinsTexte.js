@@ -13,6 +13,7 @@ export default {
   "disc.tout.marche": "Un tocco ferma tutto, su tutti gli account",
   "disc.tout.arreteLigne": "Offerte, preferiti, ripubblicazioni, ribassi: non parte nulla",
   "attente.feuille": "Apertura…",
+  "attente.lente": "Non si apre. Riprova.",
   "disc.tout.pourquoi": "Fermare non cancella nulla. Nessuna azione automatica parte, su nessuno dei tuoi account, finché non riaccendi l’interruttore. Le tue azioni passano sempre.",
   "v2.retirer.code": "codice {code}",
   "jour.t.vendu": "Venduto",

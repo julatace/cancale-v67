@@ -109,7 +109,7 @@ export default {
   "rt.p.depose": "Wait for the carrier’s tracking",
   "rt.p.route": "Nothing to do: the parcel is on its way",
   "rt.p.recu": "Refund expected within 2 days",
-  "rt.k.montant": "To get back",
+  "rt.k.montant": "Amount paid",
   "rt.k.montantRevenu": "Refunded",
   "rt.k.depot": "Where to drop off",
   "rt.k.suivi": "Tracking",

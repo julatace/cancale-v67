@@ -137,12 +137,26 @@
   }
   // La cellule de la grille : le plus haut parent qui ne contient AUCUN lien vers
   // une autre annonce (jamais la grille entière, jamais la page).
-  function celluleDe(a) {
-    const moi = idDe(a); let c = a;
+  // (27 déc., audit panneau) Une remontée par lien, UNE fois par passage : chaque ancêtre porte l'annonce qu'il contient, ou MELE
+  // (deux annonces). Avant, la grille entière était relue pour CHAQUE lien (600 annonces ⇒ plus d'une seconde figée, toutes les 1,2 s).
+  const MELE = '*';
+  function ancetresDesLiens(liens) {
+    const m = new Map();
+    for (const a of liens) {
+      const id = idDe(a); if (!id) continue;
+      for (let p = a.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const v = m.get(p);
+        if (v === MELE || v === id) break;   // ses parents ont déjà reçu cette annonce (ou mieux)
+        m.set(p, v === undefined ? id : MELE);
+      }
+    }
+    return m;
+  }
+  function celluleDe(a, ancetres) {
+    let c = a;
     for (let i = 0; i < 8; i++) {
       const p = c.parentElement;
-      if (!p || p === document.body || p === document.documentElement) break;
-      if ([...p.querySelectorAll('a[href*="/items/"]')].some((x) => { const k = idDe(x); return k && k !== moi; })) break;
+      if (!p || p === document.body || p === document.documentElement || ancetres.get(p) === MELE) break;
       c = p;
     }
     return c;
@@ -189,10 +203,11 @@
     if (chemin !== location.pathname) return;
     const ici = articleIci();
     if (surDressing()) {
-      for (const a of document.querySelectorAll('a[href*="/items/"]')) {
+      const liens = [...document.querySelectorAll('a[href*="/items/"]')], ancetres = ancetresDesLiens(liens);
+      for (const a of liens) {
         const id = idDe(a), info = id && connus[id];
         if (!info) continue;
-        const c = celluleDe(a);
+        const c = celluleDe(a, ancetres);
         if (c.querySelector('[data-vrm-infos-pour="' + id + '"]') || (c.nextElementSibling && c.nextElementSibling.getAttribute('data-vrm-infos-pour') === id)) { if (info.numero) taireLaPastille(c); continue; }
         const h = hoteLigne(id, info); if (!h) continue;
         if (c.tagName === 'A') c.insertAdjacentElement('afterend', h); else c.appendChild(h);
@@ -328,7 +343,7 @@
   }
 
   minuterieVivante(async () => {
-    if (!vivant()) return;
+    if (!vivant() || document.hidden) return;   // onglet masqué : rien à dessiner, repris au retour
     try { await demanderInfos(); poserLignesInfos(); poserEncartAchat(); } catch (_) {}
   }, 1200);
 })();

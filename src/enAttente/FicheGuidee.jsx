@@ -40,7 +40,9 @@ import './fiche-guidee.css';
 export const ETAPES_NA = Object.freeze(['photos', 'details', 'prix', 'ou', 'pret']);
 
 // ── LA FRISE DES ÉTAPES ─────────────────────────────────────────────────────────────────────────────────────────────
-export function Etapes({ etape, phrase = '', onRetour = null }) {
+// (27 déc., vers-ebay) `onAller(etape)` : chaque barre déjà atteinte (jusqu'à `loin`) se touche — reculer, puis revenir, sans rien perdre.
+export function Etapes({ etape, phrase = '', onRetour = null, onAller = null, loin = '' }) {
+  const max = Math.max(ETAPES_NA.indexOf(loin), ETAPES_NA.indexOf(etape));
   const i = Math.max(0, ETAPES_NA.indexOf(etape));
   const n = i + 1, total = ETAPES_NA.length;
   return (
@@ -49,7 +51,9 @@ export function Etapes({ etape, phrase = '', onRetour = null }) {
         {onRetour ? <button type="button" className="na-retour" onClick={onRetour} aria-label={tr('na.retour')} data-na-retour=""><Glyphe nom="chevron" taille={16}/></button> : null}
         <p className="na-etapes-titre"><span className="na-etapes-n">{tr('na.etapeN', { n, total })}</span><span aria-hidden="true"> · </span><span className="na-etapes-nom">{tr('na.etape.' + etape)}</span></p>
       </div>
-      <div className="na-frise" aria-hidden="true">{ETAPES_NA.map((e, k) => <span key={e} className={'na-frise-pas' + (k < i ? ' is-fait' : k === i ? ' is-ici' : '')}/>)}</div>
+      {onAller ? <div className="na-frise" role="group" aria-label={tr('na.etapeN', { n, total })}>{ETAPES_NA.map((e, k) => <button key={e} type="button" className="na-frise-touche" onClick={() => onAller(e)} disabled={k > max || e === 'pret'}
+        aria-current={k === i ? 'step' : undefined} aria-label={tr('na.etape.' + e)} data-na-aller={e}><span className={'na-frise-pas' + (k < i ? ' is-fait' : k === i ? ' is-ici' : '')}/></button>)}</div>
+        : <div className="na-frise" aria-hidden="true">{ETAPES_NA.map((e, k) => <span key={e} className={'na-frise-pas' + (k < i ? ' is-fait' : k === i ? ' is-ici' : '')}/>)}</div>}
       {phrase ? <p className="na-etapes-phrase" data-na-phrase="">{phrase}</p> : null}
     </div>
   );

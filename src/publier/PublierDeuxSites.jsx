@@ -144,10 +144,15 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const jugeE = quandE.prog ? cheminProgrammation({ ms: heureE == null ? NaN : heureE, site: '' }) : null;
   const heureOkE = !quandE.prog || (heureE != null && jugeE && !jugeE.refus);
   const garde = React.useRef(gardeEnvoi()).current;
+  // (27 déc., audit) L'heure en cours de saisie vit ICI : QuandEbay et SuiviHeureEbay sont des FONCTIONS DE RENDU appelées, jamais des
+  // composants déclarés dans le rendu (React les remontait à chaque relecture de la file, toutes les 6 s : le champ se refermait).
+  const [modif, setModif] = React.useState(null);
+  const [occupe, setOccupe] = React.useState(false);
+  const [msg, setMsg] = React.useState('');
 
   // Les photos d'un article existant : celles de SON dossier (par son N°), jamais une autre.
   React.useEffect(() => { if (!A || !fiche || photos.length) return undefined; let vivant = true;
-    (typeof M.photosArticle === 'function' ? M.photosArticle(fiche) : photosDeLArticle(M, fiche)).then((l) => { if (vivant && Array.isArray(l) && l.length) setPhotos(l.map((b, i) => ({ cle: 'a' + i, blob: b, url: typeof b === 'string' ? b : URL.createObjectURL(b), deja: true }))); }, () => {});
+    (typeof M.photosArticle === 'function' ? M.photosArticle(fiche) : photosDeLArticle(M, fiche)).then((l) => { if (vivant && Array.isArray(l) && l.length) setPhotos(l.map((b, i) => ({ cle: 'a' + i, blob: b, url: typeof b === 'string' ? b : URL.createObjectURL(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }, () => {});
     return () => { vivant = false; }; }, [A]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M).then((c) => { if (!vivant) return; setComptes(c);
     const memo = lireLocal(CLE_SITES_ATV) || {};
@@ -201,7 +206,19 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const ecrirePub = (patch) => { const f = ficheDe(); if (!f) return; const p = { ...(f.atelierPub || {}), ...patch, at: new Date().toISOString() }; M.modifierArticleEnAttente(f.id, { atelierPub: p }); maj(); };
   // L'article VRM : celui ouvert, sinon créé UNE fois (son N°) — un second toucher reprend le même (`refFicheId`).
   const assurerFiche = async () => {
-    if (ficheDe()) return ficheDe();
+    if (ficheDe()) {
+      // (27 déc., audit) Les photos ajoutées ICI à un article déjà créé entrent dans SON dossier AVANT l'envoi (elles s'affichaient, puis ne
+      // partaient nulle part) ; pas écrites ⇒ rien ne part, c'est dit.
+      const neuves = photos.filter((p) => !p.deja); if (!neuves.length) return ficheDe();
+      const f0 = ficheDe(); let r = null;
+      try { const [{ enregistrerPhotosExistant }, { preparerPhoto }] = await Promise.all([import('../enAttente/photosExistant.js'), import('../enAttente/photos.js')]);
+        const ids = photos.filter((p) => p.deja && p.id).map((p) => p.id); const plus = [];
+        for (const p of neuves) { const x = await preparerPhoto(p.blob); if (!x) return { erreur: 'photos' }; plus.push({ img: x.img, empreinte: x.empreinte }); }
+        r = await enregistrerPhotosExistant(M, f0, { connues: ids, voulues: [...ids.map((id) => ({ id })), ...plus] }); } catch (_) { r = null; }
+      if (!r || !r.ok) return { erreur: 'photos' };
+      setPhotos((l) => l.map((p) => ({ ...p, deja: true })));
+      return ficheDe() || { ...f0, ...(r.patch || {}) };
+    }
     if (typeof M.creerArticleEnAttente !== 'function') return null;
     const imgs = [];
     for (const p of photos) { if (p.deja && typeof p.blob === 'string') { imgs.push(p.blob); continue; } const d = await blobEnDataUrl(p.blob); if (d) imgs.push(d); }
@@ -252,6 +269,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       if (!partent.length) { setDit(tr('p2.rienNePart')); return; }
       for (const s of partent) { const g = gardeDe(s); if (g && g.bloque) { setDit(tr('p2.prixBloque', { site: NOMS[s] })); setEtape(3); return; } if (g && g.aConfirmer) { setConfirmeC((c) => ({ ...c, [s]: centimes(F[s].prix) })); setDit(tr('p2.prixSous', { site: NOMS[s], pl: eur(g.plancherC) })); setEtape(3); return; } }
       const f = await assurerFiche();
+      if (f && f.erreur) { setDit(tr('na.photosPasEcrites')); setEtape(0); return; }
       if (!f) { setDit(tr('p2.pasCree')); return; }
       M.modifierArticleEnAttente(f.id, ficheDepuisForm(F, f));
       const resume = Object.fromEntries(SITES_DEUX.map((s) => [s, plans[s].quoi]));
@@ -302,8 +320,9 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
           <span className="p2-lib"><span>{tr('p2.categorieEbay')}</span><span className="p2-requis" aria-label={tr('p2.requis')}>•</span></span>
           {cats === undefined && titreCats ? <p className="p2-note" aria-busy="true">{tr('p2.catsLecture')}</p> : null}
           {!titreCats ? <p className="p2-note">{tr('p2.catsTitreDabord')}</p> : null}
-          {cats === null ? <p className="p2-note" data-p2-cats="passu">{tr('p2.catsPasLues')}</p> : null}
-          {Array.isArray(cats) ? <div className="p2-cats" role="radiogroup" aria-label={tr('p2.categorieEbay')}>
+          {cats === null ? <><p className="p2-note" data-p2-cats="passu">{tr('p2.catsPasLues')}</p><button type="button" className="p2-aussi" onClick={() => setCats(undefined)} data-p2-cats-reessayer="">{tr('p2.reessayer')}</button></> : null}
+          {Array.isArray(cats) && !cats.length ? <><p className="p2-note" data-p2-cats="vide">{tr('p2.catsVides')}</p><button type="button" className="p2-aussi" onClick={() => { setEtape(1); if (!large) setOnglet('ebay'); }} data-p2-cats-titre="">{tr('p2.catsTitre')}</button></> : null}
+          {Array.isArray(cats) && cats.length ? <div className="p2-cats" role="radiogroup" aria-label={tr('p2.categorieEbay')}>
             {cats.slice(0, 6).map((c) => <button key={c.id} type="button" role="radio" aria-checked={catId === c.id} className="p2-cat" data-p2-cat={c.id}
               onClick={() => setF((o) => ({ ...o, ebay: { ...o.ebay, categorie: { id: c.id, nom: c.nom }, aspects: catId === c.id ? o.ebay.aspects : {} } }))}>{c.nom}</button>)}
           </div> : null}
@@ -326,8 +345,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
         <button type="button" className="p2-aussi" onClick={() => setConfirmeC((c) => ({ ...c, [site]: centimes(v.prix) }))} data-p2-confirmer-prix={site}>{tr('p2.confirmerPrix')}</button></div>);
       if (site === 'ebay') corps.push(<p key="l" className="p2-note" data-p2-livraison="ebay" data-p2-gratuite={String(LIVRAISON_EBAY.gratuite)}>{tr('p2.livraisonEbay')}</p>);
     }
-    if (nomEtape === 'apercu') corps.push(<Apercu key="ap" site={site}/>);
-    if (nomEtape === 'apercu' && site === 'ebay' && plans.ebay && plans.ebay.quoi === 'maintenant') corps.push(<QuandEbay key="q"/>);
+    if (nomEtape === 'apercu') corps.push(<React.Fragment key="ap">{Apercu({ site })}</React.Fragment>);
+    if (nomEtape === 'apercu' && site === 'ebay' && plans.ebay && plans.ebay.quoi === 'maintenant') corps.push(<React.Fragment key="q">{QuandEbay()}</React.Fragment>);
     return corps;
   };
 
@@ -390,7 +409,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const mot = (site === 'vinted' && p.vintedErr && !tacheDe()) ? 'refus' : motCote(plA, e);
     const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche }) : '';
     const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? tr('p2.motif.ecriture') : '';
-    if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <SuiviHeureEbay key={site}/>;
+    if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <React.Fragment key={site}>{SuiviHeureEbay()}</React.Fragment>;
     return (
       <section className="p2-suivi" data-p2-suivi={site} data-p2-mot={mot} data-p2-code={e.code || ''} key={site}>
         <header className="p2-suivi-tete"><LogoSite site={site} taille={22} nom={NOMS[site]}/><b>{NOMS[site]}</b><span className="p2-mot" data-n-ton={mot === 'enligne' ? 'ok' : mot === 'refus' ? 'geste' : mot === 'file' ? 'attente' : 'neutre'}>{tr('p2.mot.' + mot)}</span></header>
@@ -401,7 +420,10 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
           {site === 'ebay' && e.geste === 'frais' ? <button type="button" className="p2-aussi" onClick={() => lancerEbay(e.frais)} data-p2-frais={String(e.frais)}>{tr('p2.accepterFrais', { f: eur(Math.round((e.frais || 0) * 100)) })}</button> : null}
           {site === 'ebay' && (e.geste === 'verifier' || mot === 'refus') && plA.quoi !== 'ferme' && plA.quoi !== 'verrou' ? <button type="button" className="p2-aussi" onClick={() => lancerEbay()} data-p2-reessayer="ebay">{tr(e.geste === 'verifier' ? 'p2.verifier' : 'p2.reessayer')}</button> : null}
           {site === 'ebay' && e.code === 'manque' ? <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(2); setOnglet('ebay'); }} data-p2-completer-suivi="ebay">{tr('p2.completer')}</button> : null}
-          {site === 'vinted' && mot === 'refus' && p.vintedErr ? <button type="button" className="p2-aussi" onClick={async () => { const r = await envoyerVinted(!verdict('vinted').ok); if (r.ok) ecrirePub({ vintedErr: '' }); }} data-p2-reessayer="vinted">{tr('p2.reessayer')}</button> : null}
+          {/* (27 déc., audit) Une tâche ARRÊTÉE n'avait aucun geste ; un nouvel échec se dit. (Un brouillon resté chez Vinted ne se relance pas : il y en aurait deux.) */}
+          {site === 'vinted' && mot === 'refus' && (p.vintedErr || e.geste === 'remettre') && !(tacheDe() && tacheDe().code === 'vendue') ? <>
+            <button type="button" className="p2-aussi" onClick={async () => { setDit(''); const r = await envoyerVinted(!verdict('vinted').ok); ecrirePub({ vintedErr: r.ok ? '' : (r.raison || 'ecriture') }); if (!r.ok || !r.n) setDit(tr('p2.vintedEncorePas')); }} data-p2-reessayer="vinted">{tr('p2.reessayer')}</button>
+            <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(2); setOnglet('vinted'); }} data-p2-completer-suivi="vinted">{tr('p2.corriger')}</button></> : null}
           {plA.quoi === 'bloque' ? <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(4); }} data-p2-completer-suivi={site}>{tr('p2.completer')}</button> : null}
         </div>
       </section>
@@ -411,9 +433,6 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   // (23 déc.) « Programmée · 28 déc. 19:00 » (eBay la met en ligne) ou « Prévue · vers 19:00 » (VRM la publie) : Modifier, Annuler,
   // et pour une prévue « Publier maintenant ». Chaque geste sur SON toucher ; une réponse muette d'eBay est dite, jamais « fait ».
   function SuiviHeureEbay() {
-    const [modif, setModif] = React.useState(null);
-    const [occupe, setOccupe] = React.useState(false);
-    const [msg, setMsg] = React.useState('');
     const ht = texteHeure(ebay.ms) || { jour: '', heure: '' };
     const prog = ebay.etat === 'programmee';
     const E = async () => (await import('../ecrans/Ebay.jsx'));
@@ -451,6 +470,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
         pied={<Bouton variante="plein" large onClick={onFermer} attrs={{ 'data-p2-terminer': '' }}>{tr('p2.terminer')}</Bouton>}>
         <div className="p2-entete"><span className="p2-plaque">N° {fiche.numero}</span><span className="p2-sous">{tr('p2.suiviSous')}</span></div>
         <div className={'p2-grille' + (large ? ' is-large' : '')} data-p2-colonnes={large ? '2' : '1'}>{(lances.length ? lances : SITES_DEUX).map(suivi)}</div>
+        {dit ? <p className="p2-motif" role="alert" data-p2-suivi-dit="">{dit}</p> : null}
       </Feuille>
     );
   }
@@ -485,7 +505,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
             {i === 0 ? <figcaption>{tr('p2.couverture')}</figcaption> : null}
             {!p.deja ? <button type="button" className="p2-retirer" aria-label={tr('p2.retirerPhoto')} onClick={() => setPhotos((l) => l.filter((x) => x.cle !== p.cle))}><Glyphe nom="close" taille={14}/></button> : null}</figure>)}</div> : null}
           {nPhotos < PHOTOS_MAX.vinted ? <SourcesPhotos M={M} site={choix.ebay && !choix.vinted ? 'ebay' : 'vinted'} avecVrm={!fiche} onPhotos={(l) => ajouterPhotos(l)}
-            onArticle={(f2, blobs) => { refFicheId.current = String(f2.id); setF(formDepuisFiche(f2)); setPhotos((blobs || []).map((b, i) => ({ cle: 'a' + i, blob: b, url: URL.createObjectURL(b), deja: true }))); }}/> : null}
+            onArticle={(f2, blobs) => { refFicheId.current = String(f2.id); setF(formDepuisFiche(f2)); setPhotos((blobs || []).map((b, i) => ({ cle: 'a' + i, blob: b, url: URL.createObjectURL(b), deja: true, id: (b && b.vrmPhoto) || '' }))); }}/> : null}
           {choix.ebay && nPhotos > PHOTOS_MAX.ebay ? <p className="p2-note" data-p2-note="ebay12">{tr('p2.ebay12', { n: PHOTOS_MAX.ebay })}</p> : null}
         </div>
       ) : (

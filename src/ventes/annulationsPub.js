@@ -8,13 +8,19 @@
 //   · `decidees` : Map tx → { at, uid, titre } (sa décision, src/venteAnnuleeLui.js), pour « Elle n'est pas annulée ».
 // Le GESTE (confirmer, ranger, défaire) est posé par l'app (`poserGestesAnnulee`) : un écran l'appelle, il ne le refait pas.
 import React from 'react';
+import { garderSiEgal } from '../poseEgale.js';
 
 const EV = 'vrm:annulations-pub';
 let _pub = { suggestions: new Map(), avert: undefined, vieilles: undefined, decidees: new Map() };
 let _gestes = { annuler: null, defaire: null };
 
 export function publierAnnulations(x) {
-  _pub = { ..._pub, ...(x || {}) };
+  // (27 déc., fluidité) Recalculée à chaque arrivée d'une lecture, elle réveillait TOUS les moteurs à contenu égal (mesuré : 6 rendus
+  // d'Aujourd'hui à l'ouverture). Rien n'a changé ⇒ rien n'est annoncé, et chaque lecteur garde l'objet d'avant.
+  const n = { ..._pub }; let change = false;
+  for (const k of Object.keys(x || {})) { const v = garderSiEgal(_pub[k], x[k]); if (!Object.is(v, _pub[k])) { n[k] = v; change = true; } }
+  if (!change) return;
+  _pub = n;
   try { window.dispatchEvent(new Event(EV)); } catch (_) {}
 }
 export const annulationsPubliees = () => _pub;

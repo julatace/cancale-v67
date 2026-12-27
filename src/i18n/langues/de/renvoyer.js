@@ -109,7 +109,7 @@ export default {
   "rt.p.depose": "Auf die Sendungsverfolgung warten",
   "rt.p.route": "Nichts zu tun: das Paket ist unterwegs",
   "rt.p.recu": "Erstattung in 2 Tagen erwartet",
-  "rt.k.montant": "Zurückzubekommen",
+  "rt.k.montant": "Bezahlter Betrag",
   "rt.k.montantRevenu": "Erstattet",
   "rt.k.depot": "Wo abgeben",
   "rt.k.suivi": "Sendung",

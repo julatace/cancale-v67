@@ -133,9 +133,9 @@ if (!process.argv.includes('--prouve')) (async () => {
   });
   await essaie('B7 budget de lecture', async () => {
     const t = Date.now();
-    const { ctx, j, store } = monde({ pret: () => true, store: { vrmLectures: { [UID]: Array.from({ length: 20 }, (_, i) => t - i * 1000) } } });
+    const { ctx, j, store } = monde({ pret: () => true, store: { vrmLectures: { [UID]: Array.from({ length: 20 }, (_, i) => t - i * 1000), ['col' + UID]: Array.from({ length: 40 }, (_, i) => t - i * 1000) } } });   // 27 déc. : les colis ont leur réserve (40/h) en plus du commun
     await ctx.genererBordereauxEnAttente(UID);
-    dit(chemins(j, /transactions|shipments/) === 0, 'B7 budget de LECTURE plein (20/h) ⇒ aucune requête de bordereau', String(chemins(j, /transactions|shipments/)));
+    dit(chemins(j, /transactions|shipments/) === 0, 'B7 budget de LECTURE plein (commun 20/h ET réserve des colis 40/h) ⇒ aucune requête de bordereau', String(chemins(j, /transactions|shipments/)));
     dit(!(store.vrmBordFaits && store.vrmBordFaits['get' + TX]), 'B7b et l’essai n’est pas consommé (il repart au passage suivant)', JSON.stringify(store.vrmBordFaits));
   });
   await essaie('B8 compte de l’onglet', async () => {

@@ -184,7 +184,8 @@ export function rjPhrase(e) {
   switch (f.k) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
-    case 'plafond': return { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
+    case 'plafond_jour': return v.n && v.h ? { cle: 'e_plafond_jour_n', v: { n: v.n, h: v.h } } : { cle: 'e_plafond_jour', v: {} };
+    case 'plafond': return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
     // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
     case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
@@ -195,7 +196,7 @@ export function rjPhrase(e) {
     }
     case 'envoi': return v.q == null ? { cle: 'e_envoi_0', v: { l: v.s } } : { cle: v.nv ? 'e_envoi_nv' : 'e_envoi', v: Object.assign({ l: v.s, q: v.q }, v.nv ? { nv: v.nv } : {}) };
     case 'envoi_ko': return { cle: 'e_envoi_ko_' + v.e, v: { l: v.s } };
-    case 'saute': return { cle: 'e_saute_' + v.r, v: { l: v.s } };
+    case 'saute': return v.r === 'budget' && v.n && v.h ? { cle: 'e_saute_budget_n', v: { l: v.s, n: v.n, h: v.h } } : { cle: 'e_saute_' + v.r, v: { l: v.s } };
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
     // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
     case 'forme': return { cle: 'e_forme', v: { l: v.s } };
@@ -259,8 +260,8 @@ export function rjMaintenant(f, maintenant) {
   }
   if (x.depassee === true) return { cle: 'm_depassee', v: {}, ton: 'geste' };
   if (s && typeof s === 'object' && s.raison === 'prudence') { const d = h(s.jusqua); return { cle: d ? 'm_prudence' : 'm_prudence_0', v: d || {}, ton: 'repos' }; }
-  // Rien d'en cours ⇒ « au repos » SEULEMENT si tout ce qui pourrait le contredire a été lu ; un seul « pas su » ⇒ « pas su ».
-  if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return { cle: 'm_passu', v: {}, ton: 'passu' };
+  // Rien d'en cours ⇒ « tout va bien » SEULEMENT si tout ce qui pourrait le contredire a été lu.
+  if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return fi ? { cle: 'm_rien', v: {}, ton: 'repos' } : { cle: 'm_passu', v: {}, ton: 'passu' };   // (27 déc., Julien) la file est lue et vide : « Rien en cours », vrai ; « tout va bien » reste réservé à ce qui est prouvé
   return { cle: 'm_repos', v: {}, ton: 'repos' };
 }
 // « POURQUOI ? » : les lignes chiffrées, chacune de SA source, chacune avec son « pas su ». `f` : les faits de rjMaintenant, plus

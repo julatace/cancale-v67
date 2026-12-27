@@ -23,6 +23,7 @@ import '../mentor/conseiller.css';
 import { estPropose } from '../sitesProposes.js';
 import { SITES_ACCUEIL as SITES_TOUS, NOMS_SITES, DOMAINES, LIENS_SITES, brancherSite } from './accueilSites.js';
 import './accueil-sites.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
 const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
 

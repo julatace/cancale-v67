@@ -147,7 +147,7 @@ export default {
   "ext.raison.ouverture": "Vinted vient d’être ouvert : commence à {heure}",
   "ext.raison.plafond": "{n} gestes cette heure, c’est le maximum : reprend à {heure}",
   "ext.raison.places": "il faut {places} gestes libres, il en reste {reste} : reprend à {heure}",
-  "ext.raison.plafond-jour": "maximum du jour atteint : reprend demain",
+  "ext.raison.plafond-jour": "{n} gestes aujourd’hui, le maximum : reprend demain à 0 h",
   "ext.raison.non-identifie": "compte pas encore reconnu",
   "ext.raison.site-ferme": "ouvre {domaine} connecté à {compte}",
   "ext.raison.site-passu-ferme": "ouvre {domaine} connecté à {compte}",

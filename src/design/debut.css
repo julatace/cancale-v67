@@ -1,0 +1,179 @@
+/* ── src/design/debut.css — LES MOMENTS DU DÉBUT, DANS LE STYLE DE LA NOUVELLE APPLICATION (27 déc. 2026) ──────────────────────────────
+   Julien : « doivent être beaucoup plus belles et raccord avec la nouvelle application, c'est resté sur l'ancien design ».
+   Une seule feuille pour tout ce qu'un nouveau voit bouger : le noir de l'app, des cadres carrés d'1 px, le teal pour ce qui avance ou
+   ce qui est choisi, Inter, les boutons d'Achats et de Messages (rayon 8, 44 px, contour). Mouvement 200 à 300 ms, un fondu et 6 px ;
+   aucune ombre portée, aucun dégradé, aucun rebond. Aucune étape ni aucun bouton retiré : du dessin seulement.
+   Couche `vrm-ordi` : la première nommée, donc la plus forte pour un `!important` (index.html). « Aujourd'hui » n'est pas touché. */
+:root { --db-fond: #FFFFFF; --db-carte: #FFFFFF; --db-creux: #F4F4F5; --db-bord: #DCDCE0; --db-trait: #E9E9EC; --db-encre: #111113; --db-second: #55585E; --db-vif: var(--vrm-vif, #0A6A71); --db-courbe: cubic-bezier(.2, .7, .2, 1); }
+:root[data-theme="dark"] { --db-fond: #0B0B0D; --db-carte: #121214; --db-creux: #18181B; --db-bord: #2A2A2E; --db-trait: #1F1F23; --db-encre: #F4F4F5; --db-second: #A9ABB1; }
+@keyframes db-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes db-fondu { from { opacity: 0; } to { opacity: 1; } }
+
+@layer vrm-ordi {
+  /* ── Les boutons du début : le plein (un par page) et le contour ── */
+  html:root:root body :is(.dm-pied, .pps-accueil-gestes, .vrm-mpro-actions, .vrm-cps-gestes, .vrm-cr-pied, .pps-visite-gestes) .n-bouton,
+  html:root:root body :is(.vrm-an-principal, .vrm-an-secondaire, .rc-compris, .vrm-visite-suivant, .vrm-visite-passer) {
+    min-height: 44px !important; border-radius: 8px !important; font: 500 15px/20px var(--n-police) !important; letter-spacing: 0 !important; box-shadow: none !important; }
+  html:root:root body :is(.vrm-an-principal, .rc-compris, .vrm-visite-suivant), html:root:root body :is(.dm-pied, .pps-accueil-gestes) .n-bouton[data-n-variante="plein"] {
+    background: var(--db-encre) !important; color: var(--db-fond) !important; border: 1px solid var(--db-encre) !important; }
+  html:root:root body :is(.vrm-an-principal, .rc-compris, .vrm-visite-suivant, .dm-pied .n-bouton[data-n-variante="plein"], .pps-accueil-gestes .n-bouton[data-n-variante="plein"]):active { background: var(--db-vif) !important; border-color: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; }
+  html:root:root body :is(.vrm-an-secondaire, .vrm-visite-passer), html:root:root body :is(.dm-pied, .pps-accueil-gestes) .n-bouton[data-n-variante="texte"] {
+    background: transparent !important; color: var(--db-encre) !important; border: 1px solid var(--db-bord) !important; }
+  html:root:root body :is(.vrm-an-passer, .dm-lien, .dm-retour) { font: 500 14px/20px var(--n-police) !important; color: var(--db-second) !important; }
+
+  /* ── 1 · Le robot dit bonjour ── */
+  html:root:root body .pps-accueil { background: var(--db-fond) !important; color: var(--db-encre) !important; }
+  html:root:root body .pps-accueil-corps { max-width: 480px !important; justify-content: center !important; padding-top: 24px !important; }
+  html:root:root body .pps-tete-grande { padding: 14px !important; box-sizing: content-box !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; animation: db-entre 280ms var(--db-courbe) both !important; }
+  html:root:root body .pps-accueil-titre { font: 600 24px/30px var(--n-police) !important; letter-spacing: -.02em !important; animation: db-entre 260ms var(--db-courbe) 80ms both !important; }
+  html:root:root body .pps-accueil-phrase { font: 400 15px/22px var(--n-police) !important; color: var(--db-second) !important; animation: db-entre 260ms var(--db-courbe) 140ms both !important; }
+  html:root:root body .pps-sites { gap: 12px !important; margin-top: 24px !important; }
+  html:root:root body .pps-site { min-height: 104px !important; border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; animation: db-entre 280ms var(--db-courbe) both !important; animation-delay: calc(220ms + var(--i, 0) * 60ms) !important; }
+  html:root:root body .pps-site-nom { font: 500 14px/20px var(--n-police) !important; }
+  html:root:root body .pps-accueil-legende { font: 400 13px/18px var(--n-police) !important; color: var(--db-second) !important; animation: db-fondu 240ms ease 420ms both !important; }
+  html:root:root body .pps-accueil-gestes { max-width: 480px !important; gap: 8px !important; }
+  html:root:root body .pps-bulle { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; font: 500 14px/20px var(--n-police) !important; animation: db-entre 240ms var(--db-courbe) both !important; }
+  html:root:root body .pps-num { border-radius: 6px !important; border: 1px solid var(--db-bord) !important; background: transparent !important; font-weight: 600 !important; }
+
+  /* ── 2 · La visite des onglets, les visites en bulles ── */
+  html:root:root body .pps-visite-voile { background: rgb(0 0 0 / .56) !important; animation: db-fondu 200ms ease both !important; }
+  html:root:root body .pps-visite-anneau { border-radius: 10px !important; box-shadow: 0 0 0 2px var(--db-vif) !important; transition: transform 300ms var(--db-courbe) !important; }
+  html:root:root body .pps-visite-robot { filter: none !important; transition: transform 300ms var(--db-courbe) !important; }
+  html:root:root body :is(.pps-visite-bulle, .vrm-visite-bulle) { padding: 14px 16px !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; color: var(--db-encre) !important; box-shadow: none !important; animation: db-fondu 220ms ease 80ms both !important; }
+  html:root:root body :is(.pps-visite-nom, .vrm-visite-titre) { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+  html:root:root body :is(.pps-visite-phrase, .vrm-visite-texte) { font: 400 14px/20px var(--n-police) !important; color: var(--db-second) !important; }
+  html:root:root body .pps-visite-passer { font: 500 14px/20px var(--n-police) !important; color: var(--db-second) !important; }
+  html:root:root body :is(.pps-visite-points i, .vrm-visite-points span) { width: 12px !important; height: 3px !important; border-radius: 1px !important; background: var(--db-bord) !important; }
+  html:root:root body :is(.pps-visite-points i.is-actif, .vrm-visite-points span[data-fait="ici"]) { background: var(--db-vif) !important; }
+  html:root:root body .vrm-visite-fleche { background: var(--db-carte) !important; border-color: var(--db-bord) !important; }
+  html:root:root body .vrm-visite-trou { border-radius: 10px !important; box-shadow: 0 0 0 2px var(--db-vif), 0 0 0 200vmax rgb(0 0 0 / .56) !important; }
+  html:root:root body .vrm-visite-trou[data-guide-lumiere] { box-shadow: 0 0 0 2px var(--db-vif) !important; }
+
+  /* ── 3 · L'installation, page par page ── */
+  html:root:root body .dm { background: var(--db-fond) !important; color: var(--db-encre) !important; }
+  html:root:root body .dm-barre { border-bottom: 1px solid var(--db-trait) !important; min-height: 56px !important; }
+  html:root:root body .dm-barre-titre { font: 500 14px/20px var(--n-police) !important; color: var(--db-second) !important; }
+  html:root:root body .dm .dm-segments { gap: 4px !important; padding-inline: 16px !important; margin-top: -1px !important; }
+  html:root:root body .dm-segments > span { height: 2px !important; border-radius: 0 !important; background: var(--db-bord) !important; transition: background-color 240ms ease !important; }
+  html:root:root body .dm-segments > span.is-plein { background: var(--db-vif) !important; }
+  html:root:root body .dm-titre { font: 600 24px/30px var(--n-police) !important; letter-spacing: -.02em !important; margin-top: 28px !important; }
+  html:root:root body .dm-phrase { font: 400 15px/22px var(--n-police) !important; color: var(--db-second) !important; }
+  html:root:root body .dm .n-groupe > .n-groupe-carte { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body .dm .dm-pied { background: var(--db-fond) !important; border-top: 1px solid var(--db-trait) !important; }
+  html:root:root body .dm .dm-pied .n-bouton.n-bouton { width: 100% !important; min-height: 48px !important; height: auto !important; padding-block: 0 !important; }
+  html:root:root body .dm .dm-pied .dm-colonne { gap: 8px !important; }
+  html:root:root body .dm-num { width: 24px !important; height: 24px !important; border: 1px solid var(--db-bord) !important; border-radius: 6px !important; color: var(--db-encre) !important; font-weight: 600 !important; }
+  html:root:root body .dm .dm-coche { border-radius: 6px !important; }
+  html:root:root body .dm .dm-coche[data-dm-coche="1"] { background: var(--db-vif) !important; border-color: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; }
+  html:root:root body .pl-pouls { background: var(--db-vif) !important; }
+  @media (prefers-reduced-motion: no-preference) { html:root:root body .dm-corps { animation: db-entre 240ms var(--db-courbe) both !important; } }
+
+  /* ── 4 · Premiers pas, le guide, un geste réussi ── */
+  html:root:root body .pp-bulle { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: transparent !important; }
+  html:root:root body .pp-courante-titre { font-weight: 600 !important; }
+  html:root:root body [data-pp-neuf] .n-rangee-coche { color: var(--db-vif) !important; animation-duration: 260ms !important; animation-timing-function: var(--db-courbe) !important; }
+  html:root:root body .pe-fete { padding: 12px 14px !important; border: 1px solid var(--vrm-vif-trait) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; animation: db-entre 260ms var(--db-courbe) both !important; }
+  html:root:root body .pe-fete-texte { font: 400 14px/20px var(--n-police) !important; } html:root:root body .pe-fete-texte strong { font-weight: 600 !important; }
+  html:root:root body .pe-fin { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; animation: db-entre 260ms var(--db-courbe) both !important; }
+
+  /* ── 5 · Un compte arrive ── une carte de l'app, la photo dans son cadre, la coche teal. */
+  html:root:root body .n-ca { --ca-vert: var(--db-vif); --ca-av: 72px; width: min(340px, calc(100vw - 32px)) !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; color: var(--db-encre) !important; box-shadow: none !important; }
+  html:root:root body .n-ca::before { display: none !important; }
+  html:root:root body .n-ca-toucher { padding: 22px 20px 20px !important; border-radius: 12px !important; }
+  html:root:root body .n-ca-av-rond { border-radius: 10px !important; box-shadow: none !important; }
+  html:root:root body .n-ca-ini { display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; background: var(--db-creux) !important; background-image: none !important; color: var(--db-encre) !important; font: 600 28px/1 var(--n-police) !important; text-shadow: none !important; }
+  html:root:root body .n-ca-av-rond { border: 1px solid var(--db-bord) !important; box-sizing: border-box !important; background: var(--db-creux) !important; background-image: none !important; color: var(--db-encre) !important; }
+  html:root:root body .n-ca-site { width: 24px !important; height: 24px !important; right: -8px !important; bottom: -8px !important; border: 1px solid var(--db-bord) !important; border-radius: 6px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body .n-ca-anneau { display: none !important; }
+  html:root:root body .n-ca-coche { left: calc(50% - var(--ca-av) / 2 - 8px) !important; bottom: -8px !important; width: 24px !important; height: 24px !important; border-radius: 6px !important; color: var(--vrm-sur-vif) !important; box-shadow: 0 0 0 3px var(--db-carte) !important; }
+  html:root:root body .n-ca-t0 { font: 400 13px/18px var(--n-police) !important; color: var(--db-second) !important; } html:root:root body .n-ca-t1 { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; } html:root:root body .n-ca-t2 { font: 400 13px/18px var(--n-police) !important; color: var(--db-second) !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:root:root body .n-ca-coche { transition: transform 220ms var(--db-courbe) 260ms !important; } html:root:root body .n-ca-coche path { transition: stroke-dashoffset 220ms ease 360ms !important; }
+    html:root:root body :is(.n-ca-t0, .n-ca-t1, .n-ca-t2) { transition: opacity 220ms ease 120ms, transform 260ms var(--db-courbe) 120ms !important; }
+  }
+  html:root:root body .vrm-cr-avatar.is-grand { width: 64px !important; height: 64px !important; border-radius: 10px !important; border: 1px solid var(--db-bord) !important; box-shadow: none !important; font: 600 24px/1 var(--n-police) !important; background: var(--db-creux) !important; }
+  html:root:root body .vrm-cr-avatars { height: 64px !important; line-height: 0 !important; }
+  html:root:root body .vrm-cr-avatar-pos + .vrm-cr-avatar-pos { margin-left: 8px !important; }
+  html:root:root body .vrm-cr-avatar.is-grand img { border-radius: 9px !important; }
+  html:root:root body .vrm-cr-badge { width: 24px !important; height: 24px !important; right: -8px !important; bottom: -8px !important; border-radius: 6px !important; background: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; box-shadow: 0 0 0 3px var(--db-carte) !important; }
+  html:root:root body .vrm-cr-titre { font: 600 20px/26px var(--n-police) !important; letter-spacing: -.015em !important; }
+  html:root:root body .vrm-cr-phrase { font: 400 14px/20px var(--n-police) !important; color: var(--db-second) !important; }
+  html:root:root body .vrm-cr-carte { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body :is(.vrm-cr-etape-titre, .vrm-cr-etape-valeur) { font-size: 14px !important; line-height: 20px !important; }
+  html:root:root body .vrm-cr-indic { border-radius: 6px !important; }
+  html:root:root body .vrm-cr-etape[data-cr-etat="lu"] .vrm-cr-indic { background: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; }
+  html:root:root body .vrm-cr-saisie { border: 1px solid var(--db-bord) !important; border-radius: 8px !important; background: transparent !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:root:root body .vrm-cr:not(.is-reduit) :is(.vrm-cr-avatar-pos, .vrm-cr-badge, .vrm-cr-titre, .vrm-cr-phrase, .vrm-cr-carte, .vrm-cr-etape) { animation-name: db-entre !important; animation-duration: 260ms !important; animation-timing-function: var(--db-courbe) !important; }
+    html:root:root body .vrm-cr:not(.is-reduit) .vrm-cr-etape { animation-delay: calc(120ms + var(--i, 0) * 40ms) !important; }
+  }
+
+  /* ── 6 · Compte pro ── */
+  html:root:root body .vrm-mpro-badge { padding: 2px 7px !important; border: 1px solid var(--db-vif) !important; border-radius: 6px !important; background: var(--db-carte) !important; color: var(--db-vif) !important; font: 600 11px/14px var(--n-police) !important; }
+  html:root:root body .vrm-mpro-change { padding: 14px 16px !important; border: 1px solid var(--db-bord) !important; border-radius: 10px !important; box-sizing: border-box !important; line-height: 20px !important; }
+  html:root:root body .vrm-mpro-change b { font: 600 14px/20px var(--n-police) !important; }
+  html:root:root body .vrm-mpro-ligne::before { width: 6px !important; height: 6px !important; border-radius: 1px !important; background: var(--db-vif) !important; opacity: 1 !important; }
+  html:root:root body .vrm-cps-grand { font: 600 16px/24px var(--n-police) !important; }
+  html:root:root body .vrm-cps-tuile { border-radius: 8px !important; background: transparent !important; font: 500 14px/20px var(--n-police) !important; }
+  html:root:root body .vrm-cps-tuile[aria-checked="true"] { border-color: var(--db-vif) !important; color: var(--db-vif) !important; box-shadow: none !important; }
+
+  /* ── 7 · Le bilan en une minute, le premier colis, les notifications ── */
+  html:root:root body :is(.vrm-an, .vrm-an-voile) { --an-fond: var(--db-fond); --an-carte: var(--db-carte); --an-encre: var(--db-encre); --an-gris: var(--db-second); --an-filet: var(--db-bord); --an-accent: var(--db-encre); --an-teinte: transparent; --an-ombre: none; --an-lumiere: none; font-family: var(--n-police) !important; }
+  html:root:root body .vrm-an-bilan { background: var(--db-fond) !important; }
+  html:root:root body .vrm-an-lumiere { display: none !important; }
+  html:root:root body .vrm-an-points span, html:root:root body .vrm-an-colis-barre span { height: 2px !important; border-radius: 0 !important; }
+  html:root:root body .vrm-an-points span { width: 28px !important; }
+  html:root:root body :is(.vrm-an-points, .vrm-an-colis-barre) span[data-on="1"] { background: var(--db-vif) !important; }
+  html:root:root body .vrm-an-surtitre, html:root:root body .vrm-an-etape { font: 500 13px/18px var(--n-police) !important; letter-spacing: 0 !important; }
+  html:root:root body .vrm-an-titre { font: 600 26px/32px var(--n-police) !important; letter-spacing: -.02em !important; }
+  html:root:root body .vrm-an-chiffre { font-size: clamp(44px, 13vw, 60px) !important; font-weight: 600 !important; }
+  html:root:root body .vrm-an-sous { font: 400 15px/22px var(--n-police) !important; }
+  html:root:root body .vrm-an-tuile { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body .vrm-an-tuile b { font-size: 24px !important; font-weight: 600 !important; }
+  html:root:root body .vrm-an-liste { padding: 0 !important; border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body .vrm-an-liste li + li::before { left: 0 !important; height: 1px !important; background: var(--db-trait) !important; }
+  html:root:root body .vrm-an-liste b { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; } html:root:root body .vrm-an-liste small { font: 400 14px/20px var(--n-police) !important; }
+  html:root:root body .vrm-an-pastille { border: 1px solid var(--db-bord) !important; border-radius: 8px !important; background: transparent !important; color: var(--db-encre) !important; }
+  html:root:root body .vrm-an-pastille-grande { border-radius: 10px !important; }
+  html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; background: var(--db-carte) !important; background-image: none !important; box-shadow: none !important; }
+  @media (min-width: 768px) { html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; } }
+  html:root:root body .vrm-an-h2 { font: 600 20px/26px var(--n-police) !important; letter-spacing: -.015em !important; }
+  html:root:root body :is(.vrm-an-texte, .vrm-an-note, .vrm-an-notifs-res) { font: 400 15px/22px var(--n-police) !important; }
+  html:root:root body .vrm-an-dessin .a-accent { fill: var(--db-vif) !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:root:root body .vrm-an-entre { animation: db-entre 260ms var(--db-courbe) both !important; animation-delay: calc(var(--i, 0) * 40ms) !important; }
+    html:root:root body :is(.vrm-an-colis-corps, .vrm-an-feuille) { animation: db-entre 240ms var(--db-courbe) both !important; }
+    html:root:root body .vrm-an-courbe-trait { animation-duration: 700ms !important; }
+  }
+
+  /* ── 8 · Le filigrane expliqué, les calculs refaits ── */
+  html:root:root body .rc-feuille { padding: 16px !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; color: var(--db-encre) !important; box-shadow: none !important; animation: db-entre 260ms var(--db-courbe) both !important; }
+  html:root:root body .rc-toucher-scene, html:root:root body .rc-scene { border-radius: 10px !important; } html:root:root body .rc-scene { border: 1px solid var(--db-bord) !important; background: var(--db-creux) !important; box-sizing: border-box !important; }
+  html:root:root body .rc-photo { border-radius: 8px !important; }
+  html:root:root body .rc-plaque { border-radius: 6px !important; background: var(--db-vif) !important; color: var(--vrm-sur-vif) !important; font-weight: 600 !important; }
+  html:root:root body .rc-ex-texte { font: 600 17px/24px var(--n-police) !important; }
+  html:root:root body .rc-point { height: 3px !important; width: 12px !important; border-radius: 1px !important; background: var(--db-bord) !important; } html:root:root body .rc-point.is-on { background: var(--db-vif) !important; transform: none !important; }
+  html:root:root body .rc-compris { width: 100% !important; height: 44px !important; align-self: end !important; }
+  html:root:root body .vrm-pc-carte { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; box-shadow: none !important; animation: db-entre 260ms var(--db-courbe) both !important; }
+  html:root:root body .vrm-pc-titre { font: 600 17px/24px var(--n-police) !important; } html:root:root body :is(.vrm-pc-nom, .vrm-pc-val) { font-size: 14px !important; line-height: 20px !important; }
+  html:root:root body .vrm-pc-puce { width: 8px !important; height: 8px !important; border-radius: 2px !important; } html:root:root body .vrm-pc-etape:is([data-etape-etat="fait"], [data-etape-etat="encours"]) .vrm-pc-puce { background: var(--db-vif) !important; border-color: var(--db-vif) !important; transform: none !important; }
+
+  /* ── 9 · Le code par e-mail, le studio photo ── */
+  html:root:root body .vrm-code { --vc-fond: var(--db-fond); --vc-surface: var(--db-carte); --vc-bord: var(--db-bord); --vc-encre: var(--db-encre); --vc-gris: var(--db-second); }
+  html:root:root body .vrm-code-icone { width: 56px !important; height: 56px !important; border: 1px solid var(--db-bord) !important; border-radius: 10px !important; }
+  html:root:root body .vrm-code-retour { border: 1px solid var(--db-bord) !important; border-radius: 8px !important; background: transparent !important; }
+  html:root:root body .vrm-code-titre { font: 600 24px/30px var(--n-police) !important; } html:root:root body .vrm-code-sous { font-size: 15px !important; }
+  html:root:root body .vrm-code-case { border-width: 1px !important; border-radius: 8px !important; font-weight: 600 !important; font-size: 24px !important; }
+  html:root:root body .vrm-code-case[data-active="1"] { border-color: var(--db-vif) !important; box-shadow: none !important; } html:root:root body .vrm-code-curseur { background: var(--db-vif) !important; }
+  html:root:root body .vrm-tuto-dessin { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; }
+  html:root:root body .vrm-tuto-titre { font: 600 20px/26px var(--n-police) !important; }
+  html:root:root body .vrm-tuto-points li { width: 12px !important; height: 3px !important; border-radius: 1px !important; } html:root:root body .vrm-tuto-points li[data-actif] { background: var(--db-vif) !important; }
+  html:root:root body .vrm-tuto-puce { border-radius: 8px !important; font: 500 14px/20px var(--n-police) !important; } html:root:root body .vrm-tuto-puce[data-actif] { background: transparent !important; border-color: var(--db-vif) !important; color: var(--db-vif) !important; }
+  html:root:root body :is(.vrm-tuto-option, .vrm-tuto-angles li, .vrm-tuto-apercu) { border: 1px solid var(--db-bord) !important; border-radius: 10px !important; background: var(--db-carte) !important; box-shadow: none !important; }
+  html:root:root body .vrm-tuto-option[data-actif] { border-color: var(--db-vif) !important; } html:root:root body .vrm-tuto-option-titre { font: 600 15px/20px var(--n-police) !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:root:root body :is(.pps-tete-grande, .pps-accueil-titre, .pps-accueil-phrase, .pps-site, .pps-accueil-legende, .pps-bulle, .pps-visite-voile, .pps-visite-bulle, .vrm-visite-bulle, .pe-fete, .pe-fin, .rc-feuille, .vrm-pc-carte) { animation: db-fondu 160ms linear both !important; animation-delay: 0ms !important; }
+    html:root:root body :is(.pps-visite-anneau, .pps-visite-robot, .dm-segments > span) { transition: none !important; }
+  }
+}

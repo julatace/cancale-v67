@@ -28,7 +28,7 @@ const SRC0 = process.env.BG_SRC ? path.resolve(process.env.BG_SRC) : path.join(_
 
 const MUTATIONS = {
   boutique: ["if (m && typeof m.update_url === 'string'", "if (false && m && typeof m.update_url === 'string'"],
-  servie: ['const nouvelle = servie && VERSION_RE.test(installee) ? versionPlusRecente(servie, installee) : null;', 'const nouvelle = VERSION_RE.test(installee) ? versionPlusRecente(servie || installee, installee) : null;'],
+  servie: ['let nouvelle = servie && VERSION_RE.test(installee) ? versionPlusRecente(servie, installee) : null, visee', 'let nouvelle = VERSION_RE.test(installee) ? versionPlusRecente(servie || installee, installee) : null, visee'],
   autres: ['h: local.length + (autres ? Number(autres.n) || 0 : 0), maxH,', 'h: local.length, maxH,'],
   temoin: ["if (await republicationEnCours()) return { ok: false, code: 'republication'", "if (false) return { ok: false, code: 'republication'"],
   bloquee: ['if (avant.includes(\'file\')) {', 'if (false) {'],

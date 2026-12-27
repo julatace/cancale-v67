@@ -1,0 +1,114 @@
+[
+ {
+  "titre": "« Par site » sur Aujourd'hui : les ventes Vinted sont comptées deux fois dès qu'une vente Vinted a été importée",
+  "gravite": "important",
+  "scenario": "Le vendeur a 2 comptes Vinted et un autre site actif (eBay, par exemple). Il a importé un jour, depuis un fichier, au moins une vente Vinted, même vieille d'un an. Cette semaine il vend 1 article sur chaque compte Vinted. Le grand chiffre d'Aujourd'hui dit 2 ventes, mais la case « Vinted » de « Par site » en dit 4. La liste par compte et par site montre aussi une ligne « Vinted 50 € » en plus de « a 20 € » et « b 30 € ».",
+  "ou": "src/aujourdhui/modele.js:336-350 (parCompteEtSite) ; src/aujourdhui/parSite.js:32 (ventesParSite) ; affiché par src/natif/ecrans/AujourdhuiV4Plus.jsx:35",
+  "preuve": "`ventesFaites` range une vente importée avec `compte: ''`. Dans parCompteEtSite, `vinted = l.plateforme === 'Vinted' && l.compte` est alors faux : une ligne `cle:'vinted'` est créée avec `sel: { site:'vinted', compte:null }`. Cette sélection rend le TOTAL de tous les comptes Vinted, à côté des lignes `vinted|a` et `vinted|b`. ventesParSite additionne ensuite toutes les lignes dont `site === 'Vinted'`. Les deux fonctions exécutées telles quelles avec node, avec des valeurs simulées : sans vente importée n = 2 ; avec une vente importée ancienne n = 4 et une ligne « Vinted 50 € » de plus.",
+  "correction": "Pour une ligne Vinted sans compte, créer une entrée qui ne compte QUE les ventes sans compte (nommée « Importées »), jamais une sélection de tout le site. Pour la case « Par site », demander directement `valeur('ventes','semaine',{site})`, sans additionner les lignes par compte.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "ventesFaites (api/_lib/ventes-regle.js, boucle importees) pousse `compte: ''` pour toute vente importée. parCompteEtSite parcourt toutes les lignes, sans limite de date, et crée alors l'entrée 'vinted' avec compte null. Dans valeurChiffre (carteChiffres.js), le filtre `garde` avec login vide et plateforme Vinted rend TOUTES les ventes Vinted, en plus des lignes par compte. ventesParSite additionne ces lignes : la case est doublée, même avec un seul compte Vinted. Nuance : le bloc « Par site » ne s'affiche que si deux sites au moins ont vendu cette semaine, ou ne sont pas encore lus."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "« Disponible » dans Argent compte aussi les comptes Vinted écartés : trois montants différents pour le même porte-monnaie",
+  "gravite": "important",
+  "scenario": "Le vendeur a exclu un compte Vinted (ou l'a marqué personnel) qui a encore 57 € dans son porte-monnaie. Aujourd'hui affiche « Disponible 100 € ». Argent, « Combien j'attends ? », affiche « Disponible 157 € ». Il touche cette ligne : la page Porte-monnaie qui s'ouvre redit 100 €. De plus, si un seul porte-monnaie sur trois a été lu, Argent montre ce montant comme complet, sans « au moins ».",
+  "ou": "src/App.jsx:36799-36800 et 37021-37026 ; src/design/carteChiffres.js:519-520 ; src/ecrans/Compta.jsx:4504 ; aussi src/App.jsx:30947 (écran « Argent à venir »)",
+  "preuve": "`uidsVivantsTot` = tous les `vintedAccounts`, sans `compteEcarte`. `walletDispo` est la somme de tous ces comptes, et `valeurChiffre('dispo')` la rend avec `partiel:false, manque:[]`. En face, Aujourd'hui filtre par `choisis.has(uid)` et calcule « n comptes sur m » (src/ecrans/Comptabilite.jsx:6303-6308). La page Porte-monnaie filtre par `ecarte` (src/ecrans/Compta.jsx:5220). La règle du projet dit qu'un compte exclu n'entre dans aucun total.",
+  "correction": "Calculer `walletDispo` et `walletAttente` sur les seuls comptes non écartés, avec le nombre de comptes lus sur le nombre attendu. Faire rendre `partiel` et les noms manquants à `valeurChiffre('dispo')`. Aujourd'hui, Argent et « Argent à venir » lisent alors cette seule valeur.",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "uidsVivantsTot contient tous les vintedAccounts, sans compteEcarte, et fetchWalletEscrow ne filtre que sur cet ensemble. valeurChiffre('dispo') rend L.walletDispo avec partiel:false ; Compta.jsx (fait('dispo')) l'affiche. Aujourd'hui filtre par comptesCa (comptes non écartés) et la page Porte-monnaie par `ecarte`. Les montants divergent donc, contre la règle « un compte exclu n'entre dans aucun total ». « Argent à venir » lit la même valeur non filtrée."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "Bilans par e-mail et notification du dimanche : un article « Vendu ailleurs » puis vu vendu sur eBay, Leboncoin ou Vestiaire est compté deux fois",
+  "gravite": "important",
+  "scenario": "Le vendeur déclare le N°12 « Vendu ailleurs » à 50 €. VRM lit ensuite la commande eBay de ce même N°12 (45 € nets). L'app compte 1 vente à 45 €. La notification du dimanche, l'e-mail « Ta semaine » et le bilan du mois comptent 2 ventes, 95 €. Le « reçu » du bilan est gonflé pareil.",
+  "ou": "api/_lib/bilan-semaine.js:190-201 et 222 (utilisé aussi par bilan-mois.js, bilan-semaine-mail.js et argent-passes.js)",
+  "preuve": "L'app passe un 5e argument, les N° déjà vendus sur un autre site : `ventesAilleursPour(..., sites ? numerosVendusSites(sites) : null)` (src/App.jsx, correctif « B2 » du 18 déc.). Le serveur appelle `ventesAilleursPour(e.decisions, vinted, e.txItem || {}, classifyOrderStatus)` sans cet argument. `numerosVendusSites` n'existe nulle part dans api/. calculerBilan exécuté avec une commande eBay au SKU VRM-12 et une décision sur le N°12 : 2 ventes, 95 € vendus, 95 € reçus.",
+  "correction": "Partager la règle `numerosVendusSites` avec le serveur (SKU eBay, lien Leboncoin, N° Vestiaire) et la passer à `ventesAilleursPour` dans calculerBilan. Ajouter ce cas à l'audit qui compare l'app et le serveur.",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "bilan-semaine.js appelle ventesAilleursPour avec 4 arguments ; `autres` reste null, et ventesMainPropre ne retire alors que les ventes Vinted et `via:'remise-lbc'`. L'app passe numerosVendusSites(sites), absent de api/. Les identités 'main:' et 'ebay:' diffèrent, donc aucun dédoublonnage plus loin. La même liste `main` entre dans le vendu et dans le reçu."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "Le « Reçu » des bilans envoyés ignore les ventes marquées « affaire personnelle »",
+  "gravite": "important",
+  "scenario": "Le vendeur a sorti de son activité une vente de 200 € versée en novembre. L'app dit « Reçu en novembre 800 € ». L'e-mail du bilan du mois et la notification disent « reçu 1 000 € ». Il touche le bouton de l'e-mail, l'écran s'ouvre et montre un autre chiffre pour le même mois.",
+  "ou": "api/_lib/bilan-semaine.js:222 ; api/ship-reminders.js, constante MAIN_BILAN",
+  "preuve": "`ventesDeclarables({ vinted, lbc, ebay, ... importees, main })` est appelé côté serveur sans `perso`, alors que les appels de l'app qui publient ou exportent le « reçu » passent `perso: ventesPersoLues()`. La clé `vrm_ventes_perso` n'apparaît dans aucun fichier de api/ et n'est pas dans la liste des clés lues (MAIN_BILAN).",
+  "correction": "Ajouter `vrm_ventes_perso` à MAIN_BILAN et passer `perso: estPersoDe(...)` (module pur déjà partagé, src/ventePersonnelle.js) à `ventesDeclarables` dans calculerBilan.",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "calculerBilan appelle ventesDeclarables sans `perso`. La clé vrm_ventes_perso n'est ni dans MAIN_BILAN ni ailleurs dans api/. La copie serveur de la règle accepte pourtant `perso` et ne retire ces ventes que s'il est fourni. Le reçu publié par l'app les exclut (Comptabilite.jsx:12227), donc le montant de l'e-mail diffère."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "Une vente Leboncoin remise en main propre (« Remis ») manque dans tous les bilans envoyés",
+  "gravite": "important",
+  "scenario": "Le vendeur touche « Remis » sur une vente Leboncoin de 40 € en main propre, dont Leboncoin n'a pas donné la date. L'app la date du jour et l'ajoute à « Vendu » et « Reçu ». L'e-mail de la semaine affiche « — » et « 1 vente Leboncoin sans date » au lieu de 40 €. Le « reçu » du bilan sort à 0 €, présenté comme complet.",
+  "ou": "api/ship-reminders.js (MAIN_BILAN et lireDonneesBilan, champ `lbc`) ; api/_lib/bilan-semaine.js:178 et 201",
+  "preuve": "Le geste écrit la date dans `vrm_lbc_dates` (src/lbcPlus.js:114). L'app l'applique partout avec `avecDatesLbc(ventes, lireDatesLbc())`. Le serveur prend `lbc_ventes` brut : `vrm_lbc_dates` n'est lue nulle part dans api/ (seulement citée dans un commentaire). calculerBilan exécuté sur une vente finalisée sans `dateVente` : vendu « partiel », 0 vente, manque « 1 vente Leboncoin sans date » ; reçu `{etat:'su', eur:0}` sans aucun manque.",
+  "correction": "Lire `vrm_lbc_dates` dans MAIN_BILAN et appliquer la même fusion que l'app (une date lue gagne toujours) avant `ventesFaites` et `ventesDeclarables`. Compter aussi une vente Leboncoin sans date comme un manque du « reçu ».",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "opsRemis écrit la date dans vrm_lbc_dates. Le serveur transmet lbc_ventes brut : la clé n'est pas dans MAIN_BILAN et avecDatesLbc n'existe pas côté api. La décision `via:'remise-lbc'` est ignorée par ventesMainPropre, donc rien ne compense. Dans ventesFaites, une vente sans date va dans sansDate : le vendu ne la compte pas. Nuance : si la vente est finalisée, le reçu la met dans aDater et le bilan le dit partiel (« vente finalisée sans date de réception »). Le « 0 € présenté comme complet » ne vaut donc pas dans ce cas ; le montant manque quand même."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "« Annonces en ligne » affiche un total amputé, présenté comme complet, quand un compte n'a pas pu être lu",
+  "gravite": "important",
+  "scenario": "Le vendeur a 3 comptes Vinted : 40, 30 et 14 annonces. La lecture des annonces du deuxième échoue à l'ouverture (réseau coupé un instant). La carte des chiffres et Statistiques affichent « 54 en ligne », sans « au moins » ni nom du compte manquant. Le vendeur croit que 30 annonces ont disparu. Le widget de l'iPhone, lui, garde le bon nombre d'avant.",
+  "ou": "src/App.jsx:36951 (annKO), 37019-37020 (setLiveStats) et 37042 (widget) ; src/design/carteChiffres.js:528-537",
+  "preuve": "Un compte illisible est noté dans `annKO`, et `online` n'additionne que les comptes lus. `annKO` sert à mettre `online: null` pour le widget et le relevé de veille, mais il n'est PAS transmis dans `setLiveStats({... online, annEnLigne, annAConfirmer ...})`. `valeurChiffre('enligne')` ne peut donc pas le savoir : il teste seulement `annAConfirmer`, et `enLigneTousSites` ne rend `partiel` que si un site entier manque.",
+  "correction": "Publier `annKO` (avec les noms) dans liveStats. Dans `valeurChiffre('enligne')`, rendre `partiel: true` et nommer ces comptes, ou « — » si rien n'est lu. Relire le compte raté au prochain retour dans l'app.",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "fetchVintedListings rend ok:false (source 'harvest-ko') quand la lecture échoue. Le compte va dans annKO et `online` ne somme que les autres. setLiveStats publie ce `online` sans annKO ; seuls le widget et la veille en tiennent compte. valeurChiffre('enligne') et Stats.jsx:153-156 ne testent que annAConfirmer : le total amputé est affiché comme complet. L'effet n'a aucune relance propre après un échec, seulement un signal d'annonces, « Relire » ou un changement des comptes."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "Widget iPhone : « vendu ce mois » peut dater de plusieurs semaines sans aucun signe",
+  "gravite": "important",
+  "scenario": "Le vendeur ouvre l'app le 2 décembre (vendu : 120 €), puis ne regarde que le widget. Le 27 décembre il a vendu pour 900 € ; ses e-mails de vente sont bien arrivés. La route du widget rend toujours 120 € et le même nombre de ventes, comme un chiffre exact du mois.",
+  "ou": "api/widget.js, bloc « moneySource » (après `const snapMois = moisPhotoWidget(snap)`)",
+  "preuve": "La seule condition est `snapMois === ym && snap.caMois != null` : la photo est acceptée tout le mois, quel que soit son âge. `moneyAuMoins` ne vaut vrai que pour des ventes sans montant ou pour la source e-mails. Le calcul fait juste avant sur les e-mails de vente (`moneyMonth`, `salesMonth`) est écrasé même s'il est plus grand. À côté, « reçu » est refusé après 3 jours (RECU_MAX_AGE_MS) et « en ligne » après 2 jours (enligne-widget.js). Limite : le script du widget posé sur le téléphone n'est pas dans le dépôt ; la route envoie seulement une heure à part (`appSyncedAt`).",
+  "correction": "Ajouter à la photo les ventes reçues par e-mail après `snap.updatedAt`, ou au minimum mettre `moneyAuMoins: true` et l'âge dès que la photo a plus de 24 h, comme pour « reçu » et « en ligne ».",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "api/widget.js : `snapMois === ym && snap.caMois != null` accepte la photo tout le mois et écrase les sommes tirées des e-mails, sans test d'âge ni comparaison. moneyAuMoins n'est vrai que pour des ventes sans montant ou pour la source e-mails. Seule l'app écrit caMois. « En ligne » et « reçu » ont, eux, une limite d'âge. Seul indice envoyé : appSyncedAt, une heure à part, non reliée au montant."
+  },
+  "angle": "chiffres"
+ },
+ {
+  "titre": "Statistiques, « Argent depuis le début » : « Finalisé » reste figé pendant que « Vendu » se met à jour",
+  "gravite": "mineur",
+  "scenario": "L'app est ouverte sur Statistiques. L'extension relit les ventes d'un compte : deux ventes passent « finalisées » et une nouvelle arrive. « Vendu » monte tout de suite. « Finalisé sur Vinted », le nombre de « Vendues », la vente moyenne, le CA par compte et « CA entre deux dates » gardent l'ancienne valeur, jusqu'à un signal d'annonces, un « Rafraîchir » ou la réouverture de l'app.",
+  "ou": "src/App.jsx, `relireVentesCompte` (vers 37112-37135) et `liveStatsVus` (vers 37225-37260) ; lu par src/ecrans/Stats.jsx:650, 867, 934, 1008 et 1074",
+  "preuve": "`relireVentesCompte` met à jour `ventesCoque` et `perAccRef`, mais ne relance pas le grand calcul (aucun `setAnnoncesTick`). `liveStatsVus` recalcule `caMois`, `ventesMois` et `venduLignes` depuis `ventesCoque`, puis recopie le reste par `...liveStats`. `caEncaisse`, `soldTotal`, `caParCompte`, `comptesCa`, `caFinaliseParJour` et `joursVente` restent donc ceux du calcul précédent.",
+  "correction": "Calculer ces chiffres « finalisé » dans `liveStatsVus`, depuis `ventesCoque` et `versementsCoque` comme « Vendu », ou relancer le calcul de la coque après `relireVentesCompte`.",
+  "verdict": {
+   "i": 8,
+   "verdict": "confirme",
+   "raison": "relireVentesCompte met à jour ventesCoque et perAccRef sans appeler setAnnoncesTick, et l'effet du grand calcul ne dépend pas de ventesCoque. liveStatsVus recalcule caMois, ventesMois et venduLignes, puis laisse caEncaisse, soldTotal, caParCompte, comptesCa, caFinaliseParJour et joursVente venir de `...liveStats`. Stats.jsx lit ces champs figés. L'écart dure jusqu'à un signal d'annonces, une relecture de la coque ou un changement de la liste des comptes."
+  },
+  "angle": "chiffres"
+ }
+]

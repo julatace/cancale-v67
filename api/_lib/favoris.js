@@ -160,7 +160,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
   const avant=await modifierNeutre(cle,d=>{const dd=initialiserFile(d);const ch=[expirerBail(dd,maintenant),rendreAutoAncien(dd,owner,maintenant)].includes(true);return {...(ch?{data:dd}:{}),valeur:{e:etatAuto(dd,owner,maintenant),vue:vueFile(dd,owner)}};});
   if(!avant)return {etat:'lecture',ajoute:false};
   if(avant.valeur.e.etat==='a_verifier'){const r=await modifierNeutre(cle,d=>demanderAuto(d,{owner,code:'a_verifier',maintenant}));return {etat:'a_verifier',ajoute:false,vue:avant.valeur.vue,...(r?.valeur?.nouvelle?{nouvelleDemande:'a_verifier'}:{})};}
-  if(avant.valeur.e.etat!=='libre')return {etat:avant.valeur.e.etat,jusqua:avant.valeur.e.jusqua||null,ajoute:false,vue:avant.valeur.vue};
+  if(avant.valeur.e.etat!=='libre')return {etat:avant.valeur.e.etat,jusqua:avant.valeur.e.jusqua||null,...(avant.valeur.e.limite?{limite:avant.valeur.e.limite}:{}),ajoute:false,vue:avant.valeur.vue};
   // Un arrêt qui attend un geste de Julien (dressing, garde, boîte, capture,
   // réglages) : la demande est posée (une fois) avant de rendre la main.
   let nouvelleDemande=null;

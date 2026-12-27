@@ -7,6 +7,8 @@ import DansFiche, { useFicheOuverte } from '../DansFiche.jsx';
 import { cleLigne } from '../ficheLigne.js';
 import { ArriveA } from './ArriveA.jsx';
 import { RetourAFaire } from './RetourAFaire.jsx';
+import { tr } from '../i18n/index.js';
+import { lienSignaler } from '../achatsAVerifier.js';
 
 const cleDe = (x) => cleLigne({ contexte: 'achat', site: 'vinted', cle: 'b' + x.cle });
 
@@ -24,6 +26,8 @@ export function ArriveAFiche({ lignes, Icon = null }) {
       {retour}
       <ArriveA d={ligne.destination} geste={ligne.gesteDest || null}
         Icon={Icon} logo={t && t.logo ? t.logo : null} nomTransporteur={t ? (t.nom || '') : ''} attrs={{ 'data-fd-arrive-a': String(ligne.cle) }} via={ligne.via || ''} infos={ligne.outilInfos || null}/>
+      {/* (27 déc., Julien : « tu m'enlèves Signaler un problème » de la liste) Il vit ici : reçu, pas encore validé ⇒ SA conversation Vinted. */}
+      {ligne.o && ligne.etape && ligne.etape.step === 4 && !ligne.etape.valide ? <a className="sb-touche vrm-signaler" data-signaler={String(ligne.cle)} href={lienSignaler(ligne.o)} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{tr('ap.verif.signaler')}</a> : null}
     </DansFiche>
   );
 }

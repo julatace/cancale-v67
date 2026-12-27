@@ -505,6 +505,12 @@ export default {
     "one": "{n} foto aggiunta per l’articolo precedente è stata rimossa: non parte con il N°{num}.",
     "other": "Le {n} foto aggiunte per l’articolo precedente sono state rimosse: non partono con il N°{num}."
   },
+  "ebm.photos.partielles": "{n} / {total} foto",
+  "ebm.photos.ouvreVinted": "apri Vinted con questo account, sul computer",
+  "ebm.photos.publierAvec": {
+    "one": "Pubblica con {n} foto",
+    "other": "Pubblica con {n} foto"
+  },
   "ebm.photos.extMuette": "l’estensione non ha risposto",
   "ebm.photos.aucune": "Vinted non ha restituito nessuna foto",
   "ebm.photos.base": "il database non risponde",

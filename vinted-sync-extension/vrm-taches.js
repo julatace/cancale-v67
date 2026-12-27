@@ -26,7 +26,10 @@
   const CHEVRON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
   // Un échec sur Vinted : la conversation, sinon l'annonce, à un toucher (l'identité de la tâche, jamais cherchée).
   const voir = (x) => (x.statut !== 'echec' || x.site !== 'vinted' ? '' : /^[\w-]{4,40}$/.test(String(x.conv || '')) ? '/inbox/' + x.conv : /^\d{4,20}$/.test(String(x.itemId || '')) && x.geste !== 'reprendre_retiree' ? '/items/' + x.itemId : '');
+  // (27 déc., Julien) un message pas parti se dit en UNE ligne : « Message à marie_35 : pas parti », puis « Réessayer · Ouvrir ».
+  const messagePasParti = (x) => x.statut === 'echec' && ['message', 'reponse'].includes(x.type) && (x.etape || {}).c === 'rien_parti';
   function ligneHtml(x, vol) {
+    if (messagePasParti(x)) return `<li class="ligne ligne-m" data-tache="${esc(x.id)}" data-statut="echec" data-etape="rien_parti" title="${esc(raison(x))}"><b>${esc(x.titre ? T('tch_msg_pas_parti', { nom: x.titre }) : T('tch_msg_pas_parti_0'))}</b><span class="gestes">${x.relance ? `<button type="button" class="b plein" data-relancer="${esc(x.id)}"${vol ? ' disabled' : ''}>${esc(T('tch_reessayer'))}</button>` : ''}${voir(x) ? `<a class="b" data-voir href="${esc(voir(x))}" target="_blank" rel="noopener">${esc(T('tch_ouvrir'))}</a>` : ''}</span></li>`;
     const r = raison(x), fini = x.statut === 'echec' || (x.statut === 'annule' && r);
     return `<li class="ligne" data-tache="${esc(x.id)}" data-statut="${esc(x.statut)}" data-etape="${esc((x.etape || {}).c)}">
       <span class="ronds">${x.ronds.map(rond).join('<i></i>')}</span>
@@ -83,6 +86,8 @@
   .menu button *{color:inherit}.menu button:hover{background:var(--ro-2)}.menu button[aria-checked="true"]{background:var(--ro-3)}.menu em{font-style:normal;color:var(--ro-t2);font-variant-numeric:tabular-nums}
   .liste{list-style:none;padding:4px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ro-filet-2) transparent;min-height:0}
   .ligne{display:grid;grid-template-columns:16px 40px minmax(0,1fr);gap:12px;padding:10px 16px;align-items:start}.deux .ligne{grid-template-columns:42px 40px minmax(0,1fr)}
+  .ligne-m,.deux .ligne-m{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 16px}.ligne-m b{font-weight:600;overflow-wrap:anywhere}.gestes{display:flex;gap:8px}.gestes .b{flex:1;justify-content:center;height:36px}.plein{background:var(--ro-t);color:var(--ro-1);border-color:var(--ro-t)}.plein:hover:not(:disabled){background:var(--ro-t);opacity:.9}
+  header{cursor:grab;touch-action:none}.bouge header{cursor:grabbing}
   .ligne+.ligne{border-top:1px solid var(--ro-filet)}
   .ronds{display:flex;align-items:center;gap:2px;height:40px;color:var(--ro-t)}.ronds i{width:6px;height:1px;background:var(--ro-filet-2);flex:none}.rond[data-rond="attente"],.rond[data-rond="annule"]{color:var(--ro-t3)}
   .vig{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--ro-3);display:block}
@@ -108,38 +113,61 @@
   const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && document.documentElement.style.overflow === 'hidden' && window.innerWidth < 1500; };
   // Le grand panneau VRM ouvert dessous : le bloc y est replié d'abord (déplié, il couvrirait ses boutons) ; SON choix y est gardé à part.
   const surPanneau = () => { const b = document.getElementById('vrm-badge'); return !!b && document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2) === b; };
+  // ── OÙ IL SE POSE (27 déc., photos de Julien : il couvrait « Faire une offre ») ─────────────────────────────────────────
+  //  SA place d'abord (déplacé à la main, retenue). Sinon le premier coin qui ne cache AUCUN bouton, lien ni champ du site, ni le logo, le robot
+  //  ou la carte de VRM ; aucun coin libre à cette taille ⇒ il se réduit en pastille, puis le coin qui en cache le moins.
+  let pos = null, tasse = false;   // pos : { x: 0..1, y: 0..1 } — la part de la fenêtre, tenue quand elle change de taille
+  const COMMANDE = 'button, a[href], input, textarea, select, [role="button"], [contenteditable="true"]';
+  const rectDe = (id) => { const e = document.getElementById(id), q = e && e.getBoundingClientRect(); return q && q.width > 0 && q.width < 160 && q.height < 160 ? q : null; };
+  function cache(x, y, w, h, a) {
+    let n = 0; const vus = new Set();
+    for (const q of [rectDe('vrm-badge')]) if (q && q.left < x + w + 8 && q.right > x - 8 && q.top < y + h + 8 && q.bottom > y - 8) n += 100;
+    for (let py = y + 6; py < y + h; py += 22) for (let px = x + 6; px < x + w; px += 34) for (const e of document.elementsFromPoint(px, py)) {
+      if (e === hote || e === a) continue;
+      if (e.tagName === 'VRM-ROBOT') { if (!vus.has(e)) { vus.add(e); n += 100; } continue; }
+      const k = e.closest && e.closest(COMMANDE); if (!k || vus.has(k) || k.id === 'vrm-badge') continue;
+      const q = k.getBoundingClientRect(); if (q.width * q.height > innerWidth * innerHeight * 0.4) continue;   // un lien qui couvre toute la page ne se cache pas
+      vus.add(k); n += /^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(k.tagName) ? 3 : 1;
+    }
+    return n;
+  }
+  function coins(w, h) {
+    const W = innerWidth, H = innerHeight, r = rectDe('vrm-badge'), bas = r && r.top > H / 2 && r.right > W - 440 ? H - r.top + 12 : 16;
+    return [[W - w - 16, H - h - bas], [W - w - 16, H - h - 16], [16, H - h - 84], [W - w - 16, 96], [16, 96], [W - w - 16, Math.round((H - h) / 2)], [16, Math.round((H - h) / 2)]].map(([x, y]) => [Math.max(8, Math.min(x, W - w - 8)), Math.max(8, Math.min(y, H - h - 8))]);
+  }
+  function poserA(x, y) { hote.style.left = Math.round(x) + 'px'; hote.style.top = Math.round(y) + 'px'; hote.style.right = 'auto'; hote.style.bottom = 'auto'; hote.style.setProperty('--place', Math.max(180, Math.round(innerHeight - y - 16)) + 'px'); }
+  // Rend true si la taille du moment cache quelque chose (l'appelant réduit alors en pastille).
   function placer() {
     const a = document.getElementById('vrm-action');
     if (a && hote.isConnected && (hote.compareDocumentPosition(a) & 4)) a.after(hote);   // au-dessus de l'écran « action en cours »
-    const H = window.innerHeight, W = window.innerWidth; let bas = 16;
-    const b = document.getElementById('vrm-badge'), r = b && b.getBoundingClientRect();
-    if (r && r.width > 0 && r.width < 160 && r.height < 160 && r.right > W - 440 && r.top > H / 2) bas = Math.max(bas, H - r.top + 12);
-    // La place : au-dessus de toute commande FIXE du bas (répondre, barre de sélection, « Acheter »…). Une commande dans une zone qui
-    // défile n'est pas fixe : la fin de cette zone remonte au-dessus du bloc.
-    const sous = (x, y) => [].concat(...document.elementsFromPoint(x, y).map((e) => (e === hote || e === a || e.id === 'vrm-robot' ? [] : e === b ? (globalThis.VRM_PANNEAU_SOUS ? globalThis.VRM_PANNEAU_SOUS(x, y).filter((k) => !k.closest('.btn')) : []) : [e])));
-    const fixe = (e) => { for (let n = e, i = 0; n && n !== document.body && n !== document.documentElement && i < 40; n = n.parentElement, i++) { const s = getComputedStyle(n); if (s.position === 'fixed' || (s.position === 'sticky' && s.bottom !== 'auto')) return n.getBoundingClientRect().height < H * 0.4; if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 4 && n.tagName !== 'TEXTAREA') return false; } return e.getRootNode() !== document || document.documentElement.scrollHeight <= H + 4; };   // la page entière défile : rien n'y est fixe
-    for (let tour = 0; tour < 3; tour++) {
-      let haut = bas;
-      for (let y = H - bas; y > H - bas - 110; y -= 22) for (let x = W - 24; x > W - 336; x -= 36) for (const el of sous(x, y)) {
-        const c = el.closest && el.closest('button, a[href], input, textarea, select, [role="button"]'); if (!c || !fixe(c)) continue;
-        const q = c.getBoundingClientRect(); if (q.height && q.height < H * 0.3 && q.width < W * 0.8) haut = Math.max(haut, Math.round(H - q.top + 12));
-      }
-      if (haut === bas) break; bas = haut;
-    }
-    if (bas > H * 0.6) bas = 16;
-    hote.style.bottom = Math.round(bas) + 'px'; hote.style.setProperty('--place', Math.max(220, Math.round(H - bas - 24)) + 'px');
+    hote.style.setProperty('--place', Math.max(220, innerHeight - 120) + 'px');
+    const q = c.getBoundingClientRect(), w = q.width || 200, h = q.height || 44;
+    if (pos) { poserA(Math.max(8, Math.min(pos.x * innerWidth, innerWidth - w - 8)), Math.max(8, Math.min(pos.y * innerHeight, innerHeight - h - 8))); return false; }
+    let mieux = null; for (const [x, y] of coins(w, h)) { const n = cache(x, y, w, h, a); if (!mieux || n < mieux.n) mieux = { x, y, n }; if (!n) break; }
+    poserA(mieux.x, mieux.y); hote.setAttribute('data-cache', String(mieux.n)); return mieux.n > 0;
   }
+  let placeVue = '', placeAt = 0, signeVu = '', montreAt = 0, survole = false, rangee = false;
+  const MONTRE_MS = 8000;
+  // La place se remesure si quelque chose a pu bouger : le logo, la fenêtre, la page, le défilement (et une fois par 20 s, une barre
+  // du site qui apparaît). (27 déc.) Avant : ~135 mesures toutes les 2 s, même immobile, jusqu'à 24 h pour un seul échec gardé.
+  const signePlace = () => { const b = document.getElementById('vrm-badge'), r = b && b.getBoundingClientRect(); return [innerWidth, innerHeight, location.pathname, Math.round(scrollY), r ? Math.round(r.top) + ':' + Math.round(r.right) + ':' + Math.round(r.width) : '', !!document.getElementById('vrm-action')].join('|'); };
   function rendre() {
-    const sur = surPanneau();
-    const h = petit() ? '' : html(v, Object.assign({}, ui, { mince: sur, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie) }));
-    if (h !== dernier) {
+    const sur = surPanneau(), bv = document.getElementById('vrm-badge');
+    // Nouveau (une tâche de plus, une issue) ⇒ montré 8 s, puis il se range en pastille ; SON toucher le garde ouvert.
+    const signe = v ? v.taches.map((x) => x.id + x.statut).join() : ''; if (signe !== signeVu) { signeVu = signe; montreAt = Date.now(); ui.tenu = false; rangee = false; if (v && v.taches.length) setTimeout(() => rendre(), MONTRE_MS + 50); }
+    if (!ui.vol && !ui.menu && !ui.mot && !survole && Date.now() - montreAt >= MONTRE_MS) rangee = true;   // rangée, elle le reste sous la souris : seul SON toucher la rouvre
+    const range = rangee && !ui.tenu;
+    const petiteCarte = !!bv && bv.hasAttribute('data-carte') && !sur;   // la petite carte du logo est ouverte : jamais l'une sur l'autre
+    const h = petit() || petiteCarte ? '' : html(v, Object.assign({}, ui, { mince: true, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie || range || (tasse && !ui.tenu)) }));
+    const change = h !== dernier;
+    if (change) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);
       dernier = h; c.innerHTML = h;
       const l2 = c.querySelector('.liste'); if (l2) l2.scrollTop = y;
       if (sel) { const e = c.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
     }
     hote.style.display = h ? 'block' : 'none';
-    if (h) placer();
+    if (h) { const s = signePlace(); if (change || s !== placeVue || Date.now() - placeAt > 20000) { if (!sur && s !== placeVue) tasse = false; const plein = placer(); if (plein && !tasse && !ui.tenu && !c.querySelector('.mince')) { tasse = true; rendre(); return; } placeVue = signePlace(); placeAt = Date.now(); } }
     const b = document.getElementById('vrm-badge'); if (b) b.toggleAttribute('data-taches', !!h);   // la fin du panneau défile au-dessus du bloc
   }
   const CSS_ID = (s) => String(s).replace(/["\\]/g, '\\$&');
@@ -159,11 +187,19 @@
   c.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || b.disabled) { if (ui.menu) { ui.menu = ''; rendre(); } return; }
     if (b.hasAttribute('data-geste')) return geste(b.getAttribute('data-geste'));
-    if (b.hasAttribute('data-plier')) { const k = surPanneau() ? 'pliePanneau' : 'plie'; ui[k] = !ui[k]; ui.menu = ''; try { chrome.storage.local.set({ vrmTachesPlie: ui.plie, vrmTachesPliePanneau: ui.pliePanneau }); } catch (_) {} return rendre(); }
+    if (b.hasAttribute('data-plier')) { const k = surPanneau() ? 'pliePanneau' : 'plie'; const ferme = !!c.querySelector('.plie'); if (k === 'plie') { ui.plie = false; ui.tenu = ferme; rangee = !ferme; if (!ferme) montreAt = 0; } else ui[k] = !ferme; ui.menu = ''; try { chrome.storage.local.set({ vrmTachesPliePanneau: ui.pliePanneau }); } catch (_) {} return rendre(); }
     if (b.hasAttribute('data-menu')) { const m = b.getAttribute('data-menu'); ui.menu = ui.menu === m ? '' : m; return rendre(); }
     if (b.hasAttribute('data-filtre')) { ui.filtre = b.getAttribute('data-filtre'); ui.menu = ''; return rendre(); }
+    if (b.hasAttribute('data-relancer')) { ui.vol = true; ui.mot = ''; rendre(); const r = await demander({ action: 'relancer', id: b.getAttribute('data-relancer'), confirme: true }); ui.vol = false; if (r && r.taches) v = r.taches; ui.mot = r && r.ok ? T('tch_relance_ok') : r && r.code === 'deja' ? T('tch_relance_deja') : (U.langue() === 'fr' && r && r.raison) || T('tch_ko'); rendre(); return; }
     if (b.hasAttribute('data-reprendre')) { ui.vol = true; ui.mot = ''; rendre(); const r = await demander({ action: 'reprendre', id: b.getAttribute('data-reprendre'), confirme: true }); ui.vol = false; if (!(r && r.ok)) ui.mot = (r && r.raison) || T('tch_ko'); rendre(); lire(); }
   });
+  hote.addEventListener('pointerenter', () => { survole = true; }); hote.addEventListener('pointerleave', () => { survole = false; montreAt = Math.max(montreAt, Date.now() - MONTRE_MS + 2500); setTimeout(() => rendre(), 2600); });
+  // Le déplacer par sa barre ; sa place est retenue pour toutes les pages (`vrmTachesPos`).
+  let prise = null;
+  c.addEventListener('pointerdown', (ev) => { const t = ev.target.closest && ev.target.closest('header'); if (!t || ev.target.closest('button') || ev.button) return; const q = c.getBoundingClientRect(); prise = { dx: ev.clientX - q.left, dy: ev.clientY - q.top, x: ev.clientX, y: ev.clientY, id: ev.pointerId, bouge: false }; try { c.setPointerCapture(ev.pointerId); } catch (_) {} });
+  c.addEventListener('pointermove', (ev) => { if (!prise || ev.pointerId !== prise.id) return; if (!prise.bouge && Math.hypot(ev.clientX - prise.x, ev.clientY - prise.y) < 6) return; prise.bouge = true; c.classList.add('bouge'); const q = c.getBoundingClientRect(); poserA(Math.max(8, Math.min(ev.clientX - prise.dx, innerWidth - q.width - 8)), Math.max(8, Math.min(ev.clientY - prise.dy, innerHeight - q.height - 8))); });
+  const lacher = (ev) => { if (!prise || ev.pointerId !== prise.id) return; const p = prise; prise = null; c.classList.remove('bouge'); if (!p.bouge) return; const q = c.getBoundingClientRect(); pos = { x: q.left / innerWidth, y: q.top / innerHeight }; try { chrome.storage.local.set({ vrmTachesPos: pos }); } catch (_) {} };
+  c.addEventListener('pointerup', lacher); c.addEventListener('pointercancel', lacher);
   c.addEventListener('error', (ev) => { if (ev.target && ev.target.classList && ev.target.classList.contains('vig')) ev.target.replaceWith(Object.assign(document.createElement('span'), { className: 'vig' })); }, true);
   document.addEventListener('click', () => setTimeout(rendre, 250), true);   // le panneau vient peut-être de s'ouvrir ou de se fermer
   c.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ui.menu) { ev.stopPropagation(); ui.menu = ''; rendre(); } });
@@ -172,11 +208,11 @@
   const teinte = (m) => { const clair = m === 'clair' || (m === 'auto' && matchMedia('(prefers-color-scheme: light)').matches); if (clair) hote.setAttribute('data-clair', ''); else hote.removeAttribute('data-clair'); };
   const CLES = ['vrmFile', 'vrmAtelierRepub', 'vrmAtelierProg', 'vrmRepubAttente', 'vrmActionEnCours', 'vrmFavorisCarte', 'vrmTaches'];
   try {
-    chrome.storage.local.get(['vrmTachesPlie', 'vrmTachesPliePanneau', 'vrmApparence'], (g) => { void chrome.runtime.lastError; ui.plie = !!(g && g.vrmTachesPlie === true); ui.pliePanneau = !(g && g.vrmTachesPliePanneau === false); teinte(g && g.vrmApparence); rendre(); });
+    chrome.storage.local.get(['vrmTachesPos', 'vrmTachesPliePanneau', 'vrmApparence'], (g) => { void chrome.runtime.lastError; const p = g && g.vrmTachesPos; if (p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) pos = p; ui.pliePanneau = !(g && g.vrmTachesPliePanneau === false); teinte(g && g.vrmApparence); rendre(); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch) return; if (ch.vrmApparence) teinte(ch.vrmApparence.newValue); if (CLES.some((k) => ch[k])) bientot(); });
   } catch (_) {}
   (document.documentElement || document.body).appendChild(hote);
   lire();
   // Les heures passent sans qu'aucune clé ne change ; la place aussi (logo déplacé, barre de Vinted).
-  const t = setInterval(() => { if (!vivant()) { clearInterval(t); hote.remove(); return; } if (v && v.taches.length) { rendre(); if (v.par.cours + v.par.attente && Date.now() - luAt > 15000) lire(); } }, 2000);
+  const t = setInterval(() => { if (!vivant()) { clearInterval(t); hote.remove(); return; } if (document.hidden) return; if (v && v.taches.length) { rendre(); if (v.par.cours + v.par.attente && Date.now() - luAt > 15000) lire(); } }, 2000);
 })();

@@ -110,7 +110,7 @@ export function recapPublication(e = {}) {
 // moitié. Lu dans le journal du moteur (`{ moteur:'vinted', vinted, num, etat, raison, at }`), la DERNIÈRE ligne de chaque
 // annonce Vinted fait foi ; une annonce publiée depuis (« fait », « déjà là ») sort de la liste. Par identité (l'annonce
 // Vinted, son N°), jamais par titre.
-const A_SON_GESTE = new Set(['a-completer', 'description-pas-lue', 'sans-photo', 'sous-plancher', 'sans-plancher', 'parametres', 'frais', 'frais-pas-sus']);
+const A_SON_GESTE = new Set(['a-completer', 'description-pas-lue', 'photos-pas-lues', 'sans-photo', 'sous-plancher', 'sans-plancher', 'parametres', 'frais', 'frais-pas-sus']);
 export function aCompleterEbay(journal) {
   const der = new Map();
   for (const e of Array.isArray(journal) ? journal : []) {

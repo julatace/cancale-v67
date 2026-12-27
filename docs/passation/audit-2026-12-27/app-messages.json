@@ -1,0 +1,170 @@
+[
+ {
+  "titre": "Litige : « Mettre dans ma réponse » ne met rien dans la réponse",
+  "gravite": "bloquant",
+  "scenario": "Une conversation Vinted est en litige. VRM affiche un brouillon calme avec le bouton « Mettre dans ma réponse ». Le vendeur appuie : le bouton devient « Dans ta réponse », mais le champ de réponse reste vide. Il croit son texte prêt, il n'est nulle part.",
+  "ou": "src/ecrans/Comptabilite.jsx:25594 (onUtiliser), 11415 et 17717 (replyText) ; src/iaConseils/IaConseils.jsx (BrouillonLitige)",
+  "preuve": "onUtiliser={(t)=>setReplyText(t)}. replyText est l'état de l'ANCIEN champ, retiré le 20 nov. : aucun textarea ne l'affiche plus (seule lecture : 25679, l'état disabled d'un ancien bouton ; sendReply = () => {}). Le champ montré est ComposerReponse, qui a son propre état `texte` et ne se remplit que par l'évènement `vrm:agir-remplir` (remplirReponse, src/agir/Agir.jsx:28 et 247). BrouillonLitige fait setPose(true) sans vérifier, donc le libellé « Dans ta réponse » (ia3.lit.pose) est faux.",
+  "correction": "onUtiliser={(t)=>remplirReponse('vinted', String(openConv.convId||''), t)}. N'afficher « Dans ta réponse » que si le champ est ouvert ; porte fermée : proposer de copier le texte. Retirer replyText et ajouter un contrôle qui lit la valeur du textarea après le toucher.",
+  "verdict": {
+   "i": 0,
+   "verdict": "confirme",
+   "raison": "Comptabilite.jsx:25594 passe onUtiliser={(t)=>setReplyText(t)}. Dans tout src, replyText n'est lu qu'à la ligne 25679 (état disabled d'un ancien bouton). Le champ montré (25747, ComposerReponse) a son propre état `texte` et n'écoute que `vrm:agir-remplir`. BrouillonLitige fait setPose(true) sans condition, donc « Dans ta réponse » est faux. Aucune autre voie ne remplit le champ."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Deuxième message : le bouton Envoyer ne fait rien tant que le premier attend",
+  "gravite": "bloquant",
+  "scenario": "Sur iPhone, le vendeur envoie « Bonjour ». La commande reste « En file » (délai entre deux gestes, plafond horaire, ordinateur éteint). Il écrit un second message et touche Envoyer : rien ne part et rien n'est dit. Le blocage dure jusqu'à la fin de la première commande, parfois des heures. Au bout de 30 min le suivi s'arrête et le champ reste bloqué jusqu'à ce qu'il quitte la conversation.",
+  "ou": "src/agir/Agir.jsx:232, 253-261, 269, 331-332 ; src/agir/suivi.js:32 ; src/agir/porte.js:162-176",
+  "preuve": "deposer : `if (!t || enCours) return;`, retour muet. enCours ne repasse à false que par surVue : setEnCours(!suiviTermine(v)). « attente », `{absente:true}` et une lecture ratée ne sont pas terminés. delaiSuivi rend null après 30 min, donc suivreCommande cesse de relire et enCours reste vrai. Le bouton reçoit seulement aria-busy et data-agir-en-cours : pas `bloque`, et aucune règle CSS ne vise data-agir-en-cours.",
+  "correction": "Ne bloquer que le temps du dépôt (la réponse d'envoyerGeste). Un texte différent a sa propre clé et peut être mis en file à la suite ; `enVol` et la clé de commande empêchent déjà le vrai doublon. Sinon, éteindre le bouton et écrire « Ton message précédent attend encore ».",
+  "verdict": {
+   "i": 1,
+   "verdict": "confirme",
+   "raison": "Agir.jsx : deposer fait `if (!t || enCours) return`, et enCours ne retombe que sur suiviTermine(v). « attente », « absente » et une lecture ratée le laissent vrai, et delaiSuivi rend null après 30 min, donc il n'est plus relu. BoutonAgir ne reçoit pas `bloque` : le bouton reste touchable. Nuance : la bulle du premier message affiche « En file » au-dessus et le bouton porte aria-busy, mais rien ne dit que le second message est refusé."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "« Envoyer avec l'offre » : le message part même si l'offre est refusée, et l'issue n'est jamais dite",
+  "gravite": "important",
+  "scenario": "La réponse proposée annonce une offre de 45 €. Le vendeur confirme. VRM dépose deux commandes séparées : l'offre, puis le message. Si l'extension refuse l'offre (garde du prix, annonce vendue), le message qui la promet part quand même. L'écran reste sur « Offre et message en file » pour toujours. Cas inverse : offre déposée, dépôt du message raté : l'écran dit « Rien n'est parti » alors que l'offre va partir.",
+  "ou": "src/messages/ReponseProposee.jsx:98-110 ; textes src/i18n/langues/fr/reponsesIA.js:102-103",
+  "preuve": "r1.ok signifie seulement « déposé en base » (envoyerGeste, porte.js:95-99). r2 est ensuite déposé sans aucun lien avec r1. L'état 'ok' est posé au dépôt ; aucun id n'est gardé et ni useSuiviCommande ni IssueOuSuivi n'est rendu. Si r1.ok et r2 échoue, setOffreEtape('refus') affiche « Rien n'est parti : vois le bandeau ». Le commentaire du fichier exige pourtant qu'un texte qui annonce une offre ne parte jamais seul.",
+  "correction": "Déposer l'offre, la suivre avec IssueOuSuivi, et ne déposer le message qu'une fois l'offre lue « fait ». Refus de l'offre : le dire et ne pas envoyer le message. Offre partie sans message : « Offre en file, message pas parti · Réessayer ».",
+  "verdict": {
+   "i": 2,
+   "verdict": "confirme",
+   "raison": "ReponseProposee.jsx : r1.ok veut seulement dire « commande déposée ». r2 est déposé aussitôt sans lien avec r1, et ni id ni IssueOuSuivi n'est gardé. L'état 'ok' (« Offre et message en file ») n'est jamais mis à jour. Si r1 est déposé et r2 échoue, l'état 'refus' affiche « Rien n'est parti : vois le bandeau », ce qui est faux."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Conversation ouverte sur iPhone : les nouveaux messages n'apparaissent pas",
+  "gravite": "important",
+  "scenario": "Le vendeur a une conversation Vinted ouverte sur iPhone. L'acheteur répond, ou l'extension de l'ordinateur vient d'envoyer sa réponse. La liste peut bouger, mais le fil ouvert reste figé. Il faut fermer et rouvrir la conversation, ou toucher Actualiser.",
+  "ou": "src/ecrans/Comptabilite.jsx:17664-17713 (fil ouvert), 16369-16385 (neuf) ; src/tempsReel.js:95-113 ; src/passerelleVeille.js:22",
+  "preuve": "Le fil ouvert n'est relu que sur `vrm:ext` avec quoi='messages', émis par l'extension de CE navigateur, donc jamais sur iPhone. La veille temps réel reconnaît harvest_{uid}_inbox mais aucune règle harvest_{uid}_conv_{id}. Son signal « messages » n'appelle que loadConvs(), pas la relecture d'openConv. La passerelle qui rejoue les signaux ne couvre que FAMILLES_PASSERELLE = ['lbc','vestiaire']. Les aperçus et offres (fetchResumesConversations, fetchOffresConversations) sont en plus sautés si la dernière lecture a moins de 60 s, sans nouvel essai programmé (15953-15963).",
+  "correction": "Ajouter une règle conversation dans tempsReel.js et relire en base le fil ouvert quand sa ligne ou sa boîte change, ainsi que quand une commande de cette conversation passe à « fait ». Rejouer la lecture des aperçus à la fin des 60 s au lieu de la sauter.",
+  "verdict": {
+   "i": 3,
+   "verdict": "confirme",
+   "raison": "Le fil ouvert n'est relu que par l'effet sur `vrm:ext` quoi='messages' (17664), par Actualiser ou à la réouverture. Sur iPhone, `vrm:neuf` 'messages' n'appelle que loadConvs() (16373), et la passerelle ne rejoue que lbc et vestiaire. tempsReel.js n'a pas de règle pour harvest_{uid}_conv_*. ComposerReponse est monté sans onEnvoye qui relirait le fil."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "« Non lues » : un nombre différent entre Aujourd'hui et Messages",
+  "gravite": "important",
+  "scenario": "Aujourd'hui annonce quelques messages non lus. Le vendeur ouvre Messages : la vue « Non lues » en compte beaucoup plus, avec des conversations vieilles de plusieurs mois jamais rouvertes sur Vinted.",
+  "ou": "src/ecrans/FilsTous.jsx:409, 467, 723 ; src/messagesNonLus.js:1-22 ; src/ecrans/Comptabilite.jsx:26317, 27055, 28511",
+  "preuve": "Aujourd'hui filtre par conversationNonLue(c) : non lue ET bougée depuis moins de 7 jours. FilsTous compte `f.nonLu === true` sans limite d'âge et n'importe pas messagesNonLus.js. Ce fichier décrit exactement ce défaut (« 156 » contre « 8 ») et affirme que Messages suit la même règle. C'était vrai de l'ancienne liste (32960), pas de FilsTous, seul écran Messages rendu (App.jsx : rendreVinted('messages', true)).",
+  "correction": "Appliquer la règle des 7 jours de messagesNonLus.js dans nNonLuesDe et dans la vue « nonlues », et dire à part les plus anciennes (« + N anciennes »).",
+  "verdict": {
+   "i": 4,
+   "verdict": "confirme",
+   "raison": "FilsTous.jsx:409 et 467 comptent f.nonLu===true, qui vient de c.unread brut via convVinted, sans borne d'âge. Ma journée (26317, 28511) utilise conversationNonLue, bornée à 7 jours. L'ancienne liste qui suivait la règle commune n'est rendue que sous !filTous, et Messages est toujours rendu avec filTous=true (site0 = 'toutes' ; plat_vinted ne pose pas vueSite)."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "« À répondre » garde des ventes terminées et ses propres achats",
+  "gravite": "important",
+  "scenario": "Un acheteur écrit « merci, bien reçu ! » après une vente finalisée. La conversation reste dans « À répondre », même des mois après. Les conversations où le vendeur est l'acheteur y sont aussi. Le nombre ne redescend jamais à zéro et ne sert plus à savoir qui attend une réponse.",
+  "ou": "src/ecrans/FilsTous.jsx:465-467 ; règle d'avant : src/suiviMessagerieVinted.js:180-186 et src/ecrans/Comptabilite.jsx:32984-32993",
+  "preuve": "aRepondreFil = `d.deMoi === false || attenteARepondre(f) != null` : ni côté (vendeur ou acheteur), ni état de la vente, ni âge. L'ancienne règle reponseAttendueVinted exigeait side === 'seller' et derniereOffreClose retirait les offres d'annonces parties ; aucune des deux n'est appelée dans FilsTous. La paire passée à FilsTous porte pourtant le côté et l'état.",
+  "correction": "Reprendre reponseAttendueVinted pour les conversations Vinted : exclure les achats, les ventes finalisées ou annulées et les offres closes, puis appliquer la même borne de 7 jours que « Non lues ».",
+  "verdict": {
+   "i": 5,
+   "verdict": "confirme",
+   "raison": "FilsTous.jsx:465 : aRepondreFil = deMoi===false ou question eBay, sans regarder le côté acheteur, l'état de la vente ni l'âge. Le `dernier` transmis (32847) pose deMoi=false dès que le dernier message du fil capté vient de l'autre. reponseAttendueVinted et derniereOffreClose ne servent que dans la branche !filTous. Limite : seules les conversations dont le fil est capté sont comptées."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Conversation masquée : aucun moyen de la remettre",
+  "gravite": "important",
+  "scenario": "Dans une conversation, le vendeur touche l'icône « Masquer » (ou « Retirer de la liste ») par erreur. Elle disparaît sans message ni annulation. Rien dans Messages ne dit qu'il y a des conversations masquées. Elle ne revient que si l'acheteur réécrit ou qu'un évènement arrive.",
+  "ou": "src/ecrans/Comptabilite.jsx:11876-11889, 25528, 25759, 32847 ; bouton « La remettre » : 33253-33260",
+  "preuve": "retirerConvDeLaListe n'affiche volontairement aucun toast, car « cette ligne sous la liste » sert de retour. Cette ligne et son bouton data-conv-remettre ne sont rendus que dans la branche `!filTous` (32853). Or Messages est toujours appelé avec filTous=true (App.jsx, seul appel : rendreVinted('messages', true)). La liste passée à FilsTous retire les masquées sans rien transmettre, et FilsTous.jsx ne contient aucun « remettre ».",
+  "correction": "Passer à FilsTous le nombre de masquées et une fonction pour les remettre ; afficher sous la liste « N masquées · Les remettre », et « Masquée · Annuler » juste après le geste.",
+  "verdict": {
+   "i": 6,
+   "verdict": "confirme",
+   "raison": "retirerConvDeLaListe ferme le fil sans toast et s'appuie sur la ligne « La remettre » (33260). Cette ligne est dans la branche !filTous, qui n'est jamais rendue pour Messages. FilsTous reçoit la liste déjà filtrée, sans nombre de masquées ni moyen de les remettre. remettreConversations n'est appelée nulle part ailleurs. Seul un nouveau message fait revenir la conversation."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Favoris : le message programmé ne part que si l'écran Favoris est rouvert",
+  "gravite": "important",
+  "scenario": "Le vendeur programme un message pour 8 favoris depuis son iPhone. La feuille promet : « Le message part à la prochaine ouverture de l'extension ». Il ouvre son ordinateur et Vinted, l'extension se connecte : rien ne part. Il doit revenir dans VRM, Messages, Favoris, sur ce compte. Après 7 jours, le programme est retiré sans avoir été envoyé.",
+  "ou": "src/favorisPilote/PiloteFavoris.jsx:46 et l'effet « LA PROCHAINE FOIS » (dernierEssai) ; src/i18n/langues/fr/messagesFavoris.js:47, 52, 55",
+  "preuve": "Le seul code qui lit vrm_favoris_programme est PiloteFavoris (la recherche ne donne rien d'autre que la liste des clés synchronisées, App.jsx:4959 ; aucune occurrence dans vinted-sync-extension/ ni api/). L'effet exige `vueMessages`, l'écran monté et `programmes[uid]` du compte affiché. Le message « rien envoyé, on réessaie » est faux tant que l'écran ne change pas : l'effet dépend de porte, lecture, actif et uid, et aucun minuteur ne le relance après les 5 min.",
+  "correction": "Faire exécuter le programme par l'extension ou par la coque de l'app, pour tous les comptes, dès que la porte s'ouvre, avec un minuteur de reprise. À défaut, dire vrai : « Part quand tu rouvres Favoris avec l'extension connectée ».",
+  "verdict": {
+   "i": 7,
+   "verdict": "confirme",
+   "raison": "vrm_favoris_programme n'est lu que par PiloteFavoris (App.jsx:4959 le synchronise seulement) ; rien dans l'extension ni dans api/. Le composant n'est monté que dans Messages, zone Favoris, et l'effet ne traite que programmes[uid] du compte affiché. Aucun minuteur ne relance l'essai après 5 min. La phrase « part à la prochaine ouverture de l'extension » est donc fausse."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Favoris : une seconde programmation change le texte de la première",
+  "gravite": "important",
+  "scenario": "Le vendeur programme « Salut Anna… » pour Anna, puis « Bonjour, dispo en 42 » pour Marc. Anna reçoit le message de Marc. Si la seconde fois il laisse le champ vide pour utiliser ses modèles, Marc reçoit le texte écrit pour Anna.",
+  "ou": "src/favorisPilote/PiloteFavoris.jsx, onProgrammer et l'envoi du programme ; src/messages/favorisMessages.js, programmer()",
+  "preuve": "La fusion garde UN seul texte pour toutes les cibles : `texte: prog.texte != null ? prog.texte : (avant ? avant.texte : null), cibles: [...avant.cibles, ...prog.cibles]`. L'envoi dépose ensuite tous les ids avec `texte: programme.texte`. Une cible ne porte que id, personne, itemId, pseudo, titre et photo, jamais son texte. Rien n'avertit du remplacement.",
+  "correction": "Ranger le texte (ou « mes modèles ») dans chaque cible, puis déposer une commande par texte différent.",
+  "verdict": {
+   "i": 8,
+   "verdict": "confirme",
+   "raison": "onProgrammer fusionne les cibles sous un seul `texte` : le nouveau s'il existe, sinon l'ancien. L'envoi dépose tous les ids avec programme.texte. Le bouton « Programmer » reste actif quand un programme existe déjà, et la feuille n'avertit de rien. Les deux cas décrits (texte écrasé, texte hérité au lieu des modèles) se produisent."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Brouillon à valider : « Valider » peut ne rien dire, ou rester « Validé » après un refus",
+  "gravite": "important",
+  "scenario": "Annonces, « Brouillons à valider ». Cas 1 : le vendeur confirme mais la base ne répond pas, ou la commande est déjà en file : la fenêtre se ferme, rien ne change, aucun message. Cas 2 : la commande est déposée puis refusée par l'extension : la ligne garde « Validé · l'extension le met en ligne » et le bouton reste éteint jusqu'à ce qu'il quitte l'écran.",
+  "ou": "src/agir/BrouillonsAValider.jsx:69-76 ; src/agir/porte.js:214-222",
+  "preuve": "Échec après la porte : republierDansApp rend { ok:false, n:0, refusees:0, parArticle } SANS verdict ; texteRaison(undefined) rend '' et `if (t) dire(t)` ne dit rien. Les raisons 'base', 'deja', 'offre' sont dans parArticle[0].raison, jamais lu. Succès : setEnvoyes ajoute la clé et rien ne l'enlève ; la commande (parArticle[0].cmd) n'est pas suivie, seulement relire() après 60 s, alors que `envoye={envoyes.has(b.cle)}` l'emporte toujours.",
+  "correction": "Lire parArticle[0] : en échec, afficher issueTexte avec sa raison ; en succès, suivre `cmd` avec IssueOuSuivi et retirer la clé d'`envoyes` sur refus, péremption ou « pas sûr », pour rendre le bouton.",
+  "verdict": {
+   "i": 9,
+   "verdict": "confirme",
+   "raison": "Cas 1 : quand la porte est ouverte mais que le dépôt échoue ('base', 'deja', 'offre'), republierDansApp rend {ok:false,n,refusees,parArticle} sans verdict. texteRaison(undefined) rend '' et rien n'est dit. Cas 2 : `envoyes` n'est jamais vidé et la commande n'est pas suivie. Après un refus, la ligne relue garde « Validé » et le bouton éteint jusqu'au démontage."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Leboncoin : après « Accepter » ou « Refuser », les boutons redeviennent actifs",
+  "gravite": "mineur",
+  "scenario": "Le vendeur accepte une offre Leboncoin. L'extension confirme « fait ». « Refuser », « Accepter 40 € » et la contre-offre se rallument sous la confirmation, comme si l'offre attendait encore, tant que le fil n'est pas relu.",
+  "ou": "src/agir/Agir.jsx:520-554 (GestesOffreLbc), à comparer à 425-446 (GestesOffreVinted)",
+  "preuve": "Dans GestesOffreLbc, surVue fait seulement setVueA(v) et setEnCours(!suiviTermine(v)). À « fait », enCours redevient false et la rangée de boutons est rendue sans condition. La version Vinted a un état `fini` qui retire les boutons et appelle poserOffreTranchee ; il manque ici.",
+  "correction": "Reprendre `fini` et poserOffreTranchee(offre, dernier) dans GestesOffreLbc ; à « fait », ne laisser que la ligne d'issue.",
+  "verdict": {
+   "i": 10,
+   "verdict": "confirme",
+   "raison": "GestesOffreLbc : à « fait », surVue remet enCours à false et la rangée Refuser / Accepter ainsi que la contre-offre sont rendues sans condition. Il n'y a ni état `fini` ni poserOffreTranchee, contrairement à GestesOffreVinted. L'appelant (MessagesLeboncoin.jsx:142) ne reçoit aucun retour, donc cela dure jusqu'à la relecture du fil. Portée limitée : Leboncoin est fermé aux clients."
+  },
+  "angle": "messages"
+ },
+ {
+  "titre": "Favoris au téléphone : la 16e case ne se coche pas, sans explication",
+  "gravite": "mineur",
+  "scenario": "Le vendeur a coché 15 favoris sur iPhone. Il touche le 16e : la case ne bouge pas et rien n'explique pourquoi. « Tout choisir » n'en prend aussi que 15 sans le dire.",
+  "ou": "src/messages/FavorisMessages.jsx, basculer() et la barre `vmf-barre-sel` ; src/i18n/langues/fr/messagesFavoris.js:26",
+  "preuve": "basculer : `else if (n < PROGRAMME_MAX) s.add(x.cle)`, sinon rien. La mention « 15 au plus » (fc.sel.plein) n'est ajoutée que si `ordinateur && n` ; au téléphone, seul tr('mf.sel') = « 15 personnes choisies » est affiché.",
+  "correction": "Au téléphone aussi, afficher à 15 « 15 au plus par envoi », et le rappeler quand une case est refusée.",
+  "verdict": {
+   "i": 11,
+   "verdict": "confirme",
+   "raison": "FavorisMessages.jsx:91 : à 15 cases, basculer ne coche rien et ne dit rien. La ligne 206 n'ajoute « 15 au plus par envoi » que si `ordinateur && n` ; au téléphone seul « 15 personnes choisies » s'affiche. « Tout choisir » coupe aussi à 15 sans le dire."
+  },
+  "angle": "messages"
+ }
+]

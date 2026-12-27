@@ -11,6 +11,7 @@
 // AUCUNE RÈGLE ICI. « Nouveau » : le registre unique (src/vu/nouveaute.js), genre `litiges_{site}_{sens}` — la pastille de l'onglet
 // Ventes (ou Commandes · Retours) ou Achats de CE site.
 import React from 'react';
+import { usePublierMontrees } from './montresVentes.js';
 import { tr } from '../i18n/index.js';
 import { localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, Feuille, Faits, Fait, Actions, TIRET } from '../natif/index.js';
@@ -86,7 +87,7 @@ function gesteSite(f, Icon) {
     onClick: () => { try { window.open(g.url, '_blank', 'noopener'); } catch (_) { /* bloqué : rien */ } }, attrs: { 'data-lsi-geste': 'site', 'data-lsi-url': g.url } };
 }
 
-function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
+export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
   const [etatB, setEtatB] = React.useState('');
   const [etatD, setEtatD] = React.useState('');
   if (!f) return null;
@@ -132,6 +133,7 @@ export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, 
   const fiches = r && Array.isArray(r.fiches) ? r.fiches : null;
   const items = React.useMemo(() => (fiches ? itemsNouveaute(fiches) : null), [fiches]);
   useNouveautes(genre, items);
+  usePublierMontrees(sens === 'vente' && ouvert && fiches ? fiches.filter((x) => x.identite.sorte === 'transaction').map((x) => x.identite.valeur) : []);
   if (!r || r.etat === 'encours') return null;
   const nom = NOM_SITE[site] || site;
   const L = fiches || [];

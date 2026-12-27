@@ -26,7 +26,7 @@ import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
 import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
-import { lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
+import { avecToutesPhotos, lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { versionNumerotation } from '../App.jsx';   // (23 déc., finitions-ebay) rangée avec une prévue : le serveur refuse un N° d'avant une remise à zéro
@@ -39,6 +39,7 @@ const FaqAnnonceEbay = lazySur(() => import('../ebay/FaqAnnonceEbay.jsx'));
 // par la feuille « Créer sur Vinted » existante (brouillon par l'extension, sur SON toucher) — src/ebay/versVinted.js.
 import { ficheVintedDepuisEbay, surVintedDuNumero } from '../ebay/versVinted.js';
 import { FeuilleCreerVinted as FeuilleCreerVintedE } from '../App.jsx';   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
+import { photosAnnonce, photosBrouillonReparees } from '../photosAnnonce.js';
 import { PHOTOS_AJOUT_MAX, PHOTOS_EBAY_MAX, estPhotoAjoutee, placesPhotos, deplacerPhoto, avecPhotosAjoutees, photoEnJpegBase64 } from '../photosEbayAjout.js';
 // ⟦← App.jsx #2⟧
 import {etatSourceMemoire} from '../suiviComptes.js';
@@ -543,6 +544,7 @@ function itemDeBrouillon(d) {
   if (manquants.length) return { err: tr('ebm.br.completer', { liste: manquants.join(', ') }) };
   const urls = (d.photos || []).map((s) => String(s || '').trim()).filter((s) => /^https?:\/\//.test(s));
   if (!urls.length) return { err: tr('ebm.br.article') };
+  if (Number(d.photosTotal) > urls.length) return { err: tr('ebm.photos.partielles', { n: urls.length, total: Number(d.photosTotal) }) + ' · ' + tr('ebm.photos.ouvreVinted') };
   if (!String(d.prix == null ? '' : d.prix).trim()) return { err: tr('ebm.br.prix') };
   // (19 oct., revue « argent ») « 1.250 » partait en 1,25 €, « 74 € » en NaN :
   // la MÊME lecture que toute saisie de montant (`montantSaisi`) — le serveur
@@ -872,7 +874,7 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
   const id = idBrouillonEbay(), at = Date.now();
   const b = { id, pairId, numero, titre: t, prix: String(px).replace('.', ','), quantite: '1', ...(etat ? { etat } : {}),
     description: (p.desc || descriptionDeFaits(p) || ''), photos: (p.photos || []).map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//.test(u)),
-    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [] } : null, aspects, ...(Object.keys(deduits).length ? { aspVerifier: deduits } : {}), cover: p.cover || null,
+    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [] } : null, aspects, ...(Object.keys(deduits).length ? { aspVerifier: deduits } : {}), cover: p.cover || null, ...(p.photosCompletes === false && p.nPhotos ? { photosTotal: Number(p.nPhotos) } : {}),
     creeLe: at, majLe: at, etatBrouillon: 'brouillon', verif: null, envoi: null, origine: 'partout' };
   const manque = [];
   if (!b.categorie) manque.push(tr('ebm.acc.categorie'));
@@ -1351,6 +1353,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // écrasé. Et si la paire a moins de photos captées que Vinted n'en annonce
   // (publiée il y a deux minutes : rien n'est encore capté), on demande à
   // l'extension de lire sa page TOUT DE SUITE (`cmd: 'photos'`, sur ce clic).
+  const [photosPartiellesOk, setPhotosPartiellesOk] = React.useState(false);   // SON choix : publier avec les seules photos lues
   const [photosEtat, setPhotosEtat] = React.useState(null);   // null · 'cherche' · 'fait' · {raison}
   // (5 nov.) LES PHOTOS AJOUTÉES DEPUIS LE TÉLÉPHONE (appareil ou galerie) :
   // chacune est envoyée à l'hébergement d'images d'eBay (action `photo`) ; tant
@@ -1374,6 +1377,33 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const aspTapes = React.useRef(new Set());
   const [aspVerifier, setAspVerifier] = React.useState({});
   const poserAsp = (a, v) => { const nom = a.nom; aides.toucher('asp:' + a.nom); aspTapes.current.add(nom); setAsp((x) => ({ ...x, [nom]: v })); setAspVerifier((x) => { if (!(nom in x)) return x; const n = { ...x }; delete n[nom]; return n; }); setCheck(null); };
+  // (27 déc., vers-ebay) TOUTES les photos de CETTE annonce, relues : la fiche de sa page et l'annonce enregistrée (jamais la ligne
+  // entière). null = la base n'a pas répondu.
+  const relirePhotosPaire = async (p) => {
+    const fx = await lireFichesPage([p.id]); if (fx === null) return null;
+    const y = await avecToutesPhotos(fx, [{ id: p.id, uid: p.uid, nPhotos: p.nPhotos, couverture: p.cover }]);
+    const d = y[String(p.id)] || {};
+    return { ...photosAnnonce({ page: d.photos, couverture: p.cover, attendu: p.nPhotos }), description: d.description || '' };
+  };
+  // Posées seulement si c'est toujours CETTE paire, sans écraser des photos retirées à la main.
+  const poserPhotosLues = (p, x) => {
+    if (pairCourante.current !== p.id) return;
+    setPhotos((old) => { const l = old.split(/\s+/).filter(Boolean); return l.filter((u) => !estPhotoAjoutee(u)).length <= Math.max(1, (p.photos || []).length) ? avecPhotosAjoutees(x.photos, l).join('\n') : old; });
+    if (!String(p.desc || '').trim() && descriptionEbayPropre(x.description)) setDesc((old) => old.trim() ? old : descriptionEbayPropre(x.description));
+    if (x.complete !== false) setPhotosEtat('fait');
+  };
+  // Il en manque : VRM attend en le disant, et relit (20 s, écran visible) ce que l'extension vient de ranger quand il ouvre Vinted.
+  const attendPhotos = !!(ouvert && pairSel && pairSel.photosCompletes === false && photosEtat !== 'fait');
+  React.useEffect(() => {
+    if (!attendPhotos) return undefined;
+    let vivant = true, enVol = false; const p = pairSel, fin = Date.now() + 15 * 60000;
+    const lire = async () => {
+      if (enVol || Date.now() > fin || document.visibilityState === 'hidden') return; enVol = true;
+      try { const x = await relirePhotosPaire(p); if (vivant && x && x.photos.length > (p.photos || []).length) poserPhotosLues(p, x); } catch (_) { /* relue au tour suivant */ } finally { enVol = false; }
+    };
+    const t = setInterval(lire, 20000); document.addEventListener('visibilitychange', lire);
+    return () => { vivant = false; clearInterval(t); document.removeEventListener('visibilitychange', lire); };
+  }, [attendPhotos, pairSel && pairSel.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const choisirPaire = (p) => {
     // (5 nov., revue) Les photos AJOUTÉES ici (appareil, galerie) ont été prises
     // pour l'article déjà choisi : passer à un AUTRE article les retire, celles
@@ -1409,7 +1439,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setCat(null); setCheck(null);
     setAutoAnalyse((n) => n + 1);   // la catégorie et ses caractéristiques (marque, pointure, état) se cherchent tout de suite
     setPhotosEtat(null);
-    const manque = (p.photos || []).length < Math.max(2, Number(p.nPhotos) || 0);
+    setPhotosPartiellesOk(false);
+    const manque = p.photosCompletes !== true;   // (27 déc.) toutes les photos de l'annonce, ou on va les chercher
     if (manque && p.uid && vmrExtPresent()) {
       setPhotosEtat('cherche');
       vmrCmd({ cmd: 'photos', uid: p.uid, id: p.id }, 30000).then(async (r) => {
@@ -1418,16 +1449,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         try {
           // (6 nov.) SA fiche seule, par sa clé (`lireFichesPage`) — plus jamais la
           // ligne entière en repli (§4.4). Base muette ⇒ « la base ne répond pas ».
-          const fx = await lireFichesPage([p.id]);
-          if (fx === null) throw new Error('base');
-          const d = fx[String(p.id)];
-          const lues = Array.isArray(d && d.photos) ? d.photos.map((x) => typeof x === 'string' ? x : (x && (x.url || x.full_size_url)) || '').filter(Boolean) : [];
-          if (lues.length) {
-            // Seulement si c'est toujours CETTE paire, et sans écraser des photos retirées à la main.
-            if (pairCourante.current !== p.id) return;
-            setPhotos((old) => { const l = old.split(/\s+/).filter(Boolean); return l.filter((u) => !estPhotoAjoutee(u)).length <= (p.photos || []).length ? avecPhotosAjoutees(lues, l).join('\n') : old; });
-            if (!String(p.desc || '').trim() && descriptionEbayPropre(d.description)) setDesc((old) => old.trim() ? old : descriptionEbayPropre(d.description));
-            setPhotosEtat('fait');
+          const x = await relirePhotosPaire(p);
+          if (x === null) throw new Error('base');
+          if (pairCourante.current !== p.id) return;
+          if (x.photos.length) {
+            poserPhotosLues(p, x);
+            if (x.complete === false) setPhotosEtat(null);   // toujours pas toutes : le nombre et le geste restent dits, la relecture continue
           } else setPhotosEtat({ raison: tr('ebm.photos.aucune') });
         } catch (_) { setPhotosEtat({ raison: tr('ebm.photos.base') }); }
       });
@@ -1496,12 +1523,20 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // MÊME règle que la liste des brouillons (§11). ebayGere: eBay gère la
   // livraison (mesuré : son compte refuse un tarif fixe envoyé par l'API).
   const accAspectsDe = (c) => { const m = aspectsAccessoires(c && c.attributs); return Object.keys(m).length ? m : ((c && c.accAspects) || null); };
+  const nVinted = photos.split(/\s+/).filter((u) => /^https?:\/\//.test(u) && !estPhotoAjoutee(u)).length;   // celles de l'annonce Vinted (pas celles ajoutées ici)
+  // (27 déc., vers-ebay — Julien : « ça a capté qu'une photo sur les 14 de l'annonce, donc ça marche pas ») Il en manque : Vinted en
+  // annonce plus que VRM n'en a. Dit avec le nombre et LE geste ; l'annonce n'est jamais « prête », sauf SON choix (« Publier avec
+  // ces photos ») ou les photos qu'il ajoute lui-même. Rien à lire ⇒ `null`. Une photo qu'IL retire n'est pas un manque.
+  const photosPartielles = !enLot && pairSel && !photosPartiellesOk && photosEtat !== 'fait' && pairSel.photosCompletes === false && nVinted <= (pairSel.photos || []).length && !(photos.split(/\s+/).some((u) => estPhotoAjoutee(u)) || envois.length)
+    ? { n: nVinted, total: pairSel.nPhotos } : null;
   const brouillonCourant = () => ({
     pairId: enLot ? null : (pairId || null),
     numero: enLot ? '' : (pairSel ? pairSel.num : numeroBrouillon),
     // (9 déc.) Le lot : ses N° et leurs titres (la description les liste) — `undefined` hors lot (forme d'avant).
     lot: enLot ? lotArts.map((a) => a.num) : undefined,
     lotTitres: enLot ? lotArts.map((a) => a.title || '') : undefined,
+    // (27 déc.) Il manque des photos : le brouillon retient combien Vinted en a (aucune publication « prête » avec 1 sur 14), ou SON choix.
+    photosTotal: photosPartielles ? photosPartielles.total : undefined,
     titre, prix, quantite: qty, etat: cond, description: desc,
     photos: photos.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//.test(s)),
     categorie: cat ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [], ...(accAspectsDe(cat) ? { accAspects: accAspectsDe(cat) } : {}) } : null,
@@ -1609,7 +1644,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     pairCourante.current = d.pairId || null;
     setPairId(d.pairId || null); setPickerOpen(false);
     setTitre(String(d.titre || '')); setPrix(String(d.prix == null ? '' : d.prix)); setQty(String(d.quantite || '1'));
-    setCond(/^\d{4}$/.test(String(d.etat || '')) ? String(d.etat) : ''); setDesc(String(d.description || '')); setPhotos((d.photos || []).join('\n'));
+    setCond(/^\d{4}$/.test(String(d.etat || '')) ? String(d.etat) : ''); setDesc(String(d.description || '')); setPhotosPartiellesOk(false); setPhotosEtat(null);
+    { const rep = photosBrouillonReparees(d, d.pairId ? paires.find((p) => String(p.id) === String(d.pairId)) : null, estPhotoAjoutee); setPhotos((rep || d.photos || []).join('\n')); }   // (27 déc.) un brouillon fait avec la seule couverture retrouve toutes ses photos
     setAsp(d.aspects || {}); aspTapes.current = new Set(Object.keys(d.aspects || {})); setAspVerifier(d.aspVerifier && typeof d.aspVerifier === 'object' ? d.aspVerifier : {}); setRes(null); setCheck(null); setBrouillonMsg('');
     aides.restaurer(d.ia);   // (23 déc., ebay-publier-ia) ce que l'IA avait posé, SES touches, SES mesures
     // (9 déc.) Un brouillon de LOT : ses N° retrouvés par identité parmi les articles en vente ; un seul manque ⇒ dit.
@@ -1666,6 +1702,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // pas : on attend, ou il la retire — jamais une annonce sans elle en silence.
     if (envois.some((x) => x.etat === 'envoi')) return { k: 'photos-envoi', t: tr('ebm.pub.photosEnvoi') };
     if (envois.length) return { k: 'photos-echec', t: tr('ebm.pub.photosEchec', { n: envois.length }) };
+    if (photosPartielles) return { k: 'photos-partielles', t: tr('ebm.photos.partielles', photosPartielles) + ' · ' + tr('ebm.photos.ouvreVinted') };
     const d = brouillonCourant();
     // (9 déc.) Un LOT : chaque N° passe les mêmes gardes (vendu ailleurs, déjà sur eBay, « pas su »).
     if (Array.isArray(d.lot) && d.lot.length) {
@@ -1897,7 +1934,6 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const urls = photos.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//.test(s));
   const setUrls = (arr) => { setPhotos(arr.join('\n')); setCheck(null); };
-  const nVinted = urls.filter((u) => !estPhotoAjoutee(u)).length;   // celles de l'annonce Vinted (pas celles ajoutées ici)
   const envoyerPhoto = async (e, g) => {
     if (g !== genEnvois.current) return;
     let b64 = null, raison = '', url = '';
@@ -2008,7 +2044,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     </div>
   );
   return (
-    <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''}>
+    <div ref={racine} className="ebf" data-publier-brouillon-id={brouillonId || ''} data-saisie-en-cours={ouvert && (pairId || titre.trim() || photos.trim() || desc.trim()) ? 'ebay' : undefined}>
       <div className="ebf-tete">
         <div className="ebf-tete-textes">
           <h2 className="ebf-tete-titre">{tr('plateformes.vendreEbay')}</h2>
@@ -2097,12 +2133,13 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               {photosEtat === 'cherche' && nVinted > 0 ? (
                 <p className="ebf-note" data-ebay-photos="cherche">{tr('ebx.recupereAutresPhotosVinted')}</p>
               ) : photosEtat && photosEtat.raison ? (
-                <p className="ebf-note est-fort" data-ebay-photos="echec">{tr('ebx.photosRecupereesOuvreAnnonce', { raison: photosEtat.raison })}</p>
-              ) : pairSel.nPhotos != null && nVinted < pairSel.nPhotos ? (
-                <p className="ebf-note est-fort">{tr('photosFond.partielles', { n: nVinted, total: pairSel.nPhotos })}</p>
+                <p className="ebf-note est-fort" data-ebay-photos="echec">{photosPartielles ? tr('ebm.photos.partielles', photosPartielles) + ' · ' : ''}{tr('ebx.photosRecupereesOuvreAnnonce', { raison: photosEtat.raison })}</p>
+              ) : photosPartielles ? (
+                <p className="ebf-note est-fort" data-ebay-photos="partielles">{tr('ebm.photos.partielles', photosPartielles)} · {tr('ebm.photos.ouvreVinted')}</p>
               ) : (
                 <p className="ebf-note vrm-aide">{tr('ebx.photosVintedSontReprises')}</p>
               )}
+              {photosPartielles && nVinted > 0 ? <button type="button" className="ebf-touche" data-ebay-photos-partielles-ok={nVinted} onClick={() => setPhotosPartiellesOk(true)}>{tr('ebm.photos.publierAvec', { n: nVinted })}</button> : null}
             </>)}
           </BlocEbay>
 
@@ -5581,6 +5618,19 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     const geste = { lecture: 'eimp.geste.lecture', ecriture: 'eimp.geste.ecriture', numero: 'eimp.geste.numero', prix: 'eimp.geste.prix' }[code] || 'eimp.geste.reessaie';
     return { ok: false, raison: code || 'refus', geste: tr(geste) };
   };
+  // (27 déc., vers-ebay) Les brouillons déjà créés avec la SEULE couverture (la lecture d'avant) retrouvent toutes les photos de LEUR
+  // annonce (par identité). Une fois par brouillon et par ouverture ; ses photos choisies à la main ne changent jamais.
+  const reparesRef = React.useRef(new Set());
+  React.useEffect(() => {
+    if (!pairesPretes || !brouillons || typeof brouillons !== 'object') return;
+    const parId = new Map(paires.map((p) => [String(p.id), p]));
+    const a = Object.values(brouillons).filter((d) => d && d.id && !reparesRef.current.has(d.id) && photosBrouillonReparees(d, parId.get(String(d.pairId || '')), estPhotoAjoutee));
+    if (!a.length) return;
+    a.forEach((d) => reparesRef.current.add(d.id));
+    const ids = new Set(a.map((d) => d.id));
+    modifierBrouillonsEbay((it) => { let n = 0; for (const id of ids) { const l = it[id] && photosBrouillonReparees(it[id], parId.get(String(it[id].pairId || '')), estPhotoAjoutee); if (l) { it[id] = { ...it[id], photos: l, photosTotal: undefined, verif: null }; n++; } } return n ? it : false; })
+      .then((w) => { if (w && w.ok && w.items) setBrouillons(w.items); }).catch(() => {});
+  }, [paires, pairesPretes, brouillons]);
   const apresImport = async () => { const b = await lireBrouillonsEbay(); if (b) setBrouillons(b); };
   const voirBrouillons = () => { setImportOuvert(false); apresImport(); setTimeout(() => { try { const n = document.querySelector('[data-ebay-brouillons]'); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 80); };
   const publier = (connected === true || ouvrirBrouillon)

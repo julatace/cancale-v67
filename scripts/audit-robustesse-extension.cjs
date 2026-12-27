@@ -280,7 +280,10 @@ async function auditer(S) {
     dit(accepts(f) === 0 && gr && gr.ok === false, 'J1 compte connecté illisible : `garde` refuse, aucun geste AUTOMATIQUE (« pas su » ne vaut pas « oui »)', JSON.stringify({ n: accepts(f), gr }));
     const g = fond({ vinted: () => ({ status: 200, body: { conversation: { id: 1, messages: [] } } }) });
     for (let i = 0; i < 26; i++) await g.envoyer({ from: 'vmr-bridge', action: 'exec', uid: UID, method: 'GET', endpoint: '/api/v2/conversations/' + (100 + i) }, { origin: 'https://vrm.center', url: 'https://vrm.center/' });
-    dit(g.j.vinted.length > 0 && g.j.vinted.length <= 20, 'J2 26 lectures de fil demandées par l’app : au plus 20 partent (budget de lecture 20/h)', `${g.j.vinted.length} lecture(s)`);
+    // 27 déc. (Julien : « Fais attention aux plafonds inutiles ») : une lecture qu'IL demande n'est plus refusée par le budget de fond — mais chacune passe
+    //   par la garde et y est comptée : 20 dans le commun, jamais plus, la suite dans le compte de ses clics.
+    const vl = g.store.vrmLectures || {}, commun = (vl[UID] || []).length, clics = (vl['cli' + UID] || []).length;
+    dit(g.j.vinted.length === 26 && commun === 20 && clics === 6, 'J2 26 lectures de fil demandées par l’app : toutes passées par la garde et comptées (20 dans le commun, jamais plus)', JSON.stringify({ n: g.j.vinted.length, commun, clics }));
     const h = fond();
     await h.ctx.storeWriteReq('www.vinted.fr', 'POST', '/api/v2/conversations/5/replies', JSON.stringify({ reply: { body: 'Bonjour Camille, mon 06 00 00 00 00' } }), null, 7);
     await h.ctx.storeWriteReq('www.vinted.fr', 'PUT', '/api/v2/users/111', JSON.stringify({ user: { real_name: 'Camille Inventée', birthday: '1990-01-01' } }), null, 7);

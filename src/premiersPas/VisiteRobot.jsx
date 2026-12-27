@@ -18,8 +18,9 @@ import '../mentor/conseiller.css';
 import { elementVisible } from '../visiteBulles.js';
 import { VISITE_ONGLETS, selecteurOnglet, placerRobot } from './accueilSites.js';
 import './accueil-sites.css';
+import '../design/debut.css';   // (27 déc.) le style commun des moments du début
 
-const TAILLE = 44, BW = 280, BH = 112;
+const TAILLE = 44, BW = 280, BH = 140;   // (27 déc.) la hauteur VRAIE de la bulle : à 112, elle couvrait la tête du robot
 
 export default function VisiteRobot({ onFin, z = 20000 }) {
   useLangue();
