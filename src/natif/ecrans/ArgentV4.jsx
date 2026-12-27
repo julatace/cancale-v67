@@ -97,6 +97,8 @@ const G_ARGENT = {
 const SUJETS_SUIVANTS = new Set(['meilleurs', 'margeMarque', 'margeAchat', 'vrm', 'stock', 'auPlus']);
 for (const m of Object.keys(G_ARGENT)) G_ARGENT[m] = G_ARGENT[m].map(([g, L]) => [g, L.filter((k) => !SUJETS_SUIVANTS.has(k))]).filter(([, L]) => L.length);
 const BLOCS_ARGENT = Object.fromEntries(Object.entries(G_ARGENT).map(([k, G]) => [k, G.flatMap(([, L]) => L)]));
+// La place du grand graphique et de sa liste, réservée AVANT leur arrivée : le bénéfice et ses gestes, dessous, ne sautent pas sous le doigt.
+const placeGx = (mode) => { const n = (BLOCS_ARGENT[mode] || []).length, g = (G_ARGENT[mode] || []).length; let tel = false; try { tel = window.innerWidth < 760; } catch (_) { /* sans fenêtre */ } return tel ? 368 + n * 52 + g * 34 : n * 46 + g * 34; };
 const periodeGx = (V) => { const [a, m] = String(V.cle || '').split('-').map(Number); return V.mode === 'annee' ? { type: 'annee', annee: a } : { type: 'mois', annee: a, mois: (m || 1) - 1 }; };
 // ── DEPUIS LE DÉBUT : tout ce qu'il a vendu, depuis la première vente connue (`valeurChiffre('vendu')` sans borne, la même source). ──
 export function VueArgentTout({ gx }) {
@@ -227,7 +229,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (26 déc., Julien : « je voudrais que des graphiques… l'argent, c'est toujours pas ouf ») LE PREMIER BLOC EST UN GRAPHIQUE : ce qu'il a
           vendu (date de vente, la source de « Vendu en … »), sa courbe contre la période d'avant ; à l'Année, les deux années côte à côte.
           Le bénéfice et sa saisie viennent ensuite ; rien n'est retiré. */}
-      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={640} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
+      {V && V.gx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
@@ -259,7 +261,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
-      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx}/>
+      <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
     </div>
   );
 }
