@@ -7,16 +7,16 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'risque-plateformes': {
-    en: { titre: "Terms of sale and privacy updated", phrase: "The risk with Vinted is stated, and accepted once." },
-    es: { titre: "Condiciones de venta y privacidad actualizadas", phrase: "El riesgo con Vinted se dice y se acepta una vez." },
-    it: { titre: "Condizioni di vendita e privacy aggiornate", phrase: "Il rischio con Vinted è detto e accettato una volta." },
-    de: { titre: "Verkaufsbedingungen und Datenschutz aktualisiert", phrase: "Das Risiko mit Vinted steht da, einmal akzeptiert." },
+    en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
+    es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],
+    it: ["Condizioni di vendita e privacy aggiornate", "Il rischio con Vinted è detto e accettato una volta."],
+    de: ["Verkaufsbedingungen und Datenschutz aktualisiert", "Das Risiko mit Vinted steht da, einmal akzeptiert."],
   },
   'marque-invisible': {
-    en: { titre: "The invisible mark, shown on your photo", phrase: "Before, after, and proof that it is read back." },
-    es: { titre: "La marca invisible, mostrada en tu foto", phrase: "Antes, después y la prueba de que se lee." },
-    it: { titre: "Il segno invisibile, mostrato sulla tua foto", phrase: "Prima, dopo e la prova che viene riletto." },
-    de: { titre: "Die unsichtbare Markierung auf deinem Foto", phrase: "Vorher, nachher und der Beweis, dass sie lesbar ist." },
+    en: ["The invisible mark, shown on your photo", "Before, after, and proof that it is read back."],
+    es: ["La marca invisible, mostrada en tu foto", "Antes, después y la prueba de que se lee."],
+    it: ["Il segno invisibile, mostrato sulla tua foto", "Prima, dopo e la prova che viene riletto."],
+    de: ["Die unsichtbare Markierung auf deinem Foto", "Vorher, nachher und der Beweis, dass sie lesbar ist."],
   },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
