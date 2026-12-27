@@ -3015,7 +3015,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand].carte[data-grand] .num5 i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--n-encre-2); opacity: 1; } .carte[data-grand] :is(a, button).num5 { cursor: pointer; } .carte[data-grand].carte[data-grand] :is(a, button).num5:hover { border-color: var(--vif, #5EC8CF); }
   .carte[data-grand] .grille5 li:has(.num5) { grid-template-rows: 48px auto; } .carte[data-grand] .grille5 .num5 { align-self: center; }
   .f5 .num5 { align-self: flex-start; }
-  @media (pointer: coarse) { .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
+  @media (pointer: coarse) { .carte[data-grand].carte[data-grand] :is(.num5, .pl9) { min-height: 44px; } }
   @media (max-width: 760px) { .tr6.tr6:has(> .case9) { grid-template-columns: 44px minmax(0, 1fr) 44px; } .tr6 > .case9 { grid-column: 2 / 4; grid-row: 2; justify-self: end; align-self: end; padding: 0 12px 8px 0; } .carte[data-grand].carte[data-grand] .num5 { min-height: 44px; } }
   .oa9 { display: flex; gap: 22px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--ro-f, color-mix(in srgb, var(--n-encre) 9%, transparent)); } .oa9 button { appearance: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; } .oa9 button[aria-pressed="true"] { color: var(--vif, #5EC8CF); border-bottom-color: var(--vif, #5EC8CF); } .oa9 b { margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .carte[data-grand] .ac9-p > .vb9.vb9 { padding: 0 0 4px !important; margin: 0 !important; } .carte[data-grand] .vx6 .panneau:has(> .ac9-p) { padding-top: 14px; }
@@ -11987,7 +11987,7 @@ function vrmVerifVisible(sel) {
     //    demandé ici — la ligne « ouvre une fois Porte-monnaie → Historique » est retirée ;
     //    la recette du relevé s'apprend quand même s'il ouvre cette page de lui-même.
     const progression = (dt && Number(dt.reste) > 0
-      ? `<div class="progres val gris" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : l'extension les récupère · ${Number(dt.reste).toLocaleString('fr-FR')} restantes · environ ${Number(dt.heures) || 1} h avec Vinted ouvert sur ce compte</div>` : '');
+      ? `<div class="progres val gris" data-dates-versement="${Number(dt.reste)}" data-dates-heures="${Number(dt.heures) || 0}">Dates de versement : ${Number(dt.reste).toLocaleString('fr-FR')} restante${Number(dt.reste) > 1 ? 's' : ''} · environ ${Number(dt.heures) || 1} h${pq7('<p>L’extension les récupère seule, avec Vinted ouvert sur ce compte.</p>')}</div>` : '');
 
     // 5.243 : sur Vestiaire, ce qui est capté, famille par famille.
     if (e.plateforme === 'vestiaire' && e.vcCapte) {
