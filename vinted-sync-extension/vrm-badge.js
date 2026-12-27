@@ -3292,6 +3292,7 @@ function vrmVerifVisible(sel) {
   @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .vx6 { --nv9: #0D6A6B; } }
   .vx6.vx6.vx6.vx6 li[data-nouveau], .vx6.vx6.vx6.vx6 .offre6[data-nouveau] { background: linear-gradient(color-mix(in srgb, var(--nv9) 12%, transparent), color-mix(in srgb, var(--nv9) 12%, transparent)) !important; box-shadow: inset 3px 0 0 var(--nv9), inset 16px 0 18px -14px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6.vx6.vx6.vx6 li[data-nouveau] > :first-child { background: transparent !important; box-shadow: none !important; }
+  .vx6.vx6 .cc11[data-nouveau] { box-shadow: inset 0 0 0 1.5px var(--nv9), 0 0 16px -4px color-mix(in srgb, var(--nv9) 60%, transparent) !important; }
   .vx6 .nv8 { background: var(--nv9) !important; color: var(--n-fond) !important; border-radius: 999px !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--nv9) 55%, transparent) !important; }
   .vx6 .nv8::before { content: none !important; }
   .vx6 .nv8n { background: #FF3B30 !important; color: #FFFFFF !important; }
@@ -5867,9 +5868,9 @@ function vrmVerifVisible(sel) {
   //  · ouvrir la liste (la voir, onglet visible) la marque vue : ses nouvelles rangées restent surlignées le temps de CE regard,
   //    le compteur de l'onglet s'éteint ; au prochain passage, plus rien.
   const VU8 = 'vrmPanneauVu', VU8_MAX = 1500;
-  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'] };
+  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'], achats: ['achats'] };   // 5.817 (Julien) : les achats aussi, dans toutes leurs cases
   const AVEC17 = { messages: 'favoris' };   // 5.817 : l'onglet « Messages » de la colonne porte aussi les nouveautés de sa vue « Favoris »
-  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['[data-conv-offre]', 'data-conv-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'] };
+  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['[data-conv-offre]', 'data-conv-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'], achats: ['li[data-achat], li[data-achat-kops-seul], .cc11[data-achat-cas], .cc11[data-achat-retirer], .cc11[data-achat-retour]', 'data-achat|data-achat-kops-seul|data-achat-cas|data-achat-retirer|data-achat-retour'] };
   let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
   const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
   try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
@@ -5885,13 +5886,18 @@ function vrmVerifVisible(sel) {
     if (cpt && Array.isArray(listes.offres)) out.offres = { cle: cpt, items: listes.offres.filter((o) => o && o.tx != null && o.oid != null).map((o) => [o.tx + ':' + o.oid, '']) };
     const site = etat && etat.site && etat.site.id ? 'vinted:' + etat.site.id : '';
     if (site && apercuFav && Array.isArray(apercuFav.tous) && apercuFav.tous.length && (apercuFav.etat === 'pret' || apercuFav.etat === 'rien')) out.favoris = { cle: site, items: apercuFav.tous.filter((x) => x && x.id).map((x) => [String(x.id), '']) };
+    // Les achats récents (45 jours) de TOUS ses comptes, Vinted et Kops, par leur identité. `c:<compte>` note le compte : un compte jamais vu ne marque rien.
+    if (achatsV && achatsV.ok && Array.isArray(achatsV.groupes)) { const items = [], ajout = (cpt, l) => { items.push(['c:' + cpt, '']); for (const a of l) if ((a.tx || a.cle) && Date.now() - (Number(a.date) || 0) < 45 * 864e5) items.push([String(a.tx || a.cle), '', cpt]); };
+      for (const g of achatsV.groupes) if (lectureLue9(g)) { ajout(String(g.id), g.achats || []); if (Array.isArray(g.kopsSeuls) && g.kopsSeuls.length) ajout('k:' + g.id, g.kopsSeuls); }
+      for (const g of (achatsV.kops && achatsV.kops.seuls) || []) ajout('k:' + g.cle, g.achats || []);
+      out.achats = { cle: 'achats', items }; }
     return out;
   }
   // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
   function nouveaux8(k, c) {
     const n = new Set(); if (!vu8 || !c) return n;
     const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
-    for (const [id, sg] of c.items) { if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    for (const [id, sg, cpt] of c.items) { if (id.startsWith('c:') || (cpt && !Object.prototype.hasOwnProperty.call(deja, 'c:' + cpt))) continue; if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
     return n;
   }
   function pageVue8() {
@@ -5923,7 +5929,7 @@ function vrmVerifVisible(sel) {
       const x = c[k]; if (!x.items.length) continue;   // une liste vide ne décide rien
       const parCpt = nv[x.cle] && typeof nv[x.cle] === 'object' ? nv[x.cle] : (nv[x.cle] = {});
       const deja = parCpt[k] && typeof parCpt[k] === 'object' ? parCpt[k] : null;
-      if (!deja) { parCpt[k] = Object.fromEntries(x.items); ecrire = true; continue; }
+      if (!deja) { parCpt[k] = Object.fromEntries(x.items.map((v) => [v[0], v[1]])); ecrire = true; continue; }
       if (!regard.includes(k)) continue;
       const neufs = nouveaux8(k, x);
       if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
@@ -5937,7 +5943,7 @@ function vrmVerifVisible(sel) {
   function decorer8() {
     for (const k of Object.keys(montres8)) {
       const m = montres8[k]; if (!m || !m.size || !SEL8[k]) continue;
-      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!m.has(String(el.getAttribute(SEL8[k][1])))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
+      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!SEL8[k][1].split('|').some((a) => el.hasAttribute(a) && m.has(String(el.getAttribute(a))))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
     }
   }
   // 5.545 : + les images de Vestiaire et de Leboncoin (avant : `vinted.net` seul — aucune photo sur ces deux sites).

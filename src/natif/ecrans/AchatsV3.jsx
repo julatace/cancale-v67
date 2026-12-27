@@ -103,7 +103,7 @@ function ouVaAchat(t) {
 // ait été vu (sa rangée à l'écran), éteint à l'ouverture suivante.
 // (22 déc.) La marque est celle du registre partagé (`MarqueNouveau` de src/vu/Nouveaute.jsx) : elle note « vu » (rangée 1 s à
 // l'écran, ou touchée), pour tous les appareils, puis s'efface en fondu.
-const titreAvecNouveau = (t, texte) => (t && t.nouveau ? <><MarqueNouveau genre="achats" id={String(t.cle)} t={Number(t.t) > 0 ? Number(t.t) : null} hote="[data-av-tuile]" className="av3-nouveau"/>{texte}</> : texte);
+const titreAvecNouveau = (t, texte) => (t && t.nouveau ? <><MarqueNouveau genre="achats" id={String(t.cle)} t={Number(t.tCapte) > 0 ? Number(t.tCapte) : null} hote="[data-av-tuile]" className="av3-nouveau"/>{texte}</> : texte);
 const attrsNouveau = (t) => ({ ...(t && t.nouveau ? { 'data-av-nouveau': '1' } : {}), ...(t && t.outil ? { 'data-av-outil': t.outil } : {}) });
 // (21 déc., Julien : « Kops… ça vient exactement du même endroit ») L'achat lu sur Kops (ou V-Tools) est un achat Vinted : la MÊME liste,
 // l'outil dit en petit (« via Kops »), jamais une plateforme à part.

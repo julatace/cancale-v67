@@ -13,7 +13,7 @@
 //  Et le branchement (source, commentaires retirés) :
 //   B1. « Récents » met un achat sans date EN TÊTE (avant : au bout de 1 800, derrière « Voir plus ») — exécuté sur la
 //       fonction de tri extraite d'AchatsV3.jsx ;
-//   B2. la vitrine allume par `useNouveautes('achats', …)` (id = n° de transaction, t = date lue, jamais updated_at), la rangée
+//   B2. la vitrine allume par `useNouveautes('achats', …)` (id = n° de transaction, t = son entrée dans VRM, src/vu/captureAchats.js, jamais updated_at), la rangée
 //       porte la marque partagée (`MarqueNouveau genre="achats"`) ; la liste pas finie se dit (`data-av-lecture`) ;
 //   B3. la marque : data-av-nouveau + « Nouveau » par tr() + diode, ni orange ni pastille ; clés en fr/en/es/it/de.
 //  `--prouve` : chaque mutation doit rendre un rouge.
@@ -70,7 +70,7 @@ async function verifier(dir, src) {
       ok(f('finalise') === 'eabdc', `B1 : « Finalisés récents » : finalisés d'abord (arrivée lue, puis achat), puis le reste (${f('finalise')})`);
     }
     const vit = sansCommentaires(src.vitrine), compta = sansCommentaires(src.compta), v3s = sansCommentaires(v3);
-    ok(/useNouveautes\('achats', itemsNeufs\)/.test(vit) && /id: String\(t\.cle\), t: Number\(t\.t\) > 0 \? Number\(t\.t\) : null/.test(vit) && !/updated_at/.test(vit), 'B2 : la vitrine allume par le registre partagé (n° de transaction, date lue)');
+    ok(/useNouveautes\('achats', itemsNeufs\)/.test(vit) && /id: String\(t\.cle\), compte: [^,]+, date: Number\(t\.t\) > 0 \? Number\(t\.t\) : null/.test(vit) && /itemsNeufs = [^\n]*id: x\.id, t: tempsAchats\.get\(x\.id\) \|\| null/.test(vit) && !/updated_at/.test(vit), 'B2 : la vitrine allume par le registre partagé (n° de transaction, entrée dans VRM)');
     ok(/<MarqueNouveau genre="achats" id=\{String\(t\.cle\)\}/.test(v3s) && /from '\.\.\/\.\.\/vu\/Nouveaute\.jsx'/.test(v3s), 'B2 : la rangée porte la marque partagée (vu noté pour tous les appareils)');
     ok(/lecture=\{lectureV\}/.test(compta) && /complet: luV && !buys\.loading && koV === 0/.test(compta), 'B2 : Comptabilité passe owner et la lecture (complète seulement sans compte en panne)');
     ok(/data-av-lecture=/.test(v3s) && /lecture && !lecture\.complet/.test(v3s), 'B2 : une liste pas finie se dit');
