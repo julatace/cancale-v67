@@ -23,8 +23,9 @@
 // fichier d'entrée a un budget de poids (banc accueil). Les autres langues : leurs deux
 // parties chargées à la demande, ensemble.
 import frAccueil from './langues/fr-accueil.js';
-import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';   // (24 déc.) « eBay bientôt » suit la liste ouverte
+import { VARIANTE_EBAY_OUVERT, ebayOuvertATous, VARIANTE_UN_SITE, seulAutreSite } from '../../api/_lib/plateformes-ouvertes.js';   // (24 déc.) « eBay bientôt » suit la liste ouverte
 const EBAY_OUVERT_TOUS = ebayOuvertATous();
+const SEUL_SITE = seulAutreSite();   // (27 déc.) « Vendre sur eBay », pas « partout », quand un seul autre site est proposé
 const fr = { ...frAccueil };
 
 export const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -321,7 +322,16 @@ const formeEbayOuvert = (cle) => {
   if (dict[k] != null) return dict[k];
   return dict !== fr && dict[cle] != null ? null : fr[k];
 };
+// (27 déc.) Un seul autre site proposé ⇒ la forme `<clé>@unSite`, qui le NOMME (`{seul}`) ; même règle de langue que ci-dessus.
+const formeUnSite = (cle) => {
+  if (!SEUL_SITE || typeof cle !== 'string') return null;
+  const k = cle + VARIANTE_UN_SITE;
+  if (dict[k] != null) return dict[k];
+  return dict !== fr && dict[cle] != null ? null : fr[k];
+};
 export function t(cle, vars) {
+  const u = formeUnSite(cle);
+  if (u != null) return remplir(typeof u === 'object' ? choisirPluriel(u, vars && (vars.n != null ? vars.n : vars.count)) : u, { seul: SEUL_SITE, ...(vars || {}) });
   let e = formeEbayOuvert(cle);
   if (e == null) e = variante(cle);
   if (e == null) e = dict[cle];

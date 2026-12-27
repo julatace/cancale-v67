@@ -37,6 +37,7 @@ import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNO
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
+import { estPropose } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { jourParis } from '../dateParis.js';   // (2 déc.) le jour de Paris, jamais la date UTC (audit-dates-paris)
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
@@ -212,7 +213,7 @@ function AnnoncesVestiaire() {
         <CompteursModerationVc lst={d}/>
         <div className="vrm-pf-collant" data-pf-outils="vestiaire">
           <BarreOutils valeur={q} onChange={setQ} placeholder={tr('plateformes.vc.chercher')} label={tr('plateformes.vc.chercherLabel')}>
-            <span className="vrm-pa-entree is-outil" data-pa-entree="vestiaire"><BoutonIcone label={tr('plateformes.publierSur', { site: 'Vestiaire' })} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'vestiaire' } })); } catch (_) {} }}><IconePlus/></BoutonIcone></span>
+            {!estPropose('vestiaire') ? null : <span className="vrm-pa-entree is-outil" data-pa-entree="vestiaire"><BoutonIcone label={tr('plateformes.publierSur', { site: 'Vestiaire' })} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'vestiaire' } })); } catch (_) {} }}><IconePlus/></BoutonIcone></span>}
           </BarreOutils>
         </div>
         {/* (20 nov., décision de Julien) Baisser les prix Vestiaire : dans le panneau de l'extension (l'ancienne feuille est retirée). */}
@@ -425,7 +426,9 @@ function PublierVestiaire({ comptes }) {
     const parN = sus.filter(([, it]) => it.favoris > 0).map(([id, it]) => [numVcAnnonce(id, it, liens, vcLoc.auto), it.favoris]).filter(([n]) => n).sort((a, z) => z[1] - a[1]);
     return { code: 'lu', total, texte: `${tr('vcp.favTotal', { n: total, k: tr('vca.nAnnonces', { n: sus.length }) })}${parN.length ? ` (${parN.slice(0, 8).map(([n, f]) => `N°${n} · ${f}`).join(', ')})` : ''}${inc ? ' · ' + tr('vcp.favInc', { n: inc }) : ''}` };
   })();
-  const liste = (paires || []).filter((p) => !(publiees && publiees.has(String(p.id))));
+  // (27 déc., Julien, compte propriétaire) Vestiaire n'est plus PROPOSÉ : seul un dépôt déjà lancé garde sa ligne et son suivi.
+  const offreVc = estPropose('vestiaire');
+  const liste = (paires || []).filter((p) => !(publiees && publiees.has(String(p.id))) && (offreVc || jobs['vc:' + String(p.id)]));
   const visibles = tout ? liste : liste.slice(0, 12);
   // (5 nov.) Venu de « Publier ailleurs » : la ligne de CET article à l'écran, mise en évidence.
   React.useEffect(() => {
@@ -507,18 +510,21 @@ function PublierVestiaire({ comptes }) {
       {liste.length > 12 && !tout && <button type="button" className="vrm-lien-action" onClick={() => setTout(true)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{tr('vcp.voirN', { n: liste.length })}</button>}
     </div>
   );
+  // Rien à proposer ni à suivre : la carte ne garde que ce que ses annonces Vestiaire disent déjà (boost, favoris).
+  const invite = offreVc || liste.length > 0;
+  if (!invite && !resumeBoost && !resumeFavoris) return null;
   return (
     <Card style={{ padding: 16 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>{tr('vcp.titre')}</div>
+      {invite ? <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>{tr('vcp.titre')}</div> : null}
       {/* (3 nov., critique #4) Plus de paragraphe « L'extension ouvre Vestiaire… » : le bouton le dit en infobulle. */}
       <div data-vc-auto={auto ? 'oui' : 'non'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>
         {/* (15 déc., revue B) Une phrase courte (≤ 8 mots) ; la raison entière de la porte sous « Pourquoi ? ». */}
-        {glob ? <div data-vc-raison={glob.code} style={{ color: C.warn, marginTop: 6 }}>{tr('vcp.extCourt')} <Pourquoi>{glob.texte}</Pourquoi></div> : null}
+        {invite && glob ? <div data-vc-raison={glob.code} style={{ color: C.warn, marginTop: 6 }}>{tr('vcp.extCourt')} <Pourquoi>{glob.texte}</Pourquoi></div> : null}
         {glob && glob.code === CODES_AUTORISATION_SITE.vestiaire ? <div style={{ marginTop: 8 }}><BoutonAutoriserSite site="vestiaire" vmrCmd={vmrCmd} couleur={C.accent} /></div> : null}
-        {resumeBoost ? <div data-vc-boost-resume={resumeBoost.code} style={{ marginTop: 6 }}>{resumeBoost.texte}</div> : null}
+        {resumeBoost ? <div data-vc-boost-resume={resumeBoost.code} style={{ marginTop: invite ? 6 : 0 }}>{resumeBoost.texte}</div> : null}
         {resumeFavoris ? <div data-vc-favoris-resume={resumeFavoris.code} data-vc-favoris-total={resumeFavoris.total == null ? undefined : String(resumeFavoris.total)} style={{ marginTop: 6 }}>{resumeFavoris.texte}</div> : null}
       </div>
-      {corps}
+      {invite ? corps : null}
     </Card>
   );
 }

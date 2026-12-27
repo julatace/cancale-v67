@@ -57,6 +57,7 @@ const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
 import PlaceDossier from '../enAttente/PlaceDossier.jsx';   // (8 déc., cases-fixes) sa place, tenue pendant l'import
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
+import { sitesProposes } from '../plateformesOuvertesApp.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
 import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { BoutonBlanc } from '../natif/v4.jsx';
@@ -754,7 +755,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (!modele || !releves) return [];
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
     return propositionsBaisse(modele.articles, { joursDe: plusVueAnnonce, regles: load(CLE_REGLE_BAISSE, null), jamais: load(CLE_BAISSE_JAMAIS, {}) || {},
-      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')), regleGenerale: regleGeneraleApp(), prixRefs });
+      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')), regleGenerale: regleGeneraleApp(), prixRefs, sitesOfferts: sitesProposes() });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, releves, joursPV, tic, prixRefs]);
   React.useEffect(() => {
@@ -1093,7 +1094,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const arts = modeleSC.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut) ; (17 déc.) pas les filtres Marque · Taille · Couleur
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
   }, [modeleSC]);
-  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs }) : planBase), [planBase, courbesPlan, prixRefs]);
+  const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined, regleGenerale: regleGeneraleApp(), prixRefs, sitesOfferts: sitesProposes() }) : planBase), [planBase, courbesPlan, prixRefs]);
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
     // Les courbes ne se lisent qu'à l'OUVERTURE du plan (une requête projetée, jamais la ligne entière).

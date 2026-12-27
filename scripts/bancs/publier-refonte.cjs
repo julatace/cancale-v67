@@ -99,7 +99,7 @@ async function construire(mutation) {
   fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   await esbuild.build({ bundle: true, loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
     alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'],
-    entryPoints: [path.join(RACINE, 'outils', 'publier-refonte', 'banc.jsx')], outfile: path.join(DOSSIER, 'a', 'banc.js'), plugins: [plug(mutation)] });
+    entryPoints: [path.join(RACINE, 'outils', 'publier-refonte', 'banc.jsx')], outfile: path.join(DOSSIER, 'a', 'banc.js'), plugins: [require('./_sites-rouverts.cjs').sitesRouverts(), plug(mutation)] });   // (27 déc., Julien) le parcours à quatre sites, réouvert ; la règle du jour : audit-sites-proposes, atelier-publier J
   fs.copyFileSync(path.join(RACINE, 'outils', 'publier-refonte', 'index.html'), path.join(DOSSIER, 'a', 'index.html'));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };

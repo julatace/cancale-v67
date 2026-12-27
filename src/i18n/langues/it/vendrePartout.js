@@ -3,6 +3,7 @@ export default {
   // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
   "pa.vers": "Verso",
   "vp.titre": "Vendi ovunque",
+  "vp.titre@unSite": "Vendi su {seul}",
   "vp.sites": "Su ogni sito",
   "vp.deja": "Già online",
   "vp.enFile": "In coda",
@@ -11,14 +12,17 @@ export default {
   "vp.plusTard": "Partirà all’apertura di {site}",
   "vp.cocher": "Pubblica su {site}",
   "vp.publier": "Pubblica",
+  "vp.publier@unSite": "Pubblica su {seul}",
   "vp.publierN": {
     "one": "Pubblica su {n} sito",
     "other": "Pubblica su {n} siti"
   },
   "vp.rienAPublier": "Nessun sito pronto",
+  "vp.rienAPublier@unSite": "Completa prima {seul}",
   "vp.fini": "Fatto",
   "vp.note": "eBay: una bozza, spedizione gestita da eBay.",
   "vp.uneAUne": "Sito per sito",
+  "vp.uneAUne@unSite": "Vedi cosa parte",
   "vp.pasEcrit": "Non salvato, riprova",
   "vp.issue.file": "In coda: pubblicato appena il sito è aperto",
   "vp.issue.plusTard": "Salvato: parte all’apertura del sito",

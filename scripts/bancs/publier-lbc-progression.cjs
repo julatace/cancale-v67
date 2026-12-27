@@ -46,7 +46,7 @@ function construire(mutation) {
   } };
   return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'publier-lbc', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [muter] })
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [...(global.__regleDuJour ? [] : [require('./_sites-rouverts.cjs').sitesRouverts()]), muter] })
     .then(() => fs.copyFileSync(path.join(RACINE, 'outils', 'publier-lbc', 'index.html'), path.join(DOSSIER, 'index.html')));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -122,6 +122,19 @@ async function tourner(nav, mutation) {
   } finally { serveur.close(); }
 }
 
+// (27 déc., Julien) Le parcours vers Leboncoin et Vestiaire est joué RÉOUVERT (_sites-rouverts.cjs) ; la règle du jour a sa passe (« J »).
+async function jour(nav) {
+  await construire(null); const serveur = await servir(); const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const page = await ctx.newPage();
+  try {
+    for (const etat of ['pret', 'encours', 'arrete']) {
+      await page.goto(`http://127.0.0.1:${PORT}/?etat=${etat}&theme=dark`); await page.waitForSelector('[data-fa-feuille]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(500);
+      const m = await page.evaluate(MESURE); const mettre = await page.evaluate(() => document.querySelectorAll('[data-fa-mettre]').length);
+      if (etat === 'pret') dit(!m.sites.length && !mettre, 'J sans publication lancée : Leboncoin n’est pas proposé', m);
+      else dit(m.etapes.length === 8 && !mettre, `J ${etat} : une publication déjà lancée garde son suivi pas à pas, sans « Publier »`, { e: m.etapes, mettre });
+    }
+  } finally { await ctx.close(); serveur.close(); }
+}
+
 (async () => {
   const nav = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] } : { args: ['--no-sandbox'] });
   try {
@@ -137,6 +150,7 @@ async function tourner(nav, mutation) {
       process.exitCode = tous ? 0 : 1;
     } else {
       await tourner(nav, null);
+      global.__regleDuJour = true; await jour(nav);
       console.log(`\n${rouges ? '❌' : '✅'} publier-lbc-progression : ${verts} vert(s), ${rouges} rouge(s) — captures : ${SHOTS}`);
       process.exitCode = rouges ? 1 : 0;
     }

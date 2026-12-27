@@ -3,6 +3,7 @@ export default {
   // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
   "pa.vers": "Vers",
   "vp.titre": "Vendre partout",
+  "vp.titre@unSite": "Vendre sur {seul}",
   "vp.sites": "Sur chaque site",
   "vp.deja": "Déjà en ligne",
   "vp.enFile": "En file",
@@ -11,14 +12,17 @@ export default {
   "vp.plusTard": "Partira à l’ouverture de {site}",
   "vp.cocher": "Publier sur {site}",
   "vp.publier": "Publier",
+  "vp.publier@unSite": "Publier sur {seul}",
   "vp.publierN": {
     "one": "Publier sur {n} site",
     "other": "Publier sur {n} sites"
   },
   "vp.rienAPublier": "Aucun site prêt",
+  "vp.rienAPublier@unSite": "Complète {seul} d’abord",
   "vp.fini": "Terminé",
   "vp.note": "eBay : un brouillon, livraison gérée par eBay.",
   "vp.uneAUne": "Site par site",
+  "vp.uneAUne@unSite": "Voir ce qui part",
   "vp.pasEcrit": "Pas enregistré, réessaie",
   "vp.issue.file": "En file : publiée dès que le site est ouvert",
   "vp.issue.plusTard": "Enregistrée : part à l’ouverture du site",

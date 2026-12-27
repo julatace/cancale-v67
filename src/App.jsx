@@ -31,7 +31,7 @@ import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urs
 import { recuEbayEn, RAISON as RAISON_DEVISE } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
-import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO, estBientotIci } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO, estBientotIci, estPropose } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import PlateformeBientot from './natif/PlateformeBientot.jsx';
 
 import {lireBordereauVestiaire} from './bordereauVestiaire.js';
@@ -22155,19 +22155,19 @@ function etatActionsExt(sansSouris) {
   if (e && e.vintedPasSu) return { niveau: 'verif', glob: { code: 'vinted-passu', texte: `Je regarde quel compte Vinted est ouvert ${NAV.dansNu}…` }, vinted: null };
   const relais = etatRelais().niveau === 'vivant';
   const vinted = vintedAgissant() || null;
-  if (relais && !vinted) return { niveau: 'lecture', relais, glob: { code: 'vinted', texte: "Aucun compte Vinted n'est ouvert dans le navigateur de ton ordinateur — les actions SUR VINTED (bordereau, répondre) attendent ; publier sur Leboncoin reste possible." }, vinted: null };
+  if (relais && !vinted) return { niveau: 'lecture', relais, glob: { code: 'vinted', texte: "Aucun compte Vinted n'est ouvert dans le navigateur de ton ordinateur — les actions SUR VINTED (bordereau, répondre) attendent" + (estPropose('leboncoin') ? ' ; publier sur Leboncoin reste possible.' : '.') }, vinted: null };
   // ⚠️ « Publier sur Leboncoin reste possible » ne se dit que si l'extension
   //    installée sait publier depuis l'app (revue du 9 octobre) : avec une 5.143,
   //    la pastille l'affirmait à côté d'un bouton Publier grisé « mets
   //    l'extension à jour » — deux voix sur la même action (§11).
-  if (!vinted) return { niveau: 'lecture', glob: { code: 'vinted', texte: `Aucun compte Vinted n'est ouvert ${NAV.dans} — les actions SUR VINTED (bordereau, répondre) attendent ; ${extSait('publication') === 'ok' ? 'publier sur Leboncoin reste possible.' : `publier sur Leboncoin demande une extension à jour (${EXT_ATTENDUE}).`}` }, vinted: null };
+  if (!vinted) return { niveau: 'lecture', glob: { code: 'vinted', texte: `Aucun compte Vinted n'est ouvert ${NAV.dans} — les actions SUR VINTED (bordereau, répondre) attendent${!estPropose('leboncoin') ? '.' : extSait('publication') === 'ok' ? ' ; publier sur Leboncoin reste possible.' : ` ; publier sur Leboncoin demande une extension à jour (${EXT_ATTENDUE}).`}` }, vinted: null };
   // ⚠️ 11 octobre : « Actions possibles » s'affichait AU-DESSUS de boutons
   //    « Publier sur Leboncoin » grisés (reproduit avec une 5.143) — deux voix
   //    contraires sur le même écran. Quand publier est bloqué alors que le
   //    reste marche, la pastille DIT l'exception, avec la même raison que le
   //    bouton (une seule règle, `raisonExtGlobale`, §11).
   const pub = raisonExtGlobale(sansSouris, { cap: 'publication', role: 'publie tes annonces' });
-  return { niveau: 'ok', glob: null, vinted, relais, exception: pub && pub.code !== 'verif' ? pub : null };
+  return { niveau: 'ok', glob: null, vinted, relais, exception: estPropose('leboncoin') && pub && pub.code !== 'verif' ? pub : null };   // (27 déc., Julien) Leboncoin n'est plus proposé : rien à en dire ici
 }
 // La DERNIÈRE capture reçue d'une extension (où qu'elle tourne) : l'extension
 // inscrit sa version et l'heure dans sa ligne de diagnostic à chaque passage
@@ -22464,14 +22464,14 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
               {/* On ne promet que ce que l'extension INSTALLÉE sait faire (revue
                   du 5 octobre) : chaque geste suit sa capacité. */}
               {['Bordereaux', extSait('messagerie') === 'ok' ? 'réponses et offres' : null].filter(Boolean).join(', ')} : au nom de <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
-              <PourquoiFeuille label={tr('td.autreCompte')}>C'est le compte Vinted ouvert {NAV.dans}. Pour un autre de tes comptes : connecte-toi avec lui sur vinted.fr {NAV.dans}, ou ouvre VRM dans le navigateur (le profil) où il est connecté.{!st.exception && extSait('publication') === 'ok' ? ' Publier sur Leboncoin passe aussi par l’extension.' : ''}</PourquoiFeuille>
+              <PourquoiFeuille label={tr('td.autreCompte')}>C'est le compte Vinted ouvert {NAV.dans}. Pour un autre de tes comptes : connecte-toi avec lui sur vinted.fr {NAV.dans}, ou ouvre VRM dans le navigateur (le profil) où il est connecté.{estPropose('leboncoin') && !st.exception && extSait('publication') === 'ok' ? ' Publier sur Leboncoin passe aussi par l’extension.' : ''}</PourquoiFeuille>
               {st.exception ? <span data-etat-exception-texte="publication"><br/><b style={{ color: C.text }}>Sauf publier sur Leboncoin</b> : {st.exception.texte}</span> : null}
             </div>
           ) : (
             <div className="vrm-etat-texte" style={{ color: C.muted }}>
               Tes ventes, colis à retirer, codes et bordereaux déjà reçus restent là.
               {code === 'pause' || code === 'plusieurs' ? <> {st.glob.texte}</>
-                : <>{' '}<PourquoiFeuille label={tr('compta.manque')}>Générer un bordereau ou répondre demande l'extension allumée, connectée à ton compte VRM, avec un compte Vinted ouvert {NAV.dansNu} ; publier sur Leboncoin demande {extSait('publication') === 'retard' ? 'une extension à jour' : "l'extension allumée"}.</PourquoiFeuille></>}
+                : <>{' '}<PourquoiFeuille label={tr('compta.manque')}>Générer un bordereau ou répondre demande l'extension allumée, connectée à ton compte VRM, avec un compte Vinted ouvert {NAV.dansNu}{estPropose('leboncoin') ? ` ; publier sur Leboncoin demande ${extSait('publication') === 'retard' ? 'une extension à jour' : "l'extension allumée"}` : ''}.</PourquoiFeuille></>}
             </div>
           )}
           {/* (22 nov., style-clarte) LE geste qui débloque, juste sous la phrase d'état : la première chose à faire, pas la dernière lue. */}
@@ -35294,7 +35294,7 @@ function AppCoeur() {
   useFeuilleReprise('fiche', ficheNum ? { num: String(ficheNum) } : null);
   useReprendreFeuille('fiche', true, (p) => { setFicheNum(String(p.num)); return true; });
   useFeuilleReprise('publier', pubAil && pubAil.num ? { num: String(pubAil.num), site: pubAil.site || '' } : null);
-  useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: p.site || null }); return true; });
+  useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: estPropose(p.site) ? p.site : null }); return true; });
   // (15 déc., reprise-partout) Les autres feuilles de la coque : notées par leur identité seule, rouvertes une fois (src/reprise/).
   useFeuilleEtat('prix-partout', prixNum ? { num: String(prixNum) } : null, (p) => { setPrixNum(String(p.num)); return true; });
   useFeuilleEtat('calculette', calcOuverte ? {} : null, () => { setCalcOuverte(true); return true; });
@@ -35303,7 +35303,7 @@ function AppCoeur() {
   // (4 déc., chantier A2) La vitrine d'Achats (src/achats/vitrineRetraits.js) : la section « À retirer » se tait derrière elle.
   const [vitrineAchatsCoque,setVitrineAchatsCoque]=useState(vueAchatsVitrine);
   useEffect(()=>{const f=()=>setVitrineAchatsCoque(vueAchatsVitrine());window.addEventListener('vrm:achats-vue',f);return()=>window.removeEventListener('vrm:achats-vue',f);},[]);
-  useEffect(()=>{const ouvrir=e=>{const d=(e&&e.detail)||{}; const n=typeof d.num==='string'&&d.num.trim()&&d.num.length<=64?d.num.trim():null; const st=['leboncoin','vestiaire','ebay'].includes(d.site)?d.site:null; setPubAil({num:n,site:st});};window.addEventListener('vrm:publier-ailleurs',ouvrir);return()=>window.removeEventListener('vrm:publier-ailleurs',ouvrir);},[]);
+  useEffect(()=>{const ouvrir=e=>{const d=(e&&e.detail)||{}; const n=typeof d.num==='string'&&d.num.trim()&&d.num.length<=64?d.num.trim():null; const st=['leboncoin','vestiaire','ebay'].includes(d.site)&&estPropose(d.site)?d.site:null; setPubAil({num:n,site:st});};window.addEventListener('vrm:publier-ailleurs',ouvrir);return()=>window.removeEventListener('vrm:publier-ailleurs',ouvrir);},[]);
   // (11 nov.) « PUBLIER PARTOUT » : les N° des annonces Vinted (une, ou la sélection d'Annonces).
   const [pubPartout,setPubPartout]=useState(null);
   useEffect(()=>{const ouvrir=e=>{const d=(e&&e.detail)||{}; const l=(Array.isArray(d.nums)?d.nums:[]).map(x=>String(x==null?'':x).trim()).filter(x=>x&&x.length<=64).slice(0,200); if(l.length) setPubPartout({nums:l,at:Date.now()});};window.addEventListener('vrm:publier-partout',ouvrir);return()=>window.removeEventListener('vrm:publier-partout',ouvrir);},[]);

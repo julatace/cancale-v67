@@ -125,7 +125,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-ao-feuille vrm-pa-feuille" role="dialog" aria-modal="true" aria-label={tr('rhs.stock.ailleurs')}>
         <header className="vrm-ao-tete">
-          <h2>{!paire && choix ? tr('pac.titre') : 'Publier ailleurs'}</h2>
+          <h2>{!paire && choix ? tr('pac.titre') : tr('rhs.stock.ailleurs')}</h2>
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
           <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
         </header>

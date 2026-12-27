@@ -26,6 +26,7 @@ import { achatDuNumeroLu, __vmrEtat, __vmrJobs, __vmrNotifier, annonceLbcALui, a
 // ⟦← App.jsx #1⟧
 import AnnoncesLeboncoin from '../AnnoncesLeboncoin.jsx';
 // (11 nov., lot quoi-republier) « Quelles annonces republier ? » dans « Republier sur Leboncoin » : la MÊME règle et la même carte que Vinted.
+import { estPropose } from '../plateformesOuvertesApp.js';
 import QuoiRepublier from '../design/QuoiRepublier.jsx';
 import { quoiRepublier, ageDepuis, lireReglage as lireReglageQR, CLE_REGLAGE as CLE_REGLAGE_QR } from '../quoiRepublier.js';
 import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
@@ -1491,12 +1492,16 @@ function LeboncoinScreen() {
   ), [data]);
   const nRetirerLbc = (data && data.removals) ? data.removals.filter((r) => r.etat === 'vendue' && r.ou !== 'eBay').length : 0;
   const nRetirerLbcEbay = (data && data.removals) ? data.removals.filter((r) => r.etat === 'vendue' && r.ou === 'eBay').length : 0;
+  // (27 déc., Julien, compte propriétaire : « Ne doit pas avoir Leboncoin et Vestiaire Collective de proposé ») La file « À publier » n'est
+  // plus offerte ; un dépôt DÉJÀ lancé y garde sa carte et son suivi. Tout le reste de l'écran (ses annonces, ses gestes) ne change pas.
+  const offreLbc = estPropose('leboncoin');
+  const fileLbc = data && Array.isArray(data.queue) ? (offreLbc ? data.queue : data.queue.filter((q) => __vmrJobs['lbc:' + String(q.id)])) : [];
   const conseilsLbc = data ? [
     nRetirerLbc && { k: 'retirer', urg: true, sel: '[data-lbc-retirer]', txt: `${motArticle(nRetirerLbc)} vendu${motsVendeur().e}${plurLbc(nRetirerLbc)} sur Vinted, encore en ligne ici — à retirer de Leboncoin` },
     nRetirerLbcEbay && { k: 'retirer-ebay', urg: true, sel: '[data-lbc-retirer-ebay]', txt: `${motArticle(nRetirerLbcEbay)} vendu${motsVendeur().e}${plurLbc(nRetirerLbcEbay)} sur eBay, encore en ligne ici — à retirer de Leboncoin` },
     data.doublons && data.doublons.length && { k: 'doublons', urg: true, sel: '[data-lbc-doublons]', txt: `${data.doublons.length} vendu${motsVendeur().e}${plurLbc(data.doublons.length)} sur Leboncoin, encore sur Vinted — à retirer là-bas` },
     data.aRelierVentes && data.aRelierVentes.length && { k: 'relier-ventes', sel: '[data-lbc-ventes-a-relier]', txt: `${data.aRelierVentes.length} vente${plurLbc(data.aRelierVentes.length)} Leboncoin à relier à un article` },
-    data.queue && data.queue.length && { k: 'publier', sel: '.vrm-lbc-a-publier', txt: trOu(data.queue.length > 1 ? 'lbcap.prets' : 'lbcap.pret1', `${motArticle(data.queue.length)} prêt${motsVendeur().e}${plurLbc(data.queue.length)} à publier sur Leboncoin`, { n: data.queue.length }) },
+    fileLbc.length > 0 && { k: 'publier', sel: '.vrm-lbc-a-publier', txt: trOu(fileLbc.length > 1 ? 'lbcap.prets' : 'lbcap.pret1', `${motArticle(fileLbc.length)} prêt${motsVendeur().e}${plurLbc(fileLbc.length)} à publier sur Leboncoin`, { n: fileLbc.length }) },
   ].filter(Boolean) : [];
   const allerLbc = (c) => () => { try { const el = document.querySelector(c.sel); if (el) el.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'center' }); } catch (_) {} };
   // La cible posée par Ma journée : consommée une fois, dans la minute ; la mémoire
@@ -1619,7 +1624,7 @@ function LeboncoinScreen() {
           {/* (14 nov.) « Actualiser » et « Publier sur Leboncoin » : deux icônes de la barre de la liste
               (l'entrée « Publier » garde son attribut et son événement, src/App.jsx `EntreePublierAilleurs`). */}
           <BoutonIcone label={loading ? tr('plateformes.actualisation') : tr('plateformes.actualiser')} data-lbc-actualiser="" onClick={reload} disabled={!!loading}><Icon name="sync" size={18}/></BoutonIcone>
-          <span className="vrm-pa-entree is-outil" data-pa-entree="leboncoin"><BoutonIcone label={tr('plateformes.publierSur', { site: 'Leboncoin' })} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'leboncoin' } })); } catch (_) {} }}><IconePlus/></BoutonIcone></span>
+          {!offreLbc ? null : <span className="vrm-pa-entree is-outil" data-pa-entree="leboncoin"><BoutonIcone label={tr('plateformes.publierSur', { site: 'Leboncoin' })} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'leboncoin' } })); } catch (_) {} }}><IconePlus/></BoutonIcone></span>}
         </>} owner={AUTH.user?.id||''} compteOuvert={lbcOuvert} floute={(ad) => lbcFloute(lbcOuvert, ad && (ad.account || ad.lbcUser))} aConfirmerDe={(ad) => !!(data.lbcAConfirmer && data.lbcAConfirmer.ids.includes(String(ad && ad.id)))} confirmer={nAConf > 0 ? (() => {
         const pe = pauseEtat(), A = data.lbcAConfirmer;
         return <>{A.jamais ? 'Ta liste « Mes annonces » n’a jamais été lue en entier' : `Ta liste « Mes annonces » a été ${quandLectureLbc(A.lu)}`} : « à confirmer », pas comptées, rien effacé.{' '}
@@ -1892,8 +1897,8 @@ function LeboncoinScreen() {
           );
         })()}
         {/* À publier */}
-        <Card className="vrm-lbc-a-publier">
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>{tr('lbcap.aPublier', { n: (data.echecLecture || data.postedKO) ? '—' : data.queue.length })}{data.autoMatched > 0 ? <span style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}> · {tr(data.autoMatched > 1 ? 'lbcap.reconnues' : 'lbcap.reconnue', { n: data.autoMatched })}</span> : null}</div>
+        {!offreLbc && !fileLbc.length ? null : <Card className="vrm-lbc-a-publier">
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>{tr('lbcap.aPublier', { n: (data.echecLecture || data.postedKO) ? '—' : fileLbc.length })}{data.autoMatched > 0 ? <span style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}> · {tr(data.autoMatched > 1 ? 'lbcap.reconnues' : 'lbcap.reconnue', { n: data.autoMatched })}</span> : null}</div>
           {/* ⚠️ UNE ANNONCE QUE TU AS RETIRÉE NE DISPARAÎT PAS EN SILENCE.
               Sans cette ligne, désélectionner faisait fondre la file sans que
               rien ne dise pourquoi — et « 0 à publier » se serait lu « tout est
@@ -1920,7 +1925,7 @@ function LeboncoinScreen() {
           {/* ⚠️ « Tout est publié 🎉 » se disait aussi quand la file était vide
               parce que la base n'avait pas répondu — une fête sur une lecture
               ratée. Le 🎉 ne sort que si on a pu REGARDER. */}
-          {data.queue.length === 0 ? ((data.echecLecture || data.postedKO)
+          {fileLbc.length === 0 ? ((data.echecLecture || data.postedKO)
             ? <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5 }}>File pas lue (lecture ratée), pas vide.</div>
             /* ⚠️⚠️ TROISIÈME CAUSE, VUE AU RENDU LE 16 SEPTEMBRE SUR UNE
                INSTALLATION NEUVE : « Tout est publié 🎉 (toutes tes paires
@@ -1964,16 +1969,16 @@ function LeboncoinScreen() {
                 lues que sur la page de l'annonce (l'API Vinted n'en renvoie
                 aucune — 0 sur 57 lignes, vérifié). Mettre ces 54 en haut, c'est
                 mettre devant ce qui fera une annonce bâclée. */}
-            <RaisonPublication n={data.queue.length} place="lbc"/>
-            <LbcCroitVendue n={data.queue.filter(q => q.croitVendue).length}/>
+            <RaisonPublication n={fileLbc.length} place="lbc"/>
+            <LbcCroitVendue n={fileLbc.filter(q => q.croitVendue).length}/>
             {(() => {
-              const pretes = data.queue.filter(q => q.photos >= 2);
-              const maigres = data.queue.filter(q => q.photos === 1);
+              const pretes = fileLbc.filter(q => q.photos >= 2);
+              const maigres = fileLbc.filter(q => q.photos === 1);
               // ⚠️ VU EN CAPTURE : « N°30 · 49,00 € · 0 photo », rangée sous
               //    « Une seule photo ». Une annonce sans AUCUNE photo ne peut
               //    pas être publiée sur Leboncoin — ce n'est pas une nuance,
               //    c'est un blocage, et il doit être en haut.
-              const nues = data.queue.filter(q => q.photos === 0);
+              const nues = fileLbc.filter(q => q.photos === 0);
               // Un seul groupe ⇒ pas de titre de groupe : il répéterait le
               //    compte de l'en-tête (§7, le même nombre deux fois).
               const groupes = [pretes, maigres, nues].filter(g => g.length).length;
@@ -2045,7 +2050,7 @@ function LeboncoinScreen() {
               </>);
             })()}
           </>)}
-        </Card>
+        </Card>}
       </>)}
       {/* ── DÉTAILS ET RÉGLAGES, REPLIÉS (4 octobre) ─────────────────────────
           Julien : « que Leboncoin soit beaucoup plus intuitif ». Mesuré : la
@@ -2163,14 +2168,14 @@ function LeboncoinScreen() {
           était la seule à ne rien déclencher »), et l'écran Annonces, lui,
           traitait déjà les trois. *« Pas su » ne vaut pas « oui ».* */}
       {/* (6 nov., v36-visuel — « des murs de texte ») Une ligne ; le comment, derrière le « ⓘ ». */}
-      <div style={{ fontSize: 13, color: C.muted, marginBottom: 16, lineHeight: 1.4 }}>La file : tes annonces en ligne sur Vinted.{' '}<Pourquoi label={tr('td.commentSeFaitFile')} titre={tr('td.t.laFileLeboncoin')}>La file est construite à partir de tes <b>annonces réellement en ligne sur Vinted</b> (comptes actifs uniquement, {motsVendeur().noms} retiré{motsVendeur().e}s exclu{motsVendeur().e}s). {(() => {
+      {!offreLbc ? null : <div style={{ fontSize: 13, color: C.muted, marginBottom: 16, lineHeight: 1.4 }}>La file : tes annonces en ligne sur Vinted.{' '}<Pourquoi label={tr('td.commentSeFaitFile')} titre={tr('td.t.laFileLeboncoin')}>La file est construite à partir de tes <b>annonces réellement en ligne sur Vinted</b> (comptes actifs uniquement, {motsVendeur().noms} retiré{motsVendeur().e}s exclu{motsVendeur().e}s). {(() => {
         // Trois états, jamais deux (§ extSait) — et la phrase suit la version
         // INSTALLÉE : c'est l'extension qui publie, avec SA règle.
         const e = extSait('publication');
         if (e === 'ok') return <>{motsVendeur().chaque} a son bouton <b>« Publier sur Leboncoin »</b> : l'extension ouvre le dépôt, attache les photos, remplit tout et publie <b>sans option payante</b>.</>;
         if (e === 'retard') return <>Le bouton <b>« Publier sur Leboncoin »</b> arrive avec l'extension <b>{EXT_CAPACITES.publication}</b> : mets-la à jour depuis <b>Paramètres → Aide → Tout va bien ? → État des connexions</b>. En attendant, celle installée publie encore depuis son panneau sur leboncoin.fr.</>;
         return <>Publie depuis l'ordinateur où est l'extension.</>;
-      })()}</Pourquoi></div>
+      })()}</Pourquoi></div>}
 
       {/* COMPTES LEBONCOIN — plusieurs comptes possibles. On liste ceux que
           l'extension a réellement vus connectés dans le navigateur, avec le

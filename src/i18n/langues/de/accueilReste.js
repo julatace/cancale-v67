@@ -87,6 +87,7 @@ export default {
   "cj.23": "Schnellantworten: Speichere deine Sätze, sende sie mit einem Tipp.",
   "cj.24": "Zum Jahresende führt dich „Jahr abschließen“ Schritt für Schritt.",
   "cj.25": "Stelle aus Anzeigen heraus auch auf Leboncoin, Vestiaire oder eBay ein.",
+  "cj.25@unSite": "Stelle aus Anzeigen heraus auch auf {seul} ein.",
   "cj.26": "Aktiviere die Zwei-Schritt-Bestätigung: Dein VRM-Konto bleibt nur deins.",
   "cj.27": "Das Logo des Versanddienstes steht bei jedem Verkauf: Du weißt, wo das Paket hin muss.",
   "cj.28": "„Meinen Tag anpassen“: Behalte die Karten oben, die dir helfen.",

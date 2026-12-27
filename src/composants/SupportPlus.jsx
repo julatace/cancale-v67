@@ -15,6 +15,7 @@ import { BoutonBase } from './Bouton.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { chercherAide, fichesPour, emmener } from '../aideFiches.js';
+import { sitesPasProposes } from '../sitesProposes.js';   // (27 déc., Julien) seuls les sites proposés
 import { delaiReponse, DELAI_SEMAINE_H, DELAI_WEEKEND_H, REPONSES_TYPES, IDEE_MAX, STATUTS_IDEE } from '../supportRegle.js';
 
 const S = {
@@ -58,7 +59,7 @@ export function FichesSuggerees({ texte, onAller, vend = null, mode = 'complet' 
     return () => { vivant = false; };
   }, [langue]);
   const tx = (fr) => (langue !== 'fr' && AIDE_LANGUES && AIDE_LANGUES[langue] && AIDE_LANGUES[langue][fr]) || fr;
-  const fiches = React.useMemo(() => fichesPour({ vend, mode }), [vend, mode]);
+  const fiches = React.useMemo(() => fichesPour({ vend, mode, fermes: sitesPasProposes() }), [vend, mode]);
   // Trois mots au moins, et seulement les fiches qui contiennent TOUS ses mots (jamais une approximation).
   const trouvees = React.useMemo(() => (String(texte || '').trim().split(/\s+/).length < 3 ? [] : chercherAide(fiches, texte, { max: 2 }).filter((f) => !f.approx)), [fiches, texte]);
   if (!trouvees.length) return null;

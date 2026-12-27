@@ -43,7 +43,7 @@ async function construire() {
   await esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'publier-agent', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
     alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error',
-    plugins: [{ name: 'faux-app', setup(b) {
+    plugins: [...(global.__regleDuJour ? [] : [require('./_sites-rouverts.cjs').sitesRouverts()]), { name: 'faux-app', setup(b) {
       b.onResolve({ filter: /(^|\/)App\.jsx$/ }, () => ({ path: stub }));
       b.onResolve({ filter: /\/Ebay\.jsx$/ }, () => ({ path: ebay }));
     } }] });
@@ -179,6 +179,19 @@ async function juger(nav, mutant = '') {
     dit(r.cases.every((c) => c.etats.filter((e) => /^(vinted|leboncoin|vestiaire):/.test(e)).every((e) => !/:pret$/.test(e))), 'E extension sans `publierfiche` ⇒ aucun Vinted / Leboncoin / Vestiaire « Prêt »', r.cases.map((c) => c.etats.join('|')));
     await ctx.close(); }
 }
+// (27 déc., Julien) Le parcours vers Leboncoin et Vestiaire est joué RÉOUVERT (_sites-rouverts.cjs) ; la règle du jour a sa passe (« J »).
+async function jour(nav) {
+  for (const [nomV, opts] of [['390', TEL], ['1512', PC]]) {
+    const { ctx, pg, erreurs } = await ouvrir(nav, opts, '?v=melange'); const r = await pg.evaluate(MESURE);
+    const o = await pg.evaluate(() => ({ sites: (document.querySelector('[data-pa-sites]') || { getAttribute: () => '' }).getAttribute('data-pa-sites'), ext: [...document.querySelectorAll('button[data-vrm-panneau="publier"]')].map((b) => b.getAttribute('data-vrm-panneau-site')) }));
+    if (nomV === '1512') dit(JSON.stringify(r.th) === JSON.stringify(['x', 'x', 'vinted', 'ebay']), `J ${nomV} : le tableau ne propose que Vinted et eBay`, r.th);
+    dit(o.sites === 'vinted,ebay' && !o.ext.some((s) => /leboncoin|vestiaire/.test(s)), `J ${nomV} : ni site ni bouton Leboncoin ou Vestiaire`, o);
+    await pg.click('[data-pa-sites]'); await pg.waitForTimeout(400);
+    const m = await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].map((x) => x.textContent).join(' '));
+    dit(/eBay/.test(m) && !/Leboncoin|Vestiaire/.test(m), `J ${nomV} : le choix des sites : Vinted et eBay`, m.slice(0, 200));
+    dit(!erreurs.length, `J ${nomV} : aucune erreur`, erreurs); await ctx.close();
+  }
+}
 (async () => {
   await construire();
   const s = await servir();
@@ -190,6 +203,7 @@ async function juger(nav, mutant = '') {
       console.log(`\n${pris}/2 mutations attrapées.`); process.exitCode = pris === 2 ? 0 : 1;
     } else {
       await juger(nav);
+      global.__regleDuJour = true; await construire(); await jour(nav);
       console.log(`\n${rouges ? '❌' : '✅'} banc publier-agent : ${verts} vert(s), ${rouges} rouge(s) — captures : ${SHOTS}`);
       process.exitCode = rouges ? 1 : 0;
     }

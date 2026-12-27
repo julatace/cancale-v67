@@ -66,7 +66,7 @@ function construire(mutation) {
   } };
   return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'atelier-publier', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [plug] })
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [...(global.__regleDuJour ? [] : [require('./_sites-rouverts.cjs').sitesRouverts()]), plug] })
     .then(() => fs.copyFileSync(path.join(RACINE, 'outils', 'atelier-publier', 'index.html'), path.join(DOSSIER, 'index.html')));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -167,6 +167,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const tete = () => page.evaluate(() => { const e = document.querySelector('[data-atv-ecran="publication"]'); return e ? { k: e.getAttribute('data-atvp-k'), n: e.getAttribute('data-atvp-n'), partout: e.getAttribute('data-atvp-partout') } : null; });
   const signal = async () => { await page.evaluate(() => window.__signal()); await page.waitForTimeout(400); };
 
+  // ── J. La règle du jour (27 déc., Julien, compte propriétaire : Leboncoin et Vestiaire ne sont plus PROPOSÉS) ; les étapes 0 à 6 jouent
+  //    la réouverture (_sites-rouverts.cjs). ──
+  if (global.__regleDuJour) {
+    await ouvrir('ou-vendre', { 'vinted:111': true, 'vinted:222': true, 'leboncoin:lbc-1': true, 'vestiaire:vc-1': true, 'ebay:principal': true });
+    const lj = await lignes(); const tj = await page.evaluate(() => (document.querySelector('[data-atv-ecran="ou-vendre"]') || document.body).textContent);
+    dit(lj.map((x) => x.c).join(',') === 'vinted:111,vinted:222,ebay:principal' && !/Leboncoin|Vestiaire/.test(tj), `${nom} J. « Où vendre » : ses comptes Vinted et eBay, aucun Leboncoin ni Vestiaire`, lj);
+    dit(lj.filter((x) => x.on === '1').map((x) => x.c).join(',') === 'vinted:111,ebay:principal', `${nom} J. cochés d'office : Vinted et eBay seulement`, lj);
+    await shot('J-ou-vendre'); await ctx.close(); return;
+  }
   // ── 0. Extension absente ──
   await ouvrir('ou-vendre', {});
   const l0 = await lignes();
@@ -283,6 +292,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
       for (const L of largeurs) { try { await passe(nav, L); } catch (e) { dit(false, `P${L.largeur}-${L.theme} parcours interrompu (un banc ne meurt pas, il rapporte)`, String(e && e.message || e).slice(0, 300)); } }
       if (mut) res.push([mut, rouges - avant]);
     }
+    if (!PROUVE) { global.__regleDuJour = true; await construire(null); for (const L of [{ largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 945, tactile: false, theme: 'light' }]) { try { await passe(nav, L); } catch (e) { dit(false, 'J interrompu', String(e && e.message || e).slice(0, 200)); } } }
   } finally { await nav.close(); srv.close(); try { fs.rmSync(DOSSIER, { recursive: true, force: true }); } catch (_) {} }
   if (PROUVE) {
     let vues = 0; for (const [m, n] of res) { if (n > 0) vues++; console.log((n > 0 ? '✅' : '❌') + ` mutation « ${m} » ⇒ ${n} rouge(s)`); }

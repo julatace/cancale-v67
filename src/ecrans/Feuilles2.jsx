@@ -17,6 +17,7 @@ import { Btn, C, DEMANDE_EBAY_PAIRE, signalerDemandeSite, FermeAuRetour, Icon, P
 // ⟦→ ecrans/Comptabilite.jsx #102⟧   // (6 nov., v36-visuel-2) les dessins des états vides
 import { SITES_PUBLIER, apercuEnvoi, manquesEnvoi, etatsPaire, partoutLeMeme, lienVu, chercherPaires, enLigneSur } from "../publierAilleurs.js";
 import { tr } from '../i18n/index.js';
+import { parmiProposes } from '../plateformesOuvertesApp.js';
 import { annoncesAProposer, sitesPasLus, sourceDuChoix } from '../publier/annoncesChoix.js';   // (20 déc., autre-site)
 import { plateformesAffichees, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 
@@ -73,7 +74,8 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     const famille = familleArticle({ titre: paire.title, taille: paire.taille, marque: paire.marque }).famille;
     const etats = etatsPaire(paire, { sitesVus: lecture ? null : sitesVus, manquesLecture, jobs, brouillonsEbay: brouillons ? brouillons.prepares : null, publiesEbay: brouillons ? brouillons.publies : null,
       postes: { leboncoin: postes.leboncoin === undefined ? null : postes.leboncoin, vestiaire: postes.vestiaire === undefined ? null : postes.vestiaire } });
-    return SITES_PUBLIER.map((sx) => {
+    // (27 déc., Julien) Un site fermé n'a sa carte que pour ce qui y est DÉJÀ : vue en ligne, publiée, préparée ou dans la file.
+    return parmiProposes(SITES_PUBLIER, (sx) => ['vue-en-ligne', 'publiee', 'preparee'].includes(etats[sx]) || (sx === 'leboncoin' && !!(fileLbc && fileLbc[String(paire.id)]))).map((sx) => {
       const apercu = apercuEnvoi(sx, paire, { titreLbc: (m, t, ta) => lbcTitre(m, t, ta), titreVc: (m, t, ta) => lbcTitre(m, t, ta, 80), titreEbay: (t, ta) => ebayTitre(t || '', ta || ''),
         descriptionLbc: (o) => descriptionLbcDe(o), descriptionEbay: (pp) => (pp && pp.desc) || descriptionDeFaits(pp || {}) });
       return { site: sx, apercu, manques: manquesEnvoi(sx, apercu, { achat, famille, mpLbc: mpChoisi(fiche, 'lbc'), horsVinted: paire.chezMoi === true, facultatifs: champsFacultatifs(vendActuel()) }), etat: etats[sx], lien: lienVu(sx, sitesVus),

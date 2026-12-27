@@ -86,7 +86,7 @@ async function construire(mutation) {
   } };
   await esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'fiche-sites-arbres', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [plug] });
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [require('./_sites-rouverts.cjs').sitesRouverts(), plug] });   // (27 déc., Julien) les arbres des quatre sites, réouverts ; la règle du jour : audit-sites-proposes C2
   fs.copyFileSync(path.join(RACINE, 'outils', 'fiche-sites-arbres', 'index.html'), path.join(DOSSIER, 'index.html'));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };

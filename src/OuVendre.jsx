@@ -8,6 +8,7 @@ import { tr, monnaie, date as dateTr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { ouVendre, centimesPrix, SOURCES_FRAIS, SEUIL_TAUX } from './ouVendre.js';
+import { sitesProposes, estPropose } from './plateformesOuvertesApp.js';   // (27 déc., Julien) « où vendre » ne conseille que les sites proposés
 import './design/ou-vendre.css';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
@@ -44,7 +45,7 @@ export default function OuVendre({ prixDepart = null, sites, sansTitre = false }
   const tape = React.useRef(false);
   React.useEffect(() => { if (!tape.current && prixDepart != null && prixDepart !== '') setSaisie(String(prixDepart).replace('.', ',')); }, [prixDepart]);
   const cPrix = centimesPrix(saisie);
-  const R = React.useMemo(() => ouVendre({ cPrix, sites: sites || {} }), [cPrix, sites]);
+  const R = React.useMemo(() => ouVendre({ cPrix, sites: sites || {}, parmi: sitesProposes() }), [cPrix, sites]);
   const id = React.useId().replace(/:/g, '');
   return (
     <section className="vrm-ov" data-ou-vendre="" data-ou-vendre-prix={cPrix == null ? '' : String(cPrix)} data-ou-vendre-meilleurs={R.meilleurs.join(',')} data-ou-vendre-partiel={R.partiel ? '1' : '0'} aria-labelledby={id + '-t'}>
@@ -80,7 +81,7 @@ export default function OuVendre({ prixDepart = null, sites, sansTitre = false }
         <summary>{tr('ov.sources')}</summary>
         <p>{tr('ov.sourcesTexte')}</p>
         <ul role="list">
-          {Object.keys(SOURCES_FRAIS).map((s) => SOURCES_FRAIS[s].map((x, i) => (
+          {Object.keys(SOURCES_FRAIS).filter(estPropose).map((s) => SOURCES_FRAIS[s].map((x, i) => (
             <li key={s + i}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.titre}</a> : <span>{x.titre}</span>}{x.releve ? <span className="vrm-ov-releve" data-ou-vendre-releve={x.releve}> · {tr('ov.releveLe', { date: dateTr(x.releve + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' }) })}</span> : null}</li>
           )))}
         </ul>

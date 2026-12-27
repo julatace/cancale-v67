@@ -95,6 +95,7 @@ export default {
   "fd.tuile.rappel": "Rappel",
   "fd.tuile.prix": "Prix",
   "fd.tuile.publier": "Ailleurs",
+  "fd.tuile.publier@unSite": "Vendre sur {seul}",
   "fd.tuile.dupliquer": "Dupliquer",
   "fd.tuile.taille": "Autre taille",
   "fd.tuile.bordereau": "Bordereau",

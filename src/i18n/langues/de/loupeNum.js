@@ -14,6 +14,7 @@ export default {
   "loupe.act.baisser": "Senken",
   "loupe.act.republier": "Neu einstellen",
   "loupe.act.partout": "Überall anbieten",
+  "loupe.act.partout@unSite": "Auf {seul} veröffentlichen",
   "loupe.act.stock": "Im Lager",
   "loupe.act.venteMain": "Bar verkauft",
   "loupe.act.ouvrir": "Öffnen"

@@ -28,6 +28,7 @@ import { useOrdinateur } from '../natif/Coque.jsx';
 import { ficheArticle, planSite, questionsArticle, retenirReponses, envoiPour, noterEnvoi, noterRelu, relireEnvoi, couverture, lireMemoireAgent, CLE_AGENT, SITES_AGENT } from '../publier/agent.js';
 import { CATEGORIES_VRM, CLES_VRM } from '../publier/tables.js';
 import { CLE_CORRESPONDANCES } from '../correspondances.js';
+import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { BoutonExtension } from '../BoutonExtension.jsx';   // (20 nov.) « Publier sur … dans l'extension »
 import { majorationDe, prixEbayAjuste, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) le prix eBay ajusté
 import { lireFichesPage, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, vmrCmd, extSait, relaisVivant, load, save, isCloudReady, appelEbay, vintedDeChrome, __vmrJobs, __vmrNotifier } from '../App.jsx';
@@ -35,6 +36,7 @@ import '../natif/jetons.css';
 import '../natif/natif.css';
 import './publierAgent.css';
 
+const OFFERTS = parmiProposes(SITES_AGENT);
 const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 const eurPa = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')}\u00a0€`;
 const arr = (a) => (Array.isArray(a) ? a : []);
@@ -121,7 +123,7 @@ function FeuilleQuestion({ cible, onFermer, onEnregistrer }) {
     </label>;
   };
   const tous = q.questions.filter((x) => !x.site);
-  const parSite = SITES_AGENT.map((s) => [s, q.questions.filter((x) => x.site === s)]).filter(([, l]) => l.length);
+  const parSite = OFFERTS.map((s) => [s, q.questions.filter((x) => x.site === s)]).filter(([, l]) => l.length);
   const refus = cible.plans.filter((p) => p.refus && p.refus.code === 'marque-hors-liste');
   return (
     <Feuille ouverte onFermer={onFermer} titre={fiche.numero ? tr('agent.question.titre', { n: fiche.numero }) : tr('agent.question.titreSans')} detentes={['moitie', 'pleine']} attrs={{ 'data-pa-question': fiche.cle }}
@@ -140,7 +142,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const [lu, setLu] = React.useState(undefined);
   const [tic, setTic] = React.useState(0);
   const [mem, setMem] = React.useState(() => lireMemoireAgent(load(CLE_AGENT, null)));
-  const [choix, setChoix] = React.useState(() => new Set(SITES_AGENT));
+  const [choix, setChoix] = React.useState(() => new Set(OFFERTS));
   const [menuSites, setMenuSites] = React.useState(false);
   const [question, setQuestion] = React.useState('');
   const [envois, setEnvois] = React.useState({});           // 'cle|site' → { etat, texte }
@@ -175,8 +177,9 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     return arr(articles).map((a) => {
       const f = ficheArticle(a, lu, mem);
       const deja = Object.fromEntries(SITES_AGENT.map((s) => [s, arr(a.annonces).some((x) => x.site === s && ['enligne', 'aconfirmer', 'masquee', 'pause'].includes(x.etat))]));
-      const plans = SITES_AGENT.filter((s) => choix.has(s)).map((s) => planSite(f, s, mem, { ...ctxBase, deja }));
-      return { a, f, plans, q: questionsArticle(f, plans) };
+      // Un site fermé n'a son plan que pour un envoi DÉJÀ parti de cet article : sa relecture reste dite, rien n'est proposé.
+      const plans = SITES_AGENT.filter((s) => choix.has(s) || (!estPropose(s) && f.numero && mem.envois[s + ':' + f.numero])).map((s) => planSite(f, s, mem, { ...ctxBase, deja }));
+      return { a, f, plans, q: questionsArticle(f, plans.filter((p) => estPropose(p.site))) };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lu, mem, choix, extOk, questionsVinted, vc && vc.uid]);
@@ -195,7 +198,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     if (r.etat === 'non-relisible') return tr('agent.relu.nonRelisible');
     return tr('agent.relu.pasEncore', { site: NOM[p.site] });
   };
-  const prets = (lignes || []).flatMap((l) => l.plans.filter((p) => p.etat === 'pret' && !envois[l.f.cle + '|' + p.site]).map((p) => ({ l, p })));
+  const prets = (lignes || []).flatMap((l) => l.plans.filter((p) => estPropose(p.site) && p.etat === 'pret' && !envois[l.f.cle + '|' + p.site]).map((p) => ({ l, p })));
   const marquer = (l, site, etat, texte = '') => setEnvois((x) => ({ ...x, [l.f.cle + '|' + site]: { etat, texte } }));
   const publier = async () => {
     if (enCours || !prets.length) return;
@@ -250,7 +253,8 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     if (reponses.some((x) => x.site === 'vinted')) { setQuestionsVinted((x) => { const n = { ...x }; delete n[fiche.cle]; return n; }); setEnvois((x) => { const n = { ...x }; delete n[fiche.cle + '|vinted']; return n; }); }
   };
   const lq = question && lignes ? lignes.find((l) => l.f.cle === question) : null;
-  const sitesVus = SITES_AGENT.filter((s) => choix.has(s));
+  const sitesVus = OFFERTS.filter((s) => choix.has(s));
+  const colonnes = SITES_AGENT.filter((s) => sitesVus.includes(s) || (Array.isArray(lignes) && lignes.some((l) => l.plans.some((p) => p.site === s))));
   const cellule = (l, p) => { const e = etatCase(l, p); const nq = p.questions.filter((x) => x.bloque).length;
     return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
   const ouvrir = (l) => setQuestion(l.f.cle);
@@ -286,14 +290,14 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
         <thead><tr>
           <th scope="col" className="n-pa-th">{tr('agent.col.article')}</th>
           <th scope="col" className="n-pa-th">{tr('agent.col.categorie')}</th>
-          {sitesVus.map((s) => <th key={s} scope="col" className="n-pa-th" data-pa-th={s}>{NOM[s]}</th>)}
+          {colonnes.map((s) => <th key={s} scope="col" className="n-pa-th" data-pa-th={s}>{NOM[s]}</th>)}
         </tr></thead>
         <tbody>{lignes.map((l) => (
           <tr key={l.f.cle} className="n-pa-tr" tabIndex={0} data-pa-article={l.f.cle} data-pa-questions={String(l.q.questions.length)} onClick={() => ouvrir(l)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(l); } }}>
             <td className="n-pa-td"><div className="n-pa-td-article"><Vignette src={l.a.photo || ''} alt="" taille={44}/><span className="n-pa-article"><span className="n-pa-article-titre">{l.a.titre || '—'}</span>
               <span className="n-pa-article-sous">{[l.f.numero ? 'N°' + l.f.numero : '', l.f.champs.pointure ? l.f.champs.pointure.v : '', l.f.champs.marque ? l.f.champs.marque.v : ''].filter(Boolean).join(' · ') || ' '}</span></span></div></td>
             <td className="n-pa-td" data-pa-col="categorie" data-pa-vide={l.f.champs.categorie ? undefined : '1'}>{l.f.champs.categorie ? libelleCategorie(l.f.champs.categorie.v) : tr('agent.sansCategorie')}</td>
-            {l.plans.map((p) => cellule(l, p))}
+            {colonnes.map((s) => { const p = l.plans.find((x) => x.site === s); return p ? cellule(l, p) : <td key={s} className="n-pa-td"/>; })}
           </tr>))}</tbody>
       </table>
     </Groupe>
@@ -308,17 +312,17 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     <Groupe pied={tr('agent.couv.pied')} attrs={{ 'data-pa-couverture': String(cv.lignes.length) }}>
       <table className="n-pa-table">
         <thead><tr><th scope="col" className="n-pa-th">{tr('agent.col.categorie')}</th><th scope="col" className="n-pa-th n-pa-th-n">{tr('agent.vue.articles')}</th>
-          {SITES_AGENT.map((s) => <th key={s} scope="col" className="n-pa-th">{NOM[s]}</th>)}</tr></thead>
+          {OFFERTS.map((s) => <th key={s} scope="col" className="n-pa-th">{NOM[s]}</th>)}</tr></thead>
         <tbody>{cv.lignes.map((x) => <tr key={x.cle} className="n-pa-tr n-pa-tr-fixe" data-pa-cat={x.cle}>
           <td className="n-pa-td"><span className="n-pa-article-titre">{libelleCategorie(x.cle)}</span><span className="n-pa-article-sous">{x.chemin}</span></td>
           <td className="n-pa-td n-pa-td-n">{x.n}</td>
-          {SITES_AGENT.map((s) => <td key={s} className="n-pa-td" data-pa-couv={s + ':' + x.sites[s]}><span className="n-pa-etiquette" data-pa-ton={x.sites[s] === 'sure' ? 'accent' : x.sites[s] === 'demander' ? 'ambre' : 'neutre'}>{tr('agent.couv.' + x.sites[s])}</span></td>)}
+          {OFFERTS.map((s) => <td key={s} className="n-pa-td" data-pa-couv={s + ':' + x.sites[s]}><span className="n-pa-etiquette" data-pa-ton={x.sites[s] === 'sure' ? 'accent' : x.sites[s] === 'demander' ? 'ambre' : 'neutre'}>{tr('agent.couv.' + x.sites[s])}</span></td>)}
         </tr>)}</tbody>
       </table>
     </Groupe>
   ) : (
     <Groupe pied={tr('agent.couv.pied')} attrs={{ 'data-pa-couverture': String(cv.lignes.length) }}>{cv.lignes.map((x) => <Rangee key={x.cle} titre={libelleCategorie(x.cle)} valeur={String(x.n)} lignes={2} sousLignes={2}
-      sousTitre={SITES_AGENT.map((s) => NOM[s] + ' ' + tr('agent.couv.' + x.sites[s]).toLowerCase()).join(' · ')} attrs={{ 'data-pa-cat': x.cle }}/>)}</Groupe>
+      sousTitre={OFFERTS.map((s) => NOM[s] + ' ' + tr('agent.couv.' + x.sites[s]).toLowerCase()).join(' · ')} attrs={{ 'data-pa-cat': x.cle }}/>)}</Groupe>
   ));
 
   return (
@@ -341,7 +345,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
           </>}
       </PagePoussee>
       <Feuille ouverte={menuSites} onFermer={() => setMenuSites(false)} titre={tr('agent.sites')} attrs={{ 'data-pa-menu-sites': '' }}>
-        <Groupe>{SITES_AGENT.map((s) => <Rangee key={s} titre={NOM[s]} fin={choix.has(s) ? 'coche' : null}
+        <Groupe>{OFFERTS.map((s) => <Rangee key={s} titre={NOM[s]} fin={choix.has(s) ? 'coche' : null}
           onClick={() => setChoix((c) => { const n = new Set(c); if (n.has(s)) n.delete(s); else n.add(s); return n; })} attrs={{ 'data-pa-site-choix': s, 'data-pa-coche': choix.has(s) ? '1' : '0' }}/>)}</Groupe>
       </Feuille>
       {lq ? <FeuilleQuestionOuFiche l={lq} onFermer={() => setQuestion('')} onEnregistrer={enregistrer} texteRelu={texteRelu} etatCase={etatCase}

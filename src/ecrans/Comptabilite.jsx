@@ -254,6 +254,7 @@ import SelecteurSites from '../SelecteurSites.jsx';
 import { CLE_FUSIONS, pairesFusionnees } from '../fusionFiches.js';
 import { lireRappels, rappelsDuJour } from '../../api/_lib/rappels-perso.js';
 import { CarteRappelsJour } from '../Rappels.jsx';
+import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { aussiSur, texteAussiSur } from '../publierPartout.js';
 import { optionsSelecteur, nomPlateforme, identiteCompteVente } from '../plateformes.js';
 import { noterLigne } from '../gestesHorsLigne.js';
@@ -1095,6 +1096,7 @@ const TicketPrixAchatFeuille = aLaDemandeFeuille(() => import('../composants/Tic
 // `partielle` : x/y · `desc` : photos là, description pas captée · `prete`.
 // `null` : sans N°, ou total de photos inconnu (on ne juge pas, §5).
 const etatPrepaLbc = (item, num) => {
+  if (!estPropose('leboncoin')) return null;   // (27 déc., Julien) « prête pour Leboncoin » n'invite plus à y publier
   if (!num) return null;
   const total = Number(item && item.photoCount) || 0, capt = Number(item && item.captPhotos) || 0, descOk = (Number(item && item.descLen) || 0) > 0;
   if (!(total > 0)) return null;
@@ -1112,7 +1114,7 @@ const prepaCommunDe = (compte) => {
   return null;
 };
 // ⟦← App.jsx #121⟧
-const MP_PLACES_UI = MP_PLACES.filter((p) => p.ui !== false);
+const MP_PLACES_UI = MP_PLACES.filter((p) => p.ui !== false && estPropose(p.cle));   // (27 déc., Julien) la file d'un site pas proposé n'est plus offerte
 // ⟦← App.jsx #122⟧
 
 // (10 nov., lot U) Les avis Vinted d'UN compte (≤ 20, rangés par l'extension) : une projection,
@@ -14718,7 +14720,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Prête pour Leboncoin : numérotée, toutes ses photos captées, une description.
       if (numeros[it.id]?.numero) {
         const total = Number(it.photoCount)||0, capt = Number(it.captPhotos)||0, descOk = (Number(it.descLen)||0) > 0;
-        if (total > 0) { if (capt >= total && descOk) pretLbc++; else aRecapturer++; }
+        if (total > 0 && estPropose('leboncoin')) { if (capt >= total && descOk) pretLbc++; else aRecapturer++; }
         const ep = etatPrepaLbc(it, numeros[it.id].numero); if (ep) prepaCompte[ep.code] = (prepaCompte[ep.code] || 0) + 1;
       }
     }
@@ -15028,7 +15030,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const conseil = conseilsPrix.get(String(it.id)) || null;
       const urlF = it.url || (/^\d+$/.test(String(it.id)) ? `https://${(it._acc && it._acc.domain) || 'www.vinted.fr'}/items/${it.id}` : '');
       const geste = gesteDormante({ conseil, favoris: base.favoris, vues: base.vues, surLbc: lbcAussi.has(String(it.id)), numero: base.numero, url: urlF,
-        cap: (c)=>extSait(c), version: (c)=>EXT_CAPACITES[c] || '', sites: sitesAff });
+        cap: (c)=>extSait(c), version: (c)=>EXT_CAPACITES[c] || '', sites: parmiProposes(sitesAff || PLATEFORMES_TOUTES_PO) });
       const entree = fusionEntreeVente(e, null, buyByNum);
       const valeur = base.prix == null ? null : beneficeSiVendue(geste && geste.k === 'baisser' && geste.sugg > 0 ? geste.sugg : base.prix, entree);
       return { ...base, geste, valeur };
@@ -32631,7 +32633,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             peut les vérifier en comptant les puces bleues.
             ⚠️ Chaque place annonce ce que l'extension INSTALLÉE sait faire,
             jamais ce que la dernière version sait faire (`EXT_CAPACITES`). */}
-        {annStats.n > 0 && (()=>{
+        {annStats.n > 0 && MP_PLACES_UI.length > 0 && (()=>{
           /* ⚠️ §7 : LA MÊME PHRASE SUR CHAQUE LIGNE EST **UNE** PHRASE.
              Vu au rendu le 13 septembre : les deux places portaient mot pour mot
              « Ton choix est enregistré. C'est l'extension, dans ton Chrome, qui
@@ -36873,7 +36875,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const { aller, urlFiche } = allerDormante(a);
         // (9 nov.) Seulement les sites qu'il AFFICHE (« Mes plateformes ») : un site masqué ramenait sur Vinted, le clic ne menait nulle part.
         const sitesAffiches = PROFIL_VENDEUR.uid === (AUTH.user?.id || '') && Array.isArray(PROFIL_VENDEUR.plateformes) ? PROFIL_VENDEUR.plateformes : null;
-        const choix = gestesDormeuse({ numero: a.numero, favoris: a.favoris, url: urlFiche, cap: (c)=>extSait(c), version: (c)=>EXT_CAPACITES[c] || '', sites: sitesAffiches })
+        const choix = gestesDormeuse({ numero: a.numero, favoris: a.favoris, url: urlFiche, cap: (c)=>extSait(c), version: (c)=>EXT_CAPACITES[c] || '', sites: parmiProposes(sitesAffiches || PLATEFORMES_TOUTES_PO) })
           .map((g)=>({ ...g, go: aller[g.k] }));
         return (
           <SheetShell onClose={()=>setDortAgir(null)} maxWidth={420}>

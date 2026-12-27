@@ -139,8 +139,8 @@ export function toucheSur(cPrix, frais) {
 
 // LA RÈGLE. sites : { [site]: { relie: true|false|null, frais } }.
 //   → { cPrix, lignes: [{ site, relie, etat ('pasRelie' en plus), cTouche, … , meilleur }], meilleurs, partiel }
-export function ouVendre({ cPrix, sites = {} } = {}) {
-  const lignes = SITES_OU_VENDRE.map((site) => {
+export function ouVendre({ cPrix, sites = {}, parmi = SITES_OU_VENDRE } = {}) {
+  const lignes = SITES_OU_VENDRE.filter((s) => parmi.includes(s)).map((site) => {
     const s = sites[site] || {};
     if (s.relie !== true) return { site, relie: s.relie === false ? false : null, etat: 'pasRelie', cTouche: null, cFrais: null, meilleur: false };
     return { site, relie: true, ...toucheSur(cPrix, s.frais), meilleur: false };

@@ -29,7 +29,7 @@ export { texteMessage, ileDuMessage } from './ileMessage.js';
 import { candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
 import { publierVus } from './parole.js';
 import { texteMessage } from './ileMessage.js';
-import { estBientotIci } from '../plateformesOuvertesApp.js';
+import { estBientotIci, estPropose } from '../plateformesOuvertesApp.js';
 import { poserComptesDits } from './dits.js';
 import { lireProfilsComptes } from '../lectureProfils.js';
 import { relireSiVisible } from '../rythmeLectures.js';   // (20 déc.) LA lecture partagée avec le bravo du compte pro
@@ -173,7 +173,7 @@ function useGuide({ ecran, faits }) {
       const profil = profilVendeur({
         vinted: f.vinted, sites: f.etats, outils: outils === undefined ? undefined : outils || { kops: null, vtools: null }, ext: f.ext, telephone: sansSouris, orion,
         inscritLe: Date.parse(String((AUTH.user && AUTH.user.created_at) || '')) || null,
-        prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, fermes: ['leboncoin', 'vestiaire', 'ebay'].filter((s) => { try { return estBientotIci(s); } catch (_) { return true; } }), langue: langueCourante(), usage: m0.u.f,
+        prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, fermes: ['leboncoin', 'vestiaire', 'ebay'].filter((s) => { try { return estBientotIci(s) || !estPropose(s); /* (27 déc., Julien) « Tu vends aussi sur … ? » : jamais un site qui n'est plus proposé */ } catch (_) { return true; } }), langue: langueCourante(), usage: m0.u.f,
       }, maintenant);
       const comptes = Array.isArray(f.vinted) && f.captures ? f.vinted.map((c) => ({ uid: c.uid, login: c.login, lu: f.captures.by && f.captures.by[c.uid], achats: f.captures.achats && f.captures.achats[c.uid], ventes: f.captures.ventes && f.captures.ventes[c.uid] })) : undefined;
       const cs = candidats({ profil, anomaliesEntree: { retirer: load('vrm_colis_retirer', null), aposter: load('vrm_colis_aposter', null), comptes }, maintenant });

@@ -111,7 +111,7 @@ const PONT = ({ mode, version, suite = 'fait' }) => {
       { mode: 'ok', version: SEUIL_PUBLIER, suite: 'abandon' }, { mode: 'ok', version: SEUIL_PUBLIER, suite: 'rien' }, { mode: 'ok', version: SEUIL_PUBLIER, suite: 'refus' }, { mode: 'ok', version: SEUIL_PUBLIER, suite: 'confirmer' }]) {
       const nom = (cas.mode === 'absente' ? 'extension absente' : 'extension ' + cas.version) + (cas.suite ? ' · dépôt ' + cas.suite : '');
       console.log('── ' + nom);
-      const ctx = await b.newContext({ viewport: { width: 1512, height: 950 } });
+      const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1512, height: 950 } });
       const pg = await ctx.newPage();
       const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
@@ -130,6 +130,7 @@ const PONT = ({ mode, version, suite = 'fait' }) => {
         return j([]);
       });
       await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+      await require('./_sites-rouverts.cjs').rouvrirSites(pg);   // (27 déc., Julien : Leboncoin et Vestiaire ne sont plus PROPOSÉS) ce banc joue leur réouverture ; la règle du jour : audit-sites-proposes
       await pg.goto(`http://localhost:${PORT}/?tab=leboncoin`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(3500);
       // Machine chargée : la file peut arriver après 3,5 s, et le banc lisait
