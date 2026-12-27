@@ -109,21 +109,27 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
           await pg.waitForTimeout(2000);
           const cles = await pg.evaluate(async () => {
             const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (!b) return null;
-            b.click(); await new Promise((r) => setTimeout(r, 400));
-            const c = [...document.querySelectorAll('[data-tt-plus-choix]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix'));
+            // (27 déc., CI chargée : [] à 400 ms) l'état — le menu peint, deux fois le même —, 10 s au plus ; jamais là ⇒ rouge.
+            const lire = () => [...document.querySelectorAll('[data-tt-plus-choix]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix'));
+            b.click(); let c = []; for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 250)); const x = lire(); if (x.length && x.join() === c.join()) break; c = x; }
             b.click(); return c;
           });
           dit(Array.isArray(cles) && cles.length > 0, `${vue} N4 : le « ⋯ » d'une ligne s'ouvre`, JSON.stringify(cles));
           let versFiche = 0; const vues = [];
           for (const cle of cles || []) {
             await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (b) b.click(); });
+            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
             await pg.waitForTimeout(400);
             const avant = await pg.evaluate(() => location.href + '|' + document.querySelectorAll('[data-fd-actions-ouvrir], [data-fiche-ecran], [data-fd-v4-plus]').length);
-            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {});
             // (robustesse CI lent) on ATTEND vraiment que la fiche s'ouvre (jusqu'à 4 s) au lieu d'un délai fixe de 1,5 s :
             // sur le runner lent, le rendu de la fiche dépassait 1,5 s ⇒ le banc voyait « 0 ». L'assertion (une seule entrée
             // ouvre la fiche) est inchangée : une entrée qui N'ouvre PAS la fiche rend `false` au bout du délai, comme avant.
-            const fiche = await pg.waitForFunction(() => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus]')].some((e) => e.getClientRects().length), null, { timeout: 4000, polling: 120 }).then(() => true).catch(() => false);
+            // (27 déc., mesuré : la fiche, chargée à la demande, arrive en plus de 4 s sur une machine à 3 bancs) 15 s au plus ; une AUTRE feuille ouverte
+            // à la place (prix mini, prix d'achat, relier…) répond tout de suite « pas la fiche », jugée 1,5 s après elle.
+            const estFiche = () => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus]')].some((e) => e.getClientRects().length);
+            await pg.waitForFunction(() => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus], [role="dialog"]')].some((e) => e.getClientRects().length), null, { timeout: 15000, polling: 120 }).catch(() => {});
+            const fiche = await pg.waitForFunction(estFiche, null, { timeout: cle === 'fiche' ? 15000 : 1500, polling: 120 }).then(() => true).catch(() => false);
             vues.push(cle + (fiche ? '→fiche' : ''));
             if (fiche) versFiche++;
             if (cle === (cles || [])[0]) await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-ligne.png`) });
