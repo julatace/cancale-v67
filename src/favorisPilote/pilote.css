@@ -137,7 +137,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-robot-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .vfp-robot-t b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .vfp-robot-t small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
-@media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } }
+@media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } :root:root body .vfp.vfp-v4 .vav { margin: 0 0 24px !important; } }
 
 /* (15 déc., revue parfaite C) La feuille « ⋯ » des Favoris au téléphone : comptes, état, gestes et « Messages » collaient au bord
    gauche de l'écran (x = 0) quand « Mode automatique » et « Menu » sont à 16 px. Tout prend la même gouttière. */
@@ -255,5 +255,4 @@ html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
 .vav-e ul { list-style: none; margin: 0; padding: 0 16px 12px; }
 .vav-e li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 14px; color: var(--n-encre-2, inherit); }
 .vav-e li b { color: var(--n-encre, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vav { margin: 0 0 24px !important; } }
 @media (prefers-reduced-motion: reduce) { .vav-b i { transition: none; } }

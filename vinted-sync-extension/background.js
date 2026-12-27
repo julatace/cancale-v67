@@ -26052,7 +26052,6 @@ function ecritureOffrePermise(methode, adresse, o) {
   return methode === 'POST' && a === `/api/v2/transactions/${tx}/offers`;
 }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
-  filsPartageOublier();   // on écrit chez Vinted : plus aucune lecture d'avant ne sert
   const methodeE = options.offre === true && options.methode === 'PUT' ? 'PUT' : 'POST';
   if (options.offre === true ? !ecritureOffrePermise(methodeE, adresse, options) : !ecritureFavoriPermise(adresse)) { noterDiag(options.message === true ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const estMsg = options.message === true || options.offre === true;   // 5.583 : un message ordinaire, SUR SON CLIC : en plus, SA conversation seulement (liste des messages)
@@ -26061,6 +26060,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
   //    en FORME, début, fin) — la comparaison ne prend jamais la requête de VRM pour celle de Julien.
   const finObs = debutEcritureVrmObs(methodeE, adresse);
   return requeteVinted(estMsg ? 'message' : 'favori', async () => {
+    filsPartageOublier();   // on écrit chez Vinted : plus aucune lecture d'avant ne sert (audit-favoris-avance D5)
     // Le bail revérifié AU MOMENT où la requête part (jamais sur un bail perdu pendant l'attente de la file).
     if (!estMsg && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
     const pg = estMsg ? await pageVintedPour(acc) : await pageFavoriPour(acc);
