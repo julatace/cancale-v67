@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {redigerFinFavoris,nombresFinFavoris} from './fin-lot-textes.js';
+import {redigerFinFavoris,redigerFavoriEnvoye,nombresFinFavoris} from './fin-lot-textes.js';
 import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
@@ -108,6 +108,33 @@ export async function notifierFinFavoris(owner,fin,{envoyer=sendPushToAll}={}){
     return {envoye:!!(r&&r.sent),titre:t.title};
   });
 }
+// ── (27 déc.) UN MESSAGE PARTI = UNE NOTIFICATION ────────────────────────────
+// Julien : « je reçois pas de notification sur mon iPhone comme quoi VRM aurait envoyé des messages aux favoris […] à chaque fois
+// qu'un favori part, je veux que VRM m'informe » (remplace, pour les envois, le « jamais une par message » du 23 déc.).
+// LA PREUVE est la file du serveur : `valeur.envoi` n'existe qu'au passage à « envoyé » d'une tentative AUTORISÉE (jamais refusé,
+// jamais incertain), ou quand un « à vérifier » a été RELU dans la conversation. Ce que l'extension ajoute (`dit` : pseudo, titre,
+// prix de l'offre faite) n'est que du texte, nettoyé ici ; absent ⇒ pas dit. Une par envoi : la transition n'arrive qu'une fois,
+// et la clé (`cle`) tient dans la cloche. Aucune attente de regroupement : son étiquette n'est d'aucun genre (notif-belle.js) ;
+// seules SES heures calmes la rangent sans sonner. Réglage à elle : famille « Messages aux favoris » (notif-textes.js).
+export function ditPropre(brut){
+  const r=brut&&typeof brut==='object'&&!Array.isArray(brut)?brut:{};
+  const x=r.dit&&typeof r.dit==='object'?r.dit:{},lot=r.lot&&typeof r.lot==='object'?r.lot:null;
+  const qui=String((lot&&lot.pseudo)||x.qui||''),article=typeof x.article==='string'?x.article.replace(/\s+/g,' ').trim().slice(0,80):'';
+  const n=lot?Number(lot.n):0,p=Number(lot?lot.prix:x.prix);
+  return {...(/^[\w.-]{1,40}$/.test(qui)?{qui}:{}),...(article&&!lot?{article}:{}),...(Number.isInteger(n)&&n>=2&&n<=100?{lot:n}:{}),...(Number.isFinite(p)&&p>0&&p<1e6?{prix:Math.round(p*100)/100}:{})};
+}
+export async function notifierFavoriEnvoye(owner,uid,envoi,brut,{envoyer=sendPushToAll}={}){
+  if(!envoi||!envoi.id)return {envoye:false,raison:'pas-envoye'};
+  return contexteVendeur.run({owner},async()=>{
+    const redaction={sorte:'favoriEnvoye',...ditPropre(brut)};
+    const t=redigerFavoriEnvoye(redaction,'fr');
+    const idem=createHash('sha256').update(String(uid)+':'+String(envoi.id)+':'+String(envoi.at)).digest('hex').slice(0,24);
+    const r=await envoyer({cat:'favorienvoi',title:t.title,body:t.body,url:DESTINATIONS.favorisFile(),tag:'fav-envoi-'+idem,cle:'fav-envoi-'+idem,redaction});
+    return {envoye:!!(r&&r.sent),...(r&&r.coupe?{raison:r.coupe}:r&&r.calme?{raison:'heures calmes'}:{})};
+  });
+}
+// Un lot d'UN seul favori, parti et déjà dit : le bilan « 1 message envoyé » répéterait la même chose.
+export const finDejaDite=(fin,dit)=>!!(dit&&fin&&fin.total===1&&fin.envoyes===1&&!fin.interrompue);
 // ── LE TOUR DU MODE AUTOMATIQUE (2 nov.) ─────────────────────────────────────
 // Appelé par le pilote de l'app (VRM ouvert dans un onglet, intervalle tiré au
 // hasard). 1. L'état de la file seule (éteint, pause, horaires, quotas…) : rien
@@ -416,7 +443,13 @@ export async function routeFavoris(req,res){
     // (28 oct., « que ça me prévienne ») La file vient de finir : une notification
     // avec le bilan (catégorie « favoris », activée par défaut). Un échec d'envoi
     // ne change rien à la réponse : la file est déjà rangée.
-    if(req.method==='POST'&&req.body?.action==='terminer'&&r.valeur?.fin)await notifierFinFavoris(owner,r.valeur.fin).catch(()=>{});
+    // (27 déc.) CHAQUE message parti (à la main ou automatique) : une notification, avant le bilan de la file.
+    let ditSeul=false;
+    if(req.method==='POST'&&['terminer','trancher'].includes(req.body?.action)&&r.valeur?.envoi){
+      const n=await notifierFavoriEnvoye(owner,uid,r.valeur.envoi,req.body.action==='terminer'?req.body.brut?.data:{dit:req.body.dit}).catch(()=>null);
+      ditSeul=!!(n&&n.envoye);delete r.valeur.envoi;
+    }
+    if(req.method==='POST'&&req.body?.action==='terminer'&&r.valeur?.fin&&!finDejaDite(r.valeur.fin,ditSeul))await notifierFinFavoris(owner,r.valeur.fin).catch(()=>{});
     if(req.method==='POST'&&req.body?.action==='terminer'&&r.valeur?.nouvelleDemande)await notifierDemandeAuto(owner,r.valeur.nouvelleDemande).catch(()=>{});
     // (5.376) La carte du logo demande le suivi en NOMBRES (`carte`), calculé ici par la règle de l'app.
     const pourCarte=req.method==='GET'?String(req.query?.carte||'')==='1':req.body?.carte===true;

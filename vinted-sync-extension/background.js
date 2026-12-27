@@ -26118,6 +26118,18 @@ async function registreFavori(uid) { try { const m = (await chrome.storage.local
 //    par son id de notification — l'offre (heure, montant envoyé), le message (heure, n° de version). Écrit AU GESTE, à la
 //    réponse de Vinted, jamais deviné ; lu par le panneau (`favorisPourCarte` → `faits`). 3 000 favoris au plus par compte.
 const FAITS_FAVORIS = 'vrmFavorisFaitsN';
+// 5.817 (`favorinotif`) : pseudo, titre, offre — bornés, ce qui est LU seulement (null si rien).
+function ditFavori(qui, article, prix) {
+  const q = String(qui || ''), a = String(article || '').replace(/\s+/g, ' ').trim().slice(0, 80), p = Number(prix);
+  const o = { ...(/^[\w.-]{1,40}$/.test(q) ? { qui: q } : {}), ...(a ? { article: a } : {}), ...(Number.isFinite(p) && p > 0 && p < 1e6 ? { prix: Math.round(p * 100) / 100 } : {}) };
+  return Object.keys(o).length ? o : null;
+}
+// Le titre pas dit par la conversation : celui de SON annonce, par l'identifiant (jamais par ressemblance) ; pas lu ⇒ rien.
+async function titreFavoriLu(uid, itemId, titre) {
+  if (String(titre || '').trim()) return String(titre);
+  const lu = await dressingLu(String(uid)).catch(() => null), it = lu && Array.isArray(lu.items) ? lu.items.find((x) => x && String(x.id) === String(itemId)) : null;
+  return it && typeof it.title === 'string' ? it.title : '';
+}
 async function noterFaitFavori(uid, nid, quoi) {
   if (typeof nid !== 'string' || !nid || nid.length > 160) return;
   try { const m = (await chrome.storage.local.get(FAITS_FAVORIS))[FAITS_FAVORIS] || {}; const u = m[String(uid)] = m[String(uid)] && typeof m[String(uid)] === 'object' ? m[String(uid)] : {};
@@ -31523,7 +31535,7 @@ function entreeJournal(sorte, extra, t) {
   if (num(x.b) && num(x.b) !== e.a) e.b = num(x.b);
   if (num(x.x)) e.x = num(x.x);
   // 5.791 (`gestesauto`) : la CONVERSATION d'un geste fait seul (son n°, une identité) — la notification ouvre CETTE conversation.
-  if (num(x.c)) e.c = num(x.c);
+  if (num(x.c)) e.c = num(x.c); else if (typeof x.c === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.c)) e.c = x.c.toLowerCase();   // 5.817 : une conversation récente = un uuid
   if (prix(x.p) !== undefined) e.p = prix(x.p);
   if (prix(x.de) !== undefined) e.de = prix(x.de);
   if (prix(x.vers) !== undefined) e.vers = prix(x.vers);
@@ -35153,7 +35165,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // 5.694 (18 déc.) : un 401 (la session de la PAGE a expiré, rien n'est créé) n'est pas un refus de Vinted : « VRM attend »
   //    (une attente de la file : la personne reste à servir), jamais « Vinted a refusé » (la personne perdue).
   const raisonRefusFavori=(s)=>Number(s)===401?'vrm_attend':Number(s)>=400&&Number(s)<500?'vinted_refus':'vrm_attend';
-  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?raisonRefusFavori(status):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
+  // 5.817 (`favorinotif`, Julien, 27 déc. : « à chaque fois qu'un favori part, je veux que VRM m'informe ») : ce que la notification
+  //    DIT d'un envoi — le pseudo et le titre lus dans CE fil, le prix de l'offre FAITE. Jamais la preuve : le serveur ne notifie que
+  //    sa propre file, à l'accusé « envoyé ». Rien de lu ⇒ rien de dit.
+  let dit=null;
+  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?raisonRefusFavori(status):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{}),...(resultat==='envoye'&&dit?{dit}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
@@ -35425,7 +35441,8 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!texteSurVinted(texteV).ok){noterDiag('favori_texte_final_interdit');return rep('refuse',0,'texte_interdit');}
     // 5.552 (`averifierseul`) : la conversation de CE favori gardée AVANT toute écriture (uuid, texte, article, acheteur) — un envoi
     //    qui finit « à vérifier » est relu SEUL plus tard (`verifierFavorisAVerifier`, la même lecture que la relecture d'après l'envoi).
-    await noterFaitFavori(uid,body.notificationId,{envoi:{conv:uuid,req:1,t:String(texteV||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
+    dit=ditFavori(login,titre,op?op.prix:repriseMoitie?pxFait:null);
+    await noterFaitFavori(uid,body.notificationId,{envoi:{...(dit?{dit}:{}),conv:uuid,req:1,t:String(texteV||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
     // 4c. L'offre, sur CETTE transaction.
     if(op){
       await pauseFavori('offre',uid);
@@ -35734,6 +35751,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //    d'abord, VUE dans la conversation, puis le message (plus bas) : jamais un message qui annoncerait une offre pas faite.
     //    La séquence « comme Bleam » (message seul, la fenêtre d'offre ouverte par Vinted traitée d'abord) reste sans offre.
     if(versionB&&!offre){
+      dit=ditFavori(c?.opposite_user?.login,await titreFavoriLu(uid,body.itemId,c?.transaction?.item_title),repriseMoitie?((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).px:null);
       const r=await sequenceFavoriBleam({uid,acc,body,offre:repriseMoitie?null:offre,convId,convRoute,c,tx,prixAnnonce,devise,version:versionB,cb:cbF,etape,partie,compterEcrit:()=>{ecrits++;},tRes,premier,offreOuverte:!repriseMoitie&&!!(creation&&creation.offreOuverte)});
       if(r.variante!=null)variante=r.variante;
       if(r.resultat==='envoye'){await noterChoixFavori(uid,body,convId,versionB,r.offreFaite===true);etape('confirmation');}
@@ -35788,6 +35806,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // (5.370) {pseudo} = {username} ; {article} = le titre lu dans CE fil ; {prix} = l'offre faite,
   // sinon le prix de l'annonce — inconnu ⇒ rien ne part (jamais « à  € »).
   const infosMsg={article:String(c?.transaction?.item_title||''),prix:prixOffreFait!=null?prixOffreFait:prixAnnonce};
+  dit=ditFavori(c?.opposite_user?.login,await titreFavoriLu(uid,body.itemId,infosMsg.article),prixOffreFait);
   if(prixRequisFavori(version.texte)&&!prixTexteFavori(infosMsg.prix))return rep('refuse',0,'offre_prix_inconnu');
   const texteBrut=personnaliserMessageFavori(version.texte,String(c?.opposite_user?.login||''),undefined,infosMsg).slice(0,2000);
   // (5.398) Jamais à l'octet près le texte d'un des derniers messages partis de ce compte :
@@ -35803,7 +35822,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // captcha, pause, autre compte ou onglet fermé pendant l'attente ⇒ le message ne part pas).
   if(prixOffreFait!=null){
     attente=jeton;
-    const att=await attendreOffreMessage(jeton,{uid:String(uid),convId,texte:texteFinal,variante:version.n,tRes,suivi:grant.suivi||null,itemId:body.itemId,recipientId:body.recipientId,acc},(nom,x)=>{if(grant.suivi)notifierApp({type:'favoris',uid:String(uid),suivi:grant.suivi,etape:nom,...(x||{})});});
+    const att=await attendreOffreMessage(jeton,{uid:String(uid),convId,texte:texteFinal,variante:version.n,tRes,suivi:grant.suivi||null,itemId:body.itemId,recipientId:body.recipientId,...(dit?{dit}:{}),acc},(nom,x)=>{if(grant.suivi)notifierApp({type:'favoris',uid:String(uid),suivi:grant.suivi,etape:nom,...(x||{})});});
     if(!att.ok){noterDiag('favori_message_pas_parti_'+att.raison);return rep('refuse',0,att.raison);}
   }
   await pauseFavori('reponse', uid);
@@ -35819,7 +35838,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // 5.414 : le message TAPÉ dans le champ de CETTE conversation, « Envoyer », puis VU dans le fil (sinon incertain, jamais renvoyé).
   // 5.476 : le registre AVANT « Envoyer » (s'il part ou peut partir, il ne repartira jamais) ; effacé si rien n'est parti, certain.
   await noterRegistreFavori(uid,body.itemId,body.recipientId,'m');
-  await noterFaitFavori(uid,body.notificationId,{envoi:{conv:String(convId),route:convRoute,t:String(texteFinal||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
+  await noterFaitFavori(uid,body.notificationId,{envoi:{...(dit?{dit}:{}),conv:String(convId),route:convRoute,t:String(texteFinal||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
   const r=await interfaceVinted(acc,'message',{conv:String(convId),route:convRoute,texte:texteFinal,favori:true,humain:true});
   if(r.rienParti||(!r.ok&&r.status>=400&&r.status<500))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');
   const freinMsg=!r.ok&&(r.status===429||r.status===403);   // 5.583 : le message refusé par un frein n'est PAS parti
@@ -41653,7 +41672,7 @@ async function verifierFavorisAVerifier() {
     else if (msgs) { const sansAuteur = msgs.some((x) => !x || typeof x !== 'object' || (estEcritFavori(x) && texteMessageFavori(x).trim() && !auteurMessageFavori(x))); const m = monMessageFavori(msgs, await moiVinted(st.uid)); if (m === true) parti = true; else if (m === false && !plusLoin && !sansAuteur) parti = false; }
     if (parti === null) return pasSu(!msgs ? 'illisible' : plusLoin ? 'incomplete' : 'auteur');
     }
-    const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
+    const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page', ...(parti && e.dit ? { dit: e.dit } : {}) });
     if (!r.ok) { await poserMemo(avant); noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null, pourquoi: 'serveur' }; }   // VRM pas joint : relu plus tard, pas compté
     await oublierAutoAVerifier(st.uid, nid);
     if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
@@ -41724,7 +41743,7 @@ async function reprendreMessagesFavoris() {
             if (rq && rq.ok) await noterTexteRecent(e.uid, e.texte);
             if (okR) { noterDiag('favori_req_reprise_envoye'); if (Number.isInteger(e.variante)) await noterVarianteDerniere(e.uid, 'favori', e.variante); n++; }
             else if (rq && rq.ok) noterDiag('favori_req_reprise_pas_relu');
-            const brut = okR ? { ok: true, data: { resultat: 'envoye', raison: '', ecrits: 3, etape: 'confirmation' } } : rq && rq.rienParti ? { ok: false, data: { resultat: 'refuse', raison: 'onglet_vinted', ecrits: 2, etape: 'envoi', cause: rq.sansPage === 'jeton' ? 'onglet:jeton' : 'onglet' } } : rq && rq.status >= 400 && rq.status < 500 ? { ok: false, data: { resultat: 'refuse', raison: 'vinted_refus', ecrits: 2, etape: 'envoi', cause: 'http_' + rq.status } } : { ok: false, data: { resultat: 'incertain', raison: 'reponse_inconnue', ecrits: 3, etape: 'envoi' } };
+            const brut = okR ? { ok: true, data: { resultat: 'envoye', raison: '', ecrits: 3, etape: 'confirmation', ...(e.dit ? { dit: e.dit } : {}) } } : rq && rq.rienParti ? { ok: false, data: { resultat: 'refuse', raison: 'onglet_vinted', ecrits: 2, etape: 'envoi', cause: rq.sansPage === 'jeton' ? 'onglet:jeton' : 'onglet' } } : rq && rq.status >= 400 && rq.status < 500 ? { ok: false, data: { resultat: 'refuse', raison: 'vinted_refus', ecrits: 2, etape: 'envoi', cause: 'http_' + rq.status } } : { ok: false, data: { resultat: 'incertain', raison: 'reponse_inconnue', ecrits: 3, etape: 'envoi' } };
             try { await terminerFavoriServeur(e.uid, jeton, brut); } catch (_) {}
             await finir(okR ? 'envoye' : brut.data.resultat, okR ? '' : brut.data.raison);
             return;
@@ -59220,7 +59239,7 @@ async function lotAuLieuDuFavori(uid, acc, body) {
   // La garde du prix a refusé le prix du lot (rien d'écrit) : l'invitation sans prix part à la place, jamais un prix forcé.
   if (r && r.ok !== true && !sansPrix && ['garde-prix', 'garde-confirmer', 'prix'].includes(String(r.code)) && !(r.ecrits > 0)) { sansPrix = true; r = await envoyer(true); }
   const ecrits = Number.isInteger(r && r.ecrits) ? r.ecrits : 2;   // inconnu ⇒ pessimiste (jamais repris)
-  if (r && r.ok === true) { noterDiag('favori_lot_auto_' + (sansPrix ? 'invitation' : 'prix')); return { resultat: 'envoye', raison: 'lot_propose', ecrits: Math.max(ecrits, 2), lot: { n: g.items.length, pseudo: String(g.pseudo || '').slice(0, 40), sansPrix } }; }
+  if (r && r.ok === true) { noterDiag('favori_lot_auto_' + (sansPrix ? 'invitation' : 'prix')); return { resultat: 'envoye', raison: 'lot_propose', ecrits: Math.max(ecrits, 2), lot: { n: g.items.length, pseudo: String(g.pseudo || '').slice(0, 40), sansPrix, ...(!sansPrix && Number(r.prix) > 0 ? { prix: Number(r.prix) } : {}) } }; }
   noterDiag('favori_lot_auto_' + String((r && r.code) || 'ko').replace(/[^\w-]/g, '').slice(0, 20));
   if (ecrits === 0) {
     if (r && r.code === 'deja') return { resultat: 'ignore', raison: 'lot_deja', ecrits: 0 };
@@ -59893,7 +59912,7 @@ async function raNoter(uid, e, si = null) {
   });
   // 5.808 (`iajournal`) : la réponse écrite par l'IA est PARTIE (« fait » = confirmé par Vinted), jamais un essai.
   if (r === true && !refuse && e.etat === 'fait' && note && note.source === 'ia' && note.texte && estIdConv(note.conv)) iaDeposer({ sorte: 'reponse', article: 'conv:' + note.conv, sortie: JSON.stringify({ message: String(note.texte) }), issue: 'envoye', titre: String(note.titre || ''), qui: String(note.pseudo || '') });
-  if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
+  if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, c: note && note.conv, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
   return refuse ? false : r === true ? true : null;
 }
 async function raArreter(uid, raison) {
