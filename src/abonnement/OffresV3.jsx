@@ -6,10 +6,17 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import CartesOffres from './CartesOffres.jsx';
-import CeQueVrmFait from './CeQueVrmFait.jsx';   // il ajoute les textes « o3.* »
+import CeQueVrmFait from './CeQueVrmFait.jsx';
 import { VersionsSite } from './VersionsSite.jsx';
 import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, localeCourante, ajouterTextes } from '../i18n/index.js';
+import fr from '../i18n/langues/fr/offresV3.js';
+import en from '../i18n/langues/en/offresV3.js';
+import es from '../i18n/langues/es/offresV3.js';
+import it from '../i18n/langues/it/offresV3.js';
+import de from '../i18n/langues/de/offresV3.js';
+
+ajouterTextes({ fr, en, es, it, de });
 
 // La ligne « Sans … » d'une offre se DÉDUIT de la règle du serveur (décision de Julien, 23 déc.) : un mot par droit à false, dans cet
 // ordre ; aucun texte écrit à la main. Rien de false ⇒ pas de ligne.
