@@ -133,8 +133,7 @@ export function argentAVenir({ vinted, lbc, ebay, vestiaire, versements, etatTx,
     for (const o of vinted) {
       if (!o || (cachee && cachee(o))) continue;
       if (R.classer(o.status) !== 'pending') continue;
-      // (27 déc., chiffres) Une vente vue par e-mail (pas encore relue chez Vinted) est vendue, son argent est à venir : SON vrai n° de transaction.
-      const tx = o._venteEmail && o._txMail ? o._txMail : o.transaction_id != null ? o.transaction_id : o.id;
+      const tx = o.transaction_id != null ? o.transaction_id : o.id;
       if (tx == null) continue;
       const e = etatTx ? etatTx(tx) : null;
       if (e && (e.s === 450 || e.s === 220 || e.s >= 500)) continue;

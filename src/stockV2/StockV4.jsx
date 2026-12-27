@@ -31,6 +31,7 @@ import { plancheSous } from './meubleVue.js';
 import { ReglesMeuble } from './ReglesMeuble.jsx';
 import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
+import { compterStatuts } from '../etagereStatut.js';
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -432,6 +433,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   // (27 déc., audit « chiffres ») « Articles » = LE total de l'étagère, comme à l'ordinateur (en ligne, à poster, vendus à envoyer) : le
   // téléphone y écrivait les seules annonces en ligne (84 contre 95). Annonces pas lues ⇒ « — », comme avant ; « En ligne » reste nommé dessous.
   const nTotal = nAffiche == null ? null : Math.max(nAffiche, s.lignes.length);
+  const nEnLigne = nAffiche == null ? null : compterStatuts(s.lignes).enligne;   // (27 déc., chiffres) le nombre de l'ordinateur : un article vendu, à envoyer, n'est plus « en ligne »
   const memeNombre = !lit && !litVentes && !arPasSu && !(ar && ar.auMoins) && nTotal != null && nTotal > 0 && nTotal === aRangerCles.length;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
   const sitesFiltre = sitesFiltreStock();
@@ -446,7 +448,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           <p className="ro-val" data-v4st-paires={memeNombre || nTotal != null ? String(nTotal) : ''} data-v4st-a-ranger={memeNombre ? arAttr : undefined}>{lit ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : nTotal == null ? '—' : nombre(nTotal)}</p>
           {!lit && !memeNombre && nTotal > 0 && !arPasSu && !litVentes ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nTotal - aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nTotal, aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/> : null}</span> : null}
           <div className="ro-legende">
-            {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nAffiche)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nAffiche)}</b></span> : null}
+            {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nEnLigne)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nEnLigne)}</b></span> : null}
             {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
               : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
