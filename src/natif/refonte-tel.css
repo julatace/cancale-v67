@@ -191,6 +191,8 @@
   .vrm-main[data-ecran="ventes"] [data-vq-autres] .n-v3-liste { margin: 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; overflow: hidden !important; gap: 0 !important; }
   .vrm-main[data-ecran="ventes"] [data-vq-autres] .n-v3-ligne { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vq-autres] .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main[data-ecran="ventes"] [data-vq-autres] .n-v3-ligne-corps { padding: 12px !important; }
+  .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-rangee-icone svg { color: var(--ro-t2) !important; stroke: currentColor; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat].n-groupe.n-groupe { margin: 12px 16px !important; padding: 0 !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-groupe-carte { margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] :is(.n-rangee, .n-rangee-corps, .n-rangee-icone) { background: transparent !important; box-shadow: none !important; }

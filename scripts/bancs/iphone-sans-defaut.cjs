@@ -10,6 +10,8 @@ require('./_porte-banc.cjs');
 //   B  (chaque écran) : chaque bouton visible est vraiment SOUS le doigt (elementFromPoint), et le toucher change quelque chose
 //      (écran, état, feuille, adresse ouverte) ; le délai est écrit, rouge au-delà de `BANC_REPONSE_MS` (défaut 1500 : machine partagée ;
 //      l'app visée : 100 ms) — `CPU=4` ralentit le processeur comme un téléphone ;
+//   T  un toucher sur la COPIE d'un écran (montrée inerte le temps des lectures) n'est jamais perdu : enfoncé tout de suite, refait sur
+//      l'écran vrai — la cause de « j'appuie, il se passe rien » ;
 //   C  la conversation à offre acceptée : pas de « Facture » ; le prix accepté, l'ancien barré ; l'offre de l'acheteur à gauche, UNE
 //      surface ; l'état dans la carte de l'article ; pas de vide sous le dernier message ; le champ à 8 px de la zone sûre.
 // ROUGE sur le code d'avant (`BANC_DIST=<dist d'avant>`). `ECRANS=ventes,argent` · `SANS_BOUTONS=1` · `SHOTS=dossier`.
@@ -52,15 +54,30 @@ const ESPION = () => { const G = window.__g = {}; window.open = (u) => { G.t2 = 
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--disable-dev-shm-usage'] });
-  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: true, b: baseIphone(), url: '/?tab=journee', dsf: 2 });
-  ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); }); pg.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }).catch(() => {});
-  if (Number(process.env.CPU) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
-  await pret(pg); await pg.evaluate(ESPION);
+  // La page est relancée si le navigateur est tué (machine partagée à court de mémoire) : la section repart de zéro, ses verdicts avec.
+  let nav, ctx, pg, erreurs = []; const toutes = [];
+  const lancer = async () => { if (nav) await nav.close().catch(() => {}); nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--disable-dev-shm-usage'] });
+    ({ ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: true, b: baseIphone(), url: '/?tab=journee', dsf: 2 })); toutes.push(erreurs);
+    ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); }); pg.on('dialog', (d) => d.dismiss().catch(() => {}));
+    const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }).catch(() => {});
+    if (Number(process.env.CPU) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
+    await pret(pg); await pg.evaluate(ESPION); };
+  const section = async (f) => { for (let k = 0; ; k++) { const avant = [ok, ko]; try { if (!pg || pg.isClosed() || k) await lancer(); await f(); return; } catch (e) { if (k >= 8 || !/crash|closed|Unable to capture|page\.goto|Timeout/i.test(String(e && e.message))) throw e; [ok, ko] = avant; console.log('  ↻ navigateur tué, la section repart'); await new Promise((r) => setTimeout(r, 6000)); } } };
+  // ══ T : à la réouverture, la dernière COPIE de l'écran est montrée le temps des lectures : un toucher dessus n'est jamais perdu.
+  if (!process.env.ECRANS || /copie/.test(process.env.ECRANS)) await section(async () => { console.log('T · toucher la copie d’un écran pendant les lectures');
+    await aller(pg, '?tab=ventes'); const copiee = await pg.waitForFunction(() => new Promise((k) => { const r = indexedDB.open('vrm-copies-ecrans'); r.onerror = () => k(false); r.onsuccess = () => { try { const t = r.result.transaction('copies').objectStore('copies').getAll(); t.onsuccess = () => k(t.result.some((x) => x.ecran === 'ventes')); } catch (_) { k(false); } }; }), null, { timeout: 60000, polling: 1500 }).then(() => true, () => false);
+    dit(copiee, 'T0 la copie de Ventes est gardée'); if (!copiee) return;
+    let ouvrirPorte; const porte = new Promise((k) => { ouvrirPorte = k; }); await pg.route('**/rest/v1/**', async (r) => { await porte; return r.fallback(); });   // les lectures sont TENUES, jamais un délai fixe
+    await pg.goto(`http://127.0.0.1:${PORT}/?tab=ventes`.replace('127.0.0.1', new URL(pg.url()).hostname), { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+    const c = await pg.waitForFunction(() => { const v = document.querySelector('[data-copie-ecran="ventes"] [data-vq-case="terminees"]'); if (!v || document.getElementById('vrm-apercu')) return null; const r = v.getBoundingClientRect(); const x = Math.min(r.left + r.width / 2, 380); return r.width > 20 && r.left < 370 ? { x, y: r.top + r.height / 2 } : null; }, null, { timeout: 90000, polling: 200 }).then((h) => h.jsonValue(), () => null);
+    dit(!!c, 'T1 la copie est montrée pendant que les lectures sont tenues'); if (!c) { ouvrirPorte(); return; }
+    await pg.touchscreen.tap(c.x, c.y); await pg.waitForTimeout(150); dit(await pg.evaluate(() => !!document.querySelector('[data-copie-ecran] [data-touche]')), 'T2 le bouton touché s’enfonce tout de suite');
+    ouvrirPorte(); const fait = await pg.waitForFunction(() => { const e = [...document.querySelectorAll('[data-vq-case="terminees"]')].find((x) => !x.closest('[data-copie-ecran]') && x.getClientRects().length); return e && ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].some((a) => e.getAttribute(a) && e.getAttribute(a) !== 'false'); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+    dit(fait, 'T3 l’écran vrai arrive et le toucher y est refait : « Terminées » est ouvert'); await pg.unroute('**/rest/v1/**').catch(() => {}); await pg.close().catch(() => {});
+  });
   const bas = 844 - 34 - 60;   // au-dessus de la barre d'onglets
   // ══ C : la conversation ══
-  if (!process.env.ECRANS || /conversation/.test(process.env.ECRANS)) { console.log('C · conversation, offre acceptée, rien de payé');
+  if (!process.env.ECRANS || /conversation/.test(process.env.ECRANS)) await section(async () => { console.log('C · conversation, offre acceptée, rien de payé');
     await aller(pg, '?tab=messages');
     const la = await pg.evaluate(() => { const e = [...document.querySelectorAll('.vrm-kr, .vg-fil')].find((x) => /acheteur_exemple/.test(x.innerText)); if (e) e.click(); return !!e; });
     dit(la, 'C0 la conversation est dans la liste'); await pg.waitForSelector('.vrm-chat-panel .vmo', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(2500);
@@ -73,12 +90,12 @@ const ESPION = () => { const G = window.__g = {}; window.open = (u) => { G.t2 = 
     dit(/44/.test(m.prix) && /49/.test(m.avant), 'C4 le prix accepté (44 €), l’ancien (49 €) barré', { prix: m.prix, avant: m.avant }); dit(m.etatDedans, 'C5 « Prix accepté » est dans la carte de l’article');
     dit(m.der && m.pied && m.pied.t - m.der.b < 40, 'C6 pas de vide sous le dernier message', m.der && m.pied ? m.pied.t - m.der.b : null); dit(m.champ && m.haut - m.champ.b <= 34 + 24, 'C7 le champ est juste au-dessus de la zone sûre', m.champ ? m.haut - m.champ.b : null);
     const d = (await pg.evaluate(DEFAUTS, { haut: 59, bas: 844, zone: '.vrm-chat-panel', trou: 9999 })); dit(!d.length, 'C8 aucun texte coupé, superposé, aucune pastille coupée', d.slice(0, 6));
-  }
-  for (const [nom, url] of ECRANS) { console.log('— ' + nom); await aller(pg, url);
+  });
+  for (const [nom, url] of ECRANS) await section(async () => { console.log('— ' + nom); await aller(pg, url);
     for (let k = 0; k < 2; k++) { if (k) { const f = await pg.evaluate(() => { const c = [document.scrollingElement, ...document.querySelectorAll('.vrm-main,main')].find((x) => x && x.scrollHeight > x.clientHeight + 60); if (!c) return false; c.scrollTop = 620; return true; }); if (!f) break; await pg.waitForTimeout(700); }
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + (k || '') + '.jpg'), type: 'jpeg', quality: 72 });
       const d = (await pg.evaluate(DEFAUTS, { haut: k ? 125 : 0, bas, trou: 120 })).filter((x) => x.quoi !== 'photo-absente'); dit(!d.length, `D ${nom}${k ? ' (plus bas)' : ''} : aucun défaut visible`, d.slice(0, 8)); }
-    if (process.env.SANS_BOUTONS) continue; await aller(pg, url);
+    if (process.env.SANS_BOUTONS) return; await aller(pg, url);
     const B = (await pg.evaluate(BOUTONS, { haut: 60, bas })); const couverts = B.filter((b) => b.recouvert); dit(!couverts.length, `B ${nom} : aucun bouton recouvert`, couverts.map((b) => `${b.t} < ${b.recouvert}`).slice(0, 6));
     const morts = [], tard = []; const vus = {}; let n = 0, pire = 0;
     for (const b of B) { if (n >= MAXB) break; const f = b.cl.split(' ').slice(0, 3).join('.'); vus[f] = (vus[f] || 0) + 1; if (vus[f] > 2 || b.recouvert || b.eteint || b.actif || /Supprimer|déconnecter/i.test(b.t)) continue; n++;
@@ -87,7 +104,7 @@ const ESPION = () => { const G = window.__g = {}; window.open = (u) => { G.t2 = 
       const g = await pg.evaluate(() => ({ ...window.__g })).catch(() => ({ t2: 1, tc: 0 })); if (!g.t2) morts.push(`${b.t || b.cl}${g.tc ? '' : ' (pas de clic)'}`); else { const r = Math.round(g.t2 - g.t0); pire = Math.max(pire, r); if (r > LENT) tard.push(`${b.t} ${r} ms`); }
       await aller(pg, url); }
     dit(!morts.length, `B ${nom} : chaque bouton fait quelque chose (${n} touchés, le plus lent ${pire} ms)`, morts); dit(!tard.length, `B ${nom} : réponse sous ${LENT} ms`, tard);
-  }
-  dit(!erreurs.length, 'Z aucune erreur de page', erreurs.slice(0, 4));
+  });
+  { const E = [...new Set(toutes.flat())]; dit(!E.length, 'Z aucune erreur de page', E.slice(0, 4)); }
   console.log(ko ? `✗ ${ko} rouge(s), ${ok} vert(s)` : `✓ ${ok} vert(s)`); await nav.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('ARRÊT', e && e.message); process.exit(2); });

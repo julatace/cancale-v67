@@ -7,6 +7,7 @@
 //   P  en tête d'une conversation, le prix ACCEPTÉ, l'ancien barré ; l'état dans la carte de l'article ;
 //   O  la pastille « Ouverture… » : au-dessus de la barre d'onglets, jamais pour un défilement, jamais sans fin ;
 //   S  l'offre du fil : une seule surface, du côté de qui l'a faite ; le petit avatar n'est plus couvert par la marque du site ;
+//   T  un toucher sur la copie d'un écran n'est jamais perdu, ni refait ailleurs que sur le même bouton ;
 //   M  une seule gouttière.
 // Le rendu (textes coupés, trous, boutons qui ne répondent pas) : scripts/bancs/iphone-sans-defaut.cjs. Données inventées.
 // `--mutation` : chaque règle réaffaiblie doit rendre l'audit ROUGE.
@@ -14,7 +15,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.resolve(__dirname, '..');
-const LUS = ['src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx'];
+const LUS = ['src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx', 'src/toucherCopie.js', 'src/AttenteEcran.jsx', 'src/main.jsx'];
 const sansCom = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
 async function controler(T) {
@@ -54,6 +55,17 @@ async function controler(T) {
   dit(/vmo-carte">[\s\S]*vmo-heure[\s\S]*\{gestes/.test(S['src/messages/BulleOffre.jsx']), 'S2 l’heure est DANS la carte, comme dans un message');
   dit(/horsPhoto=\{taille <= 22\}/.test(S['src/natif/CompteV4.jsx']) && /!petitSansPhoto && !aCote \? <i/.test(S['src/natif/CompteV4.jsx']), 'S3 sur un avatar de 22 px, la marque du site est à côté, jamais posée dessus');
   dit(/\.vrm-chat-overlay \.vrm-chat-panel\s*\{\s*padding-bottom:\s*0 !important/.test(M), 'S4 la zone du bas de l’iPhone n’est comptée qu’une fois sous le champ');
+  // ── T ── un toucher sur la copie d'un écran : la vraie règle, sur de faux boutons.
+  let K = null; { const d2 = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'v18t-')); try { fs.writeFileSync(path.join(d2, 'm.mjs'), T['src/toucherCopie.js']); K = await import(pathToFileURL(path.join(d2, 'm.mjs')).href); } catch (_) { K = null; } finally { fs.rmSync(d2, { recursive: true, force: true }); } }
+  const el = (texte, at = {}, parent = null, copie = false) => { const L = Object.entries(at).map(([name, value]) => ({ name, value })); return { tagName: 'BUTTON', attributes: L, textContent: texte, parentElement: parent, isConnected: true, disabled: false, getAttribute: (n) => (at[n] == null ? null : at[n]), closest: () => (copie ? {} : null) }; };
+  const doc = (L) => ({ querySelectorAll: () => L }); global.document = { body: null };
+  const rangA = el('', { 'data-ligne': 'v:900001' }), rangB = el('', { 'data-ligne': 'v:900002' });
+  const sig = K && K.signature(el('Ouvrir', { 'data-g': 'ouvrir' }, rangA), null), vraiA = el('Ouvrir', { 'data-g': 'ouvrir' }, rangA), vraiB = el('Ouvrir', { 'data-g': 'ouvrir' }, rangB);
+  dit(K && K.memeBouton(sig, doc([vraiB, vraiA])) === vraiA, 'T1 le toucher est refait sur le même bouton, dans la même rangée');
+  dit(K && K.memeBouton(sig, doc([vraiB])) === null && K.memeBouton(sig, doc([vraiA, el('Ouvrir', { 'data-g': 'ouvrir' }, rangA)])) === null && K.memeBouton(sig, doc([el('Ouvrir', { 'data-g': 'ouvrir' }, rangA, true)])) === null, 'T2 une autre rangée, deux candidats, ou une copie ⇒ rien n’est touché');
+  dit(K && K.memeBouton(K.signature(el('À répondre 7', { 'data-v': 'rep' }), null), doc([el('À répondre 13', { 'data-v': 'rep' }), el('Non lues 13', { 'data-v': 'rep2' })])) !== null, 'T3 un nombre qui a changé n’empêche pas de reconnaître le bouton');
+  dit(K && ['Supprimer', 'Envoyer', 'Accepter l’offre', 'Publier', 'Imprimer 2 bordereaux', 'Delete', 'Löschen', 'Rifiuta'].every((t) => K.engage(el(t))) && !K.engage(el('À retirer 3', { 'aria-pressed': 'false' })) && !['Terminées 12', 'Filtres', 'Stock', 'En route'].some((t) => K.engage(el(t))), 'T4 un geste qui engage n’est jamais refait tout seul ; une navigation, oui');
+  dit(/import '\.\/toucherCopie\.js'/.test(S['src/main.jsx']) && /touchee > 0 && hotePlein && \(tout \|\| touchee > 1\)/.test(S['src/AttenteEcran.jsx']) && Number((/PLAFOND_TOUCHEE_MS = (\d+)/.exec(S['src/AttenteEcran.jsx']) || [])[1]) <= 5000, 'T5 la copie touchée cède la place à l’écran vrai (5 s au plus)');
   // ── M ──
   const v4 = S['src/natif/v4.css'];
   dit(/\[data-ecran="journee"\]\s*\{\s*--n-gouttiere:\s*22px/.test(v4) && /\.n-v4-col\s*\{[^}]*padding:\s*0 var\(--n-gouttiere, 16px\)/.test(v4) && /\.n-v3-pilules\s*\{\s*padding:\s*0 var\(--n-gouttiere, 16px\)/.test(v4), 'M1 une seule gouttière (16) ; Aujourd’hui garde la sienne (22)');
@@ -73,6 +85,12 @@ const MUT = [
   ['src/App.jsx', "for (const ev of ['click', 'keydown'])", "for (const ev of ['pointerdown', 'keydown', 'touchstart'])"],
   ['src/App.jsx', 'b = setTimeout(fin, OUVERTURE_FIN_MS)', 'b = 0'],
   ['src/styles-chargement.css', '--vrm-pastille-barre: 56px', '--vrm-pastille-barre: 0px'],
+  ['src/toucherCopie.js', 's.rangee === sig.rangee', 'true'],
+  ['src/toucherCopie.js', 'c.length === 1 ? c[0] : null', 'c[0] || null'],
+  ['src/toucherCopie.js', "&& !e.closest(exclure)", ''],
+  ['src/toucherCopie.js', 'RE_ENGAGE.test(nomDe(e))', 'false'],
+  ['src/AttenteEcran.jsx', '(touchee > 0 && hotePlein && (tout || touchee > 1)) || ', ''],
+  ['src/main.jsx', "import './toucherCopie.js';", ''],
   ['src/messages/messages-21dec.css', 'align-self: flex-start !important', 'align-self: center !important'],
   ['src/natif/CompteV4.jsx', 'horsPhoto={taille <= 22}', ''],
   ['src/natif/v4.css', '.n-v4-col { display: block !important; padding: 0 var(--n-gouttiere, 16px)', '.n-v4-col { display: block !important; padding: 0 22px'],

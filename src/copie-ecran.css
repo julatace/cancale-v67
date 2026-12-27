@@ -1,6 +1,8 @@
 /* (20 nov., affichage instantané) La copie d'un écran (src/CopieEcran.jsx) : à la place de l'écran vrai, inerte, datée. */
 .vrm-ce { position: relative; }
 .vrm-ce-contenu { pointer-events: none; user-select: none; -webkit-user-select: none; }
+/* (27 déc.) Le bouton touché s'enfonce tout de suite : la copie répond, le geste est refait sur l'écran vrai (src/toucherCopie.js). */
+.vrm-ce-contenu [data-touche] { opacity: .55 !important; transform: scale(.97) !important; }
 /* La mention : petite, grise, posée sur une ligne qui existe déjà (en-tête de groupe, ligne du grand titre) — rien ne saute. */
 .vrm-ce-mention {
   position: absolute; right: 16px; z-index: 2; transform: translateY(-50%);
