@@ -20351,7 +20351,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
   const journalIa = { cle: 'ia', libelle: tr(ordi ? 'iaJ.titre' : 'iaJ.court'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
   // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
-  const publications = { cle: 'publications', libelle: tr(ordi ? 'pubf.titre' : 'pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
+  const publications = { cle: 'publications', libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE

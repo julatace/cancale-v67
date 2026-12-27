@@ -1211,8 +1211,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // d'hier qui le rendait (App.jsx, `rendreTache('annonces')`) est caché derrière cette liste — la question n'était montrée nulle part.
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
       // (24 déc., proposition 113) « Prix à vérifier » vit dans CE créneau (posé au téléphone et à l'ordinateur, quel que soit le filtre).
-      aReglerV2={<>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
-      enAttente={<>{carteBaisses}<RangeePublications/><BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      aReglerV2={<><RangeePublications/>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
+      enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}

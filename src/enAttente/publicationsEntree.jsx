@@ -12,9 +12,13 @@ import './publicationsEntree.css';
 export const EVT_PUBLICATIONS = 'vrm:publications';
 export function ouvrirPublications() { try { window.dispatchEvent(new Event(EVT_PUBLICATIONS)); } catch (_) {} }
 
+// Le dernier nombre lu sur cet appareil, pour CE vendeur : la rangée est à sa place dès le premier rendu (rien ne pousse la liste).
+const CLE_N = 'vrm_pub_n';
+const moi = () => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } };
+const memoire = () => { try { const x = JSON.parse(localStorage.getItem(CLE_N) || 'null'); return x && x.o && x.o === moi() && Number.isInteger(x.n) ? x.n : null; } catch (_) { return null; } };
 let nb = null, luA = 0, enVol = false, modules = null;
 const abonnes = new Set();
-export function poserNbPublications(n) { const v = Number.isInteger(n) ? n : null; if (v === nb) return; nb = v; for (const f of abonnes) { try { f(v); } catch (_) {} } }
+export function poserNbPublications(n) { const v = Number.isInteger(n) ? n : null; if (v === nb) return; nb = v; try { if (v != null && moi()) localStorage.setItem(CLE_N, JSON.stringify({ o: moi(), n: v })); } catch (_) {} for (const f of abonnes) { try { f(v); } catch (_) {} } }
 export function poserModulePublications(M) { modules = M; }   // ce que l'app fournit (base, session) — la coque, une fois
 async function relire(force) {
   if (enVol || !modules || (!force && Date.now() - luA < 60000)) return;
@@ -26,9 +30,9 @@ async function relire(force) {
   } catch (_) {} finally { enVol = false; }
 }
 export function useNbPublications() {
-  const [n, setN] = React.useState(nb);
+  const [n, setN] = React.useState(() => (nb == null ? memoire() : nb));
   React.useEffect(() => {
-    abonnes.add(setN); setN(nb);
+    abonnes.add(setN); if (nb != null) setN(nb);
     const t = setTimeout(() => relire(false), 2500);
     const v = () => { if (document.visibilityState === 'visible') relire(false); };
     const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relire(true); };
