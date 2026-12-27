@@ -78,7 +78,15 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // (Annonces, Ventes, Achats, Messages, Favoris) : leur forme n'est plus une seconde table ici. C'est CELLE d'avant l'app, au pixel près —
 // `window.__vrmFormeEcran` (public/demarrage-titres.js, fabriqué par scripts/audit-demarrage-titres.cjs `formes`, styles `.fe` dans
 // index.html) : les vrais boutons, les vrais noms, les nombres et les lignes gris. Une seule source ⇒ rien ne bouge entre l'écran de
-// démarrage, le squelette et l'écran vrai (banc squelette-a-sa-place, ± 4 px). Script absent ⇒ des rangées, comme un écran sans forme.
+// démarrage, le squelette et l'écran vrai (banc squelette-a-sa-place, ± 4 px). Script absent ⇒ `secoursSite`.
+// (27 déc., capture de Julien : Ventes → « Terminées », le squelette PAR-DESSUS les onglets) Le script qui donne la forme peut manquer (le
+// matin d'une mise en ligne, le service worker servait celui de la veille ; public/sw.js le relit maintenant). Le secours était une liste
+// posée tout en haut, là où l'écran montre déjà ses vrais onglets. Ses rangées commencent maintenant SOUS les parties fixes de l'écran
+// (places de `formes`, scripts/audit-demarrage-titres.cjs) : des cartes grises, aucun bouton, rien sous un onglet (banc attente-fixe, `version`).
+const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82] };   // [haut, pas, hauteur]
+const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS_FIXE.ventes; return <div aria-hidden="true" data-sq-secours="" style={{ position: 'relative', height: 700 }}>
+  {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
+</div>; };
 const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages']);
 const formeSite = (ecran) => {
   let html = '';
@@ -88,7 +96,7 @@ const formeSite = (ecran) => {
     html = window.__vrmFormeEcran ? window.__vrmFormeEcran(cle, esp ? esp.site : (document.documentElement.getAttribute('data-vrm-espace') === 'attente' || document.documentElement.getAttribute('data-vrm-boot-espace') === 'attente') ? 'vinted' : '') : '';
   } catch (_) { html = ''; }
   // Messages et Favoris (leur grand titre sous la barre) : la page commence 4 px plus bas que leur contenu vrai.
-  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : <Attente forme="rangees" n={7} titre/>;
+  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : secoursSite(ecran);
 };
 // (27 déc.) LA SUITE de la même forme (titres et rangées seulement), dans l'écran déjà posé dont la liste se lit encore : exactement à la
 // place des rangées de l'écran de démarrage — avant, une dalle arrondie d'un autre dessin les remplaçait, puis les cartes vraies.

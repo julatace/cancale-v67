@@ -68,7 +68,6 @@ const TRACES = {
   croix: '<path d="M12 5v14M5 12h14"/>',
   tri: '<path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
-  entonnoir: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
   imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
   alerte: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   suite: '<path d="m9 18 6-6-6-6"/>',
@@ -91,7 +90,7 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
-const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.termines', 'a3.annules', 'av3.filtres', 'v4.chercher',
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'atel.o.retires',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'v4a.f.avecFav', 'v4a.f.sansFav', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
@@ -136,7 +135,7 @@ function formes() {
     // La puce du site : « Vinted ⌄ » dans son espace, « Tous ⌄ » ailleurs. Sans elle : trois cases, toute la largeur.
     var nom = site ? T('onglets.site.' + site) : '';
     var puce = plusieurs() ? pilule('spuce', nom || T('fsc.toutesCourt'), 0, 0, site === 'vinted' ? '<u><svg viewBox="4.25 0 15.51 24" width="8.7" height="13.4" fill="currentColor"><path d="' + TRACES.vinted + '"/></svg></u>' : site ? '<u></u>' : '', svg('chevron', 12, 2.4)) : '';
-    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 2, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 1)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 2, 2)) + '</div>';
+    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 3, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 3, 2)) + '</div>';
     var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
     if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';
     s += bloc('fe-tri', 'tri', { top: 164, right: 16 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
@@ -144,20 +143,35 @@ function formes() {
     // La liste suit la rangée des filtres (jamais une place d'avant sous une autre rangée).
     return s + liste(V.r && V.r.length && V.r[0][0] === 216 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
   };
+  // (27 déc., capture de Julien : « tu dois être fixe ») LA CASE de Ventes choisie la dernière fois (src/ventes/caseVentes.js) est celle qui
+  // s'allume dès la première image : « En cours » s'allumait, puis « Terminées ». Hors d'« En cours » : ni bouton d'impression ni en-têtes,
+  // la liste commence sous « Toutes » — SA place, notée par case (src/attente/formesVues.js).
   F.ventes = function () {
-    var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, V = vue('ventes'), s = '';
-    s += '<div class="fe-l fe-stc" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '')
-      + pilule('spuce', T('vq.cours'), nb(C.envoyer, 3), 1) + pilule('spuce', T('vq.terminees'), nb(C.terminees, 3)) + pilule('spuce', T('vq.annulees'), nb(C.annulees, 3)) + pilule('spuce', T('vq.retours'), nb(C.retours, 3)) + '</div>';
-    s += bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, s = '', c = document.documentElement.getAttribute('data-vrm-boot-colis') || lire('vrm_ventes_case');
+    if (!/^(envoyes|toutes|terminees|annulees|retours)$/.test(c || '')) c = '';
+    var on = c === 'envoyes' ? '' : c;
+    var V = vue(c ? 'ventes:' + c : 'ventes');
+    var P = [['', 'vq.cours', C.envoyer], ['terminees', 'vq.terminees', C.terminees], ['annulees', 'vq.annulees', C.annulees], ['retours', 'vq.retours', C.retours]];
+    s += '<div class="fe-l fe-stc' + (c === 'retours' ? ' fe-fin' : '') + '" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '');
+    for (var i = 0; i < P.length; i++) s += pilule('spuce', T(P[i][1]), nb(P[i][2], 3), P[i][0] === on ? 1 : 0);
+    s += '</div>' + bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    var def = [[233, 115], [356, 115], [479, 115]];
+    if (c) { def = []; for (var k = 0; k < 7; k++) def.push([(c === 'toutes' ? 154 : 96) + 92 * k, 84]); }
     // Rien à imprimer la dernière fois : le bouton est là pendant la lecture (l'écran vrai le montre aussi), comme lui.
-    s += bloc('fe-plein', 'plein', { top: 96, left: 16, right: 16 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
-    return s + labs(V, [164, 204]) + liste(V, [[233, 115], [356, 115], [479, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4); });
+    else s += bloc('fe-plein', 'plein', { top: 96, left: 16, right: 16 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
+    // Un souvenir qui passerait sous le bouton (une autre case, une version d'avant) ne vaut rien : la place par défaut.
+    if (V.r && V.r.length && !(Number(V.r[0][0]) >= (c ? 88 : 150))) V = {};
+    return s + labs(V, c ? [] : [164, 204]) + liste(V, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + (h > 100 ? os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4) : os('', 113, y0 + h - 40, 150, 18, 5)); });
   };
+  // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de trois cases et le rond des filtres, puis les colis par point — la
+  // forme de son attente à lui (src/natif/ecrans/AchatsTel.jsx `AttenteCartes`), à sa place. Avant : cinq cases et deux boutons d'un autre écran.
   F.achats = function () {
-    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['a3.o.confirmer'], ['a3.o.termines'], ['a3.annules']];
-    s += '<div class="fe-g" data-sq-onglets="" style="top:12px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-k' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
-    s += '<div class="fe-l fe-stc fe-plate" style="top:128px"><span class="fe-p" data-sq-repere="apuce">' + svg('entonnoir', 16, 1.7) + '<em>' + T('av3.filtres') + '</em>' + svg('chevron', 12, 2.2) + '</span><span class="fe-p" data-sq-repere="apuce">' + svg('loupe', 16, 1.7) + '<em>' + T('v4.chercher') + '</em></span></div>';
-    return s + labs(V, [200]) + liste(V, [[239, 115], [362, 115], [485, 115]], function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('', 28, y0 + 16, 60, 60, 12) + os('', 104, y0 + 24, 150, 12, 6) + os('', 104, y0 + 48, 100, 11, 6); });
+    var V = vue('achats'), s = '', N = [['a3.o.retirer', 1], ['a3.o.route'], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
+    if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
+    s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
+    s += bloc('fe-rd', 'afiltre', { top: h0, right: 16 }, svg('filtre', 18, 1.8));
+    for (var y = h0 + 62; y < 700; y += 356) s += os('', 16, y, 36, 36, 6) + os('', 64, y + 8, 165, 20, 6) + bloc('fe-c', 'rangee', { top: y + 70, height: 242 }) + '<div class="fe-ap" style="top:' + (y + 71) + 'px"><i></i><i></i><i></i></div>' + os('', 27, y + 260, 235, 18, 6) + os('', 27, y + 284, 114, 16, 6);
+    return s;
   };
   var alertes = bloc('fe-c fe-al', 'alertes', { top: 4, left: 16, right: 16, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
   F.messages = function () {
@@ -456,7 +470,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
   const NOMS = { ventes: ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
-    achats: ['a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.termines', 'a3.annules', 'av3.filtres', 'v4.chercher'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
+    achats: ['a3.o.retirer', 'a3.o.route', 'atel.o.retires'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
     const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);
