@@ -2,6 +2,6 @@
 export default {
   "pf.bientot": "Kommt bald",
   "pf.bientot.titre": "{site}",
-  "pf.bientot.phrase": "Im Moment arbeitet VRM mit Vinted. {site} kommt bald: Du musst nichts tun.",
+  "pf.bientot.phrase": "Im Moment arbeitet VRM mit {ouverts}. {site} kommt bald: Du musst nichts tun.",
   "pf.bientot.groupe": "Demnächst in VRM",
 };

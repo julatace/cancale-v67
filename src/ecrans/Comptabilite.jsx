@@ -25195,7 +25195,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.
     : aucunCompteNeuf() === true
-    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? 'pc.vide.messages' : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
+    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? (zoneMessages === 'favoris' ? 'pc.vide.favoris' : 'pc.vide.messages') : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
         action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('messites')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title={tr('commun.aucunCompteVinted')} vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
@@ -32791,7 +32791,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && <div className="v2m-tete" data-msg-zone-tous="">{/* (21 déc., messages-favoris) deux TUILES + diode de 6 px, plus de pilules */}<SegmentMessages label={tr('v2.msg.seg')} valeur={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
-      {curSub==='messages' && filTous && zoneMessages==='favoris' && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
+      {/* (27 déc.) aucun compte relié : la carte du dessus suffit, pas de squelettes de favoris qui ne viendront pas */}{curSub==='messages' && filTous && zoneMessages==='favoris' && aucunCompteNeuf() !== true && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
           comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
           v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">

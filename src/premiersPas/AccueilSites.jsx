@@ -14,16 +14,22 @@
 // Le robot : le composant UNIQUE du conseiller (src/mentor/Robot.jsx), jamais redessiné ici.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
-import { SITES_ACCUEIL, NOMS_SITES, DOMAINES, LIENS_SITES, brancherSite } from './accueilSites.js';
+import { estPropose } from '../sitesProposes.js';
+import { SITES_ACCUEIL as SITES_TOUS, NOMS_SITES, DOMAINES, LIENS_SITES, brancherSite } from './accueilSites.js';
 import './accueil-sites.css';
 
 const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+
+// (27 déc., ouverture) La bienvenue ne présente que les sites OUVERTS aux clients (api/_lib/plateformes-ouvertes.js) : elle disait à
+// un nouveau « Je gère tes ventes sur ces 4 sites » alors que Leboncoin et Vestiaire « arrivent bientôt ».
+const SITES_ACCUEIL = SITES_TOUS.filter((s) => estPropose(s));
+const enListe = (l) => { try { return new Intl.ListFormat(localeCourante(), { type: 'conjunction' }).format(l); } catch (_) { return l.join(', '); } };
 
 // Le robot et UNE phrase. `humeur` : 'regarde' · 'content' ; `grand` : la tête de la bienvenue.
 export function RobotDit({ texte, humeur = 'regarde', grand = false, attrs = null }) {
@@ -62,7 +68,7 @@ export function AccueilSites({ prenom = '', onChoisir, onPasser }) {
           <span className="pps-tete pps-tete-grande" aria-hidden="true"><Robot taille={72} humeur={content ? 'content' : 'regarde'}/></span>
           <h1 id="pps-accueil-titre" className="pps-accueil-titre">{salut}</h1>
         </div>
-        <p className="pps-accueil-phrase">{tr('pps.accueil.sites')}</p>
+        <p className="pps-accueil-phrase">{tr('pps.accueil.sites', { sites: enListe(SITES_ACCUEIL.map((s) => NOMS_SITES[s])) })}</p>
         <ul className="pps-sites" data-pps-sites={SITES_ACCUEIL.length} aria-label={tr('pps.accueil.sitesListe')}>
           {SITES_ACCUEIL.map((s, i) => (
             <li key={s} className="pps-site" data-pps-site={s} style={{ '--i': i, '--dx': (i % 2 === 0 ? 1 : -1) * 64 + 'px', '--dy': -(Math.floor(i / 2) + 1) * 72 + 'px' }}>

@@ -5,8 +5,11 @@
 // La coque le montre à la place de l'écran du site (un lien, une notification, un ancien onglet) : rien du site n'est monté.
 import React from 'react';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
+import { sitesProposes } from '../sitesProposes.js';
 import { PreviensMoi } from '../attente/Previens.jsx';   // (24 déc., arrivee-client — 78) « Préviens-moi quand … ouvre »
+
+const ouverts = () => { const l = sitesProposes().map((s) => nomMarqueSite(s) || s); try { return new Intl.ListFormat(localeCourante(), { type: 'conjunction' }).format(l); } catch (_) { return l.join(', '); } };   // (27 déc.) eBay est ouvert : la phrase le dit
 
 export default function PlateformeBientot({ site }) {
   const nom = nomMarqueSite(site) || site;
@@ -15,7 +18,7 @@ export default function PlateformeBientot({ site }) {
       <span className="n-plateforme-bientot-marque" aria-hidden="true"><MarqueSite site={site} taille={32} forme="tuile" ton="encre"/></span>
       <span className="n-plateforme-bientot-mot">{tr('pf.bientot')}</span>
       <h2 id="n-pf-bientot-titre">{tr('pf.bientot.titre', { site: nom })}</h2>
-      <p>{tr('pf.bientot.phrase', { site: nom })}</p>
+      <p>{tr('pf.bientot.phrase', { site: nom, ouverts: ouverts() })}</p>
       {/* (24 déc., Julien — 78) Leboncoin et Vestiaire : un toucher, un e-mail le jour J (remplace « aucun bouton » pour eux seuls). */}
       <PreviensMoi site={site} nom={nom}/>
     </section>

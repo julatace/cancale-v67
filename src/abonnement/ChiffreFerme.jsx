@@ -74,7 +74,7 @@ export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 20 }}>
         {/* (27 déc.) Chaque cadenas NOMME ce qu'il cache : quatre cases muettes ne disaient rien à un nouveau. */}
         {[['eur-1', 'calculs.ca'], ['eur-2', 'calculs.case.benefice'], ['n', 'calculs.case.declarer'], ['pct', 'calculs.case.marge']].map(([cle, mot]) => { const t = cle.split('-')[0]; return (
-          <div key={cle} className="n-groupe" style={{ margin: 0, minWidth: 0, padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, transparent)' }}>
+          <div key={cle} data-calcul-case="" style={{ minWidth: 0, padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, var(--n-trait, transparent))' }}>
             <div data-calcul-nom="" style={{ font: '500 13px/18px var(--n-police, inherit)', color: 'var(--n-v3-gris, inherit)' }}>{tr(mot)}</div>
             <ChiffreFerme type={t} etiquette={false} nomAcces={tr(mot)}/>
           </div>
