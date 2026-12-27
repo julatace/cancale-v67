@@ -146,6 +146,15 @@ export function GlisserRetire({ actif = true, onRetire, libelle = '', cle = '', 
     </div>
   );
 }
+// L'anneau du délai (la règle : `partEcoulee`, src/colis/gestesRetrait.js) : les jours restants au milieu ; plein le dernier jour.
+export function AnneauRetrait({ part, jours, date }) {
+  const C = 2 * Math.PI * 20, aria = jours === 0 ? tr('atel.anneau.0') : tr(jours === 1 ? 'atel.anneau.1' : 'atel.anneau.n', { n: jours, date });
+  return <span className={'apt-anneau' + (part >= 1 ? ' est-plein' : '')} role="img" aria-label={aria} data-av-anneau={part.toFixed(3)} data-av-anneau-jours={String(jours)}>
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle className="est-ecoule" cx="22" cy="22" r="20" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={part > 0 ? null : { display: 'none' }}/></svg>
+    <b aria-hidden="true">{jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: jours })}</b></span>;
+}
+// Pas d'achat prouvé : la même case, avec le logo de SON transporteur (jamais une photo devinée).
+export const CaseLogo = ({ cle, nom, attrs = {} }) => <span className="apt-case-logo" role="img" aria-label={nom || undefined} {...attrs}>{cle ? <LogoTransporteur cle={cle} taille={72}/> : <IcPoint/>}</span>;
 export const LogoColis = ({ cle, nom, attrs = {} }) => (cle ? <span className="apt-colis-logo" role="img" aria-label={nom} {...attrs}><LogoTransporteur cle={cle} taille={28}/></span> : null);
 // UN ACHAT EN ROUTE : la photo en gris, l'arrivée lue (sinon l'étape), la frise.
 export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieursComptes = false, avatar = null, marques = null }) {
@@ -238,7 +247,8 @@ export function GroupesPrets({ liste, Photo, titreDe, avatarDe, arriveDe, plusie
     return <GlisserRetire key={t.cle} cle={t.cle} actif={!!onRetire} onRetire={() => onRetire(l)} libelle={tr('retraits.g.retire') + ' · ' + (t.titre || '')}><CarteColis classe="apt-retrait apt-pret" onToucher={onToucher ? onToucher(t) : null} titre={titreDe(t)} vendeur={l.vendeur}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-pret': p.compte ? '1' : '0', 'data-av-tuile-compte': t.compteCle || '' }}
       photo={<PhotoCarre src={t.photo} Photo={Photo}/>} logo={tp ? <LogoColis cle={tp.cle} nom={tp.nom}/> : null} pastille={pastille ? <span className="apt-pastille">{pastille}</span> : null}
-      droite={l.conv ? <a className="apt-montrer est-mail" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={24}/><b>{tr('atel.prets.code')}</b></a> : null}
+droite={<div className="apt-cote"><span className="apt-cote-code"><span className="apt-pas-recu">{tr('atel.codePasRecu')}</span></span>
+        {l.conv ? <a className="apt-cote-lieu" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={22}/><b>{tr('atel.prets.code')}</b></a> : null}</div>}
       prix={<span className="apt-prix"><b>{t.prix || '—'}</b></span>}
       meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}/></GlisserRetire>; };
   return (

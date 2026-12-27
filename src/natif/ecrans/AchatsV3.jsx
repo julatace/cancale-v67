@@ -35,11 +35,11 @@ import { LogoSite } from '../LogoSite.jsx';   // (22 déc., achats-plateformes) 
 import { FiltresTuilesAchats, ToucheFiltresAchats, useFiltresAchats } from '../../achats/FiltresTuilesAchats.jsx';
 import { nFiltresActifs } from '../../achats/filtresAchats.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
-import { IcItineraire, CarteAchat, GlisserRetire, CarteColis, LogoColis, EntetePoint, CarteEnRoute, PlusDuPoint, GroupePoint, GroupesPrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';   // (26 déc.) les cartes du téléphone
+import { IcItineraire, CarteAchat, GlisserRetire, CarteColis, LogoColis, CaseLogo, AnneauRetrait, EntetePoint, CarteEnRoute, PlusDuPoint, GroupePoint, GroupesPrets, Couverture, AttenteCartes, moisEnMots } from './AchatsTel.jsx';   // (26 déc.) les cartes du téléphone
 import { memeNom, rueDuLieu } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
 import VoirEmailColis, { ID_EMAIL_RECU } from '../../VoirEmailColis.jsx';
-import { trierRetraits, distanceKm, TRIS_RETRAIT } from '../../colis/gestesRetrait.js';
+import { trierRetraits, partEcoulee, distanceKm, TRIS_RETRAIT } from '../../colis/gestesRetrait.js';
 import { envoyerRetrait, maPosition, positionConnue } from '../../colis/envoyerRetrait.js';
 import { noterDepart } from '../Guichet.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
@@ -153,6 +153,15 @@ function CodeACopier({ code, texte }) {
       <span className="av3-plaque vrm-sensible" data-stream-type="code" data-av-code={code}>{texte}</span>
     </button>
   );
+}
+
+// Le même geste sur la carte du téléphone : le code seul, un toucher le copie et le dit.
+function CodeCote({ code, texte }) {
+  const [ok, setOk] = React.useState(false), m = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(m.current), []);
+  const copier = async () => { if (!(await copierCode(code))) return; setOk(true); clearTimeout(m.current); m.current = setTimeout(() => setOk(false), 1400); };
+  return <button type="button" className="apt-cote-code" data-av-copier={code} data-av-copie={ok ? 'ok' : undefined} aria-label={tr('retraits.v.copierAria', { code: texte })} onClick={copier}>
+    <b className="vrm-sensible" data-stream-type="code" data-av-code={code} style={{ '--apt-larg': largeurCode(ok ? tr('retraits.v.copie') : texte) }} aria-live="polite">{ok ? tr('retraits.v.copie') : texte}</b></button>;
 }
 
 // (26 déc., Julien : « les achats à retirer » sans photo) Aucune identité ne relie ce colis : « Relier » propose les achats que VINTED dit prêts
@@ -303,23 +312,28 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const mail = c.x && c.x.src && c.x.src.t && c.x.src.t.emailRecu;
     const mailLu = !code && !qrBouton && !!entetes && !!mail && ID_EMAIL_RECU.test(String(mail));
     const qrVu = c.qr && !qrKo;
-    // (Julien : « ne demande pas si c'est l'achat, tu dois être sûr ») La photo d'un achat PROUVÉ, sinon rien : le code ou le QR prend toute la largeur.
-    const gauche = photo ? <span className="apt-photo" aria-hidden="true">{image}</span> : null;
+    // (Julien : « ne demande pas si c'est l'achat, tu dois être sûr ») La photo d'un achat PROUVÉ, sinon la même case avec le logo du transporteur.
+    const gauche = photo ? <span className="apt-photo" aria-hidden="true">{image}</span> : <CaseLogo cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/>;
     const marque = pastille ? <span className={'apt-pastille' + (dateLue && ech.jours <= 1 ? ' est-presse' : '')} data-av-arrive={arrT.source}>{pastille}</span> : null;
-    const droite = qrVu ? <button type="button" className={'apt-montrer est-qr' + (code ? ' et-code' : '')} data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}>
-      <img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/>{code ? <b className="vrm-sensible" data-stream-type="code" data-av-code={c.code}>{code}</b> : null}</button>
-      : code ? <button type="button" className="apt-montrer est-code" aria-label={tr('retraits.b.code') + ' ' + code} onClick={onOuvrir || undefined}><span className="av3-code-lib">{tr('retraits.b.code')}</span>
-        <b className="vrm-sensible" data-stream-type="code" data-av-code={c.code} style={{ '--apt-larg': largeurCode(code) }}>{code}</b></button>
-      : mailLu ? <div className="apt-montrer est-mail"><b>{tr('atel.codeMail')}</b><VoirEmailColis id={String(mail)} headers={entetes}/></div> : null;
+    // (26 déc., Julien : « le code en plus petit sur la droite de la photo, et juste en dessous le QR code ») Le code se copie, le QR FOURNI s'ouvre en
+    // grand (le comptoir) ; pas de QR : le transporteur et le point, qui ouvrent le comptoir aussi ; pas de code : c'est dit.
+    const lieuC = c.p && c.p.nom ? String(c.p.nom) : '';
+    const droite = <div className="apt-cote">
+      {code ? <CodeCote code={String(c.code)} texte={code}/> : qrVu ? null : <span className="apt-cote-code"><span className="apt-pas-recu">{mailLu ? tr('atel.codeMail') : tr('atel.codePasRecu')}</span></span>}
+      {qrVu ? <button type="button" className="apt-montrer est-qr" data-av-qr="" data-av-qr-afficher={code ? undefined : ''} aria-label={tr('r23.afficherQr') + ' · ' + titre} onClick={onOuvrir || undefined}><img src={c.qr} alt="" decoding="async" onError={() => setQrKo(true)}/></button>
+        : mailLu ? <VoirEmailColis id={String(mail)} headers={entetes}/>
+        : nomT || lieuC ? <button type="button" className="apt-cote-lieu" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : null}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
+    const part = dateLue ? partEcoulee({ debutMs: arr && arr.source === 'arrivee' ? arr.ms : null, finMs: finLue, jours: ech.jours }) : null;
     const quandA = l ? quandRelatif(l.t) : '';
-    return <GlisserRetire actif={!!(retirer && c.compte)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
+    return <GlisserRetire actif={!!(retirer && c.compte)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={photo && transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined,
         'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined }}
       titre={<>{neuf}<span data-av-titre="">{l || c.contenuLu ? titreT : nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis')}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
       prix={prix || num ? <span className="apt-prix">{prix ? <b>{prix}</b> : null}{num ? <span>N°{num}</span> : null}</span> : null}
       meta={l && (l.compte || quandA) ? <>{l.compte ? <span className="n-tt-article-qui"><AvatarRangee t={l}/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}{quandA ? <time className="n-tt-quand">{quandA}</time> : null}</> : null}
       plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}</>}
-      bas={dateLue ? <span className={'apt-dernier' + (ech.jours <= 2 ? ' est-presse' : '')} data-av-limite-texte="lue">{tr('atel.jour.le', { date: jourSemaine(jourLim) })}</span> : dateEst ? <span className="apt-dernier" data-av-limite-texte="estimee">{texteDate}</span> : null}/></GlisserRetire>;
+      bas={dateLue || dateEst ? <span className={'apt-delai' + (dateLue && ech.jours === 0 ? ' est-dernier' : '')} data-av-limite-texte={etatDate}>
+        {part != null ? <AnneauRetrait part={part} jours={ech.jours} date={jourSemaine(jourLim)}/> : null}<span>{dateLue ? tr('atel.jour.le', { date: jourSemaine(jourLim).replace(/ /g, '\u00a0') }) : texteDate}</span></span> : null}/></GlisserRetire>;
   }
   // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) LA CARTE D'UN COLIS : la photo carrée (le logo du transporteur en haut à
   // gauche, le QR FOURNI en haut à droite, « Arrivé il y a N j » en bas), puis le titre, le compte, le code en grand (toucher = copier),
