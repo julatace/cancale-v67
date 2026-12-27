@@ -78388,7 +78388,7 @@ async function filDeVente(uid, conv, tx) {
     if (!Array.isArray(l)) return undefined;
     const r = bon(l); if (r) return r;
   }
-  const l2 = await sbGet(`app_data?id=like.harvest_${uid}_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&select=${S}`);
+  const l2 = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&select=${S}`);
   if (!Array.isArray(l2)) return undefined;
   return bon(l2.filter((r) => r && String(r.tx || '') === String(tx)));
 }
