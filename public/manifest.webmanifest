@@ -2,7 +2,7 @@
   "id": "/",
   "name": "VRM",
   "short_name": "VRM",
-  "description": "Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit : numéros de rangement, colis, codes de retrait et compta.",
+  "description": "Tes ventes Vinted et eBay au même endroit : numéros de rangement, colis, codes de retrait et compta.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "/",
