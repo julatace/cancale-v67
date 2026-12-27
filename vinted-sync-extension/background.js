@@ -16610,9 +16610,9 @@ function ongletMuet(id, maintenant = Date.now()) {
   return false;
 }
 async function premierOngletConnecte(tabs) {
-  const vus = new Map();
-  for (const t of tabs || []) {
-    if (!ongletPret(t)) continue;
+  const vus = new Map(), prets = (tabs || []).filter(ongletPret);
+  if (prets.length < 2) return prets[0] || null;   // un seul : rien à choisir (l'appelant lit son compte)
+  for (const t of prets) {
     const h = hoteOnglet(t); if (!h) continue;
     if (!vus.has(h)) vus.set(h, await compteDuPays(h));
     if (vus.get(h)) return t;
@@ -34001,7 +34001,7 @@ async function executerPourAppCoeur(msg) {
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
       if (mc) { const c = mc[1].toLowerCase(), l = await lireFilPage(acc, c, { timeoutMs: 15000, travail: false, partage: true });   // déjà compté au budget de lecture, plus haut
-        if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
+        if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(await paysDuCompte(acc), 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
         return l; } }
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
     // (5.369) SA réponse, sur SON clic « Envoyer » : il a déjà tapé le texte lui-même

@@ -17,7 +17,7 @@ const MUTATIONS = {
   'P1 onglet jugé sur un autre pays': ["if (vus.get(o.h)) out.push(", 'if (vus.get(o.h) || o.h === ici) out.push('],
   'P2 session périmée préférée': ['a.perimee - b.perimee || a.autre', 'a.autre'],
   'P3 premier onglet venu': ['if (hotes.length > 1) for (const x of hotes) if (await activeUidForDomain(x)) return x;', ''],
-  'P4 onglet de travail au pays rangé': ['let domaine = await paysDuCompte(acc);', "let domaine = (acc && acc.domain) || 'www.vinted.fr';"],
+  'P4 onglet de travail au pays rangé': ['const domaine = await paysDuCompte(acc);   // v18', "const domaine = (acc && acc.domain) || 'www.vinted.fr';   // v18"],
   'P5 photo vers le pays rangé': ['[adresseDeLaPage(plein, pg.hote), corps', '[plein, corps'],
   'P6 série sur le pays figé': ["if (pgF.hote && pgF.hote !== st.dom) {", 'if (false) {'],
   'P7 favoris iPhone sans pays': ['await activeAccountId(domOnglet(sender)).catch', 'await activeAccountId().catch'],
