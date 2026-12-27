@@ -62,6 +62,7 @@ const TRACES = {
   points: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
+  entonnoir: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
   filtre: '<path d="M4 7h16M7 12h10M10 17h4"/>',   // le rond « Filtres » d'Annonces (à côté de sa recherche, `data-ad-v4-rond-filtres`)
   // (26 déc., chargement à sa place) les tracés des boutons des écrans d'un site (src/natif/v3.jsx, src/icones) : dessinés pour de vrai
   ordi: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
@@ -90,7 +91,7 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
-const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'atel.o.retires',
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'atel.o.retires', 'a3.retoursCourt',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'v4a.f.avecFav', 'v4a.f.sansFav', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
@@ -166,14 +167,14 @@ function formes() {
     if (V.r && V.r.length && !(Number(V.r[0][0]) >= (c ? 88 : 150))) V = {};
     return s + labs(V, c ? [] : [164, 204]) + liste(V, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + (h > 100 ? os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4) : os('', 113, y0 + h - 40, 150, 18, 5)); });
   };
-  // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de trois cases et le rond des filtres, puis les colis par point — la
+  // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de quatre cases (« Retours » compris, le nombre dessous) et le bouton des filtres, puis les colis par point — la
   // forme de son attente à lui (src/natif/ecrans/AchatsTel.jsx `AttenteCartes`), à sa place. Avant : cinq cases et deux boutons d'un autre écran.
   F.achats = function () {
-    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['atel.o.retires']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 168;
+    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['a3.o.retirer', !route], ['a3.o.route', route], ['atel.o.retires'], ['a3.retoursCourt']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 228;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
-    s += bloc('fe-rd', 'afiltre', { top: h0, right: 16 }, svg('filtre', 18, 1.8));
-    for (var y = h0 + 62; y < 700; y += 356) s += os('', 16, y, 36, 36, 6) + os('', 64, y + 8, 165, 20, 6) + bloc('fe-c', 'rangee', { top: y + 70, height: 242 }) + '<div class="fe-ap" style="top:' + (y + 71) + 'px"><i></i><i></i><i></i></div>' + os('', 27, y + 260, 235, 18, 6) + os('', 27, y + 284, 114, 16, 6);
+    s += bloc('fe-rd fe-haut', 'afiltre', { top: h0, right: 16 }, svg('entonnoir', 18, 1.5));
+    for (var y = h0 + 68; y < 700; y += 350) s += os('', 16, y, 36, 36, 8) + os('', 64, y + 4, 165, 16, 5) + os('', 64, y + 24, 60, 14, 5) + bloc('fe-c', 'rangee', { top: y + 78, height: 240 }) + '<div class="fe-ap" style="top:' + (y + 79) + 'px"><i></i><i></i><i></i></div>' + os('', 27, y + 266, 110, 16, 5);
     return s;
   };
   var alertes = bloc('fe-c fe-al', 'alertes', { top: 4, left: 16, right: 16, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
@@ -483,7 +484,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
   const NOMS = { ventes: ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
-    achats: ['a3.o.retirer', 'a3.o.route', 'atel.o.retires'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
+    achats: ['a3.o.retirer', 'a3.o.route', 'atel.o.retires', 'a3.retoursCourt'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.offres', 'verre2.msg.nonLues'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
     const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);

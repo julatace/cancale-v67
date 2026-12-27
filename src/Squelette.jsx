@@ -56,7 +56,7 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 const V4 = {
   journee: { h: 850, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
-    ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 22, 346, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
+    ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 38, 314, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
     ['case', 502, 22, 167, 97, 12], ['case', 502, 201, 167, 97, 12],
     ['lab', 636, 22, 120, 13, 6], ...[22, 111, 199, 288].map((x) => ['photo', 659, x, 81, 81, 14]),
     // (17 déc., squelette-a-sa-place) sous les photos, le choix Jour · Semaine · Mois des indicateurs (plus deux cases : mesuré)

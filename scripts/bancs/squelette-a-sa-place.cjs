@@ -50,7 +50,7 @@ const VRAI = {
     rangee: '.n-v3-liste > .n-vt-rang', vignette: '.n-vt-rang .n-v3-vignette', rtitre: '.n-vt-rang .n-v3-ligne-titre' },
   annonces: { recherche: '.n-eg-recherche > .n-recherche', rfiltre: '.n-af-filtrer', creer: '[data-na-creer="annonces"]', spuce: '.n-fsc-fusion', segment: '[data-eg-tete-v3] .n-segmente-choix', fav: '.n-af-pastilles > *', tri: '.n-af-tri',
     rangee: '.n-v4a-liste .n-ar-glisse', vignette: '.n-ar-glisse .n-ar-photo', rtitre: '.n-ar-glisse .n-ar-titre', rsous: '.n-ar-glisse .n-ar-meta' },
-  achats: { acase: '[data-av3-tuile]', apuce: '.av3-fpuce', lab: '.n-v4-lab', rangee: '.n-v3-liste > .n-v3-ligne' },
+  achats: { acarte: '.apt-geo, [data-apt-geo], .av3-tel > :first-child', acase: '[data-av3-tuile]', afiltre: '[data-achats-filtres-ouvrir]', rangee: '.apt-colis, .av3-tel [data-apt-colis]' },
   messages: { alertes: '.vrm-main .n-groupe-carte', vues: '.vg-ms-vues .n-segmente-choix', mrangee: '.vg-ms-liste .vg-fil' },
   favoris: { alertes: '.vrm-main .n-groupe-carte' },
   journee: { lab: '.n-v4-lab', gros: '.n-v4-gros', sous: '.n-v4-heros .n-v4-sous', graphe: '.n-v4-graphe', plein: '.n-v4-plein', jcreer: '[data-na-creer]', case: '.n-v4-duo > *', photo: '.n-v4-photos > *', indseg: '.n-v4-ind-seg' },
@@ -68,7 +68,7 @@ const TETE = ['espretour', 'espplus', 'titre', 'rond'];
 const REQUIS = {
   ventes: [...TETE, 'aide', 'statuts', 'spuce', 'filtre', 'plein', 'rangee', 'vignette'],
   annonces: [...TETE, 'aide', 'recherche', 'rfiltre', 'creer', 'segment', 'fav', 'tri', 'rangee', 'vignette'],
-  achats: [...TETE, 'aide', 'acase', 'apuce', 'rangee'],
+  achats: [...TETE, 'aide', 'acarte', 'acase', 'afiltre', 'rangee'],
   messages: [...TETE, 'alertes', 'vues', 'mrangee'],
   favoris: [...TETE, 'alertes'],
   journee: ['lab', 'gros', 'graphe', 'plein', 'jcreer', 'case', 'photo'],

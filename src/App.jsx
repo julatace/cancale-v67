@@ -34581,9 +34581,13 @@ function AppCoeur() {
     // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
   // s'ouvre déjà sur les sites prouvés (« au moins » : Vinted dès ses comptes lus) — l'écran ne saute pas quand la tête arrive.
   const sitesAuMoinsN1 = useSitesAuMoins();
-  const sitesEsp = Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length ? sitesAuMoinsN1 : sitesN1);
   const barresEsp = useBarres(OUTILS_BARRES);
   const [zoneMsgEsp, setZoneMsgEsp] = useState(() => { try { return window.__vrmMsgZoneEspace || ''; } catch (_) { return ''; } });
+  // (27 déc.) eBay ajouté à la barre du propriétaire sans être prouvé (`sitesBarreOffre`) ne décide pas de l'espace d'un écran commun : il
+  // arrive après la première image (« propriétaire » se lit au serveur) et la tête de Ventes et de Messages changeait de forme.
+  const ebayAjoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && Array.isArray(sitesN1) && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay')
+    && !/ebay/.test(String(tab) + ' ' + String(platSub || '') + ' ' + String(tab === 'messages' ? zoneMsgEsp : ''));
+  const sitesEsp = ebayAjoute && sitesN1Prouves.length ? sitesN1Prouves : Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length ? sitesAuMoinsN1 : sitesN1);
   React.useEffect(() => { const f = (e) => setZoneMsgEsp((e && e.detail && e.detail.espace) || ''); window.addEventListener('vrm:msg-zone', f); return () => window.removeEventListener('vrm:msg-zone', f); }, []);
   // La page « Plus » d'un espace (Comptes, Réglages Vinted…) garde la barre de CET espace tant qu'elle est montrée.
   const [collantEsp, setCollantEsp] = useState(null);

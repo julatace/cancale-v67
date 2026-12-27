@@ -50,12 +50,14 @@ function profil(b0, { vinted, sites = [], ebayRelie = false }) {
   delete b.main[0].data.vrm_onglets_barre; delete b.main[0].data.vrm_barres;
   return b;
 }
+// (27 déc., Julien : « ne doit pas avoir Leboncoin ») Ce banc joue le PROPRIÉTAIRE : eBay, qui lui est ouvert, est toujours dans SA barre
+// (`sitesBarreOffre`, `ebayAjoute`). La barre d'un client suit son offre : audit-barre-racine.
 const PROFILS = [
-  { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, n1: ['journee', 'vinted', 'garage', 'compta'] },
-  { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, n1: ['journee', 'vinted', 'garage', 'compta'] },
+  { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, ebayAjoute: true, n1: ['journee', 'vinted', 'ebay', 'garage', 'compta'] },
+  { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, ebayAjoute: true, n1: ['journee', 'vinted', 'ebay', 'garage', 'compta'] },
   { id: 'vinted-ebay', nom: 'Vinted + eBay', vinted: 2, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'vinted', 'ebay', 'garage', 'compta'] },
   { id: 'ebay', nom: 'eBay seul', vinted: 0, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'ebay', 'garage', 'compta'] },
-  { id: 'nouveau', nom: 'aucun site', vinted: 0, n1: ['journee', 'garage', 'compta'] },
+  { id: 'nouveau', nom: 'aucun site', vinted: 0, ebayAjoute: true, n1: ['journee', 'ebay', 'garage', 'compta'] },
 ].filter((p) => !process.env.PROFILS || process.env.PROFILS.split(',').includes(p.id));
 const VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
 // Les écrans mélangés (tous sites) : jamais une place de la barre racine (24 déc.). Les clés sont celles de la barre (`data-n-onglet`).

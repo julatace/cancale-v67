@@ -521,7 +521,7 @@ function francaisDesMorceaux(R, r, fr, base, demarrage) {
     const d = {};
     for (const [k, v] of Object.entries(fr)) if (!(k in base) && (ex.has(k) || P.some((x) => k.startsWith(x)) || S.some((x) => k.endsWith(x))
       || PA.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z)))) d[k] = v;
-    for (const k of Object.keys(d)) if (fr[k + '.art'] != null && !(k + '.art' in base)) d[k + '.art'] = fr[k + '.art'];
+    for (const k of Object.keys(d)) for (const v of ['.art', '@unSite', '@ebayOuvert']) if (fr[k + v] != null && !(k + v in base)) d[k + v] = fr[k + v];
     if (Object.keys(d).length) out[abs] = d;
   }
   return out;

@@ -127,7 +127,7 @@ async function partieF(nav, W, th) {
     await ouvrirFiche(o.pg, '3119');
     const mv = await o.pg.evaluate(mesureSites);
     await o.pg.screenshot({ path: path.join(SHOTS, `fiche-vendue-${suf}.png`) });
-    dit(!!mv && mv.section && mv.rangs.some((r) => r.etat === 'vendue') && mv.rangs.every((r) => !r.publier) && mv.rangs.length >= 4, `F7 ${suf} : vendue (N°3119) ⇒ « Vendue » datée, « Publier » nulle part`, mv && mv.rangs);
+    dit(!!mv && mv.section && mv.rangs.some((r) => r.etat === 'vendue') && mv.rangs.every((r) => !r.publier) && mv.rangs.some((r) => r.site === 'ebay') && !mv.rangs.some((r) => /leboncoin|vestiaire/.test(r.site)),   /* 27 déc. : Vinted et eBay seuls, un site plus proposé n'a pas de ligne */ `F7 ${suf} : vendue (N°3119) ⇒ « Vendue » datée, « Publier » nulle part`, mv && mv.rangs);
     dit(!o.erreurs.length, `F ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
   } catch (err) { dit(false, `F ${suf} : le banc a rencontré une erreur`, String(err && err.stack || err)); }
   finally { await o.ctx.close().catch(() => {}); }

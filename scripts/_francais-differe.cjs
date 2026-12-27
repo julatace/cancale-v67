@@ -180,9 +180,11 @@ function analyser(R, fr, textes, sources) {
   for (const [k, v] of Object.entries(fr)) (lue(k, exacts, P, S, D) ? base : reste)[k] = v;
   // (26 nov., vocabulaire-article) `cle.art` (la forme « article » d'une clé, choisie par t() hors Sneakers)
   // part AVEC sa clé : t() la lit chaque fois qu'il lit `cle`.
+  // (27 déc.) `cle@unSite`, `cle@ebayOuvert` (src/i18n/index.js) de même : arrivée après sa clé, la variante laissait lire
+  // « Publier partout » au lieu de « Publier sur eBay » à la première ouverture (banc publier-partout, scénario J).
   for (const k of Object.keys(fr)) {
-    if (!/\.art$/.test(k)) continue;
-    const b = k.slice(0, -4);
+    if (!/\.art$|@[A-Za-z]+$/.test(k)) continue;
+    const b = k.replace(/\.art$|@[A-Za-z]+$/, '');
     if (!(b in fr)) continue;
     if (b in base) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
   }
@@ -202,7 +204,7 @@ function analyser(R, fr, textes, sources) {
     if (!lues.length) continue;
     injecter.add(e);
     const part = {};
-    for (const k of lues) { part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art']; }
+    for (const k of lues) { part[k] = reste[k]; for (const v of ['.art', '@unSite', '@ebayOuvert']) if (reste[k + v] != null) part[k + v] = reste[k + v]; }
     parEntree.set(e, part);
   }
   return { base, reste, demarrage, entrees, injecter, parEntree };
