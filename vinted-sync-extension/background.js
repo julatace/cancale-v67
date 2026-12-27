@@ -2932,7 +2932,17 @@ async function noterCompteEcrit(uid, sig) {
 
 async function captureAllAccounts() {
   const results = [];
+  // v18 (<onglet-compte-regle>) : le même compte vu sur plusieurs pays ⇒ UN seul est rangé, celui dont la session finit le plus tard
+  //  (un pays quitté garde un cookie périmé : il écrasait la bonne session et le bon pays, le dernier de la liste gagnait).
+  const meilleur = new Map();
   for (const d of VINTED_DOMAINS) {
+    const u = await activeAccountId(d).catch(() => null); if (!u) continue;
+    const f = finDeSession(await getCookie(d, 'access_token_web').catch(() => null)), m = meilleur.get(String(u));
+    if (!m || f > m.f) meilleur.set(String(u), { d, f });
+  }
+  for (const d of VINTED_DOMAINS) {
+    const u = await activeAccountId(d).catch(() => null);
+    if (u && meilleur.has(String(u)) && meilleur.get(String(u)).d !== d) continue;
     const uid = await captureDomain(d);
     if (uid) results.push({ domain: d, uid });
   }
@@ -4659,18 +4669,20 @@ function noterFilsBoite(uid, boite) {
   } });
 }
 // UN fil lu chez Vinted, depuis la page, par la requête de la page (uuid connu ⇒ nouvelle messagerie, sinon l'ancienne adresse), puis rangé.
-async function lireFilVinted(uid, conv, classe) {
+async function lireFilVinted(uid, conv, classe, plafond) {
   const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, code: 'compte' };
-  const refus = await gardeLecture(String(uid), acc, classe); if (refus) return { ok: false, code: String(refus.code || 'garde') };
+  const refus = await gardeLecture(String(uid), acc, classe, plafond); if (refus) return { ok: false, code: String(refus.code || 'garde') };
   const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {}, u = RE_UUID_BOITE.test(String(conv)) ? String(conv).toLowerCase() : f[conv] && RE_UUID_BOITE.test(String(f[conv].u || '')) ? f[conv].u : '';
   const adresse = (u && adresseMessagerieVinted(acc.domain || 'www.vinted.fr', u)) || `/api/v2/conversations/${conv}`;
   const r = await vintedPage(acc, 'GET', adresse, null, { timeoutMs: 15000, travail: false });
   if (!r || !r.ok || !r.json) { noterDiag('fil_lecture_' + (Number(r && r.status) || 0)); return { ok: false, code: 'vinted', status: Number(r && r.status) || 0 }; }
   let p = filAncienneForme(r.json) || r.json;
   if (idConversationReponse(p) !== String(conv) && !(u && p.conversation && p.conversation.uuid === u)) { noterDiag('fil_autre_conversation'); return { ok: false, code: 'autre' }; }
-  await storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', String(conv), JSON.stringify(r.json), adresse);
-  await majFils(uid, (x) => { x[conv] = Object.assign(x[conv] || {}, { l: Date.now() }); });
+  // v18 : « lue » seulement si elle est RANGÉE (base muette, forme bloquée ⇒ elle sera relue). Le compte est celui du pays de la page.
+  const range = await storeHarvest(await paysDuCompte(acc), 'conversation', String(conv), JSON.stringify(r.json), adresse);
+  if (range !== 'ecrit' && range !== 'inchange') { noterDiag('fil_pas_range'); return { ok: true, range: false, base: range === 'echec', conversation: p.conversation || p }; }
+  await majFils(uid, (x) => { x[conv] = Object.assign(x[conv] || {}, { l: Date.now(), ko: 0, re: 0 }); });
   noterDiag('fil_lu');
   return { ok: true, conversation: p.conversation || p };
 }
@@ -4681,11 +4693,17 @@ async function lireFilsNonLus(uid) {
     const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
     // 5.807 : aussi les plus récentes dont la boîte ne donne pas le texte (nouvelle messagerie) — la liste montre alors leur dernier message.
     const sansTexte = new Set(Object.keys(f).filter((k) => !f[k].t));   // 5.810 : toutes, plus seulement les 20 premières
-    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a))).sort((a, b) => (f[b].n === 1 ? 1 : 0) - (f[a].n === 1 ? 1 : 0) || f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);   // les non lues d'abord, puis les plus récentes
+    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a)) && !(Number(f[k].re) > Date.now() && Number(f[k].ra) === Number(f[k].a))).sort((a, b) => (f[b].n === 1 ? 1 : 0) - (f[a].n === 1 ? 1 : 0) || f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);   // les non lues d'abord, puis les plus récentes
     for (const k of l) {
       if (n) await wait(pauseLecture(1200, 6000));
-      const r = await lireFilVinted(uid, k, 'fil');
-      if (!r.ok) { if (r.code === 'vinted' && r.status === 404) { await majFils(uid, (x) => { if (x[k]) x[k].l = Date.now(); }); continue; } break; }
+      const r = await lireFilVinted(uid, k, 'fil', LECTURES_FILS_FOND_MAX);   // v18 : le fond laisse une part aux réponses et aux offres
+      if (!r.ok && r.code === 'vinted' && r.status === 404) { await majFils(uid, (x) => { if (x[k]) x[k].l = Date.now(); }); continue; }
+      // v18 : une conversation qui répond mal n'arrête plus les suivantes. S'arrêtent seulement : une garde, une pause, 401/403/429, aucune
+      //  réponse, notre base muette. Le reste (400, 410, 5xx, autre conversation, forme non rangée) est retenté plus tard, de moins en moins
+      //  souvent, et tout de suite si la conversation bouge.
+      const stF = Number(r.status) || 0, propre = r.ok ? r.range === false && !r.base : r.code === 'autre' || (r.code === 'vinted' && stF >= 400 && stF !== 401 && !freinVinted(stF));
+      if (propre) { await majFils(uid, (x) => { if (!x[k]) return; const ko = Math.min(6, (Number(x[k].ko) || 0) + 1); Object.assign(x[k], { ko, ra: x[k].a, re: Date.now() + Math.min(24, 0.5 * 2 ** ko) * 3600000 }); }); n++; continue; }
+      if (!r.ok || r.range === false) break;
       n++;
     }
   } catch (_) {}
@@ -6186,7 +6204,7 @@ async function ouvrirFavoriNatif(uid,acc,body){
  const ds=[a.data,...raw.map(r=>r.data)].filter(Boolean),liens=[];
  for(const d of ds){if(d.payload.notifications.length>10000)return refus('La capture est trop volumineuse pour être vérifiée.');for(const n of d.payload.notifications)if(n.id===body.notificationId&&/favori|favourit/i.test(String(n.body||''))){const p=pageFavoriNative(n.link,d.domain);if(!p)return refus('Le lien natif de ce favori n’est pas reconnu.');liens.push(p);}}
  if(!liens.length||new Set(liens.map(p=>p.url)).size!==1)return refus('Le lien de ce favori n’est pas unique dans les captures.');
- if((await loadSession())?.user_id!==owner||String(await compteConnecte(acc.domain))!==String(uid))return refus('Le compte connecté a changé. Aucun onglet ouvert.');
+ if((await loadSession())?.user_id!==owner||String(await compteOuvertPour(acc))!==String(uid))return refus('Le compte connecté a changé. Aucun onglet ouvert.');
  let tab=null;
  try{
   const cible=new URL(liens[0].url);
@@ -6204,13 +6222,13 @@ async function ouvrirFavoriNatif(uid,acc,body){
   if(!tab)return refus('La cloche Vinted n’a pas été reconnue dans les onglets ouverts. Ouvre Vinted connecté sur ce compte, puis réessaie. Aucun message envoyé.','cloche_introuvable');
   await chrome.tabs.update(tab.id,{active:true});
   if(Number.isInteger(tab.windowId)&&chrome.windows?.update)try{await chrome.windows.update(tab.windowId,{focused:true});}catch{}
-  if((await loadSession())?.user_id!==owner||String(await compteConnecte(acc.domain))!==String(uid))throw Error();
+  if((await loadSession())?.user_id!==owner||String(await compteOuvertPour(acc))!==String(uid))throw Error();
   let present=await naviguerFavoriDansPage(tab.id,'sonder',liens[0].url);
   if(present?.[0]?.result?.trouve!==true){
    const cl=await naviguerFavoriDansPage(tab.id,'cloche_ouvrir',liens[0].url);
    if(!['activee','deja_ouverte'].includes(cl?.[0]?.result?.etat))return refus('Clique sur la cloche Vinted (entourée dans l’onglet), puis réessaie. VRM ne clique jamais à ta place. Aucun message envoyé.','cloche_indisponible');
    for(let i=0;i<20;i++){
-    if((await loadSession())?.user_id!==owner||String(await compteConnecte(acc.domain))!==String(uid))return refus('Le compte connecté a changé. Aucun message envoyé.');
+    if((await loadSession())?.user_id!==owner||String(await compteOuvertPour(acc))!==String(uid))return refus('Le compte connecté a changé. Aucun message envoyé.');
     present=await naviguerFavoriDansPage(tab.id,'sonder',liens[0].url);
     if(present?.[0]?.result?.trouve===true)break;
     await new Promise(r=>setTimeout(r,200));
@@ -6226,7 +6244,7 @@ async function ouvrirFavoriNatif(uid,acc,body){
   const natifSonde=present?.[0]?.result?.natif?natifFavoriSur(present[0].result.natif):null;
   if(present?.[0]?.result?.natif&&(!natifSonde||!natifConcorde(natifSonde,liens[0])))return refus('Le lien affiché par Vinted ne désigne pas le même article et le même destinataire. Aucun message envoyé.','favori_destinataire_different');
   await stockageFavorisOnglets().set({[cleOngletFavori(tab.id)]:{uid:String(uid),owner,contexteFavori:liens[0].url,notificationId:body.notificationId,etat:'attente',at:Date.now(),...(natifSonde?{natif:natifSonde}:{})}});
-  if((await loadSession())?.user_id!==owner||String(await compteConnecte(acc.domain))!==String(uid))throw Error();
+  if((await loadSession())?.user_id!==owner||String(await compteOuvertPour(acc))!==String(uid))throw Error();
   const activation=await naviguerFavoriDansPage(tab.id,'ouvrir',liens[0].url);
   if(activation?.[0]?.result?.trouve!==true)throw Error();
   const natifClic=activation[0].result.natif?natifFavoriSur(activation[0].result.natif):null;
@@ -6649,7 +6667,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     parsed = f;
   } else if (type === 'conversation') {
     const f = await conversationFusionnee(rowId, parsed);
-    if (f === null) { noterDiag('conversation_lecture_ou_forme_ratee'); return; }
+    if (f === null) { noterDiag('conversation_lecture_ou_forme_ratee'); return 'echec'; }   // v18 : pas rangée, et c'est DIT à l'appelant
     parsed = f;
     sansRejet(noterReponsesFavori(uid, parsed), 'favori_reponse');   // 5.420 : la 1re réponse à un message de favori (aucune lecture de plus)
   } else if ((type === 'orders_sold' || type === 'orders_purchased') && ((parsed && parsed.my_orders) || []).length && lectureDuHaut(parsed)) {
@@ -6816,6 +6834,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
       }
     } catch (_) { noterDiag('login_compte_pas_ecrit_reseau'); }
   }
+  return ecrit === false || ecrit === null ? 'echec' : identique ? 'inchange' : 'ecrit';   // v18 : tout autre retour = rien n'a été rangé
 }
 
 // Opt-in local recorder. Never receives headers, bodies, text or raw URLs.
@@ -11407,9 +11426,8 @@ function poserPrudence(qui, statut, quoi) {
   return _chainePrudence;
 }
 function phrasePrudence(p) {
-  const h = new Date(Number(p.jusqua)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-  const jourP = (t) => new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });   // une prudence dure 24 h : elle finit DEMAIN
-  return `Vinted a freiné ce compte : VRM ralentit (${PRUDENCE_ACTIONS_HEURE} actions/heure) jusqu'à ${jourP(Number(p.jusqua)) === jourP(Date.now()) ? '' : 'demain '}${h}. Réessaie plus tard.`;
+  const h = GARDES_APP.rjHeure(Number(p.jusqua), 'fr-FR', Date.now());   // v18 : avec le jour quand ce n'est pas aujourd'hui
+  return `Vinted a freiné ce compte : VRM ralentit (${PRUDENCE_ACTIONS_HEURE} actions/heure) jusqu'à ${h}. Réessaie plus tard.`;
 }
 
 let _fileRequetes = Promise.resolve();
@@ -11491,12 +11509,14 @@ function requeteVinted(quoi, fn, qui, req) {
     //    bout de `maxMs`, mais la FILE attend la fin réelle de la requête (bornée par `maxTardiveMs` : un onglet
     //    gelé ne bloque pas le worker pour toujours), et sa réponse tardive passe par les MÊMES freins.
     // 5.817 (<session-page-regle>) : la session de la page va expirer ⇒ renouvelée AVANT de partir (jamais un 401 pour rien).
-    try { const domS = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr'; if (await sessionPageExpiree(domS)) await renouvelerSessionPage(qui); } catch (_) {}
+    //    v18 (<onglet-compte-regle>) : jugée dans le pays d'où la requête PART, jamais dans un pays quitté dont le cookie périmé traîne.
+    try { const uidS = await uidDeQui(qui).catch(() => null), rangeS = (qui && typeof qui === 'object' && qui.domain) || 'www.vinted.fr', domS = uidS ? await paysDuCompte({ vinted_user_id: uidS, domain: rangeS }) : rangeS; if (await sessionPageExpiree(domS)) await renouvelerSessionPage(qui); } catch (_) {}
     let enVol;
     try { enVol = Promise.resolve(fn()); } catch (e) { enVol = Promise.reject(e); }
     const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
     if (r) vigieRequete(quoi, req, r);   // 22 déc. (`vigievinted`) : la forme de la réponse comparée à l'attendue, sans attendre, sans valeur
     if (r && r.delai) {
+      if (!(req && String(req.m || '').toUpperCase() === 'GET')) r.incertain = true;   // v18 : un GESTE sans réponse n'est pas un refus — il peut encore partir (une lecture : seulement « pas lue »)
       noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
       const fin = enVol.then((rt) => (rt && !rt.delai ? freinsReponseVinted(rt, quoi, qui, req) : null)).catch(() => null);
       tardive = delaiFile(fin.then(() => ({ status: 0 })), FILE_VINTED.maxTardiveMs)
@@ -11534,7 +11554,7 @@ function renouvelerSessionPage(qui) {
     const uid = await uidDeQui(qui).catch(() => null);
     if (!uid || !/^\d{1,20}$/.test(String(uid))) return false;
     // Son compte est ouvert sur un AUTRE pays de Vinted (vinted.com) : c'est cette session-là qu'on renouvelle.
-    { const pgS = await pageVintedPour({ vinted_user_id: uid, domain: domaine }).catch(() => null); if (pgS && pgS.hote) domaine = pgS.hote; }
+    domaine = await paysDuCompte({ vinted_user_id: uid, domain: domaine });
     const avant = await getCookie(domaine, 'access_token_web').catch(() => null);
     if (!avant || compteDuJeton(avant) !== String(uid)) return false;   // un autre compte (ou aucun) dans ce Chrome : rien
     if (await pauseVinted()) return false;
@@ -11601,7 +11621,7 @@ async function vintedGet(acc, endpoint, options = {}) {
   //    l'adresse d'envoi, la transaction… Sans jeton, la lecture part de SA page vinted.fr (`vintedPage`, GET seulement,
   //    le compte de l'onglet revérifié, une requête à la fois) — jamais un jeton inventé, jamais une autre session.
   // 5.806 : une adresse d'API part de la page aussi (jamais « Bearer undefined »), et SA page d'abord quand elle est ouverte.
-  let pageLa = false; if (acc && acc.access_token) { try { const pg = await pageVintedPour(acc); pageLa = !!(pg && !pg.refus && pg.tabId != null); } catch (_) { pageLa = false; } }
+  let pageLa = false; if (acc && acc.access_token) { try { const pg = await pageVintedPour(acc, { reveil: false }); pageLa = !!(pg && !pg.refus && pg.tabId != null); } catch (_) { pageLa = false; } }
   if (!(acc && acc.access_token) || pageLa) { noterDiag('lecture_sans_jeton_page'); return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false }); }
   const cibleG = absG ? String(endpoint) : `https://${acc.domain || 'www.vinted.fr'}${endpoint}`;
   return requeteVinted('api', async () => {
@@ -16848,13 +16868,118 @@ const ENLIGNE_ECHEC_RECENT_MS = 48 * 3600 * 1000;
 //    (statut 0) — jamais une pause Vinted.
 const VINTED_HOTE = /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i;
 const ongletEstVinted = (t) => { try { return !!(t && t.id != null && !t.discarded && VINTED_HOTE.test(new URL(String(t.url || '')).hostname)); } catch (_) { return false; } };
+// <onglet-compte-regle> ══ v18 (27 déc.) — UNE règle : QUEL ONGLET, QUEL PAYS pour ce compte ══
+//  Son onglet peut être sur vinted.com alors que son compte est rangé sur vinted.fr (le même compte marche sur chaque pays, avec UNE
+//  session par pays). Chaque choix d'onglet se faisait à sa façon : le premier onglet Vinted de la barre, l'onglet du pays rangé,
+//  l'adresse du pays rangé… Un onglet où PERSONNE n'est connecté cachait alors le compte ouvert à côté, et VRM se disait « déconnecté ».
+//  Désormais : un onglet n'agit pour un compte que si le cookie de SON PROPRE pays nomme ce compte (`ongletsDuCompte`) ; le pays
+//  d'un compte est celui de cet onglet (`paysDuCompte`) ; un minuteur sans compte précis prend le premier onglet où quelqu'un est
+//  connecté (`premierOngletConnecte`). Un onglet gelé par Chrome, ou qui ne rend plus la main, n'est jamais choisi.
+const ongletPret = (t) => ongletEstVinted(t) && t.status === 'complete' && t.frozen !== true && !ongletMuet(t.id);
+const hoteOnglet = (t) => { try { const h = new URL(String((t && t.url) || '')).hostname.toLowerCase(); return VINTED_HOTE.test(h) ? 'www.' + h.replace(/^www\./, '') : ''; } catch (_) { return ''; } };
+// Une injection entrée dans un onglet et jamais revenue : il ne sera pas repris tant qu'elle n'a pas répondu (elle répond, ou échoue,
+//  dès que l'onglet se réveille ou se recharge). En mémoire : si le fond meurt, plus rien n'est en vol. Seuil = la plus longue place de la file.
+const _injectionsEnVol = new Map(), INJECTION_OUBLI_MS = 30 * 60000;
+function ongletMuet(id, maintenant = Date.now()) {
+  for (const v of _injectionsEnVol.values()) if (v.tabId === id && maintenant - v.at >= FILE_VINTED.maxMoissonMs && maintenant - v.at < INJECTION_OUBLI_MS) return true;
+  return false;
+}
+async function premierOngletConnecte(tabs) {
+  const vus = new Map(), prets = (tabs || []).filter(ongletPret);
+  if (prets.length < 2) return prets[0] || null;   // un seul : rien à choisir (l'appelant lit son compte)
+  for (const t of prets) {
+    const h = hoteOnglet(t); if (!h) continue;
+    if (!vus.has(h)) vus.set(h, await compteDuPays(h));
+    if (vus.get(h)) return t;
+  }
+  return null;
+}
+// Le compte nommé par le cookie de CE pays (`ici` : le pays rangé du compte jugé). Les deux lecteurs disent la même chose.
+const compteDuPays = (h, ici) => (h === ici ? activeAccountId(h) : activeUidForDomain(h)).then((u) => String(u || ''), () => '');
+const paysRange = (domaine) => 'www.' + hoteSansWww(domaine || 'www.vinted.fr');
+// Les onglets prêts où CE compte est connecté, le meilleur d'abord : session encore bonne, puis le pays rangé, puis l'onglet qu'il
+//  regarde, puis le dernier utilisé, puis l'ordre de la barre. Les autres pays ne sont regardés que si le pays rangé ne suffit pas.
+async function ongletsDuCompte(uid, domaine, tabs) {
+  const ici = paysRange(domaine), prets = (tabs || []).filter(ongletPret).map((t, i) => ({ t, h: hoteOnglet(t), i })).filter((o) => o.h);
+  const juger = async (liste) => {
+    const vus = new Map(), out = [];
+    for (const o of liste) {
+      if (!vus.has(o.h)) { const u = await compteDuPays(o.h, ici); vus.set(o.h, u === String(uid) ? { perimee: await sessionPageExpiree(o.h).catch(() => false) } : null); }
+      if (vus.get(o.h)) out.push({ ...o, perimee: vus.get(o.h).perimee ? 1 : 0, autre: o.h === ici ? 0 : 1 });
+    }
+    return out;
+  };
+  let out = await juger(prets.filter((o) => o.h === ici));
+  if (!out.some((o) => !o.perimee)) out = out.concat(await juger(prets.filter((o) => o.h !== ici)));
+  return out.sort((a, b) => a.perimee - b.perimee || a.autre - b.autre || (b.t.active ? 1 : 0) - (a.t.active ? 1 : 0)
+    || (Number(b.t.lastAccessed) || 0) - (Number(a.t.lastAccessed) || 0) || a.i - b.i);
+}
+// Le pays où CE compte est connecté : celui de son onglet, sinon celui d'un cookie qui le nomme (le pays rangé d'abord), sinon le pays rangé.
+async function paysDuCompte(acc, opts = {}) {
+  const range = (acc && acc.domain) || 'www.vinted.fr', uid = acc && acc.vinted_user_id != null ? String(acc.vinted_user_id) : '';
+  if (!uid) return range;
+  const pg = await pageVintedPour(acc, { reveil: opts.reveil === true, muet: true }).catch(() => null);
+  if (pg && pg.hote) return pg.hote;
+  let perime = '';
+  for (const h of [range, ...VINTED_DOMAINS.filter((d) => d !== range)]) {
+    if ((await compteDuPays(h, paysRange(range))) !== uid) continue;
+    if (!(await sessionPageExpiree(h).catch(() => false))) return h;
+    perime = perime || h;
+  }
+  return perime || range;
+}
+// Le compte connecté, jugé pour CE compte : son identifiant dès qu'un onglet le prouve, quel que soit le pays rangé ; sinon la lecture d'avant.
+async function compteOuvertPour(acc) {
+  const la = await compteConnecte(acc && acc.domain), uid = acc && acc.vinted_user_id != null ? String(acc.vinted_user_id) : '';
+  if (!uid || String(la || '') === uid) return la;
+  const pg = await pageVintedPour(acc, { reveil: false, muet: true }).catch(() => null);
+  return pg && pg.tabId != null && pg.hote !== paysRange(acc.domain) ? uid : la;   // ouvert sur un AUTRE pays, dans SON onglet
+}
+// Son SEUL onglet Vinted, mis en veille par l'économiseur de mémoire de Chrome (déchargé) : visible dans la barre, il ne répond plus. VRM
+//  le recharge une fois, là où il est, sans le montrer (ce que ferait son clic) — s'il est à CE compte, au plus une fois toutes les
+//  10 minutes, jamais pendant une pause, une vérification ou « Tout arrêter ». Un onglet gelé mais encore chargé n'est rechargé que si
+//  c'est l'onglet de travail de VRM : le sien peut porter un texte en cours.
+const REVEIL_ONGLET = 'vrmReveilOnglet', REVEIL_ONGLET_MS = 10 * 60000;
+const _reveilsP = new Map();
+function reveillerOngletVinted(uid, domaine) {
+  const k = String(uid || ''); if (!/^\d{1,20}$/.test(k)) return Promise.resolve(null);
+  if (_reveilsP.has(k)) return _reveilsP.get(k);
+  const p = (async () => {
+    if (!chrome.tabs || typeof chrome.tabs.reload !== 'function') return null;
+    let tabs = []; try { tabs = (await chrome.tabs.query({ url: ONGLETS_VINTED })) || []; } catch (_) { return null; }
+    let trav = null; try { trav = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { trav = null; }
+    const dorment = [];
+    for (const t of tabs) {
+      if (!t || t.id == null) continue;
+      if (!(t.discarded || t.status === 'unloaded' || (t.frozen === true && trav && trav.tabId === t.id && !trav.adopte))) continue;
+      const h = hoteOnglet(t);
+      if (h && (await compteDuPays(h, paysRange(domaine))) === k) dorment.push({ t, h });
+    }
+    if (!dorment.length) return null;
+    const c = dorment.find((x) => hoteSansWww(x.h) === hoteSansWww(domaine)) || dorment[0];
+    if (await pauseVinted()) return null;
+    if (await robotDeLaRequete(k)) return null;
+    try { if ((await toutArreteDepuis(k)) > 0) return null; } catch (_) {}
+    const m = await lireLocal(REVEIL_ONGLET), av = Number(m[k]) || 0;
+    if (av > 0 && Date.now() >= av && Date.now() - av < REVEIL_ONGLET_MS) return null;
+    m[k] = Date.now(); try { await chrome.storage.local.set({ [REVEIL_ONGLET]: m }); } catch (_) { return null; }
+    try { await chrome.tabs.reload(c.t.id); } catch (_) { return null; }
+    const t = await attendreOnglet(c.t.id, null, 30000);
+    const bon = !!(t && ongletPret(t) && (await compteDuPays(hoteOnglet(t), paysRange(domaine))) === k);
+    noterDiag(bon ? 'onglet_reveille' : 'onglet_reveil_rate');
+    return bon ? { tabId: t.id, hote: hoteOnglet(t) } : null;
+  })().catch(() => null).finally(() => { _reveilsP.delete(k); });
+  _reveilsP.set(k, p);
+  return p;
+}
+// </onglet-compte-regle>
 async function ongletVinted(prefere) {
   if (prefere != null) {
-    try { const t = await chrome.tabs.get(prefere); if (ongletEstVinted(t) && t.status === 'complete') return t; } catch (_) {}
+    try { const t = await chrome.tabs.get(prefere); if (ongletPret(t)) return t; } catch (_) {}
   }
   try {
-    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
-    return (tabs || []).find((t) => ongletEstVinted(t) && t.status === 'complete') || null;
+    const prets = ((await chrome.tabs.query({ url: ONGLETS_VINTED })) || []).filter(ongletPret);
+    return (prets.length > 1 ? await premierOngletConnecte(prets) : null) || prets[0] || null;
   } catch (_) { return null; }
 }
 // ── LE RELAIS DE LA PAGE : « exécuter dans le monde MAIN » SANS `scripting` ──
@@ -16960,8 +17085,10 @@ async function executerMain(tabId, func, args0) {
     args = surHoteApi(args0, await hotesApi(), 0, tld.toLowerCase());   // l'hôte ET le domaine de CETTE page
   }
   if (CAP.scripting && !CAP_MAIN_REFUSE) {
-    try { return await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', args, func }); }
+    const vol = { tabId, at: Date.now() }; _injectionsEnVol.set(vol, vol);   // <onglet-compte-regle> : tant qu'elle n'est pas revenue
+    try { const rendu = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', args, func }); _injectionsEnVol.delete(vol); return rendu; }
     catch (e) {
+      _injectionsEnVol.delete(vol);
       const m = String((e && e.message) || e || '');
       // Un refus ORDINAIRE (onglet fermé, page qui navigue) reste un refus, comme avant.
       if (!estRefusMondeMain(m)) throw e;
@@ -19327,6 +19454,10 @@ async function getStoredAccounts(opts) {
 async function domaineVintedOuvert() {
   try {
     const tabs = await chrome.tabs.query({ url: VINTED_DOMAINS.map((d) => `https://${d}/*`) });
+    // v18 (<onglet-compte-regle>) : le premier onglet où QUELQU'UN est connecté ; un lien ouvert sur un autre pays, sans session, ne
+    //  cache plus le compte ouvert à côté. Personne nulle part ⇒ le premier onglet, comme avant.
+    const hotes = [...new Set((tabs || []).filter((x) => x && !x.discarded && x.frozen !== true && x.status === 'complete' && x.url).map((x) => { try { return new URL(x.url).host; } catch (_) { return ''; } }))].filter((x) => VINTED_DOMAINS.includes(x));
+    if (hotes.length > 1) for (const x of hotes) if (await activeUidForDomain(x)) return x;
     const t = (tabs || []).find((x) => x && !x.discarded && x.status === 'complete' && x.url) || (tabs || []).find((x) => x && x.url);
     const h = t ? new URL(t.url).host : '';
     return VINTED_DOMAINS.includes(h) ? h : 'www.vinted.fr';
@@ -19642,7 +19773,7 @@ async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
 async function pageActiveFetch() {
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { return false; }
-  const tab = tabs.find((t) => t && t.id != null && !t.discarded && t.status === 'complete') || tabs.find((t) => t && t.id != null && !t.discarded);
+  const tab = (await premierOngletConnecte(tabs)) || tabs.find((t) => t && t.id != null && !t.discarded && t.status === 'complete') || tabs.find((t) => t && t.id != null && !t.discarded);
   if (!tab) return false; // aucun onglet Vinted exploitable
   const domain = (() => { try { return new URL(tab.url).host; } catch (_) { return 'www.vinted.fr'; } })();
   const csrf = lastCsrfByDomain[domain] || '';
@@ -20259,9 +20390,9 @@ async function activeFetchActiveAccount() {
 //    verrou de module (un worker tué n'a plus de moisson en vol : rien à garder,
 //    §4.9) : un appel pendant la moisson reçoit SA réponse, rien ne repart.
 let _moissonEnCours = null;
-function runActive() {
+function runActive(opts = {}) {
   if (_moissonEnCours) { noterDiag('moisson_deja_en_cours'); return _moissonEnCours; }
-  const p = runActiveUnPassage();
+  const p = runActiveUnPassage(opts);
   _moissonEnCours = p;
   const fin = () => { if (_moissonEnCours === p) _moissonEnCours = null; };
   p.then(fin, fin);
@@ -20274,13 +20405,14 @@ function runActive() {
 //    (l'alarme des 20 min en fait 3). Au-delà, rien ne part : la page elle-même
 //    continue d'être lue en passant (inject.js), sans requête de plus.
 const MOISSONS_MAX_HEURE = 4;
-function moissonPermise(uid) {
+// `demandee` (27 déc.) : SON toucher sur « Mis à jour » n'est jamais refusé par ce plafond (3 min entre deux, pause et gardes inchangées).
+function moissonPermise(uid, demandee = false) {
   return unCompteurALaFois(async () => {
     try {
       const cur = (await chrome.storage.local.get('vrmMoissons')).vrmMoissons || {};
       const t = Date.now();
       const l = (Array.isArray(cur[uid]) ? cur[uid] : []).filter((x) => t - x < 3600000);
-      if (l.length >= MOISSONS_MAX_HEURE) return false;
+      if (l.length >= MOISSONS_MAX_HEURE && !demandee) return false;
       l.push(t); cur[uid] = l;
       await chrome.storage.local.set({ vrmMoissons: bornerRegistre(cur, 3600000, 100) });
       return true;
@@ -20291,7 +20423,7 @@ function moissonPermise(uid) {
 //   `runActive` garde ses réponses (vrai / faux / 'recul' / 'base') : ses autres appelants ne changent pas.
 let _moissonRefus = null;
 async function repriseMoisson(uid) { try { const l = (((await chrome.storage.local.get('vrmMoissons')).vrmMoissons || {})[uid] || []).map(Number).filter((x) => Date.now() - x < 3600000); return l.length ? Math.min(...l) + 3600000 : null; } catch (_) { return null; } }
-async function runActiveUnPassage() {
+async function runActiveUnPassage(opts = {}) {
   _moissonRefus = null;
   // ⚠️ 5.162 : pendant une pause demandée par Vinted, on ne tente RIEN — et un
   // frein reçu en route n'est pas suivi du chemin de secours.
@@ -20310,7 +20442,7 @@ async function runActiveUnPassage() {
   // appellent `runActive` sans la garde de la visite.
   if (await reculBase()) { noterDiag('moisson_base_en_recul'); return 'recul'; }
   { const u = await activeUidForDomain(await domaineVintedOuvert()).catch(() => null);
-    if (u && !(await moissonPermise(String(u)))) { _moissonRefus = { code: 'plafond-heure', reprise: await repriseMoisson(String(u)) }; noterDiag('moisson_plafond_heure'); return false; } }
+    if (u && !(await moissonPermise(String(u), !!(opts && opts.demandee)))) { _moissonRefus = { code: 'plafond-heure', reprise: await repriseMoisson(String(u)) }; noterDiag('moisson_plafond_heure'); return false; } }
   const p = await pageActiveFetch();
   if (p === true) return true;
   // La BASE a tout refusé : refaire la même moisson par le service worker ne
@@ -21669,9 +21801,11 @@ async function ventesARelireParDetail(uid) {
   const lus = await sbGet(`app_data?id=in.(${txs.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,cap:data->>capturedAt,ss:data->payload->transaction->shipment->>status,s:data->payload->transaction->>status`);
   if (lus === null || !Array.isArray(lus)) return null;
   const par = new Map(lus.map((r) => [String((r && r.id) || '').split('_txn_')[1], r]));
-  const out = [];
+  const out = [], essais = (await lireLocal(VENTES_DETAIL_ESSAIS)) || {};
   for (const tx of txs) {
-    const r = par.get(tx);
+    const r = par.get(tx), es = essais[tx] && typeof essais[tx] === 'object' ? essais[tx] : null;
+    // v18 : un essai refusé compte aussi (2 h ; 24 h pour un 404/410) — une vente illisible ne repasse plus en tête à chaque visite.
+    if (es && Date.now() - Number(es.at) < (es.st === 404 || es.st === 410 ? 86400000 : VENTES_DETAIL_RELU_MS)) continue;
     let cap = 0;
     if (r) {
       // Partie (Vinted l'a vue partir) ou finie (finalisée, annulée) : plus rien à relire.
@@ -21679,23 +21813,29 @@ async function ventesARelireParDetail(uid) {
       cap = Date.parse(String(r.cap || '')) || 0;
       if (Date.now() - cap < VENTES_DETAIL_RELU_MS) continue;
     }
-    out.push({ tx, cap });
+    out.push({ tx, cap: Math.max(cap, Number(es && es.at) || 0) });
   }
   return out.sort((a, b) => a.cap - b.cap).map((x) => x.tx);
+}
+const VENTES_DETAIL_ESSAIS = 'vrmVentesDetailEssais';   // { [tx]: { at, st } } — le dernier essai sans réponse lisible
+async function noterEssaiVenteDetail(tx, st) {
+  try { const m = await lireLocal(VENTES_DETAIL_ESSAIS), t = Date.now(); m[String(tx)] = { at: t, st: Number(st) || 0 };
+    for (const k of Object.keys(m)) if (!(m[k] && t - Number(m[k].at) < VENTES_DETAIL_FENETRE_J * 86400000)) delete m[k];
+    await chrome.storage.local.set({ [VENTES_DETAIL_ESSAIS]: m }); } catch (_) {}
 }
 async function relireVentesParDetail(uid, acc) {
   const txs = await ventesARelireParDetail(uid);
   if (txs === null) { noterDiag('ventes_detail_base_muette'); return { lus: 0, ecrits: 0 }; }
   let lus = 0, ecrits = 0;
   for (const tx of txs.slice(0, VENTES_DETAIL_MAX)) {
-    const refus = await gardeLecture(uid, acc, 'suivi');
+    const refus = await gardeLecture(uid, acc, 'essentiel');   // une VENTE : jamais derrière les photos
     if (refus) { noterDiag('ventes_detail_' + String(refus.code || 'refus').replace(/[^a-z-]/g, '').slice(0, 20)); break; }
     const rep = await vintedPage(acc, 'GET', `/api/v2/transactions/${tx}`, null, { timeoutMs: 12000 });
     lus++;
     if (rep && rep.sansPage) { noterDiag('ventes_detail_sans_page'); break; }
     const t = rep && rep.ok && rep.json && rep.json.transaction && typeof rep.json.transaction === 'object' ? rep.json.transaction : null;
-    if (!t) { noterDiag(`ventes_detail_refuse_${(rep && rep.status) || 0}`); if (rep && (rep.status === 429 || rep.status === 403)) break; continue; }
-    if (String(t.id) !== String(tx)) { noterDiag('ventes_detail_autre_tx'); continue; }   // l'identité prime
+    if (!t) { noterDiag(`ventes_detail_refuse_${(rep && rep.status) || 0}`); const stV = Number(rep && rep.status) || 0; if ((rep && rep.pause) || !stV || stV === 401 || freinVinted(stV)) break; await noterEssaiVenteDetail(tx, stV); continue; }
+    if (String(t.id) !== String(tx)) { noterDiag('ventes_detail_autre_tx'); await noterEssaiVenteDetail(tx, 0); continue; }   // l'identité prime
     const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
     const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
     if (ok === false) { noterDiag('ventes_detail_ecriture_ratee'); break; }
@@ -22324,7 +22464,7 @@ async function relireOffre(acc, o) {
   // (14 déc., audit des automatismes) La relecture est une LECTURE chez Vinted : elle prend sa place dans le budget de
   //    lecture du compte (20/h, tous Chrome confondus). Budget épuisé (ou stockage muet) ⇒ « pas su » SANS requête.
   const uidL = String((acc && acc.vinted_user_id) || (o && o.uid) || '');
-  if (uidL) { const cl = await compterLecture('fil' + uidL);   /* 5.817 : le budget des conversations (40/h), plus celui des ventes */ if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
+  if (uidL) { const cl = await compterLecture('env' + uidL);   /* 5.817 : le budget des conversations (40/h), plus celui des ventes */ if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
   const r = await lireFilPage(acc, o.conv);
   if (!r || r.sansPage || r.pause || !r.ok) return { etat: 'pas-su', r };
   const e = offreToujoursEnAttente(r.json && r.json.conversation, o);
@@ -24145,9 +24285,9 @@ async function phraseRefusRepub(rb, uid, frein, quoi) {
   return { code: 'refus-vinted', texte: fin > Date.now() ? `Vinted a refusé ${quoi} (403) : VRM attend jusqu'à ${h(fin)}. Relance cet article ensuite.` : `Vinted a refusé ${quoi} (403) : heure de reprise pas sue. Relance cet article plus tard.` };
 }
 function phraseFreinRepub(f) {
-  const h = new Date(Number(f.jusqua)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const h = GARDES_APP.rjHeure(Number(f.jusqua), 'fr-FR', Date.now());   // v18 : le jour est dit quand il change, « demain » n'est plus écrit d'avance
   return f.restreint
-    ? `Vinted limite les mises en ligne de ce compte : VRM ne republie plus rien sur ce compte pendant 24 h (jusqu'à ${h} demain). Rien n'a été envoyé.`
+    ? `Vinted limite les mises en ligne de ce compte : VRM ne republie plus rien sur ce compte jusqu'à ${h}. Rien n'a été envoyé.`
     : `Vinted a refusé une mise en ligne sur ce compte il y a peu : VRM fait une pause (pas de refus en série) — reprends à partir de ${h}. Rien n'a été envoyé.`;
 }
 async function refusDejaVu(cle, d) {
@@ -24976,6 +25116,8 @@ const NOTIF_FOND = {
   ag_pause: { fr: 'Vinted a demandé de ralentir sur ce compte.', en: 'Vinted asked to slow down on this account.', es: 'Vinted pidió ir más despacio en esta cuenta.', it: 'Vinted ha chiesto di rallentare su questo account.', de: 'Vinted hat für dieses Konto um Verlangsamung gebeten.' },
   ag_bloque: { fr: 'Ce compte Vinted est bloqué.', en: 'This Vinted account is blocked.', es: 'Esta cuenta de Vinted está bloqueada.', it: 'Questo account Vinted è bloccato.', de: 'Dieses Vinted-Konto ist gesperrt.' },
   ag_frein: { fr: 'Vinted a freiné ce compte.', en: 'Vinted slowed this account down.', es: 'Vinted ha frenado esta cuenta.', it: 'Vinted ha frenato questo account.', de: 'Vinted hat dieses Konto gebremst.' },
+  ra_titre: { fr: 'Réponses automatiques arrêtées · {qui}', en: 'Automatic replies stopped · {qui}', es: 'Respuestas automáticas detenidas · {qui}', it: 'Risposte automatiche fermate · {qui}', de: 'Automatische Antworten gestoppt · {qui}' },
+  ra_suite: { fr: 'Rallume-les dans le panneau quand c’est réglé.', en: 'Turn them back on in the panel once it is sorted.', es: 'Vuelve a activarlas en el panel cuando esté resuelto.', it: 'Riaccendile nel pannello quando è risolto.', de: 'Schalte sie im Panel wieder ein, wenn es geklärt ist.' },
   ag_suite: { fr: 'L’agent ne fait plus rien : rallume-le dans le panneau quand c’est réglé.', en: 'The agent does nothing more: turn it back on in the panel once it is sorted.', es: 'El agente ya no hace nada: vuelve a activarlo en el panel cuando esté resuelto.', it: 'L’agente non fa più nulla: riaccendilo nel pannello quando è risolto.', de: 'Der Agent macht nichts mehr: Schalte ihn im Panel wieder ein, wenn es geklärt ist.' },
   // (23 déc., train ext 17) le LISEZMOI de l'export des annonces (`LISEZMOI_EXPORT`, src/qualite/annonces.js), dans SA langue
   ex_titre: { fr: 'VRM — export de mes annonces ({date})', en: 'VRM — export of my listings ({date})', es: 'VRM — exportación de mis anuncios ({date})', it: 'VRM — esportazione dei miei annunci ({date})', de: 'VRM — Export meiner Anzeigen ({date})' },
@@ -26225,7 +26367,7 @@ async function photoPourEnvoi(blob, reglages, retouches, i) {
 //    dans le tour de la file, juste avant `executeScript`. Sinon rien ne part.
 const hoteSansWww = (h) => String(h || '').toLowerCase().replace(/^www\./, '');
 function ongletDuDomaine(t, domaine) {
-  if (!ongletEstVinted(t) || t.status !== 'complete') return false;
+  if (!ongletEstVinted(t) || t.status !== 'complete' || t.frozen === true) return false;
   try { return hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(domaine); } catch (_) { return false; }
 }
 // 5.817 (Julien, 27 déc. : « ça lit pas les derniers favoris ») : son onglet est sur vinted.com, son compte rangé sur vinted.fr — la cloche et
@@ -26235,23 +26377,23 @@ function adresseDeLaPage(adresse, hote) {
   const h = /^www\.(vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr))$/.exec(String(hote || ''));
   return h ? String(adresse || '').replace(/^https:\/\/(api|www)\.vinted\.[a-z]{2,3}\//, (_, a) => `https://${a}.${h[1]}/`) : adresse;
 }
-async function pageVintedPour(acc) {
+//    v18 (<onglet-compte-regle>) : chaque onglet est jugé sur le cookie de SON pays, jamais sur celui d'un autre ; `hote` est toujours rendu.
+//    `opts.reveil === false` : une simple question (« y a-t-il une page ? »), aucun onglet en veille n'est rechargé pour elle.
+async function pageVintedPour(acc, opts = {}) {
   if (!CAP.scripting || CAP_MAIN_REFUSE) return { refus: 'navigateur' };
-  const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  const domaine = (acc && acc.domain) || 'www.vinted.fr', uid = acc && acc.vinted_user_id != null ? String(acc.vinted_user_id) : '';
   let tabs = [];
-  try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = []; }
-  let tab = (tabs || []).find((t) => ongletDuDomaine(t, domaine));
-  // 5.806 (mesuré le 26 déc. : son onglet est passé de vinted.fr à vinted.com) : pas d'onglet sur le domaine rangé du compte ⇒ un
-  //    autre onglet Vinted où CE MÊME compte est connecté (l'identifiant du cookie de CE domaine), jamais un autre compte.
-  if (!tab && acc && acc.vinted_user_id != null) for (const t of tabs || []) {
-    let h = ''; try { h = new URL(String(t.url || '')).hostname; } catch (_) { h = ''; }
-    if (!h || !ongletDuDomaine(t, h)) continue;
-    if (String((await activeUidForDomain(h).catch(() => null)) || '') === String(acc.vinted_user_id)) { noterDiag('page_autre_domaine'); return { tabId: t.id, hote: h }; }
+  try { tabs = (await chrome.tabs.query({ url: ONGLETS_VINTED })) || []; } catch (_) { tabs = []; }
+  // 5.806 (mesuré le 26 déc. : son onglet est passé de vinted.fr à vinted.com) : l'onglet où CE MÊME compte est connecté, jamais un autre compte.
+  if (uid) for (const { t, h, autre } of await ongletsDuCompte(uid, domaine, tabs)) {
+    if (autre && !opts.muet) noterDiag('page_autre_domaine');
+    if (!autre && String((await compteConnecte(domaine)) || '') !== uid) break;   // relu au moment où ça part : il a basculé de compte
+    return { tabId: t.id, hote: h };
   }
-  if (!tab || tab.id == null) return { refus: 'onglet' };
-  const actif = await compteConnecte(domaine);
-  if (!actif || !acc || acc.vinted_user_id == null || String(actif) !== String(acc.vinted_user_id)) { noterDiag('page_compte_change'); return { refus: 'compte' }; }
-  return { tabId: tab.id };
+  if (uid && opts.reveil !== false) { const r = await reveillerOngletVinted(uid, domaine); if (r) return r; }
+  if (!tabs.some((t) => ongletPret(t) && ongletDuDomaine(t, domaine))) return { refus: 'onglet' };
+  if (!opts.muet) noterDiag('page_compte_change');
+  return { refus: 'compte' };
 }
 // 5.568 : les requêtes d'un favori partent de l'ONGLET DE TRAVAIL quand il est vivant, chargé et sur le domaine du compte (celui
 //    que VRM vient d'ouvrir ou d'adopter : sa page et son jeton sont ceux de maintenant) ; sinon du premier onglet du domaine,
@@ -26261,9 +26403,11 @@ async function pageFavoriPour(acc) {
   if (pg.refus) return pg;
   let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
   if (!m || m.tabId == null) return pg;
-  if (m.tabId === pg.tabId) return { tabId: pg.tabId, travail: true, adopte: !!m.adopte };
+  if (m.tabId === pg.tabId) return { tabId: pg.tabId, hote: pg.hote, travail: true, adopte: !!m.adopte };
   let t = null; try { t = await chrome.tabs.get(m.tabId); } catch (_) { t = null; }
-  if (t && !t.discarded && ongletDuDomaine(t, (acc && acc.domain) || 'www.vinted.fr')) return { tabId: t.id, travail: true, adopte: !!m.adopte };
+  // v18 : l'onglet de travail, s'il est prêt et connecté sur CE compte dans SON pays.
+  const [tr] = t ? await ongletsDuCompte(acc.vinted_user_id, acc.domain, [t]) : [];
+  if (tr && !(tr.perimee && pg.hote !== tr.h)) return { tabId: t.id, hote: tr.h, travail: true, adopte: !!m.adopte };
   return pg;
 }
 const RAISON_ONGLET_VINTED = "ouvre vinted.fr dans ce Chrome, connecté sur ce compte, et laisse l'onglet ouvert pendant l'opération — VRM republie depuis la page Vinted, comme le site lui-même. Rien n'a été touché.";
@@ -26348,7 +26492,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
     let pg = options.favori === true ? await pageFavoriPour(acc) : await pageVintedPour(acc);   // 5.568 : les lectures d'un favori partent du MÊME onglet que ses écritures (comme Vintex : un seul onglet)
     if (!pg.refus && travail) {
       const ot = await ongletTravailVinted(acc, acc && acc.vinted_user_id, { chemin: options.chemin });
-      pg = ot.refus ? { refus: ot.refus } : { tabId: ot.tabId };
+      pg = ot.refus ? { refus: ot.refus } : { tabId: ot.tabId, hote: ot.hote };
       if (!ot.refus && ot.cree) await new Promise((ok) => setTimeout(ok, 1500 + Math.round(Math.random() * 1500)));   // la page de Vinted finit de démarrer
     }
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, sansPage: pg.refus === 'travail-ferme' ? 'onglet' : pg.refus, travailFerme: pg.refus === 'travail-ferme' }; }
@@ -26383,7 +26527,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
           let json = null; try { json = brut ? JSON.parse(brut) : null; } catch (_) {}
           return { status: r.status, ok: r.ok, json, origine, entetes: ent, texte: json == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine }; }
-      }, [String(method || 'POST').toUpperCase(), adresseDeLaPage(endpoint, pg.hote), body == null ? null : body, lastCsrfByDomain[domain] || '', Number(options.timeoutMs) || 60000]);
+      }, [String(method || 'POST').toUpperCase(), adresseDeLaPage(endpoint, pg.hote), body == null ? null : body, lastCsrfByDomain[pg.hote || domain] || '', Number(options.timeoutMs) || 60000]);
       const o = res && res[0] && res[0].result;
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null };
       let hote = ''; try { hote = new URL(String(o.origine || '')).hostname; } catch (_) {}
@@ -26922,8 +27066,8 @@ async function gardeJourRepub(uid) {
   const l = base.length > loc.length ? base : loc;
   const plafond = await plafondRepubJour(uid);
   if (l.length < plafond) return null;
-  const h = Math.max(1, Math.ceil((Math.min(...l) + 86400000 - Date.now()) / 3600000));
-  return { code: 'quota-jour', plafond, raison: `${plafond} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h. Rien n'a été touché.` };
+  const ms = libreDansMs(l, plafond, 86400000), h = Math.max(1, Math.ceil(ms / 3600000));
+  return { code: 'quota-jour', plafond, raison: `${plafond} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h, ${heureRepriseDite(ms)}. Rien n'a été touché.` };
 }
 function idPhotoReponse(j) {
   const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : ((typeof v === 'string' && /^\d{1,15}$/.test(v)) ? Number(v) : null);
@@ -28046,9 +28190,6 @@ async function apprendreRecetteVinted(acc, uid, id) {
 // AUCUN geste chez Vinted, aucune écriture, aucun « secours » : c'est une lecture. Le budget de lecture est
 // GARDÉ pour la republication elle-même (une lecture par annonce au départ) : au-delà, « pas vérifiée ».
 const VERIF_REPUB_MAX = 30;
-async function lecturesFaitesHeure(uid) {
-  try { const t = Date.now(); return ((((await chrome.storage.local.get('vrmLectures')).vrmLectures) || {})[String(uid)] || []).filter((x) => t - x < 3600000).length; } catch (_) { return LECTURES_MAX_HEURE; }
-}
 async function verifierRepub(msg) {
   const uid = String((msg && msg.uid) || '');
   const ids = Array.isArray(msg && msg.ids) ? [...new Set(msg.ids.map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, VERIF_REPUB_MAX) : [];
@@ -28060,8 +28201,8 @@ async function verifierRepub(msg) {
   if (stop0) return { accepte: false, code: stop0.code, raison: stop0.error };
   const reponses = msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses) ? msg.reponses : {};
   const total = Number.isInteger(msg.total) && msg.total > 0 ? Math.min(msg.total, 60) : ids.length;
-  // Une lecture par annonce GARDÉE pour le départ de chacune (au plus 10 dans l'heure).
-  let permis = Math.max(0, LECTURES_MAX_HEURE - (await lecturesFaitesHeure(uid)) - Math.min(total, 10));
+  // 27 déc. (<lectures-demandees-regle>) : c'est LUI qui lance la vérification ⇒ chaque annonce est lue (VERIF_REPUB_MAX au plus, une à la fois).
+  let permis = ids.length;
   // 5.621 (`repubclair`) : les paires jugées sont rangées AU FIL de la vérification (`msg.recu`) — l'atelier garde celles
   //    qui sont faites quand l'échéance (`msg.fin`) tombe ; après l'échéance, AUCUNE nouvelle lecture ne part.
   const paires = Array.isArray(msg.recu) ? msg.recu : []; let arret = '';
@@ -28666,13 +28807,14 @@ async function remplacerOngletTravail(acc, uid, opts = {}) {
 function choisirOngletAdopte(tabs, domaine, { exclure = null, depuis = null, navigue = false } = {}) {
   const ok = (tabs || []).filter((t) => {
     if (!t || t.id == null || t.id === exclure || !ongletEstVinted(t)) return false;
+    if (t.frozen === true || ongletMuet(t.id)) return false;   // v18 : gelé par Chrome, il ne ferait rien
     try { return hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(domaine); } catch (_) { return false; }
   });
   const rang = (t) => (t.id === depuis ? (navigue ? 4 : -4) : 0) + (t.active ? 2 : 0) + (t.discarded || t.status === 'unloaded' ? 1 : 0);
   return ok.sort((a, b) => rang(a) - rang(b) || (a.index || 0) - (b.index || 0))[0] || null;
 }
 async function adopterOngletTravail(acc, uid, opts = {}) {
-  const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  const domaine = await paysDuCompte(acc);   // v18 (<onglet-compte-regle>) : le pays où CE compte est connecté, jamais le pays rangé à l'aveugle
   // Tous les onglets, filtrés par `choisirOngletAdopte` (Vinted, domaine du compte) : l'adresse d'un onglet vinted.fr est lue
   //    grâce à la permission d'hôte de l'extension.
   let tabs = []; try { tabs = await chrome.tabs.query({}); } catch (_) { tabs = []; }
@@ -28691,8 +28833,8 @@ async function adopterOngletTravail(acc, uid, opts = {}) {
   return { tabId: t.id, adopte: true, ...(rouvert ? { rouvert: true } : {}) };
 }
 async function ouvrirOngletTravail(acc, uid, opts = {}) {
-  const domaine = (acc && acc.domain) || 'www.vinted.fr';
   let pg = await pageVintedPour(acc);
+  const domaine = pg.hote || await paysDuCompte(acc);
   const sansPage = pg.refus === 'onglet' && opts.rouvrir === true;   // 5.568 : son seul onglet Vinted (adopté) perdu pendant un geste
   if (pg.refus && !sansPage) return { refus: pg.refus };
   if (sansPage) pg = { tabId: null };
@@ -28720,8 +28862,18 @@ async function ouvrirOngletTravail(acc, uid, opts = {}) {
   marquerOngletTravail(t.id, opts.raison);
   return { tabId: t.id, cree: true, ...(rouvert ? { rouvert: true } : {}) };
 }
+// v18 (<onglet-compte-regle>) : l'onglet rendu est PROUVÉ — le cookie de SON pays nomme ce compte — et son pays (`hote`) est rendu avec lui.
 async function ongletTravailVinted(acc, uid, opts = {}) {
-  const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  const ot = await ongletTravailChoisi(acc, uid, opts);
+  if (ot.refus || ot.tabId == null) return ot;
+  let t = null; try { t = await chrome.tabs.get(ot.tabId); } catch (_) { t = null; }
+  const hote = hoteOnglet(t);
+  if (!hote) return ot;   // l'adresse n'est pas lue : la page elle-même vérifie son hôte avant toute requête
+  if ((await compteDuPays(hote, paysRange(acc && acc.domain))) !== String(uid)) { noterDiag('travail_compte_change'); return { refus: 'compte' }; }
+  return { ...ot, hote };
+}
+async function ongletTravailChoisi(acc, uid, opts = {}) {
+  let domaine = await paysDuCompte(acc);
   let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
   // 5.579 (`arretferme`) : juste après SON arrêt, aucun moteur ne rouvre d'onglet de travail ; SA série relancée (`serie: false`) oui.
   if (mem && Number(mem.arretParLui) > 0 && opts.serie !== false && Date.now() - Number(mem.arretParLui) < TRAVAIL_SERIE_MS) { noterDiag('travail_arret_pas_rouvert'); return { refus: 'travail-ferme' }; }
@@ -28735,9 +28887,11 @@ async function ongletTravailVinted(acc, uid, opts = {}) {
     try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
     if (t) {
       // Déchargé par Chrome (économiseur de mémoire) : rechargé, MÊME onglet, jamais un deuxième.
-      if (t.discarded || t.status === 'unloaded') { try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }
+      if (t.discarded || t.status === 'unloaded' || t.frozen === true) { try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }
       // En train de charger (une page que VRM vient d'ouvrir) : attendu.
       else if (t.status !== 'complete') t = (await attendreOnglet(t.id, null, 30000)) || t;
+      // v18 : sur un autre pays où CE compte est aussi connecté, il y reste (jamais emmené ailleurs pour rien).
+      if (t && !ongletDuDomaine(t, domaine)) { const [la] = await ongletsDuCompte(uid, domaine, [t]); if (la && !la.perimee) domaine = la.h; }
       // Parti ailleurs (hors Vinted, autre domaine) : ramené sur la messagerie.
       if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(t.id, `https://${domaine}/inbox`, /^\/inbox(\/|$)/); noterDiag(ok ? 'travail_ramene' : 'travail_ramene_rate'); try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; } }
     }
@@ -30224,7 +30378,7 @@ async function lireFilPageUn(acc, conv, opts, alias) {
 async function messageParRequete(acc, uid, conv, uuid, texte) {
   const dom = (acc && acc.domain) || 'www.vinted.fr', base = { sansRequete: false, conv: /^\d+$/.test(String(conv)) ? String(conv) : '', route: uuid };
   const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
-  const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
+  const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), ...(r && r.sas ? { sas: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
   const lire = () => vintedPage(acc, 'GET', adresseMessagerieVinted(dom, uuid), null, { timeoutMs: 12000, travail: false });
   const r1 = await lire();
   if (frein(r1)) return pauseDit(r1);
@@ -30254,7 +30408,7 @@ async function messageParRequete(acc, uid, conv, uuid, texte) {
 async function offreParRequete(acc, uid, geste, x, uuid) {
   const dom = (acc && acc.domain) || 'www.vinted.fr', base = { sansRequete: false, conv: String(x.conv), route: uuid }, tx = String(x.tx), oid = String(x.oid || '');
   const frein = (r) => !!(r && (r.pause || r.robot || freinVinted(Number(r.status))));
-  const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
+  const pauseDit = (r) => ({ ...base, status: Number(r && r.status) || 0, ok: false, json: null, pause: true, rienParti: true, ...(r && r.robot ? { robot: true } : {}), ...(r && r.sas ? { sas: true } : {}), raison: (r && r.raison) || 'Vinted demande une pause : rien n’est parti.' });
   const lire = () => vintedPage(acc, 'GET', adresseMessagerieVinted(dom, uuid), null, { timeoutMs: 12000, travail: false });
   const messages = (r) => { const v = r && r.ok ? filAncienneForme(r.json) : null; return v && (String(v.conversation.id) === String(x.conv) || v.conversation.uuid === String(x.conv).toLowerCase()) ? v.conversation.messages : null; };
   const etat = (l) => { const m = (l || []).filter((q) => q.entity && String(q.entity.offer_request_id) === oid && String(q.entity.transaction_id) === tx).pop(); return m ? m.entity : null; };
@@ -30433,12 +30587,12 @@ async function interfaceVintedUne(acc, geste, d, opts = {}) {
     let chemin = ''; try { chemin = new URL(String((await chrome.tabs.get(tab)).url || '')).pathname; } catch (_) { chemin = ''; }
     // 5.476 : `recharger` (une lecture) ⇒ la page est rouverte même si elle est déjà montrée (la page relit d'elle-même).
     if (!g.re(x).test(chemin) || (x.lecture === true && x.recharger === true)) {
-      if (!(await naviguerTravail(tab, `https://${domaine}${g.route(x)}`, (g.reApres || g.re)(x)))) { noterDiag('interface_navigation_ratee'); let pageUuid = ''; try { const mU = /^\/inbox\/([0-9a-f-]{36})\/?$/i.exec(new URL(String((await chrome.tabs.get(tab)).url || '')).pathname); pageUuid = mU && RE_UUID_CONV.test(mU[1].toLowerCase()) ? mU[1].toLowerCase() : ''; } catch (_) {}
+      if (!(await naviguerTravail(tab, `https://${ot.hote || domaine}${g.route(x)}`, (g.reApres || g.re)(x)))) { noterDiag('interface_navigation_ratee'); let pageUuid = ''; try { const mU = /^\/inbox\/([0-9a-f-]{36})\/?$/i.exec(new URL(String((await chrome.tabs.get(tab)).url || '')).pathname); pageUuid = mU && RE_UUID_CONV.test(mU[1].toLowerCase()) ? mU[1].toLowerCase() : ''; } catch (_) {}
         return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', raison: PHRASE_IDENTITE, pageUuid }; }
       await wait(900 + Math.round(Math.random() * 1600));   // la page de Vinted finit de se montrer
     } else if (ot.cree) await wait(1500 + Math.round(Math.random() * 1500));
     // Le compte de l'onglet, revérifié JUSTE avant le geste (il a pu basculer pendant la navigation).
-    { const actif = await compteConnecte(domaine); if (!actif || String(actif) !== uid) { noterDiag('interface_compte_change'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'compte' }; } }
+    { const actif = ot.hote && ot.hote !== paysRange(domaine) ? await activeUidForDomain(ot.hote) : await compteConnecte(domaine); if (!actif || String(actif) !== uid) { noterDiag('interface_compte_change'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'compte' }; } }
     const o = await etapeFormulaire(acc, tab, geste, { ...x, cle: opts.cle || cleInterface(geste) });
     const r = resultatInterface(o, geste);
     // 5.476 (`favorispage`) : ce qu'une lecture a VU (`lu`), et la liste des notifications que la page a reçue (`notifsLues`).
@@ -30495,7 +30649,7 @@ async function convDeTransaction(uid, tx, acc = null) {
       // (budget de lecture, compte de l'onglet) rend son numéro — gardé seulement si la conversation lue porte CETTE
       // transaction (identité), jamais une ressemblance.
       if (acc && tous.length === 1 && /^[0-9a-f-]{16,64}$/i.test(tous[0])) {
-        const g = await gardeLecture(String(uid), acc, 'colis');
+        const g = await gardeLecture(String(uid), acc, 'envoi');   // le n° de la conversation, pour le bordereau qu'il demande
         if (g) return '';
         const lu = await vintedPage(acc, 'GET', `/api/v2/conversations/${encodeURIComponent(tous[0])}`, null, { timeoutMs: 12000 });
         const c = lu && lu.ok && lu.json && lu.json.conversation;
@@ -31534,7 +31688,7 @@ async function atelierApresMiseEnLigne(job, r) {
       a.paires[id] = { ...a.paires[id], etape: 'arret', at: t, code, raison: String((r && (r.raison || r.error)) || 'sans réponse').slice(0, 200), derniere: 'supprimee', cachee: true, ...(r && r.nouvelId ? { nouvelId: String(r.nouvelId) } : {}) };
       a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };
     }
-    await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    await rangerAtelierResultat(a);
     await atelierDireFin(a);
     if (a.etat === 'finie' && a.ids.every((x) => a.paires[x] && a.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a.ids.length, heure: t }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
   } catch (_) {} finally { _atelierEnVol = false; }
@@ -31567,13 +31721,15 @@ async function planifierMiseEnLigne(job) {
     return true;
   } catch (_) { return false; }
 }
-async function armerMiseEnLigne() {
+// `plancher` (v18) : au moins ce délai quand le tour vient de sortir sans rien pouvoir faire. File en pause ⇒ rien n'est armé (l'heure due
+//  est déjà passée : la minuterie repartait toutes les 50 ms, toute la pause) ; « Reprendre » (`modifierFile`) et le réveil de 30 s suffisent.
+async function armerMiseEnLigne(plancher = 0) {
   try {
     const cur = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {};
     const dus = Object.values(cur).filter((j) => j && !j.enCoursLe).map((j) => Number(j.du)).filter(Number.isFinite);
     if (_miseEnLigneTimer) { clearTimeout(_miseEnLigneTimer); _miseEnLigneTimer = null; }
-    if (!dus.length) return;
-    const ms = Math.max(0, Math.min(...dus) - Date.now());
+    if (!dus.length || await filePausee().catch(() => false)) return;
+    const ms = Math.max(Number(plancher) || 0, Math.min(...dus) - Date.now());
     _miseEnLigneTimer = setTimeout(() => { _miseEnLigneTimer = null; miseEnLigneTick(); }, ms + 50);
     // 5.408 (`repubreprise`) : une alarme À L'HEURE en plus de la minuterie (un service worker
     // endormi perd sa minuterie ; l'alarme le réveille — sans elle, le prochain réveil
@@ -31596,6 +31752,7 @@ async function finAttentePublication(job, r) {
 function miseEnLigneTick() {
   if (_miseEnLigneEnCours) return _miseEnLigneEnCours;
   _miseEnLigneEnCours = (async () => {
+    let plancher = 0;
     const finir = async (job, r) => {
       try { const f = (await chrome.storage.local.get('vrmRepubFins')).vrmRepubFins || {}; const lim = Date.now() - 864e5; for (const k of Object.keys(f)) if (!(f[k] && f[k].at > lim)) delete f[k]; f[job.id] = { ...(r || {}), at: Date.now() }; await chrome.storage.local.set({ vrmRepubFins: f }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), etape: 'fin', fin: r || null }); } catch (_) {}
@@ -31621,7 +31778,8 @@ function miseEnLigneTick() {
           if (!(j && j.enCoursLe)) continue;
           if (j.phase === 'lecture' && !j.repris) { cur[j.id] = { ...j, enCoursLe: null, phase: null, repris: true, du: t }; o.push({ job: j, quoi: 'relancer' }); continue; }
           if (t - Number(j.enCoursLe) < REPRISE_RELIRE_MS) continue;   // trop tôt : la requête peut encore aboutir
-          delete cur[j.id]; o.push({ job: j, quoi: j.phase === 'lecture' ? 'incertain' : 'relire' });
+          // v18 : le job reste rangé jusqu'au verdict (le retirer avant de relire le perdait si le fond mourait pendant la lecture).
+          cur[j.id] = { ...j, phase: 'relecture', enCoursLe: t, relireDepuis: Number(j.relireDepuis) || t }; o.push({ job: cur[j.id], quoi: j.phase === 'lecture' ? 'incertain' : 'relire' });
         }
         return o;
       });
@@ -31630,17 +31788,20 @@ function miseEnLigneTick() {
         if (quoi === 'relancer') { noterDiag('republier_mise_en_ligne_reprise'); continue; }
         if (quoi === 'relire') {
           const lu = await relireBrouillonRepris(job);
+          // v18 : pas d'onglet, un autre compte ou une pause : rien n'a été lu ⇒ relu dans 2 min au moins, 24 h au plus — jamais « incertain » pour ça.
+          if (lu === 'plus-tard' && Date.now() - Number(job.relireDepuis) < REPORT_MISE_EN_LIGNE_MAX_MS) { noterDiag('republier_reprise_plus_tard'); continue; }
           if (lu === 'en-ligne') {
             noterDiag('republier_reprise_vue_en_ligne');
             try { await leverVerrouRecreer(job.id); } catch (_) {}
             try { await rangerBrouillon(job.draftId, { etat: 'publie', publieLe: new Date().toISOString(), itemId: String(job.draftId) }); } catch (_) {}
             try { await majVersBrouillon(job.uid, job.id, { etat: 'fait', draftId: job.draftId, nouvelId: String(job.draftId) }); } catch (_) {}
             await finir(job, { accepte: true, etape: 'fait', draftId: job.draftId, nouvelId: String(job.draftId), nouveau: job.prix, reprise: true });
+            await modifierAttente((cur) => { delete cur[job.id]; });
             continue;
           }
           if (lu === 'brouillon') {
             noterDiag('republier_reprise_encore_brouillon');
-            await modifierAttente((cur) => { cur[job.id] = { ...job, enCoursLe: null, phase: null, repris: true, du: Date.now() }; });
+            await modifierAttente((cur) => { cur[job.id] = { ...job, enCoursLe: null, phase: null, relireDepuis: null, repris: true, du: Date.now() }; });
             continue;
           }
         }
@@ -31651,6 +31812,7 @@ function miseEnLigneTick() {
         try { await poserVerrouRecreer('b' + job.draftId); } catch (_) {}
         try { await majVersBrouillon(job.uid, job.id, { etat: 'mise-en-ligne-incertaine', draftId: job.draftId }); } catch (_) {}
         await finir(job, { accepte: true, etape: 'incertain', draftId: job.draftId, raison: "la mise en ligne planifiée a été interrompue (Chrome a arrêté l'extension) : le brouillon est PEUT-ÊTRE en ligne — regarde ton dressing (sinon : Actions → Brouillons → en ligne, possible dans 30 min)." });
+        await modifierAttente((cur) => { delete cur[job.id]; });
       }
       for (;;) {
         if (await filePausee()) { if (await pauseToutActive()) sansRejet(noterSauteePause({ sorte: 'publier', site: 'vinted', uid: '', quoi: 'mise-en-ligne' }), 'pause_sautee'); break; }   // 5.433 : la file est en pause — la mise en ligne attend SON « Reprendre »
@@ -31701,7 +31863,7 @@ function miseEnLigneTick() {
             _repubSuivi = String(job.id);
             r = await dansFile({ sorte: 'publier', site: 'vinted', uid: String(job.uid), itemId: String(job.id || '') }, () => avecVinted(() => finRepubBrouillon(acc, job)));
             // Refusée par la file (pause posée entre-temps) : rien n'est parti, la mise en ligne reste en attente.
-            if (r && r.file) { await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null }; }); _repubSuivi = ''; break; }
+            if (r && r.file) { await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null }; }); _repubSuivi = ''; plancher = 30000; break; }
           }
         } catch (e) { r = { accepte: true, etape: 'incertain', draftId: job.draftId, raison: "la mise en ligne planifiée s'est interrompue — regarde ton dressing (sinon : Actions → Brouillons → en ligne)." }; }
         finally { _repubSuivi = ''; }
@@ -31729,7 +31891,7 @@ function miseEnLigneTick() {
         try { await modifierAttente((cur) => { delete cur[job.id]; }); } catch (_) {}
         await finir(job, r);
       }
-    } finally { _miseEnLigneEnCours = null; armerMiseEnLigne(); }
+    } finally { _miseEnLigneEnCours = null; armerMiseEnLigne(plancher); }
   })();
   return _miseEnLigneEnCours;
 }
@@ -31750,15 +31912,16 @@ function coffreDeLaNouvelle(uid, nouvelId, ancienId, base) {
     return supabaseUpsert('app_data', [{ id: `coffre_${uid}_${nouvelId}`, data }], 'id');
   });
 }
-// 5.408 — UNE lecture du brouillon d'un job interrompu : 'en-ligne' · 'brouillon' · null (pas su).
+// 5.408 — UNE lecture du brouillon d'un job interrompu : 'en-ligne' · 'brouillon' · null (pas su) · 'plus-tard' (v18 : rien n'a pu être demandé).
 async function relireBrouillonRepris(job) {
   try {
     const accts = await getStoredAccounts();
     const acc = accts.find((x) => String(x.vinted_user_id) === String(job.uid));
     if (!acc) return null;
-    const actif = await compteConnecte(acc.domain || 'www.vinted.fr');
-    if (!actif || String(actif) !== String(job.uid)) return null;   // le compte de l'onglet seulement
+    const actif = await compteOuvertPour(acc);
+    if (!actif || String(actif) !== String(job.uid)) return 'plus-tard';   // le compte de l'onglet seulement
     const r = await avecVinted(() => vintedPage(acc, 'GET', `/api/v2/item_upload/items/${job.draftId}`, null, { timeoutMs: 30000 }));
+    if (pasParti(r)) return 'plus-tard';
     const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
     if (!it || typeof it !== 'object' || typeof it.is_draft !== 'boolean') return null;
     return it.is_draft ? 'brouillon' : 'en-ligne';
@@ -31793,11 +31956,16 @@ async function annonceParId(acc, nouvelId) {
     return e === 'enligne' ? 'en-ligne' : e === 'brouillon' || e === 'verification' || e === 'masquee' ? e : null;
   } catch (_) { return null; }
 }
+// v18 : toute écriture de `vrmRepubVerif` relit d'abord, l'une après l'autre — une annonce ajoutée pendant un passage n'est plus effacée.
+let _chaineVerif = Promise.resolve();
+function modifierVerif(fn) {
+  const suite = _chaineVerif.then(async () => { const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {}; await fn(cur); await chrome.storage.local.set({ [REPUB_VERIF]: cur }); });
+  _chaineVerif = suite.then(() => {}, () => {});
+  return suite;
+}
 async function planifierSuiviVerif(job) {
   try {
-    const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {};
-    cur[String(job.id)] = { id: String(job.id), uid: String(job.uid), nouvelId: String(job.nouvelId), draftId: String(job.draftId || ''), n: Number(job.n) || 0, depuis: Number(job.depuis) || Date.now(), du: Date.now() + suiviVerifDelai(), prix: Number(job.prix) || null };
-    await chrome.storage.local.set({ [REPUB_VERIF]: cur });
+    await modifierVerif((cur) => { cur[String(job.id)] = { id: String(job.id), uid: String(job.uid), nouvelId: String(job.nouvelId), draftId: String(job.draftId || ''), n: Number(job.n) || 0, depuis: Number(job.depuis) || Date.now(), du: Date.now() + suiviVerifDelai(), prix: Number(job.prix) || null }; });
   } catch (_) {}
   armerSuiviVerif();
 }
@@ -31846,16 +32014,18 @@ function suiviVerifTick() {
     try {
       const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {};
       const t = Date.now();
+      // Seule la ligne de CE job change ; remplacée entre-temps (republiée encore) ⇒ la nouvelle reste.
+      const changer = (job, val) => modifierVerif((m) => { const k = String(job.id); if (!m[k] || String(m[k].nouvelId) !== String(job.nouvelId)) return; if (val) m[k] = Object.assign({}, m[k], val); else delete m[k]; });
       for (const job of Object.values(cur).filter((j) => j && Number(j.du) <= t)) {
         const accts = await getStoredAccounts().catch(() => []);
         const acc = (accts || []).find((x) => String(x.vinted_user_id) === String(job.uid));
-        const actif = acc ? await compteConnecte(acc.domain || 'www.vinted.fr') : null;
+        const actif = acc ? await compteOuvertPour(acc) : null;
         // Le compte de l'onglet seulement, dans le budget de lecture ; sinon plus tard (le tour n'est pas compté).
         const stop = acc && actif && String(actif) === String(job.uid) ? await gardeLecture(String(job.uid), acc, 'suivi').catch(() => ({ error: 'garde' })) : { error: 'onglet' };
-        if (stop) { cur[job.id] = { ...job, du: Date.now() + suiviVerifDelai() }; continue; }
+        if (stop) { await changer(job, { du: Date.now() + suiviVerifDelai() }); continue; }
         const lu = await avecVinted(() => annonceParId(acc, job.nouvelId));
         if (lu === 'en-ligne') {
-          delete cur[job.id];
+          await changer(job, null);
           noterDiag('repub_verif_suivi_en_ligne');
           try { await majVersBrouillon(job.uid, job.id, { etat: 'fait', draftId: job.draftId, nouvelId: job.nouvelId }); } catch (_) {}
           try { await bilanVerifEnLigne(job.id, job.nouvelId); } catch (_) {}
@@ -31871,19 +32041,18 @@ function suiviVerifTick() {
           const ok = await majVersBrouillon(job.uid, job.id, { etat: 'a-publier', draftId: job.draftId || job.nouvelId, nouvelId: null, supprime: true, cause: 'redevenue-brouillon', envoi: null }).catch(() => false);
           try { await rangerBrouillon(job.draftId || job.nouvelId, { etat: 'brouillon', itemId: null }); } catch (_) {}
           noterDiag('repub_verif_redevenue_brouillon');
-          if (ok) { delete cur[job.id]; await direVerifPerdue(job, 'brouillon'); continue; }
+          if (ok) { await changer(job, null); await direVerifPerdue(job, 'brouillon'); continue; }
         }
         const depuis = Number(job.depuis) || Date.now();
         if (Date.now() - depuis >= SUIVI_VERIF_TOTAL_MS) {
           // Pas lue en ligne en 48 h : Vinted l'a gardée masquée, ou refusée. L'état le porte (`verifFinie`) et c'est dit une fois.
-          delete cur[job.id]; noterDiag('repub_verif_suivi_fini');
+          await changer(job, null); noterDiag('repub_verif_suivi_fini');
           await majVersBrouillon(job.uid, job.id, { verifFinie: lu === 'masquee' ? 'masquee' : 'pas-vue' }).catch(() => false);
           await direVerifPerdue(job, lu === 'masquee' ? 'masquee' : 'pas-vue');
           continue;
         }
-        cur[job.id] = { ...job, n, brouillons, depuis, du: Date.now() + suiviVerifDelai(n) };
+        await changer(job, { n, brouillons, depuis, du: Date.now() + suiviVerifDelai(n) });
       }
-      await chrome.storage.local.set({ [REPUB_VERIF]: cur });
     } catch (_) {}
     finally { _suiviVerifEnCours = null; armerSuiviVerif(); }
   })();
@@ -32125,14 +32294,14 @@ const _autresLus = new Map();   // uid → { at, owner, rows }
 async function lignesAutresNavigateurs(uid, frais) {
   const s = await loadSession().catch(() => null), owner = String((s && s.user_id) || ''), t = Date.now(), c = _autresLus.get(String(uid));
   if (!frais && c && c.owner === owner && t >= c.at && t - c.at < AUTRES_GARDE_MS) return c.rows;
-  const rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,pr:data->>prudence,jour:data->jour,cap:data->>captcha,so:data->so,ta:data->ta,pub:data->>at,v:data->>v,ap:data->ap`, frais ? { essentiel: true } : undefined);
+  const rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,lecs:data->lecs,pr:data->>prudence,jour:data->jour,cap:data->>captcha,arr:data->>arret,so:data->so,ta:data->ta,pub:data->>at,v:data->>v,ap:data->ap`, frais ? { essentiel: true } : undefined);
   if (Array.isArray(rows) && owner) { _autresLus.set(String(uid), { at: t, owner, rows }); if (_autresLus.size > 60) _autresLus.delete(_autresLus.keys().next().value); }
   return rows;
 }
 // Ce que CE Chrome vient de publier, dans la réponse gardée (la même projection).
 function reporterMaLigne(id, uid, d) {
   const c = _autresLus.get(String(uid)); if (!c || !Array.isArray(c.rows)) return;
-  const l = { id, ts: d.ts, lec: d.lec, pr: d.prudence == null ? null : String(d.prudence), jour: d.jour || null, cap: d.captcha == null ? null : String(d.captcha), so: d.so || null, ta: d.ta || null, pub: d.at, v: d.v, ap: d.ap || null };
+  const l = { id, ts: d.ts, lec: d.lec, lecs: d.lecs || null, arr: d.arret == null ? null : String(d.arret), pr: d.prudence == null ? null : String(d.prudence), jour: d.jour || null, cap: d.captcha == null ? null : String(d.captcha), so: d.so || null, ta: d.ta || null, pub: d.at, v: d.v, ap: d.ap || null };
   c.rows = c.rows.filter((r) => r && String(r.id) !== id).concat([l]);
 }
 async function actionsAutresNavigateurs(uid, opts = null) {
@@ -32141,10 +32310,10 @@ async function actionsAutresNavigateurs(uid, opts = null) {
   let rows; try { rows = await lignesAutresNavigateurs(uid, !!(opts && opts.frais)); } catch (_) { rows = null; }
   if (!Array.isArray(rows)) return null;
   const t = Date.now(); let n = 0; const toutes = [];
-  const aujourdhui = jourParis(t); let nJour = 0, captcha = 0, ta = null;
+  const aujourdhui = jourParis(t); let nJour = 0, captcha = 0, captchaQuoi = '', ta = null;
   const so = Object.fromEntries(SORTES_LIMITEES.map((k) => [k, []]));
   // 5.362 (revue, moyenne 33) : les LECTURES des autres Chrome de ce compte (`lec`).
-  const lectures = [];
+  const lectures = [], lecs = Object.fromEntries(LECTURES_PARTS.map((k) => [k, []]));   // v18 : et leurs comptes à part
   // 5.357 : la prudence posée par un AUTRE Chrome de ce compte s'applique ici aussi.
   let prudence = 0;
   for (const r of rows) {
@@ -32155,7 +32324,9 @@ async function actionsAutresNavigateurs(uid, opts = null) {
     // (2 nov., revue) Dans LIKE, « _ » vaut n'importe quel caractère : « …_123_* »
     // ramenait aussi le compte 1234. Seules les lignes EXACTEMENT de ce compte comptent.
     if (!r || !new RegExp(`^${ACTIONS_PARTAGEES}${uid}_[0-9a-f]{16}$`).test(String(r.id || ''))) continue;
-    { const c = Number(r.cap); if (Number.isFinite(c) && c > 0 && c <= t + 60000 && c > captcha) captcha = c; }
+    { const c = Number(r.cap); // v18 : une session expirée dans un AUTRE navigateur ne dit rien de celui-ci (chaque navigateur a la sienne) ; une vérification, si.
+      const la = String(r.arr || 'captcha');
+      if (Number.isFinite(c) && c > 0 && c <= t + 60000 && c > captcha && la !== 'deconnecte') { captcha = c; captchaQuoi = la; } }
     if (String(r.id) === `${ACTIONS_PARTAGEES}${uid}_${moi}`) continue;
     // 5.794 (`arretvisible`) : l'arrêt d'un AUTRE navigateur garde d'où il vient (son n°, l'appareil, sa version, sa dernière
     //    publication) — pour le DIRE (« posé le 21 déc. sur Chrome · Mac, muet depuis 2 j »), jamais pour le lever seul.
@@ -32164,8 +32335,9 @@ async function actionsAutresNavigateurs(uid, opts = null) {
     if (r.jour && typeof r.jour === 'object' && r.jour.d === aujourdhui) { const k = Math.floor(Number(r.jour.n)); if (Number.isFinite(k) && k > 0 && k < 100000) nJour += k; }
     for (const x of (Array.isArray(r.ts) ? r.ts : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) { n++; toutes.push(v); } }
     for (const x of (Array.isArray(r.lec) ? r.lec : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) lectures.push(v); }
+    if (r.lecs && typeof r.lecs === 'object') for (const k of LECTURES_PARTS) for (const x of (Array.isArray(r.lecs[k]) ? r.lecs[k] : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) lecs[k].push(v); }
   }
-  return { n, toutes, prudence, lectures, nJour, captcha, so, ta };
+  return { n, toutes, prudence, lectures, lecs, nJour, captcha, captchaQuoi, so, ta };
 }
 // Avant de PRENDRE une place : ce qui est gardé suffit pour REFUSER (`refuse`), jamais pour accepter — sinon relu à l'instant.
 async function autresPourPrendre(uid, refuse) {
@@ -32184,7 +32356,8 @@ async function publierActions(uid, list) {
   let pr = null; try { pr = await prudenceDe(uid); } catch (_) {}
   // 5.362 (revue, moyenne 33) : la ligne porte aussi les LECTURES de l'heure de CE
   //    Chrome (`lec`) — le budget de lecture devient celui du COMPTE, comme les actions.
-  let lec = []; try { lec = ((((await chrome.storage.local.get('vrmLectures')).vrmLectures) || {})[uid] || []).filter((x) => t - x < 3600000); } catch (_) {}
+  let lec = []; const lecs = {};
+  try { const vl = ((await chrome.storage.local.get('vrmLectures')).vrmLectures) || {}; lec = (vl[uid] || []).filter((x) => t - x < 3600000); for (const k of LECTURES_PARTS) { const l = (vl[k + uid] || []).filter((x) => t - x < 3600000); if (l.length) lecs[k] = l; } } catch (_) {}
   // ⚠️ 5.362 (revue, moyenne 39) : une écriture ratée n'est plus avalée en silence —
   //    les autres Chrome ne voient pas ces actions : c'est NOTÉ.
   // 5.370 (discrétion) : le JOUR de ce Chrome (`jour` : jour de Paris + nombre), le plafond
@@ -32198,7 +32371,7 @@ async function publierActions(uid, list) {
     try { const m = plafondMontee(await debutMontee(String(uid), t), t); if (m) disc.montee = m; } catch (_) {}
     try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); if (c > 0) { disc.captcha = c; disc.arret = ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; } } catch (_) {}
     try { const so = {}; for (const k of SORTES_LIMITEES) so[k] = await sortesHeure(String(uid), k, t); disc.so = so; } catch (_) {}
-    try { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) disc.ta = { on: l.on === true, at: Number(l.at), ...(apLu(l.ap) ? { ap: apLu(l.ap) } : {}) }; } catch (_) {}
+    try { const s = secuArretEffectif(((await secuLire()) || {}).evts); const l0 = await lireLocal('vrmToutArrete'), l = s.at && s.at > (Number(l0.at) || 0) ? { on: s.arrete, at: s.at, ap: apIci() } : l0; if (Number(l.at) > 0) disc.ta = { on: l.on === true, at: Number(l.at), ...(apLu(l.ap) ? { ap: apLu(l.ap) } : {}) }; } catch (_) {}
     { const ap = apIci(); if (ap) disc.ap = ap; }   // 5.794 (`arretvisible`) : l'appareil de CE navigateur (nom du navigateur et du système, rien d'autre)
     // 5.779 (`arretpush`) : le frein de Vinted EN COURS dans ce Chrome (fin, palier, depuis — des heures et un chiffre) : la preuve
     //    que relit /api/push (action `arret`) avant de dire « Vinted freine VRM » une fois.
@@ -32210,7 +32383,7 @@ async function publierActions(uid, list) {
   }
   let ok = false;
   const maLigne = `${ACTIONS_PARTAGEES}${uid}_${moi}`; let mesDonnees = null;
-  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, ...(Object.keys(lecs).length ? { lecs } : {}), at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
   if (ok && mesDonnees) reporterMaLigne(maLigne, uid, mesDonnees);
   if (!ok) noterDiag('actions_partagees_pas_ecrites');
   return ok;
@@ -32803,11 +32976,25 @@ async function secuReglagesLus() {
   const autres = [];
   for (const r of Array.isArray(rows) ? rows : []) if (r && /^securite_etat_[0-9a-f]{16}$/.test(String(r.id || '')) && Array.isArray(r.evts)) autres.push(...r.evts);
   if (m === null) {
-    try { const c = (await chrome.storage.local.get('vrmSecuReglages')).vrmSecuReglages; return c && c.tout ? { tout: c.tout, autres, frais: false } : null; } catch (_) { return null; }
+    try { const c = (await chrome.storage.local.get('vrmSecuReglages')).vrmSecuReglages; return c && c.tout ? { tout: c.tout, autres: Array.isArray(rows) ? autres : (Array.isArray(c.autres) ? c.autres : []), frais: false } : null; } catch (_) { return null; }
   }
   const tout = m.vrm_securite_comptes && typeof m.vrm_securite_comptes === 'object' ? m.vrm_securite_comptes : {};
-  try { await chrome.storage.local.set({ vrmSecuReglages: { tout, at: Date.now() } }); } catch (_) {}
+  const evtsAutres = autres.filter((e) => e && Number(e.at) > 0).sort((a, b) => Number(b.at) - Number(a.at)).slice(0, 20);
+  try { await chrome.storage.local.set({ vrmSecuReglages: { tout, autres: evtsAutres, at: Date.now() } }); } catch (_) {}
   return { tout, autres, frais: true };
+}
+// v18 (27 déc.) — UN SEUL « TOUT ARRÊTER ». Celui de Paramètres → Sécurité des comptes vit dans des événements (`evts` : l'app, ce
+//  navigateur, les autres) ; celui d'Aujourd'hui et du panneau dans `vrmToutArrete` / `vinted_discretion.tout`. Chacun arrêtait tout sans
+//  que l'autre le voie, et « Reprendre » d'un côté ne levait pas l'autre. Désormais le plus RÉCENT de TOUTES les sources gagne, partout.
+//  Rend [{ on, at, ou }]. Lu dans le stockage ; un arrêt retenu depuis plus d'une minute est relu dans la base (il a pu être levé ailleurs).
+const SECU_ARRET_RELU_MS = 60000;
+async function secuArretsConnus() {
+  const s = await secuLire(); let c = null;
+  try { c = (await chrome.storage.local.get('vrmSecuReglages')).vrmSecuReglages; } catch (_) { c = null; }
+  const de = (tout, autres) => [['ici', s && s.evts], ['app', tout && tout.evts], ['autre', autres]].map(([ou, l]) => { const d = secuArretEffectif(l); return d.at ? { on: d.arrete, at: d.at, ou } : null; }).filter(Boolean).sort((a, b) => b.at - a.at);
+  let l = de(c && c.tout, c && c.autres);
+  if (l.length && l[0].on && l[0].ou !== 'ici' && !(Date.now() - Number(c && c.at) < SECU_ARRET_RELU_MS)) { const lu = await secuReglagesLus().catch(() => null); if (lu) l = de(lu.tout, lu.autres); }
+  return l;
 }
 // L'ancienneté et les ventes LUES du compte (profil capté) : 6 h en mémoire de l'extension.
 async function secuProfil(pf, compte) {
@@ -32878,7 +33065,10 @@ async function secuGeste(pf, compte, sorte, mode, opts = {}) {
     }
     const tout = (lu && lu.tout) || {};
     const reg = secuReglages(tout, pf, compte);
-    const arret = secuArretEffectif([...(Array.isArray(tout.evts) ? tout.evts : []), ...((lu && lu.autres) || []), ...(Array.isArray(s.evts) ? s.evts : [])]).arrete;
+    const arretE = secuArretEffectif([...(Array.isArray(tout.evts) ? tout.evts : []), ...((lu && lu.autres) || []), ...(Array.isArray(s.evts) ? s.evts : [])]);
+    // v18 : « Reprendre » touché ailleurs (Aujourd'hui, le panneau, un autre navigateur) APRÈS cet arrêt le lève aussi.
+    let arret = arretE.arrete;
+    if (arret) { try { const lev = []; const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) lev.push({ on: l.on === true, at: Number(l.at) }); const rd = await reglagesDiscretion(); if (rd.tout) lev.push(rd.tout); const d0 = lev.sort((a, b) => b.at - a.at)[0]; if (d0 && !d0.on && d0.at > arretE.at) arret = false; } catch (_) {} }
     const c = (s.comptes && s.comptes[cle]) || {};
     const profil = SECU_COMPTES.includes(mode) && reg.rodage ? await secuProfil(pf, compte) : null;
     const d = secuDecision({ reg, etat: c, sorte, mode, maintenant: horloge, compte: String(compte), gestes: c.gestes, presenceAt: (s.presence || {})[pf], profil, arret });
@@ -32998,7 +33188,9 @@ async function secuLectureNormale(pf, compte) {
     leve = await secuEcrire(s);
   });
   if (leve && pf === 'vinted') await poserPrudence(String(compte), 0, 'verification');
-  if (leve) { logActivity(`✅ ${SECU_NOMS[pf] || 'Le site'} répond normalement : VRM reprend doucement (prudence jusqu'à ${secuHeure(Date.now() + SECU_PRUDENCE_MS.apresRobot)})`); await secuPublier(true); }
+  // v18 : l'heure de la prudence RÉELLEMENT posée (Vinted : 24 h ; les autres sites : 6 h), avec son jour.
+  const finPr = leve && pf === 'vinted' ? Number(((await prudenceDe(String(compte)).catch(() => null)) || {}).jusqua) || Date.now() + PRUDENCE_MS : Date.now() + SECU_PRUDENCE_MS.apresRobot;
+  if (leve) { logActivity(`✅ ${SECU_NOMS[pf] || 'Le site'} répond normalement : VRM reprend doucement (prudence jusqu'à ${GARDES_APP.rjHeure(finPr, 'fr-FR', Date.now())})`); await secuPublier(true); }
   return leve;
 }
 // Il est LÀ : un geste réel (isTrusted) dans un onglet du site, noté par le script de page.
@@ -33012,15 +33204,18 @@ async function secuPresence(pf, at) {
   });
 }
 // « Tout arrêter » / « Relancer » (carte de l'extension, ou l'app dans ce navigateur).
-async function secuPoserArret(arret, par) {
+// `apres` (v18) : une reprise est datée APRÈS l'arrêt vu, même posé par une horloge en avance.
+async function secuPoserArret(arret, par, apres = 0, muet = false) {
+  if (!arret) { try { const l = (await secuArretsConnus())[0]; if (l && l.on) apres = Math.max(Number(apres) || 0, l.at); const e = await etatToutArrete(null); if (e) apres = Math.max(apres, e.at); } catch (_) {} }
   const ok = await secuSerie(async () => {
     const s = await secuLire(); if (s === null) return false;
-    s.evts = [...(Array.isArray(s.evts) ? s.evts : []), { s: arret ? 'arret' : 'relance', at: Date.now(), par: par === 'app' ? 'app' : 'carte' }].slice(-10);
+    s.evts = [...(Array.isArray(s.evts) ? s.evts : []), { s: arret ? 'arret' : 'relance', at: Math.max(Date.now(), arret ? 0 : (Number(apres) || 0) + 1), par: par === 'app' ? 'app' : 'carte' }].slice(-10);
     return secuEcrire(s);
   });
   if (!ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-  logActivity(arret ? '⏹ Tout arrêter : plus aucune action automatique, sur tous les comptes' : '▶️ Relancé : les actions automatiques peuvent reprendre');
+  if (!muet) logActivity(arret ? '⏹ Tout arrêter : plus aucune action automatique, sur tous les comptes' : '▶️ Relancé : les actions automatiques peuvent reprendre');
   await secuPublier(true);
+  if (!muet) { try { const u = await compteConnecte('www.vinted.fr'); if (u) await publierJaugeMaintenant(String(u)); } catch (_) {} try { notifierApp({ type: 'maj', quoi: 'discretion', tout: !!arret }); } catch (_) {} }
   return { accepte: true, etape: 'fait', arrete: !!arret };
 }
 async function secuPublier(force) {
@@ -33124,7 +33319,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
       const ta = (opts && opts.absence === true && await arretEstVacances(autres)) ? 0 : await toutArreteDepuis(autres);
       if (ta) return { ok: false, code: 'tout-arrete', depuis: ta, n: list.length };
       const cap = await captchaEnCours(String(uid), autres);
-      if (cap) return { ok: false, code: 'verification', depuis: cap, arret: await quoiArret(String(uid)), n: list.length };
+      if (cap) return { ok: false, code: 'verification', depuis: cap, arret: await quoiArret(String(uid), autres, cap), n: list.length };
     }
     // 5.357 : en PRUDENCE (refus de Vinted il y a moins de 24 h, ce Chrome ou un
     //    autre du compte), le plafond descend à `PRUDENCE_ACTIONS_HEURE`. Le
@@ -33483,7 +33678,8 @@ function leverDeconnecte(qui) {
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
   });
 }
-async function quoiArret(uid) { const e = (await lireLocal('vrmCaptcha'))[String(uid)]; return e && ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; }
+// La cause de l'arrêt `depuis` : celle de CE navigateur, sinon celle que l'autre navigateur a publiée avec son heure (v18).
+async function quoiArret(uid, autres = null, depuis = 0) { const e = (await lireLocal('vrmCaptcha'))[String(uid)]; if (depuis && autres && Number(autres.captcha) === depuis && !(e && Number(e.depuis) === depuis)) return ARRETS.includes(autres.captchaQuoi) ? autres.captchaQuoi : 'captcha'; return e && ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; }
 function phraseArret(quoi) {
   if (quoi === 'moderation') return 'Vinted a modéré ce compte : regarde Ma journée, puis touche « Reprendre » dans VRM. Rien n’est parti.';
   // 5.690 (17 déc., Julien : « Vinted n'a rien refusé ») : un 401 d'une requête de la page n'est ni un refus ni une déconnexion
@@ -33528,6 +33724,7 @@ async function toutArreteDepuis(autres) {
   const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) cands.push({ on: l.on === true, at: Number(l.at) });
   if (autres && autres.ta && Number(autres.ta.at) > 0) cands.push({ on: autres.ta.on === true, at: Number(autres.ta.at) });
   try { const reg = await reglagesDiscretion(); if (reg.tout) cands.push(reg.tout); } catch (_) {}
+  try { cands.push(...(await secuArretsConnus())); } catch (_) {}   // v18 : Paramètres → Sécurité des comptes, le même interrupteur
   if (!cands.length) return 0;
   const d = cands.sort((a, b) => b.at - a.at)[0];
   return d.on ? d.at : 0;
@@ -33556,6 +33753,7 @@ async function etatToutArrete(autres, maintenant = Date.now()) {
   const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) cands.push({ on: l.on === true, at: Number(l.at), ou: 'ici', ap: apLu(l.ap) || apIci() });
   if (autres && autres.ta && Number(autres.ta.at) > 0) cands.push({ on: autres.ta.on === true, at: Number(autres.ta.at), ou: 'autre', ap: apLu(autres.ta.ap), v: String(autres.ta.v || ''), pub: Number(autres.ta.pub) || 0 });
   try { const reg = await reglagesDiscretion(); if (reg.tout) cands.push({ on: reg.tout.on === true, at: Number(reg.tout.at), ou: 'app' }); } catch (_) {}
+  try { cands.push(...(await secuArretsConnus()).map((x) => ({ ...x, ap: x.ou === 'ici' ? apIci() : null }))); } catch (_) {}   // v18
   if (!cands.length) return null;
   const d = cands.sort((a, b) => b.at - a.at)[0];
   if (!d.on) return null;
@@ -33577,6 +33775,7 @@ async function poserToutArrete(on, apres = 0, dire = true) {
   const t = on === true ? Date.now() : Math.max(Date.now(), (Number(apres) || 0) + 1);
   try { await chrome.storage.local.set({ vrmToutArrete: { on: on === true, at: t, ...(apIci() ? { ap: apIci() } : {}) } }); } catch (_) { return { ok: false }; }
   try { await chrome.storage.local.remove('vrmDiscretionReglages'); } catch (_) {}
+  if (on !== true) { try { const l = (await secuArretsConnus())[0]; if (l && l.on) await secuPoserArret(false, 'carte', t - 1, true); } catch (_) {} }   // v18 : et l'arrêt de Sécurité des comptes, dit relancé là aussi
   if (dire) {
     noterDiag(on ? 'tout_arrete' : 'tout_repris');
     sansRejet(noterRobot(on ? 'arret' : 'reprise', {}, '', ''), 'robot_journal');   // 5.670
@@ -33686,14 +33885,18 @@ async function captchaEnCours(uid, autres) {
   return depuis;
 }
 const PHRASE_CAPTCHA = 'Vinted demande une vérification : ouvre vinted.fr dans cet onglet, ouvre une annonce, réponds à la vérification qui s’affiche. VRM reprend seul dès que Vinted répond normalement. Rien n’est parti.';   // 5.775 : COMMENT la faire, en mots simples   // 5.520 : levée seule (captchaEnCours)
+// L'heure EXACTE de reprise, avec le jour quand il change : « à 18:42 », « lun. à 00:00 ».
+function heureRepriseDite(ms) { const h = GARDES_APP.rjHeure(Date.now() + Math.max(1000, Number(ms) || 0), 'fr-FR', Date.now()), m = /^(\D+)\s(\d.*)$/.exec(h); return m ? `${m[1].trim()} à ${m[2]}` : 'à ' + h; }
+// Dans combien de temps une place se libère (`l` : les heures des gestes, `max` : la limite, sur `duree`).
+function libreDansMs(l, max, duree = 3600000) { const t = (l || []).map(Number).filter(Number.isFinite).sort((a, b) => a - b); return t.length < max ? 0 : Math.max(0, t[t.length - max] + duree - Date.now()); }
 // Le refus du compteur dû à la discrétion (jour, vérification, compte neuf), ou `null`.
 function phraseRefusDiscretion(c) {
   if (!c || c.ok) return null;
   if (c.code === 'tout-arrete') return { ok: false, code: 'tout-arrete', depuis: c.depuis, attendreMs: 0, error: phraseArret('tout') };
   if (c.code === 'verification') return { ok: false, code: 'verification', depuis: c.depuis, arret: c.arret || 'captcha', attendreMs: 0, error: phraseArret(c.arret) };
-  if (c.code === 'plafond-jour') { if (/^\d{1,20}$/.test(String(c.uid || ''))) sansRejet(noterRobot('plafond_jour', {}, 'vinted', String(c.uid)), 'robot_journal'); }   // 5.670
-  if (c.code === 'plafond-jour') return { ok: false, code: 'plafond-jour', attendreMs: Number(c.resteMs) || 0, error: `${c.nJour}/${c.maxJour} actions aujourd’hui sur ce compte : VRM reprend demain.` };
-  if (c.montee && !c.prudence) { const min = Math.max(1, Math.ceil(Number(c.resteMs || 0) / 60000)); return { ok: false, code: 'plafond', montee: c.montee, error: `Compte neuf : ${c.montee} actions/heure cette semaine. La suite dans ${min} min.` }; }
+  if (c.code === 'plafond-jour') { if (/^\d{1,20}$/.test(String(c.uid || ''))) sansRejet(noterRobot('plafond_jour', { n: String(c.nJour), h: Math.ceil((Date.now() + Math.max(60000, Number(c.resteMs) || 0)) / 60000) * 60000 }, 'vinted', String(c.uid)), 'robot_journal'); }   // 5.670
+  if (c.code === 'plafond-jour') return { ok: false, code: 'plafond-jour', attendreMs: Number(c.resteMs) || 0, n: c.nJour, max: c.maxJour, error: `${c.nJour}/${c.maxJour} actions aujourd’hui sur ce compte (les ${RESERVE_GESTES} dernières sont gardées pour tes clics) : VRM reprend seul ${heureRepriseDite(Number(c.resteMs) || 0)}.` };
+  if (c.montee && !c.prudence) { const min = Math.max(1, Math.ceil(Number(c.resteMs || 0) / 60000)); return { ok: false, code: 'plafond', montee: c.montee, n: c.n, max: c.montee, attendreMs: Math.max(1000, Number(c.resteMs) || 0), error: `Compte neuf : ${c.montee} actions/heure cette semaine. La suite ${heureRepriseDite(c.resteMs)} (${min} min).` }; }
   return null;
 }
 // 4. L'ouverture de vinted.fr sur un compte (appelée à chaque visite) : après 30 min
@@ -33917,7 +34120,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
     return { ok: false, code: 'discretion', quoi: 'file-pause', attendreMs: 60000, jusqua: t + 60000, error: enPause ? PHRASE_PAUSE_TOUT : PHRASE_FILE_PAUSE };
   }
   const cap = await captchaEnCours(u, autres);
-  if (cap) return { ok: false, code: 'verification', depuis: cap, arret: await quoiArret(u), attendreMs: 0, error: phraseArret(await quoiArret(u)) };
+  if (cap) { const qa = await quoiArret(u, autres, cap); return { ok: false, code: 'verification', depuis: cap, arret: qa, attendreMs: 0, error: phraseArret(qa) }; }
   if (sorte === 'bordereau') return null;
   const att = (ms, quoi, error) => ({ ok: false, code: 'discretion', quoi, attendreMs: Math.max(1000, ms), jusqua: t + Math.max(1000, ms), error });
   const minutes = (ms) => Math.max(1, Math.ceil(ms / 60000));
@@ -33930,7 +34133,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
     //    le réglage lu (« Discrétion » acceptait jusqu'à 50, une vieille cadence jusqu'à 60), jamais plus de 15/h.
     if (sorte === 'favori') lim = Math.min(lim, FAVORIS_HEURE_MAX);
     const tous = (await sortesHeure(u, sorte, t)).concat(autres && autres.so && Array.isArray(autres.so[sorte]) ? autres.so[sorte] : []).sort((a, b) => a - b);
-    if (tous.length >= lim) { const ms = tous[tous.length - lim] + 3600000 - t; return Object.assign(att(ms, 'sorte', `${lim} ${sorte === 'favori' ? 'messages aux favoris' : 'réponses aux offres'} cette heure : VRM reprend dans ${minutes(ms)} min.`), { limite: lim }); }   // 5.564 (revue, défaut 9) : SA limite, dite telle quelle
+    if (tous.length >= lim) { const ms = tous[tous.length - lim] + 3600000 - t; return Object.assign(att(ms, 'sorte', `${lim} ${sorte === 'favori' ? 'messages aux favoris' : 'réponses aux offres'} cette heure : VRM reprend ${heureRepriseDite(ms)} (${minutes(ms)} min).`), { limite: lim }); }   // 5.564 (revue, défaut 9) : SA limite, dite telle quelle
   }
   // 5.419 (Julien, 21 nov. : « les trois minutes d'attente à chaque fois […] dès qu'on appuie sur Valider ça doit
   //    partir ») : l'attente après l'ouverture (2 à 6 min) retient les gestes AUTOMATIQUES ; un envoi qu'IL vient de
@@ -34009,12 +34212,30 @@ const LECTURES_FILS_MAX_HEURE = 40;
 //    photos et les détails, l'essentiel attendait. L'ESSENTIEL (ventes, achats, porte-monnaie, dressing) et le SUIVI des achats ont LEUR compte,
 //    comme les fils : rien ne les fait attendre, ils ne prennent rien aux autres. Compte de l'onglet, pause 403/429, prudence, captcha : inchangés.
 const LECTURES_ESSENTIEL_MAX_HEURE = 40;
-const lecturesAPart = () => ({ fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE },
+// v18 (27 déc.) : dans le compte des conversations, la relecture de FOND s'arrête avant la fin — les réponses, les offres et ce qu'il ouvre
+//  gardent leur part. La veille du mode ordinateur allumé remplissait seule le compte commun : les codes de retrait, les versements, les
+//  bordereaux et ses clics étaient refusés en continu (« 20 lectures dans l'heure », toutes de la veille). Ses lectures sont maintenant
+//  AUSSI notées à part ('vei') et ne prennent plus la place des leurs : elle s'arrête quand le total atteint sa part, jamais l'inverse. Les
+//  autres lectures de fond, elles, restent sous le total du compte (`srvLecturesHeure`).
+const LECTURES_FILS_FOND_MAX = 30;
+// <lectures-demandees-regle> 27 déc. soir (Julien : « Fais attention aux plafonds inutiles ») : la première visite vidait les 20 lectures communes en
+//  quelques secondes, puis VRM refusait des lectures que Vinted fait de toute façon. Quand le compte commun est plein :
+//   · SON clic n'est JAMAIS refusé (la pause 403/429, la vérification, le compte de l'onglet, une requête à la fois restent) ;
+//   · les codes de retrait et l'historique ont leur réserve (les versements gardent leur place dans le commun, comme avant) ; une lecture nécessaire à un ENVOI a la sienne, hors du commun.
+//  Aucun plafond d'ACTION ne change ici.
+const LECTURES_RESERVES = Object.freeze({ clic: { cle: 'cli', max: Infinity }, colis: { cle: 'col', max: 40 }, import: { cle: 'imp', max: 12 } });
+const LECTURES_ENVOI_MAX_HEURE = 120;   // au moins deux relectures pour chacun des gestes d'une heure
+const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'imp']);
+const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|imp)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
+const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE },
   suiviachat: { cle: 'sui', max: SUIVI_MAX_HEURE }, suivicolis: { cle: 'sui', max: SUIVI_MAX_HEURE } });
 // `plafond` : la part du budget que CETTE lecture a le droit d'atteindre (les
 // photos s'arrêtent avant la réserve de l'argent et des colis, voir plus bas).
-function compterLecture(uid, plafond = LECTURES_MAX_HEURE) { return unCompteurALaFois(() => compterLectureUn(uid, plafond)); }
-async function compterLectureUn(uid, plafond) {
+// `opts.partage` : une lecture de fond, sous le total du compte. `opts.veille` : la veille du mode ordinateur allumé.
+function compterLecture(uid, plafond, opts = {}) { return unCompteurALaFois(() => compterLectureUn(uid, plafond, opts)); }
+async function compterLectureUn(uid, plafond0, opts = {}) {
+  const pa0 = partLecture(uid), ap0 = pa0 && [...Object.values(lecturesAPart()), ...Object.values(LECTURES_RESERVES)].find((x) => x.cle === pa0.cle);
+  const plafond = plafond0 == null ? (ap0 ? ap0.max : LECTURES_MAX_HEURE) : plafond0;   // v18 : un compte à part a SON maximum par défaut (il restait à 20)
   try {
     const cle = 'vrmLectures';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
@@ -34023,23 +34244,37 @@ async function compterLectureUn(uid, plafond) {
     // ⚠️ 5.362 (revue, moyenne 33) : le budget de lecture est celui du COMPTE, tous
     //    Chrome confondus (comme les actions depuis la 5.312) — deux Chrome ne lisent
     //    plus 20 + 20 par heure. Autres illisibles ⇒ la moitié pour CE Chrome.
-    const vinted = /^\d{1,20}$/.test(String(uid));
+    //    v18 : les comptes à part (conversations, essentiel, suivi, veille) aussi, sous la même règle.
+    const part = partLecture(uid), uidV = part ? part.uid : String(uid);
+    const vinted = /^\d{1,20}$/.test(uidV);
+    const nDe = (a, cle) => (a ? (cle ? ((a.lecs || {})[cle] || []) : (a.lectures || [])).length : 0);
+    const nLocal = (k) => horlogeRamenee(cur[k], t).filter((x) => x > ilYaUneHeure).length;
     // 5.469 (28 nov., décision de Julien « vas-y veille rapide ») : 40/h pour CE compte en veille rapide du mode ordinateur
     //    allumé (`srvLecturesHeure`), 20/h partout ailleurs ; autres Chrome illisibles ⇒ la moitié, comme avant.
     let maxCompte = LECTURES_MAX_HEURE;
-    try { const rg = (await chrome.storage.local.get([SRV_REGLAGE, SRV_ETAT])); maxCompte = srvLecturesHeure(rg[SRV_REGLAGE], rg[SRV_ETAT] && rg[SRV_ETAT].uid, uid); } catch (_) { maxCompte = LECTURES_MAX_HEURE; }
-    { const ap = Object.values(lecturesAPart()).find((x) => String(uid).startsWith(x.cle)); if (ap) maxCompte = ap.max; }   // 5.806 : les comptes à part (`lecturesAPart`)
-    if (list.length >= Math.min(maxCompte, plafond)) return { ok: false, n: list.length };   // SES lectures à lui seul remplissent déjà le budget : rien à relire
-    const autres = vinted ? await autresPourPrendre(uid, (a) => list.length + (a.lectures || []).length >= Math.min(maxCompte, plafond)) : { lectures: [] };
+    try { const rg = (await chrome.storage.local.get([SRV_REGLAGE, SRV_ETAT])); maxCompte = srvLecturesHeure(rg[SRV_REGLAGE], rg[SRV_ETAT] && rg[SRV_ETAT].uid, uidV); } catch (_) { maxCompte = LECTURES_MAX_HEURE; }
+    const maxTotal = maxCompte;
+    if (ap0) maxCompte = ap0.max;   // 5.806 : les comptes à part (`lecturesAPart`)
+    // SES lectures à lui seul remplissent déjà le budget ⇒ rien à relire ; ce qui est gardé suffit pour REFUSER, jamais pour accepter (5.818, base).
+    const sansVeille = !part && vinted && !opts.veille;
+    const plein = (a) => list.length + nDe(a, part ? part.cle : '') - (sansVeille ? nLocal('vei' + uidV) + nDe(a, 'vei') : 0) >= Math.min(maxCompte, plafond);
+    const autres = !vinted || plein({}) ? { lectures: [], lecs: {} } : await autresPourPrendre(uidV, plein);
+    const nAutres = (cle) => nDe(autres, cle);
     if (autres === null) noterDiag('lectures_partagees_pas_lues');
-    const maxL = Math.min(maxCompte, plafond, autres === null ? Math.floor(maxCompte / 2) : maxCompte);
-    const n0 = list.length + ((autres && autres.lectures) || []).length;
-    if (n0 >= maxL) return { ok: false, n: n0 };
+    const maxL = Math.min(maxCompte, plafond, autres === null && maxCompte !== Infinity ? Math.floor(maxCompte / 2) : maxCompte);
+    const n0 = list.length + nAutres(part ? part.cle : '');
+    const nVeille = !part && vinted && !opts.veille ? nLocal('vei' + uidV) + nAutres('vei') : 0;
+    if (n0 - nVeille >= maxL || (opts.partage && n0 >= maxTotal)) {
+      // Lequel, sa valeur, et l'heure exacte où une place se libère.
+      const tous = list.concat(autres ? (part ? (autres.lecs || {})[part.cle] || [] : autres.lectures || []) : []).sort((a, b) => a - b), mm = opts.partage && n0 >= maxTotal ? Math.min(maxTotal, maxL) : maxL + nVeille;
+      const i = Math.max(0, tous.length - mm); return { ok: false, n: n0, max: maxL, libre: tous.length ? tous[Math.min(i, tous.length - 1)] + 3600000 : t + 3600000 };
+    }
     list.push(t); cur[uid] = list;
+    if (opts.veille) cur['vei' + uidV] = horlogeRamenee(cur['vei' + uidV], t).filter((x) => x > ilYaUneHeure).concat([t]);
     await chrome.storage.local.set({ [cle]: bornerRegistre(cur, 3600000, 200) });
     if (vinted) {
-      let acts = []; try { acts = ((((await chrome.storage.local.get('vrmActions')).vrmActions) || {})[uid] || []).filter((x) => t - x < 3600000); } catch (_) {}
-      await publierActions(uid, acts);
+      let acts = []; try { acts = ((((await chrome.storage.local.get('vrmActions')).vrmActions) || {})[uidV] || []).filter((x) => t - x < 3600000); } catch (_) {}
+      await publierActions(uidV, acts);
     }
     return { ok: true, n: n0 + 1 };
   } catch (_) {
@@ -34151,14 +34386,14 @@ async function reserveLectures(uid, classe = 'photos') {
 // 5.684 (<envoi-vrm-regle>) : une lecture SAUTÉE par sa garde est dite, avec sa raison et son geste (regroupée par heure).
 async function gardeLecture(uid, acc, classe = 'photos', plafondMax = LECTURES_MAX_HEURE) {
   const r = await gardeLectureBrute(uid, acc, classe, plafondMax);
-  if (r && r.ok === false && SAUT_CODE[r.code]) { try { sansRejet(noterRobot('saute', { s: SORTE_CLASSE[classe] || 'lectures', r: SAUT_CODE[r.code] }, 'vinted', String(uid == null ? '' : uid)), 'robot_journal'); } catch (_) {} }
+  if (r && r.ok === false && SAUT_CODE[r.code]) { try { sansRejet(noterRobot('saute', { s: SORTE_CLASSE[classe] || 'lectures', r: SAUT_CODE[r.code], ...(SAUT_CODE[r.code] === 'budget' && r.jusqua ? { n: String(r.n), h: r.jusqua } : {}) }, 'vinted', String(uid == null ? '' : uid)), 'robot_journal'); } catch (_) {} }
   return r;
 }
 async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTURES_MAX_HEURE) {
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot : aucune nouvelle tentative
   const p = await pauseVinted();
   if (p) return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(p) };
-  const actif = await compteConnecte(acc && acc.domain);
+  const actif = await compteOuvertPour(acc);
   // ⚠️ 5.362 (revue, moyennes 30 et 32) : compte connecté INCONNU (cookie illisible)
   //    ⇒ aucune lecture de FOND : un autre compte est peut-être ouvert, et la lecture
   //    partirait avec le jeton du compte visé depuis sa session (« pas su » ne vaut
@@ -34182,7 +34417,7 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   if (part) {
     const cp = await compterLecture(part.cle + String(uid), plafondMax !== LECTURES_MAX_HEURE && Number(plafondMax) > 0 ? Math.min(part.max, Number(plafondMax)) : part.max);
     if (cp.ok) return null;
-    return cp.code === 'stockage' ? { ok: false, code: 'stockage', error: RAISON_STOCKAGE } : { ok: false, code: 'trop-de-lectures', error: `${part.max} lectures de cette sorte dans l'heure : la suite au prochain passage.` };
+    return cp.code === 'stockage' ? { ok: false, code: 'stockage', error: RAISON_STOCKAGE } : refusLectures(cp, 'trop-de-lectures');
   }
   // 5.409 : 'suivicolis' (le n° de suivi d'un achat EXPÉDIÉ sans n°) a tout le budget, comme les codes ; la
   //    prudence l'arrête comme toute lecture de fond (seuls les codes de retrait passent pendant 24 h).
@@ -34193,14 +34428,23 @@ async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTU
   // réserve des autres lecteurs prioritaires (`reserveAutresQueVersement`).
   // 5.344 : 'import' (l'historique de départ) : au même étage que la relecture.
   const plafond = prioritaire ? Math.min(LECTURES_MAX_HEURE, Number(plafondMax) || LECTURES_MAX_HEURE) : LECTURES_MAX_HEURE - (await reserveLectures(uid, (classe === 'enligne' || classe === 'suivi' || classe === 'import') ? 'enligne' : 'photos'));
-  const c = await compterLecture(String(uid), plafond);
+  const c = await compterLecture(String(uid), plafond, { partage: !prioritaire });
   if (!c.ok && c.code === 'stockage') return { ok: false, code: 'stockage', error: RAISON_STOCKAGE };
-  if (!c.ok) return prioritaire
-    ? { ok: false, code: 'trop-de-lectures',
-        error: `${LECTURES_MAX_HEURE} lectures sur ce compte dans l'heure — on s'arrête pour ne pas attirer l'attention. La suite au prochain passage.` }
-    : { ok: false, code: 'lectures-reservees',
-        error: "le reste des lectures de l'heure est gardé pour l'argent et les colis — les photos continuent au prochain passage" };
+  // <lectures-demandees-regle> : le commun est plein ⇒ la réserve de CETTE sorte (son clic : sans limite).
+  if (!c.ok && LECTURES_RESERVES[classe]) {
+    const cr = await compterLecture(LECTURES_RESERVES[classe].cle + String(uid));
+    if (cr.ok) return null;
+    if (cr.code === 'stockage') return { ok: false, code: 'stockage', error: RAISON_STOCKAGE };
+    return refusLectures(Number(cr.libre) < Number(c.libre) || !c.libre ? cr : c, prioritaire ? 'trop-de-lectures' : 'lectures-reservees');
+  }
+  if (!c.ok) return refusLectures(c, prioritaire ? 'trop-de-lectures' : 'lectures-reservees');
   return null;
+}
+// Le refus d'une lecture : combien, et l'heure exacte de reprise (jamais « plus tard »).
+function refusLectures(c, code) {
+  const libre = Number(c && c.libre) > Date.now() ? Number(c.libre) : Date.now() + 60000;
+  return { ok: false, code, n: Number(c && c.n) || 0, max: Number(c && c.max) || 0, jusqua: libre,
+    error: `${Number(c && c.n) || 0} lectures automatiques cette heure sur ce compte${code === 'lectures-reservees' ? ' (le reste est gardé pour l’argent et les colis)' : ''} : reprise à ${GARDES_APP.rjHeure(libre, 'fr-FR', Date.now())}, rien à faire.` };
 }
 
 // ── ACTIONS COMMANDÉES PAR L'APP : LA GARDE STRICTE ─────────────────────────
@@ -34266,7 +34510,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // Vinted a demandé de ralentir : même un clic attend (5.162). On le DIT.
   const pause = await pauseVinted();
   if (pause) return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(pause) };
-  const actif = await compteConnecte(acc && acc.domain);
+  const actif = await compteOuvertPour(acc);
   if (!actif) {
     return { ok: false, code: 'vinted-absent',
              error: "aucun compte Vinted n'est connecté dans ce Chrome — connecte-toi sur vinted.fr avec ce compte d'abord" };
@@ -34304,13 +34548,14 @@ async function gardeStricte(uid, acc, opts = {}) {
     if (refusDiscretion) return refusDiscretion;
     if (c.prudence) return { ok: false, code: 'prudence', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357
     // 5.670 (`robotjournal`) : la limite atteinte, avec l'heure de reprise que CETTE porte calcule (la même que sa phrase).
-    if (/^\d{1,20}$/.test(String(uid))) sansRejet(noterRobot('plafond', { h: Date.now() + Math.max(1000, Number(c.resteMs) || 0) }, 'vinted', String(uid)), 'robot_journal');
-    if (reserve && c.n < ACTIONS_MAX_HEURE) {
+    if (/^\d{1,20}$/.test(String(uid))) sansRejet(noterRobot('plafond', { n: String(c.n), h: Math.ceil((Date.now() + Math.max(1000, Number(c.resteMs) || 0)) / 60000) * 60000 }, 'vinted', String(uid)), 'robot_journal');
+    const maxH = Number(c.max) > 0 ? Number(c.max) : ACTIONS_MAX_HEURE - reserve;   // SA cadence, pas un 50 écrit d'avance
+    if (reserve && c.n < maxH + reserve) {
       return { ok: false, code: 'plafond-bordereaux', attendreMs: Math.max(1000, Number(c.resteMs) || 0),
-               error: `${nA > 1 ? `une republication prend ${nA} actions (brouillon, suppression, mise en ligne) et il en reste ${Math.max(0, ACTIONS_MAX_HEURE - reserve - c.n)} sur ` : ''}${ACTIONS_MAX_HEURE - reserve} actions sur ce compte dans l'heure — les ${reserve} dernières sont gardées pour répondre à tes acheteurs. La suite dans ${min} min.` };
+               error: `${nA > 1 ? `une republication prend ${nA} actions (brouillon, suppression, mise en ligne) et il en reste ${Math.max(0, maxH - c.n)} sur ` : ''}${maxH} actions sur ce compte dans l'heure — les ${reserve} dernières sont gardées pour répondre à tes acheteurs. La suite ${heureRepriseDite(c.resteMs)} (${min} min).`, n: c.n, max: maxH };
     }
     return { ok: false, code: 'plafond', attendreMs: Math.max(1000, Number(c.resteMs) || 0),
-             error: `${ACTIONS_MAX_HEURE} actions sur ce compte dans l'heure — on s'arrête là pour ne pas attirer l'attention. Réessaie dans ${min} min.` };
+             n: c.n, max: maxH, error: `${c.n}/${maxH} actions sur ce compte dans l'heure — on s'arrête là pour ne pas attirer l'attention. Reprise ${heureRepriseDite(c.resteMs)} (${min} min).` };
   }
   return null;
 }
@@ -34404,7 +34649,7 @@ async function executerPourAppCoeur(msg) {
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
       if (mc) { const c = mc[1].toLowerCase(), l = await lireFilPage(acc, c, { timeoutMs: 15000, travail: false, partage: true });   // déjà compté au budget de lecture, plus haut
-        if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(acc.domain || 'www.vinted.fr', 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
+        if (l && l.ok && l.json && l.json.conversation) { l.json = await poserAnnonceDuFil(String(msg.uid), l.json).catch(() => l.json); sansRejet(storeHarvest(await paysDuCompte(acc), 'conversation', c, JSON.stringify(l.json), `/api/v2/conversations/${c}`), 'fil_app'); }
         return l; } }
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
     // (5.369) SA réponse, sur SON clic « Envoyer » : il a déjà tapé le texte lui-même
@@ -37342,9 +37587,9 @@ async function attenteAvantFavori(uid, nA = 3, opts = {}) {
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
   if (c && c.code === 'stockage') return { stop: 'stockage' };
-  if (c && (c.code === 'tout-arrete' || c.code === 'verification')) return { stop: c.code };
-  const ms = Math.max(1000, Number(c && c.resteMs) || 0);
-  return { ms, quoi: c && c.code === 'plafond-jour' ? 'jour' : 'heure' };
+  if (c && (c.code === 'tout-arrete' || c.code === 'verification')) return { stop: c.code, ...(c.arret ? { arret: String(c.arret) } : {}) };
+  const ms = Math.max(1000, Number(c && c.resteMs) || 0), jourP = !!(c && c.code === 'plafond-jour'), v = Number(c && (jourP ? c.maxJour : c.max));
+  return { ms, quoi: jourP ? 'jour' : 'heure', ...(v > 0 ? { limite: v } : {}) };
 }
 // ══ 5.406 — L'ÉCRAN « ACTION EN COURS » (Julien, 17 nov. : « quand on fait une action sur
 // vinted l'extension prend tout le site et qu'on puisse pas faire, vinted autour est flouté ») ══
@@ -37538,7 +37783,7 @@ async function repriseVerifSeule(st, autres) {
   if (!prouve && (await lireLocal(SESSION_RENOUV_OK))[uid] > depuis) prouve = true;
   if (!prouve) {
     const flux = (await lireLocal('vrmFlux')).vinted || {};
-    if (Number(flux.okAt) > depuis + LU_NORMAL_MARGE_MS) { try { prouve = String(await compteConnecte(st.dom || 'www.vinted.fr')) === uid; } catch (_) { prouve = false; } }
+    if (Number(flux.okAt) > depuis + LU_NORMAL_MARGE_MS) { try { prouve = String(await compteOuvertPour({ vinted_user_id: uid, domain: st.dom || 'www.vinted.fr' })) === uid; } catch (_) { prouve = false; } }
   }
   if (!prouve) return false;
   // La preuve vaut aussi pour l'arrêt « captcha » de ce compte (local) : levé ici, comme dans la porte.
@@ -37622,7 +37867,7 @@ let _fileEcriture = Promise.resolve();  // les écritures de la file, une à la 
 let _fileNettoyee = false;
 const _fileReveils = new Set();
 function reveillerFile() { for (const f of [..._fileReveils]) { try { f(); } catch (_) {} } }
-try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch[FILE_CLE]) reveillerFile(); }); } catch (_) {}
+try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch[FILE_CLE]) { reveillerFile(); const c = ch[FILE_CLE]; if (c.oldValue && c.oldValue.pause && !(c.newValue && c.newValue.pause)) armerMiseEnLigne(); } }); } catch (_) {}
 const fileVide = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [], faites: [] });
 async function lireFileBrute() {
   try { const f = (await chrome.storage.local.get(FILE_CLE))[FILE_CLE]; return f && f.v === 1 && Array.isArray(f.entrees) ? Object.assign(fileVide(), f, { faites: Array.isArray(f.faites) ? f.faites : [] }) : fileVide(); } catch (_) { return null; }
@@ -38530,8 +38775,9 @@ async function leverToutArretePourEnvoi(autres) {
 }
 async function leverArretsNouvelEnvoi(nouveau) {
   try {
-    const s = await secuLire();
-    if (s && secuArretEffectif(s.evts).arrete) { const r = await secuPoserArret(false, 'carte'); if (!(r && r.accepte)) return { ok: false }; logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); }
+    // v18 : l'arrêt EN COURS, d'où qu'il vienne (l'app, le téléphone, un autre navigateur), pas seulement celui posé ici.
+    const s = await secuLire(), ar = (await secuArretsConnus())[0];
+    if ((s && secuArretEffectif(s.evts).arrete) || (ar && ar.on)) { const r = await secuPoserArret(false, 'carte', ar ? ar.at : 0); if (!(r && r.accepte)) return { ok: false }; logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); }
   } catch (_) { return { ok: false }; }
   if (nouveau) { const r = await leverPauseFile(); if (!r.ok) return r; }
   return { ok: true };
@@ -38886,7 +39132,23 @@ async function preuvesDuBilan(id) {
   const b = a && Array.isArray(a.bilan) ? a.bilan.find((x) => x && String(x.id) === String(id) && x.sorte === 'republier') : null;
   return b ? { preuves: Object.assign({}, b.preuves || {}), ...(b.erreur ? { erreur: { raison: String(b.erreur.raison || '').slice(0, 300), geste: b.erreur.geste === 'reprendre' ? 'reprendre' : 'vinted' } } : {}) } : {};
 }
-async function atelierArreter() { const a = await atelierEtat(); if (!a) return { ok: true }; a.etat = 'arretee'; a.finLe = Date.now(); try { await chrome.storage.local.set({ [ATELIER_CLE]: a }); } catch (_) {} return { ok: true, atelier: a }; }
+// v18 : « Arrêter » gagne toujours. Le tour de l'atelier garde l'état plusieurs secondes (relecture chez Vinted, prix…) puis le réécrivait
+//  entier : un arrêt touché entre-temps était effacé, et l'annonce suivante partait. Toute écriture passe par UNE chaîne et relit d'abord.
+let _chaineAtelier = Promise.resolve();
+function modifierAtelier(fn) {
+  const suite = _chaineAtelier.then(async () => { const cur = await atelierEtat(), n = await fn(cur); if (n) await chrome.storage.local.set({ [ATELIER_CLE]: n }); return n || null; });
+  _chaineAtelier = suite.then(() => {}, () => {});
+  return suite;
+}
+// Range `a` si la MÊME série est encore en cours ; sinon rend faux et rien ne change (la suite ne doit pas partir).
+const rangerAtelierEnCours = (a) => modifierAtelier((cur) => (cur && cur.etat === 'cours' && Number(cur.lanceLe) === Number(a.lanceLe) ? a : null)).then((r) => !!r);
+// Range le résultat d'une annonce FAITE : une série arrêtée entre-temps le reste ; une autre série n'est jamais écrasée.
+const rangerAtelierResultat = (a) => modifierAtelier((cur) => (!cur || Number(cur.lanceLe) !== Number(a.lanceLe) ? null : cur.etat === 'arretee' && a.etat === 'cours' ? Object.assign(a, { etat: 'arretee', finLe: cur.finLe }) : a));
+async function atelierArreter() {
+  let a = null;
+  try { a = await modifierAtelier((cur) => (cur ? Object.assign(cur, { etat: 'arretee', finLe: Date.now() }) : null)); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  return a ? { ok: true, atelier: a } : { ok: true };
+}
 let _atelierEnVol = false;
 // ══ 5.437 (Julien, 22 nov.) — UNE PAIRE « EN VÉRIFICATION » CHEZ VINTED ⇒ TOUTE LA SÉRIE ATTEND ══════════════════════
 // Forme MESURÉE (bloc <moderation-regle>, 21 nov.) : une annonce que Vinted retire de la vue porte `is_hidden: true` (aucun
@@ -38939,18 +39201,17 @@ async function atelierVerifAvantSuite(a, maintenant) {
     v.n = (Number(v.n) || 0) + 1;
     v.prochaine = maintenant + VERIF_REPRISES_MIN[Math.min(v.n - 1, VERIF_REPRISES_MIN.length - 1)] * 60000;
     if (maintenant - v.depuis >= VERIF_MAX_MS) { v.aToi = true; noterDiag('repub_verification_24h'); logActivity(`⏸ « ${v.titre || v.nouvelId} » est toujours en vérification chez Vinted après 24 h : la série attend ton « Reprendre ».`); }
-    a.verif = v; await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    a.verif = v; if (!(await rangerAtelierEnCours(a))) return { etat: 'rien' };
     return { etat: 'pause-verif', verif: v };
   }
   if (e === 'pas-su') {
-    if (v.depuis) { v.prochaine = maintenant + 5 * 60000; a.verif = v; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'pause-verif', verif: v }; }
-    if (a.dernier) a.dernier.vu = true; delete a.verif; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return null;
+    if (v.depuis) { v.prochaine = maintenant + 5 * 60000; a.verif = v; if (!(await rangerAtelierEnCours(a))) return { etat: 'rien' }; return { etat: 'pause-verif', verif: v }; }
+    if (a.dernier) a.dernier.vu = true; delete a.verif; return (await rangerAtelierEnCours(a)) ? null : { etat: 'rien' };
   }
   // visible (ou plus en ligne) : la série reprend avec la paire suivante.
   if (v.depuis) { logActivity(`▶️ « ${v.titre || v.nouvelId} » n’est plus en vérification : la republication reprend.`); noterDiag('repub_verification_finie'); }
   if (a.dernier) a.dernier.vu = true; delete a.verif;
-  await chrome.storage.local.set({ [ATELIER_CLE]: a });
-  return null;
+  return (await rangerAtelierEnCours(a)) ? null : { etat: 'rien' };
 }
 // SON geste après 24 h : « Reprendre la série » (relu : toujours masquée ⇒ dit ; démasquée ⇒ la suite part au tick).
 async function atelierVerifReprendre(msg, sender) {
@@ -38993,14 +39254,14 @@ async function atelierRepubTick(maintenant = Date.now()) {
     // 5.805 (26 déc., « réessayer, ça marche pas ») : Vinted a demandé une pause et RIEN n'est parti pour cette annonce ⇒ la série
     //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
     //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
-    { const ps = await pauseVinted(); if (ps) { a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua); await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'pause-vinted' }; } delete a.pauseJusqua; }
+    { const ps = await pauseVinted(); if (ps) { a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua); return { etat: (await rangerAtelierEnCours(a)) ? 'pause-vinted' : 'rien' }; } delete a.pauseJusqua; }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
     if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'precieux' }; } }
     let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
     const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
     const pl = m ? plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + id, centimesPoses(fiche.price)))) : null;
     a.paires[id] = { etape: 'cours', at: maintenant };
-    await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    if (!(await rangerAtelierEnCours(a))) { noterDiag('atelier_arret_respecte'); return { etat: 'rien' }; }   // arrêtée pendant ce tour : rien ne part
     let r = null;
     try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), pq: { pq: 'atelier' }, ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}), ...(a.textes && a.textes[id] ? { texteIA: a.textes[id] } : {}) }); } catch (_) { r = null; }
     const a2 = (await atelierEtat()) || a;
@@ -39035,7 +39296,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       //   dernière paire était rejouée en boucle — audit-repub-programmee P4/P5).
       if (a2.etat === 'finie' && a2.ids.every((x) => a2.paires[x] && a2.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
     }
-    await chrome.storage.local.set({ [ATELIER_CLE]: a2 });
+    await rangerAtelierResultat(a2);
     await atelierDireFin(a2);
     return { etat: a2.etat, id, fait };
   } finally { _atelierEnVol = false; }
@@ -39788,7 +40049,7 @@ async function supprimerVintedCoeur(uid, id, msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmVintedSuppressions')).vrmVintedSuppressions || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= VINTED_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VINTED_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie plus tard` };
+    if (journal.length >= VINTED_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VINTED_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, VINTED_SUPPRIME_MAX_HEURE))}` };
     const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, secu: { sorte: 'autre', mode: 'clic' } });
     if (stop) return { accepte: false, code: stop.code, raison: `${stop.error} — rien n'est parti` };
     { const s = await arretFormulaire(uid, acc); if (s) return { accepte: false, code: s.code, raison: `${s.raison} — rien n'est parti` }; }
@@ -41571,7 +41832,7 @@ async function publierUnAussi(jobId, uid, art, site) {
   if (secu) return arret(secu.code, { raison: secu.error });
   if (site === 'leboncoin') { const fr = await pauseLbcMsg(); if (fr) return arret('lbc-pause', { raison: 'Leboncoin a demandé de ralentir — rien n’est parti, réessaie plus tard' }); }
   const cpt = await compterAction(cleCompte, ACTIONS_MAX_HEURE);
-  if (!cpt.ok) return arret(cpt.code === 'stockage' ? 'stockage' : 'plafond', { raison: cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` });
+  if (!cpt.ok) return arret(cpt.code === 'stockage' ? 'stockage' : 'plafond', { raison: cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` });
   let publie = false;
   const rendre = async () => { if (!publie && cpt.at) await rendreActions(cleCompte, cpt.at, 1); };
   await aussiEtape(jobId, art.id, site, 'verifie');
@@ -42215,7 +42476,12 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     }
     if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); return fin('eteint', { uid }); }
     if (await precieuxBloque(uid, 'favoris-auto')) { await rfNoter(uid, { quoi: 'arret', code: 'precieux' }); return fin('precieux', { uid }); }
-    const av = await attenteAvantFavori(uid, 3);
+    let av = await attenteAvantFavori(uid, 3);
+    // v18 : une session Vinted expirée n'est pas une vérification ⇒ VRM la renouvelle d'abord (un essai toutes les 10 min) ; sinon, dit tel quel.
+    if (av && av.stop === 'verification' && av.arret === 'deconnecte') {
+      if (await renouvelerSessionPage({ vinted_user_id: uid, domain: 'www.vinted.fr' })) av = await attenteAvantFavori(uid, 3);
+      if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
+    }
     // ⚠️ 5.794 (`arretvisible`, 23 déc. — mesuré chez Julien : favoris plus relus depuis le 21 déc., un « Tout arrêter » d'un
     //    vieux navigateur répondait `stop:tout-arrete` AVANT la relecture) : « Tout arrêter » et les plafonds de GESTES arrêtent
     //    les GESTES, pas les LECTURES. La cloche est relue avant leur porte, dans SES gardes de lecture à elle (vérification,
@@ -42224,14 +42490,14 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée
     if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
     // 27 déc. (audit) : l'heure de reprise est rangée pour TOUTE garde, et les 15 de l'heure (`sorte`) sont une limite, dite comme telle.
-    if (av && av.ms > 0) { if (['jour', 'heure', 'sorte'].includes(av.quoi)) await rfNoter(uid, { quoi: 'arret', code: av.quoi === 'jour' ? 'jour' : 'quota', jusqua: maintenant + av.ms }); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms }); }
+    if (av && av.ms > 0) { if (av.quoi === 'jour' || av.quoi === 'heure' || av.quoi === 'sorte') await rfNoter(uid, { quoi: 'arret', code: av.quoi === 'jour' ? 'jour' : 'quota', jusqua: maintenant + av.ms, max: Number(av.limite) || 0 }); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
     { const va = t.json.vue && t.json.vue.auto; if (va && !va.pauseAgent) { r.pause = false; if (st.pause && st.pause[uid]) { st.pause = Object.assign({}, st.pause); delete st.pause[uid]; } } else if (va) r.pause = true; }   // « Reprendre » touché dans VRM : ce navigateur le voit
     // 15 déc. (`robotfavoris`) : les nouveaux favoris qui attendent (compté par le SERVEUR, ses règles), puis un arrêt qu'il dit.
     if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });
-    { const c = GARDES_APP.rfCodeArret(t.json.etat); if (c && c !== 'eteint') { const jq0 = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant; await rfNoter(uid, { quoi: 'arret', code: c, jusqua: Number.isFinite(jq0) && jq0 > maintenant ? jq0 : 0 }); } }
+    { const c = GARDES_APP.rfCodeArret(t.json.etat); if (c && c !== 'eteint') { const jq0 = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant; await rfNoter(uid, { quoi: 'arret', code: c, jusqua: Number.isFinite(jq0) && jq0 > maintenant ? jq0 : 0, max: Number(t.json.limite) || 0 }); } }
     // 5.459.1 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
     //    prochain tour de l'agent — il repart seul à l'heure dite, sans attendre le réveil suivant de 2 à 5 min.
     // 5.459.1 (revue 2, défaut 1) : un favori automatique déjà en file, rien en vol (une réservation ratée avant : réseau, accusé pas
@@ -42240,7 +42506,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (!t.json.ajoute && !aReserver) {
       const jq = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant;
       if (Number.isFinite(jq) && jq > maintenant && jq - maintenant < PILOTE_ECART_MS[1]) { st.prochain = jq + 500; planifierPilote(jq + 500 - maintenant); }
-      return fin(String(t.json.etat || 'rien').slice(0, 30), { uid, ...(Number.isFinite(jq) && jq > maintenant ? { jusqua: jq } : {}) });
+      return fin(String(t.json.etat || 'rien').slice(0, 30), { uid, ...(Number(t.json.limite) > 0 ? { limite: Number(t.json.limite) } : {}), ...(Number.isFinite(jq) && jq > maintenant ? { jusqua: jq } : {}) });
     }
     if (!(await rejouerTerminers())) { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('vrm', { uid }); }
     const s2 = await apiFavorisCarte(uid, 'suivant');
@@ -42509,7 +42775,7 @@ async function tickFavorisCarte() {
           if (st.attente !== 'pause' || Number(st.pauseJ) !== jq) { st.attente = 'pause'; st.attenteAt = Date.now(); st.pauseJ = jq; await poserEtatFavorisCarte(st); }
           return;
         } }
-      const actif = await compteConnecte(st.dom || 'www.vinted.fr');
+      const actif = await compteOuvertPour({ vinted_user_id: st.uid, domain: st.dom || 'www.vinted.fr' });
       if (!actif || String(actif) !== st.uid) return attendre('autre_compte');
       let tabs = [];
       try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = []; }
@@ -42524,7 +42790,11 @@ async function tickFavorisCarte() {
         logActivity('⏹ Messages aux favoris (carte) arrêtés : l’onglet de travail VRM a été fermé.');
         return;
       }
-      if (!(tabs || []).some((t) => ongletDuDomaine(t, st.dom || 'www.vinted.fr'))) return attendre('onglet');
+      // v18 (<onglet-compte-regle>) : son onglet a changé de pays (vinted.fr ⇒ vinted.com, même compte) ⇒ la série le suit.
+      { const pgF = await pageVintedPour({ vinted_user_id: st.uid, domain: st.dom || 'www.vinted.fr' });
+        if (pgF.refus === 'onglet') return attendre('onglet');
+        if (pgF.refus === 'compte') return attendre('autre_compte');
+        if (pgF.hote && pgF.hote !== st.dom) { st.dom = pgF.hote; await poserEtatFavorisCarte(st); } }
       const g = await apiFavorisCarte(st.uid, null);
       // 5.459.1 : VRM injoignable ⇒ la file ATTEND et réessaie seule dans 20 s (rien n'est refusé, rien n'est perdu).
       if (!g.ok || !g.json || !g.json.vue) { planifierFavorisCarte(20000); return attendre('vrm'); }
@@ -42884,7 +43154,7 @@ async function verifierFavorisAVerifier() {
     if ((await toutArreteDepuis(null)) > 0) return null;
     // Le compte de l'onglet : la série de la carte n'est relue que sur SON compte ; sans carte, celui de l'onglet (l'agent).
     const dom = carteOk ? (carte.dom || 'www.vinted.fr') : 'www.vinted.fr';
-    const actif = await compteConnecte(dom);
+    const actif = (carteOk && String((await compteOuvertPour({ vinted_user_id: carte.uid, domain: dom })) || '') === String(carte.uid)) ? String(carte.uid) : await compteConnecte(dom);
     if (!actif || !/^\d{1,20}$/.test(String(actif))) return null;
     const st = { uid: String(actif), dom };
     const deCarte = carteOk && String(carte.uid) === st.uid ? (Array.isArray(carte.jobs) ? carte.jobs : []).filter((j) => Array.isArray(j) && j[1] === 'incertain' && typeof j[0] === 'string') : [];
@@ -43220,7 +43490,7 @@ async function attendreEcriture(uid, acc, texte, mode, opts) {
   for (let i = 0; i <= tranches; i++) {
     const p = await pauseVinted();
     if (p) { noterDiag('ecriture_annulee_pause'); return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(p) }; }
-    const actif = await compteConnecte(acc && acc.domain);
+    const actif = await compteOuvertPour(acc);
     if (!actif || String(actif) !== String(uid)) { noterDiag('ecriture_annulee_compte'); return { ok: false, code: actif ? 'vinted-autre' : 'vinted-absent', error: actif ? "ton navigateur est passé sur un autre compte Vinted pendant l'écriture — rien n'est parti" : "plus aucun compte Vinted connecté dans ce Chrome — rien n'est parti" }; }
     const ar = await arretPendantEcriture(uid, mode);
     if (ar) { noterDiag('ecriture_annulee_' + (ar.code === 'secu-robot' ? 'robot' : 'arret')); return { ok: false, code: ar.code, error: ar.error }; }
@@ -43241,7 +43511,7 @@ async function taperMessageFavori(uid, acc, x) {
   const ar = await arretPendantEcriture(uid, 'serie');
   if (ar) return { raison: ar.code === 'secu-robot' ? 'vinted_robot' : 'autorisation_expiree' };
   const p = await pauseVinted(); if (p) return { raison: 'pause_vinted' };
-  const actif = await compteConnecte(acc && acc.domain);
+  const actif = await compteOuvertPour(acc);
   if (!actif || String(actif) !== String(uid)) return { raison: actif ? 'compte_vinted_different' : 'compte_vinted_absent' };
   return null;
 }
@@ -44009,8 +44279,8 @@ function santeCompte(f, maintenant = Date.now()) {
   if (x.arret && ['captcha', 'moderation', 'deconnecte'].includes(x.arret.quoi)) return sortie('pause', x.arret.quoi, x.arret.quoi === 'captcha' ? 'verification' : x.arret.quoi === 'moderation' ? 'regarder' : 'reconnecter', { depuis: n(x.arret.depuis) });
   if (pauseJ) return sortie('pause', 'pause_vinted', 'attendre', { jusqua: pauseJ });
   if (h == null || maxH == null) return sortie('passu', 'passu', '');
-  if (h >= maxH) return sortie('pause', 'plafond_heure', 'attendre');
-  if (maxJ != null && j != null && j >= maxJ) return sortie('pause', 'plafond_jour', 'demain');
+  if (h >= maxH) return sortie('pause', 'plafond_heure', 'attendre', { n: h, max: maxH });
+  if (maxJ != null && j != null && j >= maxJ) return sortie('pause', 'plafond_jour', 'demain', { n: j, max: maxJ });
   if (prudJ) return sortie('attention', 'prudence', 'ralentir', { jusqua: prudJ });
   if (r && ((n(r['403']) || 0) + (n(r['429']) || 0) > 0)) return sortie('attention', 'refus', 'ralentir');
   if (r && (n(r.captcha) || 0) > 0) return sortie('attention', 'verification_recente', 'ralentir');
@@ -46106,7 +46376,7 @@ async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
             x.send(b);
           } catch (_) { finir({ status: 0, ok: false, json: null, source, reseau: true }); }
         });
-      }, [plein, corps, lastCsrfByDomain[(acc && acc.domain) || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
+      }, [adresseDeLaPage(plein, pg.hote), corps, lastCsrfByDomain[pg.hote || (acc && acc.domain) || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
       const o = res && res[0] && res[0].result;
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };
       if (o.horsVinted) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'onglet' }; }
@@ -47767,7 +48037,7 @@ async function relireVintedUn(msg, sender) {
   if (msg && msg.tout === true) {
     if (t - Math.max(der, Number((st[CAPTURE_COMPLETE_STORE] || {})[String(uid)]) || 0) < RETOUR_VINTED_MS) return { ok: true, fait: false, code: 'frais' };
     try { await captureDomain(dom); } catch (_) {}
-    const r = await runActive().catch(() => false);
+    const r = await runActive({ demandee: true }).catch(() => false);
     // L'heure du clic se range SEULEMENT après une vraie lecture : un essai raté ne ferme plus le bouton 3 min (« frais », muet).
     if (r === true) { try { await chrome.storage.local.set({ [RELIRE_CLIC]: Object.assign({}, (await chrome.storage.local.get(RELIRE_CLIC))[RELIRE_CLIC], { [cle]: t }) }); } catch (_) {} }
     // 5.817 : puis les codes et les n° de suivi des achats au point. MESURÉ : 8 achats « prêts » et aucun n° lu depuis 6 jours — sans SON n°, le code reçu du
@@ -49622,7 +49892,7 @@ function noterEnvoiVrm(entrees, ok, statut) {
 // Une lecture identique à celle déjà rangée : rien n'est réécrit, et le robot le dit (« rien de neuf »).
 function noterRienDeNeuf(p, c, s) { if (RJ_LUS_FOND.includes(s)) sansRejet(noterRobot('rien', { s }, p, cleCompteCapte(c)), 'robot_journal'); }
 // La sorte d'une lecture d'après la classe de sa garde (`gardeLecture`).
-const SORTE_CLASSE = { argent: 'versements', essentiel: 'ventes', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
+const SORTE_CLASSE = { envoi: 'messages', fil: 'messages', argent: 'versements', essentiel: 'ventes', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
 // Le code du refus de `gardeLecture` ramené à la raison que le robot dit (une autre ⇒ rien : ce n'est pas un saut de lecture).
 const SAUT_CODE = { 'secu-robot': 'captcha', 'verification': 'captcha', 'vinted-pause': 'pause', 'vinted-absent': 'compte', 'autre-compte': 'compte',
   'prudence': 'prudence', 'trop-de-lectures': 'budget', 'lectures-reservees': 'budget', 'stockage': 'stockage' };
@@ -52407,7 +52677,7 @@ async function favorisOrdiCarte(msg, sender) {
   const s = await loadSession().catch(() => null);
   const owner = s && s.user_id ? String(s.user_id) : '';
   if (!owner) return { ok: false, code: 'pas-connecte' };
-  const uid = String((await activeAccountId().catch(() => null)) || '');
+  const uid = String((await activeAccountId(domOnglet(sender)).catch(() => null)) || '');   // le compte de la page qui demande
   if (!adistCompteOk('vinted', uid)) return { ok: false, code: 'compte' };
   const brut = Array.isArray(msg.ids) ? msg.ids.map(String) : [];
   if (brut.length > 50 || brut.some((x) => !/^[\w:.-]{1,160}$/.test(x))) return { ok: false, code: 'arguments' };
@@ -53071,14 +53341,16 @@ async function serveurTickUn(source) {
   // 5.676 (`boiteapprise`) : l'adresse de la boîte (apprise de SA page). L'ancienne morte et rien d'appris ⇒ rien ne part,
   //    aucune lecture comptée, et le panneau dit le geste : « Ouvre tes messages sur vinted.fr une fois ».
   const candB = await candidatsNotion('boite', u);   // 5.718 : une route vivante (promue, apprise, table) ?
-  const adrB = candB.vivantes.length ? { chemin: 'couche' } : await adresseBoite('www.vinted.fr', 1, SRV_CONVS_LUES);
+  const adrB = candB.vivantes.length ? { chemin: 'couche' } : await adresseBoite(await paysDuCompte({ vinted_user_id: u, domain: 'www.vinted.fr' }), 1, SRV_CONVS_LUES);
   if (!adrB.chemin) { await serveurNoterEtat({ code: 'boite' }); noterDiag('serveur_boite_inconnue'); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: 'boite-inconnue', raison: adrB.raison }; }
   if (etat.code === 'boite') await serveurNoterEtat({ code: 'pret' });
-  const L = await compterLecture(u, plafondVeille);
+  // v18 : la veille part du pays où ce compte est connecté.
+  const domV = await paysDuCompte({ vinted_user_id: u, domain: 'www.vinted.fr' });
+  const L = await compterLecture(u, plafondVeille, { veille: true });
   if (!L || !L.ok) { await serveurNoterEtat({ code: 'budget', prochain: t + 60000 + Math.floor(Math.random() * 60000) }); await publierPresence(moi, true).catch(() => {}); return { saute: 'budget' }; }
   // 5.718 (`routesadaptatives`) : la boîte par la couche des routes — 400/404/410 ou forme inconnue ⇒ UNE autre route, dans
   //    la même lecture comptée ; comprise ⇒ `{ conversations }` ; rien compris ⇒ null (jamais une liste vide à la place).
-  const LB = await lireBoiteAdaptee('www.vinted.fr', 1, SRV_CONVS_LUES, u, (a) => vintedGetCookie('www.vinted.fr', a.url));
+  const LB = await lireBoiteAdaptee(domV, 1, SRV_CONVS_LUES, u, (a) => vintedGetCookie(domV, a.url));
   const r0 = LB.rep || (LB.pause ? { pause: true } : { status: 0, ok: false, json: null });
   const nbB = LB.nb;
   const r = r0 && !r0.pause ? Object.assign({}, r0, { ok: !!(r0.ok && nbB), json: nbB }) : r0;
@@ -53099,7 +53371,7 @@ async function serveurTickUn(source) {
   }
   // Le compte n'a pas changé pendant la lecture (§5 : jamais les messages de B rangés sous A).
   if (String((await compteConnecte('www.vinted.fr').catch(() => null)) || '') !== u) { noterDiag('serveur_compte_change'); return { lu: false, saute: 'compte-change' }; }
-  try { await storeHarvest('www.vinted.fr', 'inbox', null, JSON.stringify(r.json), adrB.appris ? adrB.url : '/api/v2/inbox'); } catch (_) {}
+  try { await storeHarvest(domV, 'inbox', null, JSON.stringify(r.json), adrB.appris ? adrB.url : '/api/v2/inbox'); } catch (_) {}
   const bases = (await serveurLire(SRV_BASE)) || {};
   const ch = srvChangees(bases[u], r.json.conversations, t);
   bases[u] = ch.base;
@@ -53107,15 +53379,15 @@ async function serveurTickUn(source) {
   const evs = [];
   let ouverts = 0;
   for (const conv of ch.changees.slice(0, SRV_FILS_PAR_TOUR)) {
-    const L2 = await compterLecture(u, plafondVeille);
+    const L2 = await compterLecture(u, plafondVeille, { veille: true });
     if (!L2 || !L2.ok) { delete bases[u].convs[conv]; continue; }        // relue au prochain passage
-    const f = await vintedGetCookie('www.vinted.fr', `/api/v2/conversations/${conv}`);
+    const f = await vintedGetCookie(domV, `/api/v2/conversations/${conv}`);
     ouverts++;
     if (!f || !f.ok || !f.json || !f.json.conversation) { delete bases[u].convs[conv]; continue; }
     const n = srvNeufsDuFil(f.json, u, vus, ch.base.depuis);
     if (!n.evs.length) continue;
     // RANGÉ, puis RELU dans la base : le serveur ne dit que ce qui est dans SES lignes.
-    try { await storeHarvest('www.vinted.fr', 'conversation', conv, JSON.stringify(f.json), `/api/v2/conversations/${conv}`); } catch (_) {}
+    try { await storeHarvest(domV, 'conversation', conv, JSON.stringify(f.json), `/api/v2/conversations/${conv}`); } catch (_) {}
     const rows = await sbGet(`app_data?${RE_UUID_BOITE.test(conv) ? `id=like.harvest_${u}_conv_*&data->payload->conversation->>uuid=eq.${conv.toLowerCase()}` : `id=eq.harvest_${u}_conv_${conv}`}&select=msgs:data->payload->conversation->messages`);   // (27 déc.) rangé sous son n° ou son uuid
     const msgs = Array.isArray(rows) && rows[0] && Array.isArray(rows[0].msgs) ? rows[0].msgs : null;
     const e = n.evs[0];
@@ -53436,7 +53708,7 @@ async function compteOngletPourAuto() {
     if (await pauseVinted()) return null;
     const uid = await compteConnecte('www.vinted.fr');
     if (!uid || !/^\d{1,20}$/.test(String(uid))) return null;
-    if (!(await ongletVinted())) return null;
+    if (!(await ongletVinted()) && !(await reveillerOngletVinted(String(uid), 'www.vinted.fr'))) return null;   // v18 : son onglet mis en veille par Chrome est rechargé
     if (await secuRobotDit('vinted', String(uid))) return null;
     return String(uid);
   } catch (_) { return null; }
@@ -54662,7 +54934,7 @@ async function garde(uid, acc, opts = {}) {
   { const cb = await pauseCompteBloqueDit(uid); if (cb) return cb; }     // (5.409) compte bloqué, annonces en pause : rien d'automatique
   const pause = await pauseVinted();
   if (pause) return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(pause) };
-  const actif = await compteConnecte(acc && acc.domain);
+  const actif = await compteOuvertPour(acc);
   // ⚠️ 5.356 (revue de robustesse, haute 16) : `garde` ne sert qu'aux gestes
   //    AUTOMATIQUES — un compte connecté INCONNU (cookie illisible) n'est plus
   //    « oui » : rien ne part (« pas su » ne vaut pas « oui », §5).
@@ -54698,7 +54970,7 @@ async function garde(uid, acc, opts = {}) {
     if (refusDiscretion) return refusDiscretion;
     if (c.prudence) return { ok: false, code: 'trop-d-actions', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357 : le plafond de la prudence
     return { ok: false, code: 'trop-d-actions',
-             error: `${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions automatiques sur ce compte dans l'heure — les ${RESERVE_GESTES} dernières sont gardées pour tes gestes. Réessaie plus tard.` };
+             error: `${Number(c.max) || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions automatiques sur ce compte dans l'heure — les ${RESERVE_GESTES} dernières sont gardées pour tes gestes. Reprise seule ${heureRepriseDite(c.resteMs)}.` };
   }
   return null;
 }
@@ -55126,7 +55398,7 @@ async function etiquetteEbayCommande(msg) {
   if (Number(e.pause) > t) return { accepte: false, code: 'captcha', raison: RAISONS_ETIQ_EBAY.captcha };
   if (e.enCours && t - Number(e.enCours.at || 0) < ETIQ_EBAY_VERROU_MS) return { accepte: false, code: 'en-cours', raison: 'Une étiquette eBay est déjà en cours : attends qu’elle finisse.' };
   const heure = (Array.isArray(e.heure) ? e.heure : []).filter((x) => t - Number(x) >= 0 && t - Number(x) < 3600000);
-  if (heure.length >= ETIQ_EBAY_PAR_HEURE) return { accepte: false, code: 'plafond', raison: `Déjà ${ETIQ_EBAY_PAR_HEURE} étiquettes eBay cette heure-ci : réessaie plus tard.` };
+  if (heure.length >= ETIQ_EBAY_PAR_HEURE) return { accepte: false, code: 'plafond', raison: `Déjà ${ETIQ_EBAY_PAR_HEURE} étiquettes eBay cette heure-ci : réessaie ${heureRepriseDite(libreDansMs(heure, ETIQ_EBAY_PAR_HEURE))}.` };
   // Jamais deux fois : l'étiquette de CETTE commande déjà rangée (e-mail ou extension) ⇒ rien ne part.
   const lignes = await sbGet(`app_data?id=in.(email_bordebay_${orderId},ebay_label_${orderId})&select=id,pdf:meta->>_pdf`);
   if (lignes === null) return { accepte: false, code: 'lecture', raison: 'VRM n’a pas relu tes étiquettes : rien n’est parti. Réessaie.' };
@@ -55492,13 +55764,17 @@ function memoApresEchec(memo, cle, rep, delaiMs) {
 }
 
 const RETRAIT_MAX_PAR_VISITE = 3;
-async function capterRetraits(uid) {
+// `opts.issue` (v18, <declencheurs>) : ce qui s'est passé — `refus` (une garde, une pause, la base : rien n'est jugé), `tx` (la commande
+//  `opts.tx` a été lue, ou a déjà son code). `opts.tx`, `opts.depuis` : cette commande d'abord, même essayée avant son arrivée.
+async function capterRetraits(uid, opts = {}) {
+  const issue = opts.issue || {}, txVoulue = String(opts.tx || '');
   try {
     if (!uid) return 0;
     const accts = await getStoredAccounts();
     const acc = accts.find(a => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
     const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_purchased&select=data`);
+    if (rows === null) issue.refus = 'base';
     const achats = (rows && rows[0] && rows[0].data && rows[0].data.payload && rows[0].data.payload.my_orders) || [];
     // ⚠️⚠️ 5.372 (12 nov., Julien : « il ne peut pas y avoir de colis sans code de retrait ») —
     //    seuls les achats dont le STATUT disait « au point relais » étaient relus. Un colis
@@ -55514,7 +55790,7 @@ async function capterRetraits(uid) {
     const pasFini = (o) => !SUIVI_FINI.test(String(o.status || '')) && !['completed', 'failed'].includes(String(o.transaction_user_status || ''));
     const auPoint = (o) => AT_RELAY(o.status) || (pasFini(o) && (String(o.transaction_user_status || '') === 'needs_action' || arrivesSuivi.has(String(o.transaction_id || ''))));
     const attend = achats.filter(o => o && o.conversation_id != null && auPoint(o))
-      .sort((a, b) => (AT_RELAY(b.status) ? 1 : 0) - (AT_RELAY(a.status) ? 1 : 0) || ((Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0)));
+      .sort((a, b) => (txVoulue ? (String(b.transaction_id) === txVoulue ? 1 : 0) - (String(a.transaction_id) === txVoulue ? 1 : 0) : 0) || (AT_RELAY(b.status) ? 1 : 0) - (AT_RELAY(a.status) ? 1 : 0) || ((Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0)));
     if (!attend.length) { if (rows !== null) await noterLecturesDues(uid, 'retrait', 0); return 0; }
     // Ce qu'on a déjà : inutile de redemander une conversation dont le code est
     // en base (lecture d'une seule ligne, quelques Ko).
@@ -55531,35 +55807,39 @@ async function capterRetraits(uid) {
       const tx = String(o.transaction_id || '');
       if (tx && deja[tx] && deja[tx].code) return false;          // on a déjà le code
       const cid = String(o.conversation_id);
+      if (txVoulue && tx === txVoulue && Number(opts.depuis) > 0 && !(Number(memo[cid]) >= Number(opts.depuis))) return true;
       return !(memo[cid] && Date.now() - Number(memo[cid]) < BORD_RETRY_MS);
     };
     let n = 0;
+    if (!dejaSu) issue.refus = 'base';
+    if (txVoulue && deja[txVoulue] && deja[txVoulue].code) issue.tx = true;
     for (const o of attend) {
       if (n >= RETRAIT_MAX_PAR_VISITE) break;
-      if (!aLire(o)) continue;
+      if (!aLire(o)) { if (txVoulue && String(o.transaction_id) === txVoulue) issue.tx = true; continue; }
       const tx = String(o.transaction_id || '');
       const cid = String(o.conversation_id);
       // 5.162 : lire SA conversation est une LECTURE — budget de lecture,
       // priorité colis (un code manqué, c'est un colis qui repart).
       const refus = await gardeLecture(uid, acc, 'colis');
-      if (refus) { if (refus.code !== 'vinted-pause') logActivity(`⚠️ Code de retrait non lu : ${refus.error}`); break; }
+      if (refus) { issue.refus = String(refus.code || 'garde'); if (refus.code !== 'vinted-pause') logActivity(`⚠️ Code de retrait non lu : ${refus.error}`); break; }
       memo[cid] = Date.now();
       n++;
       const rep = await vintedGet(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
-      if (!rep.ok || !rep.json) { noterDiag(`retrait_conv_refuse_${rep.status}`); if (memoApresEchec(memo, cid, rep, BORD_RETRY_MS)) break; continue; }
+      if (!rep.ok || !rep.json) { noterDiag(`retrait_conv_refuse_${rep.status}`); if (suiteLectureRatee(rep) !== 'garder') issue.refus = 'vinted'; else if (txVoulue && tx === txVoulue) issue.tx = true; if (memoApresEchec(memo, cid, rep, BORD_RETRY_MS)) break; continue; }
       const r = retraitDeConversation(rep.json);
+      if (txVoulue && tx === txVoulue) issue.tx = true;
       if (!r) { noterDiag('retrait_conv_sans_message'); continue; }
       if (!r.tx && tx) r.tx = tx;                                 // identité de l'achat
       const ecrit = await noterRetrait(r, uid);
       // Code lu mais PAS rangé (notre base) : relu à la visite suivante.
-      if (ecrit === null) { delete memo[cid]; break; }
+      if (ecrit === null) { delete memo[cid]; issue.refus = 'base'; issue.tx = false; break; }
       if (ecrit) logActivity(`📦 Code de retrait récupéré — ${(r.code || r.lieu || '').slice(0, 40)}`);
     }
     await chrome.storage.local.set({ vrmRetraitFaits: memo });
     // « Pas su » ce qui est déjà en base ⇒ on ne dit rien (la réserve reste).
     if (dejaSu) await noterLecturesDues(uid, 'retrait', attend.filter(aLire).length);
     return n;
-  } catch (_) { return 0; }
+  } catch (_) { issue.refus = 'erreur'; return 0; }
 }
 
 // ═══ LE SUIVI DES ACHATS EN COURS, LU ACTIVEMENT (23 octobre, 5.214) ═══════
@@ -56597,6 +56877,7 @@ const CMD_BOITE_ECART_MIN_MS = 4 * 60000, CMD_BOITE_ECART_MAX_MS = 5 * 60000;
 const CMD_BOITE_LECTURES_PASSAGE = 4;
 const CMD_BOITE_PAR_PAGE = 20;
 const CMD_BOITE_PAGES_FOND = 15;
+const CMD_BOITE_PAGE1_MS = 12 * 60000;
 const CMD_BOITE_RECUL_MAX_MS = 45 * 86400000;
 const CMD_BOITE_CONV_MAX = 800, CMD_BOITE_FILE_MAX = 300;
 const CMD_BOITE_FINIS = /^(450|5\d\d)$/;
@@ -56698,6 +56979,7 @@ async function lireEtatCmdBoite(uid) {
     return { prochain: Number(e.prochain) || 0, page: Number(e.page) || 1, fondFini: e.fondFini === true, depuis: Number(e.depuis) || 0,
       conv: e.conv && typeof e.conv === 'object' ? e.conv : {}, file: Array.isArray(e.file) ? e.file : [],
       base: e.base && typeof e.base === 'object' ? e.base : {}, baseAt: Number(e.baseAt) || 0,
+      uneAt: Number(e.uneAt) || 0, suite: Number(e.suite) || 0, borne: Number(e.borne) || 0, haut: Number(e.haut) || 0,   // v18 (<boite-rattrapage-regle>)
       attente: Array.isArray(e.attente) ? e.attente.filter((x) => x && (x.type === 'orders_sold' || x.type === 'orders_purchased') && x.o && x.it).slice(0, 100) : [] };
   } catch (_) { return null; }                                            // stockage muet : on ne lit rien
 }
@@ -56781,6 +57063,7 @@ async function commandesBoiteUn() {
     }
     let lus = 0;
     const lire = async (chemin, garderPlace = false) => {
+      dernierLu = null;
       // Sous la réserve des lecteurs de COLIS (codes, preuves, suivis) ; les lecteurs d'argent (dates de versement, relevés)
       // cèdent la place : le détail lu ici date aussi le versement (450) — c'est la même lecture.
       // (24 déc.) La BOÎTE ne prend jamais la dernière lecture du budget (`garderPlace`) : elle garde la place du DÉTAIL d'une
@@ -56795,9 +57078,14 @@ async function commandesBoiteUn() {
       return r.json;
     };
     let dernierLu = null, refusBudget = false;
+    // <boite-rattrapage-regle> v18 (27 déc.) : la page 1 (20 conversations) ne suffit pas après une absence — tant que TOUTE la page lue est
+    //  plus récente que la dernière fois (`borne`), la page suivante est lue aussi (`suite`). Pendant un rattrapage, ou quand la file est
+    //  longue, la page 1 est relue toutes les 12 min : une vente faite entre-temps passe devant les vieilles conversations.
+    if (!e.borne && e.fondFini) e.borne = Math.max(0, ...Object.values(e.conv).map((x) => Date.parse(String((x && x.u) || ''))).filter(Number.isFinite));
+    const uneVieille = t0 - e.uneAt >= CMD_BOITE_PAGE1_MS, retard = e.fondFini ? (e.suite > 1 ? e.suite : 0) : Math.max(1, e.page || 1);
     // 1. La boîte (quand la file est vide) : les conversations qui ont bougé depuis la dernière lecture, depuis la panne.
-    if (!e.file.length) {
-      const p = e.fondFini ? 1 : Math.max(1, e.page || 1);
+    if (!e.file.length || (uneVieille && e.uneAt > 0)) {
+      const p = e.file.length || (uneVieille && e.uneAt > 0) ? 1 : (retard || 1), detour = p !== (retard || 1);   // `detour` : la page 1 relue pendant un rattrapage
       // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page ; l'ancienne morte et rien d'appris ⇒ rien ne part.
       // 5.718 (`routesadaptatives`) : par la couche des routes (une adresse morte ⇒ UNE autre, dans le même budget).
       dernierLu = null;
@@ -56808,7 +57096,7 @@ async function commandesBoiteUn() {
       const convs = Array.isArray(j.conversations) ? j.conversations : null;
       if (!convs) { noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
       if (convs.length) { try { await storeHarvestRow(uid, 'inbox', j, acc.domain || 'www.vinted.fr'); } catch (_) {} }
-      let plusVieux = Infinity;
+      let plusVieux = Infinity, plusNeuf = 0;
       for (const c of convs) {
         // 5.805 : la nouvelle boîte n'a que des uuid ; la commande se lit alors par le n° que la conversation PORTE (`tx`, identité).
         if (!c || !(RE_N_CONV.test(String(c.id)) || RE_UUID_BOITE.test(String(c.id)))) continue;
@@ -56817,17 +57105,26 @@ async function commandesBoiteUn() {
         const id = String(c.id), u = typeof c.updated_at === 'string' ? c.updated_at : '';
         const tu = Date.parse(u);
         if (!Number.isFinite(tu)) continue;
-        plusVieux = Math.min(plusVieux, tu);
+        plusVieux = Math.min(plusVieux, tu); plusNeuf = Math.max(plusNeuf, tu);
         if (tu < e.depuis) continue;
         const m = e.conv[id];
         if (m && m.u === u) continue;                                       // rien n'a bougé
         const b = parUuid ? (Object.values(e.base).find((x) => x && String(x.tx) === c.tx) || null) : e.base[id];
         if (!m && b && CMD_BOITE_FINIS.test(String(b.s)) && Number(b.cap) >= tu) { e.conv[id] = { u, tx: b.tx, s: b.s, at: t0 }; continue; }   // finie, lue après son dernier message
-        if (!e.file.some((x) => x && x.id === id)) e.file.push({ id, cid: parUuid ? null : (typeof c.id === 'number' ? c.id : Number(id)), u, tx: parUuid ? c.tx : ((m && m.tx) || (b && b.tx) || null) });
+        const dansFile = e.file.find((x) => x && x.id === id);
+        if (dansFile) dansFile.u = u;
+        else e.file.push({ id, cid: parUuid ? null : (typeof c.id === 'number' ? c.id : Number(id)), u, tx: parUuid ? c.tx : ((m && m.tx) || (b && b.tx) || null) });
       }
+      e.file.sort((a, b) => (Number(a.ko) || 0) - (Number(b.ko) || 0) || (Date.parse(String(b.u)) || 0) - (Date.parse(String(a.u)) || 0));   // les plus récentes d'abord
       const tp = Number(j.pagination && j.pagination.total_pages);
-      if (!e.fondFini && convs.length >= CMD_BOITE_PAR_PAGE && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp)) e.page = p + 1;
-      else { e.fondFini = true; e.page = 1; }
+      if (p === 1) { e.uneAt = t0; if (!detour) e.haut = Math.max(plusNeuf, 0); }
+      if (detour) { /* le rattrapage reprend à SA page au passage suivant */ }
+      else if (e.fondFini) {
+        const encore = e.borne > 0 && convs.length >= CMD_BOITE_PAR_PAGE && plusVieux > e.borne && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp);
+        if (encore) { e.suite = p + 1; noterDiag('cmd_boite_page_suivante'); } else { e.suite = 0; e.borne = Math.max(e.borne, e.haut); }
+      } else if (convs.length >= CMD_BOITE_PAR_PAGE && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp)) e.page = p + 1;
+      else { e.fondFini = true; e.page = 1; e.borne = Math.max(e.borne, e.haut); }
+      // </boite-rattrapage-regle>
       noterDiag('lecture_commandes_boite_lue');
       await noterVeilleOk(uid);   // 5.764 (<declencheurs>) : la veille de la boîte a répondu (le filet de la moisson s'y fie)
     }
@@ -56836,12 +57133,24 @@ async function commandesBoiteUn() {
     const neuves = { orders_sold: [], orders_purchased: [] };
     for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s, ss: x.ss || '', etat: typeof x.etat === 'string' ? x.etat : null });
     e.attente = [];
+    // v18 : une commande illisible ne bloque plus la file. Rend `true` quand il faut s'arrêter (garde, pause, 401/403/429, aucune réponse) ;
+    //  404/410 : retirée, relue seulement si la conversation bouge ; le reste : en fin de file, 3 essais, puis rendue à la boîte.
+    const illisible = (it) => {
+      const st = Number(dernierLu && dernierLu.status) || 0;
+      if (!dernierLu || dernierLu.pause || !st || st === 401 || freinVinted(st)) return true;
+      e.file.shift();
+      if (st === 404 || st === 410) { e.conv[it.id] = Object.assign({}, e.conv[it.id], { u: it.u, tx: it.tx ? String(it.tx) : null, at: Date.now() }); noterDiag('cmd_boite_disparue'); return false; }
+      it.ko = (Number(it.ko) || 0) + 1; it.koA = t0;
+      if (it.ko < 3) e.file.push(it); else noterDiag('cmd_boite_abandon');
+      return false;
+    };
     while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
       const it = e.file[0];
+      if (it && it.koA === t0) break;                                        // toute la file restante a déjà été essayée dans ce passage
       if (!it || !(RE_N_CONV.test(String(it.id)) || (RE_UUID_BOITE.test(String(it.id)) && it.tx))) { e.file.shift(); continue; }
       if (!it.tx) {
         const j = await lire(`/api/v2/conversations/${it.id}`);
-        if (!j) break;
+        if (!j) { if (illisible(it)) break; continue; }
         const cv = j.conversation;
         const tr0 = cv && typeof cv === 'object' ? cv.transaction : null;
         if (!cv || String(cv.id) !== String(it.id)) { noterDiag('cmd_boite_conv_autre'); e.file.shift(); continue; }
@@ -56851,7 +57160,7 @@ async function commandesBoiteUn() {
         if (lus >= CMD_BOITE_LECTURES_PASSAGE) break;                          // le détail au prochain passage (n° gardé)
       }
       const j = await lire(`/api/v2/transactions/${it.tx}`);
-      if (!j) break;
+      if (!j) { if (illisible(it)) break; continue; }
       const t = j.transaction;
       if (!t || typeof t !== 'object' || String(t.id) !== String(it.tx)) { noterDiag('cmd_boite_detail_autre'); e.file.shift(); continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', j) };
@@ -56883,7 +57192,7 @@ async function commandesBoiteUn() {
         if (a.length) noterDiag(`lecture_commandes_boite_${type === 'orders_sold' ? 'sold' : 'purchased'}`);
       } else { noterDiag(`cmd_boite_ecriture_${String(res || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); remettre(); }
     }
-    await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini ? 0 : 1)), { attente: e.attente.length });
+    await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini && !e.suite ? 0 : 1)), { attente: e.attente.length });
     // (24 déc.) Une conversation qui a bougé attend son détail parce que le budget de LECTURE était plein : le passage suivant
     //   (qui ne relit PAS la boîte tant que la file n'est pas vide) revient dans 1 à 1,5 min au lieu de 4 à 5 — le détail part dès
     //   qu'une lecture se libère (la vente, l'argent, le code de retrait vus sans attendre un tour de boîte de plus). Le budget
@@ -56960,6 +57269,7 @@ async function poserDeclencheurs(uid, sortes, tx) {
     for (const k of sortes) if (DECL_SORTES.includes(k)) { e[k] = { at: Date.now(), tx: String(tx || ''), essai: 0 }; noterDiag('declencheur_' + k); }
     m[u] = e;
     await chrome.storage.local.set({ [DECLENCHEURS]: m });
+    if (sortes.includes('retrait')) { const du = (((await chrome.storage.local.get(LECTURES_DUES))[LECTURES_DUES] || {})[u] || {}).retrait; await noterLecturesDues(uid, 'retrait', Math.max(1, Number(du && du.reste) || 0)); }   // v18 : une lecture gardée pour ce code, les photos s'arrêtent avant
   } catch (_) {}
 }
 let _declEnCours = null;
@@ -57008,10 +57318,13 @@ async function declencheursTickUn() {
     }
   } else if (k === 'retrait') {
     const avant = await sbGet(`app_data?id=eq.harvest_${u}_orders_purchased&select=cap:data->>capturedAt`);
-    if (avant !== null) { await capterRetraits(u); fait = true; }
+    // v18 : « fait » seulement si CETTE commande a été lue (ou a déjà son code) ; un refus (budget, pause, base) garde le déclencheur.
+    const issue = {};
+    if (avant !== null) { await capterRetraits(u, { issue, tx: e[k].tx, depuis: e[k].at }); fait = e[k].tx ? issue.tx === true : !issue.refus; }
   } else if (k === 'bordereau') {
-    const n = await avecVinted(() => genererBordereauxEnAttente(u, { lectureSeule: true })).catch(() => null);
-    fait = n !== null && n !== undefined;
+    const issue = {};
+    const n = await avecVinted(() => genererBordereauxEnAttente(u, { lectureSeule: true, issue, tx: e[k].tx, depuis: e[k].at })).catch(() => null);
+    fait = n !== null && n !== undefined && (e[k].tx ? issue.tx === true : !issue.refus);
   }
   if (fait) { delete e[k]; noterDiag('declencheur_lu_' + k); await ecrire(); }
   return { sorte: k, fait };
@@ -57190,7 +57503,8 @@ async function repriseLectures(uid) {
 async function placeLecturesImport(uid) {
   try {
     const l = (((await chrome.storage.local.get('vrmLectures')).vrmLectures || {})[String(uid)] || []).filter((x) => x > Date.now() - 3600000);
-    return LECTURES_MAX_HEURE - (await reserveLectures(uid, 'enligne')) - l.length;
+    const imp = (((await chrome.storage.local.get('vrmLectures')).vrmLectures || {})['imp' + String(uid)] || []).filter((x) => x > Date.now() - 3600000);
+    return Math.max(LECTURES_MAX_HEURE - (await reserveLectures(uid, 'enligne')) - l.length, LECTURES_RESERVES.import.max - imp.length);   // le commun plein : la réserve de l'historique
   } catch (_) { return null; }
 }
 const typeImportFini = (t) => !!(t && t.fini);
@@ -58726,9 +59040,11 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     });
     let recup = 0, eus = 0;
     const repris = new Set();
+    // v18 (<declencheurs>) : la vente demandée a déjà son PDF, ou vient d'être essayée.
+    if (opts.issue && opts.tx && (dejaMail.has(String(opts.tx)) || dejaCapte.has(String(opts.tx)) || (memo['get' + opts.tx] && Number(memo['get' + opts.tx].t) >= Number(opts.depuis || Infinity)))) opts.issue.tx = true;
     for (const o of aRecuperer) {
       if (recup >= BORD_MAX_PAR_VISITE) break;
-      if (await pauseVinted()) break;                            // 5.162 : rien ne part, aucun mémo posé pour rien
+      if (await pauseVinted()) { if (opts.issue) opts.issue.refus = 'pause'; break; }                            // 5.162 : rien ne part, aucun mémo posé pour rien
       const tx = String(o.transaction_id);
       const avant = memo['get' + tx];
       // 5.376 : le n° de l'essai (la relance suivante en dépend) — posé AVANT
@@ -58745,8 +59061,8 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
       const r = A_EXPEDIER(o) && !avant
         ? await recupererLabelInsiste(acc, uid, tx)
         : await recupererLabel(acc, uid, tx);
-      if (r && (r.garde || r.pause)) { if (avant) memo['get' + tx] = avant; else delete memo['get' + tx]; break; }
-      recup++;
+      if (r && (r.garde || r.pause)) { if (avant) memo['get' + tx] = avant; else delete memo['get' + tx]; if (opts.issue) opts.issue.refus = 'garde'; break; }
+      recup++; if (opts.issue && tx === String(opts.tx || '')) opts.issue.tx = true;
       if (r && r.ok) { eus++; repris.add(tx); logActivity(`📎 Bordereau récupéré chez Vinted — ${String(o.title || '').slice(0, 40)}`); }
     }
     await chrome.storage.local.set({ vrmBordFaits: memo });
@@ -58756,7 +59072,7 @@ async function genererBordereauxEnAttente(uid, opts = {}) {
     await noterBordManquants(uid, reste.length, prochain);
     if (eus) notifierApp({ type: 'maj', quoi: 'label', uid: String(uid) });
     return faits + recup;
-  } catch (_) { return 0; }
+  } catch (_) { if (opts.issue) opts.issue.refus = 'erreur'; return 0; }
 }
 
 // (5.533, 4 déc., R9) MOTIF `like` EXACT : le `_` de LIKE est un joker — `email_bord_*` lisait aussi
@@ -61454,21 +61770,24 @@ async function agentNoter(uid, e) {
 async function agentArreter(uid, raison) {
   try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; m[String(uid)] = { arrete: Date.now(), raison: String(raison || '').slice(0, 60) }; await chrome.storage.local.set({ [AGENT_ETAT]: m }); } catch (_) {}
   noterDiag('agent_arrete_' + String(raison || '').slice(0, 30));
-  logActivity(`⛔ Agent VRM arrêté sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'un frein de Vinted'}. Rallume-le dans le panneau quand c'est réglé.`);
+  logActivity(`⛔ Agent VRM arrêté sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'Vinted limite ce compte'}. Rallume-le dans le panneau quand c'est réglé.`);
   // 5.565 (revue des notifications) : dans SA langue, au nom du compte (login lu ; sinon « Vinted »), avec la raison ; un toucher
   //    ouvre le panneau (`chrome.notifications.onClicked`). Avant : français, le même texte pour deux comptes, clic sans effet.
+  await notifierMoteurArrete(uid, raison, 'vrm-agent-', 'ag_titre', 'ag_suite');
+}
+async function notifierMoteurArrete(uid, raison, id, titre, suite) {
   try {
     if (chrome.notifications && chrome.notifications.create) {
       const l = langueFond();
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
       const pourquoi = tFond(raison === 'robot' ? 'ag_robot' : raison === 'pause' ? 'ag_pause' : raison === 'compte-bloque' ? 'ag_bloque' : 'ag_frein', null, l);
-      await creerNotifBureau('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
+      await creerNotifBureau(id + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond(titre, { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond(suite, null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
 }
-async function agentArrete(uid) { try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; return m[String(uid)] || null; } catch (_) { return { arrete: Date.now(), raison: 'stockage' }; } }
+async function agentArrete(uid) { try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; const a = m[String(uid)] || null; return a && a.raison === 'frein' ? null : a; } catch (_) { return { arrete: Date.now(), raison: 'stockage' }; } }   // v18 : « frein » = un arrêt posé à tort par une version d'avant
 const heureParisAgent = (t) => { try { return Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).format(new Date(t))); } catch (_) { return new Date(t).getHours(); } };
-const freinArret = (s) => (s && (s.robot || s.code === 'robot' || s.code === 'vinted-robot') ? 'robot' : s && s.code === 'compte-bloque' ? 'compte-bloque' : s && (s.pause || s.code === 'pause' || s.status === 403 || s.status === 429) ? 'pause' : '');
+const freinArret = (s) => (s && s.sas ? '' : s && (s.robot || s.code === 'robot' || s.code === 'vinted-robot') ? 'robot' : s && s.code === 'compte-bloque' ? 'compte-bloque' : s && (s.pause || s.code === 'pause' || s.status === 403 || s.status === 429) ? 'pause' : '');
 // UN passage de l'agent sur le compte de l'onglet : il décide tout ce qui est à décider (journal), et fait AU PLUS UN geste dû.
 async function agentTick(uid) {
   const refsAg = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
@@ -61486,7 +61805,8 @@ async function agentTick(uid) {
     if (!acc) return 0;
     const stop0 = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true });
     if (stop0) { const f0 = freinArret(stop0); if (f0) await agentArreter(uid, f0); return 0; }
-    if (await lireFreinRepub(uid)) { await agentArreter(uid, 'frein'); return 0; }
+    // v18 : un refus ordinaire (un champ d'une annonce) freine 30 min et se lève seul ⇒ l'agent attend et repart ; seule une restriction dite par Vinted l'arrête.
+    { const fr = await lireFreinRepub(uid); if (fr) { if (fr.restreint) await agentArreter(uid, 'restreint'); return 0; } }
     const maintenant = Date.now(), essai = agEnEssai(A, maintenant);
     const journal = await agentJournal(uid);
     if (journal === null) return 0;                                            // la mémoire illisible : jamais deux fois ⇒ rien
@@ -61608,7 +61928,7 @@ async function agentTick(uid) {
     //    « faite » retiré, et le palier d'une contre-offre rendu.
     // (27 déc., revue) Un MESSAGE aussi : rien n'est parti ⇒ il redevient prévu (3 essais), puis il est à lui — jamais « refusé » en silence.
     if (du.sorte === 'message' && r && r.ok !== true && !r.incertain && (r.sansPage || refusDeGardeOffre(r))) {
-      const n = Number(du.essais || 0) + 1;
+      const n = Number(du.essais || 0) + (r.sas ? 0 : 1);   // v18 : une série de favoris en cours n'est pas un essai raté
       await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, geste: 'a_toi', etat: 'a_toi', raison: 'rien_parti', fin: 'rien_parti' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * n * n * 60000) });
       { const f2 = freinArret(r); if (f2) await agentArreter(uid, f2); }
       return 0;
@@ -61793,7 +62113,8 @@ async function raLigne(uid) {
   const rows = await sbGet(`app_data?id=eq.${RAC_ID(uid)}&select=j:data->j,arret:data->arret,prev:data->prev`);
   if (!Array.isArray(rows)) return null;
   const r = rows[0] || {};
-  return { j: Array.isArray(r.j) ? r.j : [], arret: r.arret && typeof r.arret === 'object' ? r.arret : null, prev: r.prev && typeof r.prev === 'object' ? r.prev : {} };
+  return { j: Array.isArray(r.j) ? r.j : [], arret: r.arret && typeof r.arret === 'object' && r.arret.raison !== 'frein' ? r.arret : null,   // v18 : « frein » = un arrêt posé à tort par une version d'avant
+    prev: r.prev && typeof r.prev === 'object' ? r.prev : {} };
 }
 async function raJournal(uid) { const l = await raLigne(uid); return l ? l.j : null; }
 // Noter : une décision NEUVE (absente) est ajoutée ; une décision connue est modifiée SEULEMENT si son état est celui attendu
@@ -61835,7 +62156,8 @@ async function raReprendre(uid, j) {
 async function raArreter(uid, raison) {
   await modifierLigneCas(RAC_ID(uid), (d) => Object.assign({}, d || {}, { v: 1, arret: { arrete: Date.now(), raison: String(raison || '').slice(0, 60) } })).catch(() => null);
   noterDiag('ra_arrete_' + String(raison || '').slice(0, 30));
-  logActivity(`⛔ Réponses aux acheteurs arrêtées sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'un frein de Vinted'}. Rallume-les dans VRM quand c'est réglé.`);
+  logActivity(`⛔ Réponses aux acheteurs arrêtées sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'Vinted limite ce compte'}. Rallume-les dans VRM quand c'est réglé.`);
+  await notifierMoteurArrete(uid, raison, 'vrm-agent-ra-', 'ra_titre', 'ra_suite');   // v18 : un arrêt durable se DIT, comme pour l'agent
 }
 async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret : { arrete: Date.now(), raison: 'lecture' }; }
 // LE VENDEUR N'EST PRÉVENU QUE QUAND ELLE BLOQUE (décision de Julien, 22 déc.) : question sans fait, lot, litige, refus de la
@@ -62212,7 +62534,7 @@ async function raFilFrais(uid, acc, conv, apres) {
   const pf = _filsPartage.get(String(uid) + ':' + String(conv).toLowerCase());
   if (pf && pf.at > (Number(apres) || 0) && Date.now() - pf.at < FIL_PARTAGE_MS) { const x = await lireFilPage(acc, conv, { timeoutMs: 12000, partage: true }, f && f.alias).catch(() => null), cx = x && x.partage && x.json && x.json.conversation; if (cx) return filDeConversation(cx, conv, new Date(pf.at).toISOString()); }
   // 5.817 : le budget des conversations (40/h) — celui des ventes, plein après une visite, bloquait la réponse (« fil_pas_relu »).
-  const cl = await compterLecture('fil' + String(uid)); if (!cl || !cl.ok) { noterDiag('ra_fil_budget'); return { budget: true }; }
+  const cl = await compterLecture('env' + String(uid)); if (!cl || !cl.ok) { noterDiag('ra_fil_budget'); return { budget: true }; }
   const r = await lireFilPage(acc, conv, { timeoutMs: 12000 }, f && f.alias).catch(() => null);
   const c = r && r.ok && r.json && r.json.conversation;
   if (!c) { noterDiag('ra_fil_' + (Number(r && r.status) || 0)); return null; }
@@ -62296,7 +62618,7 @@ async function raTick(uid) {
     if (!acc) return 0;
     const stop0 = await garde(uid, acc, { compter: false, sorte: 'message', rythme: true });
     if (stop0 && !raAttenteCourte(stop0)) { const f0 = freinArret(stop0); if (f0) await raArreter(uid, f0); return 0; }   // 5.814 : un moment calme retient l'ENVOI, jamais la décision
-    if (await lireFreinRepub(uid)) { await raArreter(uid, 'frein'); return 0; }
+    { const fr = await lireFreinRepub(uid); if (fr) { if (fr.restreint) await raArreter(uid, 'restreint'); return 0; } }   // v18 : comme l'agent — un refus ordinaire se lève seul, elles repartent seules
     const journal = await raReprendre(uid, ligne.j);
     for (const e of journal) if (e && e.etat === 'envol' && Date.now() - (Number(e.envolAt) || Number(e.at) || 0) > RA_ENVOL_MAX_MS && (await raNoter(uid, { id: e.id, etat: 'incertain', fin: 'interrompu', finAt: Date.now() }, 'envol')) === true) e.etat = 'incertain';
     const essai = R.essai === true, maintenant = Date.now();
@@ -62484,7 +62806,7 @@ async function raTick(uid) {
     }
     if (r && (r.rienParti || r.sansPage || Number(r.status) === 401 || refusDeGardeOffre(r))) {   // 401 : session expirée, rien n'est parti
       { const f2 = freinArret(r); if (f2) await raArreter(uid, f2); }
-      const n = Number(du.essais || 0) + 1;
+      const n = Number(du.essais || 0) + (r && r.sas ? 0 : 1);   // v18 : comme l'agent
       if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: 'rien_parti', etatAvant: 'envol' }), { langue: du.langueVendeur });
       else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) }, 'envol');
       return 0;
@@ -64187,6 +64509,9 @@ ${desc}`);
         "e_plafond": "Hourly limit reached · resumes at {h}",
         "e_plafond_0": "Hourly limit reached",
         "e_plafond_jour": "Daily limit reached · resumes tomorrow",
+        "e_plafond_n": "{n} actions this hour, your limit · resumes at {h}",
+        "e_plafond_jour_n": "{n} actions today, the daily limit · resumes {h}",
+        "e_saute_budget_n": "Read skipped · {l} · {n} reads this hour · resumes at {h}",
         "e_action_faite": "Done: {s}",
         "e_action_faite_n": "Done: {s} · No. {n}",
         "e_action_refusee": "Refused: {s}",
@@ -64499,6 +64824,9 @@ ${desc}`);
         "e_plafond": "Límite por hora alcanzado · sigue a las {h}",
         "e_plafond_0": "Límite por hora alcanzado",
         "e_plafond_jour": "Límite diario alcanzado · sigue mañana",
+        "e_plafond_n": "{n} acciones esta hora, tu límite · sigue a las {h}",
+        "e_plafond_jour_n": "{n} acciones hoy, el límite del día · sigue {h}",
+        "e_saute_budget_n": "Lectura saltada · {l} · {n} lecturas esta hora · sigue a las {h}",
         "e_action_faite": "Hecho: {s}",
         "e_action_faite_n": "Hecho: {s} · N.º {n}",
         "e_action_refusee": "Rechazado: {s}",
@@ -64811,6 +65139,9 @@ ${desc}`);
         "e_plafond": "Limite orario raggiunto · riprende alle {h}",
         "e_plafond_0": "Limite orario raggiunto",
         "e_plafond_jour": "Limite giornaliero raggiunto · riprende domani",
+        "e_plafond_n": "{n} azioni quest’ora, il tuo limite · riprende alle {h}",
+        "e_plafond_jour_n": "{n} azioni oggi, il limite del giorno · riprende {h}",
+        "e_saute_budget_n": "Lettura saltata · {l} · {n} letture quest’ora · riprende alle {h}",
         "e_action_faite": "Fatto: {s}",
         "e_action_faite_n": "Fatto: {s} · N. {n}",
         "e_action_refusee": "Rifiutato: {s}",
@@ -65123,6 +65454,9 @@ ${desc}`);
         "e_plafond": "Stundenlimit erreicht · weiter um {h}",
         "e_plafond_0": "Stundenlimit erreicht",
         "e_plafond_jour": "Tageslimit erreicht · weiter morgen",
+        "e_plafond_n": "{n} Aktionen diese Stunde, dein Limit · weiter um {h}",
+        "e_plafond_jour_n": "{n} Aktionen heute, das Tageslimit · weiter {h}",
+        "e_saute_budget_n": "Lesen übersprungen · {l} · {n} Lesungen diese Stunde · weiter um {h}",
         "e_action_faite": "Erledigt: {s}",
         "e_action_faite_n": "Erledigt: {s} · Nr. {n}",
         "e_action_refusee": "Abgelehnt: {s}",
@@ -67257,6 +67591,7 @@ ${lettre[1]}`;
     const jusqua = avEnt(d.jusqua) > t ? avEnt(d.jusqua) : 0;
     let code = d.etat === "onglet" && AV_ARRETS[d.raison] || AV_ARRETS[d.etat] || AV_ARRETS[d.raison] || "";
     if (d.etat === "garde") code = AV_GARDES[d.quoi] || (jusqua ? "attente" : "");
+    if (code === "heure" || code === "jour") return arret(code, { jusqua, max: avEnt(d.limite), sur: d.etat === "garde" && d.quoi !== "sorte" ? "actions" : "favoris" });
     if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
     if (code) return arret(code, { jusqua });
     if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
@@ -68610,7 +68945,7 @@ ${[...new Set(reste)].join("\n")}`;
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
-  var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "geste", "offre", "eteint"];
+  var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "session", "geste", "offre", "eteint"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
   var RF_VIE_MS = 24 * 36e5;
   var rfEnt = (x) => {
@@ -68634,6 +68969,7 @@ ${[...new Set(reste)].join("\n")}`;
       etat: s3.etat,
       code: s3.etat === "arret" && RF_CODES_ARRET.includes(s3.code) ? s3.code : "",
       jusqua: rfEnt(s3.jusqua),
+      ...s3.etat === "arret" && rfEnt(s3.max) ? { max: rfEnt(s3.max) } : {},
       premier: rfEnt(s3.premier),
       n: rfEnt(s3.n),
       at: rfEnt(s3.at)
@@ -68683,9 +69019,9 @@ ${[...new Set(reste)].join("\n")}`;
     }
     if (q === "arret") {
       if (!rfActive(s3) || !RF_CODES_ARRET.includes(ev.code)) return avant;
-      const jusqua = rfEnt(ev.jusqua);
+      const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max);
       if (s3.etat === "arret" && s3.code === ev.code && s3.jusqua === jusqua) return avant;
-      return pose(Object.assign({}, s3, { etat: "arret", code: ev.code, jusqua }));
+      return pose(Object.assign({}, s3, { etat: "arret", code: ev.code, jusqua, ...max ? { max } : {} }));
     }
     if (q === "eteint") return rfActive(s3) ? pose(Object.assign({}, s3, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
@@ -68703,7 +69039,8 @@ ${[...new Set(reste)].join("\n")}`;
     if (s3.etat === "cours") return [{ cle: "cours", v: { f: s3.faits, n: s3.total } }];
     if (s3.etat === "arret") {
       const c = s3.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
-      return [{ cle: "arret_" + c + (date && !s3.jusqua ? "_0" : ""), v: date && s3.jusqua ? { h: s3.jusqua } : {} }, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
+      const val = ["quota", "jour"].includes(c) && s3.max && s3.jusqua;
+      return [{ cle: "arret_" + c + (val ? "_n" : date && !s3.jusqua ? "_0" : ""), v: val ? { h: s3.jusqua, n: s3.max } : date && s3.jusqua ? { h: s3.jusqua } : {} }, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
     if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
@@ -68729,6 +69066,7 @@ ${[...new Set(reste)].join("\n")}`;
       hors_horaires: "horaires",
       precieux: "precieux",
       onglet: "onglet",
+      session_vinted: "session",
       a_verifier: "geste",
       extension: "geste",
       destinataire_non_prouve: "geste",
@@ -69417,8 +69755,10 @@ ${[...new Set(reste)].join("\n")}`;
         return { cle: "e_pause" + (v2.st ? "_" + v2.st : "") + (v2.h ? "" : "_0"), v: v2.h ? { h: v2.h } : {} };
       case "prudence":
         return { cle: v2.h ? "e_prudence" : "e_prudence_0", v: v2.h ? { h: v2.h } : {} };
+      case "plafond_jour":
+        return v2.n && v2.h ? { cle: "e_plafond_jour_n", v: { n: v2.n, h: v2.h } } : { cle: "e_plafond_jour", v: {} };
       case "plafond":
-        return { cle: v2.h ? "e_plafond" : "e_plafond_0", v: v2.h ? { h: v2.h } : {} };
+        return v2.n && v2.h ? { cle: "e_plafond_n", v: { n: v2.n, h: v2.h } } : { cle: v2.h ? "e_plafond" : "e_plafond_0", v: v2.h ? { h: v2.h } : {} };
       // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
       case "restreint": {
         const d = v2.d || v2.h;
@@ -69436,7 +69776,7 @@ ${[...new Set(reste)].join("\n")}`;
       case "envoi_ko":
         return { cle: "e_envoi_ko_" + v2.e, v: { l: v2.s } };
       case "saute":
-        return { cle: "e_saute_" + v2.r, v: { l: v2.s } };
+        return v2.r === "budget" && v2.n && v2.h ? { cle: "e_saute_budget_n", v: { l: v2.s, n: v2.n, h: v2.h } } : { cle: "e_saute_" + v2.r, v: { l: v2.s } };
       case "rien":
         return { cle: "e_rien", v: { l: v2.s } };
       // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
@@ -69701,6 +70041,9 @@ ${[...new Set(reste)].join("\n")}`;
     "e_plafond": "Limite de l’heure atteinte · reprise à {h}",
     "e_plafond_0": "Limite de l’heure atteinte",
     "e_plafond_jour": "Limite du jour atteinte · reprise demain",
+    "e_plafond_n": "{n} gestes cette heure, c’est ta limite · reprise à {h}",
+    "e_plafond_jour_n": "{n} gestes aujourd’hui, c’est la limite du jour · reprise {h}",
+    "e_saute_budget_n": "Lecture sautée · {l} · {n} lectures cette heure · reprise à {h}",
     "e_action_faite": "Fait : {s}",
     "e_action_faite_n": "Fait : {s} · N° {n}",
     "e_action_refusee": "Refusé : {s}",
@@ -73845,7 +74188,7 @@ async function publierFicheSiteBrut(msg) {
     if (site === 'leboncoin') { const fr = await pauseLbcMsg(); if (fr) return { accepte: false, code: 'lbc-pause', raison: 'Leboncoin a demandé de ralentir — rien n’est parti, réessaie plus tard' }; }
     const cpt = await compterAction((site === 'leboncoin' ? 'lbc:' : 'vc:') + o.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     ad.account = o.compte; ad.publier = true;
     let tab = null;
     try { tab = await chrome.tabs.create({ url: site === 'leboncoin' ? 'https://www.leboncoin.fr/deposer-une-annonce' : VC_PAGE_VENDRE, active: true }); } catch (_) { tab = null; }
@@ -74815,7 +75158,7 @@ async function repondreVestiaire(msg, opts = {}) {
     if (secuVc) return { accepte: false, code: secuVc.code, raison: secuVc.error };
     const cpt = await compterAction('vc:' + o.compte, autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);   // SES places (X8)
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(o.tabId, { from: 'vrm-fond', action: 'vcEcrireUI', conv, texte, compte: o.compte }, { frameId: 0 }), 45000 + texte.length * 250, null); } catch (_) { rep = null; }
@@ -75008,7 +75351,7 @@ async function repondreOffreVestiaire(msg) {
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcOffre', nego, geste, prixCents: geste === 'contre' ? prixCents : 0, recette, compte: ot.compte }, { frameId: 0 }), 25000, null); } catch (_) { rep = null; }
@@ -75240,7 +75583,7 @@ async function repondreOffreVcInterface(msg, opts = {}) {
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
     const cpt = await compterAction('vc:' + ot.compte, auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     depuis = Number(cpt.at) || (Date.now() - 5); place = true;
     const tabId = await ongletTravailVc(adr.url, ot.tabId, geste === 'accepter' ? 'VRM accepte une offre sur Vestiaire' : geste === 'contre' ? 'VRM fait ta contre-offre sur Vestiaire' : 'VRM refuse une offre sur Vestiaire');
     if (tabId == null) { await rendre(); return { accepte: false, code: 'onglet', raison: "l'onglet de travail Vestiaire ne s'est pas ouvert — rien n'a été touché" }; }
@@ -76248,7 +76591,7 @@ async function baisserPrixVestiaire(msg) {
     if (secuBp) return { accepte: false, code: secuBp.code, raison: secuBp.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     let rep = null;
     try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcPrix', produit, avantCents: avant, apresCents: apres, recette, compte: ot.compte }, { frameId: 0 }), 30000, null); } catch (_) { rep = null; }
@@ -76476,7 +76819,7 @@ async function repondreLeboncoin(msg, opts = {}) {
     const plafondR = serie || autoM ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
     const cpt = await compterAction('lbc:' + compte, plafondR);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondR} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || plafondR} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     // 5.416 : le geste par la PAGE (onglet de travail sur CETTE conversation, compte revérifié dans la page).
     const g = await gesteLbcInterface('message', compte, url, { conv, texte }, 45000 + texte.length * 1300);
@@ -76673,7 +77016,7 @@ async function repondreOffreLbc(msg, opts = {}) {
     const plafondO = auto ? ACTIONS_MAX_HEURE - RESERVE_GESTES : ACTIONS_MAX_HEURE;
     const cpt = await compterAction('lbc:' + compte, plafondO);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${plafondO} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || plafondO} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     await noterLbcOffreFaite(cle, 'envol');   // AVANT le geste : un worker tué en vol laisse l'offre « peut-être faite »
     const g = await gesteLbcInterface('offre', compte, url, Object.assign({ conv, offre, verbe, c: prixC, garde: billet }, verbe === 'contrer' ? { contreC } : {}), 60000);
@@ -78089,7 +78432,7 @@ async function pauseLbcDepuisApp(msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmLbcPauses')).vrmLbcPauses || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= LBC_PAUSE_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_PAUSE_MAX_HEURE} mises en pause cette heure-ci — réessaie plus tard` };
+    if (journal.length >= LBC_PAUSE_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_PAUSE_MAX_HEURE} mises en pause cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, LBC_PAUSE_MAX_HEURE))}` };
     // L'annonce, relue EN BASE (l'app n'envoie qu'un identifiant, jamais un compte).
     const [rows, accRows] = await Promise.all([
       sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`),   // clé ENTRE GUILLEMETS : nu, PostgREST le lit comme un index de tableau (X4, comme `lireFicheAnnonce`)
@@ -78126,7 +78469,7 @@ async function pauseLbcDepuisApp(msg) {
     if (!url) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc('pause') };
     const cptLbc = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
     if (!cptLbc.ok && cptLbc.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min` };
+    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cptLbc.max || ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min, ${heureRepriseDite(cptLbc.resteMs)}` };
     const depuisLbc = Number(cptLbc.at) || (Date.now() - 5);
     // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
     try { await chrome.storage.local.set({ vrmLbcPauses: [...journal, Date.now()] }); } catch (_) {}
@@ -78194,7 +78537,7 @@ async function supprimeLbcDepuisApp(msg) {
   try {
     let journal;
     try { journal = ((await chrome.storage.local.get('vrmLbcSuppressions')).vrmLbcSuppressions || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
-    if (journal.length >= LBC_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie plus tard` };
+    if (journal.length >= LBC_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${LBC_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, LBC_SUPPRIME_MAX_HEURE))}` };
     // L'annonce, relue EN BASE juste avant (l'app n'envoie qu'un identifiant).
     const [rows, accRows] = await Promise.all([
       sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`),   // clé ENTRE GUILLEMETS : nu, PostgREST le lit comme un index de tableau (X4, comme `lireFicheAnnonce`)
@@ -78233,7 +78576,7 @@ async function supprimeLbcDepuisApp(msg) {
     if (!url) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc('supprime') };
     const cptLbc = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
     if (!cptLbc.ok && cptLbc.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min` };
+    if (!cptLbc.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cptLbc.max || ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cptLbc.resteMs || 0) / 60000))} min, ${heureRepriseDite(cptLbc.resteMs)}` };
     const depuisLbc = Number(cptLbc.at) || (Date.now() - 5);
     // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
     try { await chrome.storage.local.set({ vrmLbcSuppressions: [...journal, Date.now()] }); } catch (_) {}
@@ -79003,7 +79346,7 @@ async function supprimeVcDepuisApp(msg) {
     if (pause) return { accepte: false, code: 'vc-pause', raison: `Vestiaire a demandé de ralentir (${pause.statut || 'refus'}) — rien n'est parti` };
     let journal;
     try { journal = ((await chrome.storage.local.get(VC_SUPPR_JOURNAL))[VC_SUPPR_JOURNAL] || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
-    if (journal.length >= VC_SUPPR_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VC_SUPPR_MAX_HEURE} suppressions Vestiaire cette heure-ci — réessaie plus tard` };
+    if (journal.length >= VC_SUPPR_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VC_SUPPR_MAX_HEURE} suppressions Vestiaire cette heure-ci — réessaie ${heureRepriseDite(libreDansMs(journal, VC_SUPPR_MAX_HEURE))}` };
     // L'annonce, relue EN BASE (l'app et le panneau n'envoient qu'un identifiant) : son compte.
     const rows = await sbGet(`app_data?id=eq.vc_listings&select=a:data->items->"${produit}"`);
     if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
@@ -79018,7 +79361,7 @@ async function supprimeVcDepuisApp(msg) {
     if (secu) return { accepte: false, code: secu.code, raison: secu.error };
     const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     depuis = Number(cpt.at) || (Date.now() - 5); place = true;
     const ap = await apprisPour('vestiaire');
     let adr = null; try { adr = (await chrome.storage.local.get(VC_SUPPR_ADRESSE))[VC_SUPPR_ADRESSE] || null; } catch (_) { adr = null; }
@@ -79176,7 +79519,7 @@ async function baisserPrixLbc(msg) {
     if (!url || !url.includes(id)) return { accepte: false, code: 'pas-rejouable', raison: "la page où tu as changé le prix ne porte pas l'annonce dans son adresse — VRM ne pourrait pas vérifier qu'il est sur la bonne fiche : change-le sur Leboncoin, rien n'est parti" };
     const cpt = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
     if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
-    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${cpt.max || ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min, ${heureRepriseDite(cpt.resteMs)}` };
     const depuis = Number(cpt.at) || (Date.now() - 5);
     // 5.416 : le geste par la PAGE — la fiche ouverte à l'adresse apprise (l'annonce dans l'adresse), le prix
     // affiché RELU (celui de l'aperçu, sinon rien n'est touché), le nouveau tapé lettre à lettre, puis les boutons.
@@ -82359,7 +82702,7 @@ async function relanceUne(uid, item, opts = {}) {
   if (mode !== 'clic') {
     const fx = await filVintedRange(String(uid), ligne.conv).catch(() => null);
     // (27 déc., revue) jamais captée ⇒ lue une fois (budget de lecture), rangée, puis REJUGÉE au passage suivant avec son contenu (litige…).
-    if (!fx && mode === 'auto') { const lf = await lireFilVinted(String(uid), ligne.conv, 'fil').catch(() => null); if (lf && lf.ok) return { pasParti: true, code: 'fil-relu', raison: 'La conversation vient d’être relue : la relance est rejugée au prochain passage.' }; }
+    if (!fx && mode === 'auto') { const lf = await lireFilVinted(String(uid), ligne.conv, 'envoi').catch(() => null); if (lf && lf.ok && lf.range !== false) return { pasParti: true, code: 'fil-relu', raison: 'La conversation vient d’être relue : la relance est rejugée au prochain passage.' }; }
     const ex = await membreExclu(uid, fx && fx.opp, 'relance_' + mode);
     if (ex !== false) return { pasParti: true, code: ex === null ? 'exclusion-pas-sue' : 'exclu', raison: ex === null ? 'Ta liste d’exclusion (ou la conversation) n’a pas pu être relue : rien n’est parti.' : 'Ce membre est dans ta liste d’exclusion : rien n’est parti.' };
   }

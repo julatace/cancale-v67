@@ -14,7 +14,7 @@
 //    V3  taille introuvable : « à corriger », UNE question aux valeurs de Vinted ; SA réponse ⇒ ok
 //    V4  catégorie refusée par Vinted (422, champ « category ») : « à corriger », la catégorie demandée
 //    V5  annonce absente chez Vinted (404) : « absente », elle ne part pas
-//    V6  budget de lecture : la vérification s'arrête AVANT d'entamer les lectures du départ
+//    V6  la vérification demandée lit chaque annonce, et les lectures du départ passent toujours ensuite
 //    V7  l'onglet ouvert sur un autre compte : rien n'est lu
 //    V8  la règle de l'atelier : Lancer fermé tant qu'il reste « à corriger » ; « pas vérifiée » ne
 //        bloque pas ; une réponse ne voyage qu'avec SA paire
@@ -97,7 +97,10 @@ async function auditer() {
     const r = await verifier(f, ids, { total: 6 });
     const lus = f.j.vinted.filter((x) => x.methode === 'GET' && /item_upload\/items\/\d+$/.test(x.chemin)).length;
     const pas = (r.paires || []).filter((p) => p.etat === 'pas-verifie').length;
-    dit(lus <= 2 && pas >= 4 && /départ/.test(((r.paires || []).find((p) => p.etat === 'pas-verifie') || {}).raison || ''), 'V6 — budget de lecture : au plus 2 lectures (les 6 du départ sont gardées), les autres « vérifiées à leur départ », dit', `lus=${lus} pas=${pas}`); }
+// 27 déc. (Julien : « Fais attention aux plafonds inutiles ») : la vérification qu'IL lance lit chaque annonce ; et les lectures du départ passent
+    //   TOUJOURS ensuite (un geste sur son clic n'est jamais refusé par le budget de fond) — c'est ce que la réserve d'avant protégeait.
+    const dep = []; for (let i = 0; i < 6; i++) dep.push(await f.ctx.gardeLecture('111', { vinted_user_id: '111', domain: 'www.vinted.fr' }, 'clic'));
+    dit(lus === 6 && pas === 0 && dep.every((x) => x === null), 'V6 — 12 lectures déjà faites : les 6 annonces demandées sont vérifiées, et les 6 lectures du départ passent encore', `lus=${lus} pas=${pas} départ=${dep.filter((x) => x === null).length}`); }
   // V7
   { const f = monter({ items: { '9101': ITEM(9101) }, connecte: '222' }); const r = await verifier(f, ['9101']);
     dit(r.accepte === false && !f.j.vinted.length, 'V7 — l’onglet est sur un autre compte : rien n’est lu, c’est dit', JSON.stringify(r)); }
@@ -123,7 +126,7 @@ const MUTATIONS = [
   ['taille non corrigée', 'bg', "if (t.id) { it.item_attributes = [...attrs.filter((x) => x && x.code !== 'size'), { code: 'size', ids: [t.id] }]; noterDiag('avant_taille_corrigee'); }", "if (false) {}"],
   ['catégorie refusée ignorée', 'bg', "if (g && g.categorieRefusee && !(rep && rep.catalog_id))", 'if (false)'],
   ['absente prise pour ok', 'bg', "if (appris && (appris.status === 404 || appris.status === 410)) { paires.push({ id, etat: 'absente'", "if (false) { paires.push({ id, etat: 'absente'"],
-  ['budget du départ non gardé', 'bg', '- Math.min(total, 10));', ');'],
+  ['lectures du départ refusées', 'bg', "clic: { cle: 'cli', max: Infinity }", "clic: { cle: 'cli', max: 0 }"],
   ['manque jamais bloquant', 'bg', "const etat = manque.length ? 'a-corriger' : corrections.length ? 'corrige' : 'ok';", "const etat = corrections.length ? 'corrige' : 'ok';"],
   ['Lancer ouvert malgré « à corriger »', 'regle', 'if (r.bloque) return', 'if (false) return'],
   ['réponse d’une autre paire', 'regle', "const p = verif && verif[str(id)];\n  const r = p && p.rep", "const p = verif && Object.values(verif).find((x) => x && x.rep);\n  const r = p && p.rep"],

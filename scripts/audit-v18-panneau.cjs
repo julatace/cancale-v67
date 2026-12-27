@@ -131,7 +131,7 @@ async function juger(nav, EXT, seules = null) {
     await tente('H1', async () => {
       const f = faireFond({ src, store: { vrmMoissons: { 111: [1, 2, 3, 4].map((k) => Date.now() - k * 600000) } } }); f.ctx.gardeRelectureDressing = async () => null; f.ctx.captureDomain = async () => {}; f.ctx.compteConnecte = async () => '111';
       const r = await f.ctx.relireVintedUn({ tout: true }, sender('https://www.vinted.fr/'));
-      dit(r.fait === false && r.code === 'plafond-heure' && Math.abs(r.reprise - (Date.now() - 2400000 + H)) < 5000, 'H1 au-delà de 4 lectures par heure : le code et l’heure de reprise', r);
+      dit(r.code !== 'plafond-heure' && r.code !== 'frais', 'H1 au-delà de 4 lectures par heure : SON clic n’est plus refusé (v18-socle, « attention aux plafonds inutiles »)', r);
       dit(!JSON.stringify(f.store).includes('111:tout'), 'H1 … un essai raté ne ferme pas le bouton 3 min');
     });
     await tente('H2', async () => {
@@ -150,7 +150,7 @@ async function juger(nav, EXT, seules = null) {
       f.ctx.compteConnecte = async () => '111'; let ecrit = null; f.ctx.modifierLigneCas = async (id, fn) => { ecrit = fn({}); return true; };
       await f.ctx.reglagesFavorisCarte({ offre: null }, sender('https://www.vinted.it/')); dit(!!ecrit && !/\b(bonjour|merci|votre|vous)\b/i.test(ecrit.message + ' ' + (ecrit.variantes || []).join(' ')), 'H4 « Sans offre » sur vinted.it : aucun texte français rangé', ecrit && ecrit.message);
       const T = ev(f, 'texteAccepte'), A = ev(f, 'accepteMsgReglage'); dit(!!T && /Angebot/.test(T(A(null), 'www.vinted.de')) && T(A({ texte: 'Mon mot' }), 'www.vinted.de') === 'Mon mot' && /accepter votre offre/.test(T(A(null), 'www.vinted.fr')), 'H4 offre acceptée : le message par défaut dans la langue du site, SON texte intact');
-      dit(/demain/.test(f.ctx.phrasePrudence({ jusqua: Date.now() + 24 * H })), 'H5 une prudence de 24 h finit « demain »');
+      dit(/demain|(?:lun|mar|mer|jeu|ven|sam|dim)\./.test(f.ctx.phrasePrudence({ jusqua: Date.now() + 24 * H })), 'H5 une prudence de 24 h dit SON jour (« lun. 14:30 »), jamais une heure seule');
     });
     await tente('H6', async () => {
       const id = 'b'.repeat(32), fond = (relaie, revient) => { const f = faireFond({ src, store: { vrmCopiesVues: { [id]: { origine: 'boutique', version: '9.0.0', at: Date.now() - 5 * 60000 } } } }); f.ctx.chrome.runtime.id = 'c'.repeat(32); f.ctx.chrome.tabs.sendMessage = async () => { if (revient) f.store.vrmCopiesVues[id].at = Date.now(); return relaie ? { annonce: true } : null; }; return f; };
@@ -242,7 +242,7 @@ const MUTATIONS = {
   'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', 'void 0;'],
   'petite-carte': ['J', 'vrm-badge.js', 'if (!e && !lignePerime && grandVide())', 'if (false)'],
   'garde-autre-compte': ['J', 'background.js', "g.owner === String(s.user_id) ? g.c['vinted:' + uid] : null", 'true ? Object.values(g.c)[0] : null'],
-  'raison-perdue': ['H', 'background.js', "_moissonRefus = { code: 'plafond-heure'", "const rien = { code: 'plafond-heure'"],
+  'raison-perdue': ['H', 'background.js', "runActive({ demandee: true })", "runActive()"],
   'pilotage-ignore': ['H', 'background.js', '    if (g && g.dep) {', '    if (false) {'],
   'reglages-melanges': ['H', 'background.js', 'if (pris && pris !== String(s.user_id))', 'if (false)'],
   'copie-fantome': ['H', 'background.js', '  if (!relais) return false;', '  return false;'],

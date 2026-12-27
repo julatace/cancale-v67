@@ -111,7 +111,7 @@ export default {
   "taches.r_destinataire_different": "Other person",
   "taches.r_article_different": "Other item",
   "taches.r_variable_manquante": "Unknown variable",
-  "taches.r_onglet_vinted": "Vinted tab closed",
+  "taches.r_onglet_vinted": "Vinted tab closed or asleep",
   "taches.r_compte_vinted_different": "Another account is signed in",
   "taches.r_compte_vinted_absent": "Vinted account not signed in",
   "taches.r_pause_vinted": "Vinted asked for a pause",

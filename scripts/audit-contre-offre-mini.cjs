@@ -91,7 +91,7 @@ function extension(ok) {
   if (!(i > 0 && j > i)) return;
   let comptees = 0;
   const ctx = { ACTIONS_MAX_HEURE: 50, RAISON_STOCKAGE: '',
-    pauseVinted: async () => null, compteConnecte: async () => '111', raisonPauseVinted: () => '',
+    pauseVinted: async () => null, compteConnecte: async () => '111', compteOuvertPour: async () => '111', raisonPauseVinted: () => '',
     // (intégration 11nov-g2) la sécurité des comptes (5.366) passe AVANT le plafond : ici, rien ne l'arrête.
     secuRobotDit: async () => null, secuGeste: async () => null,
     // (12 déc., lot abonnement, 5.628) un abonnement fini coupe toute action AVANT le plafond : ici l'abonnement court.

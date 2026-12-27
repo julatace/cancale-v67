@@ -34,6 +34,7 @@ import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (2
 import { vendeurExige, lireCommeVendeur, modifierCommeVendeur, insererCommeVendeur, entetesVendeur, URL_SUPABASE_SESSION } from './_lib/session.js';
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21)
 import { prendrePlaceServeur } from './_lib/frein-relais-serveur.js';
+import { HOTES_API, HOTES_SITE, hoteSiteVinted } from './_lib/pays-vinted.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 // ⚠️⚠️ 4 OCTOBRE — CE PROXY ÉTAIT UN RELAIS OUVERT. N'importe qui pouvait lui
@@ -67,10 +68,7 @@ export const lecturePermise = (endpoint) => typeof endpoint === 'string' && endp
 // Vinted utilise DEUX hosts differents selon l'endpoint (trouve via plusieurs
 // "Copy as fetch" reels) : www.vinted.fr/api/v2/... pour les commandes/ventes,
 // api.vinted.fr/... (sans /api/v2) pour d'autres services comme les notifs.
-const ALLOWED_HOSTS = [
-  'www.vinted.fr', 'www.vinted.com', 'www.vinted.it', 'www.vinted.de',
-  'api.vinted.fr', 'api.vinted.com', 'api.vinted.it', 'api.vinted.de',
-];
+const ALLOWED_HOSTS = [...HOTES_SITE, ...HOTES_API];
 
 // Host "site" (www.*) correspondant a un host donne. Le refresh se fait
 // toujours sur le domaine site, jamais sur le sous-domaine api.*.
@@ -200,7 +198,8 @@ export default async function handler(req, res) {
     return;
   }
   const token = acc.access_token, refreshToken = acc.refresh_token, anonId = acc.anon_id, csrfToken = acc.csrf_token;
-  const siteDomain = ALLOWED_HOSTS.includes(acc.domain) ? acc.domain : 'www.vinted.fr';
+  const siteDomain = hoteSiteVinted(acc.domain);
+  if (!siteDomain) { res.status(400).json({ error: 'Ce pays Vinted n’est pas pris en charge.' }); return; }
   const targetHost = host && ALLOWED_HOSTS.includes(host) ? host : siteDomain;
   const url = `https://${targetHost}${endpoint}`;
   const isApiSubdomain = targetHost.startsWith('api.');

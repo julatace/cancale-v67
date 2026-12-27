@@ -17,7 +17,7 @@ export function avanceApp({ auto, presences, uid, maintenant, apercu } = {}) {
   const r = favorisAvance({ actif: true, pause: auto.pauseAgent || false, toutArrete: ici && ici.a.code === 'tout' ? { at: ici.a.depuis, ou: ici.a.ou } : null, dernier, jour: auto.jour || null, envoyes: 0,
     avenir: auto.aVenir, suivant, ia: auto.reglages.ia !== false }, maintenant);
   // L'arrêt vu par l'ordinateur (session, vérification, onglet, limite) : tel quel, avec les nombres du serveur.
-  if (r.code === 'endormi' && ici && ici.a.etat === 'arret') return { ...r, etat: 'arret', code: String(ici.a.code), geste: String(ici.a.geste || ''), depuis: Number(ici.a.depuis) || 0, jusqua: Number(ici.a.jusqua) > maintenant ? Number(ici.a.jusqua) : 0, prochain: null };
+  if (r.code === 'endormi' && ici && ici.a.etat === 'arret') return { ...r, etat: 'arret', code: String(ici.a.code), geste: String(ici.a.geste || ''), depuis: Number(ici.a.depuis) || 0, jusqua: Number(ici.a.jusqua) > maintenant ? Number(ici.a.jusqua) : 0, ...(Number(ici.a.max) > 0 ? { max: Number(ici.a.max), sur: ici.a.sur === 'actions' ? 'actions' : 'favoris' } : {}), prochain: null };
   if (r.code === 'endormi' && !Array.isArray(presences)) return { ...r, code: 'passu', geste: '' };   // présences pas lues : pas su, jamais « rien ne tourne »
   return r;
 }

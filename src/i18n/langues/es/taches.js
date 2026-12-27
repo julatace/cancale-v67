@@ -111,7 +111,7 @@ export default {
   "taches.r_destinataire_different": "Otra persona",
   "taches.r_article_different": "Otro artículo",
   "taches.r_variable_manquante": "Variable desconocida",
-  "taches.r_onglet_vinted": "Pestaña de Vinted cerrada",
+  "taches.r_onglet_vinted": "Pestaña de Vinted cerrada o en reposo",
   "taches.r_compte_vinted_different": "Hay otra cuenta conectada",
   "taches.r_compte_vinted_absent": "Cuenta de Vinted no conectada",
   "taches.r_pause_vinted": "Vinted pide una pausa",
