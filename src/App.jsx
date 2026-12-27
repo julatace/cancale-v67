@@ -2177,7 +2177,7 @@ import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueComp
 import { useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
 import { useAucunCompte } from "./aucunCompte.js";   // (12 déc., premier-contact) le scanner se tait sans aucun compte
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
-import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
+import { fusionnerLigne, cederAuServeur, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
 import { autresPorteurs, chaineDe, entreeDe } from "./relier/lienFige.js";
 import ChaineLien from "./relier/ChaineLien.jsx";
@@ -15406,6 +15406,8 @@ const fusionNumerosAuChargement = (k, nuage, local) => {
     }
     if (k === 'vinted_annonce_numeros') {
       if (!nuage || typeof nuage !== 'object' || Array.isArray(nuage) || !local || typeof local !== 'object' || Array.isArray(local)) return { val: nuage, ajoute: 0 };
+      // (27 déc.) Un N° donné au même moment par le serveur : l'appareil cède (src/fusionNuage.js).
+      if (typeof cederAuServeur === 'function') local = cederAuServeur({}, local, nuage, cleNum);
       const out = { ...nuage }; let ajoute = 0;
       const repris = new Set(Object.values(nuage).map((e) => e && e.repriseDe).filter(Boolean).map(String));
       for (const [id, e] of Object.entries(local)) {
