@@ -2230,7 +2230,7 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
   }
   // 18 déc. (Chrome Web Store) : aucun jeton Vinted ne part sans SON accord
   // (`accordJetons`). Toute écriture de `vinted_accounts` passe par ici.
-  if (table === 'vinted_accounts') list = lignesSelonAccord(list, await accordJetons());
+  if (table === 'vinted_accounts') { const acc = await accordJetons(); list = lignesSelonAccord(list, acc); if (acc === 'non') effacerJetonsRefuses().catch(() => {}); }
   const rejeu = !!(opts && opts.rejeu);
   // ⚠️⚠️ 19 octobre (5.193) — LA SESSION SE LIT UNE FOIS PAR ENVOI, ET SANS
   //    ELLE UNE BASE CLOISONNÉE NE REÇOIT RIEN. Mesuré chez Julien :
@@ -2398,20 +2398,61 @@ async function compteSupprime(uid) {
 // (`api/vinted-connect.js`), lire Vinted depuis l'app sans l'extension
 // (`api/vinted-proxy.js`) et garder la session vivante (`api/vinted-refresh.js`).
 // Une fois, par SON toucher : « oui » ⇒ comme avant ; « non » ⇒ plus aucun jeton
-// ne part et ceux déjà rangés sont effacés à la prochaine écriture (null) ;
+// ne part et ceux déjà rangés sont effacés tout de suite (`effacerJetonsRefuses`) ;
 // pas répondu ⇒ plus aucun jeton ne part, rien n'est effacé (la question reste
 // posée). Les autres captures (ventes, annonces…) ne changent pas.
 const ACCORD_JETONS = 'vrmAccordJetons';
 const CHAMPS_JETONS = ['access_token', 'refresh_token', 'anon_id', 'csrf_token'];
-async function accordJetons() {
-  try {
-    const o = await chrome.storage.local.get(ACCORD_JETONS);
-    return choixDuVendeur(o && o[ACCORD_JETONS], await vendeurCourant());   // (27 déc.) celui de CE vendeur VRM
-  } catch (_) { return null; }                    // pas su ⇒ rien ne part
+// ⚠️ 27 déc. (audit) — L'ACCORD EST CELUI D'UN COMPTE VRM, PAS D'UN NAVIGATEUR : `{ comptes: { [user_id]: { choix, at, efface } } }`.
+// Un second vendeur qui se connecte dans le même Chrome n'a rien répondu ⇒ null ⇒ rien ne part, la question se pose. L'ancien
+// format (sans propriétaire) est rattaché UNE fois au compte VRM connecté ; sans session ⇒ null, rien n'est rattaché ni noté.
+const choixJetons = (a) => (a && (a.choix === 'oui' || a.choix === 'non') ? a : null);
+async function lireAccordsJetons() {
+  const s = await loadSession(), uid = String((s && s.user_id) || '');
+  if (!uid) return { uid: '', comptes: {} };
+  const o = await chrome.storage.local.get(ACCORD_JETONS), a = (o && o[ACCORD_JETONS]) || null;
+  if (choixJetons(a)) {
+    const comptes = { [uid]: { choix: a.choix, at: Number(a.at) || Date.now() } };
+    await chrome.storage.local.set({ [ACCORD_JETONS]: { comptes } });
+    return { uid, comptes };
+  }
+  return { uid, comptes: a && a.comptes && typeof a.comptes === 'object' ? a.comptes : {} };
 }
-async function noterAccordJetons(choix) {
+async function accordJetons() {
+  try { const { uid, comptes } = await lireAccordsJetons(); const a = uid ? choixJetons(comptes[uid]) : null; return a ? a.choix : null; } catch (_) { return null; }   // pas su ⇒ rien ne part
+}
+async function noterAccordJetons(choix, plus = {}) {
   if (choix !== 'oui' && choix !== 'non') return false;
-  try { const cur = (await chrome.storage.local.get(ACCORD_JETONS))[ACCORD_JETONS]; await chrome.storage.local.set({ [ACCORD_JETONS]: choixAvec(cur, await vendeurCourant(), { choix, at: Date.now() }) }); return true; } catch (_) { return false; }
+  try {
+    const { uid, comptes } = await lireAccordsJetons(); if (!uid) return false;
+    await chrome.storage.local.set({ [ACCORD_JETONS]: { comptes: Object.assign({}, comptes, { [uid]: Object.assign({ choix, at: Date.now() }, plus) }) } });
+    return true;
+  } catch (_) { return false; }
+}
+// « Non » EFFACE : les jetons déjà rangés de TOUS ses comptes Vinted (ouverts ou pas, « ignorés » compris) sont mis à null en base,
+// tout de suite. Pas confirmé par la base ⇒ `efface: false` : dit à l'écran, et retenté à chaque lecture de l'accord (popup, carte,
+// capture), jamais annoncé fait. Rend true · false · null (rien à effacer : l'accord n'est pas « non »).
+let _effaceJetonsEnVol = null, _effaceJetonsAt = 0;
+async function effacerJetonsRefuses(force = false) {
+  if (_effaceJetonsEnVol) return _effaceJetonsEnVol;
+  _effaceJetonsEnVol = (async () => {
+    let uid = '', a = null;
+    try { const l = await lireAccordsJetons(); uid = l.uid; a = uid ? choixJetons(l.comptes[uid]) : null; } catch (_) { return false; }
+    if (!a || a.choix !== 'non') return null;
+    if (a.efface === true) return true;
+    if (!force && Date.now() - _effaceJetonsAt < 60000) return false;
+    _effaceJetonsAt = Date.now();
+    try {
+      const s = await authToken(); if (!s || !s.access_token || String(s.user_id) !== uid) return false;
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?owner=eq.${encodeURIComponent(uid)}`, { method: 'PATCH', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(Object.fromEntries(CHAMPS_JETONS.map((k) => [k, null]))), signal: signalDelai(15000) });
+      if (!(r && r.ok)) { noterDiag('jetons_pas_effaces'); return false; }
+    } catch (_) { noterDiag('jetons_pas_effaces'); return false; }
+    // Il a pu répondre « oui » pendant l'effacement : SA dernière réponse n'est jamais réécrite.
+    if ((await accordJetons()) !== 'non') return null;
+    return (await noterAccordJetons('non', { efface: true })) === true;
+  })().finally(() => { _effaceJetonsEnVol = null; });
+  return _effaceJetonsEnVol;
 }
 function lignesSelonAccord(list, accord) {
   if (accord === 'oui') return list;
@@ -7606,14 +7647,18 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
         const vinted = msg.from === 'vrm-badge' && /(^|\.)vinted\.[a-z.]+$/.test(dom);
         if (!popup && !vinted) return { ok: false, raison: 'origine' };
-        if (msg.lire === true) return { ok: true, choix: await accordJetons() };
+        if (msg.lire === true) {
+          const lu = await accordJetons(), s0 = await loadSession().catch(() => null);
+          return { ok: true, choix: lu, connecte: !!(s0 && s0.user_id), ...(lu === 'non' ? { efface: (await Promise.race([effacerJetonsRefuses(), new Promise((f) => setTimeout(() => f(false), 3500))])) === true } : {}) };
+        }
         const choix = msg.choix === 'oui' ? 'oui' : msg.choix === 'non' ? 'non' : null;
         if (!choix) return { ok: false, raison: 'invalide' };
         if (!(await noterAccordJetons(choix))) return { ok: false, raison: 'stockage' };
         logActivity(choix === 'oui' ? '✅ Session Vinted partagée avec VRM (ton accord)' : '🚫 Session Vinted gardée dans ce navigateur : fonctions du serveur éteintes');
+        const efface = choix === 'non' ? (await effacerJetonsRefuses(true)) === true : undefined;
         if (vinted) captureDomain(dom).catch(() => {});
         notifierApp({ type: 'maj', quoi: 'comptes' });
-        return { ok: true, choix };
+        return { ok: true, choix, ...(choix === 'non' ? { efface } : {}) };
       })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
       return true;
     }
@@ -20279,7 +20324,7 @@ function surAlarme(a) {
   if (a.name === 'cancale-sync') lance('reglages_ext', () => synchroReglagesExt('alarme'));   // 5.775 (`reglagesext`)
   if (a.name === 'cancale-sync') lance('sync', () => captureAllAccounts());
   else if (a.name === 'cancale-active') lance('active', () => moissonParAlarme());   // 5.764 (<declencheurs>) : le filet, tant que la veille de la boîte répond
-  else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
+  else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }).then(() => effacerJetonsRefuses()));
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
   else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());
@@ -35058,7 +35103,7 @@ async function fiaMoteurChrome(demande) {
     if (a !== 'available') return null;
     let s = null;
     try { s = await api.create(Object.assign({ initialPrompts: [{ role: 'system', content: demande.consigne }] }, opts)); } catch (_) { return null; }
-    try { const o = await s.prompt(String(demande.donnees || ''), { responseConstraint: demande.schema }); if (typeof o !== 'string') return null; iaDeposer({ sorte: 'favori', article: String(demande.article || ''), donnees: String(demande.donnees || ''), sortie: o }); return o; }
+    try { const o = await s.prompt(String(demande.donnees || ''), { responseConstraint: demande.schema }); if (typeof o !== 'string') return null; iaDeposer({ sorte: 'favori', article: String(demande.article || ''), titre: titreDonneIa(demande.donnees), sortie: o }); return o; }
     catch (_) { return null; }
     finally { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} }
   }
@@ -35066,7 +35111,7 @@ async function fiaMoteurChrome(demande) {
   if (!(e && e.etat === 'available')) return null;
   const r = await raHorsEcran({ quoi: 'demande', systeme: demande.consigne, texte: demande.donnees, schema: demande.schema, options: opts });
   if (!(r && r.ok === true && typeof r.sortie === 'string')) return null;
-  iaDeposer({ sorte: 'favori', article: String(demande.article || ''), donnees: String(demande.donnees || ''), sortie: r.sortie });
+  iaDeposer({ sorte: 'favori', article: String(demande.article || ''), titre: titreDonneIa(demande.donnees), sortie: r.sortie });
   return r.sortie;
 }
 async function fiaMoteurEnLigne(demande) {
@@ -40706,7 +40751,7 @@ async function prIaRediger(msg) {
   if (!Object.keys(champs).length) { noterDiag('redigeria_refusee'); return { ok: false, code: 'ia-refusee', utilise: place.utilise, total: place.total }; }
   // 5. Écrit par `pretModifier` (le prix n'est jamais dans `champs`).
   const w = await prModifierFiche({ id, champs });
-  iaDeposer({ sorte: 'annonce', article, donnees: priaDonnees(faits, langue), sortie: JSON.stringify(champs), moteur: 'chrome', titre: champs.titre || faits.titre || '', ...(w && w.ok === true ? { issue: 'fiche' } : {}) });
+  iaDeposer({ sorte: 'annonce', article, sortie: JSON.stringify(champs), moteur: 'chrome', titre: champs.titre || faits.titre || '', ...(w && w.ok === true ? { issue: 'fiche' } : {}) });
   if (!w || w.ok !== true) return Object.assign({ ok: false, code: 'ecriture' }, w || {}, { ok: false });
   noterDiag('redigeria_ok');
   return { ok: true, champs, utilise: place.utilise, total: place.total };
@@ -41047,7 +41092,7 @@ async function repubTexteApercu(msg, sender) {
     place = priaPlace(await raAppelEnLigne({ action: 'chrome', sorte: 'annonce', article, generation: vracGeneration() }));
     if (!place.ok) { noterDiag('repubtexte_' + place.code); return { ...place, avant }; }
     brut = await fiaAvecDelai(priaChrome(langue, donnees, systeme, GARDES_APP.SCHEMA_REECRITURE), 40000);
-    if (typeof brut === 'string') iaDeposer({ sorte: 'annonce', article, donnees, sortie: brut, titre });
+    if (typeof brut === 'string') iaDeposer({ sorte: 'annonce', article, sortie: brut, titre });
   } else {
     const e = await raAppelEnLigne({ action: 'etat' });
     if (!e || e.ok !== true) return { ok: false, code: 'pas-su', avant };
@@ -61356,6 +61401,9 @@ async function raAppelEnLigne(corps) {
 // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — LE JOURNAL DE L'IA ══════════════════════
 // L'IA en ligne est notée par le SERVEUR ; l'IA de Chrome tourne ici : ce qu'elle a écrit est déposé dans la même ligne
 // (`vrm_ia_journal`, api/_lib/ia-journal.js), et la SUITE (message parti, fiche écrite) seulement quand elle est prouvée.
+// ⚠️ 27 déc. (audit) : l'IA de CET appareil ne dépose JAMAIS ce qu'elle a lu (la conversation de l'acheteur, la description) :
+// seulement l'heure, l'article, son titre, ce qu'elle a écrit et la suite. Le serveur l'écarte aussi (`depotJournal`).
+const titreDonneIa = (t) => { const m = /(?:^|\n)\s*(?:titre(?: actuel)?|article)\s*:\s*([^\n]{2,120})/i.exec(String(t || '')); return m ? m[1].trim() : ''; };
 // Jamais attendu, jamais bloquant : une panne du journal ne change rien au geste.
 function iaDeposer(d) {
   try { Promise.resolve(raAppelEnLigne(Object.assign({ action: 'journal' }, d))).then((j) => { if (!(j && j.ok === true)) noterDiag('ia_journal_pas_pris'); }, () => {}); } catch (_) { /* rien */ }
@@ -61411,7 +61459,7 @@ async function raDemanderIA(systeme, texte, schema, langue = 'fr', article = '',
   // (train ext 14, décision de Julien du 22 déc.) hors de Tout VRM, AUCUNE IA — ni Chrome ni en ligne ; « pas su » ne vaut pas oui.
   if (dit && etat === 'offrepassu') dit.panne = true;
   if (etat === 'horsoffre' || etat === 'offrepassu') return null;
-  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) { iaDeposer({ sorte: 'reponse', article: estIdConv(article) ? 'conv:' + article : '', donnees: String(texte || '').slice(0, 2000), sortie: JSON.stringify(o) }); return o; } }
+  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) { iaDeposer({ sorte: 'reponse', article: estIdConv(article) ? 'conv:' + article : '', titre: titreDonneIa(texte), sortie: JSON.stringify(o) }); return o; } }
   if (await raEnLigneActive()) return await raTourEnLigne(systeme, texte, schema, article, generation, dit);
   if (dit) { if (etat === 'disponible' || _raEnLigne.panne) dit.panne = true; else if (_raEnLigne.epuise) dit.quota = true; }
   return null;
@@ -86103,7 +86151,7 @@ poserPageDesinstallation();
 //  Les MÊMES routes que l'app (api/compte.js), au nom de SA session VRM (jamais un identifiant écrit ici) :
 //   · lire   : GET ?mode=abonnement — la grille ACTUELLE (prix lus chez Stripe, `offres.*.texte`, annuel, lancement, limites),
 //              SON plan, l'essai, le portail. Rien n'est recopié ici : une offre fermée (prix pas posé) se dit « Bientôt ».
-//   · payer  : POST ?mode=checkout { plan, intervalle, cgv, accesImmediat, langue } — SES deux cases cochées (le serveur les
+//   · payer  : POST ?mode=checkout { plan, intervalle, cgv, accesImmediat, risques, langue } — SES trois cases cochées (le serveur les
 //              exige aussi) ; le serveur crée la session Stripe Checkout ; l'extension l'ouvre dans un onglet (adresse de
 //              checkout.stripe.com SEULEMENT). Au retour (la page de VRM `abonnement=merci|annule`), l'extension relit les droits
 //              (jusqu'à voir le plan payé, ou dit « en cours ») et le panneau s'ouvre sur ce qui vient d'être débloqué.
@@ -86249,6 +86297,25 @@ async function changerOffreExt(msg) {
   await oublierOffrePanneau(); _tiersOffreMemo = null;
   return { ok: true, effet: j.effet || null, le: j.effet === 'fin-periode' && j.prochainChangement ? j.prochainChangement.le || null : null };
 }
+// (27 déc., Julien : « elle accepte bien de prendre les risques ») LE RISQUE LIÉ AUX PLATEFORMES <risques-ext-regle> : accepté au
+//  paiement, ou ici avant le premier automatisme allumé. La PREUVE (version, date, langue, texte) est rangée par le SERVEUR
+//  (mode=risques, api/_lib/risques.js) ; ce navigateur ne garde qu'une copie « déjà accepté », pour CE compte VRM et CETTE version.
+//  Pas lu ⇒ jamais « accepté » : la case est montrée. </risques-ext-regle>
+const RISQUES_VERSION_EXT = '2026-12-27.1', RISQUES_LOCAL = 'vrmRisquesAcceptes';
+async function risquesExt(quoi, msg) {
+  const ss = await loadSession().catch(() => null), owner = String((ss && ss.user_id) || '');
+  if (!owner) return { ok: false, code: 'pas-connecte' };
+  if (quoi === 'risques-lire') {
+    let v = null; try { v = (await chrome.storage.local.get(RISQUES_LOCAL))[RISQUES_LOCAL] || null; } catch (_) {}
+    if (v && v.owner === owner && v.version === RISQUES_VERSION_EXT) return { ok: true, accepte: true };
+  }
+  const r = quoi === 'risques-lire' ? await routeCompteVrm('risques', 'GET')
+    : await routeCompteVrm('risques', 'POST', { accepte: msg && msg.coche === true, version: RISQUES_VERSION_EXT, langue: String((msg && msg.langue) || langueCompte()), ou: 'automatisme-extension' });
+  if (!r.ok || !r.j || r.j.ok !== true) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+  const oui = r.j.accepte === true && r.j.version === RISQUES_VERSION_EXT;
+  if (oui) { try { await chrome.storage.local.set({ [RISQUES_LOCAL]: { owner, version: RISQUES_VERSION_EXT } }); } catch (_) {} }
+  return { ok: true, accepte: oui };
+}
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
   if (quoi === 'lire') return offresCompteLire();
@@ -86261,11 +86328,11 @@ async function offresCompteCarte(msg) {
   if (quoi === 'payer') {
     const plan = String((msg && msg.plan) || ''), intervalle = msg && msg.intervalle === 'annuel' ? 'annuel' : 'mensuel';
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
-    // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
-    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
+    // SES trois cases (CGV, accès immédiat, risque des plateformes), cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
+    if (msg.cgv !== true || msg.accesImmediat !== true || msg.risques !== true) return { ok: false, code: 'cases' };
     // (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 et 19,99 € : le panneau vend la version VINTED (l'extension est
     // l'outil de Vinted) — le site part TOUJOURS avec le paiement, jamais laissé au serveur ; le serveur le vérifie (`siteAuPaiement`).
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, risques: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -86273,6 +86340,7 @@ async function offresCompteCarte(msg) {
     try { await chrome.tabs.create({ url, active: true }); } catch (_) { return { ok: false, code: 'onglet' }; }
     return { ok: true, ouvert: 'checkout' };
   }
+  if (quoi === 'risques-lire' || quoi === 'risques-accepter') return risquesExt(quoi, msg);   // (27 déc.) avant le premier automatisme allumé
   if (quoi === 'changer') return changerOffreExt(msg);   // (26 déc.) le montant exact, puis SON accord
   if (quoi === 'gerer') {
     const r = await routeCompteVrm('portail', 'POST', msg && msg.flux === 'formule' ? { flux: 'formule' } : {});
