@@ -140,7 +140,8 @@ export default function DeclarerGuide({ D, montant }) {
   let nManque = 0;   // « Ce qui manque » reste l'étape 2 (la ligne sous le montant y renvoie), même rangée plus bas dans le tableau
   // (27 déc.) Au téléphone elle est À SA PLACE, entre 1 et 3 : tout en bas, on lisait 1, 3, 4, 5… puis 2. Absente quand rien ne manque.
   const blocManque = () => (
-    <Etape n={nManque} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
+    <>{manque.length ? (
+        <Etape n={nManque} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
           <ul className="n-dg-manques">
             {manque.map((m) => (
               <li key={m.cle} className="n-dg-manque" {...(m.attrs || {})}>
@@ -152,6 +153,7 @@ export default function DeclarerGuide({ D, montant }) {
             ))}
           </ul>
         </Etape>
+    ) : null}</>
   );
   return (
     <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
@@ -209,7 +211,7 @@ export default function DeclarerGuide({ D, montant }) {
 
       {/* 3 · LES COTISATIONS ESTIMÉES */}
       {(() => { if (manque.length) nManque = num(); return null; })()}
-      {manque.length && !ordi ? blocManque() : null}
+      {ordi ? null : blocManque()}
       <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
         <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
           <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
@@ -242,7 +244,7 @@ export default function DeclarerGuide({ D, montant }) {
       {T ? <Reste T={T} montant={montant}/> : null}
       {T ? <Seuils T={T} montant={montant}/> : null}
       {/* 2 · CE QUI MANQUE, à l'ordinateur : sous le tableau, sur toute la largeur. */}
-      {manque.length && ordi ? blocManque() : null}
+      {ordi ? blocManque() : null}
 
       <div className="n-dg-docs"><Plus D={D}/></div>
       </div>
