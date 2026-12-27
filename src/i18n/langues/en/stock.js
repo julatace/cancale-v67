@@ -111,7 +111,7 @@ export default {
   "stock.gardeesChezToi": "Kept at your place",
   "stock.horsLigneRepublier": "Offline · to relist",
   "stock.republier": "Relist ›",
-  "stock.aucuneAnnonceLue2": "No listing read yet — a read is missing (see above).",
+  "stock.aucuneAnnonceLue2": "No listing read yet: reload the page.",
   "stock.aucuneAnnonceLigne2": "No listing online right now: as soon as one is online, it arrives here, ready to store.",
   "stock.remiseDansSera": "No. {num} put back in {itemName} · {nom}. It won’t be taken out on its own anymore.",
   "stock.toucheCasePoses": "No. {num}: {raison}. Tap the slot where you put it.",

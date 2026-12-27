@@ -111,7 +111,7 @@ export default {
   "stock.gardeesChezToi": "Guardados en tu casa",
   "stock.horsLigneRepublier": "Fuera de línea · por republicar",
   "stock.republier": "Republicar ›",
-  "stock.aucuneAnnonceLue2": "Aún ningún anuncio leído — falta una lectura (ver arriba).",
+  "stock.aucuneAnnonceLue2": "Aún ningún anuncio leído: recarga la página.",
   "stock.aucuneAnnonceLigne2": "Ningún anuncio en línea ahora: en cuanto uno esté en línea, llega aquí, listo para guardar.",
   "stock.remiseDansSera": "N°{num} devuelto a {itemName} · {nom}. Ya no se sacará solo.",
   "stock.toucheCasePoses": "N°{num}: {raison}. Toca el hueco donde lo pones.",
