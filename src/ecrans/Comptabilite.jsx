@@ -16812,6 +16812,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [cloudReady, cleAnnoncesEmpreintes]);
   // (27 déc.) LA COUVERTURE DES NOUVELLES ANNONCES, lue par l'app elle-même (src/enAttente/lectureCouverture.js) : une annonce sans N° n'attend plus
   // l'extension quand sa photo dit déjà que ce n'est aucun des articles filigranés « En attente ». { [id]: { etat, code? } }, cette visite.
+  const [propositionsRepub, setPropositionsRepub] = useState([]);
   const [eaCouv, setEaCouv] = useState({});
   const eaCouvVues = useRef(new Map());
   useEffect(() => {
@@ -16820,20 +16821,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     (async () => {
       const M = await import('../enAttente/lectureCouverture.js');
       const ouvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {});
-      const signe = M.fichesQuiFontAttendre(ouvertes).map((f) => f.id).sort().join(',');
+      // + celles que la question « republiée ? » fait attendre faute d'empreinte (`vrm_republie_attente`).
+      const forcer = new Set(Object.keys(lireObjet(CLE_REPUB_ATTENTE)));
+      const signe = M.fichesQuiFontAttendre(ouvertes).map((f) => f.id).sort().join(',') || (forcer.size ? 'republiee' : '');
       if (!signe) return;
       const deja = new Set([...Object.keys(eaMarques || {}), ...(eaMarquesSans || []), ...[...eaCouvVues.current].filter(([, v]) => v === signe).map(([k]) => k)].map(String));
       const restent = M.COUVERTURES_PAR_OUVERTURE - eaCouvVues.current.size; if (restent <= 0) return;
-      const liste = M.couverturesALire({ annonces: listings.items, numeroDe: (it) => (numeros[it.id] || {}).numero, creeDe: (it) => dateMiseEnLigneMs(it, listingDates), fiches: ouvertes, deja, max: restent });
-      const cle = (load('vrm_cle_marque', null) || {}).cle; if (!liste.length || !cle) return;
+      const liste = M.couverturesALire({ annonces: listings.items, numeroDe: (it) => (numeros[it.id] || {}).numero, creeDe: (it) => dateMiseEnLigneMs(it, listingDates), fiches: ouvertes, deja, forcer, max: restent });
+      const cle = (load('vrm_cle_marque', null) || {}).cle; if (!liste.length) return;
       const [P, E] = await Promise.all([import('../enAttente/photos.js'), import('../photosComptes.js')]);
-      await M.lireCouvertures({ liste, fiches: ouvertes, cle, octets: chargerPhotoBoite, lireMarque: P.lireMarqueCleImage, empreinte: E.empreinteImageLocale, continuer: () => vivant, surUne: (id, x) => { eaCouvVues.current.set(String(id), signe); if (x.etat !== 'pas-su') setEaCouv((v) => ({ ...v, [String(id)]: x })); } });
+      await M.lireCouvertures({ liste, fiches: ouvertes, cle, octets: chargerPhotoBoite, lireMarque: P.lireMarqueCleImage, empreinte: E.empreinteImageLocale, continuer: () => vivant, surUne: (id, x) => { eaCouvVues.current.set(String(id), signe); if (x.etat !== 'pas-su' || x.hex) setEaCouv((v) => ({ ...v, [String(id)]: x })); } });
     })().catch(() => {});
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloudReady, listings.items, listingDates, eaMarques, eaMarquesSans, eaTick]);
+  }, [cloudReady, listings.items, listingDates, eaMarques, eaMarquesSans, eaTick, propositionsRepub]);
   // Les propositions « N°42 republiée ? » (Ma journée) et le signal d'une réponse (relance la numérotation).
-  const [propositionsRepub, setPropositionsRepub] = useState([]);
   const [reponsesRepubTick, setReponsesRepubTick] = useState(0);
 
   // ── Numérotation AUTOMATIQUE des annonces en ligne ─────────────────────────
@@ -17026,7 +17028,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     };
     const republieDe = (it) => {
       const uid = String(it._acc?.vinted_user_id ?? '');
-      return decisionRepublie({ id: it.id, creee: dateMiseEnLigneMs(it, listingDates), hexes: empreintesDe(empRep(uid, it.id)), disparues: disparuesDe(uid), registre: registreRep, reponse: reponsesRep[String(it.id)], depuis: attenteRep[String(it.id)],
+      return decisionRepublie({ id: it.id, creee: dateMiseEnLigneMs(it, listingDates), hexes: [...empreintesDe(empRep(uid, it.id)), ...(typeof eaCouv !== 'undefined' && eaCouv[String(it.id)] && eaCouv[String(it.id)].hex ? [eaCouv[String(it.id)].hex] : [])], disparues: disparuesDe(uid), registre: registreRep, reponse: reponsesRep[String(it.id)], depuis: attenteRep[String(it.id)],
         sourcePresente: (src) => presentsRep.has(String(src)),
         numeroPresentAilleurs: (k) => [...presentsRep].some((pid) => pid !== String(it.id) && nextNum[pid] && cleNum(nextNum[pid].numero) === k),
         numeroVendu: numVenduRep, ficheDe: (src) => nextNum[src] || null, cle: cleNum });

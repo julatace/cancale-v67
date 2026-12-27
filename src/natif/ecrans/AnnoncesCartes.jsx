@@ -19,7 +19,7 @@ import { departPermis, sensGeste, xVisuel, baseReprise, relache } from '../balay
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
 const texteFiligrane = (f) => (!f || f.etat === 'lecture' ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
-const MotFiligrane = ({ f }) => (f ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
+const MotFiligrane = ({ f }) => (texteFiligrane(f) ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
 // (20 déc.) Le N° pas encore posé (`numPasSu`, 20 s au plus) : la ligne d'infos reste invisible en tenant sa place (cases-fixes :
 // une place « 00 » visible à côté du logo poussait le logo et l'âge quand « 127 » arrivait). Une annonce que la numérotation
 // TIENT (filigrane) n'a jamais `numPasSu` : elle dit son état, elle n'est pas muette.

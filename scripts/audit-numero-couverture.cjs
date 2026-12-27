@@ -39,10 +39,12 @@ async function charge(entree, m) {
   const L = (annonces, o = {}) => M.couverturesALire({ annonces, numeroDe: (x) => x.n || '', creeDe: (x) => x.c, fiches: [A], maintenant: now, ...o }).map((x) => x.id).join();
   dit(L([it('1', 2), it('2', 5), it('3', 90), it('4', 1, { n: '12' }), it('5', 1, { photo: '' })]) === '2,1', 'lues : sans N°, récentes, avec photo ; la plus ancienne d’abord', L([it('1', 2), it('2', 5), it('3', 90), it('4', 1, { n: '12' }), it('5', 1, { photo: '' })]));
   dit(L([it('1', 2)], { fiches: [{ ...A, marquees: false }] }) === '', 'rien à attendre ⇒ aucune photo demandée');
+  dit(L([it('1', 2), it('2', 3)], { fiches: [], forcer: new Set(['2']) }) === '2', 'la question « republiée ? » fait lire SA couverture, même sans article filigrané');
   let n = 0; const r = await M.lireCouvertures({ liste: [{ id: '1', url: 'u' }, { id: '2', url: 'u' }], fiches: [A], cle: 'k', octets: async () => { n++; if (n === 2) throw new Error('réseau'); return 'd'; }, lireMarque: async () => ({ etat: 'rien' }), empreinte: async () => hex('f'), entreDeux: 0 });
-  dit(r['1'].etat === 'autre' && r['2'].etat === 'pas-su', 'une panne de réseau sur une photo ne dit rien de l’annonce et n’arrête pas les autres');
+  dit(r['1'].hex === hex('f') && r['1'].etat === 'autre' && r['2'].etat === 'pas-su', 'une panne de réseau sur une photo ne dit rien de l’annonce et n’arrête pas les autres');
   const C = fs.readFileSync(path.join(R, 'src/ecrans/Comptabilite.jsx'), 'utf8'), b = C.indexOf('decisionAnnonceEA = (it'), bloc = C.slice(b, b + 2600);
   dit(/eaCouv\[String\(it\.id\)\]\.etat === 'autre'/.test(bloc) && /eaCouv\[String\(it\.id\)\]\.code/.test(bloc), 'la numérotation lit ces verdicts (la marque relie, « autre » libère)');
+  dit(/hexes: \[\.\.\.empreintesDe\([^\]]*eaCouv/.test(C), '« republiée ? » compare aussi l’empreinte lue par l’app (photos différentes ⇒ N° neuf)');
   dit(/data-ar-num-attend/.test(fs.readFileSync(path.join(R, 'src/natif/ecrans/AnnoncesCartes.jsx'), 'utf8')), 'une annonce qui attend le DIT à la place du N°');
   console.log(ko ? `\n${ko} contrôle(s) en échec.` : '\nTout est vert.'); process.exit(ko ? 1 : 0);
 })();
