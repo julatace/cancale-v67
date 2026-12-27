@@ -222,7 +222,10 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         const qui = await pg.evaluate(() => window.__pi.sauts.slice().sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[1] + ' ' + x[2]).join(' ; '));
         const fichier = path.join(SHOTS, `${NAVIGATEUR}-${th}-${String(n).padStart(2, '0')}-${nomEtape.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`);
         if (capture) await pg.screenshot({ path: fichier }).catch(() => {});
-        if (o.erreurs.length > nErr) { dit(false, `${nomEtape} : erreur JS (P1)`, o.erreurs.slice(nErr).join(' | ')); nErr = o.erreurs.length; }
+        // Deux bruits de WebKit qui ne sont pas des erreurs de l'app : l'avis « ResizeObserver loop… » (Chromium ne le rend pas en `pageerror`), et,
+        // au RECHARGEMENT seul, les lectures en vol que Safari coupe (« due to access control checks », voir journee-coherence). Tout le reste compte.
+        const neuves = o.erreurs.slice(nErr).filter((x) => !/^ResizeObserver loop/.test(String(x)) && !(nomEtape === 'lent-recharge' && /due to access control checks/.test(String(x)))); nErr = o.erreurs.length;
+        if (neuves.length) dit(false, `${nomEtape} : erreur JS (P1)`, neuves.join(' | '));
         if (consErr.length > nCons) { note(`${nomEtape} : console.error ${consErr.slice(nCons).join(' | ')}`); nCons = consErr.length; }
         if (c.blanc) dit(false, `${nomEtape} : écran blanc (P2)`, c.blanc);
         if (c.docW > c.vw + 1) dit(false, `${nomEtape} : la page déborde de côté`, `${c.docW} > ${c.vw}`);
@@ -238,7 +241,25 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       // (18 déc.) Annonces n'est « là » qu'avec ses lignes : la liste attend la numérotation des annonces neuves (src/numerotationEtat.js,
       // borne de 8 s VOULUE le 8 déc. : rien ne bouge au chargement) — d'où son budget de 9 s, dit à part.
       const LENT_ANNONCES = 9000;
-      const annoncesListees = { quoi: 'les annonces listées', f: () => !!document.querySelector('.n-onglet[data-n-onglet="paires"][aria-current="page"]') && document.querySelectorAll('.vrm-main .n-ar-corps').length > 3 };
+      // ⚠️⚠️ (23 déc., Julien : « comme sur Boursorama […] quand on clique dessus, on a annonces, achats, ventes […] remplacé par les onglets » ;
+      // CLAUDE.md §3 « Onglets de site ») LA BARRE A DEUX NIVEAUX : Aujourd'hui · Vinted · eBay · Stock · Argent ; toucher un site la
+      // remplace par la sienne ; « ‹ » ramène au niveau 1. `surBarre(id)` = SES touchers pour arriver à l'onglet, au doigt, l'un après
+      // l'autre ; le chronomètre (P10) part au DERNIER toucher (celui qui ouvre l'écran), les autres sont jugés par `onglet-vinted`.
+      const DE_VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
+      const oSel = (id) => `.n-onglet[data-n-onglet="${id}"]`;
+      const present = (sel) => pg.locator(sel).first().isVisible().catch(() => false);
+      const surBarre = (id) => async () => {
+        const deVinted = DE_VINTED.includes(id);
+        if (!(await present(oSel(id))) || (deVinted && !(await present(oSel('achats'))))) {
+          if (!(await present(oSel('journee')))) { await pg.locator('[data-esp-retour]').first().tap({ timeout: 4000 }); await pg.locator(oSel('journee')).first().waitFor({ state: 'visible', timeout: 6000 }); await pg.waitForTimeout(400); }
+          if (deVinted) { await pg.locator(oSel('vinted')).first().tap({ timeout: 4000 }); await pg.locator(oSel(id)).first().waitFor({ state: 'visible', timeout: 6000 }); await pg.waitForTimeout(600); }
+        }
+        await pg.evaluate(() => { window.__pi.toucher = performance.now(); });
+        await tap(oSel(id))();
+      };
+      // Un site : SA barre est là, un de SES onglets est allumé.
+      const surSite = (site) => ({ quoi: `l'espace ${site} ouvert`, f: (site) => (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') === site && !!document.querySelector('.n-onglet[aria-current="page"]') && !document.querySelector('.n-onglet[data-n-onglet="journee"]') && !document.querySelector('[data-en-cours]'), a: site });
+      const annoncesListees = { quoi: 'les annonces listées', f: () => !!document.querySelector('.n-onglet[data-n-onglet="annonces"][aria-current="page"]') && document.querySelectorAll('.vrm-main .n-ar-corps').length > 3 };
       const surOnglet = (id) => ({ quoi: `onglet ${id} actif`, f: (id) => !!document.querySelector(`.n-onglet[data-n-onglet="${id}"][aria-current="page"]`) && !!document.querySelector('.vrm-main, main') && !document.querySelector('[data-en-cours]'), a: id });
       const feuilleOuverte = { quoi: 'une feuille ouverte', f: () => [...document.querySelectorAll('[role="dialog"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
       const aucuneFeuille = { quoi: 'feuille fermée', f: () => ![...document.querySelectorAll('[role="dialog"][aria-modal="true"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
@@ -278,9 +299,16 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       await basDePage('aujourdhui');
       // 3. Chaque onglet du bas (et chaque écran jusqu'en bas)
       const onglets = await pg.evaluate(() => [...document.querySelectorAll('.n-onglet')].map((x) => x.getAttribute('data-n-onglet')));
-      for (const id of [...onglets.slice(1), onglets[0]]) { await geste(`onglet-${id}`, tap(`.n-onglet[data-n-onglet="${id}"]`), id === 'paires' ? annoncesListees : surOnglet(id), id === 'paires' ? { lent: LENT_ANNONCES } : {}); await basDePage(`onglet-${id}`); }
+      dit(onglets[0] === 'journee' && ['vinted', 'garage', 'compta'].every((x) => onglets.includes(x)) && !onglets.some((x) => DE_VINTED.includes(x) || x === 'paires'), 'la barre du niveau 1 : Aujourd’hui · les sites · Stock · Argent, aucun écran mélangé', onglets.join(' · '));
+      const estSite = (id) => ['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(id);
+      for (const id of [...onglets.slice(1), onglets[0]]) {
+        await geste(`onglet-${id}`, surBarre(id), estSite(id) ? surSite(id) : surOnglet(id), id === 'vinted' ? { lent: LENT_ANNONCES } : {}); await basDePage(`onglet-${id}`);
+        // Chaque onglet du site, comme chaque onglet de la barre.
+        if (id === 'vinted') { const siens = await pg.evaluate(() => [...document.querySelectorAll('.n-onglet')].map((x) => x.getAttribute('data-n-onglet'))); dit(DE_VINTED.every((x) => siens.includes(x)), 'Vinted remplace la barre : Annonces · Ventes · Achats · Messages · Favoris', siens.join(' · '));
+          for (const v of [...DE_VINTED.slice(1), 'annonces']) { await geste(`onglet-vinted-${v}`, surBarre(v), v === 'annonces' ? annoncesListees : surOnglet(v), v === 'annonces' ? { lent: LENT_ANNONCES } : {}); await basDePage(`onglet-vinted-${v}`); } }
+      }
       // 4. Une vente, puis retour ; imprimer
-      await geste('ventes', tap('.n-onglet[data-n-onglet="ventes"]'), surOnglet('ventes'), { capture: false });
+      await geste('ventes', surBarre('ventes'), surOnglet('ventes'), { capture: false });
       await defiler(260); await pg.waitForTimeout(300);
       const yVentes = await defile();
       const v = await geste('vente-ouverte', tapLigne('.vrm-main [data-vn-rang] .n-v3-ligne-corps', 2), feuilleOuverte);
@@ -290,7 +318,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       const im = await geste('imprimer', tap('[data-imprimer-prets]'), { quoi: 'un PDF, une impression ou une feuille', f: () => window.__piImpr > 0 || [...document.querySelectorAll('[role="dialog"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => d.getBoundingClientRect().height > 20) });
       if (im.ok && await feuillePresente()) await retour('imprimer-retour', 'ventes', null);
       // 5. Achats → À retirer → code en grand → retour
-      await geste('achats', tap('.n-onglet[data-n-onglet="achats"]'), surOnglet('achats'), { capture: false });
+      await geste('achats', surBarre('achats'), surOnglet('achats'), { capture: false });
       // (18 déc.) Sur le téléphone, « À retirer » est une liste d'Achats ([data-av3-liste="retirer"]) : chaque ligne porte SON
       // code ([data-av-rangee-code]) et la toucher ouvre le code en grand (« Au comptoir », [data-gc]) ; le retour la ferme.
       const selLigneCode = '[data-av3-liste="retirer"] [data-av-rangee-code] .n-v3-ligne-corps';
@@ -306,23 +334,23 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         }
       }
       // 6. Annonces → une annonce → retour
-      await geste('annonces', tap('.n-onglet[data-n-onglet="paires"]'), annoncesListees, { capture: false, lent: LENT_ANNONCES });
+      await geste('annonces', surBarre('annonces'), annoncesListees, { capture: false, lent: LENT_ANNONCES });
       await defiler(300); await pg.waitForTimeout(300);
       const yAnn = await defile();
       const an = await geste('annonce-ouverte', tapLigne('.vrm-main .n-ar-corps', 3), feuilleOuverte);
-      if (an.ok) await retour('annonce-retour', 'paires', yAnn);
+      if (an.ok) await retour('annonce-retour', 'annonces', yAnn);
       // 7. Argent → un mois → retour
-      await geste('argent', tap('.n-onglet[data-n-onglet="compta"]'), surOnglet('compta'), { capture: false });
+      await geste('argent', surBarre('compta'), surOnglet('compta'), { capture: false });
       // (18 déc.) Argent v4 : trois segments (Résumé · Année · Déclarer) ; l'année porte les mois. On y va, on revient par « Résumé ».
       const am = await geste('argent-mois', tap('[data-section="annee"]'), change);
       if (am.ok) await geste('argent-resume', tap('[data-section="resume"]'), { quoi: 'le résumé', f: () => !!document.querySelector('[data-arg-panneau="vendu"], [data-argent-q="vendu"]') });
       // 8. Messages
       // (18 déc.) La bulle des messages vit sur Aujourd'hui (v4) : on y passe d'abord.
-      await geste('journee-messages', tap('.n-onglet[data-n-onglet="journee"]'), surOnglet('journee'), { capture: false });
+      await geste('journee-messages', surBarre('journee'), surOnglet('journee'), { capture: false });
       const ms = await geste('messages', tap('[data-n-coque-messages]'), change);
       if (ms.ok) { await basDePage('messages'); await defiler(0); }
       // 9. Paramètres : le menu, puis chaque section
-      await geste('journee-menu', tap('.n-onglet[data-n-onglet="journee"]'), surOnglet('journee'), { capture: false });
+      await geste('journee-menu', surBarre('journee'), surOnglet('journee'), { capture: false });
       const pm = await geste('menu', tap('[data-v4-grille-menu], [data-n-coque-plus]'), change);
       if (pm.ok) {
         await basDePage('menu');
@@ -337,7 +365,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       }
       // 10. La loupe
       if (await feuillePresente()) await pg.goBack().catch(() => {});
-      await pg.locator('.n-onglet[data-n-onglet="journee"]').tap().catch(() => {}); await pg.waitForTimeout(800);
+      await surBarre('journee')().catch(() => {}); await pg.waitForTimeout(800);
       // (18 déc.) Sur le téléphone (v4), « chercher » depuis Aujourd'hui = le Scanner (maquette validée : pas de loupe sur
       // Aujourd'hui) ; il a sa saisie au clavier (N° de suivi). La loupe de la coque reste jouée là où elle existe.
       if (await pg.locator('[data-recherche-loupe]').first().isVisible().catch(() => false)) {
@@ -369,7 +397,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       await geste('paysage', () => pg.setViewportSize({ width: 844, height: 390 }), null);
       await geste('portrait', () => pg.setViewportSize({ width: 390, height: 844 }), null);
       // 12. Quitter l'app (arrière-plan) puis revenir
-      await geste('ventes-avant-arriere-plan', tap('.n-onglet[data-n-onglet="ventes"]'), surOnglet('ventes'), { capture: false });
+      await geste('ventes-avant-arriere-plan', surBarre('ventes'), surOnglet('ventes'), { capture: false });
       await defiler(300); await pg.waitForTimeout(300);
       const yQ = await defile();
       await geste('arriere-plan', () => pg.evaluate(async () => {
@@ -383,7 +411,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       // 13. Réseau lent (3 s par lecture) : chaque onglet reste dessiné pendant le chargement
       LENT.ms = 3000;
       await geste('lent-recharge', () => pg.reload({ waitUntil: 'domcontentloaded' }), { quoi: 'la coque dessinée', f: () => !!document.querySelector('.n-onglets') }, { lent: LENT.ms + 1500 });
-      for (const id of ['achats', 'compta', 'journee']) await geste(`lent-${id}`, tap(`.n-onglet[data-n-onglet="${id}"]`), surOnglet(id));
+      for (const id of ['achats', 'compta', 'journee']) await geste(`lent-${id}`, surBarre(id), surOnglet(id));
       LENT.ms = 0;
       await o.ctx.close();
     }
