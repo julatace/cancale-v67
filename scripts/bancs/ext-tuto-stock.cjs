@@ -87,6 +87,8 @@ async function panneau(nav, S) {
     dit(s.l > 3 && s.c.length > 0 && s.c.length + s.deja === s.l && s.c.every((x) => x[0] && x[1] === x[0] && x[2] === x[0] && x[3] === 'stock' && x[4] === 'pro' && x[5] >= 32 && x[6] && x[7] && x[8]), `${T} : une case « N° » par article (un N° déjà écrit reste montré), qui porte CET article vers l'offre`, s);
     await R('(r) => { const e = r.querySelector("[data-num-verrou]"); if (e) e.click(); }'); await t.pg.waitForTimeout(500);
     const o = await R('(r) => ({ f: !!r.querySelector("[data-offres-feuille]"), fiche: !!r.querySelector("[data-fiche]"), env: window.__env.filter((x) => /payer|numero/i.test(String(x))) })'); dit(o.f && !o.fiche && !o.env.length, `${T} : la toucher ouvre l'écran des offres, sans fiche ni paiement ni N°`, o);
+    const tu = await R('(r) => { const b = r.querySelector(".of8-tuto [data-tuto-boite]"), h = b && b.shadowRoot; return { boite: !!b, haut: b ? Math.round(b.getBoundingClientRect().height) : 0, anims: h ? h.getAnimations().length : 0, titre: h ? h.textContent : "" }; }'); dit(tu.boite && tu.haut > 150 && tu.anims > 0, `${T} : le tuto s'ouvre et joue à côté des offres`, tu);
+    await R('(r) => { const e = r.querySelector("[data-of8-fermer]"); if (e) e.click(); }'); await t.pg.waitForTimeout(250); dit(await R('(r) => !r.querySelector("[data-tuto-boite]")'), `${T} : fermer l'écran arrête le tuto`);
     if (DOS && !muet) await t.pg.screenshot({ path: path.join(DOS, `panneau-${plan}-${vue}-offres.png`) });
     dit(!err.length, `${T} : aucune erreur`, err); await t.ctx.close();
   }
