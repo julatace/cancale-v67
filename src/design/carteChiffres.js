@@ -390,6 +390,8 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
   const site = (sel && sel.site) || 'toutes';
   const plateforme = PLATEFORME_DE_SITE[site] || null;
   const login = sel && sel.compte ? String(sel.compte.login || '') : '';
+  // (27 déc.) `sel.sansCompte` : SEULEMENT les ventes du site dont le compte n'est pas connu (importées d'un fichier).
+  const sansCompte = !!(sel && sel.sansCompte);
   const B = bornesPeriode(p, regles, maintenant);
 
   if (id === 'vendu' || id === 'ventes' || id === 'panier') {
@@ -398,12 +400,13 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // jamais « pas lu » (une panne annoncée à chaque ouverture) ; `null` = pas su.
     if (V === undefined) return vide('encours', { p });
     if (!V || !Array.isArray(V.lignes)) return vide('pasSu', { p });
-    const garde = (l) => (!plateforme || l.plateforme === plateforme) && (!login || (l.plateforme === 'Vinted' && String(l.compte || '') === login));
+    const garde = (l) => (!plateforme || l.plateforme === plateforme) && (!sansCompte || !l.compte) && (!login || (l.plateforme === 'Vinted' && String(l.compte || '') === login));
     const lignes = V.lignes.filter(garde);
     // Ce qui manque, pour CE périmètre : un compte Vinted pas lu ne manque pas à eBay.
     const AUTRES = ['Leboncoin', 'eBay', 'Vestiaire'];
     const manque = (V.manque || []).filter((m) => {
       if (login) return m === login;
+      if (sansCompte) return false;
       if (!plateforme) return true;
       if (plateforme === 'Vinted') return !AUTRES.includes(m);
       return m === plateforme;
@@ -518,7 +521,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
       return A.valeur == null ? vide(A.raison || 'pasSu', { manque: A.manque }) : { valeur: A.valeur, partiel: A.partiel, manque: A.manque, hors: '', p: null, raison: '' };
     }
     if (id === 'dispo') {
-      if (!uid) return L.walletDispo == null ? vide('pasSu') : { valeur: L.walletDispo, partiel: false, manque: [], hors: '', p: null, raison: '' };
+      if (!uid) { const mq = Number.isInteger(L.walletSur) && L.walletSur > L.walletComptes; return L.walletDispo == null || (mq && !(L.walletDispo > 0)) ? vide(mq ? 'partiel' : 'pasSu') : { valeur: L.walletDispo, partiel: mq, manque: [], hors: '', p: null, raison: '' }; }
       const x = Array.isArray(L.walletParCompte) ? L.walletParCompte.find((w) => String(w.uid) === uid) : null;
       return x && x.dispo != null ? { valeur: x.dispo, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide('pasSu');
     }
@@ -533,7 +536,10 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
         const n = E.parSite[site];
         return Number.isFinite(n) ? { valeur: n, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide(n === undefined ? 'aucune' : 'pasSu', { manque: n === undefined ? [] : [NOM_SITE[site]] });
       }
-      if (E.valeur == null) return vide('pasSu', { manque: E.manque });
+      // (27 déc.) Un compte Vinted dont les annonces n'ont pas pu être lues : le total est un minimum, le compte est nommé.
+      const ko = Array.isArray(L.annPasLus) ? L.annPasLus : [];
+      if (E.valeur == null || (ko.length && !(E.valeur > 0))) return vide('pasSu', { manque: [...ko, ...E.manque] });
+      if (ko.length) return { valeur: E.valeur, partiel: true, manque: [...ko, ...E.manque], hors: '', p: null, raison: '', parSite: E.parSite };
       return { valeur: E.valeur, partiel: E.partiel, manque: E.manque, hors: '', p: null, raison: '', parSite: E.parSite };
     }
     const n = L.annEnLigne && Object.prototype.hasOwnProperty.call(L.annEnLigne, uid) ? L.annEnLigne[uid] : null;

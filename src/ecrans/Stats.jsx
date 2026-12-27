@@ -146,7 +146,9 @@ const texteEnLigneSites = (liveStats, pub) => {
   if (!liveStats) return { txt: '—', n: null };
   const vinted = liveStats.online != null && !(liveStats.annAConfirmer || []).length ? liveStats.online : null;
   const E = enLigneTousSites({ vinted, pub, sitesRelies: liveStats.sitesRelies || null });
-  if (E.valeur == null) return { txt: '—', n: null, manque: E.manque };
+  const ko = Array.isArray(liveStats.annPasLus) ? liveStats.annPasLus : [];   // (27 déc.) un compte pas lu : un minimum, nommé
+  if (E.valeur == null || (ko.length && !(E.valeur > 0))) return { txt: '—', n: null, manque: [...ko, ...E.manque] };
+  if (ko.length) return { txt: tr('sts.auMoins') + ' ' + nombreI18n(E.valeur), n: E.valeur, manque: [...ko, ...E.manque] };
   return { txt: (E.partiel ? tr('sts.auMoins') + ' ' : '') + nombreI18n(E.valeur), n: E.valeur, manque: E.manque };
 };
 const texteEnLigne = (liveStats) => {

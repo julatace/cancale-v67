@@ -339,8 +339,10 @@ export function parCompteEtSite({ lignes, valeur, periodes = PERIODES_STATS }) {
   for (const l of lignes) {
     if (!l || !SITE_DE_PLATEFORME[l.plateforme]) continue;
     const vinted = l.plateforme === 'Vinted' && l.compte;
-    const cle = vinted ? 'vinted|' + l.compte : SITE_DE_PLATEFORME[l.plateforme];
-    if (!vus.has(cle)) vus.set(cle, { cle, nom: vinted ? String(l.compte) : l.plateforme, site: l.plateforme, sel: { site: SITE_DE_PLATEFORME[l.plateforme], compte: vinted ? { login: String(l.compte) } : null, periode: null } });
+    // Une vente Vinted sans compte connu (importée d'un fichier) : sa ligne à elle, jamais tout Vinted compté une deuxième fois.
+    const orphelin = l.plateforme === 'Vinted' && !l.compte;
+    const cle = vinted ? 'vinted|' + l.compte : orphelin ? 'vinted|' : SITE_DE_PLATEFORME[l.plateforme];
+    if (!vus.has(cle)) vus.set(cle, { cle, nom: vinted ? String(l.compte) : l.plateforme, site: l.plateforme, sel: { site: SITE_DE_PLATEFORME[l.plateforme], compte: vinted ? { login: String(l.compte) } : null, ...(orphelin ? { sansCompte: true } : {}), periode: null } });
   }
   const out = {};
   for (const p of periodes) {

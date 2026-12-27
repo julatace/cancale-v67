@@ -121,6 +121,7 @@ import { montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDR
 import { articlesAutresPlateformes, retirerDePile } from '../stockRegles.js';
 import { bilanCommandeEbay } from '../ebayParcours.js';
 import { aVenirPour } from '../argentAVenir.js';
+import { resumePorteMonnaie } from '../porteMonnaie.js';
 import { motEtatVente, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat } from '../ventesEcran.js';
 import { journalSemaine } from '../journalSemaine.js';
 import { produitDeVinted } from '../lienVestiaire.js';
@@ -6301,12 +6302,8 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     const pc = Array.isArray(live.walletParCompte) ? live.walletParCompte : null;
     if (!pc || !pc.length) return null;
     const choisis = Array.isArray(live.comptesCa) ? new Set(live.comptesCa.map((c) => String(c.uid))) : null;   // les comptes non écartés (§5 : un compte exclu n'entre dans aucun total)
-    const lus = pc.filter((x) => (x.attente != null || x.dispo != null) && (!choisis || choisis.has(String(x.uid))));
-    if (!lus.length) return null;
-    const somme = (k) => { const v = lus.filter((x) => x[k] != null); return v.length ? v.reduce((t, x) => t + Number(x[k] || 0), 0) : null; };
-    const total = Array.isArray(live.comptesCa) ? live.comptesCa.length : null;
-    const jours = lus.map((x) => x.jours).filter((j) => Number.isFinite(j));
-    return { attente: somme('attente'), dispo: somme('dispo'), n: lus.length, m: total != null && total >= lus.length ? total : null, jours: jours.length ? Math.max(...jours) : null };
+    const R = resumePorteMonnaie(pc, choisis ? (u) => choisis.has(u) : null, choisis ? choisis.size : null);   // la même somme que partout (src/porteMonnaie.js)
+    return R ? { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours } : null;
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
@@ -18412,13 +18409,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // résumé Vinted, lui, disait juste). Il n'était jamais refait. On attend
   // donc les comptes, et on relit quand la liste change (§11 : la même somme
   // que la coque, `liveStats.walletAttente`).
-  const cleUidsWallet = [...accountUids].sort().join(',');
+  const cleUidsWallet = [...accountUids].filter((u) => !acctOff(u)).sort().join(',');
   useEffect(() => {
     if (curSub !== 'ventes' && curSub !== 'journee') return undefined;
     if (!accountUids.size) return undefined;
     if (walletEscrow && walletEscrow._cle === cleUidsWallet) return undefined;
     let vivant = true;
-    fetchWalletEscrow(accountUids).then(w => { if (w && vivant) setWalletEscrow({ ...w, _cle: cleUidsWallet }); }).catch(() => {});
+    fetchWalletEscrow(new Set([...accountUids].filter((u) => !acctOff(u)))).then(w => { if (w && vivant) setWalletEscrow({ ...w, _cle: cleUidsWallet }); }).catch(() => {});
     return () => { vivant = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curSub, cleUidsWallet]);

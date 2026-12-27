@@ -1059,7 +1059,7 @@ export default async function handler(req, res) {
       // pas de prix (jamais deviné) ⇒ le repli sur les e-mails dit « au moins ».
       else sansPrixEmails += 1;
     }
-    let moneySource = 'emails';
+    let moneySource = 'emails', sansPrixPhoto = 0, photoVieille = false;
     // (30 nov., lot benefices-jours) Le mois de la photo = celui que l'app y écrit (`ym`, mois de Paris), sinon le mois de
     // PARIS de son heure. Avant : `updatedAt.slice(0, 7)`, le mois UTC — une photo publiée le 1er entre 0 h et 1 h (2 h
     // l'été) était datée du mois d'avant et refusée : le widget repassait aux e-mails (Vinted seul) jusqu'au matin.
@@ -1068,11 +1068,21 @@ export default async function handler(req, res) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;
       moneySource = 'app';
+      // (27 déc.) L'app n'a pas été ouverte depuis : les ventes arrivées par e-mail APRÈS la photo s'ajoutent ; une photo de plus de 24 h
+      // ne peut dire qu'un minimum (`moneyAuMoins`), comme « reçu » et « en ligne » ont leur âge.
+      const atPhoto = Date.parse(snap.updatedAt || '');
+      if (Number.isFinite(atPhoto)) {
+        for (const s of sales) {
+          if (!(Date.parse(s.receivedAt || '') > atPhoto) || moisVenteEmail(s.receivedAt) !== ym || venteHorsPlan(regle, s.uid) || (s.uid != null && horsTotaux.has(String(s.uid)))) continue;
+          salesMonth += 1; const p = parseFloat(String(s.prix || '').replace(',', '.')); if (!isNaN(p) && p > 0) moneyMonth += p; else sansPrixPhoto += 1;
+        }
+        photoVieille = Date.now() - atPhoto > 864e5;
+      }
     }
     // (1er nov., audits A2/A10) Des ventes du mois dont l'argent ne se lit pas
     // (prix Vinted pas lu, montant Vestiaire pas sûr) : publiées par l'app à
     // côté du montant ⇒ « au moins » (jamais un total partiel présenté complet).
-    const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) : (sansPrixEmails > 0 ? sansPrixEmails : null);
+    const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) + sansPrixPhoto : (sansPrixEmails > 0 ? sansPrixEmails : null);
     // Argent REÇU ce mois : la ligne publiée par l'app (voir `recuDuMoisPublie`),
     // plus les emails de finalisation — une seule règle, celle de Ma journée.
     const recu = recuDuMoisPublie(m.vinted_urssaf_mois, ym);
@@ -1131,11 +1141,14 @@ export default async function handler(req, res) {
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
       // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
       // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
-      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails', moneyNonComptees,
+      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails' || photoVieille, moneyNonComptees,
       moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
       ...recu,
+      // (27 déc.) `pending` et `available` : le porte-monnaie LU (en attente, disponible) ; `aVenir` : les ventes en cours, tous sites.
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
+      available: snap && snap.disponible != null ? snap.disponible : null, walletAt: snap && snap.porteMonnaieAt ? snap.porteMonnaieAt : null,
+      aVenir: snap && snap.aVenir != null ? snap.aVenir : null,
       // (1er déc., audit des données : « 21 en ligne » affiché au 17 nov., 14 jours plus tard) Le nombre et SA date ;
       // compté il y a plus de 2 jours, ou sans date ⇒ `online: null` (« — »), la date et la raison à côté.
       ...enLigneWidget(snap),

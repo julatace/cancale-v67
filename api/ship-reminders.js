@@ -397,7 +397,7 @@ async function lireCommandesEbay() {
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
 // (15 déc., bilan du dimanche) + `vrm_benefice_jours` : la publication du bénéfice (Ventes, son propriétaire) — une clé
 // PROJETÉE de `main`, jamais `select=data`.
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', CLE_ANNULEES_LUI];
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', 'vrm_ventes_perso', 'vrm_lbc_dates', 'vrm_lbc_liens', 'vrm_numerotation', CLE_ANNULEES_LUI];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -475,6 +475,8 @@ async function lireDonneesBilan() {
     mailsVentes: Array.isArray(mailsVentes) ? mailsVentes : null,
     ebay: ebayL,
     versements: versementsDeLignes(txn, releveL, versConvL, versMailL),
+    // (27 déc.) SES choix que l'app applique : vente personnelle, date Leboncoin saisie, lien Leboncoin, numérotation.
+    ventesPerso: mm ? objet(mm.vrm_ventes_perso) : null, datesLbc: mm ? objet(mm.vrm_lbc_dates) : null, liensLbc: mm ? objet(mm.vrm_lbc_liens) : null, numerotation: mm ? mm.vrm_numerotation || null : null,
     // (11 nov., saisie rapide) « Vendu ailleurs » et la table transaction → annonce (jamais un titre).
     decisions: mm && Array.isArray(txn) ? objet(mm.vrm_cycle_decisions) : null,   // table illisible ⇒ pas de dédoublonnage sûr ⇒ rien
     txItem: Array.isArray(txn) ? Object.fromEntries(txn.filter((r) => r && r.tx && r.it).map((r) => [String(r.tx), String(r.it)])) : {},

@@ -468,6 +468,7 @@ import { polyDe, estRectangle, normaliserPoly, FORMES, rectDans, empreinte, chev
 import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
+import {resumePorteMonnaie} from './porteMonnaie.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
 import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
 import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
@@ -10304,7 +10305,7 @@ const fetchWalletEscrow = async (uidsVivants) => {
         uid,
         attente: isNaN(attente) ? null : attente,
         dispo: isNaN(dispoN) ? null : dispoN,
-        jours: tCap ? Math.floor((Date.now() - tCap) / 86400000) : null,
+        jours: tCap ? Math.floor((Date.now() - tCap) / 86400000) : null, at: tCap || null,
         format: (p.escrow || p.main) ? 'solde' : 'versements',
       });
       if (!isNaN(n)) {
@@ -36955,12 +36956,8 @@ function AppCoeur() {
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
       // choix de Julien, août 2026. Le CA/ventes du mois est calculé plus haut
       // par date de vente sur la moisson, ce qui est complet et sans emails.)
-      // Argent EN ATTENTE pour le widget = le VRAI solde bloqué du porte-monnaie
-      // (même source que l'app : fetchWalletEscrow), pas l'estimation par somme
-      // des ventes en cours — sinon le widget afficherait un montant différent
-      // de l'app (exactement l'incohérence signalée par Julien). Repli sur
-      // l'estimation tant qu'aucun porte-monnaie n'a été capté.
-      let enAttenteReel=enAttente;
+      // Argent EN ATTENTE pour le widget = le VRAI solde bloqué du porte-monnaie LU (`pmLu`, plus bas), jamais une somme
+      // des ventes en cours : pas lu ⇒ `null` (« — »), plus d'estimation à sa place.
       // Mêmes comptes que l'app : un compte supprimé ne doit pas gonfler le
       // chiffre du widget (mesuré : 57,23 € de vendeurx_j comptés en trop).
       const uidsVivants=new Set((vintedAccounts||[]).map(a=>String(a.vinted_user_id||'')).filter(Boolean));
@@ -36969,7 +36966,10 @@ function AppCoeur() {
       //    montants Vinted qui ne se confondent JAMAIS (§5.14). Même source que
       //    Ma journée et Statistiques (§11), jamais un recalcul.
       let walletEsc=null;
-      try{ walletEsc=(await walletP).v; if(walletEsc&&walletEsc.total>0) enAttenteReel=walletEsc.total; }catch(_){}
+      // (27 déc., Julien : « toutes les données vraies ») Les comptes ÉCARTÉS n'entrent pas dans « En attente » ni « Disponible » : la même
+      // somme partout (`resumePorteMonnaie`, src/porteMonnaie.js) — Aujourd'hui, Argent, Porte-monnaie, le widget, l'extension.
+      let pmLu=null;
+      try{ walletEsc=(await walletP).v; pmLu=resumePorteMonnaie(walletEsc&&walletEsc.parCompte,(u)=>comptesCa.some((c)=>c.uid===u),comptesCa.length); }catch(_){}
       // ⚠️ DEPUIS QUAND TES DONNÉES VINTED DATENT (Julien, 25 sept. : « j'ai des
       //    paires déjà expédiées qui restent »). C'est presque toujours une
       //    donnée GELÉE par une extension en retard, pas un défaut de l'app. On
@@ -37009,13 +37009,14 @@ function AppCoeur() {
       if(!stop && ok){
       setLiveStats({caMois,caEncaisse,prixPasLu,caFinaliseParJour,nMasque,caMasque:Math.round(caMasque*100)/100,enCours,online,unread,unreadConvs,pairesStock,ventesJour,caJour,ventesMois,soldTotal,joursVente:joursVenteSet.size,caParCompte,comptesCa,caParMois,ventesParMois,dataAgeJours,dataAgeCompte,dataAgeComptes,
         annLues,annEnLigne,annSuppr,annNoms,annActivite,annAConfirmer,annMasquees,
-        walletDispo:(walletEsc&&walletEsc.accounts>0)?walletEsc.dispo:null,
-        walletAttente:(walletEsc&&walletEsc.accounts>0)?walletEsc.total:null,
-        walletComptes:(walletEsc&&walletEsc.accounts)||0,
+        annPasLus:annKO.map((u)=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===u);return a?String(a.login||u):u;}),
+        walletDispo:pmLu?pmLu.dispo:null,
+        walletAttente:pmLu?pmLu.attente:null,
+        walletComptes:pmLu?pmLu.n:0, walletSur:pmLu?pmLu.m:null, walletAt:pmLu?pmLu.at:null,
         // (17 oct.) Le disponible COMPTE PAR COMPTE, pour « Retirer » (il faut
         // savoir sur quel compte aller : il en a plusieurs).
-        walletParCompte:(walletEsc&&Array.isArray(walletEsc.parCompte))?walletEsc.parCompte.map(x=>({uid:x.uid,login:(()=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===String(x.uid));return a?String(a.login||''):'';})(),dispo:x.dispo,attente:x.attente,jours:x.jours})):null,
-        walletAgeJours:(walletEsc&&walletEsc.plusVieuxJours!=null)?walletEsc.plusVieuxJours:null});
+        walletParCompte:pmLu?pmLu.parCompte.map(x=>({uid:x.uid,at:x.at||null,login:(()=>{const a=(vintedAccounts||[]).find(y=>String(y.vinted_user_id)===String(x.uid));return a?String(a.login||''):'';})(),dispo:x.dispo,attente:x.attente,jours:x.jours})):null,
+        walletAgeJours:pmLu?pmLu.jours:null});
         // Photo des chiffres pour le WIDGET écran d'accueil : l'app publie ce
         // qu'elle affiche → le widget montre EXACTEMENT la même chose. « Vendu ce
         // mois » est complété plus bas avec `ventesFaites` (toutes plateformes),
@@ -37030,7 +37031,7 @@ function AppCoeur() {
         //    `widget_stats {"online":0}` et l'iPhone affichait 0 comme un fait.
         //    Pas su ⇒ `null` + la raison (`onlinePasSu`) ; à l'écriture, la valeur
         //    déjà publiée reste (voir l'effet du widget).
-        setWidgetBase({enAttente:Math.round(enAttenteReel),caEncaisse:Math.round(caEncaisse),online:(annAConfirmer.length||annKO.length)?null:online,onlinePasSu:annKO.length?`annonces pas lues (${annKO.length} compte${annKO.length>1?'s':''})`:null,unread,pairesStock});
+        setWidgetBase({enAttente:pmLu&&pmLu.attente!=null?Math.round(pmLu.attente):null,disponible:pmLu&&pmLu.dispo!=null?Math.round(pmLu.dispo):null,porteMonnaieAt:pmLu?pmLu.at:null,caEncaisse:Math.round(caEncaisse),online:(annAConfirmer.length||annKO.length)?null:online,onlinePasSu:annKO.length?`annonces pas lues (${annKO.length} compte${annKO.length>1?'s':''})`:null,unread,pairesStock});
         // (11 nov., lot agent2-veille) LE RELEVÉ DES CHIFFRES (src/veilleChiffres.js) : le MÊME stock que le widget
         // (complet seulement), ce qui explique une chute (ventes lues, suppressions vues), et le CA publié par Ventes.
         // Une vente pas lue sur un compte ⇒ l'explication n'est pas sue ⇒ aucune alerte de stock.
@@ -37116,6 +37117,8 @@ function AppCoeur() {
         for (const o of sold.items) { const id = String(o.transaction_id != null ? o.transaction_id : o.id); if (vus.has(id)) continue; vus.add(id); neuves.push({ ...o, _acc: a }); }
         return [...autres, ...neuves];
       });
+      // (27 déc.) « Finalisé », le CA par compte et le nombre de ventes suivent « Vendu » : le calcul de la coque repart, sur les lectures déjà faites.
+      setAnnoncesTick(t => t + 1);
     };
     const f = (e) => {
       const d = e && e.detail;
@@ -37352,14 +37355,15 @@ function AppCoeur() {
       if (E.valeur != null && !E.partiel) base0.online = E.valeur;
       else { base0.online = null; onlineRaisonSites = E.manque.join(', ') + ' pas lu'; }
     }
-    // (4 nov.) « En attente » du widget = l'argent à venir (la règle de la coque),
-    // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
+    // (27 déc., Julien : « le porte-monnaie : en attente et disponible ») « En attente » du widget = le montant LU chez Vinted
+    // (`pmLu`, posé dans `widgetBase`), comme Aujourd'hui ; « l'argent à venir » (les ventes en cours, tous sites) garde son nom, à part.
     const aV = aVenirPour(liveStatsVus.aVenir);
-    if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
+    if (aV.valeur != null && !aV.partiel) base0.aVenir = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
     // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
     const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
-    const cle = JSON.stringify(data);
+    // (27 déc.) + le jour : rien n'a changé mais l'app est ouverte ⇒ la photo est redatée une fois par jour (le widget juge son âge).
+    const cle = JSON.stringify(data) + '|' + jourParis(Date.now());
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
     // (5 déc., échelle — banc charge-navigateur) Les passages se suivent (lecture du nombre publié, puis écriture) : deux

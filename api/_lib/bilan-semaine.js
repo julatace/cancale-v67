@@ -46,6 +46,8 @@ import { versementsDuReleveVerifies, porterVerifReleve } from '../../src/verseme
 // (11 nov., saisie rapide) « Vendu ailleurs » : LA règle de l'app (src/venteAilleurs.js), importée telle quelle.
 import { ventesAilleursPour } from '../../src/venteAilleurs.js';
 import { excluAutreDe } from './comptes-exclus.js';
+import { numerosVendusSitesServeur, avecDatesLbcServeur } from './ventes-ailleurs-sites.js';   // (27 déc.) les mêmes ventes que l'app
+import { estPersoDe } from '../../src/ventePersonnelle.js';
 // (21 nov., lot personnel-compta) Le rôle des comptes Vinted : LA règle de l'app (src/rolesComptes.js), importée telle
 // quelle — un compte PERSONNEL sort des totaux comme un compte écarté (`comptesHorsTotaux`), jamais une copie à la main.
 import { comptesHorsTotaux } from '../../src/rolesComptes.js';
@@ -180,7 +182,7 @@ export function calculerBilan(e) {
   // Une vente Leboncoin captée AVANT le lundi existait déjà : elle ne peut pas
   // être de cette semaine. On ne garde que les autres — la règle reste celle de
   // l'app, ce n'est qu'un tri sur la date de capture.
-  const lbc = (e.lbc || []).filter((v) => !(Date.parse((v && v.at) || '') < debut));
+  const lbc = (avecDatesLbcServeur(e.lbc, e.datesLbc) || []).filter((v) => !(Date.parse((v && v.at) || '') < debut));
   const ebay = e.ebay || [];
   const cachee = vintedLisible ? (o) => e.masquesTx.has(String(o && o.transaction_id)) || compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : () => false;
 
@@ -190,7 +192,8 @@ export function calculerBilan(e) {
   const excluAutre = excluAutreDe(e.exclusAutres, e.regle);
   // (11 nov., saisie rapide) Les ventes « vendu ailleurs » (main propre…) : `decisions` = `vrm_cycle_decisions`,
   // `txItem` = transaction → annonce lue (une paire vendue AUSSI sur Vinted n'entre qu'une fois). Absent ⇒ aucune.
-  const main = e.decisions ? ventesAilleursPour(e.decisions, vinted, e.txItem || {}, classifyOrderStatus) : [];
+  const main = e.decisions ? ventesAilleursPour(e.decisions, vinted, e.txItem || {}, classifyOrderStatus,
+    numerosVendusSitesServeur({ ebay, vestiaire, lbc: e.lbc || [], liensLbc: e.liensLbc || {}, mk: e.numerotation || null })) : [];
   // (16 nov., lot ecrans-restes) Les ventes IMPORTÉES d'un autre outil (`vrm_ventes_importees`) : la même règle que
   // l'app (`importees` — une importée dont le n° est celui d'une vente lue ne compte pas deux fois ; sans date de
   // versement, « à dater »). `null` = ligne `main` illisible : nommé ; absent (un appelant d'avant) : aucune.
@@ -219,7 +222,7 @@ export function calculerBilan(e) {
   if (e.versements == null && vintedLisible) {
     out.recu = { etat: 'pas-su', eur: 0, manque: ['dates de réception illisibles'] };
   } else {
-    const vd = ventesDeclarables({ vinted, lbc, ebay, vestiaire, exclu: vintedLisible ? (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : undefined, excluAutre, versements: e.versements || {}, importees, main });
+    const vd = ventesDeclarables({ vinted, lbc, ebay, vestiaire, exclu: vintedLisible ? (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : undefined, excluAutre, versements: e.versements || {}, importees, main, perso: estPersoDe(e.ventesPerso) || undefined });
     let r = 0;
     for (const l of vd.lignes) if (dansSemaine(l.ts, debut, fin)) r += l.eur;
     const manqueRecu = [...manque];
