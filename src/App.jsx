@@ -34275,6 +34275,8 @@ function AppCoeur() {
   // remplace (l'écran n'est pas monté). src/abonnement/porteApp.js.
   const porteeCoque = usePorteeApp((AUTH.user && AUTH.user.id) || '');
   const porteeRef = React.useRef(porteeCoque); porteeRef.current = porteeCoque;
+  // (27 déc.) « Bravo, ton compte est pro » mène à Argent → Factures : seulement pour une offre qui OUVRE cet écran (jamais à 9,99 € ni au Gratuit).
+  const facturesIci = calculsCoque === true && porteEcranApp(porteeCoque, 'compta') !== 'ferme' && porteEcranApp(porteeCoque, 'invoices') !== 'ferme';
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
   // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
@@ -40088,8 +40090,8 @@ function AppCoeur() {
       {!bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite ? <GardeEcran nom="visite-ecran"><VisiteEcranHote tab={tab} z={Z_CONFIRMATION}/></GardeEcran> : null}
       {/* (22 déc.) Les guides « la première fois » : une bulle qui ne bloque rien, jamais pendant une autre visite. */}
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
-      {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
-      {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
+      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
+      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
       {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
