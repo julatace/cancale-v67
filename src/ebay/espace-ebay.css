@@ -390,6 +390,13 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   /* Les ventes de l'onglet : la liste v4 au téléphone, le tableau à l'ordinateur. */
   :root:root body .vrm-ebe-partie .n-v3-compteurs { margin: 0 0 16px !important; }
   :root:root body .vrm-ebe-partie .n-v3-compteur-l { white-space: normal !important; text-align: center; line-height: 1.15 !important; }
+  /* (27 déc.) « Retours · litiges » tient sur deux lignes : la case les montre (rognées à 52 px) ; « Ventes ce mois » n'est plus « Ventes ce… ». */
+  html:root:root:root body .vrm-ebe-partie .n-v3-compteur { height: auto !important; min-height: 52px !important; padding: 6px 4px !important; }
+  @media (max-width: 899px) {
+  html:root:root:root body .vrm-ebe .vrm-ebe-bande { margin-left: 0 !important; margin-right: 0 !important; width: auto !important; }
+  html:root:root:root body .vrm-ebe .vrm-ebe-bande .n-v3-compteur { padding-left: 2px !important; padding-right: 2px !important; }
+  html:root:root:root body .vrm-ebe .vrm-ebe-bande .n-v3-compteur-l { font-size: 11px !important; letter-spacing: 0 !important; }
+  }
   :root:root body .ebv-liste { background: var(--n-v3-surface); border-radius: 22px; overflow: hidden; }
   :root:root body .ebv-tete { display: none; }
   :root:root body .ebv-bloc + .ebv-bloc { border-top: 1px solid var(--n-v3-trait, #26262B); }
@@ -684,4 +691,4 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 .ecomp-fichier:focus-within { outline: 2px solid var(--n-plein); outline-offset: -2px; border-radius: 8px; }
 .ecomp-colis { border-top: 1px solid var(--n-bord-controle); }
 /* (27 déc.) la carte « eBay ne se lit plus » : « Pourquoi ? » laissait 45 px vides sous lui. */
-:root:root:root body [data-ebay-connexion] .n-pourquoi { margin: 0 !important; }
+:root:root:root body [data-ebay-connexion] .n-pourquoi { margin: 0 !important; padding: 0 !important; }
