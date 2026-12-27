@@ -2434,7 +2434,7 @@ import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus do
 import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } from "./visionneuse.js";
 import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
 import { noterSuspens } from "./journalSuspens.js";
-import { EcransGardes, noterNavigationSimple, useVivant, estCache, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
+import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
@@ -7036,6 +7036,7 @@ const _saveRun = {};   // (11 nov.) la sauvegarde en attente de chaque clé (`vi
 // (13 nov., source unique) La VALEUR en attente de chaque clé (500 ms) : une publication qui compare à « ce qui
 // est publié » doit comparer à elle, pas au navigateur pas encore réécrit (src/versementsConnus.js).
 const _saveEnAttente = {};
+const cleEnAttente = (k) => Object.prototype.hasOwnProperty.call(_saveEnAttente, k);   // une sauvegarde de cette clé n'est pas encore posée (500 ms)
 const chargerPublie = (k, def) => (Object.prototype.hasOwnProperty.call(_saveEnAttente, k) ? _saveEnAttente[k] : load(k, def));
 // (21 nov., lot transp-depenses) LA LECTURE QUI PRÉCÈDE UNE ÉCRITURE de `vrm_compta` (« + Dépense ») : la valeur en
 // attente d'abord (un 2e geste dans la demi-seconde prolonge le 1er), sinon le navigateur — et une ligne ILLISIBLE LÈVE
@@ -7222,7 +7223,9 @@ const save = (k,v,quand) => {
     // qui relit les ventes masquées) savent ainsi qu'une clé vient de changer.
     // (22 nov., « beaucoup plus fluide ») `inchange` : la même valeur réécrite (une publication refaite à chaque passage) —
     // les écrans gardés (src/ecransGardes.jsx) ne s'en croient plus périmés (ils étaient remontés, tout recalculé).
-    try { window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k, inchange: txt === avantTxt } })); } catch {}
+    // (27 déc., fluidité) `leger` : une publication dont SEULE l'heure `at` a changé (src/envoiParesseux.js) — la même valeur, redatée à
+    // chaque passage d'écran : elle non plus ne fait plus remonter les écrans gardés.
+    try { const ev = new CustomEvent('vrm:save', { detail: { k, inchange: txt === avantTxt } }); try { if (txt !== avantTxt && changementParesseux(k, avantTxt, r.v)) ev.detail.leger = true; } catch (_) {} window.dispatchEvent(ev); } catch {}
     // La valeur gardée n'est pas celle de l'écran (un autre geste y est entré) :
     // l'écran se relit.
     if (r.fusionne && !egalStable(r.v, v)) emettreClesRelues([k]);
@@ -25850,7 +25853,7 @@ function useVentesVestiaireBrut() {
     let vivant = true;
     const lire = (force) => lireVentesVestiaire(force).then((r) => { if (vivant) setD((v) => (v !== undefined && JSON.stringify(v) === JSON.stringify(r)) ? v : r); });
     lire(false);
-    const f = (e) => { if (estCache(ecranGarde)) return; const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') lire(true); };
+    const f = ecouteRattrapee(ecranGarde, (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire' && vivant) lire(true); });   // (27 déc.) manqué caché ⇒ relu au retour
     window.addEventListener('vrm:ext', f);
     return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
   }, [ecranGarde]);

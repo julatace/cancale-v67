@@ -275,7 +275,7 @@ import * as Natif from '../natif/index.js';
 import { aucunCompte as aucunCompteNeuf } from '../aucunCompte.js';
 import { Pilule as PiluleV3, IconeV3 } from '../natif/v3.jsx';   // (8 déc., Achats v3) les gestes de la tête d'Achats à l'ordinateur
 import { enregistrerGaleries } from '../visionneuse.js';
-import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
+import { useVivant, estCache, useEcranGardeMontre, ecouteRattrapee } from '../ecransGardes.jsx';
 import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
 import { verifierTitrePoint } from '../achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
 import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
@@ -7018,6 +7018,24 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
 // ⟦← App.jsx #256⟧
 // (20 nov., bugs-terrain) `useState` dont le setter, appelé hors d'un événement (réponse réseau, minuterie, promesse), passe
 // par `startTransition` : les mises à jour d'une même vague sont rendues ensemble, par tranches. Dans un geste : immédiat.
+// (27 déc., fluidité) LES SIGNAUX MANQUÉS PAR UN ÉCRAN CACHÉ (`ecouteRattrapee`, src/ecransGardes.jsx) : une relecture par sorte et par
+// compte. Ventes et achats : UNE relecture pour tous les comptes signalés (`fondreSignaux`) — un compte jamais perdu ; un signal sans compte
+// vaut pour tous. La veille (`vrm:neuf`) : ses lignes et ses comptes s'additionnent (`fondreNeufs`).
+const cleSignal = (e) => { const d = (e && e.detail) || {}; return d.quoi === 'ventes' || d.quoi === 'achats' ? String(d.quoi) : [d.type, d.quoi, d.uid].join('|'); };
+const fondreSignaux = (a, b) => {
+  const x = (a && a.detail) || {}, y = (b && b.detail) || {};
+  if (!((y.quoi === 'ventes' || y.quoi === 'achats') && x.quoi === y.quoi)) return b;
+  const de = (d) => (Array.isArray(d.uids) ? d.uids : [d.uid]).filter(Boolean).map(String); const u = de(x), v = de(y);
+  if (!u.length || !v.length) return { detail: { ...y, uid: undefined, uids: undefined } };
+  const uids = [...new Set([...u, ...v])];
+  return { detail: { ...y, uid: uids[0], uids } };
+};
+const fondreNeufs = (a, b) => {
+  const x = (a && a.detail) || {}, y = (b && b.detail) || {};
+  if (!Array.isArray(x.quoi)) return b; if (!Array.isArray(y.quoi)) return a;
+  const vus = new Set(), quoi = []; for (const q of [...x.quoi, ...y.quoi]) { const k = JSON.stringify(q); if (!vus.has(k)) { vus.add(k); quoi.push(q); } }
+  return { detail: { ...y, quoi, ids: [...new Set([...(Array.isArray(x.ids) ? x.ids : []), ...(Array.isArray(y.ids) ? y.ids : [])])] } };
+};
 const enGeste = () => { try { const e = typeof window !== 'undefined' ? window.event : null; return !!e && e.type !== 'message'; } catch (_) { return false; } };
 // La VAGUE : les mises à jour hors geste de TOUS les moteurs sont gardées au plus `VAGUE_MS` puis appliquées ensemble, en
 // une transition (un rendu pour la vague, pas un par lecture). Un geste applique d'abord la vague en attente (l'ordre est gardé).
@@ -7164,6 +7182,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const annoncesCachees = React.useContext(AnnoncesCacheesCtx);
   const vivant = useVivant();
   const cache = () => estCache(vivant);
+  const [, setRetourTic] = useState(0);   // (27 déc.) l'écran gardé revient après 10 min : redessiné une fois (jours restants, « il y a… »)
   // (7 nov., vitesse) COLIS EN DEUX TEMPS : dessiner 70 cartes d'un coup gelait l'écran
   // 1 à 2 s au toucher (revue du 7 nov., 4 400 éléments). Les 24 plus pressées sont
   // dessinées tout de suite ; toutes les autres arrivent juste après, en tâche
@@ -7468,7 +7487,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lire = () => fetchVersementsVinted().then((m) => { if (!mort) setVersements((avant) => fusionnerVersements(avant, m)); });   // (13 nov.) une date lue ne redevient jamais vide
     relireVersements.current = lire;
     lire();
-    const f = (e) => { if (cache()) return; const d = e && e.detail; if (d && d.type === 'maj' && (d.quoi === 'ventes' || d.quoi === 'versements')) lire(); };
+    const f = ecouteRattrapee(vivant, (e) => { const d = e && e.detail; if (!mort && d && d.type === 'maj' && (d.quoi === 'ventes' || d.quoi === 'versements')) lire(); }, cleSignal);
     window.addEventListener('vrm:ext', f);
     return () => { mort = true; window.removeEventListener('vrm:ext', f); };
   }, []);
@@ -7732,7 +7751,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [accounts]);
   // L'extension prévient : un bordereau vient d'être rangé → on relit CE compte.
   useEffect(() => {
-    const ecoute = (e) => { if (cache()) return; const ev = e && e.detail; if (ev && ev.type === 'maj' && ev.quoi === 'label' && ev.uid) rechargerLabels(ev.uid); };
+    const ecoute = ecouteRattrapee(vivant, (e) => { const ev = e && e.detail; if (ev && ev.type === 'maj' && ev.quoi === 'label' && ev.uid) rechargerLabels(ev.uid); }, cleSignal);
     window.addEventListener('vrm:ext', ecoute);
     return () => window.removeEventListener('vrm:ext', ecoute);
   }, [rechargerLabels]);
@@ -9315,9 +9334,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // liste les relit aussitôt (même lecture, rien de neuf).
   // « Réessayer » (e-mails de suivi) touché sous Colis → « À retirer » (les outils) : la
   // liste par point relit aussi (sinon elle garderait « pas lu »).
-  useEffect(() => { const f = () => { if (cache()) return; if (curSub === 'bordereaux') lireSuivis({ force: true }); }; window.addEventListener('vrm:suivis-relire', f); return () => window.removeEventListener('vrm:suivis-relire', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = ecouteRattrapee(vivant, () => { if (curSub === 'bordereaux') lireSuivis({ force: true }); }); window.addEventListener('vrm:suivis-relire', f); return () => window.removeEventListener('vrm:suivis-relire', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const relireSuivisManuelsPartout = async () => { await relireSuivisManuels(); try { window.dispatchEvent(new Event('vrm:suivis-manuels')); } catch (_) {} };
-  useEffect(() => { const f = () => { if (cache()) return; if (curSub === 'bordereaux' || curSub === 'achats') relireSuivisManuels(); }; window.addEventListener('vrm:suivis-manuels', f); return () => window.removeEventListener('vrm:suivis-manuels', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = ecouteRattrapee(vivant, () => { if (curSub === 'bordereaux' || curSub === 'achats') relireSuivisManuels(); }); window.addEventListener('vrm:suivis-manuels', f); return () => window.removeEventListener('vrm:suivis-manuels', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Lue au montage, et RELUE quand l'extension prévient qu'un code vient d'être
   // lu dans une conversation (`maj retrait`, 5.155) — avant, elle n'était lue
   // qu'une fois : un code arrivé pendant qu'il regardait l'écran n'apparaissait
@@ -16256,31 +16275,35 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let hiddenAt = 0;
     const onVis = () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (cache()) { hiddenAt = 0; return; }   // écran gardé caché : il sera remonté à son retour (src/ecransGardes.jsx)
       if (!hiddenAt || Date.now() - hiddenAt < 20000 || !accounts.length) { hiddenAt = 0; return; }
       hiddenAt = 0;
+      relireRetour();   // écran gardé caché : noté, relu à SON retour (`ecouteRattrapee`, src/ecransGardes.jsx)
+    };
+    const relireRetour = ecouteRattrapee(vivant, () => {
+      if (!accounts.length) return;
       oublierLignesUneFois();                                        // vide le cache de lignes (relit la moisson fraîche)
       try { oublierAcct(); } catch (_) {}
       if (curSub === 'ventes' || curSub === 'journee' || curSub === 'messages') loadOrders('sold', setSales, false, { silencieux: true });
       if (curSub === 'achats' || curSub === 'journee' || curSub === 'bordereaux') { loadOrders('purchased', setBuys, false, { silencieux: true }); lireSuivis(); }
       if (curSub === 'annonces' || curSub === 'journee' || curSub === 'messages') loadListings();
       if (curSub === 'messages' || curSub === 'journee') loadConvs();
-    };
+    });
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    const offVieux = vivant ? vivant.surVieux(() => { setRetourTic((x) => x + 1); relireRetour(); }) : null;   // caché plus de 10 min : tout est relu derrière l'écran montré
+    return () => { document.removeEventListener('visibilitychange', onVis); if (offVieux) offVieux(); };
   /* eslint-disable-next-line */ }, [curSub, cleComptes]);
   // (11 nov., états vides) RETOUR DU RÉSEAU : des listes gardées sur l'appareil n'ont pas pu être relues
   // (« Vu à hh:mm · pas relu », src/copieLignes.js) ⇒ l'écran ouvert les relit tout de suite, comme au retour
   // sur l'app (même chemin, sans requête Vinted). Rien à relire ⇒ rien ne part. La règle de la copie ne change pas.
   useEffect(() => {
-    const auRetour = () => {
-      if (cache() || !accounts.length || !etatCopies()) return;
+    const auRetour = ecouteRattrapee(vivant, () => {
+      if (!accounts.length || !etatCopies()) return;
       oublierLignesUneFois();   // (13 nov.) une fois pour tous les moteurs montés
       if (curSub === 'ventes' || curSub === 'journee' || curSub === 'messages') loadOrders('sold', setSales, false, { silencieux: true });
       if (curSub === 'achats' || curSub === 'journee' || curSub === 'bordereaux') { loadOrders('purchased', setBuys, false, { silencieux: true }); lireSuivis(); }
       if (curSub === 'annonces' || curSub === 'journee' || curSub === 'messages') loadListings();
       if (curSub === 'messages' || curSub === 'journee') loadConvs();
-    };
+    });
     window.addEventListener('online', auRetour);
     return () => window.removeEventListener('online', auRetour);
   /* eslint-disable-next-line */ }, [curSub, cleComptes]);
@@ -16299,10 +16322,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!accounts.length) return;
     const ecrans = ['ventes', 'journee', 'bordereaux', 'messages'];
     let derniere = 0;
-    const relire = (uid) => {
+    // (27 déc.) `uid` : un compte, ou PLUSIEURS (un signal de la veille, des signaux manqués écran caché) — chacun est relu, jamais le premier seul.
+    const relire = (quels) => {
+      const uids = (Array.isArray(quels) ? quels : [quels]).filter(Boolean).map(String), uid = uids[0];
       // (12 nov.) Ventes monte DEUX moteurs (la liste et « À expédier ») : le second ne réoublie pas la ligne
       // que le premier vient de relire (`oublierCommandesCompte`, 4 s) — une seule relecture du compte.
-      if (uid) oublierCommandesCompte(uid); else oublierLignesUneFois();
+      if (uid) uids.forEach((u) => oublierCommandesCompte(u)); else oublierLignesUneFois();
       try { oublierAcct('sold'); } catch (_) {}
       // ⚠️ Hors de ces écrans, le signal était JETÉ : revenir sur Colis montrait
       //    l'ancien état jusqu'au cycle suivant. On le retient, et l'entrée sur
@@ -16311,16 +16336,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (Date.now() - derniere < 4000) return;      // deux signaux rapprochés = une relecture
       derniere = Date.now();
       ventesPerimees.current = false;
-      loadOrders('sold', setSales, false, uid ? { silencieux: true, seulement: [uid], prec: salesCourant.current } : { silencieux: true });
+      loadOrders('sold', setSales, false, uid ? { silencieux: true, seulement: uids, prec: salesCourant.current } : { silencieux: true });
     };
-    const ecoute = (e) => {
-      if (cache()) return;
+    const ecoute = ecouteRattrapee(vivant, (e) => {
       const ev = e && e.detail; if (!ev || ev.type !== 'maj') return;
-      if (ev.quoi === 'ventes') relire(ev.uid);
+      if (ev.quoi === 'ventes') relire(ev.uids || ev.uid);
       // Achats rangés par l'extension (5.155) : on relit les achats s'ils sont
       // déjà affichés quelque part — sans squelette, sans perdre l'écran.
       else if (ev.quoi === 'achats') {
-        if (ev.uid) _rowCache.delete(`o:${ev.uid}`); else oublierLignesUneFois();
+        if (ev.uid || ev.uids) (ev.uids || [ev.uid]).forEach((u) => _rowCache.delete(`o:${u}`)); else oublierLignesUneFois();
         try { oublierAcct('purchased'); } catch (_) {}
         if (buysCharges.current) loadOrders('purchased', setBuys, false, { silencieux: true });
       }
@@ -16344,7 +16368,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         try { oublierAcct('listings'); } catch (_) {}
         if (['annonces', 'journee', 'bordereaux', 'messages'].includes(curSub)) signalAnnonces(ev.uid);
       }
-    };
+    }, cleSignal, fondreSignaux);
     const signalAnnonces = regrouperSignaux((uids) => loadListings(false, true, uids));
     window.addEventListener('vrm:ext', ecoute);
     // (11 nov., temps réel) La veille (src/tempsReel.js) a vu des lignes changer chez le serveur
@@ -16352,8 +16376,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // l'extension, sans vider toute la mémoire : seules les lectures de CES lignes. Les comptes
     // que la veille n'a pas vus bouger sont confirmés à l'instant : leur lecture reste servie,
     // seule la ligne changée repart (pas toute la famille).
-    const neuf = (e) => {
-      const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || cache()) return;
+    const neuf = ecouteRattrapee(vivant, (e) => {
+      const d = e && e.detail; if (!d || !Array.isArray(d.quoi)) return;
       try { viderMemoLignes(Array.isArray(d.ids) ? d.ids : []); } catch (_) {}
       const bouges = new Set(d.quoi.filter((q) => q.quoi === 'ventes' || q.quoi === 'achats').map((q) => String(q.uid)));
       const at = Date.now();
@@ -16378,13 +16402,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // Une relecture des ventes couvre tous les comptes touchés (leurs lignes viennent d'être oubliées).
         if ((q.quoi === 'ventes' || q.quoi === 'achats') && deja.has(q.quoi)) continue;
         deja.add(q.quoi);
-        ecoute({ detail: { type: 'maj', quoi: q.quoi, uid: q.uid || undefined } });
+        const uids = q.quoi === 'ventes' || q.quoi === 'achats' ? [...new Set(d.quoi.filter((x) => x.quoi === q.quoi && x.uid).map((x) => String(x.uid)))] : [];
+        ecoute({ detail: { type: 'maj', quoi: q.quoi, uid: q.uid || undefined, ...(uids.length > 1 ? { uids } : {}) } });
       }
-    };
+    }, () => 'neuf', fondreNeufs);
     window.addEventListener('vrm:neuf', neuf);
     // (24 oct.) La relecture chez les transporteurs (`useRelectureTransporteurs`)
     // a changé un état : on relit les lignes `transp_*`.
-    const transpMaj = () => { if (!cache()) lireTransp(); };
+    const transpMaj = ecouteRattrapee(vivant, () => lireTransp());
     window.addEventListener('vrm:transp-maj', transpMaj);
     window.addEventListener('vrm:transp-lu', transpMaj);
     if (ecrans.includes(curSub) && ventesPerimees.current) relire();
@@ -17664,10 +17689,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     let arrete = false, timer;
     const captures = new Map();
-    const ecoute = e => {
-      if (cache()) return;
+    const ecoute = ecouteRattrapee(vivant, e => {
       const d = e?.detail;
-      if (d?.type !== 'maj' || d.quoi !== 'messages' || !accounts.some(a=>String(a.vinted_user_id)===String(d.uid))) return;
+      if (arrete || d?.type !== 'maj' || d.quoi !== 'messages' || !accounts.some(a=>String(a.vinted_user_id)===String(d.uid))) return;
       const uid=String(d.uid);
       _rowCache.delete(`h:${uid}:inbox`);
       const precedente=captures.get(uid);
@@ -17707,7 +17731,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           }
         }
       },350);
-    };
+    }, (e) => { const d = e?.detail || {}; return [d.quoi, d.uid, d.conv, d.uuid].join('|'); });
     window.addEventListener('vrm:ext',ecoute);
     return ()=>{arrete=true;clearTimeout(timer);captures.clear();window.removeEventListener('vrm:ext',ecoute);};
   },[curSub,cleComptes,openConv?.request]);
