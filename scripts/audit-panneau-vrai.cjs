@@ -27,6 +27,7 @@ const M = {
   p8b: ['vrm-badge.js', 'srvVue = { ko: true }', 'void 0'],
   p9: ['vrm-badge.js', "(d > 0 ? '+' : '−') + eurosL(Math.abs(d))", 'eurosL(d)'],
   p10: ['vrm-badge.js', "gb9.tape = String(c.value || '').slice(0, 60);", ''],
+  p11: ['vrm-badge.js', "const pasParti = m.k === 'atoi' && d.etat !== 'incertain' && !!d.texte;", 'const pasParti = false;'],
 };
 if (args.includes('--mutation')) {
   let rates = 0;
@@ -150,6 +151,13 @@ const base = (x) => Object.assign({ main: { vinted_annonce_numeros: {} }, vinted
     const i = VB.indexOf("carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]')"), l = i < 0 ? '' : VB.slice(i, VB.indexOf('\n', i)); let g = null;
     if (l) g = new Function(`let gb9 = {}, F = null; const carte = { addEventListener: (_, f) => { F = f; } }; ${l}\n F({ target: { closest: () => ({ value: 'attendre' }) } }); return gb9;`)(); dit(g && g.tape === 'attendre', 'P10 · ce qu’il tape est retenu', g);
     dit(/iaJournalEffacer[\s\S]{0,300}iaJ9Ko = \(r && r\.raison\)/.test(VB) && /data-ij-ko/.test(VB) && /quoi: 'annuler', id: a\('data-ir9-annuler'\) \}, \(r\) => \{ if \(!\(r && r\.ok\)\) \{ iaR9Ko/.test(VB), 'P10 · « Effacer » et « Annuler » refusés le disent');
+  });
+  // P11 (photo de Julien, 27 déc.) : une réponse écrite, jamais partie, sous « À toi de répondre » — rien ne le disait.
+  await essai('P11', async () => {
+    const c = (d) => new Function('TU', 'esc', 'd', `const heureFl = String, decisionIa9 = () => d; ${bloc('function motIa9(')}\n${bloc('function convIaHtml9(')}\n return convIaHtml9({ conv: 'c1', at: 0 });`)(TU, esc, d);
+    const h = c({ id: 'r', etat: 'au_vendeur', raison: 'fil_pas_relu', texte: 'Bonjour, taille 36.', at: T });
+    dit(/ir9_c_pasenvoye/.test(h) && /ir9_c_filpaslu/.test(h) && /data-ir9-texte="c1"/.test(h), 'P11 · réponse écrite mais pas partie : « Pas envoyé », la raison, « Reprendre ce texte »', h);
+    const f = c({ id: 'r', etat: 'fait', texte: 'x', at: T }), i = c({ id: 'r', etat: 'incertain', texte: 'x', at: T }); dit(!/pasenvoye|data-ir9-texte/.test(f + i), 'P11 · partie, ou envoi incertain : jamais « Pas envoyé »', f + i);
   });
   console.log(ko ? `\n❌ panneau vrai : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ panneau vrai : ${ok} vert(s)`); process.exit(ko ? 1 : 0);
 })();
