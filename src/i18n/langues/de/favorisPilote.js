@@ -56,6 +56,10 @@ export default {
   "fp.tt.pasSu": "Favoriten nicht gelesen.",
   // (8 déc., ext. 5.580 `modelestirage`) ses modèles de messages dans l'app
   "fpm.ouvrir": "Nachrichten",
+  "fpm.lot.titre": "Deine von der KI geschriebenen Nachrichten: {n}",
+  "fpm.lot.note": "Sie gehen zuerst raus. Ändere sie in der Erweiterung.",
+  "fpm.lot.article": "Schwarzes Kleid",
+  "fpm.lot.pasSu": "KI-Nachrichten zurzeit nicht gelesen.",
   "fpm.compteur": {"one": "{n} Nachricht", "other": "{n} Nachrichten"},
   "fpm.hasard": "Zufällig",
   "fpm.ia": "Von der KI für jeden Favoriten geschrieben",

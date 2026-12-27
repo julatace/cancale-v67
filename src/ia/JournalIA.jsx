@@ -5,6 +5,14 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
 import { lireTout, askConfirm, enTeteSession } from '../App.jsx';
+import { etatEnLigneMemo } from '../publier/moteurIA.js';
+import { etatModele, chromePermisIci } from '../iaNavigateur.js';
+import { prefixeLike } from '../motifLike.js';
+import { bleamDe } from '../reglagesAutoLigne.js';
+import { langueCourante } from '../i18n/index.js';
+import { iaOuverte } from '../abonnement/porteIa.js';
+import { resteIa, rangerDecisionsIa, raisonIa } from './iaClair.js';
+import './iaClair.css';
 import { actionsIa, champsIa, comptesIa, etatIa, joursIa, quandIa, texteIa, FILTRES_IA } from './journalIa.js';
 import { deposerJournalIa } from '../iaEnLigne.js';
 import './journalIa.css';
@@ -18,7 +26,56 @@ async function lireJournal() {
   try { const l = await lireTout('id=eq.vrm_ia_journal&select=l:data->l,depuis:data->>depuis', { strict: true }); return Array.isArray(l) ? { l: (l[0] && l[0].l) || [], depuis: (l[0] && l[0].depuis) || '' } : null; } catch (_) { return null; }
 }
 
-function Action({ x, ouverte, basculer }) {
+// La conversation (ou l'annonce) d'une action, sur Vinted : par SON identifiant, jamais un titre.
+const lienDe = (a) => { const c = /^conv:(\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(String(a || '')), n = /^annonce:(\d{1,20})$/.exec(String(a || '')); return c ? { t: tr('iaC.v.conv'), u: 'https://www.vinted.fr/inbox/' + c[1] } : n ? { t: tr('iaC.v.article'), u: 'https://www.vinted.fr/items/' + n[1] } : null; };
+const Ouvrir = ({ a, court }) => { const l = lienDe(a); return l ? <a className="ij-b" href={l.u} target="_blank" rel="noreferrer" data-ia18-ouvrir="">{court ? tr('iaC.ouvrir') : l.t}</a> : null; };
+const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString(localeCourante()));
+
+// EN UN COUP D'ŒIL : envoyé aujourd'hui, va partir, t'attend, reste ce mois-ci ; puis chaque ligne, ouvrable. Tout est lu (null ⇒ « — »).
+function CoupOeil({ envoyes, decisions, uids, nomDe }) {
+  const [q, setQ] = React.useState(undefined);
+  React.useEffect(() => { let vif = true; Promise.all([chromePermisIci() ? etatModele({ langue: langueCourante() }).catch(() => 'absente') : 'absente', etatEnLigneMemo().catch(() => null)]).then(([chrome, etat]) => { if (vif) setQ({ gratuit: chrome === 'disponible' && iaOuverte(), reste: resteIa(etat) }); }); return () => { vif = false; }; }, []);
+  const R = decisions ? rangerDecisionsIa(decisions, Date.now()) : null;
+  const nomCompte = (x) => (uids.length > 1 ? nomDe(x.uid) : '');
+  const part = (x) => (Number(x.du) > Date.now() ? tr(x.etat === 'attente' || x.attend ? 'iaC.v.reprend' : 'iaC.v.part', { h: quand(Number(x.du)) }) : tr('iaC.v.part_vite'));
+  const vide = !R || (!R.prevues.length && !R.atoi.length);
+  return (
+    <div className="iav" data-ia18="coup-oeil">
+      <div className="iav-n">
+        <div><small>{tr('favav.envoyes')}</small><b data-ij-n="envoyes">{nombre(envoyes)}</b></div>
+        <div><small>{tr('iaC.v.prevus')}</small><b data-ia18-n="prevus">{nombre(R && R.prevues.length)}</b></div>
+        <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
+        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi}>{nombre(x.reste)} <em>{tr('iaC.v.q.' + x.quoi, { t: nombre(x.t) })}</em></b>) : <b data-ia18-reste="">—</b>}</div>
+      </div>
+      {vide ? null : <div className="iav-2">
+        <section className="iav-c" data-ia18-bloc="atoi"><header><h3>{tr('iaC.v.atoi')}</h3></header>{R.atoi.length ? <ul>{R.atoi.slice(0, 10).map((x) => <li key={x.uid + x.id} data-ia18-atoi={x.id}><span><b>{x.pseudo || tr('iaJ.s.reponse')}</b><small>{[x.titre, nomCompte(x), tr('iaC.r.' + raisonIa(x))].filter(Boolean).join(' · ')}</small><small>{tr('iaC.r.' + raisonIa(x) + '.f')}</small></span><Ouvrir a={'conv:' + x.conv} court/></li>)}</ul> : <p className="ij-v" style={{ border: 0 }}>{tr('iaC.v.rienatoi')}</p>}</section>
+        <section className="iav-c" data-ia18-bloc="prevus"><header><h3>{tr('iaC.v.prevus')}</h3></header>{R.prevues.length ? <ul>{R.prevues.slice(0, 10).map((x) => <li key={x.uid + x.id} data-ia18-prevue={x.id}><span><b>{x.pseudo || tr('iaJ.s.reponse')}</b>{x.titre || nomCompte(x) ? <small>{[x.titre, nomCompte(x)].filter(Boolean).join(' · ')}</small> : null}</span><time>{part(x)}</time>{x.texte ? <q>{x.texte}</q> : null}<Ouvrir a={'conv:' + x.conv} court/></li>)}</ul> : <p className="ij-v" style={{ border: 0 }}>{tr('iaC.v.rienprevu')}</p>}</section>
+      </div>}
+    </div>
+  );
+}
+// CE QUI EST ALLUMÉ, compte par compte (SES réglages dans VRM) ; « Régler » mène aux Automatismes.
+function ParCompte({ uids, nomDe, load, lireFavorisAuto, onRegler }) {
+  const [fav, setFav] = React.useState({});
+  const cle = uids.join(',');
+  React.useEffect(() => { let vif = true; if (typeof lireFavorisAuto === 'function') uids.slice(0, 12).forEach((u) => { lireFavorisAuto(u).then((v) => { if (vif) setFav((o) => ({ ...o, [u]: v })); }, () => {}); }); return () => { vif = false; }; }, [cle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // LA ligne des réglages (une clé qui y est gagne sur `main`, comme partout) ; pas lue ⇒ « — », jamais « Éteinte ».
+  const [ligne, setLigne] = React.useState(undefined);
+  React.useEffect(() => { let vif = true; lireTout('id=eq.vrm_reglages_auto&select=b:data->cles->vinted_bleam,o:data->cles->vinted_offres_auto', { strict: true }).then((l) => { if (vif) setLigne(Array.isArray(l) ? l[0] || {} : null); }, () => { if (vif) setLigne(null); }); return () => { vif = false; }; }, []);
+  let bleam, offres = null; if (ligne) { try { bleam = ligne.b != null ? ligne.b : load('vinted_bleam', null); offres = (ligne.o != null ? ligne.o : load('vinted_offres_auto', false)) === true; } catch (_) { bleam = undefined; } }
+  if (!uids.length) return null;
+  const etat = (k, v) => <i key={k} data-on={v === true ? 'true' : 'false'}>{tr('iaC.v.q.' + k)} · {v == null ? '—' : tr(v ? 'iaC.v.on' : 'iaC.v.off')}</i>;
+  return (
+    <div className="iav" data-ia18="comptes"><section className="iav-c"><header><h3>{tr('iaC.v.comptes_app')}</h3>{onRegler ? <button type="button" className="ij-b" onClick={onRegler} data-ia18-regler="">{tr('iaC.v.regler')}</button> : null}</header>
+      <ul>{uids.map((u) => { const b = bleam === undefined ? null : bleamDe(bleam, u); return <li key={u} data-ia18-compte=""><span><b>{nomDe(u)}</b></span><span className="iav-o">{etat('fav', fav[u] === undefined ? null : fav[u])}{etat('rep', b ? !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true) : null)}{etat('off', b ? offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true) : null)}</span></li>; })}</ul></section></div>
+  );
+}
+async function lireDecisions(uids) {
+  try { const l = await lireTout(`id=like.${prefixeLike('vrm_ra_')}&select=id,j:data->j`, { strict: true }); if (!Array.isArray(l)) return null; const s = new Set(uids.map(String));
+    return l.flatMap((r) => { const u = String(r.id || '').slice(7); return s.has(u) && Array.isArray(r.j) ? r.j.slice(-40).map((x) => ({ ...x, uid: u })) : []; }); } catch (_) { return null; }
+}
+
+function Action({ x, ouverte, basculer, decision }) {
   const e = etatIa(x), t = texteIa(x), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
   // UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT (27 déc.).
   const qui = x.q || x.t || n || sorte, quoi = [sorte === qui ? '' : sorte, x.q ? x.t : '', n && n !== qui ? n : ''].filter(Boolean).join(' · ');
@@ -34,14 +91,21 @@ function Action({ x, ouverte, basculer }) {
           {x.lu || x.ph ? <section><h4>{tr('iaJ.lu')}</h4>{x.ph ? <p>{tr('iaJ.photos', { n: x.ph })}</p> : null}{x.lu ? <p>{x.lu}</p> : null}</section> : null}
           {champs.length ? <section><h4>{tr('iaJ.ecrit')}</h4><dl>{champs.map((c) => <div key={c.cle + ':' + c.valeur}><dt>{tr('iaJ.c.' + c.cle)}</dt><dd>{c.valeur}</dd></div>)}</dl></section> : null}
           {x.p && !champs.some((c) => c.valeur === x.p) ? <section><h4>{tr('iaJ.parti')}</h4><p>{x.p}</p></section> : null}
-          <small>{tr(x.m === 'chrome' ? 'iaJ.chrome' : 'iaJ.ligne')}</small>
+          {e === 'rate' || (decision && e !== 'envoye') ? (() => { const k = e === 'rate' ? 'rate' : raisonIa(decision); return <section data-ia18-pourquoi={k}><h4>{tr('iaC.r.' + k)}</h4><p>{tr('iaC.r.' + k + '.f')}</p></section>; })() : null}
+          <Ouvrir a={x.a}/>
+          <small>{tr(x.m === 'chrome' ? 'iaC.moteur.chrome' : 'iaC.moteur.vrm')}</small>
         </div>
       ) : null}
     </li>
   );
 }
 
-export default function JournalIA() {
+export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {}, lireFavorisAuto = null, onRegler = null }) {
+  const uids = React.useMemo(() => { let caches = []; try { caches = (load('vinted_accounts_hidden', []) || []).map(String); } catch (_) { caches = []; } return (Array.isArray(comptes) ? comptes : []).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u) && !caches.includes(u)); }, [comptes, load]);
+  const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '—'; };
+  const [dec, setDec] = React.useState(undefined), cleU = uids.join(',');
+  React.useEffect(() => { let vif = true; if (!cleU) return undefined; const lire = () => { if (document.visibilityState !== 'hidden') lireDecisions(cleU.split(',')).then((l) => { if (vif) setDec((av) => l || av || null); }); }; lire(); const m = setInterval(lire, 60000); return () => { vif = false; clearInterval(m); }; }, [cleU]);
+  const decisionDe = (x) => { const c = /^conv:(.+)$/.exec(String(x.a || '')); return c && dec ? dec.slice().reverse().find((d) => String(d.conv || '').toLowerCase() === c[1].toLowerCase() && ['au_vendeur', 'refuse', 'incertain'].includes(d.etat)) || null : null; };
   const [j, setJ] = React.useState(undefined);
   const [f, setF] = React.useState('tout');
   const [ouverte, setOuverte] = React.useState('');
@@ -58,14 +122,16 @@ export default function JournalIA() {
   };
   const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = actionsIa(tous, f);
   return (
-    <Page titre={tr('iaJ.titre')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
+    <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
       <div className="ij">
-        <div className="ij-n"><div><small>{tr('favav.envoyes')}</small><b>{j ? c.envoyesJour : '—'}</b></div><div><small>{tr('iaJ.prepares')}</small><b>{j ? c.preparesJour : '—'}</b></div><div><small>{tr('iaJ.total')}</small><b>{j ? c.total : '—'}</b></div></div>
+        <CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
+        <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
+        <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
           {Object.keys(FILTRES_IA).filter((k) => k === 'tout' || k === f || actionsIa(tous, k).length).map((k) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.tout' : 'iaJ.f.' + k)}{j ? <i>{actionsIa(tous, k).length}</i> : null}</button>)}
         </div>
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
-        {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
+        {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
         {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}</footer> : null}
       </div>

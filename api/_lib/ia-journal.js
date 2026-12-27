@@ -92,6 +92,8 @@ export async function noterIa({ modifier, owner, entree, suite = false }) {
     clearTimeout(t); return r === true;
   } catch (_) { return false; }
 }
+// (27 déc., audit) Ce que l'IA de l'APPAREIL a lu (`donnees` : conversation, description) n'est JAMAIS gardé : seul le titre de l'article
+// en est tiré. Une ancienne extension qui l'envoie encore ne le range donc plus.
 // Un dépôt de l'appareil (action `journal`) ⇒ { entree, suite } ou { effacer: true } ou null.
 export function depotJournal(c, maintenant = Date.now()) {
   if (!c || typeof c !== 'object') return null;
@@ -99,7 +101,7 @@ export function depotJournal(c, maintenant = Date.now()) {
   const suite = ISSUES_JOURNAL.includes(c.issue);
   const texte = typeof c.sortie === 'string' ? c.sortie.slice(0, 8000) : '';
   if (!suite && !texte) return null;
-  const e = entreeIa({ sorte: String(c.sorte || ''), article: c.article, cle: c.generation, donnees: typeof c.donnees === 'string' ? c.donnees.slice(0, 2000) : '', sortie: texte || null, moteur: 'chrome', maintenant, titre: c.titre, qui: c.qui, issue: suite ? c.issue : '', images: c.images });
+  const e = entreeIa({ sorte: String(c.sorte || ''), article: c.article, cle: c.generation, sortie: texte || null, moteur: 'chrome', maintenant, titre: c.titre || titreLu(typeof c.donnees === 'string' ? c.donnees.slice(0, 2000) : ''), qui: c.qui, issue: suite ? c.issue : '', images: c.images });
   if (e && suite) e.m = c.moteur === 'chrome' ? 'chrome' : 'ligne';
   return e ? { entree: e, suite } : null;
 }

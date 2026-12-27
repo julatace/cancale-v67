@@ -843,7 +843,7 @@ function montrerMiseAJour() {
 // Pas répondu ⇒ aucun jeton ne part ; « Refuser » ⇒ fonctions du serveur éteintes.
 async function montrerAccordJetons() {
   const r = await demander('accordJetons', { lire: true }, 5000);
-  if (!r || !r.ok) return;                       // pas su ⇒ rien d'affiché
+  if (!r || !r.ok || r.connecte === false) { const b0 = document.getElementById('accord-jetons'); if (b0) b0.remove(); return; }   // pas su, ou pas connecté à VRM (l'accord est celui d'un compte VRM) ⇒ rien d'affiché
   const choix = r.choix === 'oui' || r.choix === 'non' ? r.choix : null;
   let bloc = document.getElementById('accord-jetons');
   if (!bloc) {
@@ -853,13 +853,13 @@ async function montrerAccordJetons() {
     const auth = document.getElementById('auth');
     if (auth && auth.parentNode) auth.parentNode.insertBefore(bloc, auth.nextSibling); else document.body.appendChild(bloc);
   }
-  bloc.setAttribute('data-accord-jetons', choix || 'aucun');
+  bloc.setAttribute('data-accord-jetons', choix || 'aucun'); if (choix === 'non') bloc.setAttribute('data-jetons-efface', r.efface === true ? 'oui' : 'non'); else bloc.removeAttribute('data-jetons-efface');
   const t = document.createElement('div'); t.style.fontWeight = '600';
   t.textContent = choix === 'oui' ? 'Session Vinted partagée avec VRM' : choix === 'non' ? 'Session Vinted gardée ici' : 'Partager ta session Vinted avec VRM ?';
   const d = document.createElement('div'); d.className = 'gris';
   // (24 déc., Chrome Web Store) dire CE qui part, OÙ, POURQUOI, avant l'accord ; le lien vers la page de confidentialité.
   // (24 déc., banc extension-sobre S4) une phrase courte visible ; CE qui part, OÙ et POURQUOI sous « Pourquoi ? » (§7, ≤ 8 mots).
-  d.textContent = choix === 'non' ? 'Fonctions du serveur éteintes.' : choix === 'oui' ? 'Pour agir depuis l’app.' : 'Rien ne part sans ton accord.';
+  d.textContent = choix === 'non' ? ((k) => (globalThis.VRM_UI && globalThis.VRM_UI.T ? globalThis.VRM_UI.T(k) : ''))(r.efface === true ? 'jt_efface' : 'jt_pas_efface') : choix === 'oui' ? 'Pour agir depuis l’app.' : 'Rien ne part sans ton accord.';
   d.setAttribute('data-jetons-quoi', '');
   if (choix !== 'non') {
     const pq = document.createElement('details'); pq.setAttribute('data-jetons-pourquoi', '');
@@ -874,7 +874,7 @@ async function montrerAccordJetons() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lien'; b.textContent = texte; b.setAttribute('data-accord-jetons-choix', val);
     b.addEventListener('click', async () => {
       boutons.forEach((x) => { x.disabled = true; });
-      const ok = await demander('accordJetons', { choix: val }, 5000);
+      const ok = await demander('accordJetons', { choix: val }, 20000);
       if (!ok || !ok.ok) { d.textContent = 'Pas noté. Réessaie dans un moment.'; boutons.forEach((x) => { x.disabled = false; }); return; }
       montrerAccordJetons();
     });

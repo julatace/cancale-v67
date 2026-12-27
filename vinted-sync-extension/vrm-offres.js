@@ -15,6 +15,7 @@
   .vx6[data-theme-vu="clair"] .of9,:host([data-theme="clair"]) .of9{--o-a:#0B7A82}
   @media (prefers-color-scheme:light){:host([data-theme="auto"]) .of9{--o-a:#0B7A82}}
   .of9 *{box-sizing:border-box}.of9 :is(p,h2,ul,small){margin:0;padding:0}.of9>*{grid-column:1/-1;min-width:0}.of9>.of9-8{grid-column:span 8}.of9>.of9-4{grid-column:span 4}
+  .of18-t{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .of9-c{border:1px solid var(--o-f);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-self:stretch}
   .of9-c>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;border-bottom:1px solid var(--o-f2)}.of9-c h2{font:600 14px/20px var(--n-police,system-ui);color:var(--n-encre)}
   .of9-g{color:var(--n-encre-2)}.of9 small{font:400 12.5px/17px var(--n-police,system-ui);color:var(--n-encre-2)}
@@ -75,7 +76,13 @@
       const paliersArretes = d.paliers && !nego() ? pro('of9_paliers_stop', 'of9_paliers_stop_note') : '';
       if (!paliersArretes && d.porte.nego === 'non') lignes.push(pro('of9_mode_paliers', 'of9_pro_verrou', true));
       const lue = d.regle.at && d.regle.par === 'app' ? `<small data-of9-app>${esc(T('of9_dans_app', { d: quand(d.regle.at) }))}</small>` : '';
-      return `<section class="of9-c of9-8" data-of9-bloc="regle" data-mode="${m}"><header><span><h2>${esc(T('of9_titre'))}</h2>${lue}</span><span class="of9-d" style="align-items:center"><small>${esc(T(on ? (iaV() === 'essai' && d.ia.actif ? 'of9_ia_essai' : 'of9_on') : 'of9_off'))}</small><button type="button" class="of9-sw" role="switch" aria-checked="${on}" aria-label="${esc(T('of9_titre'))}" data-of9-allumer${enVol ? ' disabled' : ''}></button></span></header>${q}${paliersArretes}${lignes.join('')}${px}${lignesIA()}</section>`;
+      return `<section class="of9-c of9-8" data-of9-bloc="regle" data-mode="${m}"><header><span><h2>${esc(T('of9_titre'))}</h2>${lue}</span><span class="of9-d" style="align-items:center"><small>${esc(T(on ? (iaV() === 'essai' && d.ia.actif ? 'of9_ia_essai' : 'of9_on') : 'of9_off'))}</small><button type="button" class="of9-sw" role="switch" aria-checked="${on}" aria-label="${esc(T('of9_titre'))}" data-of9-allumer${enVol ? ' disabled' : ''}></button></span></header>${bandeIA()}${q}${paliersArretes}${lignes.join('')}${px}${lignesIA()}</section>`;
+    }
+    // 5.818 (`iaclair`) : ce que l'IA fait ici, avec les mots partagés. Fermée par l'offre, ou réglée sur « Non » ⇒ rien d'elle n'est annoncé.
+    const IC = U.iaClair; let moteurs, moteursAt = 0;
+    function bandeIA() {
+      if (!IC || !iaOk()) return ''; if (Date.now() - moteursAt > 60000) { moteursAt = Date.now(); dem({ action: 'iaVue' }, (r) => { moteurs = r && r.ok ? r : moteurs || null; rendre(); }); }
+      const v = iaV(); return IC.bande({ lieu: 'offres', mode: IC.mode('offres', { actif: allume() && v !== 'non', essai: v === 'essai' }), moteur: moteurs ? IC.moteur({ lieu: 'offres', chrome: moteurs.chrome, etat: moteurs.etat }) : { k: 'passu' } });
     }
     // L'exemple : un de SES articles (celui dont le prix est le plus proche de 50 €), calculé en direct ; aucun lu ⇒ rien.
     function exemple() {
@@ -121,7 +128,7 @@
     function carteOffres() {
       const e = etat && etat(), l = d.offres || [];
       const rang = (o) => { const k = o.tx + ':' + o.oid, [q, f, s] = ligneFera(o), a = apercus[k], g = gestes ? gestes(k) : '', auto = o.quoi !== 'laisser' && allume();
-        const txt = !a ? '' : a === 'lecture' ? `<div class="of9-ia" role="status"><small>${esc(T('of9_ia_ecrit'))}</small></div>` : `<div class="of9-ia" data-of9-apercu="${esc(a.source || '')}">${a.ok && a.texte ? `<small>${esc(T('of9_ia_apercu'))}</small><span>${esc(a.texte)}</span>${a.source === 'secours' ? `<small>${esc(T('of9_ia_secours'))}</small>` : ''}` : `<small>${esc(T(a.ok && a.geste === 'laisser' ? 'of9_ia_rien' : a.ok ? 'of9_ia_msg_pose' : 'of9_ia_absente'))}</small>`}</div>`;
+        const txt = !a ? '' : a === 'lecture' ? `<div class="of9-ia" role="status"><small>${esc(T('of9_ia_ecrit'))}</small></div>` : `<div class="of9-ia" data-of9-apercu="${esc(a.source || '')}">${a.ok && a.texte ? `<small>${esc(T('of9_ia_apercu'))}</small><div class="of18-t"><span>${esc(a.texte)}</span>${IC && a.source === 'ia' ? IC.refaire(`data-of18-refaire="${esc(k)}"`, a.vol) : ''}</div>${a.dit ? `<small role="status">${esc(a.dit)}</small>` : ''}${a.source === 'secours' ? `<small>${esc(T('of9_ia_secours'))}</small>` : ''}` : `<small>${esc(T(a.ok && a.geste === 'laisser' ? 'of9_ia_rien' : a.ok ? 'of9_ia_msg_pose' : 'of9_ia_absente'))}</small>`}</div>`;
         return `<li data-offre="${esc(k)}" data-of9-quoi="${esc(o.quoi)}">${img(o.photo)}<span><b>${esc(o.titre || '—')}</b><small>${esc(o.pseudo || '')}</small></span><span><b>${esc(eur(o.prix))}</b><small>${o.affiche ? esc(T('of9_sur', { p: eur(o.affiche) })) : ''}</small></span><span class="of9-f" data-q="${q}"><b>${esc(f)}</b><small>${esc(s)}</small></span>${txt}<div class="of9-x">${g}${auto ? `<button type="button" class="vu-btn" data-of9-laisser="${esc(k)}">${esc(T('of9_laisser'))}</button>` : ''}${iaOk() && iaV() !== 'non' && o.quoi !== 'laisser' ? `<button type="button" class="vu-btn" data-of9-apercu-de="${esc(k)}"${a === 'lecture' ? ' disabled' : ''}>${esc(T('of9_ia_voir'))}</button>` : ''}</div></li>`; };
       return `<section class="of9-c of9-8" data-of9-bloc="offres" data-n="${l.length}"><header><h2>${esc(T('of9_recues'))}</h2><small>${l.length ? l.length : ''}</small></header>${e ? `<div class="of9-l" role="status" data-of9-geste="${e.ok ? 'ok' : 'ko'}"><span>${esc(e.texte)}</span></div>` : ''}${l.length ? `<ul class="of9-t">${l.map(rang).join('')}</ul>` : `<p class="of9-vide">${esc(T('of9_aucune'))}</p>`}</section>`;
     }
@@ -181,6 +188,8 @@
       E.querySelectorAll('[data-of9-plancher]').forEach((c) => { const id = c.getAttribute('data-of9-plancher'); c.addEventListener('input', () => { plTape[id] = c.value; }); c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') c.blur(); });
         c.addEventListener('change', () => { const x = d.articles.find((y) => y.id === id), t = c.value.trim(); enVol = true; dem({ action: 'prixMiniCarte', quoi: 'poser', articles: [{ item: id, min: t || null, prix: x && x.prix }], confirme: true }, (r) => { if (r && r.ok) delete plTape[id]; fini(r); }); }); });
       on('[data-of9-laisser]', (b) => { const [tx, oid] = b.getAttribute('data-of9-laisser').split(':'); enVol = true; dem({ action: 'offresPage', quoi: 'laisser', tx, oid }, (r) => fini(r, T('of9_laissee'))); });
+      on('[data-of18-refaire]', (b) => { const k = b.getAttribute('data-of18-refaire'), [tx, oid] = k.split(':'), a = apercus[k]; if (!a || a.vol || !a.texte) return; a.vol = true; a.dit = ''; rendre();
+        dem({ action: 'offresPage', quoi: 'apercu', tx, oid, eviter: a.texte }, (r) => { if (r && r.ok && r.texte && r.source === 'ia' && r.texte !== a.texte) apercus[k] = Object.assign({}, r, { dit: IC.T('refaire.fait') }); else { a.vol = false; a.dit = IC.T('refaire.ko'); } rendre(); }); });
       on('[data-of9-apercu-de]', (b) => { const k = b.getAttribute('data-of9-apercu-de'), [tx, oid] = k.split(':'); apercus[k] = 'lecture'; rendre(); dem({ action: 'offresPage', quoi: 'apercu', tx, oid }, (r) => { apercus[k] = r || { ok: false }; rendre(); }); });
     }
     return { html, lier };
