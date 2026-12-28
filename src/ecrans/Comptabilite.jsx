@@ -2786,7 +2786,12 @@ const facturesDuNumero = (invs, num, m = marqueurNumerotation()) => {
     return isFinite(t) && t >= depuis;
   });
 };
+// ⚠️ (28 déc., v18-rouges — §5) Le serveur rangeait au même endroit (`numero`) un N° retrouvé par RESSEMBLANCE de titre
+// (`findNumeroByTitle`, retiré le 28 déc. ; les anciennes lignes le portent encore). Seul le N° écrit EN TOUTES LETTRES dans le
+// titre reçu (`numeroEcritDansArticle`) est lu dans l'e-mail : tout autre `numero` n'est admis nulle part (N° du tampon,
+// bordereau d'une annonce, photo, litige).
 const numeroEmailAdmis = (b, fiches) => {
+  if (!numeroEcritDansArticle(b)) return false;
   const m = marqueurNumerotation(); const arch = archiveNumeros();
   if (!m || !arch) return true;
   const depuis = Date.parse(m.appliqueLe || m.coupure || '');

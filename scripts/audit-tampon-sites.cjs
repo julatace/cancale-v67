@@ -85,7 +85,9 @@ const entre = (src, a, b) => { const i = src.indexOf(a); if (i < 0) return ''; c
   const bc = entre(bgC, 'async function bordereauCarte(', '\nasync function ');
   dit(/plateformeDe\(o\.url\) !== 'vinted'\) return \{ ok: false, code: 'origine' \}/.test(bc), 'I13 extension : l’impression du panneau ne sert que des bordereaux VINTED (onglet vinted.fr)');
   dit(!!bc && !/pdfTamponneB64/.test(bc) && /\? l\.pdf : null; source = 'email';/.test(bc), 'I14 extension : le PDF d’origine de l’e-mail, jamais `pdfTamponneB64` (le serveur y écrit un N° retrouvé par RESSEMBLANCE de titre)', (bc.match(/[^\n]*email_bord_[^\n]*/) || [''])[0].trim().slice(0, 200));
-  dit(/if \(!out\.numero && viaTitre && mk !== undefined\) \{\s*const n = await findNumeroByTitle/.test(sansComm(lire('api/email-inbound.js'))) && !/pdfTamponneB64/.test(sansComm(APP.replace(/\/\/[^\n]*/g, ''))), 'I15 (le pourquoi d’I14) le serveur tamponne au titre ; ni l’app ni l’extension ne servent cette copie');
+  // (28 déc., v18-rouges — §5) Le serveur ne cherche plus de N° par titre et n'écrit plus de copie tamponnée : I15 juge l'absence.
+  { const ei = sansComm(lire('api/email-inbound.js'));
+    dit(!/findNumeroByTitle|stampBordereau|pdfTamponneB64/.test(ei) && /const jn = await numeroDEmail\(data\.numero, data\.article\);/.test(ei) && !/pdfTamponneB64/.test(sansComm(APP.replace(/\/\/[^\n]*/g, ''))), 'I15 le serveur ne trouve aucun N° par titre et ne tamponne plus de copie ; l’app ne lit pas `pdfTamponneB64`'); }
   const ee = entre(bgC, 'async function travailEtiquetteEbay(', '\nasync function ');
   dit(/fetch\(url, \{ method: 'GET', credentials: 'include', redirect: 'follow' \}\)/.test(ee) && !/method: 'POST'/.test(ee) && /id: 'ebay_label_' \+ orderId/.test(ee) && !/__vrmAssemblerPdf|window\.open/.test(ee), 'I16 extension · l’étiquette eBay : LUE (GET) et RANGÉE (`ebay_label_*`), jamais achetée ni imprimée là (§2.8 : l’app la tamponne)');
   const lp = entre(bgC, 'async function pdfBordereauLbc(', '\n}');
