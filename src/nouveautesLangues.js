@@ -3642,6 +3642,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
     de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
   },
+  'robot-limites-claires': {
+    en: ['The robot explains every pause, calmly', 'Which limit, how many, and the exact time it resumes.'],
+    es: ['El robot explica cada pausa, con calma', 'Qué límite, cuántos y la hora exacta de reanudación.'],
+    it: ['Il robot spiega ogni pausa, con calma', 'Quale limite, quanti e l’ora esatta di ripresa.'],
+    de: ['Der Roboter erklärt jede Pause, ruhig', 'Welches Limit, wie viele und die genaue Uhrzeit.'],
+  },
   'publications-attente': {
     en: ['Scheduled listings, account by account', 'Change account, time, price; nothing goes out elsewhere.'],
     es: ['Publicaciones en espera, cuenta por cuenta', 'Cambia cuenta, hora, precio; nada sale en otra.'],

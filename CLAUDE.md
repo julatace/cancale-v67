@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Robot : chaque limite dite, au calme** : raison, nombre, heure de reprise ; une table de phrases app = extension (`recopier-robot-favoris-textes`) ; aucun défaut changé · `2026-12-28-robot-limites.md` · geste : aucun.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **27 déc. · CGV 13, risque accepté, marque invisible expliquée** : 3e case au paiement (serveur) et avant le 1er automatisme ; accord Vinted par compte VRM · `2026-12-27-legal-risques.md`.
 - **27 déc. soir · Extension 5.817.0** (`2026-12-27-rigueur-5807.md`) : ⚠️ session Vinted expirée (401) ⇒ renouvelée par un onglet de VRM, le favori revient (`audit-session-renouvelee`) ; vitesse : détails gardés sur l'appareil (`lireDetailsTxn`) ; Messages réunis, cases d'Achats ; favoris « vous », SON offre en % ; ⚠️ payant FERMÉ tant qu'il ne tranche pas · geste : installer 5.817.0.
@@ -472,7 +473,6 @@ sans la fonction.
 - **26 déc. · Promesses rendues vraies** (« corrige tout alors ») : abonné jamais moins que sans abonnement, masquage Vinted sans geste appris, avis annuel, « Renoncer au contrat ici » (jamais de remboursement automatique) · `2026-12-26-promesses-tenues.md` · geste : `AFFILIATION_IBAN_CLE`.
 - **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; ⚠️ **puis : « Ne modifie pas sur iPhone, mais sur l'ordi »** ⇒ refonte à l'ORDINATEUR seul, l'iPhone garde son design ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md`.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
-- 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

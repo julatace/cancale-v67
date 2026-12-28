@@ -70797,7 +70797,7 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.sautes": "{s} laissés : déjà contactés ou plus en vente.",
     "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
     "robotfav.arret_vinted_0": "Pause de prudence : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
-    "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds-y : VRM reprend seul.",
+    "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds à la vérification : VRM reprend seul.",
     "robotfav.arret_tout": "En pause : tu as touché « Tout arrêter ». Touche « Reprendre » dans le panneau VRM.",
     "robotfav.arret_pause": "En pause (ton choix). Touche « Reprendre » dans le panneau VRM.",
     "robotfav.arret_quota": "Limite de l’heure atteinte. La suite part à {h}, rien à faire.",
