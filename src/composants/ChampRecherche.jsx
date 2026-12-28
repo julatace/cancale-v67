@@ -48,6 +48,17 @@ export function ChampRecherche({ valeur: valeurEcran = '', onChange, placeholder
   const avecMicro = micro && voixDisponible() && !VOIX.refus;
   const phrase = micro && voixDisponible() ? (ev.erreur || null) : null;
 
+  // (28 déc., v18-clics-app — banc app-chaque-clic) La bulle d'erreur du micro se pose PAR-DESSUS ce qui est sous le champ : elle ne
+  // prend plus aucun toucher (`pointer-events: none`, les boutons dessous restent touchables) et s'en va au premier geste suivant
+  // (toucher, touche) ou au bout de 8 s. Le micro, lui, a déjà disparu (refusé) : la phrase a été lue une fois.
+  React.useEffect(() => {
+    if (!phrase) return undefined;
+    const partir = () => effacerErreurVoix(canal);
+    const t = setTimeout(partir, 8000);
+    // Le geste qui a fait naître la phrase (le toucher du micro) est déjà passé : on n'écoute que les suivants.
+    const a = setTimeout(() => { document.addEventListener('pointerdown', partir, true); document.addEventListener('keydown', partir, true); }, 0);
+    return () => { clearTimeout(t); clearTimeout(a); document.removeEventListener('pointerdown', partir, true); document.removeEventListener('keydown', partir, true); };
+  }, [phrase, canal]);
   const interrompre = () => { if (ecouteEnCours(canal)) annulerVoix(canal); };
   React.useEffect(() => () => { annulerVoix(canal); }, [canal]);
 
@@ -87,8 +98,7 @@ export function ChampRecherche({ valeur: valeurEcran = '', onChange, placeholder
       {/* (17 nov., nouveau design) Un geste de plus DANS le champ (le scanner de Ventes), passé par l'écran ; absent ⇒ rien. */}
       {fin}
       {phrase ? <span className="vrm-champ-recherche-voix" data-voix-erreur={phrase} role="status"
-        style={{position:'absolute',left:0,top:'calc(100% + 4px)',width:'max(100%, 260px)',maxWidth:'calc(100vw - 32px)',boxSizing:'border-box',zIndex:5,fontSize:12,lineHeight:1.4,padding:'6px 10px',borderRadius:10,background:'var(--vrm-surface, #fff)',color:'var(--vrm-ink, #1D1D1F)',border:'1px solid var(--vrm-line, rgba(0,0,0,.1))',boxShadow:'0 2px 10px rgba(0,0,0,.12)'}}
-        onClick={()=>effacerErreurVoix(canal)}>{phraseVoix(phrase)}</span> : null}
+        style={{position:'absolute',left:0,top:'calc(100% + 4px)',width:'max(100%, 260px)',maxWidth:'calc(100vw - 32px)',boxSizing:'border-box',zIndex:5,fontSize:12,lineHeight:1.4,padding:'6px 10px',borderRadius:10,background:'var(--vrm-surface, #fff)',color:'var(--vrm-ink, #1D1D1F)',border:'1px solid var(--vrm-line, rgba(0,0,0,.1))',boxShadow:'0 2px 10px rgba(0,0,0,.12)',pointerEvents:'none'}}>{phraseVoix(phrase)}</span> : null}
     </div>
   );
 }
