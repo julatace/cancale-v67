@@ -80,7 +80,7 @@ const VENTES = [
 const ACHAT_RELAIS = { status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", transaction_user_status: 'needs_action' };
 
 const C = { warn: '#a', danger: '#b', muted: '#c', blue: '#d', accent: '#e' };
-const APP_NOMS = ['classifyOrderStatus', 'isAtRelayStatus', 'ACHAT_A_RENVOYER', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', '_harvestSeen', 'SS_EXPEDIE', 'txnPartiPlusFrais', 'COLIS_DEJA_BOUGE', 'aExpedier', 'joursAvantLimiteFr', 'DELAI_EXPEDITION_J', 'limiteExpedition'];
+const APP_NOMS = ['classifyOrderStatus', 'isAtRelayStatus', 'ACHAT_A_RENVOYER', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', '_harvestSeen', 'SS_EXPEDIE', 'txnPartiPlusFrais', 'txnPartiEtiquette', 'COLIS_DEJA_BOUGE', 'aExpedier', 'joursAvantLimiteFr', 'DELAI_EXPEDITION_J', 'limiteExpedition'];
 // (22 oct.) La date limite d'envoi vit dans api/_lib/limite-envoi.js, importée
 // par l'app ET le serveur (§11) : l'audit suit la règle jusqu'à sa définition.
 const LIMITE_NOMS = ['DELAI_EXPEDITION_J', 'FUSEAU', 'J', '_fmt', 'partsParis', 'partsParisCalc', 'jourParis', 'jourDecale', 'ecartJours', 'instantParis', 'finDuJour', 'lireDateLimite', 'limiteExpedition', 'echeanceLimite'];
@@ -90,7 +90,9 @@ const ret = charge('src/retoursAchat.js', ['ACHAT_A_RENVOYER'], {}, { sourceType
 // (18 nov., moteur rapide 1b) `noterEtatsTxn` signale son changement à la version des données (`toucherMemoire`,
 // src/versionDonnees.js) : ici un compteur suffit (cet audit juge les statuts, pas la version — audit-version-donnees le fait).
 let _versionTouchee = 0; const ver = { toucherMemoire: () => { _versionTouchee += 1; } };
-const app = charge('src/App.jsx', APP_NOMS.filter((n) => n !== 'ACHAT_A_RENVOYER'), Object.assign({}, lim, ret, { toucherMemoire: ver.toucherMemoire }));
+// (28 déc.) L'étiquette d'une vente lit la décision « la liste garde son état » (src/litigeFil.js `listeGardeSonEtat`) : suivie jusqu'à sa définition.
+const litF = charge('src/litigeFil.js', ['litigeFilMs', 'ETAT_RELU_REVENUE', 'listeFinalisee', 'listeAnnulee', 'listeRevenue', 'listeGardeSonEtat'], {}, { sourceType: 'module', plugins: [] });
+const app = charge('src/App.jsx', APP_NOMS.filter((n) => n !== 'ACHAT_A_RENVOYER'), Object.assign({}, lim, ret, litF, { toucherMemoire: ver.toucherMemoire }));
 if (app.ACHAT_A_RENVOYER === undefined) app.ACHAT_A_RENVOYER = ret.ACHAT_A_RENVOYER;
 for (const n of ['DELAI_EXPEDITION_J', 'limiteExpedition']) if (app[n] === undefined && lim[n] !== undefined) app[n] = lim[n];
 app.joursAvantLimiteFr = app.joursAvantLimiteFr || ((s) => { const l = lim.lireDateLimite && lim.lireDateLimite(s); return l ? lim.echeanceLimite(l).jours : null; });
@@ -312,10 +314,14 @@ essaie('(k) détail relu « parti », plus frais que la liste', () => {
   app.noterEtatsTxn([{ tx: '91', s: '230', ss: 'Colis expédié', cap: '2026-12-06T10:00:00Z' }, { tx: '92', s: '230', ss: 'Colis expédié', cap: '2026-11-20T10:00:00Z' },
     { tx: '93', s: '230', ss: 'Colis à déposer au point relais', cap: '2026-12-06T10:00:00Z' }]);
   dit(appA(figee) === false, 'le détail relu APRÈS la liste dit « Colis expédié » : la vente sort de « à envoyer »');
-  dit(appA(vieille) === true, 'un détail relu AVANT la liste ne la contredit pas (la liste est plus fraîche)');
+  // (28 déc., matrice des états) Un colis PARTI ne revient pas « à envoyer » (la liste garde une copie figée même relue après) : un
+  // détail DATÉ qui le dit parti le sort, quelle que soit l'heure de la liste (scripts/audit-etats-vinted.cjs juge toutes les surfaces).
+  dit(appA(vieille) === false, 'un détail relu AVANT la liste qui dit le colis parti le sort aussi (un état ne recule jamais)');
   dit(appA(aDeposer) === true, '« à déposer » (un geste à faire) ne dit rien de parti');
   delete app._harvestSeen[`${uid}_orders_sold`];
-  dit(appA(figee) === true, 'heure de la liste pas sue : la liste garde la main (pas su ne vaut pas oui)');
+  dit(appA(figee) === false, 'heure de la liste pas sue : le détail daté qui dit parti tranche quand même');
+  app.noterEtatsTxn([{ tx: '94', s: '230', ss: 'Colis expédié', cap: '' }]);
+  dit(appA({ transaction_id: 94, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', _acc: { vinted_user_id: uid } }) === true, 'un détail NON daté ne tranche rien (pas su ne vaut pas oui)');
   dit(app.txnPartiPlusFrais('91', { transaction_id: 91, _venteEmail: true }) === true, 'une vente connue par son e-mail ou son bordereau (aucune liste) : le détail relu fait foi');
   app.TXN_ETATS.clear();
 });
