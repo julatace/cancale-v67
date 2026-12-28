@@ -21,6 +21,7 @@
 
 import { rcPhraseLue, rcTexte } from './robotChangements.js';
 import { COUPABLES, SANTE_CODES } from './extSolide.js';
+import { rfLue, rfPhrases, rfDans } from './robotFavoris.js';
 // <robot-journal-regle>
 export const RJ_MAX = 60;
 export const RJ_VUS = 40;
@@ -58,6 +59,8 @@ export const RJ_AUTO_SORTES = ['offre', 'baisse', 'masquer', 'favori', 'republie
 export const RJ_AUTO_ISSUES = ['acceptee', 'refusee', 'faite'];
 export const RJ_POURQUOI = ['plancher', 'paliers', 'seuil', 'regle', 'ailleurs', 'ailleurs_annulee', 'atelier', 'stock', 'cycle', 'favori_lance', 'favori_auto'];
 export const RJ_AUTO_MSG = ['envoye', 'engagee', 'passu', 'pas_parti', 'tonmsg'];
+// 28 déc. : les sortes du carnet qui peuvent ralentir la cadence (la note du compte, `snNote`) — chacune son nom (`rj.cad.*`).
+export const RJ_CADENCE_SORTES = ['403', '429', 'captcha', 'refus', 'msgrefus', 'pasvu', 'masquee'];
 // Ce que le robot dit à voix haute (les arrêts et leurs levées ; depuis le 20 déc., ce qu'il a fait SEUL et pourquoi).
 // 26 déc. (Julien : « il dit beaucoup de la merde ») : à voix haute, SEULEMENT ce qui attend un geste de lui (vérification, compte
 //   déconnecté ou restreint, fonction arrêtée, bilan de santé) et ce que VRM a fait SEUL. Une pause ou une limite « reprend seule »,
@@ -249,6 +252,11 @@ export function rjMaintenant(f, maintenant) {
     if (s.raison === 'plafond_heure') { const d = h(s.reprise); return { cle: d ? 'm_plafond' : 'm_plafond_0', v: d || {}, ton: 'attente' }; }
     if (s.raison === 'plafond_jour') return { cle: 'm_plafond_jour', v: {}, ton: 'attente' };
   }
+  // 28 déc. (Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : l'arrêt EN COURS des messages aux
+  //   favoris (la série du compte, `src/robotFavoris.js`) se dit ici, avec SA phrase — la même que le panneau et Messages → Favoris
+  //   (une seule table, `robotfav.*`) : jamais « Rien en cours · tout va bien » pendant que la série attend sa limite.
+  { const sf = vinted && x.favoris ? rfLue(x.favoris) : null;
+    if (sf && sf.etat === 'arret' && sf.code && sf.code !== 'eteint') { const ph = (rfPhrases(sf, t) || [])[0]; if (ph) return { cle: 'm_favoris', v: { rf: ph }, ton: ['captcha', 'tout', 'pause', 'onglet', 'session', 'geste', 'offre', 'precieux'].includes(sf.code) ? 'geste' : 'attente' }; } }
   if (fi && fi.pause === 'oui') return { cle: 'm_file_pause', v: {}, ton: 'geste' };
   if (fi && fi.cours && typeof fi.cours === 'object') {
     const so = RJ_SORTES.includes(fi.cours.s) ? fi.cours.s : 'autre', n = rjNum(fi.cours.n);
@@ -260,6 +268,10 @@ export function rjMaintenant(f, maintenant) {
   }
   if (x.depassee === true) return { cle: 'm_depassee', v: {}, ton: 'geste' };
   if (s && typeof s === 'object' && s.raison === 'prudence') { const d = h(s.jusqua); return { cle: d ? 'm_prudence' : 'm_prudence_0', v: d || {}, ton: 'repos' }; }
+  // 28 déc. : la cadence RALENTIE par la note du compte se dit (« rythme ralenti par VRM, retour normal vers 14:20 ») — jamais
+  //   « tout va bien » pendant qu'elle tient. L'heure de retour est celle que le fond a calculée sur SON carnet ; pas sue ⇒ « seul ».
+  { const cd = vinted && x.cadence && typeof x.cadence === 'object' && x.cadence.reduite === true ? x.cadence : null;
+    if (cd && (!fi || (!fi.cours && !fi.prochain))) { const d = h(cd.h); return { cle: d ? 'm_ralenti' : 'm_ralenti_0', v: d || {}, ton: 'repos' }; } }
   // Rien d'en cours ⇒ « tout va bien » SEULEMENT si tout ce qui pourrait le contredire a été lu.
   if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return fi ? { cle: 'm_rien', v: {}, ton: 'repos' } : { cle: 'm_passu', v: {}, ton: 'passu' };   // (27 déc., Julien) la file est lue et vide : « Rien en cours », vrai ; « tout va bien » reste réservé à ce qui est prouvé
   return { cle: 'm_repos', v: {}, ton: 'repos' };
@@ -277,6 +289,15 @@ export function rjDetails(f) {
     if (s && typeof s === 'object' && rjEnt(s.j) != null && rjEnt(s.maxJ) > 0) l.push({ cle: s.complet === false ? 'd_jour_min' : 'd_jour', v: { a: rjEnt(s.j), b: rjEnt(s.maxJ) } });
     if (x.pause && typeof x.pause === 'object' && rjMs(x.pause.jusqua)) l.push({ cle: [403, 429].includes(Number(x.pause.statut)) ? 'd_pause_' + Number(x.pause.statut) : 'd_pause', v: { h: rjMs(x.pause.jusqua) } });
     if (s && typeof s === 'object' && s.raison === 'prudence' && rjMs(s.jusqua)) l.push({ cle: 'd_prudence', v: { h: rjMs(s.jusqua) } });
+    // 28 déc. : la cadence appliquée, quand elle est sous SON réglage — combien, pourquoi (la sorte et le nombre lus dans le carnet
+    //   par la note), quand elle revient. Des nombres du fond, jamais devinés.
+    { const cd = x.cadence && typeof x.cadence === 'object' && x.cadence.reduite === true ? x.cadence : null;
+      if (cd && rjEnt(cd.nf) != null && rjEnt(cd.na) != null && rjEnt(cd.rf) && rjEnt(cd.ra)) {
+        const base = { nf: rjEnt(cd.nf), na: rjEnt(cd.na), rf: rjEnt(cd.rf), ra: rjEnt(cd.ra) };
+        if (cd.precieux === true && !cd.note) l.push({ cle: 'd_cadence_precieux', v: { nf: base.nf, na: base.na } });
+        else if (cd.k === 'vues') l.push({ cle: 'd_cadence_vues', v: base });
+        else if (RJ_CADENCE_SORTES.includes(cd.k) && rjEnt(cd.n) && [24, 72].includes(Number(cd.hh))) l.push({ cle: rjMs(cd.h) ? 'd_cadence' : 'd_cadence_0', v: Object.assign(base, { nr: rjEnt(cd.n), kr: cd.k, hh: Number(cd.hh) }, rjMs(cd.h) ? { h: rjMs(cd.h) } : {}) });
+      } }
     l.push(x.dressingAt === null || x.dressingAt === undefined ? { cle: 'd_dressing_0', v: {} } : rjMs(x.dressingAt) ? { cle: 'd_dressing', v: { h: rjMs(x.dressingAt) } } : { cle: 'd_dressing_jamais', v: {} });
   }
   const fi = x.file && typeof x.file === 'object' ? x.file : null;
@@ -327,6 +348,17 @@ export function rjDate(ms, locale) {
 export function rjTexte(p, traduire, locale, maintenant) {
   if (!p || !p.cle || typeof traduire !== 'function') return '';
   if (p.cle === 'ch') return rcTexte(p.v && p.v.ph, traduire, locale);   // 20 déc. : « 1 nouvelle vente : Nike Air Max 90, 45 € »
+  // 28 déc. : l'arrêt des messages aux favoris dit par « Maintenant » — la phrase de la série, dans la table `robotfav.*` (la même que
+  //   le panneau et Messages → Favoris) ; l'heure (`h`) comme ailleurs, l'heure du 1er message (`d`) en « dans N min ».
+  if (p.cle === 'm_favoris') {
+    const rf = p.v && p.v.rf && typeof p.v.rf === 'object' ? p.v.rf : null;
+    if (!rf || !/^[a-z0-9_]{1,40}$/.test(String(rf.cle || ''))) return '';
+    const vv = Object.assign({}, rf.v || {});
+    if (vv.h != null) { vv.h = rjHeure(vv.h, locale, maintenant); if (!vv.h) return ''; }
+    if (vv.d != null) { const m = rfDans(vv.d, Number(maintenant) || Date.now()); if (m == null) return ''; vv.d = m; }
+    const t0 = traduire('robotfav.' + rf.cle, vv);
+    return typeof t0 === 'string' && t0 && t0 !== 'robotfav.' + rf.cle ? t0 : '';
+  }
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
   // 21 déc. : un prix en centimes ⇒ « 45 » ou « 45,50 » dans la langue (jamais de devise devinée : le texte dit « € »).
@@ -336,7 +368,8 @@ export function rjTexte(p, traduire, locale, maintenant) {
   // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)
   if (v.s != null) { v.s = tx('s.' + (v.s === 'autre' ? 'action' : v.s)); if (!v.s) return ''; }
   if (v.l != null) { v.l = tx('l.' + v.l); if (!v.l) return ''; }
-  if (v.f != null) { v.f = tx('f.' + v.f); if (!v.f) return ''; }   // 23 déc. : le nom d'une fonction (Republier, Messages aux favoris…)
+  if (v.f != null) { v.f = tx('f.' + v.f); if (!v.f) return ''; }
+  if (v.kr != null) { v.kr = tx('cad.' + v.kr); if (!v.kr) return ''; }   // 28 déc. : ce qui a ralenti la cadence (« refus de Vinted (403) »)   // 23 déc. : le nom d'une fonction (Republier, Messages aux favoris…)
   const r = v.r; delete v.r;
   // 20 déc. (fait `auto`) : les montants en euros dans la langue de la page, l'article (titre, N°), le site, le message ;
   //   une valeur pas sue ⇒ « — », jamais un chiffre inventé.

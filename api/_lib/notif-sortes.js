@@ -224,7 +224,7 @@ const SORTE_resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);
 const T2 = {
   fr: {
     // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
-    arretFrein: 'Vinted freine VRM', arretFreinCorps: (h) => `rien ne part jusqu’à ${h} ; ne relance rien, VRM reprend seul.`,
+    arretFrein: 'Pause de prudence', arretFreinCorps: (h) => `Vinted a demandé de ralentir : la suite part à ${h}. Rien à faire, VRM reprend seul.`,
     arretForme: 'Vinted a changé une page', arretFormeCorps: 'VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.',
     arretUrgence: 'Tout est encore arrêté', arretUrgenceCorps: 'aucun geste automatique ; touche Reprendre dans VRM.',
     dernier: 'Dernier jour', demain: 'Demain dernier jour', colisDe: (n) => `Colis ${n}`,
@@ -241,7 +241,7 @@ const T2 = {
     revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
   },
   en: {
-    arretFrein: 'Vinted is slowing VRM down', arretFreinCorps: (h) => `nothing goes out until ${h}; don’t restart anything, VRM resumes alone.`,
+    arretFrein: 'Safety pause', arretFreinCorps: (h) => `Vinted asked to slow down: the next one goes at ${h}. Nothing to do, VRM resumes on its own.`,
     arretForme: 'Vinted changed a page', arretFormeCorps: 'VRM can’t read this page; install the update as soon as VRM offers it.',
     arretUrgence: 'Everything is still stopped', arretUrgenceCorps: 'no automatic action; tap Resume in VRM.',
     dernier: 'Last day', demain: 'Last day tomorrow', colisDe: (n) => `${n} parcel`,
@@ -257,7 +257,7 @@ const T2 = {
     revient: 'Your sale is coming back', revientCorps: 'The carrier is sending the parcel back to you. Check the sale on Vinted.',
   },
   es: {
-    arretFrein: 'Vinted frena a VRM', arretFreinCorps: (h) => `nada sale hasta las ${h}; no relances nada, VRM sigue solo.`,
+    arretFrein: 'Pausa de prudencia', arretFreinCorps: (h) => `Vinted pidió ir más despacio: el siguiente sale a las ${h}. Nada que hacer, VRM retoma solo.`,
     arretForme: 'Vinted cambió una página', arretFormeCorps: 'VRM ya no lee esta página; instala la actualización cuando VRM la proponga.',
     arretUrgence: 'Todo sigue parado', arretUrgenceCorps: 'ningún gesto automático; toca Reanudar en VRM.',
      dernier: 'Último día', demain: 'Mañana último día', colisDe: (n) => `Paquete ${n}`,
@@ -273,7 +273,7 @@ const T2 = {
     revient: 'Tu venta vuelve', revientCorps: 'El transportista te devuelve el paquete. Revisa la venta en Vinted.',
   },
   it: {
-    arretFrein: 'Vinted rallenta VRM', arretFreinCorps: (h) => `non parte nulla fino alle ${h}; non rilanciare, VRM riprende da solo.`,
+    arretFrein: 'Pausa di prudenza', arretFreinCorps: (h) => `Vinted ha chiesto di rallentare: il prossimo parte alle ${h}. Niente da fare, VRM riprende da solo.`,
     arretForme: 'Vinted ha cambiato una pagina', arretFormeCorps: 'VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.',
     arretUrgence: 'È ancora tutto fermo', arretUrgenceCorps: 'nessun gesto automatico; tocca Riprendi in VRM.',
     dernier: 'Ultimo giorno', demain: 'Domani ultimo giorno', colisDe: (n) => `Pacco ${n}`,
@@ -289,7 +289,7 @@ const T2 = {
     revient: 'La tua vendita torna indietro', revientCorps: 'Il corriere ti rimanda il pacco. Controlla la vendita su Vinted.',
   },
   de: {
-    arretFrein: 'Vinted bremst VRM', arretFreinCorps: (h) => `bis ${h} geht nichts raus; nichts neu starten, VRM macht allein weiter.`,
+    arretFrein: 'Vorsichtspause', arretFreinCorps: (h) => `Vinted hat um langsameres Tempo gebeten: Die nächste geht um ${h} raus. Nichts zu tun, VRM macht selbst weiter.`,
     arretForme: 'Vinted hat eine Seite geändert', arretFormeCorps: 'VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.',
     arretUrgence: 'Alles ist noch gestoppt', arretUrgenceCorps: 'keine automatische Aktion; tippe in VRM auf Fortsetzen.',
     dernier: 'Letzter Tag', demain: 'Morgen letzter Tag', colisDe: (n) => `Paket ${n}`,

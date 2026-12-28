@@ -29,7 +29,17 @@ export const RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 60000), Math.round(AU
 export const RF_MAINTENANT_MS = AUTO_ECART_MS[1];
 // L'attente avant le premier message d'un favori, en secondes (20 à 60 s) : le panneau la dit dans « Pourquoi ? ».
 export const RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1000), Math.round(AUTO_PREMIER_MS[1] / 1000)];
-export const RF_CODES_ARRET = ['vinted', 'captcha', 'tout', 'pause', 'quota', 'jour', 'horaires', 'precieux', 'onglet', 'session', 'geste', 'offre', 'eteint'];
+export const RF_CODES_ARRET = ['vinted', 'captcha', 'tout', 'pause', 'quota', 'jour', 'horaires', 'precieux', 'onglet', 'session', 'geste', 'offre', 'eteint',
+  // 28 déc. (Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : CHAQUE attente du moteur a son
+  //   nom — la cadence ralentie par la note du compte (`reduite`), la limite des ACTIONS de l'heure (pas des messages : `actions`),
+  //   la prudence de 24 h après un refus (`prudence`), un compte récent (`rodage`), et les courtes attentes de la discrétion
+  //   (`attente`, avec `w` : ouverture · autre · serie · pause). Avant, elles se taisaient : le robot disait « J'envoie le premier
+  //   maintenant » pendant que rien ne partait.
+  'reduite', 'actions', 'prudence', 'rodage', 'attente'];
+// Les courtes attentes de la discrétion (porteDiscretion `quoi`) et leur nom dit.
+export const RF_ATTENTES = { ouverture: 'ouverture', 'autre-compte': 'autre', serie: 'serie' };
+// Les codes dont la phrase dit le NOMBRE de la limite (« 15 messages cette heure-ci ») ; sans nombre su ⇒ « Limite de l'heure ».
+const RF_AVEC_N = ['quota', 'jour', 'reduite', 'actions', 'prudence', 'rodage'];
 const RF_FINI_GARDE_MS = 30 * 60000, RF_VIE_MS = 24 * 3600000;
 const rfEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
 const rfActive = (s) => !!s && ['annonce', 'cours', 'arret'].includes(s.etat);
@@ -39,7 +49,8 @@ export function rfLue(s) {
   const total = rfEnt(s.total), faits = Math.min(rfEnt(s.faits), Math.max(total, rfEnt(s.faits)));
   return { v: 1, id: String(s.id || '').replace(/[^\w-]/g, '').slice(0, 24), debut: rfEnt(s.debut), total: Math.max(total, faits), faits, messages: rfEnt(s.messages), lots: rfEnt(s.lots),
     lotPour: String(s.lotPour == null ? '' : s.lotPour).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), sautes: rfEnt(s.sautes), etat: s.etat,
-    code: s.etat === 'arret' && RF_CODES_ARRET.includes(s.code) ? s.code : '', jusqua: rfEnt(s.jusqua), ...(s.etat === 'arret' && rfEnt(s.max) ? { max: rfEnt(s.max) } : {}), premier: rfEnt(s.premier), n: rfEnt(s.n), at: rfEnt(s.at) };
+    code: s.etat === 'arret' && RF_CODES_ARRET.includes(s.code) ? s.code : '', jusqua: rfEnt(s.jusqua), ...(s.etat === 'arret' && rfEnt(s.max) ? { max: rfEnt(s.max) } : {}),
+    ...(s.etat === 'arret' && s.code === 'attente' ? { w: Object.values(RF_ATTENTES).includes(s.w) ? s.w : 'pause' } : {}), premier: rfEnt(s.premier), n: rfEnt(s.n), at: rfEnt(s.at) };
 }
 // L'état d'après. Rend la MÊME référence quand rien ne change (l'appelant n'écrit rien), `null` quand la série s'efface.
 export function rfSuivante(avant, ev, maintenant) {
@@ -80,9 +91,10 @@ export function rfSuivante(avant, ev, maintenant) {
   }
   if (q === 'arret') {
     if (!rfActive(s) || !RF_CODES_ARRET.includes(ev.code)) return avant;
-    const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max);
-    if (s.etat === 'arret' && s.code === ev.code && s.jusqua === jusqua) return avant;
-    return pose(Object.assign({}, s, { etat: 'arret', code: ev.code, jusqua, ...(max ? { max } : {}) }));
+    const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max), w = ev.code === 'attente' ? (Object.values(RF_ATTENTES).includes(ev.w) ? ev.w : 'pause') : '';
+    if (s.etat === 'arret' && s.code === ev.code && s.jusqua === jusqua && (s.max || 0) === max && (s.w || '') === w) return avant;
+    const sansVieux = Object.assign({}, s); delete sansVieux.max; delete sansVieux.w;   // (28 déc.) la limite et l'attente d'un arrêt d'avant ne restent pas collées au suivant
+    return pose(Object.assign(sansVieux, { etat: 'arret', code: ev.code, jusqua, ...(max ? { max } : {}), ...(w ? { w } : {}) }));
   }
   if (q === 'eteint') return rfActive(s) ? pose(Object.assign({}, s, { etat: 'arret', code: 'eteint', jusqua: 0 })) : avant;
   return avant;
@@ -105,9 +117,13 @@ export function rfPhrases(serie, maintenant) {
   if (s.etat === 'cours') return [{ cle: 'cours', v: { f: s.faits, n: s.total } }];
   if (s.etat === 'arret') {
     // Une reprise datée se dit à l'heure (`h`, en ms : chacun l'écrit dans sa langue) ; pas datée ⇒ la phrase sans heure (`_0`).
-    const c = s.code || 'geste', date = ['vinted', 'quota', 'jour'].includes(c);
-    const val = ['quota', 'jour'].includes(c) && s.max && s.jusqua;   // (27 déc.) la valeur de la limite, quand elle est sue
-    return [{ cle: 'arret_' + c + (val ? '_n' : date && !s.jusqua ? '_0' : ''), v: val ? { h: s.jusqua, n: s.max } : date && s.jusqua ? { h: s.jusqua } : {} }, ...(s.faits ? [{ cle: 'cours', v: { f: s.faits, n: s.total } }] : [])];
+    // (28 déc.) une limite au nombre pas su se dit « Limite de l'heure » (jamais un nombre inventé) ; une attente courte dit son nom.
+    const c0 = s.code || 'geste', val = RF_AVEC_N.includes(c0) && s.max && s.jusqua;   // (27 déc.) la valeur de la limite, quand elle est sue
+    const c = RF_AVEC_N.includes(c0) && !val && c0 !== 'jour' ? 'quota' : c0 === 'attente' ? 'attente_' + (s.w || 'pause') : c0;
+    const date = ['vinted', 'quota', 'jour'].includes(c) || /^attente_/.test(c);
+    const tete = /^attente_/.test(c) && !s.jusqua ? { cle: 'arret_attente_pause_0', v: {} }
+      : { cle: 'arret_' + c + (val ? '_n' : date && !s.jusqua ? '_0' : ''), v: val ? { h: s.jusqua, n: s.max } : date && s.jusqua ? { h: s.jusqua } : {} };
+    return [tete, ...(s.faits ? [{ cle: 'cours', v: { f: s.faits, n: s.total } }] : [])];
   }
   // fini
   const l = [];
@@ -124,5 +140,23 @@ export function rfDans(d, maintenant) { const x = Number(d) - Number(maintenant)
 export function rfCodeArret(etat) {
   return ({ verification: 'captcha', 'tout-arrete': 'tout', pause: 'vinted', pause_vinted: 'vinted', pause_agent: 'pause', quota_heure: 'quota', quota_jour: 'jour', hors_horaires: 'horaires',
     precieux: 'precieux', onglet: 'onglet', session_vinted: 'session', a_verifier: 'geste', extension: 'geste', destinataire_non_prouve: 'geste', reglages: 'geste', message_risque: 'geste', capture: 'geste', offre: 'offre', eteint: 'eteint' })[String(etat || '')] || '';
+}
+// (28 déc.) L'ARRÊT À DIRE pour une attente des gardes d'un message aux favoris (`attenteAvantFavori` du fond : `{ ms, quoi, limite,
+//   prudence, montee }`), avec la cadence APPLIQUÉE du compte (`cadenceEffective` : `applique.reduite`, `applique.reglage`). Rend
+//   l'événement `{ quoi: 'arret', code, jusqua, max, w }` de la série, ou null (rien à attendre). Rien n'est deviné : la limite est
+//   celle que la garde a comptée ; « ralentie » seulement quand la limite dite est SOUS son réglage et que la note l'a réduite.
+export function rfArretDeGarde(av, cad, maintenant) {
+  if (!av || !(Number(av.ms) > 0)) return null;
+  const t = Number(maintenant) || 0, jusqua = t + Math.round(Number(av.ms)), max = rfEnt(av.limite);
+  const ap = cad && cad.applique && typeof cad.applique === 'object' ? cad.applique : null;
+  const q = String(av.quoi || '');
+  if (q === 'jour') return { quoi: 'arret', code: 'jour', jusqua, max };
+  if (q === 'heure') return { quoi: 'arret', code: av.montee ? 'rodage' : av.prudence ? 'prudence' : 'actions', jusqua, max };
+  if (q === 'sorte') {
+    const reg = ap && ap.reglage ? rfEnt(ap.reglage.favorisHeure) : 0;
+    return { quoi: 'arret', code: ap && ap.reduite === true && (ap.par || []).includes('note') && max && reg && max < reg ? 'reduite' : 'quota', jusqua, max };
+  }
+  if (q === 'file-pause') return { quoi: 'arret', code: 'pause', jusqua: 0 };   // SA pause (« Pause après celle-ci », « Tout mettre en pause ») : son geste « Reprendre »
+  return { quoi: 'arret', code: 'attente', w: RF_ATTENTES[q] || 'pause', jusqua };
 }
 // </robot-favoris-regle>
