@@ -151,7 +151,7 @@ export function ExclusFavoris({ uid = '', nomCompte = '', resoudre = null, heade
       <Groupe titre={tr('excl.fav.titre')} attrs={{ 'data-exclus-favoris-groupe': '' }}>
         <form className="vfx-saisie" onSubmit={(ev) => { ev.preventDefault(); ajouter(); }} data-exclus-favoris-form="">
           <Champ libelle={tr('excl.fav.champ')} valeur={saisie} onChange={(x) => { setSaisie(x); if (err) setErr(''); }} placeholder={tr('excl.fav.indice')} attrs={{ 'data-exclus-favoris-champ': '', autoCapitalize: 'none', spellCheck: false, enterKeyHint: 'done', maxLength: 200 }}/>
-          {unCompte ? <Segmente libelle={tr('excl.fav.portee')} valeur={portee} onChange={setPortee}
+          {unCompte ? <Segmente forme="pilules" libelle={tr('excl.fav.portee')} valeur={portee} onChange={setPortee}
             options={[{ cle: 'tous', libelle: tr('excl.tous'), attrs: { 'data-exclus-favoris-portee': 'tous' } }, { cle: 'compte', libelle: nomCompte ? tr('excl.portee.compte', { nom: nomCompte }) : tr('excl.ceCompte'), attrs: { 'data-exclus-favoris-portee': 'compte' } }]}/> : null}
           <Bouton variante="teinte" ajuste chargement={envoi} indisponible={!brut} onClick={ajouter} attrs={{ 'data-exclus-favoris-ajouter': '' }}>{tr('excl.fav.ajouter')}</Bouton>
         </form>
@@ -161,7 +161,7 @@ export function ExclusFavoris({ uid = '', nomCompte = '', resoudre = null, heade
           : !v.length ? <Rangee titre={tr('excl.vide')} attrs={{ 'data-exclus-favoris-vide': '' }}/>
           : v.map((e) => (
             <Rangee key={(e.id || '@' + e.pseudo) + ':' + (e.compte || '')} titre={e.pseudo || tr('excl.membre', { id: e.id })}
-              sousTitre={(e.compte ? tr('excl.portee.compte', { nom: e.compte === String(uid) && nomCompte ? nomCompte : e.compte }) : tr('excl.portee.tous')) + (e.id ? '' : ' · ' + tr('excl.fav.attente'))}
+              sousTitre={(e.compte ? tr('excl.portee.compte', { nom: e.compte === String(uid) && nomCompte ? nomCompte : e.compte }) : tr('excl.portee.tous')) + (e.id ? '' : ' · ' + tr('excl.fav.attente'))} sousLignes={2}
               fin={<Bouton variante="teinte" ajuste onClick={() => retirer(e)} attrs={{ 'data-exclus-favoris-retirer': e.id || '@' + e.pseudo }}>{tr('excl.reintegrer')}</Bouton>}
               attrs={{ 'data-exclus-favoris-ligne': (e.id || '@' + e.pseudo) + ':' + (e.compte || 'tous'), 'data-exclus-favoris-numero': e.id ? 'oui' : 'non' }}/>
           ))}

@@ -269,3 +269,8 @@ html[data-theme="dark"] .vav { --vav-t: #5BC6CC; }
 .vfl summary { display: grid; gap: 2px; min-height: 44px; align-content: center; cursor: pointer; } .vfl summary small, .vfl-n { margin: 0; color: var(--n-encre-2, inherit); font-size: 14px; line-height: 20px; }
 .vfl ol { list-style: none; margin: 8px 0 0; padding: 0; } .vfl li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); } .vfl li i { font-style: normal; color: var(--n-encre-2, inherit); font-variant-numeric: tabular-nums; } .vfl li p { margin: 0; overflow-wrap: anywhere; }
 .vfl-var { color: var(--n-encre-2, inherit); }
+/* (28 déc., lot exclus) « Personnes exclues » : la saisie respire dans sa carte (champ, portée, « Exclure » en colonne),
+   la portée en pilules qui passent à la ligne (jamais « Sur tous mes compte… » coupé à 390 px). */
+.vfx .vfx-saisie { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 12px 16px; min-width: 0; box-sizing: border-box; }
+.vfx .vfx-saisie .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap; overflow: visible; max-width: 100%; }
+.vfx .vfx-saisie > [data-exclus-favoris-ajouter] { align-self: flex-start; min-height: 44px; }

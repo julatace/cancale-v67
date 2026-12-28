@@ -94,8 +94,8 @@ const photo = async (pg, nom, sel) => {
       const ctx = await contexte(nav, { mobile, sombre }); const pg = await ctx.newPage();
       if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300)));
       await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' });
-      // E1 : la rangée de la personne exclue.
-      const e1 = await attendreQue(pg, () => { const r = document.querySelector('[data-vmf-rangee="n1"]'); return r ? { etat: r.getAttribute('data-vmf-etat'), texte: r.innerText, coche: r.hasAttribute('data-vmf-coche'), n2: (document.querySelector('[data-vmf-rangee="n2"]') || { getAttribute: () => '' }).getAttribute('data-vmf-etat') } : null; }, null, 60000);
+      // E1 : la rangée de la personne exclue (jugée une fois PEINTE : innerText vide pendant l'entrée de l'écran, rouge au hasard).
+      const e1 = await attendreQue(pg, () => { const r = document.querySelector('[data-vmf-rangee="n1"]'); return r && r.innerText.trim() ? { etat: r.getAttribute('data-vmf-etat'), texte: r.innerText, coche: r.hasAttribute('data-vmf-coche'), n2: (document.querySelector('[data-vmf-rangee="n2"]') || { getAttribute: () => '' }).getAttribute('data-vmf-etat') } : null; }, null, 60000);
       dit(e1 && e1.etat === 'exclu' && /Exclu/.test(e1.texte) && !/En file/.test(e1.texte) && !e1.coche && e1.n2 === 'choisir', 'E1 « Exclu » (jamais « En file »), sans case ; les autres restent à choisir', JSON.stringify(e1));
       await photo(pg, `1-liste-${nom}`, '[data-vmf-section="nouveaux"]');
       // E3 : le numéro vu avec le pseudo est posé (l'écran le fait en arrière-plan, une fois, dès que la liste est lue) — après ouverture.
