@@ -100,6 +100,8 @@ export const sansVersion = (r) => !!r && [r.cap, r.rev, r.pg].every((x) => x ===
 // Une écriture déjà dite par Realtime, retrouvée par la sonde avec une date au plus ça après : la même (rien de redit).
 export const MARGE_REALTIME_MS = 30000;
 export const SUJET_CANAL = 'vrm-lignes:';
+// (28 déc.) Le délai de réponse d'un battement de la prise Realtime : au-delà, la prise est muette (voir `ouvrirCanal`).
+export const REPONSE_BATTEMENT_MS = 10000;
 export const EVENEMENT = 'vrm:neuf';
 
 // Une ligne ⇒ ce qu'elle porte pour les écrans (`quoi`, compte Vinted). `null` :
@@ -296,10 +298,11 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
 // `vrm-lignes:<uid>` (avec le jeton du vendeur : la règle de `realtime.messages`
 // ne laisse entrer que SON sujet) et le battement. Toute erreur ⇒ le canal se
 // ferme et se retente plus tard ; la veille par sondage, elle, continue.
-export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () => {}, WS = (typeof WebSocket !== 'undefined' ? WebSocket : null), minuteur = setTimeout, annuler = clearTimeout, intervalle = setInterval, arretIntervalle = clearInterval }) {
+export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () => {}, WS = (typeof WebSocket !== 'undefined' ? WebSocket : null), minuteur = setTimeout, annuler = clearTimeout, intervalle = setInterval, arretIntervalle = clearInterval, delaiReponse = REPONSE_BATTEMENT_MS }) {
   if (!WS || !url || !cleApi || !uid) return { fermer() {}, etat: () => 'absent', essais: () => 0 };
   const sujet = `realtime:${SUJET_CANAL}${uid}`;
   let ws = null, ref = 0, battement = null, reprise = null, ferme = false, refuse = false, etat = 'ferme', essais = 0, jonction = null;
+  let attenteBattement = null, gardeBattement = null;   // (28 déc.) le battement envoyé qui attend SA réponse, et son délai
   const poser = (e) => { if (etat !== e) { etat = e; try { surEtat(e); } catch (_) {} } };
   const envoyer = (o) => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (_) {} };
   const relancer = () => {
@@ -308,7 +311,23 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
     const attente = Math.min(5 * 60000, 5000 * 2 ** Math.min(essais, 6));
     reprise = minuteur(() => { reprise = null; ouvrir(); }, attente);
   };
-  const nettoyer = () => { if (battement) { arretIntervalle(battement); battement = null; } };
+  const nettoyer = () => { if (battement) { arretIntervalle(battement); battement = null; } attenteBattement = null; if (gardeBattement) { annuler(gardeBattement); gardeBattement = null; } };
+  // (28 déc., vente-du-jour — Julien : « ça vient de s'afficher, mais ça a pris du temps ») UNE PRISE MUETTE SE VOIT. Mesuré en
+  // production (lecture seule) : la vente faite à T, son e-mail rangé à T + 1,5 min et DIFFUSÉ aussitôt sur `vrm-lignes:<uid>`, la liste
+  // relue par l'extension à T + 23 min ; l'app ouverte ne l'a montrée qu'après. Une prise que l'iPhone a laissée « ouverte » sans plus
+  // rien recevoir (réseau changé, écran verrouillé) gardait l'état 'joint' : la veille ralentissait à 2 min (10 min sans geste) et les
+  // sondes de 2 min se taisaient (`veilleVivante` 15 min) — rien n'arrivait. Le battement envoyé toutes les 25 s attend maintenant SA
+  // réponse (`phx_reply` du sujet `phoenix`, même `ref`) : sans réponse en `delaiReponse`, la prise est MORTE — fermée, dite 'ferme'
+  // (la veille repart à 15 s tout de suite) et rouverte AUSSITÔT ; rejointe, une sonde rattrape ce qui a été écrit pendant ce temps.
+  // Aucune lecture de plus : le battement partait déjà.
+  const morte = () => {
+    if (ferme || refuse) return;
+    const w = ws; ws = null; nettoyer();
+    try { if (w) { w.onclose = null; w.onmessage = null; w.close(); } } catch (_) {}
+    poser('ferme');
+    if (reprise) { annuler(reprise); reprise = null; }
+    ouvrir();
+  };
   function ouvrir() {
     if (ferme) return;
     const j = typeof jeton === 'function' ? jeton() : jeton;
@@ -320,13 +339,16 @@ export function ouvrirCanal({ url, cleApi, jeton, uid, surLigne, surEtat = () =>
       envoyer({ topic: sujet, event: 'phx_join', ref: jonction, join_ref: jonction,
         payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: true }, access_token: j } });
       battement = intervalle(() => {
-        envoyer({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) });
+        const rb = String(++ref);
+        envoyer({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: rb });
+        if (!attenteBattement) { attenteBattement = rb; gardeBattement = minuteur(() => { gardeBattement = null; if (attenteBattement) morte(); }, delaiReponse); }
         const jt = typeof jeton === 'function' ? jeton() : jeton;
         if (jt && jt !== j) envoyer({ topic: sujet, event: 'access_token', payload: { access_token: jt }, ref: String(++ref), join_ref: jonction });
       }, 25000);
     };
     ws.onmessage = (ev) => {
       let m = null; try { m = JSON.parse(ev && ev.data); } catch (_) { return; }
+      if (m && m.topic === 'phoenix' && m.event === 'phx_reply') { if (attenteBattement && m.ref === attenteBattement) { attenteBattement = null; if (gardeBattement) { annuler(gardeBattement); gardeBattement = null; } } return; }
       if (!m || m.topic !== sujet) return;
       if (m.event === 'phx_reply' && m.ref === jonction) {
         if (m.payload && m.payload.status === 'ok') { poser('joint'); essais = 0; }
