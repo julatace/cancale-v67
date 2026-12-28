@@ -50,6 +50,9 @@
   .ro-cols .ro-col[aria-pressed="true"] > span { font-weight: 600; }
   /* (27 déc., audit) Beaucoup de tailles : des colonnes lisibles qui défilent DANS la carte (elles se chevauchaient et en sortaient). */
   .ro-ts-tai { min-width: 0; } .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), minmax(30px, 1fr)); gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; } .ro-ts-tai .ro-cols::-webkit-scrollbar { display: none; } .ro-ts-tai .ro-col > span { max-width: 100%; overflow: hidden; text-overflow: clip; }
+  /* (28 déc., v18-clics-app — banc app-chaque-clic, 390) Au doigt, chaque colonne de taille (elle filtre le stock) fait 44 px : 30 px
+     ratait la voisine. La barre garde sa largeur de 30 px ; la rangée défile déjà. */
+  @media (pointer: coarse) { .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), minmax(44px, 1fr)); gap: 0; } }
   .ro-cols.is-petit { gap: 4px; height: 112px; }
   .ro-cols.is-petit .ro-col { cursor: default; }
   .ro-cols.is-petit .ro-col > i { max-width: 22px; }
