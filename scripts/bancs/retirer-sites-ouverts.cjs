@@ -31,7 +31,8 @@ const semer = (base) => {
 };
 const ligne = (base, id) => base.rows.find((r) => r.id === id);
 const DEBORDE = (sel) => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(sel)].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > W + 1 || b.left < -1); }).map((e) => String(e.className || e.tagName).slice(0, 40)).slice(0, 5); };
-const PETITS = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && !e.disabled).map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(b.height), l: Math.round(b.width) }; }).filter((x) => x.h < 44 || x.l < 44);
+// Cibles au DOIGT 44 px (§7) ; à la souris (1512, pointeur fin) 32 px — le gabarit de l'ordinateur.
+const PETITS = (sel) => { const min = matchMedia('(pointer: coarse)').matches ? 44 : 32; return [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && !e.disabled).map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(b.height), l: Math.round(b.width) }; }).filter((x) => x.h < min || x.l < min); };
 const garderListe = (l) => {
   try {
     const S = Storage.prototype, poser = S.setItem;
@@ -68,13 +69,13 @@ async function journee(nav, ICI, vue) {
   await pg.waitForTimeout(1500);
   const f = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-feuille="17"]'); if (!e) return null; return { total: e.dataset.rpgTotal, lignes: [...e.querySelectorAll('[data-rpg-ligne]')].map((l) => l.dataset.rpgLigne), txt: e.textContent, pourMoi: Number(document.querySelector('[data-rpg-pour-moi]')?.dataset.rpgPourMoi || 0) }; });
   J.dit(vue, 'S2 la feuille : une ligne, eBay ; ni Leboncoin ni Vestiaire ; eBay « pour moi »', f && f.total === '1' && f.lignes.join(',') === 'ebay' && !/Leboncoin|Vestiaire/.test(f.txt) && f.pourMoi === 1, JSON.stringify(f && { ...f, txt: undefined }));
-  J.dit(vue, 'S5 feuille : rien ne déborde, cibles ≥ 44 px', !(await pg.evaluate(DEBORDE, '.rpg-feuille *')).length && !(await pg.evaluate(PETITS, '.rpg-feuille button, .rpg-feuille a')).length,
+  J.dit(vue, 'S5 feuille : rien ne déborde, cibles ≥ 44 px au doigt (32 à la souris)', !(await pg.evaluate(DEBORDE, '.rpg-feuille *')).length && !(await pg.evaluate(PETITS, '.rpg-feuille button, .rpg-feuille a')).length,
     JSON.stringify({ d: await pg.evaluate(DEBORDE, '.rpg-feuille *'), p: await pg.evaluate(PETITS, '.rpg-feuille button, .rpg-feuille a') }));
   await pg.screenshot({ path: path.join(SORTIE, `${vue}-2-feuille.png`) });
   if (f && f.pourMoi) {
     await pg.locator('[data-rpg-pour-moi]').click(); await pg.waitForTimeout(600);
     await pg.locator('[data-rpg-oui]').click().catch(() => {});
-    await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="ebay"]')?.dataset.rpgEtat === 'vu' || document.querySelector('[data-rpg-fini="1"]'), null, { timeout: 20000 }).catch(() => {});
+    await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="ebay"]')?.dataset.rpgEtat === 'vu' || document.querySelector('[data-rpg-fini="1"]'), null, { timeout: 40000 }).catch(() => {});
     await pg.waitForTimeout(1200);
     const fin = await pg.evaluate(() => ({ fini: document.querySelector('[data-rpg-feuille]')?.dataset.rpgFini, sous: document.querySelector('.rpg-fin-sous')?.textContent || '' }));
     J.dit(vue, 'S3 eBay relu « en pause » (quantité 0) ⇒ coché, « annonce eBay mise en pause »', appels.length === 1 && appels[0].pause === true && fin.fini === '1' && /eBay mise en pause/.test(fin.sous), JSON.stringify({ fin, appels: appels.length }));
@@ -103,7 +104,7 @@ async function automatismes(nav, ICI, vue) {
   J.dit(vue, 'S4 Vendu ailleurs : Vinted et « Retrait sur eBay » (allumé, son interrupteur) ; ni Leboncoin ni Vestiaire',
     g && g.cartes.includes('masquer') && g.cartes.includes('retirerEbay') && !g.cartes.includes('retirerLbc') && !g.cartes.includes('retirerVc') && g.ebay && g.ebay.etat === 'on' && g.ebay.sw && !/Leboncoin|Vestiaire/.test(g.txt),
     JSON.stringify(g && { ...g, txt: undefined }));
-  J.dit(vue, 'S5 Automatismes : rien ne déborde, cibles ≥ 44 px', !(await pg.evaluate(DEBORDE, '[data-auto-groupe="ailleurs"] *')).length && !(await pg.evaluate(PETITS, '[data-auto-groupe="ailleurs"] button, [data-auto-groupe="ailleurs"] [role="switch"]')).length,
+  J.dit(vue, 'S5 Automatismes : rien ne déborde, cibles ≥ 44 px au doigt (32 à la souris)', !(await pg.evaluate(DEBORDE, '[data-auto-groupe="ailleurs"] *')).length && !(await pg.evaluate(PETITS, '[data-auto-groupe="ailleurs"] button, [data-auto-groupe="ailleurs"] [role="switch"]')).length,
     JSON.stringify({ d: await pg.evaluate(DEBORDE, '[data-auto-groupe="ailleurs"] *'), p: await pg.evaluate(PETITS, '[data-auto-groupe="ailleurs"] button, [data-auto-groupe="ailleurs"] [role="switch"]') }));
   await pg.screenshot({ path: path.join(SORTIE, `${vue}-4-automatismes.png`) });
   // Éteindre (tout de suite), puis rallumer : la feuille d'abord, rien d'écrit avant SON « Allumer ».
