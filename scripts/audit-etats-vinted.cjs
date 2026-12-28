@@ -278,7 +278,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
     try { r = surfaces(L, T, Lit); } catch (err) { note('exception', `${L[1].trim()} | ${T ? T.s : '—'} | ${err.message}`); continue; }
     n++;
     const nom = `[${L[0]} « ${L[1].trim().slice(0, 34)} »] × [txn ${T ? `${T.s}${T.ss ? ' · ' + T.ss.trim().slice(0, 18) : ''} relue ${cap === APRES ? 'après' : 'avant'}` : 'aucune'}] × [litige ${Lit ? Lit.nom : 'aucun'}] ⇒ ${e}`;
-    if (r.vendu !== VENDU(e)) note('Vendu / Reçu / CA (app)', `${nom} — compté ${r.vendu}`);
+    if (r.vendu !== VENDU(e)) note('Vendu / CA (app, ventesFaites)', `${nom} — compté ${r.vendu}`);
     if (r.venduServeur !== VENDU(e)) note('Vendu du bilan (serveur)', `${nom} — compté ${r.venduServeur}`);
     if (r.aExpApp !== (e === 'a_expedier')) note('À expédier (app : Colis, Ma journée, cloche)', `${nom} — ${r.aExpApp}`);
     if (r.aExpServeur !== (e === 'a_expedier')) note('À expédier (widget, rappels)', `${nom} — ${r.aExpServeur}`);
@@ -290,7 +290,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   }
   if (process.env.ETATS_DUMP) fs.writeFileSync(process.env.ETATS_DUMP, JSON.stringify(Object.fromEntries(ecarts), null, 1));
   console.log(`  (ventes : ${n} cellules possibles sur ${LISTES.length} listes × ${TXNS.length - 1} transactions × 2 heures (+ aucune) × ${LITIGES.length} litiges)`);
-  const SURF = ['Vendu / Reçu / CA (app)', 'Vendu du bilan (serveur)', 'À expédier (app : Colis, Ma journée, cloche)', 'À expédier (widget, rappels)', 'À expédier (extension, résumé du widget)', 'Étiquette de la vente (filtre)', 'Case de l\'écran Ventes', 'Panneau « Commandes » de l\'extension', 'Bordereau imprimable', 'exception'];
+  const SURF = ['Vendu / CA (app, ventesFaites)', 'Vendu du bilan (serveur)', 'À expédier (app : Colis, Ma journée, cloche)', 'À expédier (widget, rappels)', 'À expédier (extension, résumé du widget)', 'Étiquette de la vente (filtre)', 'Case de l\'écran Ventes', 'Panneau « Commandes » de l\'extension', 'Bordereau imprimable', 'exception'];
   SURF.forEach((s, i) => { const l = ecarts.get(s) || []; if (s === 'exception' && !l.length) return; dit(l.length === 0, `M${i + 1} ${s} : un seul état par vente (${l.length} cellule${l.length > 1 ? 's' : ''} en désaccord)`, l.slice(0, 8).join('\n') + (l.length > 8 ? `\n… et ${l.length - 8} autres` : '')); });
 
   // ── ACHATS : « à retirer », litige, retour (le bordereau du retour est le sien) ──
