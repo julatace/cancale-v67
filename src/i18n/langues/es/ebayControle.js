@@ -1,6 +1,11 @@
 // es · (28 déc., v18-ebay2) le contrôle eBay — src/ebay/ControleEbay.jsx.
 export default {
   "ebq.photos.vont": "{n} de {total} fotos se enviarán",
+  "ebq.photos.vont.un": "1 de {total} fotos se enviará",
+  "ebq.photos.manque.un": "Falta 1 foto de Vinted",
+  "ebq.photos.bloc": "{n} de {total} fotos de Vinted",
+  "ebq.photos.max": "eBay admite {max} como máximo.",
+  "ebq.afaire.titre": "Consejos",
   "ebq.photos.vontPasSu": "Se enviarán {n} fotos",
   "ebq.photos.manque": "Faltan {n} fotos de Vinted",
   "ebq.photos.manque.pourquoi": "VRM solo leyó {n} de las {total} fotos del anuncio de Vinted. No se envía nada hasta que estén todas: vuelve a leer Vinted o elige publicar con estas.",

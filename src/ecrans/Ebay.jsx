@@ -1133,6 +1133,7 @@ function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, o
               <div style={tuile}>
                 <PhotoVinted src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 <button type="button" data-ebay-photo-retirer={i} onClick={() => onUrls(urls.filter((_, j) => j !== i))} aria-label={tr('ebx.retirerPhoto', { v: i + 1 })} style={croix}><span style={rond}>×</span></button>
+                <span data-ebay-photo-rang={i + 1} aria-hidden="true" style={{ position: 'absolute', top: 4, left: 4, minWidth: 18, height: 18, padding: '0 4px', boxSizing: 'border-box', borderRadius: 3, background: 'rgba(0,0,0,.62)', color: '#fff', fontSize: 11, lineHeight: '18px', fontWeight: 700, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
                 {i === 0 && <span style={{ position: 'absolute', bottom: 0, left: 0, right: 0, fontSize: 11, textAlign: 'center', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '2px 0', fontWeight: 600 }}>{tr('ebx.couverture')}</span>}
               </div>
               {urls.length > 1 && <div style={{ display: 'flex' }}>
@@ -2176,8 +2177,10 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {/* 1 bis — LES PHOTOS (5 nov.) : celles de l'annonce Vinted et celles
               qu'il prend ou choisit ici ; l'ordre est le sien (la 1ʳᵉ est la
               couverture), chacune se retire. */}
-          <BlocEbay n="1b" ancre="photos" titre={tr('rt.ac.f.photos')} right={<span className="ebf-compte-n" data-ebay-photos-n={urls.length}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
-            {!enLot && urls.length ? <BilanPhotosEbay bilan={bilanPhotos} relireEnCours={photosEtat === 'cherche'} onRelire={pairSel && pairSel.uid ? () => chercherPhotosVinted(pairSel) : null}
+          <BlocEbay n="1b" ancre="photos" titre={tr('rt.ac.f.photos')} right={<span className="ebf-compte-n" data-ebay-photos-n={urls.length}>{!enLot && bilanPhotos && bilanPhotos.total > 0 ? tr('ebq.photos.bloc', { n: String(bilanPhotos.n), total: String(bilanPhotos.total) }) : `${urls.length}/${PHOTOS_EBAY_MAX}`}</span>}>
+            {/* (28 déc., revue) UN compte (celui de Vinted, dans le titre du bloc), UNE rangée de vignettes (celle qu'il modifie,
+                numérotée) : le bilan ne dit que le manque et ses deux gestes. */}
+            {!enLot && urls.length ? <BilanPhotosEbay compact plafond={PHOTOS_EBAY_MAX} bilan={bilanPhotos} relireEnCours={photosEtat === 'cherche'} onRelire={pairSel && pairSel.uid ? () => chercherPhotosVinted(pairSel) : null}
               onChoisir={photosPartielles && nVinted > 0 ? null : () => setPhotosPartiellesOk(true)} /> : null}
             <PhotosEbayEditeur urls={urls} envois={envois} places={placesPhotos(urls, envois.length)} message={photosMsg}
               onUrls={(l) => { const k = (x) => x.filter((u) => !estPhotoAjoutee(u)).length; const d0 = k(urls) - k(l); if (d0 > 0) setRetireesMain((n) => n + d0); setUrls(l); }} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} numero={!enLot && pairSel && pairSel.num ? String(pairSel.num) : null} />
@@ -3778,12 +3781,13 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
                 : null}
             </div>
             </button>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+            {/* (28 déc., revue) « ⋯ » À GAUCHE de « Publier », sur la même ligne : la rangée ne double plus de hauteur. */}
+            <div data-brouillon-gestes="" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: 160 }}>
               <button type="button" className="sb-touche" data-brouillon-publier={d.id} disabled={busy || connected !== true || !!b.err} onClick={() => publierBrouillons([d])}
-                style={{ ...btn, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
+                style={{ ...btn, order: 1, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
               <button type="button" className="sb-rond" data-brouillon-plus={d.id} aria-expanded={menuBr === d.id ? 'true' : 'false'} aria-label={tr('ebl.br.plus')} onClick={() => setMenuBr((m) => (m === d.id ? null : d.id))}
-                style={{ ...btn, minWidth: 44, minHeight: 44, padding: 0, borderColor: 'transparent', fontSize: 18, lineHeight: 1 }}>⋯</button>
-              {menuBr === d.id ? <button type="button" data-brouillon-supprimer={d.id} onClick={() => { setMenuBr(null); supprimer(d); }} aria-label={tr('td.supprimerBrouillon')} style={{ ...btn, minHeight: 44, borderColor: 'transparent', color: E.danger }}>{tr('ebl.br.supprimer')}</button> : null}
+                style={{ ...btn, order: 0, minWidth: 44, minHeight: 44, padding: 0, borderColor: 'transparent', fontSize: 18, lineHeight: 1 }}>⋯</button>
+              {menuBr === d.id ? <button type="button" data-brouillon-supprimer={d.id} onClick={() => { setMenuBr(null); supprimer(d); }} aria-label={tr('td.supprimerBrouillon')} style={{ ...btn, order: 2, minHeight: 44, borderColor: 'transparent', color: E.danger }}>{tr('ebl.br.supprimer')}</button> : null}
             </div>
           </div>
         );
@@ -5989,8 +5993,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const pasSuOnglet = pasSu.filter((x) => !(sansVinted && /Vinted/.test(x)));
   const lignePasSuOnglet = pasSuOnglet.length > 0 ? <p className="vrm-ebe-etat" role="status" data-ebay-pas-su={pasSuOnglet.length} data-ebe-etat-ligne="">{tr(pasSuOnglet.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</p> : null;
   const lignePasSu = partie ? lignePasSuOnglet : pasSu.length > 0 && (
+    // (28 déc., revue) ≈ 30 mots à l'écran ⇒ une phrase courte, la phrase entière sous « Pourquoi ? » (rien de retiré).
     <div data-ebay-pas-su={pasSu.length} style={{ ...bloc(E.warn), fontSize: 13, color: E.text, lineHeight: 1.5 }}>
-      {tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}
+      <span data-ebay-pas-su-court="">{tr(pasSu.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</span>{' '}
+      <Pourquoi>{tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}</Pourquoi>
     </div>
   );
   // ── 2 bis. LES VENTES VINTED QUE L'ANTI DOUBLE VENTE NE VOIT PAS (11 octobre)
@@ -6397,7 +6403,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         UNE ligne « • À faire · N › » ; sa feuille garde chaque ligne et son geste (filtrer, aller au bloc). */
   const nAFaireTel = telAnn ? conseils.length + (tLiaisonAnn ? (tLiaisonAnn.n ? 1 : 0) + (tLiaisonAnn.nContra ? 1 : 0) : 0) + (ligneSansPreuve ? 1 : 0) + (lignePasSu ? 1 : 0) : 0;
   const aFaireEbay = (
-    <AFaireSite site="ebay" n={telAnn ? nAFaireTel : conseils.length}>
+    <AFaireSite site="ebay" titre={tr('ebq.afaire.titre')} n={telAnn ? nAFaireTel : conseils.length}>   {/* (28 déc., revue) « À faire · 1 » se lisait comme « 1 brouillon à faire » à côté des brouillons prêts : ce sont des conseils */}
     {conseils.length > 0 && (
       <div className="vrm-eb-afaire" data-ebay-conseils={conseils.length}>
         <div className="vrm-eb-afaire-titre">{tr('ebx.faireEbay')}</div>

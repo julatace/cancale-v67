@@ -17,21 +17,24 @@ import './controle-ebay.css';
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
 
 // ── a. avant l'envoi ────────────────────────────────────────────────────────────────────────────────────────────────
-export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, relireEnCours = false }) {
+// `compact` (le formulaire) : les vignettes numérotées SONT la rangée qu'il modifie dessous et le compte est dans le titre du
+// bloc — ici seulement la ligne du manque et ses deux gestes (rien quand tout part).
+export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, relireEnCours = false, compact = false, plafond = 0 }) {
   if (!bilan) return null;
   const { cle, n, total, manque } = bilan;
+  if (compact && cle !== 'manque' && cle !== 'pas-su') return null;
   const titre = cle === 'aucune' ? tr('ebq.photos.aucune')
-    : cle === 'manque' ? tr('ebq.photos.manque', { n: String(manque) })
+    : cle === 'manque' ? tr(manque === 1 ? 'ebq.photos.manque.un' : 'ebq.photos.manque', { n: String(manque) })
     : cle === 'choisi' ? tr('ebq.photos.choisi', { n: String(n), total: String(total) })
     : cle === 'pas-su' ? tr('ebq.photos.vontPasSu', { n: String(n) })
-    : tr('ebq.photos.vont', { n: String(n), total: String(total) });
+    : tr(n === 1 ? 'ebq.photos.vont.un' : 'ebq.photos.vont', { n: String(n), total: String(total) });
   return (
     <div className="ebc-cadre" data-ebay-bilan-photos={cle} data-n={n} data-total={total == null ? '' : total} data-bloque={bilan.bloque ? '1' : '0'}>
       <div className="ebc-tete">
         <span className={'ebc-titre' + (bilan.bloque ? ' est-geste' : '')}>{titre}</span>
-        {cle === 'manque' || cle === 'complet' || cle === 'choisi' ? <span className="ebc-compte" data-ebc-compte="">{n}/{total}</span> : null}
+        {!compact && (cle === 'manque' || cle === 'complet' || cle === 'choisi') ? <span className="ebc-compte" data-ebc-compte="">{n}/{total}</span> : null}
       </div>
-      {n > 0 ? (
+      {n > 0 && !compact ? (
         <ol className="ebc-vignettes" aria-label={titre} data-ebc-ordre="">
           {bilan.photos.map((u, i) => (
             <li key={u + i} className="ebc-vignette" data-ebc-photo={i + 1}>
@@ -44,10 +47,10 @@ export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, reli
       {cle === 'manque' ? (
         <>
           <div className="ebc-gestes">
-            {onRelire ? <button type="button" className="ebc-touche" data-ebc-relire="" disabled={relireEnCours} onClick={onRelire}>{tr('ebq.photos.relire')}</button> : null}
-            {onChoisir && n > 0 ? <button type="button" className="ebc-touche est-discret" data-ebc-avec-celles={n} onClick={onChoisir}>{tr('ebq.photos.avecCelles', { n: String(n) })}</button> : null}
+            {onRelire ? <button type="button" className="sb-touche ebc-touche" data-ebc-relire="" disabled={relireEnCours} onClick={onRelire}>{tr('ebq.photos.relire')}</button> : null}
+            {onChoisir && n > 0 ? <button type="button" className="sb-touche ebc-touche" data-ebc-avec-celles={n} onClick={onChoisir}>{tr('ebq.photos.avecCelles', { n: String(n) })}</button> : null}
           </div>
-          <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.photos.manque.pourquoi', { n: String(n), total: String(total) })}</Pourquoi>
+          <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.photos.manque.pourquoi', { n: String(n), total: String(total) })}{compact && plafond ? ' ' + tr('ebq.photos.max', { max: String(plafond) }) : ''}</Pourquoi>
         </>
       ) : cle === 'pas-su' ? <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.photos.pasSu.pourquoi')}</Pourquoi> : null}
     </div>
@@ -126,13 +129,13 @@ export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = t
         <span className="ebc-titre">{plan.prets.length ? tr('ebq.br.prets', { n: String(plan.prets.length), total: String(total) }) : tr('ebq.br.aucunPret')}</span>
         {plan.raison === 'quota' ? <span className="ebc-note est-geste">{tr('ebq.br.quota')}</span>
           : plan.raison ? <span className="ebc-note">{tr('ebq.br.plafond', { n: String(plan.plafond) })}</span> : null}
+        <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.br.pourquoi')}</Pourquoi>
       </div>
       {n > 0 ? (
         <button type="button" className="ebc-touche est-plein ebc-large" data-ebay-publier-prets={n} disabled={occupe || !connecte} onClick={() => onPublier && onPublier(plan.lot)}>
           {tr('ebq.br.publierPrets', { n: String(n) })}
         </button>
       ) : null}
-      <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.br.pourquoi')}</Pourquoi>
     </div>
   );
 }

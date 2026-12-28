@@ -124,7 +124,7 @@ async function verifier(racine, racineRoute = racine) {
       'A7. l’écran : « Publier » refusé tant qu’il manque des photos (gardePublier)');
     dit(/photosTotal: photosPartielles \? photosPartielles\.total : \(photosManquent \? bilanPhotos\.total : undefined\)/.test(ecran) && /Number\(d\.photosTotal\) > urls\.length\) return \{ err:/.test(ecran),
       'A8. le brouillon garde le nombre de Vinted : jamais « prêt » avec 1 sur 14');
-    dit(/<BilanPhotosEbay bilan=\{bilanPhotos\}/.test(ecran) && /data-ebay-bilan-photos=\{cle\}/.test(vue) && /data-ebc-photo=\{i \+ 1\}/.test(vue), 'A9. le bilan et les vignettes numérotées sont à l’écran');
+    dit(/<BilanPhotosEbay compact plafond=\{PHOTOS_EBAY_MAX\} bilan=\{bilanPhotos\}/.test(ecran) && /data-ebay-bilan-photos=\{cle\}/.test(vue) && /data-ebay-photo-rang=\{i \+ 1\}/.test(ecran) && /tr\('ebq\.photos\.bloc'/.test(ecran), 'A9. le bilan (le manque) et la rangée numérotée qu’il modifie sont à l’écran ; un seul compte, celui de Vinted');
   });
 
   // B ─ après l'envoi
