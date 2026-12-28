@@ -1927,8 +1927,8 @@
     iac_refaire_fait: { fr: "Texte refait.", en: "Text rewritten.", es: "Texto rehecho.", it: "Testo rifatto.", de: "Text neu geschrieben." },
     iac_refaire_ko: { fr: "Pas refait : ton texte est resté.", en: "Not rewritten: your text is unchanged.", es: "No se rehízo: tu texto sigue igual.", it: "Non rifatto: il tuo testo è rimasto.", de: "Nicht neu geschrieben: Dein Text ist geblieben." },
     iac_refaire_prevu: { fr: "Elle réécrit. Le nouveau texte arrive ici.", en: "Rewriting. The new text will appear here.", es: "Reescribiendo. El nuevo texto llega aquí.", it: "Sta riscrivendo. Il nuovo testo arriva qui.", de: "Wird neu geschrieben. Der neue Text erscheint hier." },
-    iac_modifier: { fr: "Modifier", en: "Edit", es: "Modificar", it: "Modifica", de: "Ändern" },
-    iac_modifier_note: { fr: "Le départ est annulé. Corrige, puis envoie.", en: "Sending is cancelled. Edit, then send.", es: "El envío está anulado. Corrige y envía.", it: "L’invio è annullato. Correggi, poi invia.", de: "Das Senden ist abgebrochen. Ändern, dann senden." },
+    iac_modifier: { fr: "Modifier", en: "Edit", es: "Editar", it: "Modifica", de: "Bearbeiten" },
+    iac_modifier_note: { fr: "Le départ est annulé. Corrige, puis envoie.", en: "Sending is cancelled. Edit, then send.", es: "El envío está anulado. Corrige y envía.", it: "L’invio è annullato. Correggi, poi invia.", de: "Das Senden ist abgebrochen. Bearbeiten, dann senden." },
     iac_annuler: { fr: "Annuler", en: "Cancel", es: "Anular", it: "Annulla", de: "Abbrechen" },
     iac_ecrit: { fr: "Rempli par l’IA : {l}", en: "Filled in by the AI: {l}", es: "Rellenado por la IA: {l}", it: "Compilato dall’IA: {l}", de: "Von der KI ausgefüllt: {l}" },
     iac_ecrit_rien: { fr: "L’IA n’a rien rempli.", en: "The AI filled in nothing.", es: "La IA no rellenó nada.", it: "L’IA non ha compilato nulla.", de: "Die KI hat nichts ausgefüllt." },
@@ -6394,6 +6394,7 @@
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
 
 
 
