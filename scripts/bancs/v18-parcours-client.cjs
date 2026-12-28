@@ -35,7 +35,7 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 
 // La liste de l'onglet, LUE dans sa source (jamais recopiée ici).
 const SRC_ETAPES = fs.readFileSync(path.join(RAC, 'src', 'admin', 'parcoursClient', 'etapes.js'), 'utf8');
-const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',[^\n]*etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], etat: m[2] }));
+const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',([^\n]*)etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], tel: /\btel: true\b/.test(m[2]), etat: m[3] }));
 
 let ko = 0, nOk = 0;
 const dit = (bon, quoi, det) => { if (bon) nOk++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(det).slice(0, 400) : ''}`); };
@@ -97,7 +97,7 @@ async function brancher(pg, base) {
     if (/\/resend$/.test(u.pathname)) return j(200, {});
     if (/\/verify$/.test(u.pathname)) {
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (_) {}
-      if (String(b.token || '') !== '123456' && !b.token_hash) return j(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
+      if (String(b.token || '') !== '12345678' && !b.token_hash) return j(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
       return j(200, sessionGoTrue());
     }
     if (/\/user$/.test(u.pathname)) return j(200, utilisateur());
@@ -134,6 +134,8 @@ async function brancher(pg, base) {
     if (mode === 'abonnement') return j(200, { ok: true, proprietaire: base.proprio, acces: true, etat: 'essai', jours: 7 });
     if (mode === 'proprietaire') return j(200, { ok: true, proprietaire: base.proprio });
     if (mode === 'confidentialite') return j(200, { ok: true, uid: UID });
+    // La forme réelle de api/email-rattacher.js `preuves` pour un vendeur neuf sur la base cloisonnée : aucune adresse encore.
+    if (mode === 'preuves') return j(200, { ok: true, cloisonnee: true, installation: false, adresses: {}, collecteur: null, plafondJour: 200 });
     return j(200, {});
   });
 }
@@ -166,10 +168,16 @@ async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee
         if (connecte) { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('schema_cloisonne', '1'); }
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         if (ext) localStorage.setItem('banc_ext', ext);
+        // Le parcours d'un VRAI nouveau : la bienvenue du robot et la visite ne sont pas marquées vues par la porte des bancs.
+        localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1');
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
   }, [{ access_token: jeton(UID), refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: UID, email: EMAIL, totp: [], created_at: new Date(Date.now() - 90000).toISOString() } }, sombre, connecte, ext]);
+  // À CHAQUE chargement (l'app vide l'appareil à la connexion d'un autre vendeur, drapeaux compris) : ce banc juge la bienvenue
+  // et la visite d'un vrai nouveau, la porte des bancs ne doit pas les marquer vues.
+  await pg.addInitScript(() => { try { if (window.top === window) { localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1');
+    for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) if (/"at":"banc"/.test(localStorage.getItem(k) || '')) localStorage.removeItem(k); } } catch (_) {} });
   await pg.addInitScript(PONT, [EMAIL, UID, VERSION_EXT]);
   await brancher(pg, base);
   return { ctx, pg, journal, tel };
@@ -183,8 +191,11 @@ const RAW = /\b(dm|pn|tvb|oanv|accueil|auth|cx|v2v|pc|ea|nv|pp|pps|anim)\.[a-z][
 const MESURE = (pg, zone) => pg.evaluate((zone) => {
   const Z = (zone && document.querySelector(zone)) || document.body;
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-  const petits = [...Z.querySelectorAll('button, a[href], [role="switch"], [role="radio"], [role="tab"], input[type="checkbox"]')].filter(vis)
-    .map((e) => { const r = e.getBoundingClientRect(); return [(e.textContent || '').trim().slice(0, 24) || e.getAttribute('aria-label') || e.tagName, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
+  // Ce qu'on touche : une case dans son <label> se touche par le label entier ; un contenu d'un <details> fermé n'est pas affiché.
+  const cible = (e) => (e.matches('input[type="checkbox"]') && e.closest('label')) || e;
+  const cache = (e) => { const d = e.closest('details:not([open])'); return !!d && !e.closest('summary'); };
+  const petits = [...Z.querySelectorAll('button, a[href], [role="switch"], [role="radio"], [role="tab"], input[type="checkbox"]')].filter((e) => vis(e) && !cache(e))
+    .map((e) => { const r = cible(e).getBoundingClientRect(); return [(e.textContent || '').trim().slice(0, 24) || e.getAttribute('aria-label') || e.tagName, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
   // Un texte coupé : un élément qui cache ce qu'il porte (ellipsis ou overflow hidden), feuille de texte seulement.
   const coupes = [...Z.querySelectorAll('h1, h2, h3, p, button, a, span, b, strong, label')].filter((e) => vis(e) && e.children.length === 0 && (e.textContent || '').trim().length > 2)
     .filter((e) => { const s = getComputedStyle(e); return (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 2; }).map((e) => e.textContent.trim().slice(0, 40));
@@ -235,25 +246,39 @@ async function parcours(nav, vueNom) {
     await toucher(pg, '[data-auth-valider]');
     // 3. Le code de l'e-mail
     if (!(await E('code-email', { attendu: '[data-code-email], .vrm-code-email, input[autocomplete="one-time-code"]' }))) return;
+    if (tel) {   // « Pourquoi ? » ouvert : le lien de connexion et « Confirmer avec ce lien » se touchent au doigt (44 px)
+      await pg.evaluate(() => { const d = document.querySelector('[data-code-pourquoi]'); if (d) d.open = true; });
+      const mp = await MESURE(pg, '[data-code-pourquoi]');
+      dit(!mp.petits.length, `[${vueNom}] code-email, « Pourquoi ? » ouvert : 44 px au doigt`, JSON.stringify(mp.petits));
+      await pg.evaluate(() => { const d = document.querySelector('[data-code-pourquoi]'); if (d) d.open = false; });
+    }
     const champ = pg.locator('input[autocomplete="one-time-code"]').first();
-    if (await champ.count()) { await champ.click().catch(() => {}); await pg.keyboard.type('123456', { delay: 40 }); }
+    if (await champ.count()) { await champ.click().catch(() => {}); await pg.keyboard.type('12345678', { delay: 40 }); }
     await pg.waitForTimeout(400);
     await toucher(pg, '[data-code-valider], [data-code-email] button[type="submit"]');
     // 4. L'app s'ouvre : la bienvenue du robot
     const bienvenue = await E('robot-bienvenue', { attendu: '[data-pps-accueil]' });
     dit(base.auth.some((x) => /^POST \/verify/.test(x)), `[${vueNom}] le code tapé est vérifié par le serveur d'authentification (POST /verify)`, base.auth.join(' · '));
+    if (!bienvenue && process.env.DIAG) console.log('DIAG', JSON.stringify(await pg.evaluate(() => Object.keys(localStorage).filter((k) => /parcours|bienvenue|proprio|visite|exemple/.test(k)).map((k) => [k, String(localStorage.getItem(k)).slice(0, 120)]))), base.lignes.map((l) => l.id).join(','), JSON.stringify(main(base)).slice(0, 600), base.auth.join(' · ').slice(0, 400));
     if (bienvenue) await toucher(pg, '[data-pps-passer]');
     // 5. « Bien démarrer » : le sommaire, puis chaque page
     if (!(await E('parcours-sommaire', { attendu: '[data-parcours-nouveau][data-pn-etape="sommaire"]', zone: '[data-parcours-nouveau]' }))) return;
     await toucher(pg, '[data-pn-plein]');
-    for (let k = 0; k < 12; k++) {
+    let vuEtiq = false;
+    for (let k = 0; k < 14; k++) {
       const e = await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
       if (!e || e === 'sommaire') break;
       await E('parcours-' + e, { attendu: `[data-parcours-nouveau][data-pn-etape="${e}"]`, zone: '[data-parcours-nouveau]' });
-      if (e === 'pret') { await toucher(pg, '[data-pn-plein]'); break; }
+      if (e === 'pret') {
+        // « Quand tu veux » : l'étiquetage, comme le ferait un nouveau (puis retour sur « Tout est prêt »).
+        if (!vuEtiq && await visible(pg, '[data-dm-reste="etiquetage"]')) { vuEtiq = true; await toucher(pg, '[data-dm-reste="etiquetage"]'); continue; }
+        await toucher(pg, '[data-pn-plein]'); break;
+      }
       if (e === 'plateformes') { const coche = await pg.$eval('[data-pn-site="vinted"]', (x) => !!x.querySelector('.n-rangee-coche, [data-dm-coche="1"]')).catch(() => true); if (!coche) await toucher(pg, '[data-pn-site="vinted"]'); }
       if (e === 'etiquetage') { await toucher(pg, '[data-etiquetage-choix="qui:vrm"]'); await toucher(pg, '[data-etiquetage-choix="support:main"]'); await pg.waitForTimeout(400); await toucher(pg, '[data-pn-plein]'); }
-      else if (await visible(pg, '[data-dm-passer]')) await toucher(pg, '[data-dm-passer]');
+      // Le geste d'un vrai nouveau : le bouton plein (« Continuer »), sauf là où il ouvre un autre site (« Ouvrir vinted.fr ») :
+      // là, « Passer cette étape » (le banc n'a pas de vinted.fr).
+      else if (e === 'comptes' && await visible(pg, '[data-dm-passer]')) await toucher(pg, '[data-dm-passer]');
       else await toucher(pg, '[data-pn-plein]');
       const bouge = await attendre(pg, async () => (await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null)) !== e, 8000);
       dit(bouge, `[${vueNom}] « ${e} » : le geste de la page mène à la suivante (aucun bouton mort)`);
@@ -261,12 +286,15 @@ async function parcours(nav, vueNom) {
     }
     const ferme = await pg.waitForSelector('[data-parcours-nouveau]', { state: 'detached', timeout: 10000 }).then(() => true).catch(() => false);
     dit(ferme, `[${vueNom}] « Ouvrir VRM » ferme le parcours`);
-    // 6. Aujourd'hui
+    // 6. « Ouvrir VRM » mène aux Premiers pas ; le retour, à Aujourd'hui
+    await E('premiers-pas', { attendu: '[data-premiers-pas], .vrm-main h1' });
+    // L'onglet « Aujourd'hui » de la barre (en bas au téléphone, à gauche à l'ordinateur), comme le toucherait un nouveau.
+    dit(await toucher(pg, '[data-n-onglet="journee"], [data-n-entree="journee"]'), `[${vueNom}] l'onglet « Aujourd'hui » se touche depuis les Premiers pas`);
     await E('aujourdhui', { attendu: '.vrm-main h1' });
-    // 7. Le « + » ⇒ « Préparer une annonce »
-    const plus = '[data-nv-ouvrir], [data-nv-ouvrir-menu]';
-    const aPlus = await toucher(pg, plus);
-    dit(aPlus, `[${vueNom}] le « + » est là`);
+    // 7. Le « + » ⇒ « Préparer une annonce » : en haut à l'ordinateur, en tête du Menu (la grille) au téléphone
+    if (!(await visible(pg, '[data-nv-ouvrir]'))) await toucher(pg, '[data-v4-grille-menu]');
+    const aPlus = await toucher(pg, '[data-nv-ouvrir], [data-nv-ouvrir-menu]');
+    dit(aPlus, `[${vueNom}] le « + » (Nouveau) se trouve : ${tel ? 'Menu → Nouveau' : 'en haut'}`);
     await E('nouveau', { attendu: '[data-na-creer]' });
     await toucher(pg, '[data-na-creer]');
     if (!(await E('premiere-annonce', { attendu: '[data-na-sources]' }))) return;
@@ -336,7 +364,7 @@ async function onglet(nav, vueNom) {
       for (const v of VUES) {
         const vus = VU.filter((x) => x.vue === v);
         const ids = vus.map((x) => x.id);
-        const manquent = ETAPES_ONGLET.filter((e) => !ids.includes(e.id)).map((e) => e.id);
+        const manquent = ETAPES_ONGLET.filter((e) => !ids.includes(e.id) && !(e.tel && !/^390/.test(v))).map((e) => e.id);
         dit(!manquent.length, `[${v}] P1 chaque étape de l'onglet est jouée`, manquent.join(', '));
         const faux = ETAPES_ONGLET.filter((e) => e.etat === 'ok' && vus.some((x) => x.id === e.id && !x.ok)).map((e) => e.id);
         dit(!faux.length, `[${v}] P2 chaque étape dite « OK » par l'onglet est vue OK`, faux.join(', '));
