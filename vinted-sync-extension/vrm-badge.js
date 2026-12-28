@@ -12973,7 +12973,33 @@ function vrmVerifVisible(sel) {
   const carteVisible = () => CADRE || carte.classList.contains('on') || question.classList.contains('on') || hote.hasAttribute('data-mini10') || !!formulaireEl || !!cadreEl;
   const signeCarte = (e) => JSON.stringify([!e, pasSu, perime, !!formulaireDemande, !!changerCompte, !!justeConnecte, e && e.plateforme, e && e.vrm && [e.vrm.connecte, e.vrm.expiree, e.vrm.email], e && e.site && [e.site.id, e.site.choix], !!e && horsLigneVoulu(e), !!e && miniVoulu(e)]);
   try { new MutationObserver(() => { hote.toggleAttribute('data-carte', carte.classList.contains('on')); if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  // (28 déc., v18-boutons — Julien : « les boutons, quand on appuie dessus, ne marchent pas forcément ») <clic-garde-regle>
+  //    Un rendu REMPLACE tout le contenu du panneau (`poserHtml` ⇒ `replaceChildren`). S'il tombe entre l'appui et le relâché
+  //    (une capture de Vinted relue, une réponse du fond, l'horloge des favoris), le bouton relâché n'est plus le nœud appuyé :
+  //    le navigateur ne fait AUCUN clic. Tant qu'un bouton du panneau est enfoncé, un rendu demandé ATTEND le relâché ; il
+  //    part juste après le clic (le clic, lui, rend tout de suite : à cet instant le bouton est relâché). 1,5 s au plus.
+  // (`var` : `rendre` peut tourner AVANT cette ligne — jamais une zone morte temporelle, §4.6.)
+  var appui16 = { on: false, differe: false, minut: null };
+  var relacher16 = () => {
+    if (!appui16.on) return;
+    appui16.on = false; clearTimeout(appui16.minut);
+    // Après le clic : `pointerup`, `mouseup` et `click` partent du même geste ; le rendu attendu vient juste derrière.
+    if (appui16.differe) setTimeout(() => { if (appui16.differe && !appui16.on) { appui16.differe = false; try { rendre(); } catch (_) {} } }, 0);
+  };
+  try {
+    ombre.addEventListener('pointerdown', (ev) => {
+      if (ev.button != null && ev.button > 0) return;
+      const c = ev.target && ev.target.closest ? ev.target.closest('button, a[href], summary, label, [role=button], [role=tab], [role=switch], [role=checkbox], [role=menuitem], input[type=checkbox], input[type=radio]') : null;
+      if (!c || !carte.contains(c)) return;
+      appui16.on = true; clearTimeout(appui16.minut);
+      appui16.minut = setTimeout(relacher16, 1500);   // un appui long, un relâché perdu hors de la fenêtre : le panneau ne reste jamais figé
+    }, true);
+    for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, relacher16, true);
+    window.addEventListener('blur', relacher16);
+  } catch (_) {}
   function rendre() {
+    if (appui16 && appui16.on) { appui16.differe = true; return; }
+    if (appui16) appui16.differe = false;
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
