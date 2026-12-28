@@ -1654,6 +1654,7 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import ProgrammesFond from "./favorisPilote/ProgrammesFond.jsx";   // (28 déc., v18) un message aux favoris programmé part, VRM ouvert
+export { PIECES_ANIM } from './admin/animations/piecesApp.js';   // (28 déc., budget-vitesse) les pièces qu'une animation joue (Administration → Animations), demandées DEPUIS ce morceau : rien ne sort du morceau App
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
 import { requeteVeille, noterMajParLaBase, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";

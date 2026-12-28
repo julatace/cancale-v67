@@ -73,9 +73,16 @@ async function juger(mut = {}) {
   const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && !lire(a.source).includes(`'${a.evt}'`));
   dit(!evts.length, 'C2 chaque événement joué est écouté par l’app', evts.map((a) => a.evt).join(', '));
   // la scène monte le VRAI fichier : `source` importé par Scenes.jsx (ou, dans l'extension, par fichiersExtension.js)
-  const imp = S + lire(D + 'fichiersExtension.js');
+  // (28 déc., budget-vitesse) ses pièces de l'app passent par ./piecesApp.js (demandées depuis le morceau App) : le vrai fichier y est importé
+  const imp = S + lire(D + 'fichiersExtension.js') + lire(D + 'piecesApp.js');
   const copies = A.filter((a) => ['scene', 'ext'].includes(a.sorte) && a.source !== 'index.html').filter((a) => !imp.includes(path.posix.relative('src/admin/animations', a.source)));
   dit(!copies.length, 'C2 chaque scène importe le vrai composant', copies.map((a) => a.id + ' ' + a.source).join(', '));
+  // (28 déc., budget-vitesse) Scenes.jsx est un morceau ouvert SANS l'app (src/main.jsx) : une pièce de l'app qu'il demande lui-même
+  // devient une entrée à part, et ce qu'elle partage avec l'app sort du morceau App (téléchargé en plus à CHAQUE ouverture de l'app).
+  // Seuls permis ici : App.jsx, la page publique (accueil/) et ./fichiersExtension.js ; le reste par `depuisApp` (./piecesApp.js).
+  const directs = [...sansCommentaires(S).matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]).filter((x) => !/^(\.\.\/\.\.\/App\.jsx|\.\.\/\.\.\/accueil\/[\w.-]+|\.\/fichiersExtension\.js)$/.test(x));
+  const pieces = lire(D + 'piecesApp.js'), appExporte = /export \{ PIECES_ANIM \} from '\.\/admin\/animations\/piecesApp\.js'/.test(lire('src/App.jsx'));
+  dit(!directs.length && appExporte && !/^import\s/m.test(sansCommentaires(pieces)), 'C2 Scenes.jsx ne demande aucune pièce de l’app lui-même (le morceau App reste entier)', directs.join(', ') || (appExporte ? 'piecesApp.js importe en statique' : 'App.jsx ne réexporte pas PIECES_ANIM'));
 
   // C3
   const animes = [];
@@ -89,7 +96,7 @@ async function juger(mut = {}) {
   dit(C.suiteDuDebut().length >= 20 && C.suiteDuDebut().every((a) => a.duree > 0), 'C3 « Tout voir à la suite » : tout le début, chacune sa durée');
 
   // C4
-  for (const f of ['catalogue.js', 'Scenes.jsx', 'EcranAnimations.jsx', 'fichiersExtension.js']) {
+  for (const f of ['catalogue.js', 'Scenes.jsx', 'EcranAnimations.jsx', 'fichiersExtension.js', 'piecesApp.js']) {
     const t = sansCommentaires(lire(D + f));
     const interdits = [...t.matchAll(/\bfetch\s*\(|\bsbAuth\b|SUPABASE|\/api\/|enTeteSession|indexedDB|import\s*\{[^}]*\b(?:save|load)\b[^}]*\}\s*from|sendBeacon|XMLHttpRequest/g)].map((m) => m[0]);
     dit(!interdits.length, `C4 ${f} : aucune lecture ni écriture réelle`, interdits.join(', '));
@@ -132,7 +139,10 @@ const MUTATIONS = [
   ['un fichier inventé', D + 'catalogue.js', (t) => t.replace("'src/accueil/FilmVente.jsx'", "'src/accueil/FilmAbsent.jsx'")],
   ['une ligne du début retirée', D + 'catalogue.js', (t) => t.replace(/\n {2}\{ id: 'compte-ajoute'.*/, '')],
   ['une scène retirée', D + 'Scenes.jsx', (t) => t.replace(/\n {2}filigrane: .*/, '')],
-  ['une copie au lieu du vrai composant', D + 'Scenes.jsx', (t) => t.replace("import('../../codeEmail/CodeEmail.jsx')", "import('./CopieCode.jsx')")],
+  ['une copie au lieu du vrai composant', D + 'piecesApp.js', (t) => t.replace("import('../../codeEmail/CodeEmail.jsx')", "import('./CopieCode.jsx')")],
+  ['une pièce de l’app demandée par Scenes.jsx', D + 'Scenes.jsx', (t) => t.replace("depuisApp('codeEmail')", "import('../../codeEmail/CodeEmail.jsx')")],
+  ['une pièce importée en statique', D + 'piecesApp.js', (t) => "import '../../natif/voyage.js';\n" + t],
+  ['App.jsx ne la réexporte plus', 'src/App.jsx', (t) => t.replace("export { PIECES_ANIM } from './admin/animations/piecesApp.js';", '')],
   ['une animation du début sans sa ligne', 'src/premiersPas/nouvelle-fete.css', () => '@keyframes surprise { to { opacity: 1; } }'],
   ['une écriture réelle', D + 'Scenes.jsx', (t) => t + "\nfetch('/api/push', { method: 'POST' });"],
   ['un `save` réel', D + 'EcranAnimations.jsx', (t) => "import { save } from '../../App.jsx';\n" + t],
