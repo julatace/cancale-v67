@@ -112,7 +112,7 @@ function juger() {
 
   // ── F6 ──
   const pg = lire('vinted-sync-extension/vrm-pages.js');
-  dit(!!pg && !/pg9_langue/.test(pg) && !/'r_langue'/.test(badge), 'F6 « Langue » : aucun lien vers des Paramètres où la langue est cachée (Mon compte, Paramètres du panneau)');
+  dit(!!pg && !/pg9_langue/.test(pg) && !/'r_langue'/.test(badge) && !!U && !/Langue/.test(U.T('pg9_infos')), 'F6 « Langue » : aucun lien vers des Paramètres où la langue est cachée (Mon compte, Paramètres du panneau), ni dans un titre');
 
   // ── F7 ──
   const par = bloc(badge, 'function parametresHtml6(');

@@ -789,7 +789,7 @@
     pg9_se_connecter: { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión", it: "Accedi", de: "Anmelden" },
     pg9_comptes: { fr: "Comptes Vinted", en: "Vinted accounts", es: "Cuentas de Vinted", it: "Account Vinted", de: "Vinted-Konten" },
     pg9_n_sur: { fr: "{n} sur {m}", en: "{n} of {m}", es: "{n} de {m}", it: "{n} su {m}", de: "{n} von {m}" },
-    pg9_infos: { fr: "Langue et textes", en: "Language and terms", es: "Idioma y textos", it: "Lingua e testi", de: "Sprache und Texte" },
+    pg9_infos: { fr: "Textes légaux", en: "Legal terms", es: "Textos legales", it: "Testi legali", de: "Rechtliche Texte" },   // (28 déc.) plus de « Langue » ici (lien mort retiré)
     pg9_langue: { fr: "Langue", en: "Language", es: "Idioma", it: "Lingua", de: "Sprache" },
     pg9_cgv: { fr: "Conditions de vente", en: "Terms of sale", es: "Condiciones de venta", it: "Condizioni di vendita", de: "Verkaufsbedingungen" },
     pg9_confid: { fr: "Confidentialité", en: "Privacy", es: "Privacidad", it: "Privacy", de: "Datenschutz" },
