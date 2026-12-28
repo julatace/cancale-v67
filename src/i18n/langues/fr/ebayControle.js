@@ -36,7 +36,7 @@ export default {
   "ebq.diff.refus.photos-en-plus": "eBay en a plus : rien à renvoyer",
   "ebq.diff.refus.pas-su-lesquelles": "Lesquelles manquent : pas su",
   "ebq.diff.refus.annonce-vinted": "Annonce Vinted pas reliée",
-  "ebq.diff.ecartees": "{n} pas comparés : N° en double ou absent",
+  "ebq.diff.ecartees": "{n} pas comparés : N° douteux",
   "ebq.diff.aucun": "Vinted et eBay disent la même chose",
   "ebq.diff.echec": "Pas fait : {raison}",
   "ebq.diff.fermer": "Fermer",
