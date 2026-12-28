@@ -206,12 +206,93 @@ export const filEnLitige = (f, ids) => !!(ids && ids.size && f && Array.isArray(
   && ((c.conv != null && ids.has('conv:' + String(c.conv))) || (c.tx != null && String(c.tx) !== '' && ids.has('tx:' + String(c.tx).replace(/^vinted:/, ''))))));
 // LES VENTES LUES AVEC LEURS LITIGES — la même pose pour l'app (`ventesAvecLitiges`, src/App.jsx) et le serveur (bilan de la
 // semaine et du mois, contrôle de nuit, widget : `ventesFaites` / `ventesDeclarables` reçoivent les ventes ainsi posées, la même
-// suite ⇒ le même CA partout). `lignesLitiges` : les lignes `harvest_*_litige_*` (projection SELECT_LITIGES) ; `txns` : les états
-// relus ({ tx, s, su }). L'une ou l'autre pas lue ⇒ `null` (pas su : jamais une vente en litige comptée vendue).
-export function ventesAvecLitigesLues(orders, lignesLitiges, txns) {
+// suite ⇒ le même CA partout). (28 déc., réunion des deux règles) C'est `ventesEtatRelu` — le litige ET l'état relu de la
+// transaction, la décision « la liste garde son état » comprise — jamais une pose à part. `lignesLitiges` : les lignes de litige
+// (`lireLignesLitiges`, projection SELECT_LITIGES) ; `txns` : les états relus ({ tx, s, su, ti, cap }) ; `listeMs` : l'heure de la
+// lecture de la liste (un nombre, ou une fonction de la vente quand la liste réunit plusieurs comptes). L'une ou l'autre pas lue
+// ⇒ `null` (pas su : jamais une vente en litige comptée vendue).
+export function ventesAvecLitigesLues(orders, lignesLitiges, txns, listeMs) {
   if (!Array.isArray(lignesLitiges) || !Array.isArray(txns)) return null;
+  if (!Array.isArray(orders)) return orders;
   const lit = litigesParTransaction(lignesLitiges);
-  if (!lit.size || !Array.isArray(orders)) return orders;
   const par = new Map(txns.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
-  return orders.map((o) => venteAvecLitige(o, lit, (tx) => par.get(tx) || null));
+  const etats = (tx) => par.get(tx) || null;
+  if (typeof listeMs !== 'function') return ventesEtatRelu(orders, lit, etats, listeMs);
+  return orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]);
 }
+
+// LES ACHATS D'UNE LISTE LUE ET L'ÉTAT RELU DE LEUR TRANSACTION (28 déc., matrice des états) : la même décision que pour une vente
+// (`venteEtatRelu`, « la liste garde son état ») — un achat que la liste dit encore « Commande livrée ! » dont la transaction relue
+// dit 440 est À RENVOYER (le bordereau du retour est le sien : Achats → Retours et litiges), 430 suspendu, ≥ 500 annulé, 450
+// arrivé. Jamais un litige de conversation (`_litige`) : un litige lu n'est posé que sur une VENTE au côté prouvé.
+// `etats(tx)` ⇒ { s, ti, cap } ou null ; rien de relu ⇒ l'achat tel quel (pas su : la liste garde son état).
+export function achatsEtatRelu(items, etats, listeMs) {
+  return (Array.isArray(items) ? items : []).map((o) => (o && o.transaction_id != null && typeof etats === 'function'
+    ? venteEtatRelu(o, etats(String(o.transaction_id)), listeMs) : o));
+}
+
+// ── (28 déc., réunion) LES LITIGES DÉJÀ DANS LA BASE : LES CONVERSATIONS RANGÉES AVANT LA 5.818 ──
+// Mesuré (lecture seule, sa base, comptes groupés) : des conversations `harvest_{uid}_conv_{n°}` déjà rangées portent le lien
+// `/issue_details/{n°}` — le manteau en est une, sans ligne `harvest_*_litige_*` (l'extension qui la range n'est pas encore
+// installée) ; certaines n'ont PAS d'objet transaction (le côté n'y est pas écrit) — l'une d'elles est un ACHAT (440). Donc :
+//   · la lecture est LÉGÈRE : seules les conversations dont les messages contiennent ce lien (filtre côté base), et seulement
+//     les scalaires utiles + le tableau des messages de CES quelques conversations — jamais `select=data` ;
+//   · la conversation passe par `litigeDuFil` (la même règle que l'extension) ;
+//   · le CÔTÉ se PROUVE avant toute pose sur une vente (la preuve de l'extension, `coteLitigeVendeur`) : la transaction de la
+//     conversation, sinon `user_side` de SA transaction relue, sinon la vente présente dans la liste des ventes de CE compte.
+//     Rien de tout ça ⇒ « à vérifier » (`aVerifier`, `cote: ''`) : jamais posé sur une vente (`litigesParTransaction` ne garde
+//     que `cote: 'seller'`). Un achat (`buyer`) n'est jamais une vente qui revient : son retour est dans Achats.
+export const FILTRE_LITIGES_CONV = 'id=like.harvest_%25_conv_%25&data->payload->conversation->>messages=like.*%2Fissue_details%2F*';
+export const SELECT_LITIGES_CONV = 'id,cid:data->payload->conversation->>id,tid:data->payload->conversation->transaction->>id,tside:data->payload->conversation->transaction->>current_user_side,tside2:data->payload->conversation->transaction->>user_side,ms:data->payload->conversation->messages';
+const uidLitigeDe = (id, famille) => (new RegExp(`^harvest_(\\d{1,20})_${famille}_`).exec(String(id || '')) || [])[1] || '';
+// Les conversations lues (projection SELECT_LITIGES_CONV) ⇒ des lignes de litige à la forme de SELECT_LITIGES (côté : celui que
+// la conversation DIT, sinon '').
+export function lignesLitigeDesConversations(rows) {
+  const out = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const uid = uidLitigeDe(r && r.id, 'conv');
+    if (!uid || !Array.isArray(r.ms)) continue;
+    const tid = r.tid != null && String(r.tid) !== '' ? String(r.tid) : null, side = String(r.tside || r.tside2 || '');
+    const l = litigeDuFil({ id: r.cid, messages: r.ms, ...(tid || side ? { transaction: { id: tid, current_user_side: side } } : {}) });
+    if (l) out.push({ id: `harvest_${uid}_litige_${l.tx}`, tx: l.tx, at: l.at, cid: l.cid, cote: l.cote, source: 'conversation_rangee' });
+  }
+  return out;
+}
+// Le côté des lignes qui ne le disent pas, PROUVÉ par identité (`lire(requête)` ⇒ lignes, ou null si la lecture a raté) :
+// `user_side` de SA transaction relue, sinon la vente dans la liste des ventes de CE compte. Rend les lignes (côté posé, ou
+// `aVerifier`), ou `null` si une lecture a raté (pas su ⇒ l'appelant le dit, jamais « aucun litige »).
+export async function coteDesLitiges(lignes, lire) {
+  const pas = (Array.isArray(lignes) ? lignes : []).filter((l) => l && String(l.cote || '') === '' && uidLitigeDe(l.id, 'litige'));
+  if (!pas.length) return lignes;
+  const cle = (l) => `harvest_${uidLitigeDe(l.id, 'litige')}_txn_${l.tx}`;
+  const t = await lire(`id=in.(${[...new Set(pas.map(cle))].join(',')})&select=id,cote:data->payload->transaction->>user_side`);
+  if (!Array.isArray(t)) return null;
+  const parId = new Map(t.map((r) => [String(r && r.id), String((r && r.cote) || '')]));
+  const out = [];
+  for (const l of lignes) {
+    if (!pas.includes(l)) { out.push(l); continue; }
+    let c = parId.get(cle(l)) || '';
+    if (c !== 'seller' && c !== 'buyer') {
+      const v = await lire(`id=eq.harvest_${uidLitigeDe(l.id, 'litige')}_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(l.tx) }]))}&select=id`);
+      if (!Array.isArray(v)) return null;
+      c = v.length ? 'seller' : '';
+    }
+    out.push(Object.assign({}, l, { cote: c }, c ? {} : { aVerifier: true }));
+  }
+  return out;
+}
+// LA lecture des litiges — l'app (`lireLitigesTxn`), le bilan, le widget : les lignes rangées par l'extension ET les conversations
+// déjà rangées qui le disent (côté prouvé). `lire(requête sans « app_data? »)` ⇒ lignes ou null. Une lecture ratée ⇒ `null`.
+export async function lireLignesLitiges(lire) {
+  const [rangees, convs] = await Promise.all([
+    lire(`id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`),
+    lire(`${FILTRE_LITIGES_CONV}&select=${SELECT_LITIGES_CONV}`),
+  ]);
+  if (!Array.isArray(rangees) || !Array.isArray(convs)) return null;
+  const deja = new Set(rangees.map((r) => String((r && r.id) || '')));
+  const lues = lignesLitigeDesConversations(convs).filter((l) => !deja.has(l.id));
+  const prouvees = await coteDesLitiges(lues, lire);
+  return prouvees === null ? null : rangees.concat(prouvees);
+}
+// Les litiges au côté pas prouvé (« à vérifier ») : n° de transaction, jamais posés sur une vente.
+export const litigesAVerifier = (lignes) => (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.aVerifier).map((l) => String(l.tx));

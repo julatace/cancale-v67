@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Litige et état relu, une règle** : `ventesEtatRelu` partout (app, bilan, widget) ; conversations déjà rangées avec `/issue_details/` lues (côté prouvé, sinon « à vérifier ») ; achats relus 430/440 ; Reçu · `historique-colis-retraits.md` · geste : aucun.
 - **28 déc. · Chiffres d'activité, une règle** : vente par favori = même article, même acheteur, ≤ 14 j (pas lu ⇒ « à vérifier ») partout ; délais en médiane ; republiée = relue · `2026-12-28-attribution.md` · geste : aucun.
 - **28 déc. · Réponses envoyées** : par la page (le formulaire ne s'ouvrait plus) ; bouton « Répondre aux messages » · `audit-reponses-envoyees` · geste : installer.
 - **28 déc. · Favoris : « est-ce que ça part ? »** : une ligne (prochain message ou pourquoi rien, derniers partis), tri 30 s, fin de série en notification (« 15 messages envoyés sur 15 »), un acheteur = un message · `audit-favoris-tri-fond`, `-fin-push` · geste : aucun.
@@ -473,7 +474,6 @@ sans la fonction.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
 - **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.
 - **28 déc. · Tampon de l'extension = celui de l'app, retours compris** : N° de VRM (Pro) par identité, sinon « titre · N° ? » ; 9,99 € : SON choix, sinon le titre ; offre pas lue ⇒ titre, dit ; N° douteux ⇒ question ; retour encadré · `historique-colis-retraits.md` · geste : aucun.
-- **28 déc. · Ventes et Messages, audits revérifiés un par un** : vente sans bordereau dite « Bordereau pas encore généré » (ligne, fiche, sans bouton) ; liste vide filtrée ; « Le plus proche » dit · `audit-v18-ventes-messages` V18-V20 · geste : aucun.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 - 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
 

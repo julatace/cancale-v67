@@ -160,6 +160,10 @@ export const finaliseeAuVersement = (o, versement) => {
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
+  // (28 déc., matrice des états) Une vente en LITIGE ou en RETOUR (la liste, ou l'état relu, src/litigeFil.js `ventesEtatRelu`) n'est
+  // pas « finalisée » par une date de versement : c'est l'état RELU de SA transaction qui tranche (une finalisée relue après elle la
+  // rend finalisée, avant elle ne la défait pas) — jamais une date seule.
+  if (o._litige || /suspend|retour\s+initi|return\s+initi/i.test(String(o.status || ''))) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 

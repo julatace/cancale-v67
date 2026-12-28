@@ -3529,3 +3529,11 @@ ne montrait aucun e-mail.
   code de la moitié qui donne le code.
 - Contrôles : `scripts/audit-mail-preuve.cjs` (exécute la vraie route sur la vie d'un colis), banc
   `scripts/bancs/colis-mail-preuve.cjs` (390/1512, clair/sombre). Les colis rangés AVANT ce lot n'ont que le dernier e-mail.
+
+## 28 déc. 2026 — Litige et état relu : une seule règle (réunion des lots « litige » et « matrice des états »)
+
+- **Ce qui se contredisait** : le lot litige ne gardait une ligne `harvest_*_litige_*` que si son côté était prouvé (`cote: 'seller'`, écrit par l'extension) ; la matrice des états fabriquait ses lignes sans `cote` (forme d'avant), donc 112 à 130 cellules « litige » tombaient. Le serveur avait deux poses : `ventesAvecLitigesLues` (litige seul, widget) et `ventesEtatRelu` (bilan). **Règle gardée** : une seule pose, `ventesEtatRelu` (litige + état relu de la transaction + « la liste garde son état ») ; `ventesAvecLitigesLues` n'en est que l'entrée commune (app, bilan, widget). La matrice sert la vraie forme (`cote: 'seller'`).
+- **Conversations déjà rangées** (mesuré en lecture seule, comptes groupés) : 9 conversations portent `/issue_details/`, 2 sans objet transaction (le manteau, une vente ; et un ACHAT en 440). `lireLignesLitiges` (src/litigeFil.js) lit les lignes rangées ET ces conversations (filtre côté base sur le lien, scalaires + messages de ces seules conversations, ~50 ms), passe chacune par `litigeDuFil`, puis PROUVE le côté comme l'extension : `user_side` de SA transaction, sinon la vente dans la liste de CE compte ; rien ⇒ « à vérifier » (`aVerifier`), jamais posé sur une vente. Aucune écriture en base.
+- **Achats** : `achatsEtatRelu` (même décision que les ventes) — relu 440 ⇒ « À renvoyer », 430 ⇒ suspendu, ≥ 500 / paiement échoué ⇒ annulé.
+- **Reçu** : une vente en litige ou en retour n'est jamais « finalisée » par une date de versement seule (`finaliseeAuVersement`).
+- Contrôles : `audit-etats-vinted` (Reçu, achats relus, 4 mutations de plus), `audit-litige-vente` L8 (4 mutations de plus), `--prouve` rouges partout.
