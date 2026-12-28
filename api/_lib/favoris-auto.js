@@ -223,6 +223,10 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   else if(demande&&!ajoute){nouvelle=noterDemande(g,demande,maintenant)||nouvelle;change=change||nouvelle;}
   else if(etat!=='extension'&&g.auto.demande&&(ajoute||['veille','attente_favori','tri'].includes(etat))){delete g.auto.demande;change=true;}
   // 28 déc. : `tri` (favoris pas encore vus, borne de lectures atteinte) ⇒ le tour d'après dans 30 s ; un favori qui finit son attente plus tôt passe d'abord.
+  // 28 déc. (Julien : « à la fin, quand tout est envoyé, je veux une notification ») : la SÉRIE automatique finie (plus rien à
+  //   envoyer ni à trier) ⇒ son bilan, UNE fois (`g.auto.finDite`), lu au journal : envoyés = relus « envoyé », le reste avec sa raison.
+  let finAuto=null;
+  if(etat==='veille'&&!ajoute){const f=finSerieAuto(g,maintenant);if(f){finAuto=f;g.auto.finDite=maintenant;change=true;}}
   const prochain=e.jusqua||(etat==='attente_favori'?prochainFavori:etat==='tri'?Math.min(maintenant+AUTO_TRI_MS,Number(prochainFavori)>maintenant?Number(prochainFavori):Infinity):null);
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
   // 27 déc. (la barre des favoris) : QUI est le prochain — le message posé, sinon le favori retenu à ce tour, sinon celui dont l'attente
@@ -245,7 +249,26 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   const premierA=ajoute?Math.max(maintenant,Number(g.prochain)||0):Number.isSafeInteger(prochain)&&prochain>0?Math.max(prochain,maintenant):null;
   // 5.818 (28 déc.) : l'heure où le favori retenu finit son attente est RENDUE (`jusqua`) : l'agent se réveille à cette heure-là
   //    (avant : rien n'était rendu, il dormait 2 à 5 min et le nouveau favori partait bien après ses 20 à 60 s).
-  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(!ajoute&&Number.isSafeInteger(prochain)&&prochain>maintenant?{jusqua:prochain}:{}),...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(!ajoute&&Number.isSafeInteger(prochain)&&prochain>maintenant?{jusqua:prochain}:{}),...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),...(finAuto?{finAuto}:{}),vue:vueFile(d,owner)}};
+}
+// La série automatique depuis le dernier bilan dit (sinon depuis 3 h, jamais avant l'allumage) : { lot, total, envoyes, bilan } au
+// format de `bilanFavoris`, ou null (aucun message parti ⇒ rien à dire). Un favori compte une fois (son dernier état) ; une reprise
+// (rien de parti, il repassera) n'est ni envoyée ni laissée.
+const RAISONS_SAUT_AUTO={conversation_existante:'conversation_deja_contactee',contacte_30j:'contacte_30j',vendue:'annonce_indisponible',fermee:'annonce_indisponible',en_pause:'annonce_indisponible',reservee:'annonce_indisponible',annonce_absente:'annonce_indisponible',expire:'favori_trop_ancien'};
+export function finSerieAuto(g,maintenant){
+  const a=g?.auto;if(!a)return null;
+  const depuis=Math.max(Number(a.finDite)||0,Number(a.allumeLe)||0,Number(a.finDite)>0?0:maintenant-3*AUTO_HEURE_MS);
+  const vus=new Set(),b={envoyes:0,sautes:0,refuses:0,incertains:0,attente:0,parSaut:{},parRefus:{}};
+  for(const x of [...(a.journal||[])].sort((p,q)=>Number(q.at)-Number(p.at))){
+    if(!x||!(Number(x.at)>depuis)||x.reprise===true)continue;
+    const k=String(x.notificationId||x.itemId||x.at);if(vus.has(k))continue;vus.add(k);
+    if(x.etat==='envoye')b.envoyes++;
+    else if(x.etat==='incertain')b.incertains++;
+    else if(x.etat==='saute'||x.etat==='ignore'){b.sautes++;const c=RAISONS_SAUT_AUTO[x.raison]||'autre';b.parSaut[c]=(b.parSaut[c]||0)+1;}
+    else if(x.etat==='refuse'){b.refuses++;const c=['texte_refuse','texte_interdit','offre_refusee','vinted_robot','pause_vinted'].includes(x.raison)?x.raison:'autre';b.parRefus[c]=(b.parRefus[c]||0)+1;}
+  }
+  if(!b.envoyes&&!b.incertains)return null;
+  return {lot:'auto-'+maintenant,total:b.envoyes+b.sautes+b.refuses+b.incertains,envoyes:b.envoyes,incertains:b.incertains,interrompus:b.refuses,interrompue:false,bilan:b};
 }
 // Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
 export function compterAVenir(d,owner,cibles,sauts,maintenant){

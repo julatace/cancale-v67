@@ -385,7 +385,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // (27 déc., Julien : « à chaque fois qu'un favori part, je veux que VRM m'informe ») Le passage à « envoyé », une seule fois : un
   // accusé rejoué ne trouve plus la tentative (plus haut) et ne rend rien ici.
   if(resultat==='envoye')valeur.envoi=envoiConfirme(j,fin);
-  if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:(!['envoye','ignore'].includes(resultat)&&!autreVersion)||g.raisonCode==='locaux_suite',bilan:bilanFavoris(lot)};}
+  if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:(!['envoye','ignore'].includes(resultat)&&!autreVersion)||g.raisonCode==='locaux_suite',bilan:bilanFavoris(lot),...(!['envoye','ignore'].includes(resultat)&&j.raison?{arret:j.raison}:{})};}   // 28 déc. : la raison de l'arrêt (un code) pour « 3 pas partis : … »
   return {data:d,valeur};
 }
 // (29 oct., revue) Une offre (même un simple %) ne part que d'une extension ≥ 5.280 : avant, elle

@@ -405,6 +405,8 @@ export async function routeFavoris(req,res){
         const extension=x?{disponible:x.disponible===true,code:typeof x.code==='string'&&DEMANDES_AUTO[x.code]?x.code:'extension_indisponible'}:null;
         const r=await tourAuto(req,{plan:planGeste,owner,uid,cle,maintenant,extension});
         if(r.nouvelleDemande)await notifierDemandeAuto(owner,r.nouvelleDemande).catch(()=>{});
+        // 28 déc. : la série automatique est finie ⇒ UNE notification, son bilan relu (« Favoris : 12 envoyés sur 100 · 88 non envoyés : déjà en conversation »).
+        if(r.finAuto){if(!finDejaDite(r.finAuto,true))await notifierFinFavoris(owner,r.finAuto).catch(()=>{});delete r.finAuto;}   // une série d'UN message : déjà dite par SA notification
         return res.status(200).json({ok:true,uid,...r,serveur:maintenant});
       }else if(c.action==='reprendre'){
         decision=d=>reprendreFile(d,{owner,maintenant});
