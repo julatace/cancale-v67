@@ -299,8 +299,10 @@ async function parcourir(nav, relancer, ICI, vue, R) {
               else await pg.mouse.dblclick(ee.x, ee.y).catch(() => {});
             } else await toucher(ee.x, ee.y);
             const ap = await attendreEffet(av);
-            if (mode === 'double') await pg.waitForTimeout(500);
-            const ap2 = mode === 'double' ? (await instant()) || ap : ap;
+            // Chaque essai regarde l'écran au même moment (une feuille chargée à la demande arrive après l'effet) : le double se
+            // compare au simple à attente égale — sinon une feuille arrivée tard se lisait « touché ce qui venait d'apparaître ».
+            await pg.waitForTimeout(500);
+            const ap2 = (await instant()) || ap;
             const at = await P(() => window.__cb.attrs());
             const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
             const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
