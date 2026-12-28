@@ -12,15 +12,29 @@ import { NOM_SITE, lienVenteSite, aMontrer } from '../ventesEmailSites.js';
 const euros = (n) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n); } catch (_) { return `${n} €`; } };
 const jourCourt = (iso) => { const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 
+const ouvrirEmails = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=emails' })); } catch (_) {} };
+
 export function VentesEmailSites({ liste }) {
   const tous = aMontrer(liste);
   if (!tous.length) return null;
-  const sites = [...new Set(tous.map((x) => NOM_SITE[x.site]))];
+  const tousVerifier = tous.every((x) => x && x.aVerifier);
+  const ventes = tous.filter((x) => x && !x.aVerifier);
+  const sites = [...new Set((ventes.length ? ventes : tous).map((x) => NOM_SITE[x.site]))];
   const sitesTexte = sites.length > 1 ? sites.slice(0, -1).join(', ') + ' ' + tr('vem.et') + ' ' + sites[sites.length - 1] : sites[0];
   return (
     <div className="n-vem" data-ventes-email-sites={tous.length}>
-      <ListeGroupee titre={tr('vem.titre', { n: tous.length })}>
+      <ListeGroupee titre={tousVerifier ? tr('vem.titreVerifier', { n: tous.length }) : tr('vem.titre', { n: tous.length })}>
         {tous.map((x) => {
+          // (28 déc., mail-ebay) « À vérifier » : ni montant, ni article, ni n° de commande — le SUJET de son e-mail à la place du
+          // titre, et le toucher ouvre E-mails dans VRM (l'e-mail y est gardé), jamais une page de vente qui n'existe peut-être pas.
+          if (x.aVerifier) {
+            const sujet = x.sujet || tr('vem.sansTitre', { site: NOM_SITE[x.site] });
+            return (
+              <LigneListe key={x.cle} image={<span className="n-vem-logo"><LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/></span>}
+                titre={sujet} sous={tr('vem.aVerifier')} valeur={null} fin="chevron" onClick={ouvrirEmails}
+                attrs={{ 'data-vem-ligne': x.site, 'data-vem-issue': 'a-verifier', 'data-vem-a-verifier': '' }} attrsCorps={{ 'aria-label': tr('vem.ouvrirEmail', { sujet }) }}/>
+            );
+          }
           const lien = lienVenteSite(x);
           const avant = x.limite ? jourCourt(x.limite) : '';
           // Une ligne courte (390 px) : « avant le 13 déc. » (« reçue par e-mail » est dit par le titre du groupe), sinon « Par e-mail » ;
@@ -37,7 +51,7 @@ export function VentesEmailSites({ liste }) {
           );
         })}
       </ListeGroupee>
-      <div className="n-v4-col"><p className="n-v4-lab n-vem-geste" data-vem-geste="">{tr('vem.geste', { sites: sitesTexte })}</p></div>
+      <div className="n-v4-col"><p className="n-v4-lab n-vem-geste" data-vem-geste="">{tousVerifier ? tr('vem.gesteVerifier') : tr('vem.geste', { sites: sitesTexte })}</p></div>
     </div>
   );
 }

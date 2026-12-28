@@ -37,4 +37,8 @@ export default {
   "gve.ensuite": "Luego tus ventas llegan solas a Ventas.",
   "gve.propose": "Recibe tus ventas de {site} por e-mail",
   "gve.plusTard": "Más tarde",
+  "vem.aVerifier": "Por revisar · fuera de totales",
+  "vem.titreVerifier": {"one": "{n} e-mail por revisar", "other": "{n} e-mails por revisar"},
+  "vem.gesteVerifier": "No es una venta segura: relee el e-mail.",
+  "vem.ouvrirEmail": "Abrir el e-mail {sujet} en VRM",
 };
