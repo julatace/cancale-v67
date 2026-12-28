@@ -38,7 +38,7 @@ export function droitsDeRegle(acces, regle) {
   const plan = regle ? regle.plan : null;
   return { acces: acces === false ? false : acces === true ? true : null,
     extensionSeule: !!(regle && !routeAppOuverte(porteeApp(regle.plan, regle.plateforme), 'widget')),
-    calculs: plan == null ? null : calculsOuverts(plan), offreCalculs: OFFRE_CIBLE_CALCULS };
+    calculs: true, offreCalculs: OFFRE_CIBLE_CALCULS };
 }
 
 export const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -96,7 +96,7 @@ export function instants({ du, au }, maintenant = Date.now()) {
 // ── LES CHIFFRES D'UNE PÉRIODE (les règles de l'app, rien d'autre) ──────────
 const couverture = (x, manque = []) => ({ etat: !x || x.etat === 'pas-su' ? 'pas su' : x.etat === 'partiel' ? 'au moins' : 'complet', manque: (Array.isArray(manque) ? manque : []).slice(0, 8).map((m) => String(m).slice(0, 120)) });
 // Un nombre « au moins 0 » ne se dit jamais : partiel et nul ⇒ pas su.
-const valeur = (etat, v) => (etat === 'pas-su' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+const valeur = (etat, v) => (etat === 'pas-su' || v == null || !Number.isFinite(Number(v)) ? null : etat === 'partiel' && !(Number(v) > 0) ? null : Number(v));
 function chiffresPeriode(d, pub, cal, maintenant) {
   const t = instants(cal, maintenant);
   const b = calculerBilan({ ...d, debut: t.debut, fin: t.fin, seuilCapture: t.seuilCapture, maintenant });

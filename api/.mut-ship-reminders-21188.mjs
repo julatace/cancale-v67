@@ -142,7 +142,7 @@ import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
 // (28 déc., lot v18-mcp) « Brancher Claude » : le serveur MCP en LECTURE SEULE (api/_lib/claude-mcp.js), servi ici parce que les
 // lectures du bilan (`lireDonneesBilan`) vivent ici — aucune fonction `api/` de plus (12 au plus). L'accès : api/_lib/claude-acces.js.
 import { verifierAcces, enteteNonAutorise } from './_lib/claude-acces.js';
-import { traiterMcp, droitsDeRegle } from './_lib/.mut-claude-mcp-18111.mjs';
+import { traiterMcp, droitsDeRegle } from './_lib/.mut-claude-mcp-21188.mjs';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent

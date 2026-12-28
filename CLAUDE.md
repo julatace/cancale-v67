@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Brancher Claude (connecteur MCP, LECTURE seule)** : `/mcp` (OAuth 2.1 + PKCE, le vendeur = SON jeton), 8 outils aux règles de l'app, offre gardée ; Paramètres → Mon compte · `2026-12-28-brancher-claude.md`, `audit-claude-mcp` · geste : aucun.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
@@ -472,7 +473,6 @@ sans la fonction.
 - **27 déc. · Audit très critique (Julien)** : ~50 défauts corrigés, 5.813.0 ; ⚠️ compte Pro : détail pas lu ⇒ vente COMPTÉE au prix de la liste, « à vérifier » (remplace le 11 nov.) ; « En ligne » sans les masquées ; bordereaux de RETOUR dans l'extension  · `2026-12-27-rigueur-5807.md`.
 - **27 déc. · « On doit voir tout ce que l'IA fait » (Julien)** : journal de l'IA (`vrm_ia_journal`, serveur `api/_lib/ia-journal.js`), écran `?tab=ia` et Activité du panneau ; tout nouvel appel à l'IA y dépose (`audit-ia-journal`) ; ⚠️ une conversation Vinted = un n° OU un uuid (`estIdConv`/`ID_CONV`), sinon les moteurs ignorent les récentes (`audit-ia-conv-recentes`) ; la boîte se lit EN ENTIER, jamais 40 (`audit-boite-entiere`) ; achats complets, « Mis à jour » relit Vinted (`audit-ext-5811`) ; favoris auto AVEC ou SANS IA, son choix ; rigueur (UUID, 30 jours = vendu, retraits, reçus) · `2026-12-27-rigueur-5807.md`.
 - **27 déc. · Refonte complète, app et extension 5.806.0 (PR #2424)** : contenu selon l'offre (Starter sans CA ni bénéfice, cadenas ⇒ Pro), « Gestion », Cloud dans Annonces, onglet Acheteurs retiré, « À retirer » (code et QR à droite, anneau, pile, glisser = Retiré), ⚠️ « Aujourd'hui » iPhone : même mise en page, en BLEU ; 043, 069, 070, 072, 073, 075, 077, 079, 080, 081 APPLIQUÉES · `2026-12-27-refonte-5806.md` · geste : installer 5.806.0, puis filtre Gmail et règles iCloud (à lui rappeler).
-- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
