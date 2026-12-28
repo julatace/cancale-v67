@@ -2026,7 +2026,7 @@ async function viderFileCaptures() {
         // Un autre compte VRM est connecté ici : elle attend le sien (jamais rangée chez un autre).
         if (String(e.owner) !== String(s.user_id)) { garde.push(e); continue; }
         const ids = e.rows.map((r) => String(r.id));
-        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at,r:meta->>rev`);
+        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at,r:meta->>rev`, { essentiel: true });   // avant une écriture : relue même si les lectures de confort sont en pause
         if (!Array.isArray(base)) { garde.push(e); arret = true; continue; }   // lecture ratée : RIEN écrit
         const enBase = new Map(base.map((b) => [String(b.id), tamponCapture({ capturedAt: b.c, updatedAt: b.u, at: b.a })]));
         // (14 déc.) LA LIGNE A BOUGÉ DEPUIS LA COPIE : un écrivain par comparer-et-échanger (serveur `modifierCas`, route

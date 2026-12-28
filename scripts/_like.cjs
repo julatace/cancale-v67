@@ -15,4 +15,7 @@ function likeRegex(motif, flags = '') {
   }
   return new RegExp(s + '$', flags);
 }
-module.exports = { likeRegex };
+// (28 déc., 5.818) L'adresse telle qu'un audit la nomme : `harvest\\_35\\_txn\\_*` et `harvest_35_txn_*` désignent la même famille. Sans quoi
+// une panne simulée (« les détails sont illisibles ») ne touche plus la lecture qu'elle vise, et l'audit juge une base saine.
+const nomLisible = (u) => String(u).replace(/(?:\\|%5C)_/gi, '_');
+module.exports = { likeRegex, nomLisible };
