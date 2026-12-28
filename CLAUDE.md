@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Panneau qui s'ouvre sans bouger** : blocs de l'Accueil à leur place dès l'ouverture (« — ») ; croix du robot fermée 24 h · `extension-stable` · geste : aucun.
 - **28 déc. · Republier, session Vinted expirée** : relecture ratée ⇒ SA raison (jamais « la description », « le site a refusé ») ; 401 refait une fois après renouvellement · `historique-vinted-extension.md` · geste : aucun.
 - **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
 - **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
@@ -477,7 +478,6 @@ sans la fonction.
 - **28 déc. · Bordereau e-mail sans N° par titre** : `findNumeroByTitle` et `pdfTamponneB64` retirés du serveur ; l'app n'admet qu'un N° écrit dans le titre reçu · `historique-numeros.md` · geste : aucun.
 - **28 déc. · Découpe d'App.jsx** : feuilles, écrans rares et 28 pièces à la demande (lot −36 Ko gz) ; audits lisent l'app entière · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 - **28 déc. · Écrans fixes à l'ouverture (v18-visuel3)** : 8 écrans attendent leurs lectures en une forme ; Messages ordi sans chevauchement · `2026-12-28-v18-visuel3.md` · geste : aucun.
-- **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

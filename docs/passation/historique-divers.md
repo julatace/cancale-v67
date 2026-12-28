@@ -4910,3 +4910,4 @@ Une ligne par chantier.
 - **28 déc. · Finitions v18** : IA « 22 sur 25 restantes » partout ; Langue morte retirée · `audit-v18-finitions` · geste : aucun.
 - **28 déc. · Panneau en en/es/it/de sans français** : clés `lg_*`/`lw_*`, deux-points et guillemets de la langue, offre = plan/Tarif ; contraste clair ; banc `panneau-langues` · `2026-12-28-langues-panneau.md` · geste : aucun.
 - **28 déc. · Chrome Web Store prêt** : images 5 langues refaites (sombre, exemple seul, extension connectée), fiches relues · `docs/web-store/SOUMETTRE.md` · geste : soumettre.
+- **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.

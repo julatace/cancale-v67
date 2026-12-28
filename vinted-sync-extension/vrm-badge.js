@@ -1302,6 +1302,7 @@ function vrmVerifVisible(sel) {
   .et6 { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
   .et6[data-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
   /* 5.426 : « Vendue → retirée sur » — une rangée par paire, une étiquette douce par site (ambre = encore à retirer). */
+  .rangs.rp6 { min-height: 0; }   /* une seule vente : pas de case vide sous elle */
   .rp6 .rp6-l > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .rp6-sites { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .rp6-s { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 12px/18px -apple-system, Inter, system-ui, sans-serif; }
@@ -9618,7 +9619,10 @@ function vrmVerifVisible(sel) {
     const att = Object.entries(R.attente || {}).filter(([, n]) => n > 0).map(([site, n]) => `<p class="note5 rp6-att" data-rp-attente="${esc(site)}" data-n="${Number(n)}" data-ton="ambre">${esc(TU('rp_attente', { n, site: NOM_SITE[site] || site }))}</p>`).join('');
     const tard = R.enRetard ? `<p class="note5" data-rp-retard="${Number(R.enRetard)}" data-ton="ambre" role="alert">${esc(TU('rp_retard', { n: R.enRetard }))}</p>` : '';
     // (23 déc., Julien : « l'extension ne va pas dans eBay, c'est l'application ») : eBay ne se montre jamais ici (VRM l'y retire).
-    const lignes = (R.lignes || []).map((l) => Object.assign({}, l, { sites: (l.sites || []).filter((x) => x.site !== 'ebay' && x.etat !== 'ebay'), venduSur: /^ebay$/i.test(String(l.venduSur || '').trim()) ? '' : l.venduSur })).filter((l) => l.sites.length).slice(0, max || 60);
+    // 5.818 (28 déc., Julien : « pourquoi j'ai pas eBay ? C'est débile ») : eBay se MONTRE (son état lu, la route de VRM l'y retire —
+    //    l'extension n'y fait toujours rien) ; seuls les sites ouverts (`R.sites`, la liste unique du fond) restent.
+    const ouverts = Array.isArray(R.sites) ? R.sites : null;
+    const lignes = (R.lignes || []).map((l) => Object.assign({}, l, { sites: (l.sites || []).filter((x) => (ouverts ? ouverts.includes(x.site) : x.site !== 'ebay' && x.etat !== 'ebay')) })).filter((l) => l.sites.length).slice(0, max || 60);
     if (!lignes.length) return att + tard + `<p class="note5" data-rp-vide>${esc(TU('rp_rien'))}</p>`;
     return att + tard + `<ul class="rangs rp6" data-rp-tableau="${lignes.length}">${lignes.map((l) => {
       const reste = l.sites.filter((x) => !RP_FAITS.includes(x.etat)).length;
@@ -9633,10 +9637,14 @@ function vrmVerifVisible(sel) {
     const etat = rpEtat ? `<p class="note5" role="status" data-rp-etat-envoi="${rpEtat.ok ? 'ok' : 'ko'}">${esc(rpEtat.texte)}</p>` : '';
     const ligneSite = (site, note, droite) => `<div class="rg6" data-rp-reglage="${site}"><span><b>${esc(NOM_SITE[site])}</b><small>${esc(TU(note))}</small></span>${droite}</div>`;
     const bascule = (site) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${rg[site] === true}" data-rp-bascule="${site}" aria-pressed="${rg[site] === true}" aria-label="${esc(NOM_SITE[site])}"${rpEnVol ? ' aria-busy="true"' : ''}></button>`;
-    return conf + etat + `<section class="sec6" data-rp-reglages>`
-      + ligneSite('vinted', 'rp_vinted_note', pastilleEtat(true))
-      + ligneSite('leboncoin', 'rp_lbc_note', bascule('leboncoin'))
-      + ligneSite('vestiaire', 'rp_vc_note', bascule('vestiaire'))
+    // 5.818 (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective », « pourquoi j'ai pas eBay ? ») : une rangée par site OUVERT
+    //    (`R.sites`, la liste unique du fond ; pas lue ⇒ les rangées d'avant, rien de nouveau promis). eBay : SON réglage lu
+    //    (`vrm_ebay_retrait_auto`, absent = allumé), dit, sans interrupteur ici — il se règle dans VRM → eBay.
+    const ouverts = Array.isArray(R.sites) ? R.sites : ['vinted', 'leboncoin', 'vestiaire'];
+    const RANGEE = { vinted: () => ligneSite('vinted', 'rp_vinted_note', pastilleEtat(true)), leboncoin: () => ligneSite('leboncoin', 'rp_lbc_note', bascule('leboncoin')),
+      vestiaire: () => ligneSite('vestiaire', 'rp_vc_note', bascule('vestiaire')), ebay: () => ligneSite('ebay', 'rp_ebay_note', pastilleEtat(rg.ebay === true ? true : rg.ebay === false ? false : null)) };
+    return conf + etat + `<section class="sec6" data-rp-reglages="${esc(ouverts.join(','))}">`
+      + ['vinted', 'ebay', 'leboncoin', 'vestiaire'].filter((x) => ouverts.includes(x)).map((x) => RANGEE[x]()).join('')
       + `</section><section class="sec6"><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(R)}</section>`;
   }
   function rpEnvoyer(site, actif, confirme) {
@@ -10607,11 +10615,12 @@ function vrmVerifVisible(sel) {
   }
   const santeDuCompte6 = () => { const id = listes && listes.compte && String(listes.compte.id || ''); if (!/^\d{1,20}$/.test(id || '')) return null; lireSante(false); return santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes.find((x) => x.uid === id) || null : null; };
   // 5.438 : la programmation d'avant en pause « en vérification » — le même état et le même « Reprendre la série » que la série.
+  const progVol9 = new Set(), progKo9 = new Set();
   function progVerifHtml() {
     const l = listes && Array.isArray(listes.progVerif) ? listes.progVerif : [];
     if (!l.length) return '';
     const hh = (t) => { try { return new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-    return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}">${esc(TU('rv_reprendre'))}</button></div>` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
+    return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}"${progVol9.has(String(v.id)) ? ' disabled aria-busy="true" data-en-cours' : ''}>${esc(progVol9.has(String(v.id)) ? TU('vc9_d_cours') : TU('rv_reprendre'))}</button></div>${progKo9.has(String(v.id)) ? `<p class="note5" role="alert" data-prog-verif-ko>${esc(TU('jt_ko'))}</p>` : ''}` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
   }
   // 5.671 (16 déc.) : la page « Santé » est retirée depuis le 12 déc. (MIGRE_ONGLET6) — un compte que Vinted a RESTREINT,
   //    SUSPENDU ou BLOQUÉ (la même règle `santeCompte` du fond, `santeCarte`) se dit EN CLAIR sur l'Accueil, en tête, avec ce
@@ -10681,7 +10690,10 @@ function vrmVerifVisible(sel) {
   function brancher5438(racine) {
     const b = racine.querySelector('[data-pr-bascule]');
     if (b) b.addEventListener('click', () => { const on = bmVal('precieux').actif === true; bmEtatPr = true; if (on) { prConfirme = true; rendre(); } else bmEnvoyer('precieux', true, false, () => { santeAt = 0; lireSante(true); }); });
-    racine.querySelectorAll('[data-prog-verif-reprendre]').forEach((x) => x.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'progVerifReprendre', id: x.getAttribute('data-prog-verif-reprendre'), confirme: true }, () => { void chrome.runtime.lastError; chargerListes(true); }); } catch (_) {} }));
+    // (28 déc., v18-panneau-ouv) « Reprendre » part UNE fois : « En cours… » jusqu'à la réponse du fond ; pas de réponse ⇒ dit, et il se retouche.
+    racine.querySelectorAll('[data-prog-verif-reprendre]').forEach((x) => x.addEventListener('click', () => { const id = x.getAttribute('data-prog-verif-reprendre'); if (progVol9.has(id)) return; progVol9.add(id); progKo9.delete(id); rendre();
+      const fin = (r) => { progVol9.delete(id); if (!(r && r.ok !== false)) progKo9.add(id); rendre(); chargerListes(true); };
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'progVerifReprendre', id, confirme: true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); } }));
     const oui = racine.querySelector('[data-pr-oui]'); if (oui) oui.addEventListener('click', () => { prConfirme = false; bmEnvoyer('precieux', false, true, () => { santeAt = 0; lireSante(true); }); });
     const non = racine.querySelector('[data-pr-non]'); if (non) non.addEventListener('click', () => { prConfirme = false; rendre(); });
   }
@@ -11001,7 +11013,7 @@ function vrmVerifVisible(sel) {
     if (autos) { const q = o && o.etat === 'lu' && o.plan === 'gratuit' && o.quotas ? o.quotas : {}, fv = l.automatisations.favoris, vide = (k) => !!(q[k] && q[k].reste === 0);
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; else if (x.id === 'favoris' && fv && !(fv.textes || []).length && !(enPro9() && !(fv.auto && fv.auto.ia === false))) x.retenu = 'mz_msg_a_ecrire'; } }
     const st = (e && e.site) || {};
-    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: l.plateforme === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
+    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       nombres: { ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''}${TU('dp')}${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
@@ -12293,9 +12305,10 @@ function vrmVerifVisible(sel) {
   }
   // Sur l'Accueil : une ligne, un toucher, tout ce que l'IA fait.
   function ligneAccueil18() {
-    if (!IC || LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaJ9(false);
-    const f = autoFavResume(), e = etatIaR9(), au = listes.automatisations, onO = au && au.offres ? au.offres.actif === true || !!(au.paliers && au.paliers.actif === true) : null, on = [[f ? f.on : null, 'fav'], [e.k === 'lecture' || e.k === 'pas-su' ? null : e.on === true, 'rep'], [onO, 'off']], R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    const l = on.filter((x) => x[0] === true).map((x) => icT('v.q.' + x[1])), su = on.some((x) => x[0] != null), c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()).envoyesJour : null, n = (v) => (v == null ? '—' : String(v));
+    // (28 déc.) Les listes pas encore lues : la MÊME ligne, à sa place, « — » partout (elle ne pousse plus l'Accueil quand elles arrivent).
+    if (!IC || LISTES || (listes ? listes.plateforme : etat && etat.plateforme) !== 'vinted') return ''; lireIaR9(false); lireIaJ9(false);
+    const f = autoFavResume(), e = etatIaR9(), au = listes && listes.automatisations, onO = au && au.offres ? au.offres.actif === true || !!(au.paliers && au.paliers.actif === true) : null, on = [[f ? f.on : null, 'fav'], [e.k === 'lecture' || e.k === 'pas-su' ? null : e.on === true, 'rep'], [onO, 'off']], R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const l = on.filter((x) => x[0] === true).map((x) => icT('v.q.' + x[1])), su = on.every((x) => x[0] != null), c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()).envoyesJour : null, n = (v) => (v == null ? '—' : String(v));
     return `<button type="button" class="iav-e" data-ia18-accueil data-ir9-page="activite">${IC.ETOILE}<b>${esc(icT('nom'))}</b><span>${esc(l.length ? icT('v.on') + TU('dp') + l.join(', ') : su ? icT('v.toutoff') : '—')}</span><em>${esc(TU('ir9_faites', { n: n(c) }))}</em><em${R && R.prevues.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_prevues', { n: n(R && R.prevues.length) }))}</em><em${R && R.atoi.length ? ' data-t="vif"' : ''}>${esc(TU('ir9_atoi', { n: n(R && R.atoi.length) }))}</em><i aria-hidden="true">›</i></button>`;
   }
   const allerConv18 = (conv) => { convChoisie = quiDe18({ conv }).conv; ongletListe = 'messages'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); };
@@ -12360,6 +12373,8 @@ function vrmVerifVisible(sel) {
     if (x.etat === 'envol' && Date.now() - (Number(x.envolAt) || Number(x.at) || 0) > 600000) return { k: 'atoi', t: TU('ir9_c_incertain') };
     if (x.etat === 'prevu') return { k: 'prevu', t: Number(x.du) > Date.now() ? TU('ir9_c_prevu', { h: h17(Number(x.du)) }) : TU('ir9_c_encours') }; if (x.etat === 'envol') return { k: 'prevu', t: TU('ir9_c_encours') };
     if (x.etat === 'incertain') return { k: 'atoi', t: TU('ir9_c_incertain') }; if (vieux) return null;
+    // v18 (28 déc.) <ra-role-regle> : pas sûr que la conversation soit SA vente ⇒ rien n'est parti, et c'est dit (les mots partagés de l'IA, `iac_r_role`).
+    if (x.etat === 'saute' && x.raison === 'role_pas_su') return { k: 'atoi', t: icT('r.role') || TU('ir9_c_pasenvoye') };
     if (x.etat === 'refuse') return { k: 'atoi', t: TU('ir9_c_pasenvoye') };
     const msg = !x.geste || ['message', 'contre', 'repondre', 'negocier', 'verifier'].includes(x.geste);
     if (x.etat === 'fait') return { k: 'fait', t: msg && Number(x.finAt) > 0 ? TU('ir9_c_envoyee', { h: h17(Number(x.finAt)) }) : TU('ir9_c_fait') }; return x.etat === 'au_vendeur' || x.geste === 'au_vendeur' ? { k: 'atoi', t: TU(x.texte ? 'ir9_c_pasenvoye' : 'ir9_c_atoi') } : null;
@@ -13831,18 +13846,21 @@ function vrmVerifVisible(sel) {
   function envoyerChoix(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
-    questionErreur = '';
-    ombre.querySelectorAll('[data-choix]').forEach((b) => { b.disabled = true; });
+    if (choixEnVol) return;   // (28 déc., v18-panneau-ouv) une réponse à la fois : le bouton touché dit « En cours… », gardé d'un rendu à l'autre
+    questionErreur = ''; choixEnVol = choix; rendre();
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'choixCompte', uid: String(s.id), choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        choixEnVol = null;
         if (!err && r && r.ok) { s.choix = choix; questionErreur = ''; }
         else questionErreur = r && r.raison === 'compte'
           ? TU('cc_change') : TU('jt_ko');
         rendre();
       });
-    } catch (_) { questionErreur = TU('jt_ko'); rendre(); }
+    } catch (_) { choixEnVol = null; questionErreur = TU('jt_ko'); rendre(); }
   }
+  let choixEnVol = null, accordEnVol = null;
+  const boutonRepVol = (attr, val, vol, mot) => `data-${attr}="${val}"${vol ? ' disabled' : ''}${vol === val ? ' aria-busy="true" data-en-cours' : ''}>${esc(vol === val ? TU('vc9_d_cours') : mot)}`;
   // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
@@ -13854,24 +13872,25 @@ function vrmVerifVisible(sel) {
   function envoyerAccord(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
-    jetonsErreur = '';
-    ombre.querySelectorAll('[data-jetons]').forEach((b) => { b.disabled = true; });
+    if (accordEnVol) return;
+    jetonsErreur = ''; accordEnVol = choix; rendre();
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        accordEnVol = null;
         if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; jetonsEfface = r.efface === true; }
         else jetonsErreur = TU('jt_ko');
         rendre();
       });
-    } catch (_) { jetonsErreur = TU('jt_ko'); rendre(); }
+    } catch (_) { accordEnVol = null; jetonsErreur = TU('jt_ko'); rendre(); }
   }
   function rendreJetons() {
     poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-jetons-question>${esc(TU('jt_titre'))}</div>
       <div class="val gris" data-jetons-quoi>${esc(TU('jt_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a></div>
-      <button class="b" data-jetons="oui">${esc(TU('jt_oui'))}</button>
-      <button class="b sec" data-jetons="non">${esc(TU('jt_non'))}</button>
+      <button class="b" ${boutonRepVol('jetons', 'oui', accordEnVol, TU('jt_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('jetons', 'non', accordEnVol, TU('jt_non'))}</button>
       ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);
     question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
     question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
@@ -13898,8 +13917,8 @@ function vrmVerifVisible(sel) {
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-question-login="${esc(nom)}">${esc(TU('cc_titre', { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
       <div class="val gris">${esc(TU('cc_quoi'))}</div>
-      <button class="b" data-choix="oui">${esc(TU('cc_oui'))}</button>
-      <button class="b sec" data-choix="non">${esc(TU('cc_non'))}</button>
+      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU('cc_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU('cc_non'))}</button>
       ${questionErreur ? `<div class="err">${esc(questionErreur)}</div>` : ''}`);
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));

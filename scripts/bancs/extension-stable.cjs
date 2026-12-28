@@ -92,7 +92,10 @@ const BLEAM = { bordereau: { actif: true, colissimo: 'relais' }, msgVente: { act
 const AUTO = { bleam: BLEAM, sauvegarde: { at: Date.now() - 20 * 60000, n: 42 }, cadence: CADENCE, offres: { actif: true, minis: 12, refus: true }, favoris: { regle: true, versions: 3, rythme: 'normal', textes: ['Bonjour {pseudo}, une offre rien que pour toi.', 'Salut {pseudo} ! Je te fais un prix.', 'Hello {pseudo}, elle t’attend.'], auto: { actif: false, attenteMin: 10, attenteMax: 60, parJour: 30, parHeure: 12, heureDebut: 9, heureFin: 21 } }, paliers: { actif: true, paliers: [50, 80, 100], remiseMax: null, messages: 2 }, baisse: { actif: false, pct: 5, jours: 14 } };
 const NOTIFS = { vu: T0 - 3 * H, liste: [{ p: 'vinted', c: '111', s: 'ventes', id: '91000000000', t: T0 - H }, { p: 'vinted', c: '111', s: 'codes', id: '91000000002:AB12', t: T0 - 2 * H }, { p: 'vinted', c: '111', s: 'messages', id: '60000@x', t: T0 - 5 * H }, { p: 'vinted', c: '111', s: 'refus', id: 'pause@1', q: 'pause', t: T0 - 2 * J }] };
 const OFFRES = [{ conv: '60000', prix: 48, tx: '91000000009', oid: '777', item: '7001', titre: 'Adidas Samba OG noires 40', pseudo: 'acheteuse_0' }];
-const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_sophie' }, offres: OFFRES,
+// « Retirée partout » tel que le fond le rend (`rpVue`) : les sites ouverts, une vente N° 121 vendue sur Vinted encore en ligne sur eBay.
+const RETRAITS = { lu: T0 - 5 * MIN, n: 1, enRetard: 0, attente: {}, sites: ['vinted', 'ebay'], reglage: { vinted: true, ebay: true, leboncoin: false, vestiaire: false },
+  lignes: [{ num: '121', venduSur: 'Vinted', sites: [{ site: 'ebay', etat: 'a-faire' }, { site: 'leboncoin', etat: 'attente' }] }] };
+const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_sophie' }, offres: OFFRES, retraits: RETRAITS,
   annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: ANN.length, liste: ANN, toutes: TOUTES, nTous: TOUTES.length, statuts: { en_vente: 5, brouillon: 2, masque: 1, reserve: 1, vendu: 1, a_confirmer: 0 } }, automatisations: AUTO, notifications: NOTIFS, ventes: { lu: T0 - 10 * MIN, total: VEN.length, liste: VEN }, messages: { lu: T0 - 5 * MIN, liste: MSG }, autres: null };
 const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.410.0', code: '5.410.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_sophie', choix: 'oui', jauge: { h: 12, maxH: 50, j: 40, maxJ: 200, complet: true }, favoris: { apercu: { at: T0 - MIN, etat: 'pret', total: 8 }, file: null } },
@@ -142,6 +145,12 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}', offreMin: 8, offreMax: 15 }, onglet: null };
           else if (msg.action === 'panneauGarde') rep = null;
+          // Le journal de l'IA (`iaJournalHtml9`), INVENTÉ : un message aux favoris envoyé, un préparé, une réponse, un prix.
+          else if (msg.action === 'iaJournal') { const t = Date.now(); rep = { ok: true, depuis: new Date(t - 20 * 86400000).toISOString(), l: [
+            { at: t - 40 * 60000, s: 'favori', q: 'acheteur_1', t: 'Nike Air Max 90 blanches 39', p: 'Bonjour acheteur_1, une offre rien que pour toi !', i: 'envoye', iAt: t - 30 * 60000 },
+            { at: t - 70 * 60000, s: 'favori', q: 'acheteur_2', t: 'Adidas Samba OG noires 40', p: 'Salut acheteur_2 ! Je te fais un prix.' },
+            { at: t - 3 * 3600000, s: 'reponse', q: 'acheteuse_0', t: 'Puma Suede bleues 42', p: 'Bonjour, oui elle est toujours disponible.', i: 'envoye', iAt: t - 3 * 3600000 + 60000 },
+            { at: t - 26 * 3600000, s: 'prix', a: 'num:121', e: [['prix', 62], ['min', 55], ['max', 70], ['raison', 'Trois ventes proches']] }] }; }
           else if (msg.action === 'fileLire' || msg.action === 'pubListe') rep = { ok: true, liste: [] };
           else if (msg.action === 'cloudVue') rep = { ok: true, lignes: [] };
           setTimeout(() => cb && cb(rep), 5);
@@ -261,7 +270,7 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           await pg.waitForTimeout(1400);
           const n = await pg.evaluate(() => window.__cls());
           const ligne = { conf: T, ecran: k, navCls: n.cls };
-          if (SHOTS && (k === 'annonces' || k === 'accueil' || k === 'ventes')) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `stable-${k}-${largeur}-${scheme}.jpg`), type: 'jpeg', quality: 70 }); }
+          if (SHOTS && (k === 'annonces' || k === 'accueil' || k === 'ventes' || k === 'activite')) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `stable-${k}-${largeur}-${scheme}.jpg`), type: 'jpeg', quality: 70 }); }
           // R : deux tics à données égales, la liste défilée.
           const d0 = await pg.evaluate(() => window.__defil(true));
           await pg.waitForTimeout(250);
@@ -369,6 +378,16 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           dit(page === 'ventes', `${T} · appui tenu pendant un tic sur « Ventes », relâché après : le clic arrive (page ${page})`);
         }
         if (cdp) { await cdp.send('Page.stopScreencast'); console.log(`  film : ${nFilm} images dans ${FILM}`); }
+        // La page « Retirée partout » (Automatisations), une capture APRÈS les mesures : une rangée par site ouvert (Vinted, eBay).
+        if (SHOTS) {
+          // (une capture seulement : des clics de programme, les mesures sont finies)
+          const clic = (sel) => pg.evaluate((s) => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (el) el.click(); return !!el; }, sel);
+          await clic('.side6 [data-onglet-b="automatisations"]'); await pg.waitForTimeout(900);
+          const r = await clic('[data-auto-choix="retirer"], [data-auto-rangee="retirer"] button'); await pg.waitForTimeout(900);
+          const sites = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rp-reglages]'); return x ? x.getAttribute('data-rp-reglages') : null; });
+          console.log(`  Retirée partout : ${r ? 'ouverte' : 'introuvable'}, sites ${sites}`);
+          await pg.screenshot({ path: path.join(SHOTS, `stable-retirer-${largeur}-${scheme}.jpg`), type: 'jpeg', quality: 70 });
+        }
         dit(t.erreurs.length === 0, `${T} · aucune erreur de page`, t.erreurs.slice(0, 3).join(' | '));
         await t.ctx.close();
       });
