@@ -36,7 +36,7 @@ export function resteIa(etat) {
 export function rangerDecisionsIa(l, maintenant, joursMax = 2) {
   const d = (Array.isArray(l) ? l : []).filter((x) => x && !x.essai), jeune = (x) => Number(x.at) > maintenant - joursMax * 864e5;
   return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || x.etat === 'envol') && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
-    atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
+    atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain' || (x.etat === 'saute' && x.raison === 'role_pas_su')) && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
 }
 // POURQUOI elle t'a laissé la main, ou n'a rien écrit : un code du fond ⇒ une phrase (`iaC.r.<k>`) et quoi faire. Inconnu ⇒ 'autre'.
 export function raisonIa(x) {

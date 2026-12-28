@@ -52,14 +52,14 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
 const MOT_ETAT_A = { envoyee: 'iaC.act.envoyee', pasenvoyee: 'iaC.act.pasenvoyee', essai: 'iaC.act.essai' };
 function LigneActivite({ x, nomCompte }) {
   const etat = x.etat === 'avenir' ? (x.quand > Date.now() ? tr(x.attente ? 'iaC.act.reprend' : 'iaC.act.part', { h: quand(x.quand) }) : tr('iaC.act.vite')) : tr(MOT_ETAT_A[x.etat]);
-  const jour = x.etat === 'avenir' ? '' : (Math.round((minuit() - new Date(x.quand).setHours(0, 0, 0, 0)) / 864e5) <= 0 ? '' : jourDit(x.quand) + ' · ') + quand(x.quand);
+  const j0 = new Date(x.quand).setHours(0, 0, 0, 0), jour = x.etat === 'avenir' ? '' : (j0 >= minuit() ? '' : jourDit(j0) + ' · ') + quand(x.quand);
   const nom = x.pseudo || tr('iaC.act.acheteur');
   return (
     <li className="iaa-l" data-iaa={x.etat} data-iaa-raison={x.raison || undefined}>
       <span className="iaa-ph" aria-hidden="true">{x.photo ? <img src={x.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/> : <i>{nom.charAt(0).toLocaleUpperCase(localeCourante())}</i>}</span>
       <span className="iaa-c"><b>{nom}</b>{x.titre || nomCompte(x) ? <small>{[x.titre, nomCompte(x)].filter(Boolean).join(' · ')}</small> : null}
         {x.raison ? <small className="iaa-pq">{tr('iaC.r.' + x.raison)} {tr('iaC.r.' + x.raison + '.f')}</small> : null}</span>
-      <span className="iaa-e"><em data-iaa-etat={x.etat}>{etat}</em>{jour ? <time>{jour}</time> : null}<Ouvrir a={'conv:' + x.conv} court/></span>
+      <span className="iaa-e"><span className="iaa-q"><em data-iaa-etat={x.etat}>{etat}</em>{jour ? <time>{jour}</time> : null}</span><Ouvrir a={'conv:' + x.conv} court/></span>
     </li>
   );
 }
