@@ -22356,7 +22356,9 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
       const versions = messages.map((t, i) => ({ n: i + 1, texte: t }));
       const v = choisirVariante(versions, await varianteDerniere(uid, 'contre'));
       if (v && v.texte) {
-        const rm = await interfaceVinted(acc, 'message', { conv: String(o.conv), texte: remplirVariablesOffre(v.texte, Object.assign({}, o, { prixPropose: prix })) });
+        // v18 (28 déc.) la phrase d'une offre des RÉPONSES (`par: 'ia'`) part comme la réponse seule : par la page (`raEnvoyerMessage`), relue.
+        const tM = remplirVariablesOffre(v.texte, Object.assign({}, o, { prixPropose: prix }));
+        const rm = o.par === 'ia' ? await raEnvoyerMessage(uid, acc, String(o.conv), tM, o.alias || []) : await interfaceVinted(acc, 'message', { conv: String(o.conv), texte: tM });
         if (rm && rm.ok) { variante = v.n; await noterVarianteDerniere(uid, 'contre', v.n); if (!rm.vu) noterDiag('contre_offre_message_pas_vu'); }
         else if (rm && rm.rienParti && c2.at) await rendreActions(String(uid), c2.at, 1);
       }
@@ -62799,7 +62801,7 @@ async function raApercu(uid, R, exemple) {
 // délai, état ou mesure qui ne soit dans l'annonce) ; sinon le modèle varié des règles. Une question de prix n'a PAS de texte (un
 // montant ne s'écrit qu'avec SA vraie offre). RIEN n'est envoyé, rien n'est noté au journal : c'est SON « Envoyer » (le chemin
 // `repondreCarte`, ses gardes) qui fait partir le texte, modifié ou non.
-async function raProposer(uid, conv, R0) {
+async function raProposer(uid, conv, R0, opts = {}) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !estIdConv(conv)) return { ok: false, code: 'conv' };
   const f = await filVintedRange(String(uid), conv).catch(() => null);
   if (!f) return { ok: false, code: 'fil' };
@@ -62813,9 +62815,13 @@ async function raProposer(uid, conv, R0) {
   const { faits, signaux } = raFaitsDe(it);
   const gdA = reg ? offreGardeDit(reg.garde, f.item, Date.now()) : 'garde-absente';
   const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats.de(f.item);
+  // v18 : les offres déjà faites dans CETTE transaction (historique en base + fil) : jamais une offre à ce montant ou plus haut.
+  const hist = opts.nego ? await offresHistLire(uid).catch(() => null) : null;
+  if (opts.nego && hist === null) return { ok: false, code: 'lecture' };
+  const dejaC = opts.nego ? offresDejaC(hist, f.tx, f.brut, f.opp) : [];
   let plancherC = null; if (reg) { const refs = await prixRefsOuvrir(); plancherC = raPlancher(planchersRef(refs, reg, f.item, faits.prixC ? faits.prixC / 100 : null).mini, null, null); }
   const qL = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';   // « S'adapter à la langue de l'acheteur » (SON réglage, éteint par défaut : décision du 22 déc.)
-  const ctx = { langueUi: langueV, langueDetectee: qL ? await raDetecterLangue(qL) : null, mode: 'manuel', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues: new Set(), lot: f.lot === true, accord: false, plancherC, dejaC: [] };
+  const ctx = { langueUi: langueV, langueDetectee: qL ? await raDetecterLangue(qL) : null, mode: 'manuel', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues: new Set(), lot: f.lot === true, accord: false, plancherC, dejaC };
   const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
   ctx.manques = iacManques(rrQuestionEnAttente(f.messages), construireContexte({ annonce: annonceCx, plancherC, messages: f.messages }));
   const plan = raDecider(ctx);
@@ -62824,7 +62830,21 @@ async function raProposer(uid, conv, R0) {
   // SA réponse notée pour CET article (5.783), mot pour mot, d'abord.
   if (notesLg && ctx.enLigne && !ctx.vendue) { const cats = rrQuestions(plan.question).map((c) => c.cat), dn = rartDecision(rartNotesDe(notesLg, f.item) || [], rartSujetsQuestion(plan.question, cats), cats.filter((c) => !RART_DE_CATEGORIE[c]));
     if (dn && dn.texte && !dn.aLui && !MESSAGE_SUR.risquesMessage(dn.texte, 'vinted').length) return Object.assign(base, { texte: dn.texte, source: 'note' }); }
-  if (plan.geste === 'negocier') return Object.assign(base, { texte: null, raison: 'prix' });
+  // v18 (28 déc., Julien : « s'il y a des prix planchers, VRM fait des contre-offres par palier, l'IA envoie les messages ») — SA série seulement
+  //    (`opts.nego`) : le montant vient de LA RÈGLE (`raNegocier` : ses paliers, jamais sous le plancher, jamais au prix) et la phrase du
+  //    modèle l'y pose par le code (aucun montant écrit par l'IA). Les mêmes conditions que le moteur seul : annonce en vente PROUVÉE et
+  //    aucune vente ailleurs possible, transaction connue, acheteur pas « à éviter ». Le panneau (sans `nego`) ne met jamais un montant
+  //    dans la case : un prix sans offre réelle n'engage rien de vrai.
+  if (plan.geste === 'negocier') {
+    if (!opts.nego) return Object.assign(base, { texte: null, raison: 'prix' });
+    if (etatA !== 'en_vente' || gdA) return Object.assign(base, { texte: null, raison: 'dispo_pas_prouvee' });
+    if (!f.tx) return Object.assign(base, { texte: null, raison: 'transaction_inconnue' });
+    const ev = await acheteurAEviter(uid, f.opp, f.note).catch(() => null);
+    if (ev) return Object.assign(base, { texte: null, raison: ev.raison || 'a_eviter' });
+    if (!(plancherC > 0) || !plan.action || !(Number(plan.action.prixC) >= plancherC)) return Object.assign(base, { texte: null, raison: 'plancher_au_geste' });
+    const tn = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja: [], question: plan.question });
+    return Object.assign(base, tn ? { texte: tn, source: 'modele', offre: { geste: plan.action.geste, prixC: Math.round(Number(plan.action.prixC)) } } : { texte: null, raison: 'modele_absent' });
+  }
   if (plan.geste === 'au_vendeur' && !plan.verifier) return Object.assign(base, { texte: null, raison: String(plan.raison || '') });
   if (plan.geste === 'au_vendeur') {   // un sujet que l'annonce ne dit pas : « je vérifie » (modèle sûr, sans chiffre), le sujet nommé
     const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja: [], question: plan.question });
@@ -63048,13 +63068,14 @@ async function raSeriePreparer(uid, at) {
       if (!der || der.deMoi !== false || maintenant - tq > RA_SERIE_AGE_MS) continue;   // rien n'attend sa réponse
       const ref = { conv: String(conv), titre: String(f.titre || '').slice(0, 120), pseudo: String(f.login || '').slice(0, 40) };
       if (derniereOffreEnAttente(f.brut, f.opp, Date.parse(f.cap || '') || null)) { s.pas.push(Object.assign(ref, { raison: 'offre' })); continue; }   // le moteur des offres la tranche
-      const p = await raProposer(uid, conv, B.repondreAcheteurs || null).catch(() => null);
+      const p = await raProposer(uid, conv, B.repondreAcheteurs || null, { nego: true }).catch(() => null);
       if (!p || !p.ok) { s.pas.push(Object.assign(ref, { raison: (p && p.code) || 'lecture' })); continue; }
       // Un simple « merci » / « d'accord » (« Perfetto, grazie ! ») : rien à répondre — la même règle que la réponse seule (`raAccuse`) ; jamais un message de trop.
       if (p.accuse) { s.pas.push(Object.assign(ref, { raison: 'accuse' })); continue; }
       if (!p.texte || !p.cle) { s.pas.push(Object.assign(ref, { raison: p.raison || 'modele_absent', ...(p.manque ? { manque: p.manque } : {}) })); continue; }
       const id = 'r:' + p.cle, ex = j.find((e) => e && e.id === id);
-      const poser = { etat: 'prevu', geste: 'message', sorte: 'message', texte: String(p.texte).slice(0, 1000), source: p.source || 'modele', du: Date.now(), essais: 0, attend: '', serie: at, essai: false, raison: 'serie' };
+      // Un prix : une OFFRE réelle (le montant de la règle) + sa phrase, envoyées par le moteur (`contreOffreAuto` : plancher RELU au geste, garde du prix).
+      const poser = Object.assign({ etat: 'prevu', geste: 'message', sorte: 'message', texte: String(p.texte).slice(0, 1000), source: p.source || 'modele', du: Date.now(), essais: 0, attend: '', serie: at, essai: false, raison: 'serie' }, p.offre ? { geste: 'negocier', sorte: 'nego', offre: p.offre } : { offre: null });
       let ok;
       if (!ex) ok = await raNoter(uid, Object.assign({ nouveau: true, id, at: Date.now(), conv: String(conv), cle: p.cle, item: p.item, tx: p.tx, type: p.type, langue: p.langue, langueVendeur: p.langueVendeur, titre: p.titre, pseudo: p.pseudo, ...(p.manque ? { manque: p.manque } : {}) }, poser));
       else if (['fait', 'envol', 'incertain'].includes(ex.etat)) { s.pas.push(Object.assign(ref, { raison: ex.etat === 'fait' ? 'deja' : 'incertain' })); continue; }   // déjà partie (ou peut-être) : jamais deux fois
@@ -63282,7 +63303,7 @@ async function raTick(uid) {
       const itP = dP && dP.parId ? dP.parId[String(du.item)] : null;
       const pl = reg2 ? (() => { const q = planchersRef(refsRa, reg2, du.item, itP ? prixCarte(itP.price) : null); return raPlancher(q.mini, null, null); })() : null;
       if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langueVendeur }); return 0; }
-      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, acheteur: (f && f.opp) || '', par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
+      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, acheteur: (f && f.opp) || '', par: 'ia', alias: (f && f.alias) || [] }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
       // Refusée par la GARDE (prix, offre déjà plus basse) : au PREMIER refus, la conversation est à lui — jamais un nouvel essai.
       if (r && r.code === 'garde-prix') { await raAJulien(uid, Object.assign({}, du, { raison: r.eviter ? r.eviter.raison : 'garde', etatAvant: 'envol' }, r.eviter ? { opp: r.eviter.opp || '', note: r.eviter.note } : {}), { langue: du.langueVendeur, offresC: r.dejaC || [], note: r.eviter ? r.eviter.note : null }); return 0; }
     } else {

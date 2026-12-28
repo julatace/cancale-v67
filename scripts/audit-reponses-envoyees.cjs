@@ -63,8 +63,11 @@ function monter(L, opts = {}) {
     return { ok: true, status: 200, json: { message: { id } } };
   };
   // Le formulaire : ce que la nouvelle messagerie faisait chez lui (mesuré le 28 déc. : `interface_message_rien_identite`).
-  c.interfaceVinted = async (acc, g, dd) => { formulaire.push({ g, conv: dd.conv, texte: dd.texte }); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite' }; };
-  return { Fd, c, ecrits, formulaire, ajoutes, L };
+  // Une OFFRE (contre-offre de VRM) : la requête de la page est jugée par ailleurs (audit des offres) ; ici on note le MONTANT envoyé.
+  const offres = [];
+  c.gardePrixEcriture = async () => ({ ok: true, ticket: 't' }); c.prixAnnonceVintedC = async () => 6000;
+  c.interfaceVinted = async (acc, g, dd) => { if (g === 'offre') { offres.push({ conv: String(dd.conv), prix: Number(dd.prix) }); return { ok: true, status: 200, vu: true }; } formulaire.push({ g, conv: dd.conv, texte: dd.texte }); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite' }; };
+  return { Fd, c, ecrits, formulaire, ajoutes, L, offres };
 }
 const tick = async (m, n = 1) => { for (let i = 0; i < n; i++) await m.c.raTick(UID); };
 const J = async (m) => (await m.c.raJournal(UID)) || [];
@@ -100,7 +103,7 @@ const reel = { actif: true, allumeAt: 1, tours: 4 };
     89003: { item: 7003, msgs: [msgA('Vous l’envoyez comment ?')] },
     89004: { item: 7001, msgs: [msgA('Toujours dispo ?', T - 60000), msgM('Oui !')] },          // il a parlé en dernier : rien n'attend
     89005: { item: 7002, msgs: [msgA('Dernier prix ?')] },                                      // un prix : le moteur des offres
-    89007: { item: 7001, msgs: [msgA('Dernier prix ?')] },                                      // un prix, prix mini posé (45) : le moteur des offres
+    89007: { item: 7001, msgs: [msgA('Dernier prix ?')] },                                      // un prix, prix mini posé (45) : une offre de VRM + sa phrase
     89006: { item: 7003, achat: true, msgs: [msgA('Bonjour, je l’envoie demain.')] },            // ici il achète
   };
   m = monter(lignes(undefined, convs));
@@ -109,13 +112,29 @@ const reel = { actif: true, allumeAt: 1, tours: 4 };
   const sentS = m.ecrits.map((e) => e.conv).sort();
   const lu = await carte(m, 'lire');
   const st = lu && lu.serie;
-  dit(JSON.stringify(sentS) === JSON.stringify(['89001', '89002', '89003']), 'S1 moteur éteint, SON toucher : les 3 conversations qui attendent reçoivent UNE réponse chacune', JSON.stringify({ sentS, e: m.ecrits, st, j: await J(m) }));
-  dit(!sentS.includes('89004') && !sentS.includes('89006') && !sentS.includes('89005') && !sentS.includes('89007'), 'S1 rien pour : il a parlé en dernier, ici il achète, une question de prix', JSON.stringify(sentS));
-  dit(st && st.total === 3 && st.faites === 3 && st.restent === 0 && st.etape === 'fini', 'S1 l’état relu du journal : 3 / 3 envoyées, terminé', JSON.stringify(st));
-  dit(st && (st.rates || []).some((x) => x.conv === '89007' && x.raison === 'prix') && !(st.rates || []).some((x) => x.conv === '89004' || x.conv === '89006'), 'S1 un prix avec prix mini : pas écrit, dit « les offres de VRM s’en chargent » ; le reste n’y est pas', JSON.stringify(st && st.rates));
-  dit(st && (st.rates || []).some((x) => x.conv === '89005' && x.raison === 'sans_plancher'), 'S1 un prix SANS prix mini : aucune offre, la raison dite (pas de prix mini)', JSON.stringify(st && st.rates));
+  dit(JSON.stringify(sentS) === JSON.stringify(['89001', '89002', '89003', '89007']), 'S1 moteur éteint, SON toucher : les 4 conversations qui attendent reçoivent UNE réponse chacune', JSON.stringify({ sentS, e: m.ecrits, st, j: await J(m) }));
+  dit(!sentS.includes('89004') && !sentS.includes('89006') && !sentS.includes('89005'), 'S1 rien pour : il a parlé en dernier, ici il achète, un prix SANS prix mini', JSON.stringify(sentS));
+  dit(st && st.total === 4 && st.faites === 4 && st.restent === 0 && st.etape === 'fini', 'S1 l’état relu du journal : 4 / 4 envoyées, terminé', JSON.stringify(st));
+  const o7 = m.offres.filter((x) => x.conv === '89007');
+  dit(o7.length === 1 && o7[0].prix >= 45 && o7[0].prix < 60, 'N0 « Dernier prix ? » avec prix mini 45 € : UNE vraie offre de VRM, entre 45 € et 60 €', JSON.stringify({ o: m.offres, j: (await J(m)).filter((e) => e.conv === '89007') }));
+  const t7 = (m.ecrits.find((x) => x.conv === '89007') || {}).texte || '';
+  const mt7 = (t7.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.')));
+  dit(o7.length === 1 && mt7.length && mt7.every((x) => x === o7[0].prix), 'N0 la phrase qui accompagne l’offre ne porte QUE le montant de la règle (posé par le code)', JSON.stringify({ t7, o: o7 }));
+  dit(st && (st.rates || []).some((x) => x.conv === '89005' && x.raison === 'sans_plancher') && !(st.rates || []).some((x) => x.conv === '89004' || x.conv === '89006'), 'S1 un prix SANS prix mini : aucune offre, la raison dite (pas de prix mini)', JSON.stringify(st && st.rates));
+  dit(!m.offres.some((x) => x.conv === '89005'), 'S1 sans prix mini : aucune offre envoyée', JSON.stringify(m.offres));
   dit(!m.formulaire.length, 'S1 aucun envoi par le formulaire', JSON.stringify(m.formulaire));
-  dit(m.ecrits.every((e) => e.texte && !/\d+\s?(€|eur)/i.test(e.texte)), 'S1 aucun montant écrit dans une réponse', JSON.stringify(m.ecrits.map((e) => e.texte)));
+  dit(m.ecrits.filter((e) => e.conv !== '89007').every((e) => e.texte && !/\d+\s?(€|eur)/i.test(e.texte)), 'S1 aucun montant dans les réponses qui ne sont pas une offre', JSON.stringify(m.ecrits.map((e) => e.texte)));
+
+  // ── N1–N4 la négociation par la règle de VRM (jamais l'IA), pendant SA série ─────────────────────────────────────────
+  const nego = async (q, extra = {}, apres = null) => { const mm = monter(lignes(undefined, { 89801: { item: 7001, msgs: [msgA(q)] } }), extra); if (extra.vendue) mm.L.main.vinted_offres_garde.items = ['7001']; await serie(mm); if (apres) apres(mm); await tick(mm, 6); return { mm, s: (await carte(mm, 'lire')).serie, o: mm.offres.filter((x) => x.conv === '89801'), j: await J(mm) }; };
+  let n1 = await nego('Je vous propose 50 €, ça vous va ?');
+  dit(n1.o.length === 1 && n1.o[0].prix >= 50 && n1.o[0].prix < 60, 'N1 offre écrite à 50 € (prix mini 45) : la contre-offre de VRM, jamais sous 50 ni au prix', JSON.stringify({ o: n1.o, j: n1.j }));
+  n1 = await nego('Je vous propose 30 € ?');
+  dit(n1.o.length === 1 && n1.o[0].prix >= 45 && n1.o[0].prix < 60, 'N2 offre écrite à 30 € (sous le prix mini 45) : une contre-offre à 45 € ou plus, jamais dessous', JSON.stringify({ o: n1.o, j: n1.j }));
+  n1 = await nego('Dernier prix ?', { vendue: true });
+  dit(!n1.o.length && !n1.mm.ecrits.length, 'N3 article vendu ailleurs (garde) : aucune offre, aucun message', JSON.stringify({ o: n1.o, s: n1.s }));
+  n1 = await nego('Dernier prix ?', {}, (mm) => { mm.L.main.vinted_annonce_numeros['7001'] = { min: '59' }; });
+  dit(!n1.o.some((x) => x.prix < 59), 'N4 prix mini relevé à 59 € après la préparation : le plancher RELU au geste, aucune offre dessous', JSON.stringify({ o: n1.o, j: n1.j }));
 
   // ── S2 un fait absent ⇒ « je vérifie », sans chiffre ─────────────────────────────────────────────────────────────────
   m = monter(lignes(undefined, { 89101: { item: 7003, msgs: [msgA('Elle fait combien en longueur ?')] } }));
@@ -187,7 +206,9 @@ async function prouver() {
     ['merci envoyé', "      if (p.accuse) { s.pas.push", "      if (false) { s.pas.push"],
     ['deux fois', "      else if (['fait', 'envol', 'incertain'].includes(ex.etat))", "      else if (false)"],
     ['série bloquée moteur éteint', "    if (!tout && !oIA && !serie) return 0;", "    if (!tout && !oIA) return 0;"],
-    ['série qui écrit le prix', "  if (plan.geste === 'negocier') return Object.assign(base, { texte: null, raison: 'prix' });", "  if (false) return null;"],
+    ['série sans négociation', "    if (!opts.nego) return Object.assign(base, { texte: null, raison: 'prix' });", "    if (true) return Object.assign(base, { texte: null, raison: 'prix' });"],
+    ['vendue ailleurs ignorée', "    if (etatA !== 'en_vente' || gdA) return Object.assign(base, { texte: null, raison: 'dispo_pas_prouvee' });", "    if (false) return null;"],
+    ['plancher pas relu au geste', "!(Number(du.offre.prixC) >= pl)", "false"],
     ['série sans arrêt', "if (s1) for (const e of j) if (e && e.serie === s1.at && e.etat === 'prevu')", "if (false) for (const e of j) if (e)"],
     ['achat compris', "      if (!f || !f.item || f.achat || !f.messages.length) continue;", "      if (!f || !f.item || !f.messages.length) continue;"],
     ['il a parlé en dernier', "      if (!der || der.deMoi !== false || maintenant - tq > RA_SERIE_AGE_MS) continue;", "      if (!der || maintenant - tq > RA_SERIE_AGE_MS) continue;"],
