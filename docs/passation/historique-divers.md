@@ -4854,3 +4854,4 @@ Une ligne par chantier.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **28 déc. · Colis à retirer : l'e-mail de chaque preuve** (arrivée, code, fin ; détail → « Voir l'e-mail ») · `historique-colis-retraits.md`, fin.
 - **28 déc. · Fluidité : Messages et Stock gardés entre deux visites** (`messages`, `garage` écrans gardés, `src/memoPartage.js`, `audit-memo-partage`) ; ventes : aucun 2e moteur, mesuré ~17 ms · `docs/passation/2026-12-28-fluidite.md` · geste : aucun.
+- **28 déc. · Robot : chaque limite dite, au calme** : raison, nombre, heure de reprise ; une table de phrases app = extension (`recopier-robot-favoris-textes`) ; aucun défaut changé · `2026-12-28-robot-limites.md` · geste : aucun.

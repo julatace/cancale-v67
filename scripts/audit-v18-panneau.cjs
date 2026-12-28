@@ -42,6 +42,10 @@ async function ouvrir(nav, EXT, { url, html, scripts, rep, stock = {} }) {
   for (const s of scripts) await p.addScriptTag({ content: fs.readFileSync(path.join(EXT, s), 'utf8') });
   p.errs = errs; return p;
 }
+// (28 déc., `panneaudemande`) Les fichiers du panneau ouvert (FICHIERS_PANNEAU, background.js) ne sont plus au manifeste : le fond les
+//  injecte à la place du chargeur au premier besoin (banc scripts/bancs/panneau-a-la-demande.cjs). Ces sections jugent le panneau COMPLET,
+//  celui que la page a une fois ses fichiers reçus (et celui d'Orion, qui les déclare) : la liste est remise à la place du chargeur.
+const recuPanneau = (js, EXT) => { const m = /^const FICHIERS_PANNEAU = (\[[^\n]*?\]); *\/\/ <fichiers-panneau>/m.exec(fs.readFileSync(path.join(EXT, 'background.js'), 'utf8')); const i = js.indexOf('vrm-panneau-charge.js'); if (m && i >= 0) js.splice(i, 0, ...JSON.parse(m[1])); return js; };
 const N = 200;
 const GRILLE = `<div id="g">${Array.from({ length: N }, (_, i) => `<div class="cel" data-c="${10000 + i}"><div><a href="/items/${10000 + i}-x"><img width="40" height="90" alt=""></a></div><p><a href="/items/${10000 + i}-x">x</a></p></div>`).join('')}</div>`;
 
@@ -85,7 +89,7 @@ async function juger(nav, EXT, seules = null) {
     const c = await compter(1, async (f) => { if (typeof f.ctx.oublierIndexVentes === 'function') f.ctx.oublierIndexVentes(); }); dit(c.n === 2, 'D4 une vente rangée ici ⇒ l’index est relu', c.n);
   }
   if (veut('E')) {   // 7, 20, 22 · vrm-badge.js
-    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
+    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x)); recuPanneau(js, EXT);
     const p = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/', html: '<div style="height:5000px">x</div>', scripts: js, rep: (m) => {
       const T0 = Date.now(); if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 1, maxH: 50, j: 1, maxJ: 200, complet: true } }, flux: { okAt: T0 }, liens: [] };
       if (m.action === 'carteListes') return { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: null, ventes: { lu: 1000, total: 1, liste: [{ tx: '900', titre: 'Article banc', prix: 10, date: T0, etat: 'a_expedier', vendue: true }] }, messages: null, offres: [], autres: null };
@@ -161,7 +165,7 @@ async function juger(nav, EXT, seules = null) {
     });
   }
   if (veut('I')) {   // 1, 3, 4, 15, 16, 19, 0 · ce que le panneau dit
-    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
+    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x)); recuPanneau(js, EXT);
     const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: S.choix === undefined ? 'oui' : S.choix, jetons: S.jetons, jauge: { h: 1, maxH: 50, j: 1, maxJ: 200, complet: true } }, flux: S.flux || { okAt: T0 }, liens: [] };
       if (m.action === 'carteListes') return { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: { lu: T0 - 3e6, liste: [], toutes: [] }, ventes: { lu: T0 - 3e6, total: 0, liste: [] }, messages: { lu: T0 - 3e6, liste: [] }, offres: [], autres: null };
       if (m.action === 'relireVinted') return m.tout ? { ok: true, fait: false, code: 'plafond-heure', reprise: T0 + 1800000 } : { ok: true, fait: true, code: 'lu' };
@@ -175,7 +179,7 @@ async function juger(nav, EXT, seules = null) {
     dit(!q.errs.length, 'I aucune erreur de page', q.errs); await q.close();
   }
   if (veut('J') || veut('L')) {   // 27 déc. (photo de Julien) : la base saturée ⇒ le panneau s'ouvre quand même, et le dit en 3 s
-    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
+    const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x)); recuPanneau(js, EXT);
     const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; const E = { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, flux: { okAt: T0 - 9e5 }, liens: [] };
       const L = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: ((l) => ({ lu: T0 - 3e6, total: l.length, liste: l, toutes: l, nTous: l.length, statuts: { en_vente: l.length } }))(['Baskets blanches 42', 'Veste en jean M', 'Sac bandoulière', 'Pull en laine S', 'Robe noire 38'].map((titre, i) => ({ id: String(7000 + i), titre, prix: 20 + i * 9, num: String(12 + i), statut: 'en_vente', jours: 3 + i * 6, vues: 40 + i, favoris: i }))), ventes: { lu: T0 - 3e6, total: 4, liste: ['Bottines 39', 'Manteau gris', 'Jean brut 40', 'Écharpe'].map((titre, i) => ({ tx: String(900 + i), titre, prix: 25 + i * 11, date: T0 - i * 864e5, etat: i ? 'en_route' : 'a_expedier', vendue: true })) }, messages: { lu: T0 - 3e6, liste: ['marie_35', 'lea_b', 'tom_44'].map((qui, i) => ({ conv: String(5001 + i), qui, texte: 'Bonjour, toujours disponible ?', at: T0 - i * 36e5, nonlu: !i, photo: '' })) }, offres: [], autres: null };
       if (m.action === 'panneauGarde') return S.gardeSansCompte ? { ok: true, minimal: true, etat: Object.assign({}, E, { site: { id: null, nom: '' }, offre: { etat: 'pas-su', plan: null } }), etatAt: 0, listes: null, listesAt: 0 } : S.garde ? { ok: true, etat: E, etatAt: T0 - 6e4, listes: L, listesAt: T0 - 6e4 } : { ok: false };

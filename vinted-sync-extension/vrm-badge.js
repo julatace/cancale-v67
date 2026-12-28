@@ -79,6 +79,14 @@ function vrmVerifVisible(sel) {
   // `U.T(clé, vars)` : les textes neufs, en cinq langues. Absent (ancien manifeste) ⇒ le français.
   const U = globalThis.VRM_UI || { T: (k, v) => k, raisonFileFav: (o) => String((o && (o.texte || o.raison)) || ''), duree: (ms) => Math.round(ms / 60000) + ' min', etiquette: () => '', barre: () => '', monter: () => {}, esc };
   const TU = (k, v) => U.T(k, v);
+  // ══ 28 déc. (`panneaudemande`) <panneau-a-la-demande> Les fichiers du panneau OUVERT (FICHIERS_PANNEAU, background.js) ne sont
+  //    plus injectés dans chaque page : vrm-panneau-charge.js les demande au premier besoin. Tant qu'ils manquent, le panneau
+  //    n'est PAS composé (jamais un panneau à moitié : une page, un menu, une vue sans son fichier) ; il l'est quand ils sont là.
+  //    Sans chargeur (popup, cadre, ancien paquet, Orion / Firefox / Safari qui les déclarent) ⇒ prêt d'emblée, rien ne change.
+  //    Un refus du fond ⇒ le panneau se compose avec ce qu'il a (jamais caché pour toujours). </panneau-a-la-demande>
+  const PC9 = (!CADRE && !LISTES && globalThis.VRM_PANNEAU_CHARGE) || null;
+  let panneauRate9 = false;
+  const panneauPret = () => !PC9 || panneauRate9 || PC9.pret();
   const LANGUE_P = () => { try { return (U.langue && U.langue()) || 'fr'; } catch (_) { return 'fr'; } };   // 5.564 : la langue du panneau (heures)
   // 5.188 : le HTML de nos propres gabarits (valeurs passées par `esc`) est posé
   // par DOMParser plutôt que `innerHTML =` — même résultat, et c'est la forme que
@@ -13094,12 +13102,32 @@ function vrmVerifVisible(sel) {
   const carteVisible = () => CADRE || carte.classList.contains('on') || question.classList.contains('on') || hote.hasAttribute('data-mini10') || !!formulaireEl || !!cadreEl;
   const signeCarte = (e) => JSON.stringify([!e, pasSu, perime, !!formulaireDemande, !!changerCompte, !!justeConnecte, e && e.plateforme, e && e.vrm && [e.vrm.connecte, e.vrm.expiree, e.vrm.email], e && e.site && [e.site.id, e.site.choix], !!e && horsLigneVoulu(e), !!e && miniVoulu(e)]);
   try { new MutationObserver(() => { hote.toggleAttribute('data-carte', carte.classList.contains('on')); if (carteARefaire && carteVisible() && vivant()) { carteARefaire = false; rendre(); } }).observe(carte, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  // 28 déc. (<panneau-a-la-demande>) : les fichiers du panneau, demandés une fois ; arrivés ⇒ les vues faites sans eux sont
+  //    refaites (elles se gardent `null`), le panneau ouvert est composé et montré ; fermé, il le sera à l'ouverture.
+  let panneauVol9 = null;
+  function chargerPanneau9() {
+    if (panneauPret()) return Promise.resolve(true);
+    if (!panneauVol9) panneauVol9 = PC9.charger().then((ok) => {
+      panneauVol9 = null;
+      if (!ok || !PC9.pret()) panneauRate9 = true;
+      if (_depotV === null) _depotV = undefined; if (_vracV === null) _vracV = undefined; if (_parrainV === null) _parrainV = undefined;
+      if (_mailsV === null) _mailsV = undefined; if (_cloudV === null) _cloudV = undefined; if (_formMo6 === null) _formMo6 = undefined;
+      carteFaite = '';
+      try { carte.style.removeProperty('visibility'); } catch (_) {}
+      if (carte.classList.contains('on') && vivant()) rendre();
+      return true;
+    });
+    return panneauVol9;
+  }
+  const quandPanneau9 = (fn) => { if (panneauPret()) fn(); else chargerPanneau9().then(fn); };
   function rendre() {
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
     //    où il s'ouvre (`gardienCarte`). Un état d'une autre nature (connecté, compte, plateforme) le recompose toujours.
     const signe = signeCarte(etat);
+    // 28 déc. (<panneau-a-la-demande>) : sans ses fichiers, le panneau n'est pas composé ; ouvert, il attend, caché, qu'ils arrivent.
+    if (!panneauPret()) { carteARefaire = true; pt.classList.toggle('on', aFaire(etat) || perime); try { majVu8(); } catch (_) {} if (carte.classList.contains('on')) { try { carte.style.visibility = 'hidden'; } catch (_) {} chargerPanneau9(); } } else
     if (carteFaite && signe === carteFaite && !carteVisible()) { carteARefaire = true; pt.classList.toggle('on', aFaire(etat) || perime); try { majVu8(); } catch (_) {} }
     else {
       carteARefaire = false; rendreCarte(); carteFaite = signe;
@@ -14502,7 +14530,7 @@ function vrmVerifVisible(sel) {
   }
   function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, offres: (p) => ouvrirOffres8(p), aller: mailsAller }) : null; return _mailsV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
-  if (lienPanneau) {
+  if (lienPanneau) quandPanneau9(() => {   // 28 déc. (<panneau-a-la-demande>) : le lien de l'app ouvre une vue du panneau (Déposer…)
     ongletListe = lienPanneau.page;
     // 5.656 (`publierpret`) : « Voir » du robot, ou un lien « page=publier » de l'app ⇒ la carte « À publier » s'ouvre.
     if (lienPanneau.publier && publierVue()) publierVue().ouvrir(lienPanneau.ids && lienPanneau.ids.length === 1 ? lienPanneau.ids[0] : '', lienPanneau.champ);
@@ -14535,7 +14563,7 @@ function vrmVerifVisible(sel) {
     if (lienPanneau.page === 'messages' && lienPanneau.ids.length === 1 && /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(lienPanneau.ids[0])) convChoisie = lienPanneau.ids[0].toLowerCase();
     hote.setAttribute('data-lien-panneau', lienPanneau.page);
     setTimeout(() => { try { doigt = true; carte.classList.add('on'); rafraichir(); } catch (_) {} }, 400);
-  }
+  });
 
   // 5.409 : Échap ferme le grand panneau (le ✕ aussi) ; jamais quand on tape dans un champ du site.
   try { document.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === 'k' && !LISTES && carte.classList.contains('on') && carte.hasAttribute('data-grand') && !of8Ouverte) { ev.preventDefault(); ev.stopPropagation(); if (ch12) fermer12(); else ouvrir12(); } }, true); } catch (_) {}
@@ -14863,6 +14891,8 @@ function vrmVerifVisible(sel) {
   // au même geste.
   let minuteur = null;
   hote.addEventListener('pointerenter', () => { if (carteARefaire && etat && carte.hasAttribute('data-grand') && !carte.classList.contains('on')) { carteARefaire = false; rendreCarte(); carteFaite = signeCarte(etat); } });   // (27 déc.) la souris arrive : le panneau est prêt avant le clic
+  // 28 déc. (<panneau-a-la-demande>) : la souris arrive, le doigt touche, le clavier entre ⇒ les fichiers du panneau sont demandés.
+  if (PC9) for (const t of ['pointerenter', 'pointerdown', 'focusin']) hote.addEventListener(t, () => { if (!panneauPret()) chargerPanneau9(); }, { passive: true });
   hote.addEventListener('pointerenter', (e) => {
     if (CADRE || (e.pointerType && e.pointerType !== 'mouse')) return;
     if (question.classList.contains('on')) return;

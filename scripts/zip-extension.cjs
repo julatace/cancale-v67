@@ -42,12 +42,16 @@ const COMPAT = 'compat-firefox.js';
 // DÉCLARÉS et l'accès obligatoire (scripts/_sites-facultatifs.cjs) : Orion n'a ni `chrome.permissions` ni
 // `chrome.scripting.registerContentScripts`, Firefox et Safari posent compat-firefox.js devant chaque script du manifeste.
 // background.js le voit (`sitesDeclares`) et n'enregistre rien chez eux.
-const { lireScriptsSites, manifesteAvecSites } = require('./_sites-facultatifs.cjs');
+const { lireScriptsSites, manifesteAvecSites, lireFichiersPanneau } = require('./_sites-facultatifs.cjs');
 function manifesteDeclare(dossier) {
   const m = JSON.parse(fs.readFileSync(path.join(dossier, 'manifest.json'), 'utf8'));
-  const defs = lireScriptsSites(fs.readFileSync(path.join(dossier, 'background.js'), 'utf8'));
+  const bg = fs.readFileSync(path.join(dossier, 'background.js'), 'utf8');
+  const defs = lireScriptsSites(bg);
   if (!defs) throw new Error('background.js : la liste <scripts-sites> est introuvable');
-  return manifesteAvecSites(m, defs);
+  // (28 déc., `panneaudemande`) les fichiers du panneau restent DÉCLARÉS chez Orion, Firefox et Safari (à leur place d'avant).
+  const panneau = lireFichiersPanneau(bg);
+  if (!panneau) throw new Error('background.js : la liste <fichiers-panneau> est introuvable');
+  return manifesteAvecSites(m, defs, panneau);
 }
 
 // ── LE MANIFESTE FIREFOX (Firefox 128+, ordinateur et Android) ─────────────
