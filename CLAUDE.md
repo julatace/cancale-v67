@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
 - **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Vente du jour en direct** : prise Realtime muette (battement sans réponse 10 s) ⇒ rouverte aussitôt · `2026-12-28-vente-du-jour.md` · geste : aucun.
 - **28 déc. · Bordereau e-mail sans N° par titre** : `findNumeroByTitle` et `pdfTamponneB64` retirés du serveur ; l'app n'admet qu'un N° écrit dans le titre reçu · `historique-numeros.md` · geste : aucun.
