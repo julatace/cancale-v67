@@ -125,7 +125,10 @@ async function parcourir(nav, relancer, ICI, vue, R) {
     try { ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); } catch (_) { await relancer(); ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); }
     mort = false; cdp = null;
     pg.on('crash', () => { mort = true; });
-    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; if (!LECTURE.test(r.method())) { ext.ecritures++; ext.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api|functions\/v1)\//, '').slice(0, 70)); } });
+    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; if (!LECTURE.test(r.method())) { ext.ecritures++; // Une route de l'API à plusieurs gestes (`/api/ebay` : status, authurl, relire…) : le geste fait partie de l'écriture — une
+      // lecture d'état qui arrive après la navigation n'est pas « la même écriture deux fois » qu'un authurl.
+      let act = ''; try { const j = /\/api\//.test(u) ? JSON.parse(r.postData() || 'null') : null; if (j && typeof j.action === 'string') act = '#' + j.action.slice(0, 20); } catch (_) {}
+      ext.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api|functions\/v1)\//, '').slice(0, 70) + act); } });
     pg.on('dialog', (d) => ext.dialogues.push(d.type() + ' « ' + d.message().slice(0, 80) + ' »'));
     pg.on('filechooser', () => ext.fichiers++);
     pg.on('download', (d) => { ext.telech++; d.cancel().catch(() => {}); });
