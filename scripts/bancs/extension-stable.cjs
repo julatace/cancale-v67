@@ -9,7 +9,8 @@
 //  Pour chaque écran du grand panneau (chaque onglet de la barre, et « Plus » au téléphone), puis retour à l'Accueil :
 //    N · NAVIGATION : `layout-shift` (toutes les entrées, geste compris) après le toucher ; somme ≤ 0,01 par écran ;
 //    R · RAFRAÎCHISSEMENT À DONNÉES ÉGALES (le « tic » normal du moteur : un lot capté `vrmFlux`, puis un état relu) :
-//        · aucun élément RECRÉÉ (MutationObserver : aucun élément retiré du panneau) ;
+//        · aucun élément RECRÉÉ (MutationObserver : aucun élément retiré du panneau sans y revenir — un élément DÉPLACÉ qui garde
+//          son état, comme la boîte e-mail garée le temps d'un rendu par `moveBefore`, n'est pas recréé) ;
 //        · aucun bouton, lien, onglet, champ, compteur ne bouge de plus de 1 px (relevé à chaque image) ;
 //        · aucun bouton ne disparaît puis ne revient (clignotement) ;
 //        · le défilement de la liste reste où il était ;
@@ -39,7 +40,9 @@ const MANIF = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extensio
 const GROUPE = (MANIF.content_scripts.find((c) => c.js.includes('vrm-badge.js')) || { js: ['vrm-ui.js', 'vrm-badge.js'] }).js;
 const AVANT_BADGE = GROUPE.slice(0, GROUPE.indexOf('vrm-badge.js')), APRES_BADGE = GROUPE.slice(GROUPE.indexOf('vrm-badge.js') + 1);
 const lireExt = (f) => fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : fs.existsSync(path.join(RACINE, 'vinted-sync-extension', f)) ? fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', f), 'utf8') : '';
-const UI = AVANT_BADGE.map(lireExt).join('\n;\n'), APRES = APRES_BADGE.map(lireExt).join('\n;\n');
+const avecNom = (f) => lireExt(f) + '\n//# sourceURL=' + f;
+const UI = AVANT_BADGE.map(avecNom), APRES = APRES_BADGE.map(avecNom);
+BADGE += '\n//# sourceURL=vrm-badge.js';
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const POLICE = fs.existsSync(path.join(EXT, 'inter-vrm.woff2')) ? fs.readFileSync(path.join(EXT, 'inter-vrm.woff2')) : null;
 const SHOTS = process.env.SHOTS || '';
@@ -102,7 +105,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
   const pg = await ctx.newPage();
   pg.setDefaultTimeout(60000);
   const erreurs = [];
-  pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
+  pg.on('pageerror', (e) => erreurs.push((String(e) + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' ')).slice(0, 300)));
   await pg.route('**/*', (r) => {
     const u = r.request().url();
     if (/logo-vrm-96\.png/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: LOGO });
@@ -140,9 +143,9 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
         remove: (k, cb) => { for (const x of [].concat(k)) delete store[x]; if (cb) setTimeout(cb, 0); return Promise.resolve(); } },
         onChanged: { addListener(f) { ecoute.push(f); } } },
     };
-    if (ui) { const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u); }
+    for (const code of ui) { const u = document.createElement('script'); u.textContent = code; document.documentElement.appendChild(u); }
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-    if (apres) { const s2 = document.createElement('script'); s2.textContent = apres; document.documentElement.appendChild(s2); }
+    for (const code of apres) { const s2 = document.createElement('script'); s2.textContent = code; document.documentElement.appendChild(s2); }
   }, { apres: APRES, e: ETAT, js: BADGE, ui: UI, ap: APERCU, L: LISTES, mutation: process.env.MUTATION === 'recree' });
   await pg.waitForTimeout(400);
   await pg.evaluate(MESURE);
@@ -154,10 +157,10 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
 // élément recréé soit comparé à celui qu'il remplace.
 function MESURE() {
   const R = () => document.getElementById('vrm-badge').shadowRoot;
-  const st = window.__st = { cls: 0, shifts: [], retires: 0, ajoutes: 0, exemples: [], base: null, depl: 0, deplEx: '', clign: 0, clignEx: '', actif: false };
+  const st = window.__st = { partis: [], cls: 0, shifts: [], retires: 0, ajoutes: 0, exemples: [], base: null, depl: 0, deplEx: '', clign: 0, clignEx: '', actif: false };
   new PerformanceObserver((l) => { for (const x of l.getEntries()) { st.cls += x.value; if (st.shifts.length < 8) st.shifts.push(+x.value.toFixed(4) + ':' + (x.sources || []).map((s) => (s.node ? (s.node.className || s.node.nodeName || '').toString().slice(0, 24) : '?') + '@' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ',' + Math.round(s.previousRect.x) + '→' + Math.round(s.currentRect.x) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height)).join('+')); } }).observe({ type: 'layout-shift' });
   const nomEl = (n) => (n.tagName || '').toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(/\s+/).slice(0, 2).join('.') : '') + Array.from(n.attributes || []).filter((a) => /^data-/.test(a.name)).slice(0, 2).map((a) => `[${a.name}]`).join('');
-  new MutationObserver((ms) => { if (!st.actif) return; for (const m of ms) { for (const n of m.removedNodes) if (n.nodeType === 1) { st.retires += 1 + n.querySelectorAll('*').length; if (st.exemples.length < 6) st.exemples.push(nomEl(m.target) + ' ⊖ ' + nomEl(n)); } for (const n of m.addedNodes) if (n.nodeType === 1) st.ajoutes += 1 + n.querySelectorAll('*').length; } }).observe(R(), { childList: true, subtree: true });
+  new MutationObserver((ms) => { if (!st.actif) return; for (const m of ms) { for (const n of m.removedNodes) if (n.nodeType === 1) st.partis.push([n, nomEl(m.target) + ' ⊖ ' + nomEl(n)]); for (const n of m.addedNodes) if (n.nodeType === 1) st.ajoutes += 1 + n.querySelectorAll('*').length; } }).observe(R(), { childList: true, subtree: true });
   const vis = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; };
   const SEL = 'button, a[href], [role="tab"], [role="button"], input, select, textarea, summary, [data-onglet-b], .tu6 b, .nb6, .pastille6, [data-n]';
   window.__releve = () => {
@@ -185,8 +188,8 @@ function MESURE() {
     requestAnimationFrame(tour);
   };
   requestAnimationFrame(tour);
-  window.__debut = () => { st.cls = 0; st.shifts = []; st.retires = 0; st.ajoutes = 0; st.exemples = []; st.depl = 0; st.deplEx = ''; st.clign = 0; st.clignEx = ''; st.manque = null; st.nEnv = window.__envoyes.length; st.base = window.__releve(); st.actif = true; };
-  window.__fin = () => { st.actif = false; const r = { cls: +st.cls.toFixed(4), shifts: st.shifts, retires: st.retires, ajoutes: st.ajoutes, exemples: st.exemples, depl: +st.depl.toFixed(2), deplEx: st.deplEx, clign: st.clign, clignEx: st.clignEx, suivis: st.base ? st.base.size : 0, messages: (() => { const c = {}; for (const a of window.__envoyes.slice(st.nEnv)) c[a] = (c[a] || 0) + 1; return c; })() }; return r; };
+  window.__debut = () => { st.cls = 0; st.shifts = []; st.retires = 0; st.ajoutes = 0; st.exemples = []; st.partis = []; st.depl = 0; st.deplEx = ''; st.clign = 0; st.clignEx = ''; st.manque = null; st.nEnv = window.__envoyes.length; st.base = window.__releve(); st.actif = true; };
+  window.__fin = () => { st.actif = false; const vus = new Set(); for (const [n, ex] of st.partis) { if (n.isConnected || vus.has(n)) continue; vus.add(n); st.retires += 1 + n.querySelectorAll('*').length; if (st.exemples.length < 6) st.exemples.push(ex); } st.partis = []; const r = { cls: +st.cls.toFixed(4), shifts: st.shifts, retires: st.retires, ajoutes: st.ajoutes, exemples: st.exemples, depl: +st.depl.toFixed(2), deplEx: st.deplEx, clign: st.clign, clignEx: st.clignEx, suivis: st.base ? st.base.size : 0, messages: (() => { const c = {}; for (const a of window.__envoyes.slice(st.nEnv)) c[a] = (c[a] || 0) + 1; return c; })() }; return r; };
   window.__chemin = (el) => { const r = R(), c = []; while (el && el !== r) { const p = el.parentNode; c.unshift(Array.prototype.indexOf.call(p.children || p.childNodes, el)); el = p; } return c; };
   window.__par = (c) => { let el = R(); for (const i of c) { el = el && (el.children || el.childNodes)[i]; } return el || null; };
   window.__cls = () => { const v = st.cls; st.cls = 0; const s = st.shifts; st.shifts = []; return { cls: +v.toFixed(4), shifts: s }; };

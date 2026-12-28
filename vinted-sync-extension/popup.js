@@ -57,7 +57,62 @@ try { chrome.storage.local.get('vrmApparence', (g) => { try { if (chrome.runtime
 
 // Un texte saisi n'entre jamais dans du HTML sans être échappé ; nos gabarits passent par DOMParser.
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); el.replaceChildren(...Array.from(d.body.childNodes)); };
+// 28 déc. (v18-stable, <rendu-garde-regle> de vrm-badge.js, même code) : chaque rendu de la fenêtre REMPLAÇAIT tous ses éléments
+//    (à chaque lot capté, l'accueil était recréé : le bouton sous le doigt aussi). Le nouveau rendu est RÉCONCILIÉ avec l'ancien :
+//    un élément de même place ou de même identité est gardé (attributs, texte et valeur de champ du nouveau rendu ; ses écouteurs
+//    et ses marques retirés, comme un élément neuf — le code qui suit le rendu les repose).
+const SUIVI = globalThis.__vrmEcouteurs || (globalThis.__vrmEcouteurs = (() => {
+  const w = new WeakMap(), P = EventTarget.prototype, aj = P.addEventListener, re = P.removeEventListener;
+  const capt = (o) => !!(o === true || (o && typeof o === 'object' && o.capture));
+  P.addEventListener = function (t, f, o) { try { if (f && this instanceof Element) { let l = w.get(this); if (!l) w.set(this, l = []); l.push([t, f, o]); } } catch (_) {} return aj.call(this, t, f, o); };
+  P.removeEventListener = function (t, f, o) { try { const l = this instanceof Element ? w.get(this) : null; if (l) { const i = l.findIndex((x) => x[0] === t && x[1] === f && capt(x[2]) === capt(o)); if (i >= 0) l.splice(i, 1); } } catch (_) {} return re.call(this, t, f, o); };
+  return { vider(el) { const l = w.get(el); if (l) { w.delete(el); for (const [t, f, o] of l) { try { re.call(el, t, f, o); } catch (_) {} } } for (const k of Object.keys(el)) { try { delete el[k]; } catch (_) {} } } };
+})());
+const CLES_RENDU = ['id', 'data-corps-page', 'data-annonce', 'data-vente', 'data-conv', 'data-conv-b', 'data-fiche', 'data-fiche-b', 'data-onglet-b', 'data-notif', 'data-auto-choix', 'data-auto-carte', 'data-achat', 'data-tx', 'data-item', 'data-cle', 'data-k'];
+const cleRendu = (n) => {
+  if (n.nodeType !== 1) return '';
+  for (const a of CLES_RENDU) { const v = n.getAttribute(a); if (v != null && v !== '') return n.nodeName + '|' + a + '=' + v; }
+  return '';
+};
+const sorteRendu = (n) => n.nodeType === 1 ? n.nodeName + '|' + (n.namespaceURI || '') : '#' + n.nodeType;
+function attributsRendu(a, b) {
+  for (const x of Array.from(a.attributes)) if (!(x.namespaceURI ? b.hasAttributeNS(x.namespaceURI, x.localName) : b.hasAttribute(x.name))) { if (x.namespaceURI) a.removeAttributeNS(x.namespaceURI, x.localName); else a.removeAttribute(x.name); }
+  for (const x of Array.from(b.attributes)) {
+    const v = x.namespaceURI ? a.getAttributeNS(x.namespaceURI, x.localName) : a.getAttribute(x.name);
+    if (v !== x.value) { if (x.namespaceURI) a.setAttributeNS(x.namespaceURI, x.name, x.value); else a.setAttribute(x.name, x.value); }
+  }
+}
+function noeudRendu(a, b, neufs) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  SUIVI.vider(a);   // comme un élément neuf : le code du rendu repose ses écouteurs
+  attributsRendu(a, b);
+  if (a.nodeName === 'TEXTAREA') { const t = b.textContent; if (a.textContent !== t) a.textContent = t; if (a.value !== t) a.value = t; return; }
+  enfantsRendu(a, b, neufs);
+  // La valeur d'un champ gardé est celle du rendu (comme un champ neuf) : jamais une valeur d'un rendu précédent.
+  if (a.nodeName === 'INPUT') {
+    const ty = String(a.type || '').toLowerCase();
+    if (ty === 'checkbox' || ty === 'radio') { const c = a.hasAttribute('checked'); if (a.checked !== c) a.checked = c; }
+    else if (ty !== 'file') { const v = a.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+  } else if (a.nodeName === 'SELECT') {
+    const o = Array.from(a.options);
+    if (a.multiple) for (const x of o) { const c = x.hasAttribute('selected'); if (x.selected !== c) x.selected = c; }
+    else { let i = -1; o.forEach((x, k) => { if (x.hasAttribute('selected')) i = k; }); if (i < 0 && o.length && !(a.size > 1)) i = 0; if (a.selectedIndex !== i) a.selectedIndex = i; }
+  }
+}
+function enfantsRendu(a, b, neufs) {
+  const parCle = new Map(), libres = new Map();
+  const range = (m, k, n) => { const l = m.get(k); if (l) l.push(n); else m.set(k, [n]); };
+  for (const n of Array.from(a.childNodes)) { const k = cleRendu(n); if (k) range(parCle, k, n); else range(libres, sorteRendu(n), n); }
+  const voulu = [];
+  for (const n of Array.from(b.childNodes)) {
+    const k = cleRendu(n), l = k ? parCle.get(k) : libres.get(sorteRendu(n));
+    const m = l && l.length ? l.shift() : null;
+    if (m) { noeudRendu(m, n, neufs); voulu.push(m); } else { voulu.push(n); neufs.push(n); }
+  }
+  for (let i = 0; i < voulu.length; i++) { const c = a.childNodes[i]; if (c !== voulu[i]) a.insertBefore(voulu[i], c || null); }
+  while (a.childNodes.length > voulu.length) a.removeChild(a.lastChild);
+}
+const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); enfantsRendu(el, d.body, []); };
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
 // 7 déc. (« fait une intermediaire ») : la PETITE (« VRM Kops », paquet-kops.js posé avant ce script par

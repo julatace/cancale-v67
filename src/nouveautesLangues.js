@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione: tutte le animazioni', 'Quelle dell’inizio, in ordine, riviste senza cambiare nulla.'],
     de: ['Verwaltung: alle Animationen', 'Die ersten, der Reihe nach, erneut ohne etwas zu ändern.'],
   },
+  'extension-ne-bouge-plus': {
+    en: ['The extension panel stays still', 'Buttons stay in place, even during an update.'],
+    es: ['El panel de la extensión ya no se mueve', 'Los botones no se mueven, incluso durante una actualización.'],
+    it: ['Il pannello dell’estensione non si muove più', 'I pulsanti restano al loro posto, anche durante un aggiornamento.'],
+    de: ['Das Erweiterungsfenster bleibt ruhig', 'Die Knöpfe bleiben an ihrem Platz, auch beim Aktualisieren.'],
+  },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
     es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],
