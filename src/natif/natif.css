@@ -170,7 +170,7 @@
   /* (20 nov., affichage instantané) Très pâle (≤ 6 %), un reflet doux qui passe (jamais un clignotement) ; coupé par « réduire les animations ». */
   .n-os { display: block; flex: 0 0 auto; border-radius: var(--n-r-plaque); background-color: var(--n-squelette);
     background-image: linear-gradient(90deg, transparent 0%, var(--n-squelette-reflet, transparent) 50%, transparent 100%);
-    background-size: 220% 100%; background-repeat: no-repeat; animation: n-reflet 1.8s cubic-bezier(.4, 0, .2, 1) infinite; }
+    background-size: 220% 100%; background-repeat: no-repeat; animation: n-reflet 1.8s cubic-bezier(.4, 0, .2, 1) 6; }   /* (28 déc., visuel3) six passages (≈ 11 s) puis immobile : un squelette qui dure ne clignote pas sans fin */
   .n-os-ligne { height: 14px; margin: 4px 0; }
   .n-os-second { height: 12px; margin: 4px 0; }
   .n-os-legende { height: 10px; margin: 4px 0; }

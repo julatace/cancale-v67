@@ -730,6 +730,8 @@
       .vrm-boot-sq .fe-al{display:flex;align-items:center;gap:14px;box-sizing:border-box;padding:0 10px 0 15px;border-radius:8px;color:var(--fe-faible)}
       .vrm-boot-sq .fe-al i{width:110px;height:12px;margin-right:auto}
       .vrm-boot-sq .fe-seg b{font-weight:600}
+      /* (28 déc., visuel3) Les pilules de la forme se resserrent comme les vraies (min-width 0) : trop larges pour 358 px, elles gardaient leur largeur naturelle et « Brouillons » glissait de 5 px. */
+      .vrm-boot-sq .fe-seg .fe-p,.vrm-boot-sq .fe-seg .fe-p>*{min-width:0;flex-shrink:1}
       .vrm-boot-sq .fe-fin{justify-content:flex-end}
       .vrm-boot-sq .fe-ac{right:66px;height:52px;padding:0 0 0 16px}
       .vrm-boot-sq .fe-haut{height:52px}
