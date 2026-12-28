@@ -11,7 +11,7 @@
 export function echellePoints(max) {
   if (!(max > 0)) return [0, 1];
   const brut = max / 4, e = 10 ** Math.floor(Math.log10(brut));
-  const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 4 >= max) || e * 10;
+  const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 5 >= max) || e * 10;
   const out = []; for (let v = 0; v < max + p * 0.999; v += p) out.push(Math.round(v * 100) / 100);
   return out;
 }
@@ -37,13 +37,19 @@ export function geometrie({ n, series, l, h, m = { g: 52, d: 14, h: 14, b: 26 } 
 }
 // Le chemin d'un morceau. Un morceau d'un seul point n'a pas de trait : son point se dessine toujours (sinon il serait invisible).
 export const chemin = (idx, v, X, Y) => idx.map((i, k) => `${k ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v[i]).toFixed(1)}`).join('');
-// Les libellés du bas : le premier, le dernier, et entre les deux un sur k, sans que deux se touchent (`ecart` px au moins).
-export function reperesX(n, X, largeurDe, ecart = 10) {
+// Les libellés du bas : PEU, à pas rond (1, 2, 3, 5, 7, 10…), le premier toujours, le dernier s'il ne touche pas son voisin ; jamais deux
+// qui se touchent (`ecart` px au moins), au plus 12 pour douze mois, 8 sinon. Le reste se lit au toucher.
+const PAS_X = [1, 2, 3, 4, 5, 6, 7, 10, 12, 14, 15, 20, 24, 25, 30, 50, 60, 100, 200, 500];
+export function reperesX(n, X, largeurDe, ecart = 14) {
   if (n <= 0) return [];
-  const L = [0];
-  for (let i = 1; i < n; i += 1) { const a = L[L.length - 1]; if (X(i) - X(a) >= (largeurDe(a) + largeurDe(i)) / 2 + ecart) L.push(i); }
-  if (n > 1 && L[L.length - 1] !== n - 1) { const fin = n - 1; while (L.length > 1 && X(fin) - X(L[L.length - 1]) < (largeurDe(L[L.length - 1]) + largeurDe(fin)) / 2 + ecart) L.pop(); L.push(fin); }
-  return L;
+  const max = n <= 12 ? 12 : 8, tient = (L) => L.every((i, k) => !k || X(i) - X(L[k - 1]) >= (largeurDe(L[k - 1]) + largeurDe(i)) / 2 + ecart);
+  for (const p of PAS_X) {
+    const L = []; for (let i = 0; i < n; i += p) L.push(i);
+    if (L.length > max || !tient(L)) continue;
+    const fin = n - 1; if (L[L.length - 1] !== fin && tient([...L, fin]) && L.length < max) L.push(fin);
+    return L;
+  }
+  return [0];
 }
 // Les points se voient un par un tant qu'ils ont 7 px entre eux ; plus serrés, seul le bout de chaque morceau (un point isolé est un
 // morceau d'un point : il se voit toujours) et le choisi.

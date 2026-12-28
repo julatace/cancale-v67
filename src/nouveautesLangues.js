@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'courbes-points': {
+    en: ["Simpler charts: connected dots", "Sold and received as lines, brands as a pie."],
+    es: ["Gráficos más simples: puntos unidos", "Vendido y recibido en línea, las marcas en tarta."],
+    it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
+    de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
+  },
   'chiffres-compte': {
     en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
     es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],

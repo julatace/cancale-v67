@@ -225,10 +225,10 @@ function parAnneau(id, x, R, L, tete, aria, phrase) {
 // parts font le total du centre ; ce qui n'a pas de clé lue est dit à part (« 605 / 833 »), jamais rangé dans une part.
 function parCamembert(id, x, R, nom, tete, titre) {
   const Q = K.partsDeRangs(R), L = Q.parts.map((p, i) => ({ ...p, nom: p.k === '_autres' ? tr('gx.autresN', { n: p.autres }) : nom(p.k), couleur: p.k === '_autres' ? GRIS : teinte(i) }));
-  const val = (p) => (!p.lus ? '—' : p.lus < p.n ? tr('gx.auMoinsV', { v: mC(p.c) }) : mC(p.c));
+  const val = (p) => (!p.lus ? '—' : p.lus < p.n ? tr('gx.auMoinsV', { v: mC(p.c) }) : mC(p.c)), vente = (p) => lie(nV(p.n), val(p));
   return lu(id, { nom: nomDe(id, x), val: L[0].nom, couv: lie(`${L[0].pct}\u00a0%`, sur(Q.n, Q.sur)), aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
     table: { tetes: [tete, tr('gx.t.ventes'), '%', tr('gx.t.vendu')], lignes: L.map((p) => ({ k: p.k, c: [p.nom, nombre(p.n), `${p.pct}\u00a0%`, val(p)] })) },
-    corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={tr('gx.parts.aria', { t: titre, n: Q.n })} parts={L.map((p) => ({ ...p, v: p.n }))} centre={nombre(Q.n)} sousCentre={tr('gx.t.ventes')} valeurDe={val} attrs={{ 'data-gx-camembert': id, 'data-gx-camembert-n': String(Q.n) }}/> });
+    corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={tr('gx.parts.aria', { t: titre, n: Q.n })} parts={L.map((p) => ({ ...p, v: p.n }))} centre={nombre(Q.n)} sousCentre={tr('gx.t.ventes')} valeurDe={vente} attrs={{ 'data-gx-camembert': id, 'data-gx-camembert-n': String(Q.n) }}/> });
 }
 // LES HEURES DE VENTE en barres (27 déc., Julien : « les carrés plus ou moins foncés, tu enlèves ; des graphiques plus simples ») : huit
 // tranches de trois heures, tous les jours ensemble. Le jour de la semaine a ses propres barres (`semaine`).
