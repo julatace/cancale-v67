@@ -45,8 +45,10 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
   journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'message', 'grille'], o: 1 },
-  ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe'], o: 1 },
-  achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan'], o: 1 },
+  // (28 déc., v18-visuel2) Ventes au niveau 1 : loupe, Messages, « ⋯ », Menu (le rond Messages manquait : la loupe glissait de 44 px) ;
+  // dans l'espace Vinted, Ventes et Achats portent aussi le « ⋯ » de leur feuille (App.jsx `rondMenu`, posé dès l'attente de l'espace).
+  ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'message', 'plus', 'grille'], e: ['loupe', 'plus'], o: 1 },
+  achats: { k: 'nav.achats', a: 1, b: ['scan', 'plus', 'grille'], e: ['scan', 'plus'], o: 1 },
   annonces: { k: 'nav.annonces', a: 1, b: ['ordi', 'plus', 'grille'], e: ['ordi', 'plus'], o: 1 },
   compta: { k: 'nav.compta', a: 1, b: ['message', 'plus', 'grille'], u: 1, o: 1 },
   messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], e: ['loupe', 'points'], o: 1 },
@@ -112,7 +114,7 @@ function formes() {
   var bloc = function (cl, repere, o, dedans) { return '<div class="' + cl + '"' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px(o) + '">' + (dedans || '') + '</div>'; };
   var os = function (repere, x, y, w, h, r) { return '<i' + (repere ? ' data-sq-repere="' + repere + '"' : '') + ' style="' + px({ left: x, top: y, width: w, height: h, 'border-radius': r }) + '"></i>'; };
   // Une pilule : son nom écrit, la place de son nombre (en chiffres vus la dernière fois) grise.
-  var pilule = function (repere, nom, ch, on, avant, apres) { return '<span class="fe-p' + (on ? ' fe-on' : '') + '" data-sq-repere="' + repere + '">' + (avant || '') + '<em>' + nom + '</em>' + (ch ? '<b style="width:' + ch + 'ch"></b>' : '') + (apres || '') + '</span>'; };
+  var pilule = function (repere, nom, ch, on, avant, apres) { return '<span class="fe-p' + (on ? ' fe-on' : '') + '" data-sq-repere="' + repere + '">' + (avant || '') + '<em>' + nom + '</em>' + (ch ? '<b style="width:' + (typeof ch === 'string' ? ch : ch + 'ch') + '"></b>' : '') + (apres || '') + '</span>'; };
   var nb = function (v, d, min) { v = Number(v); return v > 0 && v < 8 ? Math.max(min || 1, v) : d; };
   // Plusieurs comptes liés, ou pas encore su ⇒ la puce des sites est là (la règle de src/natif/FiltrePlateformes.jsx `fusion`).
   var plusieurs = function () { var c = js('vrm_comptes_lies'); return !(c.uids && c.uids.length !== undefined) || c.uids.length > 1; };
@@ -139,8 +141,10 @@ function formes() {
     // La puce des sites : « Tous ⌄ » hors d'un espace. Sans elle : trois cases, toute la largeur.
     // (28 déc., banc reperes-fixes sous WebKit) DANS L'ESPACE d'un site, l'écran ne la pose plus (src/natif/ecrans/Annonces.jsx `dansEspace`,
     // 27 déc.) : la forme non plus — sinon les trois cases, posées 125 px à droite, sautaient à gauche à l'arrivée de l'écran.
+    // (28 déc., v18-visuel2) la case du nombre d'En ligne et de Toutes : quatre chiffres au moins, séparateur compris (Annonces.jsx `pilV4`)
+    var quatre = function (n) { n = Math.max(4, n); return 'calc(' + n + 'ch + .2em)'; };
     var puce = plusieurs() && !site ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 12, 2.4)) : '';
-    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 3, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 3, 2)) + '</div>';
+    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), quatre(nb(C.enligne, 3, 2)), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), quatre(nb(C.toutes, 3, 2))) + '</div>';
     var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
     if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';
     s += bloc('fe-tri', 'tri', { top: 164, right: 16 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
@@ -171,7 +175,11 @@ function formes() {
   // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de quatre cases (« Retours » compris, le nombre dessous) et le bouton des filtres, puis les colis par point — la
   // forme de son attente à lui (src/natif/ecrans/AchatsTel.jsx `AttenteCartes`), à sa place. Avant : cinq cases et deux boutons d'un autre écran.
   F.achats = function () {
-    var V = vue('achats'), s = '', route = lire('vrm_achats_onglet_vu') === 'route', N = [['fsc.toutesCourt'], ['a3.o.route', route], ['a3.o.retirer', !route], ['a3.o.confirmer']], h0 = Number(V.o); if (!(h0 >= 8 && h0 < 500)) h0 = 228;
+    // (28 déc., v18-visuel2) La place de la ligne des cases PAR CASE (`achats:retirer`, `achats:route` ; src/attente/formesVues.js `carteAchatsAttendue`,
+    // la même règle) : jamais vue ⇒ la ligne des cases en haut, la carte n'est tenue que si elle a été vue.
+    var route = lire('vrm_achats_onglet_vu') === 'route', V = vue(route ? 'achats:route' : 'achats:retirer'), s = '', N = [['fsc.toutesCourt'], ['a3.o.route', route], ['a3.o.retirer', !route], ['a3.o.confirmer']];
+    if (!(Number(V.o) >= 0) && !route) V = vue('achats');
+    var h0 = Number(V.o); if (!(h0 >= 0 && h0 < 500)) h0 = 8; else if (h0 < 8) h0 = 8;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += bloc('fe-rd fe-haut', 'afiltre', { top: h0, right: 16 }, svg('entonnoir', 18, 1.5));
@@ -179,18 +187,30 @@ function formes() {
     return s;
   };
   var alertes = bloc('fe-c fe-al', 'alertes', { top: 4, left: 16, right: 16, height: 44 }, svg('alerte', 22, 1.5) + '<i></i>' + svg('suite', 16, 1.5));
+  // (28 déc., v18-visuel2) la case du nombre de chaque vue : trois chiffres au moins (deux pour Offres), comme l'écran (src/ecrans/FilsTous.jsx `caseNombre`)
   F.messages = function () {
     var V = vue('messages'), C = js('vrm_msg_pilules_ch'), s = alertes;
-    s += '<div class="fe-l fe-vues" style="top:74px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), nb(C.arepondre, 0)) + pilule('vues', T('verre2.msg.offres'), nb(C.offres, 0)) + pilule('vues', T('verre2.msg.nonLues'), C.nonlues === undefined ? 1 : nb(C.nonlues, 0)) + '</div>';
+    s += '<div class="fe-l fe-vues" style="top:74px">' + pilule('vues', T('verre2.msg.toutes'), 0, 1) + pilule('vues', T('verre2.msg.aRepondre'), Math.max(3, nb(C.arepondre, 0))) + pilule('vues', T('verre2.msg.offres'), Math.max(2, nb(C.offres, 0))) + pilule('vues', T('verre2.msg.nonLues'), Math.max(3, nb(C.nonlues, 0))) + '</div>';
     s += os('', 16, 131, 22, 22, 5) + os('', 45, 136, 96, 11, 4);
     s += '<div class="fe-c fe-fond" style="top:161px;height:640px"></div>';
     return s + liste(V, [[161, 82], [243, 83], [326, 83], [409, 83], [492, 83], [575, 83]], function (y0, h) { var m = y0 + h / 2; return bloc('fe-nu', 'mrangee', { top: y0, height: h }) + os('', 29, m - 22, 44, 44, 8) + os('', 85, m - 19, 130, 12, 4) + os('', 85, m + 6, 190, 11, 4) + '<i style="' + px({ right: 29, top: m - 23, width: 46, height: 46, 'border-radius': 6 }) + '"></i>'; });
   };
   // (27 déc.) Argent et E-mails : leur place relevée sur l'écran refait (la rangée des vues, le graphique, la liste des chiffres ; les familles,
   // les codes). Aucun nom : l'écran vrai porte les siens, à la même place.
+  // (28 déc., v18-visuel2 — Julien : « ça bouge dans tous les sens ») Relevée sur l'écran d'un compte qui a des ventes (390, le vrai écran) :
+  // la rangée des vues (Mois · Année · Depuis le début · Déclarer), le mois, le côté Vinted · eBay · les deux s'il était là la dernière fois
+  // (`vrm_argent_cote_vu`, src/natif/ecrans/ArgentV4.jsx `CLE_COTE_VU`), les QUATRE carrés, puis le cadre des points « Vendu et reçu ». Avant :
+  // un graphique et une liste d'un autre écran ; tout changeait à l'arrivée de l'écran.
   F.compta = function () {
-    var s = os('segment', 22, 16, 326, 36, 8) + bloc('fe-c', '', { top: 74, height: 358 }) + os('', 33, 100, 60, 12, 5) + os('', 33, 132, 130, 34, 8) + os('', 33, 186, 324, 208, 8) + bloc('fe-c', '', { top: 446, height: 360 }) + os('', 33, 460, 50, 11, 5);
-    for (var y = 481; y < 760; y += 52) s += '<div class="fe-nu" style="top:' + y + 'px;height:52px"></div>' + os('', 33, y + 20, 90, 12, 5) + '<i style="' + px({ right: 33, top: y + 20, width: 60, height: 12, 'border-radius': 5 }) + '"></i>';
+    var s = '', P = [[16, 56], [76, 66], [146, 125], [275, 79]], i;
+    for (i = 0; i < P.length; i++) s += os(i ? '' : 'segment', P[i][0], 12, P[i][1], 44, 8);
+    s += os('', 20, 86, 130, 20, 6);
+    var y = 128;
+    if (lire('vrm_argent_cote_vu') === '1') { s += '<div class="fe-l" style="top:' + (y - 2) + 'px"><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span></div>'; y += 56; }
+    var carre = function (g, t, h) { return bloc('fe-c', 'carre', g ? { top: t, left: 'auto', right: 16, width: 'calc(50% - 21px)', height: h } : { top: t, right: 'auto', width: 'calc(50% - 21px)', height: h }) + '<i style="' + px({ top: t + 15, height: 12, width: 56, 'border-radius': 4 }) + (g ? 'left:calc(50% + 19px)' : 'left:31px') + '"></i>'; };
+    s += carre(0, y, 125) + carre(1, y, 125) + carre(0, y + 135, 104) + carre(1, y + 135, 104);
+    y += 255;
+    s += bloc('fe-c', 'graphe', { top: y, height: 324 }) + os('', 33, y + 17, 150, 14, 5);
     return s;
   };
   F.emails = function () {
@@ -432,8 +452,11 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const v = executer(code, { ls: session, search: '?tab=ventes' });
   const n1 = { ...session, vrm_tetes_vues: JSON.stringify({ 'ventes:toutes': '', 'annonces:vinted': '', 'achats:vinted': '', 'messages:toutes': '' }) };   // la dernière fois, ces écrans n'avaient pas de tête d'espace
   const v1 = executer(code, { ls: n1, search: '?tab=ventes' });
-  dit(v1.titre === D.fr['nav.ventes'] && v1.ronds === 3 && !/bs-egauche/.test(v1.tete0) && v.titre === D.fr['nav.ventes'] && v.ronds === 1 && /bs-egauche/.test(v.tete0) && v.attrs['data-vrm-boot-espace'] === 'attente' && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
-    'E3 ?tab=ventes ⇒ « Ventes » ; au niveau 1, 3 ronds ; jamais vu, la place de la tête d’espace et 1 rond ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', v);
+  const va = executer(code, { ls: session, search: '?tab=achats' });
+  dit(v1.titre === D.fr['nav.ventes'] && v1.ronds === 4 && !/bs-egauche/.test(v1.tete0) && v.titre === D.fr['nav.ventes'] && v.ronds === 2 && /bs-egauche/.test(v.tete0) && v.attrs['data-vrm-boot-espace'] === 'attente'
+    && va.titre === D.fr['nav.achats'] && va.ronds === 2 && /bs-egauche/.test(va.tete0) && va.attrs['data-vrm-boot-espace'] === 'attente'
+    && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
+    'E3 ?tab=ventes ⇒ « Ventes » ; au niveau 1, 4 ronds (loupe, Messages, « ⋯ », Menu) ; jamais vu, la place de la tête d’espace et 2 ronds (la loupe, « ⋯ ») ; Achats jamais vu ⇒ la place de la tête d’espace et 2 ronds (le scanner, « ⋯ ») ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', { v, va });
   const rien = executer(code, { ls: session, search: '?tab=ventes', forme: null });
   dit(!rien.tete && !('data-vrm-boot-entete' in rien.attrs), 'E4 sans forme posée ⇒ rien n’est écrit', rien.attrs);
   const de = executer(code, { ls: { ...session, vrm_langue: '"de"' }, search: '?tab=ventes' });

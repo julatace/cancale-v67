@@ -1379,7 +1379,7 @@ import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.
 import { sitesEspaces, cibleOnglet, poserContexteOnglets, contexteOnglets, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";   // (24 déc.) le contexte et le site en cours seulement : LE catalogue de la barre est src/navigation/espaces.js
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
-import { cleTete, teteVue, noterTete } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
+import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
 import { noterFormeVue } from './attente/formesVues.js';
 import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
@@ -20326,7 +20326,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         Menu ne se déclenche pas). L'espace eBay (ongletV4 'ebay') garde zéro rond (navigation-sites E7). */}
     {/* ⚠️ (27 déc., banc tout-imprimer) Même exception pour VENTES et ACHATS dans l'espace Vinted : leur feuille (Choisir les bordereaux, Imprimante,
         Exporter, Carte de remerciement, Relier en série · Comptes, Trier…) n'avait plus AUCUNE porte au téléphone. L'espace eBay reste sans rond (E7). */}
-    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay') || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
+    {/* (28 déc., v18-visuel2) Et PENDANT l'attente de l'espace (sites pas encore lus) : la tête de l'espace Vinted, le cas le plus courant (le « ⋯ »
+        arrivait après la loupe, qui glissait de 44 px) — la même que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `e`). */}
+    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && (attenteEsp || (lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay'))) || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
@@ -34888,6 +34890,8 @@ function AppCoeur() {
   const cleTeteEsp = ordi ? '' : cleTete(tab, platSub, zoneMsgEsp);
   const [stTete] = useState(() => { try { return window.localStorage; } catch (_) { return null; } });
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
+  // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
+  // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
   const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
     if (ordi || !cleTeteEsp || (!espace && !Array.isArray(sitesN1))) return undefined;
@@ -34896,6 +34900,14 @@ function AppCoeur() {
     const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
     return () => id.forEach(clearTimeout);
   }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (28 déc., v18-visuel2) Les sites sus : la tête de CHAQUE écran d'un site est notée (src/navigation/tetesVues.js `noterTetesSues`) — la
+  // première visite de Ventes ne pose plus la tête d'un espace qu'il n'aura pas. La même règle que `espace` ci-dessus (eBay ajouté au
+  // propriétaire sans être prouvé ne décide que d'un écran d'eBay).
+  React.useEffect(() => {
+    if (ordi || !Array.isArray(sitesN1)) return;
+    const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
+    try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
+  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.

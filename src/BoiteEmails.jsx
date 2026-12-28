@@ -769,7 +769,9 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           </label> : null}
           {/* Les pastilles paraissent avec leurs nombres (premier chargement lu) : la rangée garde sa hauteur en attendant,
               rien ne se décale quand les nombres arrivent (un élément qui PARAÎT ne décale rien). */}
-          {pages === undefined && !nombres.current ? null : (large ? NATURES_MAIL : NATURES_V4).map((k) => {
+          {/* (28 déc., v18-visuel2) …et la hauteur est TENUE par une pastille invisible de la même classe : à l'ordinateur la rangée
+              tombait à 1 px pendant la lecture, la recherche et la liste descendaient de 38 px (banc boutons-stables-partout S2, E-mails 1512). */}
+          {pages === undefined && !nombres.current ? <span className={'n-mail-nature' + (large ? '' : ' n-v3-pilule')} aria-hidden="true" data-mail-nature-place="" style={{ visibility: 'hidden' }}><span>{'\u00a0'}</span></span> : (large ? NATURES_MAIL : NATURES_V4).map((k) => {
             const on = natureActive === k;
             const n = k === 'nonlus' ? nNonLus : N[k];
             const montre = n != null && n > 0 && (k !== 'tout' || !N.plus);
@@ -861,7 +863,9 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               <ul>{rangesV.map((it) => (it.k === 'pile' ? it.emails.map((x) => rendreEmail(x)) : rendreEmail(it.e)))}</ul>
             </details> : null}
           </div> : null}
-          {!large ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
+          {/* (28 déc., v18-visuel2) la rangée de la boîte est au BOUT de la liste : posée pendant la lecture, sous un squelette court, la
+              liste qui arrive la chassait de l'écran (banc boutons-stables-partout S1 : CLS 0,05 à 390). Elle paraît avec la liste. */}
+          {!large && pages !== undefined ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
             <Groupe><Rangee titre={tr('v4.em.boite')} icone={<Glyphe nom="link" taille={18}/>} valeur={relieeV4 == null ? '—' : relieeV4 ? tr('v4.em.reliee') : tr('v4.em.aRelier')} fin="chevron" onClick={onRelier} attrs={{ 'data-mail-v4-relier': '' }}/></Groupe>
           </div> : null}
           <div ref={sentinelle} className="n-mail-sentinelle" aria-hidden="true"/>

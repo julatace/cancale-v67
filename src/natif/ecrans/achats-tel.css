@@ -227,7 +227,8 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-rail-seul > .apt-colis .apt-code .av3-plaque { font: 700 36px/42px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: .05em !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-rail:not(.apt-rail-seul) .apt-bas > .apt-touche, html:root:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-colis .apt-qr-seul { width: 100% !important; }
   /* Toute la carte s'ouvre : le bouton du titre couvre la carte ; « Itinéraire », le code, « Retiré » restent au-dessus. */
-  html:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir { all: unset !important; display: block !important; cursor: pointer !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir { all: unset !important; display: block !important; cursor: pointer !important; min-width: 0 !important; padding: 13px 0 !important; margin: -13px 0 !important; }
+  /* (28 déc., v18-visuel2) le titre lui-même fait 44 px au doigt (19 + 2 × 13, rendus par la marge négative : rien ne bouge autour ; banc boutons-stables-partout S4) */
   html:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir::after { content: '' !important; position: absolute !important; inset: 0 !important; border-radius: inherit !important; background: transparent !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir:focus-visible::after { outline: 2px solid var(--vrm-vif) !important; outline-offset: -3px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .av3 .apt-ouvrir:active::after { background: var(--vrm-vif-fond) !important; }
