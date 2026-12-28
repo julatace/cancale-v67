@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: prima i tuoi ultimi messaggi', 'Anche codici di ritiro, ricevute e totali reali.'],
     de: ['Erweiterung: deine neuesten Nachrichten zuerst', 'Auch Abholcodes, Kaufbelege und echte Summen.'],
   },
+  'ext-tampon-bordereau': {
+    en: ['The extension stamps your shipping labels, returns included', 'Like the app: your number, otherwise the title.'],
+    es: ['La extensión sella tus etiquetas, devoluciones incluidas', 'Como la app: tu número, si no el título.'],
+    it: ['L’estensione timbra le tue etichette, resi compresi', 'Come l’app: il tuo numero, altrimenti il titolo.'],
+    de: ['Die Erweiterung stempelt deine Versandetiketten, auch Retouren', 'Wie die App: deine Nummer, sonst der Titel.'],
+  },
   'achats-tous-onglets': {
     en: ['Purchases: all, in delivery, to confirm, cancelled', 'In the app and in the extension.'],
     es: ['Compras: todas, en camino, por confirmar, canceladas', 'En la aplicación y en la extensión.'],
