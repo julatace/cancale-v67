@@ -45,10 +45,21 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
   const SERVI = !!process.env.BANC_SERVI;
   if (!SERVI) await V.demarrer();
   const b = await V.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + V.PORT] });
+  // `BANC_EMULER=1` (28 déc., quand la machine n'a pas la mémoire d'un build) : le build servi reçoit la règle de partage de CE dépôt
+  // (src/lecturesPartagees.js, empaquetée par esbuild) posée AVANT l'app — son `installerLecturesPartagees` rend alors celle-ci — et le
+  // changement d'écran pose `fondPendant(8000)` comme le fait App.jsx. Une ÉMULATION, dite comme telle dans le bilan.
+  const EMULER = process.env.BANC_EMULER === '1';
+  let initEmul = null;
+  if (EMULER) {
+    const esb = require(path.join(__dirname, '..', '..', 'node_modules', 'esbuild'));
+    const out = esb.buildSync({ entryPoints: [path.join(__dirname, '..', '..', 'src', 'lecturesPartagees.js')], bundle: true, format: 'iife', globalName: '__vrmLP', write: false });
+    initEmul = out.outputFiles[0].text + '\n;try{ __vrmLP.installerLecturesPartagees("https://lgonxzrzjcqthjtbdpzo.supabase.co"); }catch(e){}';
+  }
   const etapes = [];
   const vus = [];
   let tApres = 0;
   const r = await V.ouvrir(b, LARGEUR < 600 ? { width: LARGEUR, height: 844 } : { width: LARGEUR, height: 982 }, 'journee', V.ECRANS[0][1], null, {
+    ...(initEmul ? { initScript: initEmul } : {}),
     // Le journal est posé AVANT le chargement : l'ouverture compte aussi ses `/api/`.
     avantGoto: async (pg) => {
       if (SERVI) await pg.route(/localhost:\d+\/api\/_lib\//, (q) => q.continue());   // servie par vite : des modules, pas des routes
@@ -70,6 +81,7 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
         try {
           // Le geste réel : un toucher (pointerdown, ce que voit le partage des lectures) puis le changement d'écran de la barre.
           await pg.evaluate((t) => { try { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } catch (_) {} window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); }, o);
+          if (EMULER) await pg.evaluate(() => { try { window.__vrmLecturesPartagees.fondPendant(8000); } catch (_) {} });
           await calme(3000);
         } catch (e) { console.log('  ⚠️ ' + o + ' : ' + String(e && e.message || e).slice(0, 200)); }
         const tombe = await pg.evaluate(() => /pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText)).catch(() => true);
@@ -101,7 +113,7 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
     tot.base += gets.length; tot.octets += octets; tot.api += api.length; tot.ecrit += base.length - gets.length; tot.doubles += doubles;
   }
   const ko2 = (n) => (n / 1024).toFixed(0) + ' Ko';
-  console.log(`\nRÉSEAU PAR ONGLET — ${LARGEUR} px, base inventée au volume réel (${V.base.rows.length} lignes)`);
+  console.log(`\nRÉSEAU PAR ONGLET — ${LARGEUR} px, base inventée (${V.base.rows.length} lignes)${EMULER ? ' — ÉMULATION : règle de partage de ce dépôt posée sur le build servi' : ''}`);
   console.log('étape'.padEnd(18) + 'lectures'.padStart(9) + 'octets'.padStart(10) + 'écrit.'.padStart(8) + '/api'.padStart(6) + 'doubles'.padStart(9) + 'relues'.padStart(8));
   for (const l of lignes) {
     console.log(l.etape.padEnd(18) + String(l.base).padStart(9) + ko2(l.octets).padStart(10) + String(l.ecritures).padStart(8) + String(l.api).padStart(6) + String(l.doubles).padStart(9) + String(l.relus).padStart(8));
