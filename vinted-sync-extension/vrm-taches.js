@@ -59,7 +59,7 @@
     const choix = [['tous', v.n]].concat(STATUTS.map((s) => [s, p[s]]));
     const prets = l.filter((x) => x.gardee && x.statut === 'attente').length;
     return `<section class="bloc" data-taches="${v.n}" aria-label="${esc(T('tch_titre'))}">${tete}
-      <div class="barre"${v.echecs && !ui.mot ? ' hidden' : ''}>${p.cours + p.attente ? avance : ''}<div class="filtre"${v.echecs ? ' hidden' : ''}><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('tch_filtre'))} : ${esc(T('tch_f_' + f))}">${esc(T('tch_f_' + f))}${CHEVRON}</button>
+      <div class="barre"${v.echecs && !ui.mot ? ' hidden' : ''}>${p.cours + p.attente ? avance : ''}<div class="filtre"${v.echecs ? ' hidden' : ''}><button type="button" class="b" data-menu="filtre" aria-haspopup="menu" aria-expanded="${ui.menu === 'filtre'}" aria-label="${esc(T('tch_filtre') + T('dp') + T('tch_f_' + f))}">${esc(T('tch_f_' + f))}${CHEVRON}</button>
         ${ui.menu === 'filtre' ? `<div class="menu" role="menu">${choix.map(([s, n]) => `<button type="button" role="menuitemradio" aria-checked="${s === f}" data-filtre="${s}"><span>${esc(T('tch_f_' + s))}</span><em>${n}</em></button>`).join('')}</div>` : ''}</div>
         ${prets ? `<p class="note" data-gardees="${prets}">${esc(n1('gardees', prets))}</p>` : ''}${ui.mot ? `<p class="note" role="status" data-mot>${esc(ui.mot)}</p>` : ''}</div>
       <ul class="liste${vus.some((x) => x.ronds.length > 1) ? ' deux' : ''}" tabindex="0" aria-label="${esc(T('tch_titre'))}">${vus.map((x) => ligneHtml(x, ui.vol)).join('') || `<li class="rien">${esc(T('tch_vide'))}</li>`}</ul></section>`;

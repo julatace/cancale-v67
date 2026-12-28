@@ -1,7 +1,7 @@
 // de · Administration → « Parcours client » (28 déc., src/admin/parcoursClient/). La source : fr/parcoursClient.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
   "adm.s.parcours-client": "Kundenweg",
-  "adm.s.parcours-client.sous": "Von der Anmeldung bis zum ersten Angebot",
+  "adm.s.parcours-client.sous": "Von der Anmeldung bis zur ersten Anzeige",
   "pcl.intro": "Jeder Bildschirm eines neuen Verkäufers, der Reihe nach. Geprüft am {date}, mit einem erfundenen Konto.",
   "pcl.bilan.ok": "Alle Schritte funktionieren.",
   "pcl.bilan.defauts": { "one": "{n} Schritt zu beheben.", "other": "{n} Schritte zu beheben." },
@@ -25,5 +25,5 @@ export default {
   "pcl.n.menu": "Das Menü",
   "pcl.n.studio": "Das Fotostudio",
   "pcl.n.nouveau": "Die Taste „+“",
-  "pcl.n.premiere-annonce": "Sein erstes Angebot",
+  "pcl.n.premiere-annonce": "Seine erste Anzeige",
 };
