@@ -118,12 +118,12 @@ const ent = (contactes, ventes) => ({ contactes, relues: 0, reponses: 0, offresA
 {
   const J = 864e5, T0 = Date.UTC(2026, 10, 1);
   const envois = [];
-  const pousse = (n, extra, base) => { for (let k = 0; k < n; k++) envois.push(Object.assign({ t: T0 - 3 * J, k: 'u1', i: String(base + k), compte: '111' }, extra)); };
+  const pousse = (n, extra, base) => { for (let k = 0; k < n; k++) envois.push(Object.assign({ t: T0 - 3 * J, k: 'u1', i: String(base + k), a: 'p' + (base + k), compte: '111' }, extra)); };
   pousse(40, {}, 1000); pousse(40, { o: 1, p: 10 }, 2000); pousse(40, { o: 1 }, 3000);
   const ventes = [];
-  for (let k = 0; k < 12; k++) ventes.push({ item: String(2000 + k), ts: T0 - J });
-  for (let k = 0; k < 30; k++) ventes.push({ item: String(3000 + k), ts: T0 - J });
-  ventes.push({ item: '1000', ts: T0 - J });
+  for (let k = 0; k < 12; k++) ventes.push({ item: String(2000 + k), acheteur: 'p' + (2000 + k), ts: T0 - J });
+  for (let k = 0; k < 30; k++) ventes.push({ item: String(3000 + k), acheteur: 'p' + (3000 + k), ts: T0 - J });
+  ventes.push({ item: '1000', acheteur: 'p1000', ts: T0 - J });
   const r = A({ envois, ventes, de: T0 - 30 * J, a: T0 + J });
   const c = C(r.parOffre, ['inconnu']);
   const inc = c.lignes.find((l) => l.cle === 'inconnu');
@@ -183,7 +183,9 @@ async function fond() {
     noterDiag: () => {}, noterJournal: () => {}, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), domOnglet: () => 'www.vinted.fr', compteConnecte: async () => '111',
     chrome: { storage: { local: { get: async (k) => ({ [k]: JSON.parse(JSON.stringify(k === 'vrmFavorisEnvois' ? envois : {})) }) } } },
     bleamCompte: async () => ({ favMessages: PERSO }),
-    fpVentesDatees: async (uid, items) => (ventesLues ? new Map(items.filter((i) => VENDUS.has(String(i))).map((i) => [String(i), VENDUS.get(String(i))])) : null),
+    // (28 déc.) la forme servie par `fpVentesDatees` : Map annonce → date, et `.acheteurs` (annonce → acheteur LU) — ici le
+    // destinataire du message (90000 + n° d'annonce) : la règle exige la même personne.
+    fpVentesDatees: async (uid, items) => { if (!ventesLues) return null; const m = new Map(items.filter((i) => VENDUS.has(String(i))).map((i) => [String(i), VENDUS.get(String(i))])); m.acheteurs = new Map([...m.keys()].map((i) => [i, String(90000 + Number(i))])); return m; },
     getStoredAccounts: async () => [],
     reglagesFavorisCarte: async (m) => { ENREG.push({ copie: JSON.parse(JSON.stringify(m)) }); return { ok: true }; },
     reglageAutoCarte: async (m) => { ENREG.push({ perso: JSON.parse(JSON.stringify(m.valeur.valeur)) }); PERSO = m.valeur.valeur; return { ok: true, relu: true }; } };

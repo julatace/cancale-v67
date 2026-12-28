@@ -35080,9 +35080,10 @@ function fpBesoins(reglage) {
 }
 // ── LES STATISTIQUES PAR VERSION ──────────────────────────────────────────
 // envois : [{ k (clé de version) | v (n° d'avant), t, i (annonce), o (offre faite) }] ;
-// ventes : Map annonce → date de la vente (ms) ou null (vendue, date pas sue) — annonces PROUVÉES vendues seulement.
+// ventes : Map annonce → date de la vente (ms) ou null (vendue, date pas sue) — annonces PROUVÉES vendues seulement ;
+//          `ventes.acheteurs` : Map annonce → n° de l'acheteur lu ('' = pas lu).
 // → { [cle]: { envoyes, avecOffre, vendus, vendusSansDate, relues, reponses, offresAcceptees, mesure } } ; `vendus` =
-//   annonce du message vendue dans les 14 j qui suivent l'envoi ; une vente sans date n'est comptée nulle part (dite à
+//   annonce du message vendue dans les 14 j qui suivent l'envoi, À LA PERSONNE du message ; une vente sans date n'est comptée nulle part (dite à
 //   part : « au moins »). (5.420, `favorisreponses`) `reponses` = envois dont l'acheteur a RÉPONDU dans la conversation
 //   (`r`, la 1re réponse notée par identité) ; `relues` = envois dont le fil a été revu après l'envoi (`l` ou `r`) : le
 //   taux se calcule sur `relues` — « pas relu » n'est pas « pas de réponse » ; `offresAcceptees` = notre offre acceptée (`oa`).
@@ -35093,7 +35094,7 @@ function statsVersionsFavoris(envois, ventes) {
     if (!e || typeof e !== 'object') continue;
     const k = typeof e.k === 'string' && e.k ? e.k : Number(e.v) > 0 ? 'a' + Number(e.v) : Number(e.v) === 0 && e.v != null ? 'lot' : '';
     if (!k) continue;
-    const s = out[k] = out[k] || { envoyes: 0, avecOffre: 0, vendus: 0, vendusSansDate: 0, relues: 0, reponses: 0, offresAcceptees: 0, mesure: false };
+    const s = out[k] = out[k] || { envoyes: 0, avecOffre: 0, vendus: 0, vendusSansDate: 0, vendusAVerifier: 0, relues: 0, reponses: 0, offresAcceptees: 0, mesure: false };
     s.envoyes++;
     if (e.o === true || e.o === 1) s.avecOffre++;
     if (Number(e.r) > 0) { s.reponses++; s.relues++; } else if (Number(e.l) > 0) s.relues++;
@@ -35101,8 +35102,11 @@ function statsVersionsFavoris(envois, ventes) {
     const i = e.i != null ? String(e.i) : '';
     if (i && V.has(i)) {
       const dv = V.get(i), t = Number(e.t);
+      // 5.818 (28 déc., attribution) : la MÊME personne aussi — l'acheteur de la vente (`ventes.acheteurs`, lu sur SA
+      // transaction) = le destinataire du message (`a`). Un autre acheteur ⇒ rien ; pas lu d'un côté ⇒ `vendusAVerifier`.
+      const ach = V.acheteurs instanceof Map ? String(V.acheteurs.get(i) || '') : '', dest = e.a != null ? String(e.a) : '';
       if (dv == null) s.vendusSansDate++;
-      else if (Number.isFinite(t) && dv >= t && dv - t <= FP_VENDU_JOURS * 864e5) s.vendus++;
+      else if (Number.isFinite(t) && dv >= t && dv - t <= FP_VENDU_JOURS * 864e5) { if (ach && dest && ach === dest) s.vendus++; else if (!ach || !dest) s.vendusAVerifier++; }
     }
   }
   for (const s of Object.values(out)) s.mesure = s.envoyes >= FP_SEUIL_MESURE;
@@ -35351,28 +35355,48 @@ async function messageFavoriFinal(x) {
 const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
-function fvEntonnoir() { return { contactes: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
+function fvEntonnoir() { return { contactes: 0, offres: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
 // (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
 // partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
 // partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
 function fvOffreCle(e) { if (!(e && (e.o === 1 || e.o === true))) return 'sans'; const p = Number(e.p); return Number.isInteger(p) && p >= 1 && p <= 90 ? String(p) : 'inconnu'; }
 function fvTaux(n, d) { return d >= FV_MIN_CAS ? Math.round((n * 100) / d) : null; }
 function fvNum(v) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; }
-// L'envoi auquel une vente revient (identité), ou null.
-function fvEnvoiDeVente(v, envois) {
+function fvId(v) { const x = v == null ? '' : String(v).trim(); return x; }
+function fvMediane(l) { if (l.length < FV_MIN_CAS) return null; const s = l.slice().sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; }
+// Les envois qui PEUVENT expliquer une vente : la même annonce, le même compte (quand les deux le portent), partis avant
+// la vente et au plus FV_JOURS jours avant. Sans annonce, sans date sûre ⇒ aucun.
+function fvCandidats(v, envois) {
   const item = v && v.item != null ? String(v.item) : '';
   const ts = fvNum(v && v.ts);
-  if (!item || ts == null || !(v.dateSure !== false)) return null;
-  let best = null;
-  for (const e of envois) {
+  if (!item || ts == null || !(v.dateSure !== false)) return [];
+  const out = [];
+  for (const e of Array.isArray(envois) ? envois : []) {
     if (!e || String(e.i || '') !== item) continue;
     const t = fvNum(e.t);
     if (t == null || t > ts || ts - t > FV_JOURS * 864e5) continue;
     if (v.compte && e.compte && String(v.compte) !== String(e.compte)) continue;
-    if (v.acheteur && e.a && String(v.acheteur) !== String(e.a)) continue;
-    if (!best || t > fvNum(best.t)) best = e;
+    out.push(e);
+  }
+  return out;
+}
+// L'envoi auquel une vente revient (identité : même annonce ET même personne), ou null.
+function fvEnvoiDeVente(v, envois) {
+  const ach = fvId(v && v.acheteur);
+  if (!ach) return null;
+  let best = null;
+  for (const e of fvCandidats(v, envois)) {
+    if (fvId(e.a) !== ach) continue;
+    if (!best || fvNum(e.t) > fvNum(best.t)) best = e;
   }
   return best;
+}
+// La vente qu'on ne peut PAS trancher : un message est parti pour CETTE annonce dans la fenêtre, mais l'acheteur n'est
+// pas lu d'un côté (la vente ou l'envoi) — ni attribuée, ni « sans contact » : comptée à part (« au moins »).
+function fvAVerifier(v, envois) {
+  if (fvEnvoiDeVente(v, envois)) return false;
+  const ach = fvId(v && v.acheteur);
+  return fvCandidats(v, envois).some((e) => !ach || !fvId(e.a));
 }
 function fvCategorie(e) { return !e ? 'sans_contact' : e.oa ? 'message_offre' : e.ob ? 'offre_acheteur' : 'message_seul'; }
 function attribuerVentesFavoris({ envois, ventes, de, a }) {
@@ -35386,15 +35410,16 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     if (!dans(fvNum(e.t))) continue;
     for (const g of groupes(e)) {
       ajouter(g, 'contactes');
+      if (e.o === 1 || e.o === true) ajouter(g, 'offres');
       if (fvNum(e.r) > 0 || fvNum(e.l) > 0) ajouter(g, 'relues');
       if (fvNum(e.r) > 0) ajouter(g, 'reponses');
       if (e.oa) ajouter(g, 'offresAcceptees');
       if (e.au) ajouter(g, 'auto');
     }
   }
-  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, aVerifier: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
   const repartition = { message_seul: 0, message_offre: 0, offre_acheteur: 0, sans_contact: 0 };
-  let incertaines = 0;
+  let incertaines = 0, aVerifier = 0;
   const att = { n: 0, ca: 0, caN: 0, benefice: 0, beneficeN: 0, delais: [], remises: [], auto: 0 };
   const contactees = new Set(E.map((e) => String(e.i || '')).filter(Boolean));
   for (const v of V) {
@@ -35402,6 +35427,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     if (ts == null || v.dateSure === false) { if (contactees.has(String(v.item))) incertaines += 1; continue; }
     if (!dans(ts)) continue;
     const e = fvEnvoiDeVente(v, E);
+    if (!e && fvAVerifier(v, E)) { aVerifier += 1; continue; }
     repartition[fvCategorie(e)] += 1;
     if (!e) continue;
     for (const g of groupes(e)) ajouter(g, 'ventes');
@@ -35412,17 +35438,17 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     const p = fvNum(v.prixAnnonce); if (m != null && p != null && p > 0 && m <= p) att.remises.push(((p - m) * 100) / p);
   }
   const moyenne = (l) => (l.length >= FV_MIN_CAS ? l.reduce((s, x) => s + x, 0) / l.length : null);
-  const dm = moyenne(att.delais);
+  const dm = fvMediane(att.delais);
   const rm = moyenne(att.remises);
   return {
-    total, parCompte, parVersion, parOffre, repartition, incertaines,
+    total, parCompte, parVersion, parOffre, repartition, incertaines, aVerifier,
     tauxReponse: fvTaux(total.reponses, total.relues),
     tauxVente: fvTaux(total.ventes, total.contactes),
     attribuees: {
-      n: att.n, auto: att.auto,
+      n: att.n, auto: att.auto, auMoins: aVerifier > 0 || incertaines > 0, fenetreJours: FV_JOURS,
       ca: att.caN ? att.ca / 100 : null, caPartiel: att.caN < att.n,
       benefice: att.beneficeN ? att.benefice / 100 : null, beneficePartiel: att.beneficeN < att.n, beneficeN: att.beneficeN,
-      delaiMoyenJours: dm == null ? null : Math.round((dm / 864e5) * 10) / 10,
+      delaiMedianJours: dm == null ? null : Math.round((dm / 864e5) * 10) / 10, delaiN: att.delais.length,
       remiseMoyennePct: rm == null ? null : Math.round(rm * 10) / 10,
     },
   };
@@ -36012,7 +36038,9 @@ async function envoiParDemande(x) {
     if (lt && /^[1-9]\d{0,19}$/.test(String(lt.id)) && String(lt.item_id || (lt.item && lt.item.id) || '') === String(body.itemId)) tx = String(lt.id);
   }
   // Le message est parti, l'offre ne peut pas être faite sans sa conversation ni sa transaction : dit, jamais rejoué.
-  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); await noterChoixFavori(uid, body, conv || route, version, false); return sansOffre(0); }
+  // 5.818 (28 déc., attribution) : « envoyé » dans les statistiques = VU parti ; message pas vu ⇒ rien noté ici (la relecture
+  //    « à vérifier » le notera si elle le voit) — avant, ce chemin comptait un message pas vu comme envoyé.
+  if (!conv || !tx) { noterDiag('favori_demande_offre_sans_' + (conv ? 'tx' : 'conv')); if (vu) await noterChoixFavori(uid, body, conv || route, version, false); else await noterEnvoi(); return sansOffre(0); }
   await pauseFavori('offre', uid);
   if (await gardeStricte(uid, acc, { lecture: true })) { noterDiag('favori_demande_offre_quota'); return sansOffre(0); }
   etape('offre');
@@ -42081,7 +42109,7 @@ async function classementFavorisCompte(uid, jours, vu) {
   const items = [...new Set(l.map((e) => e && e.i).filter((i) => /^\d{1,20}$/.test(String(i || ''))))];
   const V = items.length ? await fpVentesDatees(uid, items) : new Map();
   if (V == null) return null;
-  const ventes = []; for (const [item, ts] of V) ventes.push({ item: String(item), ts: ts == null ? null : ts, dateSure: ts != null, compte: uid });
+  const ventes = []; for (const [item, ts] of V) ventes.push({ item: String(item), ts: ts == null ? null : ts, dateSure: ts != null, compte: uid, acheteur: V.acheteurs instanceof Map ? (V.acheteurs.get(String(item)) || '') : '' });
   const fin = new Date(); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1);
   const r = attribuerVentesFavoris({ envois: l.map((e) => Object.assign({}, e, { compte: uid, k: typeof (e && e.k) === 'string' && e.k ? e.k : Number(e && e.v) > 0 ? 'a' + Number(e.v) : e && e.v != null && Number(e.v) === 0 ? 'lot' : '' })), ventes, de: fin.getTime() - jours * 864e5, a: fin.getTime() });
   const perso = await favPersoCompte(uid).catch(() => null);
@@ -42100,14 +42128,17 @@ async function fpVentesDatees(uid, items) {
   const pr = await lireVentesProuvees().catch(() => null);
   if (!pr || pr.echec) return null;
   const ids = [...new Set(items.filter((i) => pr.vendus.has(String(i))))];
-  const out = new Map();
+  const out = new Map(), acheteurs = new Map();
   for (let i = 0; i < ids.length; i += 80) {
     const lot = ids.slice(i, i + 80);
-    const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&meta->>item_id=in.(${lot.join(',')})&select=it:meta->>item_id,su:meta->>status_updated_at`);
+    // 5.818 (28 déc., attribution) + `by` : l'ACHETEUR lu sur la transaction (un scalaire, jamais `data`) — la règle exige la
+    //    MÊME personne que le destinataire du message (<favoris-ventes-regle>) ; pas lu ⇒ '' (« à vérifier », jamais compté).
+    const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&meta->>item_id=in.(${lot.join(',')})&select=it:meta->>item_id,su:meta->>status_updated_at,by:data->payload->transaction->buyer->>id`);
     if (rows === null) return null;
-    for (const r of rows || []) { const d = Date.parse(String(r.su || '')); const k = String(r.it); if (!out.has(k) || (Number.isFinite(d) && (out.get(k) == null || d < out.get(k)))) out.set(k, Number.isFinite(d) ? d : null); }
+    for (const r of rows || []) { const d = Date.parse(String(r.su || '')); const k = String(r.it); if (!out.has(k) || (Number.isFinite(d) && (out.get(k) == null || d < out.get(k)))) { out.set(k, Number.isFinite(d) ? d : null); acheteurs.set(k, /^\d{1,20}$/.test(String(r.by || '')) ? String(r.by) : ''); } }
   }
   for (const id of ids) if (!out.has(String(id))) out.set(String(id), null);
+  out.acheteurs = acheteurs;
   return out;
 }
 async function favorisPersoCarte(msg, sender) {
@@ -42164,7 +42195,7 @@ async function favorisPersoCarte(msg, sender) {
       const items = [...new Set(l.map((e) => e && e.i).filter((i) => /^\d{1,20}$/.test(String(i || ''))))];
       const V = items.length ? await fpVentesDatees(u, items) : new Map();
       if (V == null) { lues = false; continue; }
-      for (const [item, ts] of V) ventes.push({ item: String(item), ts: ts == null ? null : ts, dateSure: ts != null, compte: u });
+      for (const [item, ts] of V) ventes.push({ item: String(item), ts: ts == null ? null : ts, dateSure: ts != null, compte: u, acheteur: V.acheteurs instanceof Map ? (V.acheteurs.get(String(item)) || '') : '' });
     }
     const fin = new Date(); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1);
     const r = attribuerVentesFavoris({ envois, ventes: lues ? ventes : null, de: fin.getTime() - jours * 864e5, a: fin.getTime() });
@@ -43234,7 +43265,12 @@ async function verifierFavorisAVerifier() {
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page', ...(parti && e.dit ? { dit: e.dit } : {}) });
     if (!r.ok) { await poserMemo(avant); noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null, pourquoi: 'serveur' }; }   // VRM pas joint : relu plus tard, pas compté
     await oublierAutoAVerifier(st.uid, nid);
-    if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
+    if (parti) {
+      await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
+      // 5.818 (28 déc., attribution) : le message VU dans la conversation compte enfin dans les statistiques des favoris, à
+      //    l'heure de SON envoi (`e.at`), avec son annonce et son destinataire — avant, il n'y entrait jamais.
+      if (/^[1-9]\d{0,19}$/.test(String(e.item || ''))) await noterEnvoiFavori(st.uid, e.conv || e.route || '', 0, e.item, e.qui, { t: Number(e.at) });
+    }
     else {
       await noterFaitFavori(st.uid, nid, { verif: null, verifFin: null, pasParti: Date.now() });
       if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
@@ -45517,7 +45553,7 @@ function bilanSemaine({ envois, republications, ventes, ventesCompletes = true, 
     const item = bsId(v.item), ach = bsId(v.acheteur), ts = Number(v.ts);
     const m = !!(E && ach && E.some((e) => bsId(e.i) === item && bsId(e.a) === ach && avant(e.t, ts)));
     const r = !!(R && R.some((x) => bsId(x.b) === item && avant(x.t, ts)));
-    if (!m && !ach && E && E.some((e) => bsId(e.i) === item && avant(e.t, ts))) out.aVerifier++;
+    if (!m && E && E.some((e) => bsId(e.i) === item && avant(e.t, ts) && (!ach || !bsId(e.a)))) out.aVerifier++;   // 28 déc. : pas lu d'UN côté (vente OU envoi) ⇒ à vérifier
     if (m) parMsg++; if (r) parRep++; if (m || r) l1++;
   }
   out.ventes = V.length;
@@ -84827,7 +84863,9 @@ const FAV_ENVOIS = 'vrmFavorisEnvois';
 async function noterEnvoiFavori(uid, conv, variante, item, acheteur, plus) {
   return surFavEnvois(async () => {
     try { const s = (await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {}; const l = Array.isArray(s[uid]) ? s[uid] : [];
-      l.push({ c: String(conv), v: Number(variante) || 0, t: Date.now(), ...(plus && typeof plus.k === 'string' && /^[a-z0-9]{1,16}$/.test(plus.k) ? { k: plus.k } : {}), ...(plus && plus.o === true ? { o: 1 } : {}), ...(plus && plus.o === true && Number.isInteger(plus.p) && plus.p >= 1 && plus.p <= 90 ? { p: plus.p } : {}), ...(plus && plus.au === true ? { au: 1 } : {}), ...(/^\d{1,20}$/.test(String(item || '')) ? { i: String(item) } : {}), ...(/^\d{1,20}$/.test(String(acheteur || '')) ? { a: String(acheteur) } : {}) }); s[uid] = l.filter((x) => x.t > Date.now() - 60 * 864e5).slice(-500); await chrome.storage.local.set({ [FAV_ENVOIS]: s });
+      const tP = plus && Number.isFinite(Number(plus.t)) && Number(plus.t) > Date.now() - 60 * 864e5 && Number(plus.t) <= Date.now() ? Number(plus.t) : Date.now();   // 5.818 : l'heure d'un envoi relu plus tard
+      if (plus && plus.t != null && l.some((x) => x && String(x.c) === String(conv) && String(x.i || '') === String(item || ''))) return;   // relu deux fois : noté une fois
+      l.push({ c: String(conv), v: Number(variante) || 0, t: tP, ...(plus && typeof plus.k === 'string' && /^[a-z0-9]{1,16}$/.test(plus.k) ? { k: plus.k } : {}), ...(plus && plus.o === true ? { o: 1 } : {}), ...(plus && plus.o === true && Number.isInteger(plus.p) && plus.p >= 1 && plus.p <= 90 ? { p: plus.p } : {}), ...(plus && plus.au === true ? { au: 1 } : {}), ...(/^\d{1,20}$/.test(String(item || '')) ? { i: String(item) } : {}), ...(/^\d{1,20}$/.test(String(acheteur || '')) ? { a: String(acheteur) } : {}) }); s[uid] = l.filter((x) => x.t > Date.now() - 60 * 864e5).slice(-500); await chrome.storage.local.set({ [FAV_ENVOIS]: s });
       sansRejet(publierReponsesFavoris(String(uid), s[uid]), 'favoris_reponses_publier');
     } catch (_) {}
   });

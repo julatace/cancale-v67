@@ -8,6 +8,8 @@ export default {
   "sva.depuis": "In den letzten {n} Tagen",
   "sva.r.titre": "Neu einstellen",
   "sva.r.republiees": "Neu eingestellt",
+  "sva.r.aRelire": "online nachgelesen · {n} noch zu prüfen",
+  "sva.r.relues": "online nachgelesen",
   "sva.r.vendues": "Danach verkauft",
   "sva.r.taux": "Verkaufsquote",
   "sva.r.delai": "Verkauft in",

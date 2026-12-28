@@ -77,7 +77,7 @@ export function bilanMois({ arts, envois, journal, quel = 'courant', maintenant 
   const AF = envois === undefined ? undefined : (A && Array.isArray(envois) ? ventesApresFavoris({ envois, arts: A, de: B.de, a: B.a }) : null);
   const ventes = R ? R.n : null;
   const ca = R ? { valeur: R.ca.valeur, partiel: !!R.ca.partiel, k: R.ca.k, n: R.ca.n } : null;
-  const favoris = AF === undefined ? undefined : AF ? { valeur: AF.n, envoyes: AF.envoyes, verifies: AF.verifies } : null;
+  const favoris = AF === undefined ? undefined : AF ? { valeur: AF.n, envoyes: AF.envoyes, verifies: AF.verifies, aVerifier: AF.aVerifier || 0, auMoins: !!AF.auMoins } : null;
   const reps = journal ? compteDans(journal.republications, B.de, B.a) : null;
   const bais = journal ? compteDans(journal.baisses, B.de, B.a) : null;
   const temps = tempsMois({ ventes, envoyes: AF ? AF.envoyes : null, republications: reps, baisses: bais });
@@ -99,7 +99,7 @@ export function lignesImage(bilan, { tr, montant = (v) => String(v), montants = 
   const L = [
     { cle: 'temps', lib: tr('bilanPartage.l.temps'), val: T && T.arrondi ? (T.partiel ? tr('bilanPartage.auMoins', { v: texteDuree(T.arrondi, tr) }) : texteDuree(T.arrondi, tr)) : '—', note: tr('bilanPartage.estimation') },
     { cle: 'ventes', lib: tr('bilanPartage.l.ventes'), val: bilan.ventes == null ? '—' : String(bilan.ventes) },
-    { cle: 'favoris', lib: tr('bilanPartage.l.favoris'), val: bilan.favoris == null ? '—' : String(bilan.favoris.valeur) },
+    { cle: 'favoris', lib: tr('bilanPartage.l.favoris'), val: bilan.favoris == null ? '—' : bilan.favoris.auMoins ? tr('bilanPartage.auMoins', { v: String(bilan.favoris.valeur) }) : String(bilan.favoris.valeur) },
   ];
   if (montants) {
     const c = bilan.ca;

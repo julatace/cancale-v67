@@ -30394,21 +30394,22 @@ function RepartitionsVentes({ panelOff, apercu = false }) {
         {titre}
         <span style={{fontSize:13,color:C.muted}}>{R.total} vente{R.total > 1 ? 's' : ''} Vinted, tous comptes</span>
       </div>
-      {/* Le temps de vente : la moyenne, la médiane, et SUR combien de ventes. */}
-      <div data-repart-delai={delai && delai.n ? Math.round(delai.moyenne * 10) / 10 : ''} data-repart-delai-n={delai ? delai.n : ''} style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px 16px',marginTop:14,paddingTop:12,borderTop:`1px solid ${C.border}`}}>
+      {/* Le temps de vente (28 déc., lot attribution) : la MÉDIANE (jamais la moyenne, au moins 3 ventes datées), la part
+          vendue en moins d'une semaine, et SUR combien de ventes. */}
+      <div data-repart-delai={delai && delai.n >= 3 ? Math.round(delai.mediane * 10) / 10 : ''} data-repart-delai-n={delai ? delai.n : ''} style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px 16px',marginTop:14,paddingTop:12,borderTop:`1px solid ${C.border}`}}>
         <div style={{minWidth:0}}>
-          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>Temps moyen de vente</div>
-          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n ? jFmt(delai.moyenne) : '—'}</div>
+          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>{tr('stats.moitiePart')}</div>
+          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n >= 3 ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n >= 3 ? jFmt(delai.mediane) : '—'}</div>
         </div>
         <div style={{minWidth:0}}>
-          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>La moitié part en</div>
-          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n ? jFmt(delai.mediane) : '—'}</div>
+          <div style={{fontSize:13,color:C.muted,fontWeight:400}}>{tr('stats.moinsSemaine')}</div>
+          <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:delai && delai.n ? C.text : C.muted,letterSpacing:-0.5,marginTop:4,fontVariantNumeric:'tabular-nums'}}>{delai && delai.n ? `${delai.rapide} / ${delai.n}` : '—'}</div>
         </div>
         <div style={{...sNote,fontSize:11,gridColumn:'1 / -1',marginTop:2}}>
           {extras === undefined ? 'Je lis les dates de mise en ligne…'
             : !delai ? "Tes annonces n'ont pas pu être lues : le temps de vente n'est pas calculé."
             : delai.n === 0 ? "Aucune vente n'a encore sa date de mise en ligne connue."
-            : <>De la mise en ligne à la vente · sur {delai.n} vente{delai.n > 1 ? 's' : ''} dont la date de mise en ligne est connue (sur {R.total}) · {delai.rapide} en moins d'une semaine.</>}
+            : <>De la mise en ligne à la vente · sur {delai.n} vente{delai.n > 1 ? 's' : ''} dont la date de mise en ligne est connue (sur {R.total}).</>}
         </div>
       </div>
       <div role="group" aria-label={tr('td.repartition')} style={{display:'flex',gap:3,background:C.card2||C.bg,borderRadius:12,padding:3,marginTop:14,width:'fit-content',maxWidth:'100%',flexWrap:'wrap'}}>

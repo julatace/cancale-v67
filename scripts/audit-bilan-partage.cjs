@@ -75,9 +75,10 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   const arts = S.articlesVendus(lignes);
   // Messages aux favoris : sur it0, it1, it2 (vendues après) ; un message sur « itAutre » au MÊME titre (aucune vente de cette annonce).
   const envois = [
-    { t: j(1, 8), i: 'it0', a: 'pseudo_acheteur_0' }, { t: j(1, 9), i: 'it1' }, { t: j(2, 9), i: 'it2' },
-    { t: j(3, 8), i: 'itAutre' }, { t: j(4, 8), i: 'itAutre2' }, { t: j(5, 8), i: 'itAutre3' }, { t: j(6, 8), i: 'itAutre4' },
-    { t: j(7, 8), i: 'itAutre5' }, { t: j(8, 8), i: 'itAutre6' }, { t: j(9, 8), i: 'itAutre7' },
+    { t: j(1, 8), i: 'it0', a: 'pseudo_acheteur_0' }, { t: j(1, 9), i: 'it1', a: 'pseudo_acheteur_1' }, { t: j(2, 9), i: 'it2', a: 'pseudo_acheteur_2' },   // (28 déc.) le destinataire LU : la même personne est exigée
+    // (28 déc.) chacun à un acheteur qui a bien acheté AUTRE CHOSE (it3…it9) : seule l'identité de l'annonce les écarte.
+    { t: j(3, 8), i: 'itAutre', a: 'pseudo_acheteur_3' }, { t: j(4, 8), i: 'itAutre2', a: 'pseudo_acheteur_4' }, { t: j(5, 8), i: 'itAutre3', a: 'pseudo_acheteur_5' }, { t: j(6, 8), i: 'itAutre4', a: 'pseudo_acheteur_6' },
+    { t: j(7, 8), i: 'itAutre5', a: 'pseudo_acheteur_7' }, { t: j(8, 8), i: 'itAutre6', a: 'pseudo_acheteur_8' }, { t: j(9, 8), i: 'itAutre7', a: 'pseudo_acheteur_9' },
   ];
   const journal = { republications: [{ t: j(3), item: '1' }, { t: j(4), item: '2' }, { t: new Date(2026, 10, 3).getTime(), item: '3' }], baisses: [1, 2, 3, 4, 5].map((d) => ({ t: j(d), item: String(d) })) };
   const B = M.bilanMois({ arts, envois, journal, quel: 'courant', maintenant: MAINT });

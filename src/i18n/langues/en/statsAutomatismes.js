@@ -8,6 +8,8 @@ export default {
   "sva.depuis": "Over the last {n} days",
   "sva.r.titre": "Reposting",
   "sva.r.republiees": "Reposted",
+  "sva.r.aRelire": "re-read live · {n} to re-read",
+  "sva.r.relues": "re-read live",
   "sva.r.vendues": "Sold afterwards",
   "sva.r.taux": "Sale rate",
   "sva.r.delai": "Sold within",

@@ -23,16 +23,18 @@
 require('./_source-app.cjs').brancher();   // (22 nov., intégration finale) Comptabilite vit dans src/ecrans/ : la lecture d'App.jsx rend le texte entier
 const fs = require('fs'), path = require('path'), os = require('os');
 const RACINE = path.join(__dirname, '..');
-const FICHIERS = { pilotage: 'src/aujourdhui/pilotage.js', modele: 'src/aujourdhui/modele.js', temps: 'src/accueil/tempsGagne.js', transp: 'src/statsTransporteurs.js' };
+const FICHIERS = { favv: 'src/favorisVentes.js', pilotage: 'src/aujourdhui/pilotage.js', modele: 'src/aujourdhui/modele.js', temps: 'src/accueil/tempsGagne.js', transp: 'src/statsTransporteurs.js' };
 
 const MUTATIONS = {
   fenetre_sans_auj: ['pilotage', (s) => s.replace("fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1);", "fin.setHours(0, 0, 0, 0);")],
   gestes_refuses: ['modele', (s) => s.replace("e && e.resultat === 'ok' && TYPES_VRM.includes(e.type)", "e && TYPES_VRM.includes(e.type)")],
   temps_devine: ['temps', (s) => s.replace("if (!g) return null;", "if (!g) return 60;")],
   serie_avec_trou: ['pilotage', (s) => s.replace("while (n < 400 && actif(d)) {", "while (n < 400 && (actif(d) || n === 2)) {")],
-  favori_sans_identite: ['pilotage', (s) => s.replace("if (!it || !premier.has(String(it))) continue;", "if (!it) continue; if (!premier.has(String(it))) premier.set(String(it), 0);")],
-  favori_delai_infini: ['pilotage', (s) => s.replace("ts <= t0 + DELAI_FAVORI_VENTE_J * JOUR", "true")],
-  favori_passu_zero: ['pilotage', (s) => s.replace("annonces: new Set(relies.map((m) => m.item)).size, ventes: null, taux: null };", "annonces: new Set(relies.map((m) => m.item)).size, ventes: 0, taux: 0 };")],
+  // (28 déc., lot attribution) « Vendues ensuite » (même annonce, n'importe quel acheteur) RETIRÉ de pilotage.js : la 2e
+  // règle de la même notion. Le remettre (un nombre de ventes calculé ici) ⇒ V1 rouge ; la règle unique (src/favorisVentes.js,
+  // même article ET même acheteur) est jugée en V2 et par audit-favoris-ventes / audit-attribution-activite.
+  favori_jumeau: ['pilotage', (s) => s.replace("return { envoyes: msg.length, avecOffre:", "return { ventes: relies.length, taux: 100, envoyes: msg.length, avecOffre:")],
+  favori_autre_acheteur: ['favv', (s) => s.replace("if (fvId(e.a) !== ach) continue;", "")],
   vendu_recalcule: ['pilotage', (s) => s.replace("const chiffres = statsPeriodes({ valeur: (id, k) => valeur(id, P[k] || k), periodes: [cle], raisonCourte })[cle];",
     "const chiffres = statsPeriodes({ valeur: (id, k) => { const x = valeur(id, P[k] || k); return id === 'vendu' && x && x.valeur != null ? { ...x, valeur: Math.round(x.valeur) } : x; }, periodes: [cle], raisonCourte })[cle];")],
   net_zero: ['modele', (s) => s.replace("const net = { valeur: lu(Nt) ? Nt.valeur : null,", "const net = { valeur: lu(Nt) ? Nt.valeur : 0,")],
@@ -172,13 +174,16 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
     { plateforme: 'eBay', tx: 'e1', ts: D(11, 20, 12), eur: 80 },
   ];
   const ITEM = { t1: '111', t2: '222', t3: '999' };
-  const Fv = P.favorisVersVentes({ evenements: EV, lignes: LIGNES, itemDeTx: (tx) => ITEM[tx] || null, cle: '30', maintenant: MAINTENANT });
-  dit(Fv.envoyes === 2 && Fv.avecOffre === 1 && Fv.annonces === 2 && Fv.ventes === 1 && Fv.taux === 50,
-    'V1 2 messages envoyés (le refusé n’est pas envoyé), 2 annonces contactées, 1 vendue ensuite par SON identifiant (la vente au même titre d’une autre annonce et celle d’avant le message ne comptent pas)', Fv);
-  const Fv2 = P.favorisVersVentes({ evenements: EV, lignes: [{ plateforme: 'Vinted', tx: 't1', ts: D(11, 21, 9) + 20 * JOUR, eur: 60 }], itemDeTx: (tx) => ITEM[tx], cle: '30', maintenant: D(12, 15) });
-  dit(Fv2.ventes === 0, 'V2 une vente 20 jours après le message (au-delà de 14 jours) ne compte pas', Fv2);
-  const Fv3 = P.favorisVersVentes({ evenements: EV, lignes: LIGNES, itemDeTx: null, cle: '30', maintenant: MAINTENANT });
-  dit(Fv3.envoyes === 2 && Fv3.ventes === null && Fv3.taux === null, 'V3 ventes pas reliées à leur annonce (détail de transaction pas lu) ⇒ « — », jamais 0', Fv3);
+  const Fv = P.favorisVersVentes({ evenements: EV, cle: '30', maintenant: MAINTENANT });
+  dit(Fv.envoyes === 2 && Fv.avecOffre === 1 && Fv.annonces === 2 && !('ventes' in Fv) && !('taux' in Fv),
+    'V1 2 messages envoyés (le refusé n’est pas envoyé), 2 annonces contactées — et AUCUNE vente calculée ici (la 2e règle « même annonce, n’importe quel acheteur » est retirée)', Fv);
+  // V2 la règle unique (même article ET même acheteur, 14 j) : l'annonce 111 vendue à B2 alors que le message est parti à B1 ⇒ pas obtenue.
+  const rowsR = [{ id: 'favoris_reponses_77_nav1', e: [{ t: D(11, 21, 9), i: '111', a: 'B1' }, { t: D(11, 21, 9), i: '333', a: 'B3' }] }];
+  const txnR = { t1: { item: '111', acheteur: 'B2' }, t4: { item: '333', acheteur: 'B3' } };
+  const releveR = [{ plateforme: 'Vinted', id: 't1', ts: D(11, 21, 12), eur: 60 }, { plateforme: 'Vinted', id: 't4', ts: D(11, 21, 14), eur: 30 }];
+  const FvR = P.ventesFavorisFenetre({ rowsReponses: rowsR, releve: releveR, txn: txnR, items: {}, cle: '30', maintenant: MAINTENANT });
+  dit(FvR && FvR.attribuees.n === 1 && FvR.repartition.sans_contact === 1 && FvR.attribuees.ca === 30,
+    'V2 vente obtenue = même article ET même acheteur : 333 (B3 → B3) compte, 111 vendue à un AUTRE acheteur ne compte pas', FvR && { n: FvR.attribuees.n, r: FvR.repartition });
 
   console.log('\n── U. Une source par chiffre');
   const vrai = proprietaire(LIGNES, { brut: (B, L) => ({ valeur: 33.3, partiel: true, couverture: '1 sur 2', n: 2 }) });
