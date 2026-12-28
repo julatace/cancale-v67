@@ -18,9 +18,15 @@ function prouver(fichierAudit, R, MUTATIONS, extras = []) {
     for (const x of ['api', 'src', 'package.json', ...extras]) fs.cpSync(path.join(R, x), path.join(t, x), { recursive: true });
     fs.symlinkSync(fs.realpathSync(path.join(R, 'node_modules')), path.join(t, 'node_modules'));
     let ancre = true;
-    for (const [f, de, vers] of MUTATIONS[nom]) {
+    for (const [f0, de, vers] of MUTATIONS[nom]) {
+      // (28 déc., decoupe) App.jsx découpé : un morceau parti dans un écran (src/ecrans/*.jsx, scripts/decouper-app.cjs) se mute
+      // LÀ où il vit désormais — la même ancre, le même remplacement ; absente partout ⇒ rouge, comme avant.
+      let f = f0;
+      // La lecture d'origine : un audit « branché » (_source-app `brancher`) lirait App.jsx recollé et le réécrirait tel quel.
+      const lireF = (q) => require('./_source-app.cjs').lireBrut(q, 'utf8');
+      if (/^src[\\/]App\.jsx$/.test(f0) && !lireF(path.join(t, f0)).includes(de)) { const q = require('./_source-app.cjs').fichierQuiPorte(de, t); if (q) f = path.relative(t, q); }
       const p = path.join(t, f);
-      const src = fs.readFileSync(p, 'utf8');
+      const src = lireF(p);
       if (!src.includes(de)) { ancre = false; console.log(`❌ mutation ${nom} : ancre introuvable dans ${f} — « ${de.slice(0, 70)} »`); break; }
       fs.writeFileSync(p, src.replace(de, vers));
     }

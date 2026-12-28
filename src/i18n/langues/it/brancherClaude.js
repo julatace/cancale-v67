@@ -26,7 +26,7 @@ export default {
   "claude.accord.demande": "{hote} chiede di leggere il tuo account VRM.",
   "claude.accord.lecture": "Sola lettura: nulla viene inviato, modificato o eliminato.",
   "claude.accord.quoi": "Vendite, soldi, pacchi, annunci online, messaggi non letti.",
-  "claude.accord.couper": "Lo scolleghi quando vuoi: Impostazioni → Il mio account → Collega Claude.",
+  "claude.accord.couper": "Lo scolleghi quando vuoi: Impostazioni → Account e abbonamento → Collega Claude.",
   "claude.accord.autoriser": "Autorizza",
   "claude.accord.refuser": "Rifiuta",
   "claude.accord.retour": "Ritorno a Claude…",

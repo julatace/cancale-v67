@@ -26,7 +26,7 @@ export default {
   "claude.accord.demande": "{hote} möchte dein VRM-Konto lesen.",
   "claude.accord.lecture": "Nur lesend: nichts wird gesendet, geändert oder gelöscht.",
   "claude.accord.quoi": "Verkäufe, Geld, Pakete, Online-Anzeigen, ungelesene Nachrichten.",
-  "claude.accord.couper": "Jederzeit trennen: Einstellungen → Mein Konto → Claude verbinden.",
+  "claude.accord.couper": "Jederzeit trennen: Einstellungen → Konto und Abo → Claude verbinden.",
   "claude.accord.autoriser": "Erlauben",
   "claude.accord.refuser": "Ablehnen",
   "claude.accord.retour": "Zurück zu Claude…",

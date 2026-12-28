@@ -123,7 +123,8 @@ async function page(b, T, opts = {}) {
     const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), Argent attend l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r2.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab) => { await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); };
@@ -205,7 +206,8 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
-        dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
+        // (28 déc.) v4 depuis le 14 déc. (6fa35fb1ff : + `versees`, au jour du versement) : la même règle, la version courante.
+        dit(!!pub && Number(pub.v) === 4, 'la publication de Ventes passe en v: 4', JSON.stringify(pub));
         const tel = T.vp.width < 760;
         // P5 : la place de la liste, mesurée à chaque image pendant le chargement d'Argent.
         await pg.addInitScript(() => {});
@@ -356,7 +358,10 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         console.log('   vue', JSON.stringify({ sites: V && V.sites.map((x) => x.texte), parSite: V && V.parSite, benef, montants: V && V.montants }));
         if (nom === 'sans prix') {
           dit(V && V.sites.length >= 2 && V.sites.every((x) => x.net === '' && /bénéfice —/.test(x.texte) && x.porte), 'aucun prix connu : chaque site « bénéfice — », porte de la saisie (jamais 0 €)', V && V.sites.map((x) => x.texte).join(' ; '));
-          dit(!!benef && /—/.test(benef) && /prix manquants/.test(benef) && !/\b0 €/.test(benef), 'aucun prix connu : le bénéfice en tête dit « — » et « N prix manquants »', benef);
+          // (28 déc., bancs v18) Depuis la refonte du 27 déc. (e528cd2702, v4-argent.css), à l'ordinateur le « — » du bénéfice inconnu cède la place
+          // à la porte pleine largeur « N prix manquants › » : aucun nombre écrit (ni 0 €), la raison et le geste dits. Au téléphone, le « — ».
+          const porteSeule = await pg.evaluate(() => { const h = document.querySelector('[data-arg-v4] [data-arg-heros][data-arg-heros-inconnu]'); const p = h && h.querySelector('.n-v4a-manque'); return !!(p && p.getBoundingClientRect().width > 0 && !(h.querySelector('[data-arg-heros-cents]') || {}).textContent); });
+          dit(!!benef && (/—/.test(benef) || porteSeule) && /prix manquants/.test(benef) && !/\b0 €/.test(benef) && !/\d,\d\d €/.test(benef.split('|').slice(0, 3).join('|')), 'aucun prix connu : le bénéfice en tête dit « — » (ou, à l’ordinateur, sa seule porte) et « N prix manquants », aucun montant', benef);
           dit(V && !/≥ 0 €/.test(V.tout) && /Achats —/.test(V.tout.replace(/\s+/g, ' ')), 'aucun prix connu : Achats « — », jamais « ≥ 0 € » (au moins 0 ne se dit jamais)', V && (V.tout.match(/Achats[^€—]*[€—]/) || [''])[0]);
         } else {
           dit(V && V.parSite === 'un' && V.sites.length === 0, 'une seule plateforme : pas de « Par site » (ses chiffres seraient ceux de Ventes et Bénéfice)', V && V.parSite);

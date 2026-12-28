@@ -49,7 +49,8 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     const poser = (f) => { const p = path.join(R0, path.dirname(f), `.audit-oc-${process.pid}-${path.basename(f, '.js')}.mjs`); fs.writeFileSync(p, src[f]); tmp.push(p); return p; };
     const E = await import('file://' + poser('src/navigation/espaces.js'));
     const O = await import('file://' + poser('src/ongletsChoix.js'));
-    const app = sans(lire('src/App.jsx'));
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+    const app = sans(require('./_source-app.cjs').sourceAppCode(R0));
     const hooks = sans(lire('src/navigation/hooks.js'));
     const reglages = sans(lire('src/ecrans/Reglages.jsx'));
 

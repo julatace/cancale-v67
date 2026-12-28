@@ -124,11 +124,15 @@ async function un(nav, { W, theme, pire }) {
     // C (11 déc., coordinateur : « un total ne peut pas être plus petit qu'une de ses cases ») chaque vente dans UNE case et dans
     // « Toutes » : les 2 ventes captées/rangées (Vestiaire, Leboncoin) + les 2 SÛRES reçues par e-mail (Leboncoin, eBay) = 4 ;
     // les « à confirmer » / « en double ? » hors totaux. La vente Leboncoin capturée (à envoyer) n'est pas recomptée parmi les « autres ».
-    const C = await pg.waitForFunction(() => { const v = window.__vrmVq; return v && v.toutes != null && v.coursMontre != null ? v : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+    // (28 déc., bancs v18) Le nombre lu une fois l'écran POSÉ (la même valeur 1,5 s de suite, 20 s au plus) : le premier publié peut précéder
+    // l'arrivée des e-mails. Depuis le 27 déc. (1eddde81ed, onglets de l'extension) les cases sont À expédier · En route · Terminées · Litiges ·
+    // Retours · Annulées : « En cours » = À expédier + En route, la somme des six = Toutes.
+    const C = await pg.waitForFunction(() => { const v = window.__vrmVq; if (!(v && v.toutes != null && v.coursMontre != null)) return null; const k = JSON.stringify(v); const w = window.__bancVq || (window.__bancVq = { k: '', t: 0 }); if (w.k !== k) { w.k = k; w.t = Date.now(); return null; } return Date.now() - w.t >= 1500 ? v : null; }, null, { timeout: 20000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
     // Le nombre ÉCRIT sur la case (pas seulement l'attribut) : attendu jusqu'à 10 s, comme l'écran le montre à Julien.
     const tuileCours = await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="envoyer"]'); return x && /\d/.test(x.innerText) ? x.innerText.replace(/\s+/g, ' ') : null; }, null, { timeout: 10000 }).then((h) => h.jsonValue()).catch(() => '');
     const casesN = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])));
-    const sommeC = ['cours', 'terminees', 'annulees', 'retours'].reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
+    if (!('cours' in casesN) && 'envoyer' in casesN) casesN.cours = (Number.isFinite(casesN.envoyer) ? casesN.envoyer : NaN) + (Number.isFinite(casesN.route) ? casesN.route : NaN);
+    const sommeC = ('envoyer' in casesN ? ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'] : ['cours', 'terminees', 'annulees', 'retours']).reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
     dit(!!C && C.toutes === 4 && casesN.cours === 4 && /\b4\b/.test(tuileCours) && sommeC === C.toutes && C.autres === 0, `C ${T} · Toutes = 4 (2 rangées + 2 sûres par e-mail), En cours = 4, somme des cases = Toutes, aucune vente comptée deux fois`, JSON.stringify({ vq: C, cases: casesN, tuile: tuileCours }));
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));

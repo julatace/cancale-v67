@@ -12,7 +12,7 @@
 
 **Nombre** (leído del paquete, `_locales/es`): VRM — herramienta del revendedor
 
-**Resumen** (leído del paquete, `_locales/es/messages.json`, 119 caracteres de 132):
+**Resumen** (leído del paquete, `_locales/es/messages.json`, 103 caracteres de 132):
 <!-- resume -->
 Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.
 <!-- /resume -->

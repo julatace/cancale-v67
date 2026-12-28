@@ -1,6 +1,6 @@
 # Fiche Chrome Web Store — les textes à coller (français)
 
-> 15 déc. 2026 (28 déc. : relue pour la 5.818.0 — Vinted et eBay ouverts, Leboncoin et Vestiaire Collective « bientôt ») · extension **5.818.0** (24 déc. : relue contre le manifeste : 11 autorisations, 26 sites, 11 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
+> 15 déc. 2026 (28 déc. : relue pour la 5.818.0 — Vinted et eBay ouverts, Leboncoin et Vestiaire Collective « bientôt ») · extension **5.818.0** (24 déc. : relue contre le manifeste : 11 autorisations, 24 sites, 16 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
 > `node scripts/paquet-web-store.cjs`, vérifié par `node scripts/audit-web-store.cjs`).
 > Pas à pas : `LISEZMOI.md` (ce dossier). Anglais : `fiche-en.md`.
 > ⚠️ Chaque autorisation et chaque site du manifeste a SA ligne ci-dessous, entre accents graves :
@@ -12,7 +12,7 @@
 
 **Nom** (lu dans le paquet, `_locales/fr`, rien à taper) : VRM — outil du revendeur
 
-**Résumé** (lu dans le paquet — `_locales/fr/messages.json`, 118 caractères sur 132 permis) :
+**Résumé** (lu dans le paquet — `_locales/fr/messages.json`, 102 caractères sur 132 permis) :
 <!-- resume -->
 Relie tes comptes Vinted et eBay à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.
 <!-- /resume -->

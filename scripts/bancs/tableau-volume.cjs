@@ -12,6 +12,7 @@
 //  Il RAPPORTE les médianes ; il ne juge que l'absence d'erreur et les 100 lignes posées.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (28 déc.) la garde réseau : aucun banc ne joint la production ni Internet (audit-garde-bancs G1)
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));

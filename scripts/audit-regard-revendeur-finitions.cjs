@@ -12,7 +12,8 @@
 const fs = require('fs');
 const path = require('path');
 const R = path.join(__dirname, '..');
-const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+const lire = (f) => (f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'));
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 
 function juger(src) {

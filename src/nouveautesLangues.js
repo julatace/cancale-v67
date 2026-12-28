@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-auto-continu': {
+    en: ["Automatic favourites: it keeps going without you", "Blocked? The reason and “queued”, never “done”."],
+    es: ["Favoritos automáticos: sigue sin ti", "¿Bloqueado? El motivo y «en cola», nunca «hecho»."],
+    it: ["Preferiti automatici: continua senza di te", "Bloccato? Il motivo e «in coda», mai «fatto»."],
+    de: ["Automatische Favoriten: läuft ohne dich weiter", "Blockiert? Der Grund und „wartend“, nie „fertig“."],
+  },
   'ventes-favoris-meme-acheteur': {
     en: ["Favourite sales: same item, same buyer", "Not read? “To check”, never counted."],
     es: ["Ventas por favorito: mismo artículo, mismo comprador", "¿No leído? «Por verificar», nunca contado."],

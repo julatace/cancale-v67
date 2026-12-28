@@ -28,6 +28,7 @@
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(b, span, small) { font: inherit !important; }
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
   @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
+  /* (28 déc., visuel3) Les écrans gardés vivent dans `.vrm-ecrans-gardes` : la règle visait `~ .vrm-attente` seul, « Comptes » restait sous l'état. */
   /* (27 déc.) « Comptes » laisse sa place à l'état le plus long (« Extension pas joignable · Installer ») ; fenêtre étroite : le point et le geste seuls.
      (28 déc., v18-clics-app — banc app-chaque-clic, 1512) L'écran n'est plus frère de la barre (`.vrm-ecrans-gardes > .vrm-ecran-vivant >
      .vrm-attente`) : la règle ne prenait plus, « Comptes » se posait SUR « Installer » (le point touché tombait sur « Comptes »). Tout
@@ -269,7 +270,8 @@
   .vrm-main .n-auto-vivant .n-rangee-corps { min-height: 30px !important; padding-block: 0 8px !important; }
   .vrm-main .n-auto-vivant .n-rangee-icone { visibility: hidden; height: 0 !important; }
   .vrm-main .n-auto-vivant .n-rangee-titre { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t2) !important; }
-  .vrm-main .n-auto-vivant[data-auto-repete] { display: none !important; }
+  /* (28 déc., visuel3) La rangée « Régler » reste, même quand elle ne dit que son geste (comme au téléphone) : cachée, elle apparaissait à
+     l'arrivée de la trace et chaque carte passait de 57 à 114 px. */
   .vrm-main .n-auto-colonne > :is(.n-auto-protection, .n-groupe, .n-auto-geste, .n-pourquoi, .n-auto-refus, .n-auto-jour) { margin: 16px 16px 0 !important; padding: 0 !important; }
   .vrm-main .n-auto-protection .n-groupe { margin: 0 !important; padding: 0 !important; }
   .vrm-main .n-auto-volet { grid-column: 2; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--ro-page); }

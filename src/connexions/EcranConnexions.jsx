@@ -186,6 +186,24 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
   const N = vue.navigateurs;
   const anciens = Array.isArray(vue.anciens) ? vue.anciens : [];
   const etat = N === undefined ? 'lecture' : N === null ? 'pas-su' : String(N.length);
+  // (28 déc., visuel3 — « tout doit être fixe ») Les navigateurs et les comptes arrivent ensemble : tant que l'un se lit, l'écran garde
+  // UNE forme d'attente (au plus 10 s). Avant, chaque groupe passait de ses traits gris à ses vraies rangées (3 comptes + « Pourquoi ? »)
+  // à son tour et poussait le suivant de 54 px.
+  const enLecture = N === undefined || comptesVinted === undefined;
+  const [pose, poserPose] = React.useState(!enLecture);
+  React.useEffect(() => {
+    if (pose) return undefined;
+    if (!enLecture) { poserPose(true); return undefined; }
+    const t = setTimeout(() => poserPose(true), 10000);
+    return () => clearTimeout(t);
+  }, [pose, enLecture]);
+  if (!pose) {
+    return (
+      <Page titre={tr('cnx.titre')} attrs={{ 'data-ecran-connexions': '', 'data-cnx-etat': etat, 'data-cnx-alerte': '', 'data-cnx-attente': '' }}>
+        <Attente forme="rangees" n={2} vignette={44} titre/><Attente forme="rangees" n={3} titre/>
+      </Page>
+    );
+  }
   return (
     <Page titre={tr('cnx.titre')} attrs={{ 'data-ecran-connexions': '', 'data-cnx-etat': etat, 'data-cnx-alerte': vue.alerte ? vue.alerte.code : '' }}>
       {Array.isArray(f.actions) ? <React.Suspense fallback={null}><ToutArreterLazy rows={f.actions} variante="alerte"/></React.Suspense> : null}
