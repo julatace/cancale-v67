@@ -17,6 +17,8 @@
    Ne relie **aucun** de tes comptes Vinted dessus : il reste vide (aucune donnée inventée n'est mise dans la base). Note l'e-mail et le mot de passe.
 5. Télécharge **https://vrm.center/VRM-extension-webstore.zip** et **ne l'ouvre pas**.
    ⚠️ Jamais `VRM-extension.zip` (celui-là a un dossier dedans : la console le refuse).
+6. **Les images** : chaque nom d'image écrit en bleu plus bas est un lien qui la télécharge. Range-les dans un dossier
+   « VRM boutique » sur ton ordinateur : la console te les demandera une par une (données d'exemple, inventées ; rien de réel).
 
 ## 1. Le compte développeur (une seule fois, 5 $)
 
@@ -44,10 +46,10 @@ Le nom et le résumé viennent du paquet : tu ne les tapes pas. Commence par la 
 | Description | le cadre « Description — Français » ci-dessous |
 | Catégorie | **Outils** (*Tools*) ; si elle n'existe pas : **Flux de travail et planification**. Jamais « Shopping ». |
 | Langue | Français |
-| Icône de la boutique | `docs/web-store/images/icone-128.png` (128 × 128) |
-| Captures d'écran (dans cet ordre) | `docs/web-store/images/capture-1-journee.png` (1280 × 800) · `docs/web-store/images/capture-2-ventes.png` (1280 × 800) · `docs/web-store/images/capture-3-garage.png` (1280 × 800) · `docs/web-store/images/capture-4-annonces.png` (1280 × 800) · `docs/web-store/images/capture-5-extension.png` (1280 × 800) |
-| Petite vignette promotionnelle | `docs/web-store/images/tuile-440x280.png` (440 × 280) |
-| Vignette promotionnelle de type « marquee » | `docs/web-store/images/tuile-1400x560.png` (1400 × 560) |
+| Icône de la boutique | [icone-128.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/icone-128.png) (128 × 128) |
+| Captures d'écran (dans cet ordre) | [capture-1-journee.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/capture-1-journee.png) (1280 × 800) · [capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/capture-2-ventes.png) (1280 × 800) · [capture-3-garage.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/capture-3-garage.png) (1280 × 800) · [capture-4-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/capture-4-annonces.png) (1280 × 800) · [capture-5-extension.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/capture-5-extension.png) (1280 × 800) |
+| Petite vignette promotionnelle | [tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/tuile-440x280.png) (440 × 280) |
+| Vignette promotionnelle de type « marquee » | [tuile-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/tuile-1400x560.png) (1400 × 560) |
 | Vidéo promotionnelle | laisse vide |
 | URL officielle | laisse **Aucune** (elle demande de prouver vrm.center dans la Search Console de Google ; inutile pour l'examen) |
 | URL de la page d'accueil | `https://vrm.center` |
@@ -94,8 +96,8 @@ description le dit). → **Enregistrer le brouillon** après chaque langue.
 
 #### Anglais
 
-- Captures (dans cet ordre) : `docs/web-store/images/en-capture-1-journee.png` (1280 × 800) · `docs/web-store/images/en-capture-2-ventes.png` (1280 × 800) · `docs/web-store/images/en-capture-3-garage.png` (1280 × 800) · `docs/web-store/images/en-capture-4-annonces.png` (1280 × 800) · `docs/web-store/images/en-capture-5-extension.png` (1280 × 800)
-- Petite vignette : `docs/web-store/images/en-tuile-440x280.png` (440 × 280) · Marquee : `docs/web-store/images/en-tuile-1400x560.png` (1400 × 560)
+- Captures (dans cet ordre) : [en-capture-1-journee.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-capture-1-journee.png) (1280 × 800) · [en-capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-capture-2-ventes.png) (1280 × 800) · [en-capture-3-garage.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-capture-3-garage.png) (1280 × 800) · [en-capture-4-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-capture-4-annonces.png) (1280 × 800) · [en-capture-5-extension.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-capture-5-extension.png) (1280 × 800)
+- Petite vignette : [en-tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-tuile-440x280.png) (440 × 280) · Marquee : [en-tuile-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en-tuile-1400x560.png) (1400 × 560)
 - Description :
 
 ```text
@@ -127,8 +129,8 @@ VRM is an independent tool, not affiliated with nor endorsed by Vinted, eBay, Le
 
 #### Espagnol
 
-- Captures (dans cet ordre) : `docs/web-store/images/es-capture-1-journee.png` (1280 × 800) · `docs/web-store/images/es-capture-2-ventes.png` (1280 × 800) · `docs/web-store/images/es-capture-3-garage.png` (1280 × 800) · `docs/web-store/images/es-capture-4-annonces.png` (1280 × 800) · `docs/web-store/images/es-capture-5-extension.png` (1280 × 800)
-- Petite vignette : `docs/web-store/images/es-tuile-440x280.png` (440 × 280) · Marquee : `docs/web-store/images/es-tuile-1400x560.png` (1400 × 560)
+- Captures (dans cet ordre) : [es-capture-1-journee.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-capture-1-journee.png) (1280 × 800) · [es-capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-capture-2-ventes.png) (1280 × 800) · [es-capture-3-garage.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-capture-3-garage.png) (1280 × 800) · [es-capture-4-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-capture-4-annonces.png) (1280 × 800) · [es-capture-5-extension.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-capture-5-extension.png) (1280 × 800)
+- Petite vignette : [es-tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-tuile-440x280.png) (440 × 280) · Marquee : [es-tuile-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es-tuile-1400x560.png) (1400 × 560)
 - Description :
 
 ```text
@@ -160,8 +162,8 @@ VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, eBay
 
 #### Italien
 
-- Captures (dans cet ordre) : `docs/web-store/images/it-capture-1-journee.png` (1280 × 800) · `docs/web-store/images/it-capture-2-ventes.png` (1280 × 800) · `docs/web-store/images/it-capture-3-garage.png` (1280 × 800) · `docs/web-store/images/it-capture-4-annonces.png` (1280 × 800) · `docs/web-store/images/it-capture-5-extension.png` (1280 × 800)
-- Petite vignette : `docs/web-store/images/it-tuile-440x280.png` (440 × 280) · Marquee : `docs/web-store/images/it-tuile-1400x560.png` (1400 × 560)
+- Captures (dans cet ordre) : [it-capture-1-journee.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-capture-1-journee.png) (1280 × 800) · [it-capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-capture-2-ventes.png) (1280 × 800) · [it-capture-3-garage.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-capture-3-garage.png) (1280 × 800) · [it-capture-4-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-capture-4-annonces.png) (1280 × 800) · [it-capture-5-extension.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-capture-5-extension.png) (1280 × 800)
+- Petite vignette : [it-tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-tuile-440x280.png) (440 × 280) · Marquee : [it-tuile-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it-tuile-1400x560.png) (1400 × 560)
 - Description :
 
 ```text
@@ -193,8 +195,8 @@ VRM è uno strumento indipendente, né affiliato né approvato da Vinted, eBay, 
 
 #### Allemand
 
-- Captures (dans cet ordre) : `docs/web-store/images/de-capture-1-journee.png` (1280 × 800) · `docs/web-store/images/de-capture-2-ventes.png` (1280 × 800) · `docs/web-store/images/de-capture-3-garage.png` (1280 × 800) · `docs/web-store/images/de-capture-4-annonces.png` (1280 × 800) · `docs/web-store/images/de-capture-5-extension.png` (1280 × 800)
-- Petite vignette : `docs/web-store/images/de-tuile-440x280.png` (440 × 280) · Marquee : `docs/web-store/images/de-tuile-1400x560.png` (1400 × 560)
+- Captures (dans cet ordre) : [de-capture-1-journee.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-capture-1-journee.png) (1280 × 800) · [de-capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-capture-2-ventes.png) (1280 × 800) · [de-capture-3-garage.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-capture-3-garage.png) (1280 × 800) · [de-capture-4-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-capture-4-annonces.png) (1280 × 800) · [de-capture-5-extension.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-capture-5-extension.png) (1280 × 800)
+- Petite vignette : [de-tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-tuile-440x280.png) (440 × 280) · Marquee : [de-tuile-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de-tuile-1400x560.png) (1400 × 560)
 - Description :
 
 ```text

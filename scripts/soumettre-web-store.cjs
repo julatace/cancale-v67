@@ -41,7 +41,9 @@ const sansMarques = (s) => String(s).replace(/`/g, '').replace(/\*\*/g, '');
 function taillePng(f) {
   try { const b = fs.readFileSync(f); if (b.readUInt32BE(12) !== 0x49484452) return null; return [b.readUInt32BE(16), b.readUInt32BE(20)]; } catch (_) { return null; }
 }
-const image = (nom) => { const t = taillePng(path.join(DOSSIER, 'images', nom)); return `\`docs/web-store/images/${nom}\`` + (t ? ` (${t[0]} × ${t[1]})` : ' (⚠️ ABSENTE)'); };
+// Un lien qui TÉLÉCHARGE l'image (le dépôt est public ; valable une fois la branche fusionnée sur main).
+const BRUT = 'https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/';
+const image = (nom) => { const t = taillePng(path.join(DOSSIER, 'images', nom)); return `[${nom}](${BRUT}${nom})` + (t ? ` (${t[0]} × ${t[1]})` : ' (⚠️ ABSENTE)'); };
 
 function fabriquer({ fiches } = {}) {
   const F = Object.fromEntries(LANGUES.map((l) => [l, fiches && typeof fiches[l] === 'string' ? fiches[l] : lireFiche(l)]));
@@ -78,6 +80,8 @@ function fabriquer({ fiches } = {}) {
     '   Ne relie **aucun** de tes comptes Vinted dessus : il reste vide (aucune donnée inventée n\'est mise dans la base). Note l\'e-mail et le mot de passe.',
     '5. Télécharge **https://vrm.center/VRM-extension-webstore.zip** et **ne l\'ouvre pas**.',
     '   ⚠️ Jamais `VRM-extension.zip` (celui-là a un dossier dedans : la console le refuse).',
+    '6. **Les images** : chaque nom d\'image écrit en bleu plus bas est un lien qui la télécharge. Range-les dans un dossier',
+    '   « VRM boutique » sur ton ordinateur : la console te les demandera une par une (données d\'exemple, inventées ; rien de réel).',
     '',
     '## 1. Le compte développeur (une seule fois, 5 $)',
     '',
