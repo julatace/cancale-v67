@@ -279,34 +279,42 @@
     let el = document.getElementById('vrm-ebay-b');
     if (!el) {
       el = document.createElement('div'); el.id = 'vrm-ebay-b';
-      if (globalThis.VRM_UI) globalThis.VRM_UI.habiller(el, 'bandeau'); else el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646;max-width:min(420px,92vw);background:#10141B;color:#E8ECF2;border:1px solid #1E2530;border-radius:12px;padding:11px 14px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.36)';   // 5.406 : la feuille commune (vrm-ui.js)
+      el.setAttribute('data-vrm-ui-site', 'ebay'); if (globalThis.VRM_UI) globalThis.VRM_UI.habiller(el, 'bandeau'); else el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483646;max-width:min(420px,92vw);background:#10141B;color:#E8ECF2;border:1px solid #1E2530;border-radius:4px;padding:11px 14px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.36)';   // 5.406 : la feuille commune (vrm-ui.js)
       document.documentElement.appendChild(el);
     }
     // ⚠️ ON DIT LE CHIFFRE, PAS « C'EST PRÊT ». Zéro champ reconnu est une
     //    information utile — et la seule honnête quand c'est le cas.
+    // (28 déc., lot v18-ebay2 — « sur eBay, j'aime pas trop le design ») Sobre comme l'espace eBay de l'app : carré,
+    // encadré, une ligne courte à l'écran (le chiffre), le reste sous « Pourquoi ? ».
     const photos = photosEtat
       ? (photosEtat.n > 0
-          ? `📷 <b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.rates ? ` (${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''})` : ''}.`
-          : `📷 aucune photo attachée — ${esc(photosEtat.raison || 'raison inconnue')}.`)
-      : `📷 j'attache les photos dès que l'étape photo s'affiche.`;
+          ? `<b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.rates ? ` · ${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''}` : ''}`
+          : `aucune photo attachée`)
+      : `photos à l'étape photo`;
+    const photosDetail = photosEtat && !(photosEtat.n > 0) ? ` Photos : ${esc(photosEtat.raison || 'raison inconnue')}.` : '';
     // ⚠️ L'ARRÊT AU BOUT DE 90 s SE DISAIT EN SILENCE. La mise en vente eBay se
     //    fait en étapes : passé ce délai, le remplissage attendait des champs
     //    qu'il ne surveillait plus, et rien ne le disait. Même défaut mesuré et
     //    corrigé sur Leboncoin — « Re-remplir » RELANCE la surveillance, sans
     //    quoi il ne servirait qu'une fois.
     const fini = arrete
-      ? `<div style="color:#F5A524;margin-top:6px">Je ne remplis plus tout seul (c'est fini après 1 min 30). La mise en vente se fait en plusieurs étapes : à chaque nouvelle étape, clique <b>Re-remplir</b>.</div>`
+      ? `<div style="color:#F5A524;margin-top:6px">Arrêté · à chaque étape, <b>Re-remplir</b></div>`
       : '';
+    const pourquoi = (n > 0 ? 'Relis tout, choisis la catégorie proposée par eBay, puis publie.' : 'Le texte complet est dans ton presse-papier, colle-le.')
+      + photosDetail
+      + (arrete ? ' Je ne remplis plus tout seul (c\'est fini après 1 min 30) : la mise en vente se fait en plusieurs étapes.' : '')
+      + ' VRM ne met jamais en vente à ta place : relis et clique toi-même.';
+    const touche = 'min-height:44px;border:1px solid #303036;background:transparent;color:#E8ECF2;border-radius:4px;padding:0 12px;font:600 13px system-ui,sans-serif;cursor:pointer';
     poserHtml(el, (n > 0
-      ? `<b>N°${esc(ad.numero)}</b> — ${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''}. ${photos} Relis tout, choisis la catégorie proposée par eBay, puis publie.`
-      : `<b>N°${esc(ad.numero)}</b> — je n'ai reconnu aucun champ sur cette page. ${photos} Le texte complet est dans ton presse-papier, colle-le.`)
+      ? `<b>N°${esc(ad.numero)}</b> — ${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''} · ${photos}`
+      : `<b>N°${esc(ad.numero)}</b> — aucun champ reconnu · texte dans le presse-papier`)
       + fini
-      + `<div style="display:flex;gap:6px;margin-top:9px">
-           <button id="vrm-eb-refill" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">Re-remplir</button>
-           <button id="vrm-eb-cdesc" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">Copier la description</button>
-           <button id="vrm-eb-close" title="Fermer" style="border:1px solid #1E2530;background:transparent;color:#8A93A3;border-radius:9px;padding:7px 9px;font:11.5px system-ui,sans-serif;cursor:pointer">✕</button>
+      + `<div style="display:flex;gap:6px;margin-top:10px">
+           <button id="vrm-eb-refill" style="flex:1;${touche}">Re-remplir</button>
+           <button id="vrm-eb-cdesc" style="flex:1;${touche}">Copier la description</button>
+           <button id="vrm-eb-close" title="Fermer" aria-label="Fermer" style="${touche};min-width:44px;padding:0;color:#8A93A3">✕</button>
          </div>
-         <div style="color:#8A93A3;font-size:10px;margin-top:7px">VRM ne met jamais en vente à ta place : relis et clique toi-même.</div>`);
+         <details data-vrm-eb-pourquoi style="margin-top:8px;color:#8A93A3;font-size:12px"><summary style="min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:600">Pourquoi ?</summary>${pourquoi}</details>`);
     el.querySelector('#vrm-eb-refill').onclick = () => { relancer(ad); };
     el.querySelector('#vrm-eb-cdesc').onclick = () => { copyDire(ad.description || '', 'Description'); };
     el.querySelector('#vrm-eb-close').onclick = () => { clearInterval(minuteur); el.remove(); send({ action: 'setPending', ad: null }); };
