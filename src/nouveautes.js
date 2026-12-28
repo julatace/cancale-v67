@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   // (28 déc., lot v18-mcp) Brancher Claude sur son compte VRM, en lecture seule (Paramètres → Mon compte).
   { id: 'brancher-claude', date: '2026-12-28', titre: 'Demande tes chiffres à Claude', phrase: 'Branche Claude sur VRM, en lecture seule.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-claude]' },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (28 déc., v18-ebay2) eBay contrôlé avant et après la publication : photos, caractéristiques, brouillons prêts, Vinted ≠ eBay.
+  { id: 'ebay-controle-publication', date: '2026-12-28', titre: 'eBay : chaque photo comptée, avant et après', phrase: 'Brouillons prêts en un toucher ; Vinted et eBay comparés.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-prets]' },
   // (28 déc., v18-ebay) Vinted vers eBay et l'export ZIP : toutes les photos de l'article, plus la couverture seule.
   { id: 'ebay-toutes-photos', date: '2026-12-28', titre: 'Vers eBay : toutes les photos de l’article', phrase: 'Et l’export ZIP aussi ; le brouillon publié sort de la liste.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ext-tampon-bordereau', date: '2026-12-28', titre: 'L’extension tamponne tes bordereaux, retours compris', phrase: 'Comme l’app : ton N°, sinon le titre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

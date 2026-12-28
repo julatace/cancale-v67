@@ -1,0 +1,62 @@
+/* ── src/ebay/sobre-ebay.css — L'ESPACE eBAY, SOBRE (28 déc. 2026, lot v18-ebay2) ─────────────────────────────────────────────
+   Julien : « sur eBay, essaye d'améliorer tout ça, j'aime pas trop le design ». Une seule matière pour tout l'espace eBay (annonces,
+   brouillons, formulaire « Vendre sur eBay », commandes, après-vente), au téléphone et à l'ordinateur, sombre et clair :
+     · noir et neutre (jetons `--ro-*`, src/navigation/espaces.css) ; le seul bouton plein à l'encre, comme le reste de l'app ;
+       l'accent teal (`--vrm-vif`) RARE : le point d'un geste, la jauge d'un brouillon prêt ;
+     · CARRÉ : rayon 4 pour les cadres et les touches (3 pour une vignette), jamais de pilule molle sur un cadre ;
+     · ENCADRÉ : un filet d'1 px, aucune ombre, aucun dégradé ;
+     · RIEN NE BOUGE AU CHARGEMENT : aucune animation ni transition d'entrée dans l'espace (les feuilles, portées hors de
+       l'espace, gardent leur geste) ;
+     · un seul plein par écran : les autres « pleins » de la liste des brouillons deviennent des touches à filet.
+   Couche `vrm-ordi` (la plus forte) et la même spécificité que les feuilles eBay d'avant : celle-ci est chargée après elles. */
+@layer vrm-ordi {
+  /* le périmètre : l'espace eBay de l'app (liste, brouillons, formulaire, commandes) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] {
+    --ebs-r: 4px; --ebs-r-mini: 3px;
+  }
+  /* RIEN NE BOUGE AU CHARGEMENT */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *,
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *::before,
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *::after {
+    animation: none !important; transition-property: background-color, border-color, color, opacity !important; transition-duration: 0s !important;
+  }
+  /* CARRÉ ET ENCADRÉ : les cadres et les touches (classes, et les styles en ligne des écrans d'avant) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is(
+    .ebf, .ebf-touche, .ebf-saisie, .ebf-champs, .ebf-photo, .ebf-num, .sb-touche, .vrm-b, .n-bouton, .n-groupe, .vrm-ebay-order, .vrm-ebay-empty,
+    .vrm-eb-gestes > *, .vrm-eb-fiche-gestes > *, .vrm-ebe-vide, [data-ebay-brouillons], [data-brouillon-publier], [data-brouillons-verifier],
+    [data-brouillons-programmer], [data-brouillons-publier], [data-brouillons-variantes], [data-ebay-stock-ouvrir] button,
+    .n-v4-plein, .n-v3-ligne, .n-v3-pilule, .n-contour, .vrm-colis-section .n-v3-liste > *,
+    [style*="border-radius: 10px"], [style*="border-radius: 12px"], [style*="border-radius: 14px"], [style*="border-radius: 16px"], [style*="border-radius: 18px"], [style*="border-radius: 20px"]
+  ) {
+    border-radius: var(--ebs-r) !important; box-shadow: none !important; background-image: none !important;
+  }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is([data-brouillon] img, .ebf-photo img, .vrm-eb-photo, [data-ebay-photos-bande] img) {
+    border-radius: var(--ebs-r-mini) !important;
+  }
+  /* le cadre de la liste des brouillons : un filet, la page derrière (pas de carte grise dans la carte) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] [data-ebay-brouillons] {
+    background: var(--ro-1) !important; border: 1px solid var(--ro-filet-2) !important;
+  }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] [data-ebay-brouillons] [data-brouillon] + [data-brouillon] {
+    border-top-color: var(--ro-filet) !important;
+  }
+  /* les touches de la liste : à filet, neutres ; le plein unique est « Publier les N prêts » */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is([data-brouillon-publier], [data-brouillons-verifier], [data-brouillons-programmer], [data-brouillons-publier], [data-brouillons-variantes]) {
+    border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t) !important; min-height: 44px !important; font-weight: 600 !important;
+  }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] [data-brouillon-choix] { accent-color: var(--vrm-vif) !important; }
+  /* le formulaire : un cadre carré, sans ombre (son plein reste à l'encre, comme le reste de l'app) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf { border-radius: var(--ebs-r, 4px) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf :is(.ebf-touche, .ebf-saisie, input, select, textarea) { border-radius: var(--ebs-r, 4px) !important; }
+  /* la barre du haut de la liste, vide (rien à faire, rien à résumer) : un cadre vide ne se montre pas (capture du 28 déc., 1512 px) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .ro-ebay-barre:empty { display: none !important; }
+  /* la phrase sous le titre du formulaire : elle passe à la ligne, jamais coupée au bord (capture du 28 déc., 390 px) */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee) .ebf .ebf-tete .ebf-note { white-space: normal !important; overflow-wrap: anywhere !important; text-overflow: clip !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf .ebf-tete { padding-right: 16px !important; }
+  /* le contrôle (src/ebay/controle-ebay.css) gagne contre les remises à zéro des boutons de l'espace */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebc-rangee, .ebc-cadre, .ebc-vignette, .ebc-site, .ebc-mini) { box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) :is(.ebc-touche, .ebc-rangee, .ebc-cadre) { border-radius: 4px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche { min-height: 44px !important; border: 1px solid var(--ro-filet-2) !important; background: transparent !important; color: var(--ro-t) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche.est-plein { background: var(--ro-t) !important; border-color: var(--ro-t) !important; color: var(--ro-sur) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche.est-discret { border-color: transparent !important; color: var(--ro-t2) !important; }
+}
