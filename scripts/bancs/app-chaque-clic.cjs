@@ -205,156 +205,164 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   const FIN = Date.now() + DUREE_MAX;
   while (etats.length && Date.now() < FIN) {
     const S = etats.shift();
-    let k = await etablir(S, true).catch(() => null);
-    if (k == null && (mort || pg.isClosed())) k = await etablir(S, true).catch(() => null);
-    if (k == null) { R.etats.push({ vue, nom: S.nom, rejoue: false }); continue; }
-    if (vusEtat.has(k)) continue; vusEtat.add(k);
-    let liste = [], emp = '';
-    for (let i = 0; i < 8; i++) { liste = (await P(() => window.__cb.recenser())) || []; const em = liste.map((x) => x.sig).join('\n'); if (em === emp && liste.length) break; emp = em; await pg.waitForTimeout(700); }
-    k = cleTexte(await cle());
-    const c0 = await cle();
-    const portee = (o) => (o.zone === 'coque' ? 'coque' : o.zone === 'couche' ? c0.ecran + ' › ' + c0.couches.join(' › ') : c0.ecran) + ' || ' + o.sig;
-    const vuFam = new Map(), aFaire = [];
-    for (const o of liste) {
-      o.cle = portee(o);
-      if (vusElt.has(o.cle)) continue;
-      if (SEUL && !SEUL.test(o.lib) && !SEUL.test(o.cle)) continue;
-      const nf = vuFam.get(o.fam) || 0; vuFam.set(o.fam, nf + 1);
-      if (o.nFam > 6 && nf >= MAX_SEMBLABLES) { R.semblables++; vusElt.add(o.cle); continue; }
-      vusElt.add(o.cle); if (aFaire.length >= MAX_PAR_ETAT) { R.nonJoues++; continue; } aFaire.push(o);
-    }
-    const ligneEcran = R.ecrans[vue + ' · ' + (S.prof ? S.nom : c0.ecran || S.racine)] ||= { essayes: 0, morts: 0, couverts: 0, erreurs: 0, doubles: 0, perdus: 0, petits: 0, grises: 0 };
-    R.etats.push({ vue, nom: S.nom, cle: k, rejoue: true, elements: liste.length, neufs: aFaire.length });
-    console.log(`\n── ${new Date().toISOString().slice(11, 19)} [${vue}] ${S.nom} : ${k} — ${liste.length} contrôles, ${aFaire.length} à essayer (reste ${etats.length} états)`);
-
-    for (const o of aFaire) {
-      if (Date.now() > FIN) { R.horsDelai++; continue; }
-      if (/^(INPUT|TEXTAREA)$/.test(o.tag) && !/^(checkbox|radio|button|submit|file)$/.test(o.type)) continue;   // les champs de saisie ont leur banc
-      const L = { vue, etat: k, cle: o.cle, element: `${o.tag.toLowerCase()}${o.role ? '[' + o.role + ']' : ''} « ${o.lib} »`, A: '', B: '', C: '', defauts: [] };
-      const defaut = async (type, detail) => { const d = { vue, type, detail: String(detail || '').slice(0, 300), element: L.element, etat: k, cle: o.cle }; d.capture = await capture(type); L.defauts.push(d); R.defauts.push(d); console.log(`  ❌ ${L.element} — ${type}${detail ? ' : ' + String(detail).slice(0, 200) : ''}`); };
-      // Un contrôle a 150 s au plus : une page figée (machine saturée) est refermée, une neuve prend la suite, le banc continue.
-      const jouer1 = async () => {
-        if (!(await revenir(S, k, o.sig))) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
-        let e = await P((t) => window.__cb.examiner(t), tactile);
-        if (!e) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
-        ligneEcran.essayes++; R.essayes++;
-        if (e.horsEcran) { L.A = 'hors écran'; R.lignes.push(L); return; }
-        if (tactile && e.petit) { ligneEcran.petits++; await defaut('petit', `cible de ${e.petit} au doigt (44 px attendus)`); }
-        if (e.grise) { L.A = 'grisé' + (e.raison ? ' — ' + e.raison.slice(0, 50) : ''); ligneEcran.grises++; if (!e.raison) { ligneEcran.morts++; await defaut('grise-sans-raison', 'désactivé, rien ne dit pourquoi'); } R.lignes.push(L); return; }
-        if (e.recouvert) {
-          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
-          if (await revenir(S, k, o.sig)) e = (await P((t) => window.__cb.examiner(t), tactile)) || e;
-          if (e.recouvert) { ligneEcran.couverts++; await defaut('couvert', `le point touché appartient à ${e.par}`); L.A = 'couvert'; R.lignes.push(L); return; }
-        }
-        const engage = ENGAGE.test(o.lib);
-
-        // Un essai : `mode` = 'clic' (A), 'appui' (B : appuyer, rafraîchir, relâcher), 'double' (C). Rend ce qu'il a vu.
-        const essai = async (mode) => {
-          if (!(await revenir(S, k, o.sig))) return null;
-          remise();
-          await P(() => window.__cb.silence(300, 1500));
-          if (mode === 'reclic') await P((t) => window.__cb.blanc(450, t), true);   // le second essai d'un « mort » : le bruit de fond d'abord absorbé
-          for (const x of ext.ecrits) BRUIT.add(x);   // ce qui s'écrit sans geste (synchronisation, photos) n'est pas l'effet d'un clic
-          if (!(await P((s) => window.__cb.trouver(s), o.sig))) return null;
-          const ee = (await P((t) => window.__cb.examiner(t), tactile)) || e;
-          const nE = erreursVraies().length; remise();
-          const av = await instant(); await P(() => window.__cb.armer());
-          const r0 = (await P(() => window.__clic.rattrapes)) || 0;
-          let tenu = { connecte: true, sous: true }, agitAppui = false;
-          if (mode === 'appui') {
-            await P(([x, y]) => window.__clic.poser(x, y), [ee.x, ee.y]);
-            if (tactile && cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ee.x, y: ee.y, radiusX: 4, radiusY: 4, force: 1, id: 1 }] }).catch(() => {});
-            else { await pg.mouse.move(ee.x, ee.y); await pg.mouse.down(); }
-            const auPress = await instant();
-            agitAppui = !!(auPress && av && (cleTexte(auPress.cle) !== cleTexte(av.cle) || auPress.evts.length));
-            await P(RAFRAICHIR);
-            // L'écran se redessine (au plus 1,2 s ; au doigt 380 ms : au-delà, un toucher tenu devient un appui long).
-            await P((ms) => window.__cb.silence(200, ms), tactile ? 380 : 1200);
-            tenu = (await P(() => window.__clic.tenu())) || tenu;
-            if (tactile && cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
-            else await pg.mouse.up();
-          } else if (mode === 'double') {
-            if (tactile) { await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); await pg.waitForTimeout(90); await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); }
-            else await pg.mouse.dblclick(ee.x, ee.y).catch(() => {});
-          } else await toucher(ee.x, ee.y);
-          const ap = await attendreEffet(av);
-          if (mode === 'double') await pg.waitForTimeout(500);
-          const ap2 = mode === 'double' ? (await instant()) || ap : ap;
-          const at = await P(() => window.__cb.attrs());
-          const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
-          const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
-          const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ee };
-          if (engage && ap2 && av && ap2.cle.n > av.cle.n) await refermerConfirmation();   // une confirmation : refermée, jamais acceptée
-          await propre(S, k);
-          return r;
-        };
-        const erreurs = async (r, quand) => { if (r && r.err.length) { ligneEcran.erreurs++; await defaut('erreur', quand + r.err.slice(0, 2).join(' ¦ ')); } };
-
-        // ── B d'abord : le clic PENDANT un rafraîchissement ──
-        const rB = await essai('appui');
-        if (!rB) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
-        const remplace = !rB.tenu.connecte || !rB.tenu.sous;
-        await erreurs(rB, 'pendant le rafraîchissement : ');
-        // ── A : un clic simple, quand B ne le dit pas déjà (bouton remplacé, effet faible : le rafraîchissement en fait autant) ──
-        let rA = rB;
-        if (remplace || rB.agitAppui || !FORT.test(rB.g)) {
-          rA = await essai('clic');
-          if (rA && !rA.g) rA = (await essai('reclic')) || rA;   // un second essai : un clic tombé pendant un chargement n'est pas un bouton mort
-          if (!rA) rA = rB;
-          else await erreurs(rA, '');
-        }
-        const gA = rA.g;
-        L.A = gA ? gA + (rA.d ? ' : ' + String(rA.d).slice(0, 60) : '') : 'AUCUN EFFET';
-        L.ecrA = rA.ex.ecrits.slice(0, 6);
-        L.B = (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
-        if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
-        if (engage && rA.ex.ecritures && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${rA.ex.ecrits.slice(0, 3).join(', ')}) sans confirmation visible`);
-        if (remplace && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
-        if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
-
-        // ── C : le double clic ──
-        if (!REPETE(o)) {
-          const rC = await essai('double');
-          if (rC) {
-            const compte = (l) => { const m = {}; for (const x of l) m[x] = (m[x] || 0) + 1; return m; };
-            const mA = compte(rA.ex.ecrits), mC = compte(rC.ex.ecrits);
-            const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x));   // une écriture DOUBLÉE, hors écritures de fond
-            L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s)`;
-            L.ecrC = rC.ex.ecrits.slice(0, 8);
-            const pb = [];
-            if (deux.length) pb.push(`écriture partie deux fois : ${deux.slice(0, 2).join(', ')} (${deux.map((x) => mA[x] + '→' + mC[x]).join(', ')})`);
-            if (rC.sorties > rA.sorties && rA.sorties > 0) pb.push(`${rC.sorties} sorties au lieu de ${rA.sorties}`);
-            if (rC.ex.dialogues.length > rA.ex.dialogues.length && rA.ex.dialogues.length > 0) pb.push('confirmation native ouverte deux fois');
-            // Une navigation se juge à l'écran et aux couches (le titre arrive plus tard que la mesure) ; le reste à la clé entière.
-            const pareil = (a, b) => !!a && !!b && (gA === 'navigation' ? a.ecran === b.ecran && a.couches.join('›') === b.couches.join('›') : cleTexte(a) === cleTexte(b));
-            if (!TOGGLE(o, rC.ee) && /^(navigation|feuille|fermeture|onglet)$/.test(gA) && !pareil(rC.c, rA.c)) pb.push(rC.av && rC.fin === cleTexte(rC.av.cle) ? `le second clic a défait le premier (« ${L.A} »)` : `le second clic a touché ce qui venait d’apparaître : « ${rC.fin.slice(0, 70)} » au lieu de « ${rA.fin.slice(0, 70)} »`);
-            if (pb.length) { ligneEcran.doubles++; await defaut('double', pb.join(' ; ')); }
-            await erreurs(rC, 'au double clic : ');
-          }
-        }
-        // Une feuille ouverte par ce contrôle devient un état exploré à son tour (un niveau).
-        if (gA === 'feuille' && S.prof < PROFONDEUR && !engage) etats.push({ racine: S.racine, chemin: [...S.chemin, o.sig], prof: S.prof + 1, nom: `${S.nom} › ${o.lib.slice(0, 30)}` });
-        R.lignes.push(L);
-        console.log(`  · ${L.element.slice(0, 60)} → A ${String(L.A).slice(0, 40)} · B ${String(L.B).slice(0, 40)} · C ${String(L.C).slice(0, 30)}`);
-      };
-      try {
-        let delai = null;
-        const p1 = jouer1(); p1.catch(() => {});
-        const r = await Promise.race([p1.then(() => 'ok'), new Promise((ok) => { delai = setTimeout(() => ok('delai'), 150000); })]);
-        clearTimeout(delai);
-        if (r === 'delai') {
-          L.A = L.A || 'délai dépassé'; L.robot = 'plus de 150 s : page refermée, une neuve prend la suite'; R.lignes.push(L); R.cales++; console.log(`  ⚠️ ${L.element} — délai dépassé, page neuve`);
-          abandon = true; await ctx.close().catch(() => {});
-          await Promise.race([p1.catch(() => {}), new Promise((ok) => setTimeout(ok, 30000))]);
-          abandon = false; mort = true; await etablir(S, true).catch(() => {});
-        }
-      } catch (err) {
-        L.A = L.A || 'le banc a calé'; L.robot = String(err && err.message).slice(0, 200); R.lignes.push(L); R.cales++;
-        console.log(`  ⚠️ ${L.element} — calé : ${L.robot}`);
-        await etablir(S, true).catch(() => {});
+    try {
+      if (mort || pg.isClosed()) { R.renaissances = (R.renaissances || 0) + 1; await naitre().catch(() => {}); }
+      let k = await etablir(S, true).catch(() => null);
+      if (k == null && (mort || pg.isClosed())) k = await etablir(S, true).catch(() => null);
+      if (k == null) { R.etats.push({ vue, nom: S.nom, rejoue: false }); continue; }
+      if (vusEtat.has(k)) continue; vusEtat.add(k);
+      let liste = [], emp = '';
+      // L'écran vrai d'abord affiché (sa copie ou son squelette se recensent sinon : la coque seule), au plus 40 s sur une machine chargée.
+      for (let i = 0; i < 80; i++) { const pret = await P(() => !document.querySelector('.vrm-attente-cache, .vrm-attente[data-attente="attente"], .vrm-attente[data-attente="instantane"], [data-copie-ecran]')); if (pret) break; await pg.waitForTimeout(500).catch(() => {}); }
+      for (let i = 0; i < 8; i++) { liste = (await P(() => window.__cb.recenser())) || []; const em = liste.map((x) => x.sig).join('\n'); if (em === emp && liste.length) break; emp = em; await pg.waitForTimeout(700).catch(() => {}); }
+      k = cleTexte(await cle());
+      const c0 = await cle();
+      const portee = (o) => (o.zone === 'coque' ? 'coque' : o.zone === 'couche' ? c0.ecran + ' › ' + c0.couches.join(' › ') : c0.ecran) + ' || ' + o.sig;
+      const vuFam = new Map(), aFaire = [];
+      for (const o of liste) {
+        o.cle = portee(o);
+        if (vusElt.has(o.cle)) continue;
+        if (SEUL && !SEUL.test(o.lib) && !SEUL.test(o.cle)) continue;
+        const nf = vuFam.get(o.fam) || 0; vuFam.set(o.fam, nf + 1);
+        if (o.nFam > 6 && nf >= MAX_SEMBLABLES) { R.semblables++; vusElt.add(o.cle); continue; }
+        vusElt.add(o.cle); if (aFaire.length >= MAX_PAR_ETAT) { R.nonJoues++; continue; } aFaire.push(o);
       }
+      const ligneEcran = R.ecrans[vue + ' · ' + (S.prof ? S.nom : c0.ecran || S.racine)] ||= { essayes: 0, morts: 0, couverts: 0, erreurs: 0, doubles: 0, perdus: 0, petits: 0, grises: 0 };
+      R.etats.push({ vue, nom: S.nom, cle: k, rejoue: true, elements: liste.length, neufs: aFaire.length });
+      console.log(`\n── ${new Date().toISOString().slice(11, 19)} [${vue}] ${S.nom} : ${k} — ${liste.length} contrôles, ${aFaire.length} à essayer (reste ${etats.length} états)`);
+
+      for (const o of aFaire) {
+        if (Date.now() > FIN) { R.horsDelai++; continue; }
+        if (/^(INPUT|TEXTAREA)$/.test(o.tag) && !/^(checkbox|radio|button|submit|file)$/.test(o.type)) continue;   // les champs de saisie ont leur banc
+        const L = { vue, etat: k, cle: o.cle, element: `${o.tag.toLowerCase()}${o.role ? '[' + o.role + ']' : ''} « ${o.lib} »`, A: '', B: '', C: '', defauts: [] };
+        const defaut = async (type, detail) => { const d = { vue, type, detail: String(detail || '').slice(0, 300), element: L.element, etat: k, cle: o.cle }; d.capture = await capture(type); L.defauts.push(d); R.defauts.push(d); console.log(`  ❌ ${L.element} — ${type}${detail ? ' : ' + String(detail).slice(0, 200) : ''}`); };
+        // Un contrôle a 150 s au plus : une page figée (machine saturée) est refermée, une neuve prend la suite, le banc continue.
+        const jouer1 = async () => {
+          if (!(await revenir(S, k, o.sig))) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
+          let e = await P((t) => window.__cb.examiner(t), tactile);
+          if (!e) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
+          ligneEcran.essayes++; R.essayes++;
+          if (e.horsEcran) { L.A = 'hors écran'; R.lignes.push(L); return; }
+          if (tactile && e.petit) { ligneEcran.petits++; await defaut('petit', `cible de ${e.petit} au doigt (44 px attendus)`); }
+          if (e.grise) { L.A = 'grisé' + (e.raison ? ' — ' + e.raison.slice(0, 50) : ''); ligneEcran.grises++; if (!e.raison) { ligneEcran.morts++; await defaut('grise-sans-raison', 'désactivé, rien ne dit pourquoi'); } R.lignes.push(L); return; }
+          if (e.recouvert) {
+            await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
+            if (await revenir(S, k, o.sig)) e = (await P((t) => window.__cb.examiner(t), tactile)) || e;
+            if (e.recouvert) { ligneEcran.couverts++; await defaut('couvert', `le point touché appartient à ${e.par}`); L.A = 'couvert'; R.lignes.push(L); return; }
+          }
+          const engage = ENGAGE.test(o.lib);
+
+          // Un essai : `mode` = 'clic' (A), 'appui' (B : appuyer, rafraîchir, relâcher), 'double' (C). Rend ce qu'il a vu.
+          const essai = async (mode) => {
+            if (!(await revenir(S, k, o.sig))) return null;
+            remise();
+            await P(() => window.__cb.silence(300, 1500));
+            if (mode === 'reclic') await P((t) => window.__cb.blanc(450, t), true);   // le second essai d'un « mort » : le bruit de fond d'abord absorbé
+            for (const x of ext.ecrits) BRUIT.add(x);   // ce qui s'écrit sans geste (synchronisation, photos) n'est pas l'effet d'un clic
+            if (!(await P((s) => window.__cb.trouver(s), o.sig))) return null;
+            const ee = (await P((t) => window.__cb.examiner(t), tactile)) || e;
+            const nE = erreursVraies().length; remise();
+            const av = await instant(); await P(() => window.__cb.armer());
+            const r0 = (await P(() => window.__clic.rattrapes)) || 0;
+            let tenu = { connecte: true, sous: true }, agitAppui = false;
+            if (mode === 'appui') {
+              await P(([x, y]) => window.__clic.poser(x, y), [ee.x, ee.y]);
+              if (tactile && cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ee.x, y: ee.y, radiusX: 4, radiusY: 4, force: 1, id: 1 }] }).catch(() => {});
+              else { await pg.mouse.move(ee.x, ee.y); await pg.mouse.down(); }
+              const auPress = await instant();
+              agitAppui = !!(auPress && av && (cleTexte(auPress.cle) !== cleTexte(av.cle) || auPress.evts.length));
+              await P(RAFRAICHIR);
+              // L'écran se redessine (au plus 1,2 s ; au doigt 380 ms : au-delà, un toucher tenu devient un appui long).
+              await P((ms) => window.__cb.silence(200, ms), tactile ? 380 : 1200);
+              tenu = (await P(() => window.__clic.tenu())) || tenu;
+              if (tactile && cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
+              else await pg.mouse.up();
+            } else if (mode === 'double') {
+              if (tactile) { await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); await pg.waitForTimeout(90); await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); }
+              else await pg.mouse.dblclick(ee.x, ee.y).catch(() => {});
+            } else await toucher(ee.x, ee.y);
+            const ap = await attendreEffet(av);
+            if (mode === 'double') await pg.waitForTimeout(500);
+            const ap2 = mode === 'double' ? (await instant()) || ap : ap;
+            const at = await P(() => window.__cb.attrs());
+            const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
+            const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
+            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ee };
+            if (engage && ap2 && av && ap2.cle.n > av.cle.n) await refermerConfirmation();   // une confirmation : refermée, jamais acceptée
+            await propre(S, k);
+            return r;
+          };
+          const erreurs = async (r, quand) => { if (r && r.err.length) { ligneEcran.erreurs++; await defaut('erreur', quand + r.err.slice(0, 2).join(' ¦ ')); } };
+
+          // ── B d'abord : le clic PENDANT un rafraîchissement ──
+          const rB = await essai('appui');
+          if (!rB) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
+          const remplace = !rB.tenu.connecte || !rB.tenu.sous;
+          await erreurs(rB, 'pendant le rafraîchissement : ');
+          // ── A : un clic simple, quand B ne le dit pas déjà (bouton remplacé, effet faible : le rafraîchissement en fait autant) ──
+          let rA = rB;
+          if (remplace || rB.agitAppui || !FORT.test(rB.g)) {
+            rA = await essai('clic');
+            if (rA && !rA.g) rA = (await essai('reclic')) || rA;   // un second essai : un clic tombé pendant un chargement n'est pas un bouton mort
+            if (!rA) rA = rB;
+            else await erreurs(rA, '');
+          }
+          const gA = rA.g;
+          L.A = gA ? gA + (rA.d ? ' : ' + String(rA.d).slice(0, 60) : '') : 'AUCUN EFFET';
+          L.ecrA = rA.ex.ecrits.slice(0, 6);
+          L.B = (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
+          if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
+          if (engage && rA.ex.ecritures && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${rA.ex.ecrits.slice(0, 3).join(', ')}) sans confirmation visible`);
+          if (remplace && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
+          if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
+
+          // ── C : le double clic ──
+          if (!REPETE(o)) {
+            const rC = await essai('double');
+            if (rC) {
+              const compte = (l) => { const m = {}; for (const x of l) m[x] = (m[x] || 0) + 1; return m; };
+              const mA = compte(rA.ex.ecrits), mC = compte(rC.ex.ecrits);
+              const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x));   // une écriture DOUBLÉE, hors écritures de fond
+              L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s)`;
+              L.ecrC = rC.ex.ecrits.slice(0, 8);
+              const pb = [];
+              if (deux.length) pb.push(`écriture partie deux fois : ${deux.slice(0, 2).join(', ')} (${deux.map((x) => mA[x] + '→' + mC[x]).join(', ')})`);
+              if (rC.sorties > rA.sorties && rA.sorties > 0) pb.push(`${rC.sorties} sorties au lieu de ${rA.sorties}`);
+              if (rC.ex.dialogues.length > rA.ex.dialogues.length && rA.ex.dialogues.length > 0) pb.push('confirmation native ouverte deux fois');
+              // Une navigation se juge à l'écran et aux couches (le titre arrive plus tard que la mesure) ; le reste à la clé entière.
+              const pareil = (a, b) => !!a && !!b && (gA === 'navigation' ? a.ecran === b.ecran && a.couches.join('›') === b.couches.join('›') : cleTexte(a) === cleTexte(b));
+              if (!TOGGLE(o, rC.ee) && /^(navigation|feuille|fermeture|onglet)$/.test(gA) && !pareil(rC.c, rA.c)) pb.push(rC.av && rC.fin === cleTexte(rC.av.cle) ? `le second clic a défait le premier (« ${L.A} »)` : `le second clic a touché ce qui venait d’apparaître : « ${rC.fin.slice(0, 70)} » au lieu de « ${rA.fin.slice(0, 70)} »`);
+              if (pb.length) { ligneEcran.doubles++; await defaut('double', pb.join(' ; ')); }
+              await erreurs(rC, 'au double clic : ');
+            }
+          }
+          // Une feuille ouverte par ce contrôle devient un état exploré à son tour (un niveau).
+          if (gA === 'feuille' && S.prof < PROFONDEUR && !engage) etats.push({ racine: S.racine, chemin: [...S.chemin, o.sig], prof: S.prof + 1, nom: `${S.nom} › ${o.lib.slice(0, 30)}` });
+          R.lignes.push(L);
+          console.log(`  · ${L.element.slice(0, 60)} → A ${String(L.A).slice(0, 40)} · B ${String(L.B).slice(0, 40)} · C ${String(L.C).slice(0, 30)}`);
+        };
+        try {
+          let delai = null;
+          const p1 = jouer1(); p1.catch(() => {});
+          const r = await Promise.race([p1.then(() => 'ok'), new Promise((ok) => { delai = setTimeout(() => ok('delai'), 150000); })]);
+          clearTimeout(delai);
+          if (r === 'delai') {
+            L.A = L.A || 'délai dépassé'; L.robot = 'plus de 150 s : page refermée, une neuve prend la suite'; R.lignes.push(L); R.cales++; console.log(`  ⚠️ ${L.element} — délai dépassé, page neuve`);
+            abandon = true; await ctx.close().catch(() => {});
+            await Promise.race([p1.catch(() => {}), new Promise((ok) => setTimeout(ok, 30000))]);
+            abandon = false; mort = true; await etablir(S, true).catch(() => {});
+          }
+        } catch (err) {
+          L.A = L.A || 'le banc a calé'; L.robot = String(err && err.message).slice(0, 200); R.lignes.push(L); R.cales++;
+          console.log(`  ⚠️ ${L.element} — calé : ${L.robot}`);
+          await etablir(S, true).catch(() => {});
+        }
+      }
+      try { fs.writeFileSync(path.join(SORTIE, `app-chaque-clic-en-cours-${vue}.json`), JSON.stringify(R)); } catch (_) {}
+    } catch (err) {
+      // Le moteur est tombé (mémoire de la machine partagée) : l'état est noté, une page neuve prend la suite.
+      R.cales++; R.etats.push({ vue, nom: S.nom, rejoue: false, robot: String(err && err.message).slice(0, 160) }); console.log(`⚠️ [${vue}] ${S.nom} : ${String(err && err.message).slice(0, 120)} — page neuve`); mort = true;
     }
-    try { fs.writeFileSync(path.join(SORTIE, `app-chaque-clic-en-cours-${vue}.json`), JSON.stringify(R)); } catch (_) {}
   }
   R.resteEtats += etats.length;
   await ctx.close().catch(() => {});
