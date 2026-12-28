@@ -119,6 +119,11 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     if (mutation) globalThis.__mutationRecree = true;
     window.__envoyes = []; window.open = () => null;
     const copie = (x) => JSON.parse(JSON.stringify(x));
+    // Les écouteurs posés sur les éléments (avant tout script de l'extension) : combien sur les éléments PRÉSENTS du panneau.
+    { const P = EventTarget.prototype, aj = P.addEventListener, re = P.removeEventListener, n = new WeakMap(), refs = [];
+      P.addEventListener = function (t, f, o) { if (f && this instanceof Element) { if (!n.has(this)) refs.push(new WeakRef(this)); n.set(this, (n.get(this) || 0) + 1); } return aj.call(this, t, f, o); };
+      P.removeEventListener = function (t, f, o) { if (f && this instanceof Element && n.get(this)) n.set(this, n.get(this) - 1); return re.call(this, t, f, o); };
+      window.__ecouteurs = () => { const r = document.getElementById('vrm-badge'); const ra = r && r.shadowRoot; let k = 0; for (const w of refs) { const el = w.deref(); if (el && el.isConnected && (el === r || (ra && el.getRootNode() === ra))) k += n.get(el) || 0; } return k; }; }
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
     const store = {}, ecoute = [];
@@ -319,18 +324,37 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
         }
         // I : repos avec un tic toutes les 5 s.
         const idle = ci === 0 ? IDLE_S : Math.min(IDLE_S, 10);
-        await toucher(pg, '.side6 [data-onglet-b="annonces"]', mobile) || await toucher(pg, '.side6 [data-onglet-b="accueil"]', mobile);
+        await toucher(pg, '.side6 [data-onglet-b="accueil"]', mobile);
         await pg.waitForTimeout(1200);
         await pg.evaluate(() => window.__defil(true)); await pg.waitForTimeout(200);
         const dI = await pg.evaluate(() => window.__defil(false));
+        const e0 = await pg.evaluate(() => window.__ecouteurs());
         await pg.evaluate(() => window.__debut());
         for (let s = 0; s < idle; s += 5) { dernierSigne = Date.now(); await pg.evaluate(() => window.__tic(['vrmFlux'])); await pg.waitForTimeout(5000); }
         const ri = await pg.evaluate(() => window.__fin());
+        const e1 = await pg.evaluate(() => window.__ecouteurs());
         const dI2 = await pg.evaluate(() => window.__defil(false));
         console.log('  messages au fond pendant le repos : ' + JSON.stringify(ri.messages));
-        rapport.push({ conf: T, ecran: `repos ${idle} s`, recrees: ri.retires, depl: ri.depl, clign: ri.clign, cls: ri.cls, defil: dI && dI2 ? [dI.t, dI2.t] : null });
+        rapport.push({ conf: T, ecran: `repos ${idle} s`, ecouteurs: [e0, e1], recrees: ri.retires, depl: ri.depl, clign: ri.clign, cls: ri.cls, defil: dI && dI2 ? [dI.t, dI2.t] : null });
         dit(ri.retires === 0 && ri.depl <= 1 && ri.clign === 0 && ri.cls === 0, `${T} · repos ${idle} s (un tic toutes les 5 s) : ${ri.retires} recréés, ${ri.depl} px, ${ri.clign} clignotements, CLS ${ri.cls}`, JSON.stringify([ri.exemples, ri.deplEx, ri.clignEx]));
         if (dI && dI.max > 40) dit(Math.abs(dI2.t - dI.t) <= 1, `${T} · repos : la liste reste défilée (${dI.t} ⇒ ${dI2.t})`);
+        dit(e1 === e0 && e0 > 0, `${T} · repos : les écouteurs du panneau ne s'empilent pas (${e0} ⇒ ${e1})`);
+        // U : « Mis à jour » touché PENDANT un rendu (souris enfoncée avant le tic, relâchée après) : la relecture part UNE fois.
+        if (!mobile) {
+          const m = await pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vx-maj]'); if (!el) return null; const x = el.getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
+          if (m) {
+            const compte = () => pg.evaluate(() => window.__envoyes.filter((a) => a === 'relireVinted').length);
+            // D'abord un clic ordinaire (aucun rendu pendant) : ce qu'UN clic envoie (la relecture a deux temps).
+            const a0 = await compte(); await pg.mouse.move(m.x, m.y); await pg.mouse.click(m.x, m.y); await pg.waitForTimeout(1500); const unClic = (await compte()) - a0;
+            await pg.waitForTimeout(1500);
+            const n0 = await compte();
+            await pg.mouse.move(m.x, m.y); await pg.mouse.down();
+            await pg.evaluate(() => window.__tic(['vrmFlux'])); await pg.waitForTimeout(1900);
+            await pg.mouse.up(); await pg.waitForTimeout(900);
+            const n1 = await compte();
+            dit(unClic > 0 && n1 - n0 === unClic, `${T} · « Mis à jour » enfoncé pendant un rendu : le clic part exactement une fois (${n1 - n0} envoi(s), un clic ordinaire : ${unClic})`);
+          }
+        }
         // P : un appui TENU pendant un tic, relâché après : le clic arrive (le bouton n'a pas été remplacé sous le doigt).
         if (!mobile) {
           const cible = await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const el = r.querySelector('.side6 [data-onglet-b="ventes"]'); const x = el.getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
