@@ -89,7 +89,7 @@ export function Points({ series, libs, lire, court, aria, h = 230, legende = nul
           {bas.map((k) => <text key={k} x={X(k)} y={h - 7} textAnchor={n > 1 && k === 0 ? 'start' : n > 1 && k === n - 1 ? 'end' : 'middle'} className="gx-axe" aria-hidden="true">{libs[k]}</text>)}
           {i != null ? <line x1={X(i)} x2={X(i)} y1={m.h} y2={h - m.b} className="gx-viseur"/> : null}
           {series.map((s) => morceaux(s.v).map((idx) => (idx.length > 1 ? <path key={s.k + idx[0]} d={chemin(idx, s.v, X, Y)} className={s.avant ? 'gx-ligne-avant' : 'gx-ligne'}/> : null)))}
-          {series.map((s) => morceaux(s.v).map((idx) => idx.filter((k, j) => vis || idx.length === 1 || j === idx.length - 1).map((k) => <circle key={s.k + k} cx={X(k)} cy={Y(s.v[k])} r={s.avant ? 2.5 : 3.5} className={s.avant ? 'gx-point-avant' : 'gx-point'} data-gx-pt={s.k}/>)))}
+          {series.map((s) => morceaux(s.v).map((idx) => idx.filter((k, j) => vis || j === idx.length - 1).map((k) => <circle key={s.k + k} cx={X(k)} cy={Y(s.v[k])} r={s.avant ? 2.5 : 3.5} className={s.avant ? 'gx-point-avant' : 'gx-point'} data-gx-pt={s.k}/>)))}
           {i != null ? series.map((s) => (s.v[i] == null ? null : <circle key={'c' + s.k} cx={X(i)} cy={Y(s.v[i])} r="5.5" className={s.avant ? 'gx-point-avant is-choisi' : 'gx-point is-choisi'}/>)) : null}
         </svg>) : null}</Zone>
       {legende ? <Legende L={legende}/> : null}

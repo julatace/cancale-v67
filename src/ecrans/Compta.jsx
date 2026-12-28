@@ -53,7 +53,7 @@ import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argent
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
-import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
+import { listeVendu, listeRecu, parJour, parMois, sommeC } from '../argent/quatre.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
 import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
@@ -4804,7 +4804,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           { cle: 'recu', valeur: V.recu.valeur, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
           porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')];
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
-        else { const M = Array.from({ length: 12 }, (_, i) => ({ jour: `${yNow}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null })); for (const l of vendu || []) M[Number(moisVente(l.ts).slice(5)) - 1].v += l.c; for (const l of recu || []) if (!l.sansDate && l.ts) M[Number(moisVente(l.ts).slice(5)) - 1].r += l.c; V.jours = vendu ? M : null; }
+        else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
       poser(an, new Date(yNow, 0, 1).getTime(), new Date(yNow + 1, 0, 1).getTime()); }

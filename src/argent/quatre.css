@@ -45,3 +45,4 @@
 [data-q4-liste] :is(.q4-tete, .q4-l, .q4-dit) { padding-inline: 16px; }
 [data-q4-liste] .q4-dit { padding-bottom: 16px; }
 [data-q4-liste] .q4-suite { width: calc(100% - 32px); margin-inline: 16px; }
+.q4-sans-mois { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--gx-second, #55585E); font-variant-numeric: tabular-nums; }
