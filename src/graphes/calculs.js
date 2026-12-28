@@ -97,7 +97,8 @@ export function colonnesPeriode(V, P, maintenant = Date.now()) {
   const b = bornesG(P, V, maintenant), out = [];
   if (b.type === 'mois') { for (let k = 0, t = b.de; t < b.a; k += 1) { const s = minuit(b.de, k + 1); out.push({ de: t, a: s }); t = s; } }
   else for (let d = new Date(b.de); d.getTime() < b.a; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push({ de: d.getTime(), a: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() });
-  const C = out.map((x) => ({ ...x, c: 0, n: 0, sites: {}, futur: x.de > maintenant, courant: maintenant >= x.de && maintenant < x.a }));
+  // `avant` : la case finit avant la première vente connue (rien de lu, jamais « 0 » ; 28 déc., la courbe à points y laisse un trou).
+  const p0 = premiereVente(V), C = out.map((x) => ({ ...x, c: 0, n: 0, sites: {}, futur: x.de > maintenant, avant: p0 == null || x.a <= p0, courant: maintenant >= x.de && maintenant < x.a }));
   for (const l of dansG(V, b)) { if (!valide(l)) continue; const x = C.find((y) => l.ts >= y.de && l.ts < y.a); if (!x) continue; const c = cents(l.eur); x.c += c; x.n += 1; x.sites[l.plateforme] = (x.sites[l.plateforme] || 0) + c; }
   const T = C.filter((x) => x.c > 0).sort((x, y) => y.c - x.c);
   return { grain: b.type === 'mois' ? 'jour' : 'mois', C, fort: T.length >= 2 && T[0].c > T[1].c ? T[0] : null };
@@ -197,7 +198,7 @@ export function rangs(A, cle, max = 8) {
   for (const a of A) { const k = String(cle(a) || '').trim(); if (!k) { sans += 1; continue; } const g = m.get(k) || { k, n: 0, c: 0, lus: 0 }; g.n += 1; if (a.eur != null) { g.c += cents(a.eur); g.lus += 1; } m.set(k, g); }
   const L = [...m.values()].sort((x, y) => y.n - x.n || y.c - x.c || (x.k < y.k ? -1 : 1));
   const tete = L.slice(0, max), reste = L.slice(max);
-  return { L: tete, autres: reste.length ? { groupes: reste.length, n: reste.reduce((s, x) => s + x.n, 0) } : null, sans, n: A.length, fort: A.length - sans >= MIN_PHRASE && L.length && (L.length === 1 || L[0].n > L[1].n) ? L[0] : null };
+  return { L: tete, autres: reste.length ? { groupes: reste.length, n: reste.reduce((s, x) => s + x.n, 0), c: reste.reduce((s, x) => s + x.c, 0), lus: reste.reduce((s, x) => s + x.lus, 0) } : null, sans, n: A.length, fort: A.length - sans >= MIN_PHRASE && L.length && (L.length === 1 || L[0].n > L[1].n) ? L[0] : null };
 }
 // Les tailles en ordre de taille (36, 37, 37,5…) quand toutes se lisent comme des nombres, sinon XS → XXL, sinon par nombre de ventes.
 const LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
@@ -319,3 +320,15 @@ export function gradues(max) {
   const e = 10 ** Math.floor(Math.log10(max / 4)); const p = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => x * 5 >= max) || e * 10;
   const out = []; for (let v = 0; v < max + p * 0.999; v += p) out.push(Math.round(v * 100) / 100); return out;
 }
+
+// ── LES PARTS D'UN CLASSEMENT (28 déc., le camembert des marques, catégories, pays) : les `rangs` (5 + « autres »), en nombre de ventes,
+// des parts qui ferment à 100 % sur les ventes dont la clé est connue ; le montant de chaque part et combien de ses ventes ont un prix lu.
+export function partsDeRangs(R) {
+  if (!R || !R.L.length) return null;
+  const L = [...R.L.map((g) => ({ k: g.k, n: g.n, c: g.c, lus: g.lus })), ...(R.autres ? [{ k: '_autres', autres: R.autres.groupes, n: R.autres.n, c: R.autres.c || 0, lus: R.autres.lus || 0 }] : [])];
+  const P = enPourcents(L.map((x) => ({ ...x, v: x.n })));
+  return { parts: P, n: P.reduce((s, x) => s + x.n, 0), c: P.reduce((s, x) => s + x.c, 0), sans: R.sans, sur: R.n };
+}
+// ── LA SÉRIE D'UNE COURBE À POINTS : une valeur par case, `null` quand elle n'est pas sue — pas encore arrivée, avant la première vente
+// connue, ou un zéro sous une lecture partielle (« au moins 0 » ne se dit jamais). La somme des valeurs = le total de la période.
+export const serieCases = (C, partiel = false) => C.map((x) => (x.futur || x.avant || (partiel && !x.c) ? null : x.c));

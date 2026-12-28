@@ -15,7 +15,7 @@ import { gestesVrmEntre, FAMILLES_VRM } from '../aujourdhui/modele.js';
 import { secondesGeste } from '../accueil/tempsGagne.js';
 import { PhotoVinted } from '../App.jsx';
 import * as K from './calculs.js';
-import { Colonnes, Barres, Projection, Articles, Comparatif } from './pieces.jsx';
+import { Colonnes, Points, Barres, Projection, Articles, Comparatif } from './pieces.jsx';
 
 const VIF = 'var(--vrm-vif)', DOUX = 'var(--gx-doux)';
 const ETAPES = ['envoyer', 'route', 'livree', 'versement', 'autre'];
@@ -29,9 +29,11 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const P = Array.isArray(R.points) ? R.points : [], jour = x.P.type === 'mois', nom = (p) => (jour ? dateLoc(new Date(p.cle + 'T12:00'), { weekday: 'short', day: 'numeric', month: 'short' }) : maj(dateLoc(new Date(p.cle + '-15T12:00'), { month: 'long' })));
       if (!P.some((p) => p.c) && !R.valeur) return passu('recu', x);   // rien reçu dans la période : « — », jamais un graphique de zéros
       const mx = Math.max(0, ...P.map((p) => p.c)), i = mx > 0 ? P.findIndex((p) => p.c === mx) : -1;
-      return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'barres', v: P.map((p) => p.c), i },
+      return lu('recu', { nom: nomDe('recu', x), val: R.valeur == null ? '—' : mC(Math.round(R.valeur * 100)), couv: R.partiel ? tr('gx.partielC') : R.n != null ? nV(R.n) : '', aide: [tr('gx.recu.aide'), R.couverture || ''], mini: { t: 'ligne', v: P.filter((p) => !p.futur).map((p) => p.c) },
         table: { tetes: [tr('gx.t.quand'), tr('gx.n.recu'), tr('gx.t.ventes')], lignes: P.filter((p) => p.n).reverse().map((p) => ({ k: p.cle, c: [nom(p), mC(p.c), nombre(p.n)] })) },
-        corps: (h) => <Colonnes h={h} aria={tr('gx.n.recu')} court={court} lire={(g) => lie(nom(g.p), mC(g.p.c), nV(g.p.n))} groupes={P.map((p, k) => ({ k: p.cle, p, lib: jour ? String(p.j) : moisCourt(p.j - 1), fort: p.courant, barres: [{ v: p.c / 100, couleur: k === i ? VIF : DOUX }] }))}/> });
+        // (28 déc.) une courbe à points comme « Vendu » : pas encore arrivé ⇒ un trou ; un zéro sous une lecture partielle ⇒ un trou.
+        corps: (h) => <Points h={h} aria={`${tr('gx.n.recu')} : ${R.valeur == null ? '—' : R.partiel ? tr('gx.auMoinsV', { v: mC(Math.round(R.valeur * 100)) }) : mC(Math.round(R.valeur * 100))}`} court={court} libs={P.map((p) => (jour ? String(p.j) : moisCourt(p.j - 1)))}
+          series={[{ k: 'r', nom: tr('gx.n.recu'), v: P.map((p) => (p.futur || (R.partiel && !p.c) ? null : p.c)) }]} lire={(k) => (P[k].futur || (R.partiel && !P[k].c) ? lie(nom(P[k]), '—') : lie(nom(P[k]), R.partiel ? tr('gx.auMoinsV', { v: mC(P[k].c) }) : mC(P[k].c), nV(P[k].n)))}/> });
     },
     avenir(x) {
       const A = x.aVenir, T = aVenirPour(A || null, {}); if (A && A.enCours) return lecture('avenir', x);

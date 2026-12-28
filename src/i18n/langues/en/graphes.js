@@ -305,4 +305,8 @@ export default {
   "gx.pays.sans": { one: "{n} sale with country not read", other: "{n} sales with country not read" },
   "gx.points.pasEncore": { one: "The pickup point of {n} parcel hasn’t been read yet.", other: "The pickup point of your {n} parcels hasn’t been read yet." },
   "gx.points.autres": { one: "{n} other point", other: "{n} other points" },
+  "gx.auMoinsV": "at least {v}",
+  "gx.parts.aria": "{t}: {n} sales, each share by number of sales",
+  "gx.parts.prixLus": "{k} of {n} prices read",
+  "q4.sansMoisN": "No month: {v}",
 };

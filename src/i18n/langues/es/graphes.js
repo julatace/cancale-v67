@@ -305,4 +305,8 @@ export default {
   "gx.pays.sans": { one: "{n} venta con país sin leer", other: "{n} ventas con país sin leer" },
   "gx.points.pasEncore": { one: "El punto de recogida de {n} paquete aún no se ha leído.", other: "El punto de recogida de tus {n} paquetes aún no se ha leído." },
   "gx.points.autres": { one: "{n} punto más", other: "{n} puntos más" },
+  "gx.auMoinsV": "al menos {v}",
+  "gx.parts.aria": "{t}: {n} ventas, cada parte en número de ventas",
+  "gx.parts.prixLus": "{k} precios leídos de {n}",
+  "q4.sansMoisN": "Sin mes: {v}",
 };
