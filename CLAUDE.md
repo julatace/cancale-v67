@@ -474,6 +474,7 @@ sans la fonction.
 - **28 déc. · Fluidité : Messages et Stock gardés entre deux visites** (`messages`, `garage` écrans gardés, `src/memoPartage.js`, `audit-memo-partage`) ; ventes : aucun 2e moteur, mesuré ~17 ms · `docs/passation/2026-12-28-fluidite.md` · geste : aucun.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **27 déc. · CGV 13, risque accepté, marque invisible expliquée** : 3e case au paiement (serveur) et avant le 1er automatisme ; accord Vinted par compte VRM · `2026-12-27-legal-risques.md`.
+- **28 déc. · iPhone (v18-iphone)** : un toucher sur la copie d'un écran = UNE règle (`vrm:copie-touchee`, plus rien de perdu avant 3 s) ; la forme d'Annonces sans « Vinted ⌄ » dans un espace ; titre d'une vente sur UNE ligne au téléphone ; coins de Factures, Déclarer, Délais au jeton `--n-r-carte` · `2026-12-28-iphone-v18.md` · geste : aucun.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

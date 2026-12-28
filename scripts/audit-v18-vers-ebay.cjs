@@ -73,7 +73,10 @@ async function controler(remplace = {}) {
     const ch = src('src/chargementSur.js');
     dit(/if \(travailEnCours\(doc\)\) return false;/.test(ch) && /feuilleOuverte: travailEnCours\(\) \|\|/.test(src('src/main.jsx')) && /data-saisie-en-cours=\{ouvert &&/.test(eb), 'R1 une nouvelle version ne recharge jamais la page pendant « Vendre sur eBay »');
     dit(/if \(racine\.querySelector\('\[data-saisie-en-cours\]'\)\) return null;/.test(src('src/copieEcran.js')), 'R2 un formulaire en cours n’est jamais photographié (copie figée qui ne répond pas)');
-    dit(/zone\.addEventListener\('click', f\)/.test(src('src/AttenteEcran.jsx')) && /refTouche\.current \|\| !avecInstantaneRef/.test(src('src/AttenteEcran.jsx')), 'R3 toucher une copie figée ouvre l’écran vrai');
+    // (28 déc.) Une seule règle du toucher : l'annonce `vrm:copie-touchee` (src/toucherCopie.js) ; copie là depuis TOUCHER_COPIE_MS ⇒ l'écran vrai
+    // s'ouvre dès qu'il a quelque chose à montrer (touchee 2), sans attendre la fin des lectures.
+    const at = src('src/AttenteEcran.jsx');
+    dit(/addEventListener\('vrm:copie-touchee', f\)/.test(at) && /const vieille = Date\.now\(\) - t0 >= TOUCHER_COPIE_MS;/.test(at) && /setTouchee\(\(v\) => Math\.max\(v, vieille \? 2 : 1\)\)/.test(at) && /\(touchee > 0 \|\| !avecInstantaneRef/.test(at) && /touchee > 0 && hotePlein && \(tout \|\| touchee > 1\)/.test(at) && !/zone\.addEventListener\('click'/.test(at), 'R3 toucher une copie figée ouvre l’écran vrai (une seule règle, sans attendre la fin des lectures)');
     // A — les défauts de publication (audit de l'app, 27 déc.)
     const st = src('src/studioPhoto.js'), ea = src('src/enAttente/EnAttente.jsx'), se = src('src/serie/Serie.jsx'), p2 = src('src/publier/PublierDeuxSites.jsx');
     dit(/const voulues = originaux \? photos : sansOriginaux\(photos\);/.test(st) && /sansOriginaux\(d\.photos\)/.test(st), 'A1 l’original gardé à côté n’est jamais lu comme une photo à publier');
@@ -113,7 +116,7 @@ async function controler(remplace = {}) {
   return res;
 }
 const MUT = [
-  ['src/AttenteEcran.jsx', "zone.addEventListener('click', f);", ';'],
+  ['src/AttenteEcran.jsx', 'setTouchee((v) => Math.max(v, vieille ? 2 : 1));', 'setTouchee((v) => v || 1);'],
   ['src/studioPhoto.js', 'const voulues = originaux ? photos : sansOriginaux(photos);', 'const voulues = photos;'],
   ['src/enAttente/photosExistant.js', "if (!vues.has(idPhoto(p)) && !pris.has(idPhoto(p))) out.push(p);", ';'],
   ['src/masse/journal.js', "!programme && destinationDe(a, tous) === 'plusTard'", "destinationDe(a, tous) === 'plusTard'"],

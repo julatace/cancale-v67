@@ -152,6 +152,12 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang > .n-v3-ligne-corps:active { background: var(--ro-2) !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-ligne-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: -.005em !important; color: var(--ro-t) !important; align-self: end !important; margin: 12px 0 0 !important; padding: 0 !important; height: auto !important; max-height: 40px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-ligne-titre .n-titre-fin { font: inherit !important; }
+  /* (28 déc., lot v18-iphone — banc reperes-fixes sous Safari) Le titre d'une vente tient sur UNE ligne : sur deux lignes, une rangée passait
+     de 115 à 135 px selon la longueur du titre (et la police), et tout ce qui suivait descendait à l'arrivée de la liste — la forme d'attente
+     (public/demarrage-titres.js) ne peut pas savoir quel titre sera long. Le début se coupe (« … ») ; le dernier mot et la taille restent. */
+  .vrm-main[data-ecran="ventes"] .n-vt-rang .n-v3-ligne-titre { display: flex !important; align-items: baseline !important; column-gap: .28em !important; white-space: nowrap !important; overflow: hidden !important; max-height: 20px !important; -webkit-line-clamp: unset !important; line-clamp: none !important; overflow-wrap: normal !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang .n-v3-ligne-titre > .n-titre-debut { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang .n-v3-ligne-titre > .n-titre-fin { flex: 0 0 auto !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-ligne-valeur { margin: 12px 0 0 !important; padding: 0 !important; align-self: start !important; font: 700 16px/20px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-ligne-sous { align-self: start !important; align-items: center !important; margin: 5px 0 12px !important; min-height: 22px !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; gap: 8px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-vt-rang .n-v3-sous-texte { align-items: center !important; }

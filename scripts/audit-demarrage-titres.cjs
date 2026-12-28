@@ -136,9 +136,10 @@ function formes() {
     s += bloc('fe-ch', 'recherche', { top: 8, left: 16, right: 68, height: 44 }, svg('loupe', 17, 1.6) + '<em>' + T('v4a.chercher') + '</em>');
     s += bloc('fe-rd', 'rfiltre', { top: 8, right: 16 }, svg('filtre', 18, 1.8));
     s += bloc('fe-plein fe-15', 'creer', { top: 60, left: 16, right: 16 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
-    // La puce du site : « Vinted ⌄ » dans son espace, « Tous ⌄ » ailleurs. Sans elle : trois cases, toute la largeur.
-    var nom = site ? T('onglets.site.' + site) : '';
-    var puce = plusieurs() ? pilule('spuce', nom || T('fsc.toutesCourt'), 0, 0, site === 'vinted' ? '<u><svg viewBox="4.25 0 15.51 24" width="8.7" height="13.4" fill="currentColor"><path d="' + TRACES.vinted + '"/></svg></u>' : site ? '<u></u>' : '', svg('chevron', 12, 2.4)) : '';
+    // La puce des sites : « Tous ⌄ » hors d'un espace. Sans elle : trois cases, toute la largeur.
+    // (28 déc., banc reperes-fixes sous WebKit) DANS L'ESPACE d'un site, l'écran ne la pose plus (src/natif/ecrans/Annonces.jsx `dansEspace`,
+    // 27 déc.) : la forme non plus — sinon les trois cases, posées 125 px à droite, sautaient à gauche à l'arrivée de l'écran.
+    var puce = plusieurs() && !site ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 12, 2.4)) : '';
     s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), nb(C.enligne, 3, 2), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), nb(C.toutes, 3, 2)) + '</div>';
     var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
     if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';

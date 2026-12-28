@@ -214,11 +214,14 @@ export function titreSansTaille(titre, taille) {
     .replace(new RegExp('\\s+[-–—,·]?\\s*' + e + '\\s*$'), '').trim();
   return base || ti;
 }
-export function titreTailleColle(titre, taille) {
+// (28 déc., lot v18-iphone) `debut` : le début du titre dans SA boîte (`n-titre-debut`), pour une rangée qui tient le titre sur UNE ligne
+// (Ventes au téléphone, src/natif/refonte-tel.css) : le début se coupe (« … »), le dernier mot et la taille restent lisibles.
+export function titreTailleColle(titre, taille, { debut = false } = {}) {
   const t = titreTaille(titre, taille);
   const m = /^(.*?)(\S+ · [^·]+)$/.exec(t);
-  if (!m) return t;
-  return <>{m[1]}<span className="n-titre-fin" style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></>;
+  if (!m) return debut && t ? <span className="n-titre-debut">{t}</span> : t;
+  const d = debut ? m[1].trim() : m[1];
+  return <>{debut ? (d ? <span className="n-titre-debut">{d}</span> : null) : d}<span className="n-titre-fin" style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></>;
 }
 
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
