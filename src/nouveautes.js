@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (28 déc., v18-ebay2) eBay contrôlé avant et après la publication : photos, caractéristiques, brouillons prêts, Vinted ≠ eBay.
+  { id: 'ebay-controle-publication', date: '2026-12-28', titre: 'eBay : chaque photo comptée, avant et après', phrase: 'Brouillons prêts en un toucher ; Vinted et eBay comparés.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-prets]' },
   // (28 déc., v18-ebay) Vinted vers eBay et l'export ZIP : toutes les photos de l'article, plus la couverture seule.
   { id: 'ebay-toutes-photos', date: '2026-12-28', titre: 'Vers eBay : toutes les photos de l’article', phrase: 'Et l’export ZIP aussi ; le brouillon publié sort de la liste.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.

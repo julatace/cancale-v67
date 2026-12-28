@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Il segno invisibile, mostrato sulla tua foto", "Prima, dopo e la prova che viene riletto."],
     de: ["Die unsichtbare Markierung auf deinem Foto", "Vorher, nachher und der Beweis, dass sie lesbar ist."],
   },
+  'ebay-controle-publication': {
+    en: ['eBay: every photo counted, before and after', 'Ready drafts in one tap; Vinted and eBay compared.'],
+    es: ['eBay: cada foto contada, antes y después', 'Borradores listos en un toque; Vinted y eBay comparados.'],
+    it: ['eBay: ogni foto contata, prima e dopo', 'Bozze pronte in un tocco; Vinted ed eBay confrontati.'],
+    de: ['eBay: jedes Foto gezählt, vorher und nachher', 'Fertige Entwürfe mit einem Tipp; Vinted und eBay verglichen.'],
+  },
   'ebay-toutes-photos': {
     en: ['To eBay: every photo of the item', 'The ZIP export too; a published draft leaves the list.'],
     es: ['A eBay: todas las fotos del artículo', 'También la exportación ZIP; el borrador publicado sale de la lista.'],
