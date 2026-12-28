@@ -84,11 +84,13 @@ const PRET_JS = `new Promise((ok) => { const t0 = performance.now(); const h = d
   console.log(`Extension mesurée : ${path.relative(RACINE, EXT) || EXT}${AVEC_CHARGEUR ? '' : ' (sans chargeur : l’extension d’avant)'} · ${PANNEAU.length} fichiers du panneau · ${TOURS} tour(s)`);
   // Le navigateur, relancé si la machine le tue (mémoire partagée) : une mesure perdue est refaite, jamais comptée.
   let udd = null, ctx = null, relances = 0;
+  // Aucun mandataire hérité de l'environnement : rien ne doit pouvoir sortir, même refusé.
+  const SANS_PROXY = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/_proxy$/i.test(k)));
   const lancer = async () => {
     if (ctx) { await borne(ctx.close(), 15000); ctx = null; }
     if (udd) try { fs.rmSync(udd, { recursive: true, force: true, maxRetries: 5 }); } catch (_) {}
     udd = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-panneau-demande-'));
-    ctx = await pw.chromium.launchPersistentContext(udd, { executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1512, height: 950 },
+    ctx = await pw.chromium.launchPersistentContext(udd, { executablePath: CHROME, headless: true, env: SANS_PROXY, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1512, height: 950 },
       args: ['--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND', '--use-angle=swiftshader', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=2', '--disable-features=site-per-process,IsolateOrigins', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
     await ctx.route('**/*', (r) => {
       const u = new URL(r.request().url());
