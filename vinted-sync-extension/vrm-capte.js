@@ -239,7 +239,7 @@
     .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
     .act{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    .act:active{transform:scale(.97)}
+    .act:active{ filter: brightness(.94) }
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
     .acts{flex-wrap:wrap}
@@ -282,7 +282,7 @@
     .fiche-rj .lbl::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:99px;background:#9BD1E1;vertical-align:middle}
     .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
     .fiche-rj .mtn{margin-bottom:6px}.fiche-rj .pq{align-self:stretch;justify-content:space-between;text-align:left;min-height:44px;margin-top:8px;padding:0 14px;border:1px solid #2C2C32;border-radius:8px;background:transparent;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
+    .fiche-rj .pq:active,.fiche-rj .x:active{ filter: brightness(.94) }
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
     .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .fiche-rj:focus{outline:none}
@@ -1229,7 +1229,7 @@
     .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
     .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
     button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
-    button:active{transform:scale(.97)}
+    button:active{ filter: brightness(.94) }
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
     .geste::before{content:"";position:absolute;inset:-4px -2px}

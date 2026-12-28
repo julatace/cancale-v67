@@ -789,14 +789,14 @@
     pg9_se_connecter: { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión", it: "Accedi", de: "Anmelden" },
     pg9_comptes: { fr: "Comptes Vinted", en: "Vinted accounts", es: "Cuentas de Vinted", it: "Account Vinted", de: "Vinted-Konten" },
     pg9_n_sur: { fr: "{n} sur {m}", en: "{n} of {m}", es: "{n} de {m}", it: "{n} su {m}", de: "{n} von {m}" },
-    pg9_infos: { fr: "Langue et textes", en: "Language and terms", es: "Idioma y textos", it: "Lingua e testi", de: "Sprache und Texte" },
+    pg9_infos: { fr: "Textes légaux", en: "Legal terms", es: "Textos legales", it: "Testi legali", de: "Rechtliche Texte" },   // (28 déc.) plus de « Langue » ici (lien mort retiré)
     pg9_langue: { fr: "Langue", en: "Language", es: "Idioma", it: "Lingua", de: "Sprache" },
     pg9_cgv: { fr: "Conditions de vente", en: "Terms of sale", es: "Condiciones de venta", it: "Condizioni di vendita", de: "Verkaufsbedingungen" },
     pg9_confid: { fr: "Confidentialité", en: "Privacy", es: "Privacidad", it: "Privacy", de: "Datenschutz" },
     pg9_mentions: { fr: "Mentions légales", en: "Legal notice", es: "Aviso legal", it: "Note legali", de: "Impressum" },
     pg9_offre: { fr: "Ton offre", en: "Your plan", es: "Tu oferta", it: "La tua offerta", de: "Dein Angebot" },
     pg9_changer_offre: { fr: "Changer d’offre", en: "Change plan", es: "Cambiar de oferta", it: "Cambia offerta", de: "Angebot wechseln" },
-    pg9_utilise: { fr: "Utilisé", en: "Used", es: "Usado", it: "Usato", de: "Verbraucht" },
+    pg9_utilise: { fr: "Ce qui reste", en: "What’s left", es: "Lo que queda", it: "Cosa resta", de: "Was übrig ist" },   // (28 déc.) Abonnement dit ce qui RESTE, comme « L’IA »
     pg9_q_ia: { fr: "Annonces IA ce mois", en: "AI listings this month", es: "Anuncios con IA este mes", it: "Annunci IA questo mese", de: "KI-Anzeigen diesen Monat" },
     pg9_q_comptes: { fr: "Comptes Vinted", en: "Vinted accounts", es: "Cuentas de Vinted", it: "Account Vinted", de: "Vinted-Konten" },
     ann9_prix: { fr: "Changer le prix", en: "Change the price", es: "Cambiar el precio", it: "Cambia il prezzo", de: "Preis ändern" },
@@ -1871,8 +1871,10 @@
     iac_v_atoi: { fr: "T’attend", en: "Waiting for you", es: "Te espera", it: "Ti aspetta", de: "Wartet auf dich" },
     iac_v_reste: { fr: "Reste ce mois-ci", en: "Left this month", es: "Queda este mes", it: "Resta questo mese", de: "Übrig diesen Monat" },
     iac_v_sanslimite: { fr: "Gratuite", en: "Free", es: "Gratis", it: "Gratuita", de: "Kostenlos" },
-    iac_v_q_reponses: { fr: "réponses sur {t}", en: "replies of {t}", es: "respuestas de {t}", it: "risposte su {t}", de: "Antworten von {t}" },
-    iac_v_q_annonces: { fr: "annonces sur {t}", en: "listings of {t}", es: "anuncios de {t}", it: "annunci su {t}", de: "Anzeigen von {t}" },
+    iac_v_q_reponses: { fr: "Réponses IA", en: "AI replies", es: "Respuestas IA", it: "Risposte IA", de: "KI-Antworten" },
+    iac_v_q_annonces: { fr: "Annonces IA", en: "AI listings", es: "Anuncios IA", it: "Annunci IA", de: "KI-Anzeigen" },
+    iac_v_q_resteSur: { fr: "{n} sur {t} restantes", en: "{n} of {t} left", es: "quedan {n} de {t}", it: "{n} su {t} rimaste", de: "{n} von {t} übrig" },
+    iac_v_q_resteSur1: { fr: "{n} sur {t} restante", en: "{n} of {t} left", es: "queda {n} de {t}", it: "{n} su {t} rimasta", de: "{n} von {t} übrig" },
     iac_v_rienprevu: { fr: "Rien ne part pour l’instant.", en: "Nothing is going out right now.", es: "Nada sale por ahora.", it: "Per ora non parte nulla.", de: "Gerade geht nichts raus." },
     iac_v_rienatoi: { fr: "Rien ne t’attend.", en: "Nothing is waiting for you.", es: "Nada te espera.", it: "Nulla ti aspetta.", de: "Nichts wartet auf dich." },
     iac_v_passu: { fr: "Pas lu pour l’instant.", en: "Not read yet.", es: "Aún no leído.", it: "Non ancora letto.", de: "Noch nicht gelesen." },
@@ -2169,8 +2171,8 @@
     ac9_suivi: { fr: "suivi", en: "tracking", es: "seguimiento", it: "tracciamento", de: "Sendung" },
     ac9_sans_suivi: { fr: "Pas encore de suivi", en: "No tracking yet", es: "Aún sin seguimiento", it: "Ancora nessun tracciamento", de: "Noch keine Sendungsverfolgung" },
     ac9_kops_dit: { fr: "Kops : {s}", en: "Kops: {s}", es: "Kops: {s}", it: "Kops: {s}", de: "Kops: {s}" },
-    ac9_via_kops: { fr: "via Kops", en: "via Kops", es: "vía Kops", it: "tramite Kops", de: "über Kops" },
-    ac9_kops_seuls: { fr: "Dans Kops, pas encore relié", en: "In Kops, not linked yet", es: "En Kops, aún sin vincular", it: "In Kops, non ancora collegato", de: "In Kops, noch nicht verknüpft" },
+    ac9_via_kops: { fr: "via un autre outil", en: "via another tool", es: "vía otra herramienta", it: "tramite un altro strumento", de: "über ein anderes Tool" },   // (28 déc.) aucun nom d’outil montré
+    ac9_kops_seuls: { fr: "Dans un autre outil, pas encore relié", en: "In another tool, not linked yet", es: "En otra herramienta, aún sin vincular", it: "In un altro strumento, non ancora collegato", de: "In einem anderen Tool, noch nicht verknüpft" },
     ac9_meme: { fr: "Même achat que celui au-dessus ?", en: "Same purchase as the one above?", es: "¿La misma compra que la de arriba?", it: "Stesso acquisto di quello sopra?", de: "Derselbe Kauf wie oben?" },
     ac9_relier: { fr: "Relier", en: "Link", es: "Vincular", it: "Collega", de: "Verknüpfen" },
     ac9_non: { fr: "Non", en: "No", es: "No", it: "No", de: "Nein" },
@@ -5058,7 +5060,19 @@
     mz_stock_cout: { fr: "achetés {v} ({n} prix connus)", en: "bought for {v} ({n} known prices)", es: "comprados por {v} ({n} precios conocidos)", it: "acquistati {v} ({n} prezzi noti)", de: "für {v} gekauft ({n} bekannte Preise)" },
     mz_achats: { fr: "Achats en cours", en: "Purchases in progress", es: "Compras en curso", it: "Acquisti in corso", de: "Laufende Käufe" },
     mz_t_offres: { fr: "Offres", en: "Offers", es: "Ofertas", it: "Offerte", de: "Angebote" },
-    mz_achats_sous: { fr: "dont {k} reliés à Kops", en: "{k} linked to Kops", es: "{k} vinculadas a Kops", it: "{k} collegati a Kops", de: "davon {k} mit Kops verknüpft" },
+    mz_achats_sous: { fr: "dont {k} reliés à un autre outil", en: "{k} linked from another tool", es: "{k} vinculadas desde otra herramienta", it: "{k} collegati da un altro strumento", de: "davon {k} aus einem anderen Tool verknüpft" },
+    // (28 déc., finitions) « Ce mois dans VRM » (vrm-badge.js `ligneMois`) dans la langue du panneau : plus aucun « au moins » français ailleurs.
+    mo_resume: { fr: "Ce mois dans VRM", en: "This month in VRM", es: "Este mes en VRM", it: "Questo mese in VRM", de: "Diesen Monat in VRM" },
+    mo_ca: { fr: "Ce mois : {v} vendus", en: "This month: {v} sold", es: "Este mes: {v} vendidos", it: "Questo mese: {v} venduti", de: "Diesen Monat: {v} verkauft" },
+    mo_vente_1: { fr: "{v} vente", en: "{v} sale", es: "{v} venta", it: "{v} vendita", de: "{v} Verkauf" },
+    mo_ventes: { fr: "{v} ventes", en: "{v} sales", es: "{v} ventas", it: "{v} vendite", de: "{v} Verkäufe" },
+    mo_expedier: { fr: "{v} à expédier", en: "{v} to ship", es: "{v} por enviar", it: "{v} da spedire", de: "{v} zu versenden" },
+    mo_au_moins: { fr: "au moins {v}", en: "at least {v}", es: "al menos {v}", it: "almeno {v}", de: "mindestens {v}" },
+    mo_note_mois: { fr: "VRM n’a pas encore publié les chiffres de ce mois : ouvre VRM une fois.", en: "VRM has not published this month’s figures yet: open VRM once.", es: "VRM aún no ha publicado las cifras de este mes: abre VRM una vez.", it: "VRM non ha ancora pubblicato i dati di questo mese: apri VRM una volta.", de: "VRM hat die Zahlen dieses Monats noch nicht veröffentlicht: öffne VRM einmal." },
+    mo_note_jamais: { fr: "Pas encore de chiffres publiés : ouvre VRM une fois.", en: "No figures published yet: open VRM once.", es: "Aún no hay cifras publicadas: abre VRM una vez.", it: "Nessun dato ancora pubblicato: apri VRM una volta.", de: "Noch keine Zahlen veröffentlicht: öffne VRM einmal." },
+    mo_note_maj: { fr: "Chiffres de VRM, publiés {d}", en: "VRM figures, published {d}", es: "Cifras de VRM, publicadas {d}", it: "Dati di VRM, pubblicati {d}", de: "Zahlen von VRM, veröffentlicht {d}" },
+    mo_note_colis: { fr: "colis : ouvre VRM pour les recompter", en: "parcels: open VRM to count them again", es: "paquetes: abre VRM para volver a contarlos", it: "pacchi: apri VRM per ricontarli", de: "Pakete: öffne VRM, um sie neu zu zählen" },
+    mo_masquer: { fr: "Masquer ce résumé", en: "Hide this summary", es: "Ocultar este resumen", it: "Nascondi questo riepilogo", de: "Diese Übersicht ausblenden" },
     mz_acheteurs: { fr: "Acheteurs récents", en: "Recent buyers", es: "Compradores recientes", it: "Acquirenti recenti", de: "Letzte Käufer" },
     mz_a_heure: { fr: "Actions cette heure", en: "Actions this hour", es: "Acciones esta hora", it: "Azioni in quest’ora", de: "Aktionen in dieser Stunde" },
     mz_a_jour: { fr: "Actions aujourd’hui", en: "Actions today", es: "Acciones hoy", it: "Azioni oggi", de: "Aktionen heute" },
@@ -5504,7 +5518,7 @@
     min-height: 44px; padding: 0 16px; border-radius: 14px; font: 600 15px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; text-align: center;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
     transition: transform var(--vu-e-retour), background-color 160ms ease, filter 160ms ease; }
-  .vu-btn:active:not(:disabled) { transform: scale(.97); transition: transform var(--vu-e-appui); }
+  .vu-btn:active:not(:disabled) { filter: brightness(.94); }
   .vu-btn:focus-visible, .vu-seg button:focus-visible, .vu-lien:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .vu-btn:disabled { opacity: .5; cursor: default; }
   .vu-plein { min-height: 50px; width: 100%; font-size: 16px; background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: 0 1px 2px rgb(0 0 0/.18), 0 10px 22px -12px rgb(12 29 48/.6); }
@@ -5720,6 +5734,9 @@
   /* Les pilules et segments : 36 dessinés (44 touchés), la choisie BLANCHE, texte noir ; les autres sans contour. */
   .vu-seg { background: var(--n-carte) !important; border-radius: 12px !important; }
   .vu-seg button { border-radius: 10px !important; }
+  /* La place de la pastille « • » est réservée sur CHAQUE filtre : choisir change la couleur, jamais la largeur (mesuré :
+     le filtre choisi gagnait 12 px et poussait ses voisins sous le doigt). */
+  .carte[data-grand].carte .vx6 :is(.vu-seg button, .seg6 button, .pu6, .fl-puce, .filtre5):is([aria-pressed], [aria-selected]) { padding-inline-start: 22px !important; }
   .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand].carte .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .pu6[aria-pressed="true"], .carte[data-grand].carte .vx6 .fl-puce[aria-pressed="true"], .carte[data-grand].carte .vx6 .filtre5[aria-pressed="true"] {
@@ -5857,8 +5874,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button) {
       transition: transform var(--m-appui) var(--m-sortie), background-color var(--m-appui) var(--m-sortie), box-shadow var(--m-appui) var(--m-sortie), opacity var(--m-appui) var(--m-sortie); }
-    .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { transform: scale(.97); }
-    .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { transform: scale(.985); }
+    .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { filter: brightness(.94); }
+    .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { filter: brightness(.94); }
     .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r:active { transform: none; background-color: var(--n-carte-2); }
     .carte[data-grand].carte .sw7::after { transition: transform 220ms var(--m-sortie), background-color 220ms var(--m-sortie) !important; }
     @keyframes vrm-m-nait { from { transform: translate3d(0, -4px, 0) scale(.97); } to { transform: none; } }
@@ -6455,6 +6472,7 @@
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
 
 
 

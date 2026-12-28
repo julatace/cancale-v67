@@ -41,11 +41,13 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'ia-reste-pareil', date: '2026-12-28', titre: 'L’IA : ce qui reste, dit pareil partout', phrase: '« 22 sur 25 restantes », réponses et annonces.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ventes-favoris-meme-acheteur', date: '2026-12-28', titre: 'Ventes par favori : même article, même acheteur', phrase: 'Pas lu ? « À vérifier », jamais compté.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'repondre-aux-messages', date: '2026-12-28', titre: 'Répondre aux messages : un seul bouton', phrase: 'Chaque acheteur qui attend reçoit sa réponse, envoyée et relue.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'favoris-ca-part', date: '2026-12-28', titre: 'Favoris : tu sais si ça part', phrase: 'Prochain message, bilan sur l’iPhone, un message par acheteur.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., lot v18-mcp) Brancher Claude sur son compte VRM, en lecture seule (Paramètres → Mon compte).
   { id: 'brancher-claude', date: '2026-12-28', titre: 'Demande tes chiffres à Claude', phrase: 'Branche Claude sur VRM, en lecture seule.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-claude]' },
+  { id: 'extension-ne-bouge-plus', date: '2026-12-28', titre: 'Le panneau de l’extension ne bouge plus', phrase: 'Les boutons restent en place, même pendant une mise à jour.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., v18-ebay2) eBay contrôlé avant et après la publication : photos, caractéristiques, brouillons prêts, Vinted ≠ eBay.
   { id: 'ebay-controle-publication', date: '2026-12-28', titre: 'eBay : chaque photo comptée, avant et après', phrase: 'Brouillons prêts en un toucher ; Vinted et eBay comparés.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-prets]' },
@@ -54,7 +56,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-tampon-bordereau', date: '2026-12-28', titre: 'L’extension tamponne tes bordereaux, retours compris', phrase: 'Comme l’app : ton N°, sinon le titre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ventes-sans-bordereau', date: '2026-12-28', titre: 'Ventes : « pas encore de bordereau » dit en clair', phrase: 'Sur la ligne et dans la fiche, sans bouton inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vn-pas-encore-bord]' },
   { id: 'courbes-points', date: '2026-12-28', titre: 'Graphiques plus simples : des points reliés', phrase: 'Vendu et reçu en courbe, les marques en camembert.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'argent-cote', date: '2026-12-28', titre: 'Argent : Vinted, eBay ou les deux', phrase: 'Les mêmes chiffres, pour un site ou les deux.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-arg-cote]' },
   { id: 'colis-mail-preuve', date: '2026-12-28', titre: 'Colis à retirer : l’e-mail de chaque preuve', phrase: 'Dans le détail, « Voir l’e-mail » ouvre celui qui le prouve.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.

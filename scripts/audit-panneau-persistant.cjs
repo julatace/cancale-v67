@@ -86,7 +86,7 @@ async function juger(src) {
     const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauCarte', txs: ['9001', '9002', '9003', '9004', '9005', '9006'] }, TAB(7));
     const par = Object.fromEntries(((r && r.pdfs) || []).map((p) => [p.tx, p.b64]));
     dit(r && r.ok && par['9001'] === PDF, 'B. le PDF capté du compte de l’onglet', JSON.stringify(Object.keys(par)));
-    dit(par['9002'] === PDF2, 'B. sinon l’e-mail du bordereau de CE compte, sa version tamponnée du N° d’abord');
+    dit(par['9002'] === PDF && par['9002'] !== PDF2, 'B. sinon l’e-mail du bordereau de CE compte, SON PDF d’origine — jamais la copie tamponnée par le serveur (N° par ressemblance de titre, 28 déc.)');
     dit(!par['9003'] && !par['9004'] && (r.manque || []).includes('9003') && (r.manque || []).includes('9004'), 'B. le bordereau d’un AUTRE compte n’est jamais donné', JSON.stringify(r && r.manque));
     dit(!par['9005'] && (r.manque || []).includes('9005'), 'B. une page qui n’est pas un PDF ⇒ « pas encore de bordereau »');
     dit((r.manque || []).includes('9006'), 'B. aucun bordereau rangé ⇒ « pas encore de bordereau »');

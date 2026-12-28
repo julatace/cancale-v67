@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
     de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
   },
+  'ia-reste-pareil': {
+    en: ["AI: what is left, said the same everywhere", "“22 of 25 left”, replies and listings."],
+    es: ["IA: lo que queda, igual en todas partes", "«Quedan 22 de 25», respuestas y anuncios."],
+    it: ["IA: quello che resta, detto ovunque uguale", "«22 su 25 rimaste», risposte e annunci."],
+    de: ["KI: was übrig ist, überall gleich gesagt", "„22 von 25 übrig“, Antworten und Anzeigen."],
+  },
   'brancher-claude': {
     en: ["Ask Claude about your figures", "Connect Claude to VRM, read-only."],
     es: ["Pregunta tus cifras a Claude", "Conecta Claude a VRM, solo lectura."],
@@ -107,6 +113,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],
     it: ['Preferiti: sai se parte', 'Prossimo messaggio, riepilogo su iPhone, un messaggio per acquirente.'],
     de: ['Favoriten: du weißt, ob es rausgeht', 'Nächste Nachricht, Bilanz am iPhone, eine Nachricht pro Käufer.'],
+  },
+  'extension-ne-bouge-plus': {
+    en: ['The extension panel stays still', 'Buttons stay in place, even during an update.'],
+    es: ['El panel de la extensión ya no se mueve', 'Los botones no se mueven, incluso durante una actualización.'],
+    it: ['Il pannello dell’estensione non si muove più', 'I pulsanti restano al loro posto, anche durante un aggiornamento.'],
+    de: ['Das Erweiterungsfenster bleibt ruhig', 'Die Knöpfe bleiben an ihrem Platz, auch beim Aktualisieren.'],
   },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],

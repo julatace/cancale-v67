@@ -27,7 +27,7 @@ export default {
   "av3.sourceVide.vinted": "Tieni aperta una scheda vinted.fr, con l’estensione.",
   "av3.sourceVide.kops": "Apri Kops con l’estensione VRM: i suoi acquisti arrivano da soli.",
   "av3.sourceVide.vtools": "Apri V-Tools con l’estensione VRM.",
-  "av3.viaVtools": "via V-Tools",
+  "av3.viaVtools": "tramite un altro strumento",   // (28 déc.) aucun nom d’outil montré
   "av3.nouveau": "Nuovo",
   "av3.nouveauxN": {"one": "{n} nuovo acquisto", "other": "{n} nuovi acquisti"},
   "av3.lecture.enCours": "Caricamento · {n} acquisti letti finora",

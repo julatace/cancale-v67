@@ -1,6 +1,6 @@
 // de · Kops : comptes et achats lus sur kops.gg (7 déc., ext. 5.577 kopscapte) — docs/passation/2026-12-07-kops-tout-capter.md
 export default {
-  "kops.pastille": "über Kops",
+  "kops.pastille": "über ein anderes Tool",   // (28 déc.) aucun nom d’outil montré
   "kops.titre": "Kops",
   "kops.n.comptes": "Konten",
   "kops.n.achats": "Käufe gelesen",
