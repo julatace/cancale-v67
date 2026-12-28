@@ -86,6 +86,12 @@ async function controles({ bgSrc, regleSrc }) {
     dit(f.j.vinted.every((v) => v.origine === 'page' && !Object.keys(v.entetes || {}).some((k) => /authorization/i.test(k))), 'A4 tout part de l’onglet vinted.fr, aucun `Authorization` (comme Republier)');
     dit(f.j.vinted.every((v) => !/delete|\/items\/?$/.test(v.chemin) || v.methode === 'GET'), 'A5 aucune suppression ni création');
     dit(actions(f) === 1, 'A6 une baisse = UNE action comptée dans l’heure du compte', actions(f)); }
+  // 28 déc. (`<lu-avant-d-agir-regle>`, Julien : « des erreurs comme ça, c'est pas possible ») : pas encore sauvegardée dans
+  //    VRM ⇒ la sauvegarde est faite depuis l'annonce LUE (la même lecture que le prix), jamais « passe une fois sur son annonce ».
+  { const f = monter({ src: bgSrc, coffre: false }); const r = await appel(f);
+    const c = f.lignes[`coffre_${UID}_${ID}`];
+    const ordre = f.j.vinted.map((v) => v.methode).join(',');
+    dit(r.accepte === true && r.etape === 'fait' && ordre === 'GET,PUT,GET' && c && c.desc === 'Très bon état' && c.title === 'Nike Air Max 1 blanche', 'A7 pas encore sauvegardée : sauvegardée depuis l’annonce LUE (une lecture), puis baissée — sans « passe sur son annonce »', JSON.stringify({ r: { e: r.etape, code: r.code, raison: r.raison }, ordre, c: c && { desc: c.desc, title: c.title } })); }
   // ── B ──
   { const f = monter({ src: bgSrc, connecte: '999', comptes: [{ vinted_user_id: UID, login: 'compte_a', domain: 'www.vinted.fr', access_token: 'j' }] }); const r = await appel(f);
     dit(f.j.vinted.length === 0 && r.accepte === false && /autre/.test(r.code || ''), 'B1 onglet sur un AUTRE compte ⇒ 0 requête, rien envoyé au nom d’un autre', `req=${f.j.vinted.length} code=${r.code}`);
@@ -173,6 +179,8 @@ async function controles({ bgSrc, regleSrc }) {
 }
 
 const MUT_BG = {
+  // 28 déc. (`<lu-avant-d-agir-regle>`) : l'ancien refus « passe une fois sur son annonce » revient ⇒ A7 rougit.
+  coffre_exige_sans_lecture: (s) => s.replace('const sansCoffre = !(Array.isArray(n0) && n0.length);', "const sansCoffre = false; if (!(Array.isArray(n0) && n0.length)) { await rendre(); return { accepte: false, code: 'coffre-absent', raison: 'passe une fois' }; }"),
   autre_compte: (s) => s.replace('const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu });\n  if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error };', 'const stop = null;')
     .replace("{ const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }", ''),
   depasse_plafond: (s) => s.replace('const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu });', 'const stop = await gardeStricte(uid, acc, { lecture: true, recu });'),
