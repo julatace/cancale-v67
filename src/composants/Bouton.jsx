@@ -72,10 +72,11 @@ export function BoutonBase({ variante = 'secondaire', taille, icone, plein = fal
     const bloque = occupe || disabled;
     return <a href={bloque ? undefined : href} className={'n-bouton' + (className ? ' ' + className : '')} data-n-variante={vn} data-n-ton={v === 'danger' ? 'ambre' : undefined}
       data-n-taille={compact ? 'compact' : undefined} onClick={onClick} {...attrs} {...(nomIcone ? { 'aria-label': nomIcone } : {})}
-      {...(bloque ? { role: 'link', tabIndex: -1, 'aria-busy': occupe ? 'true' : undefined, 'aria-disabled': 'true', onClick: e => e.preventDefault(), onAuxClick: e => e.preventDefault() } : {})}>
+      {...(bloque ? { role: 'link', tabIndex: -1, 'aria-busy': occupe ? 'true' : undefined, 'data-n-roue-seule': occupe && !ic ? '' : undefined, 'aria-disabled': 'true', onClick: e => e.preventDefault(), onAuxClick: e => e.preventDefault() } : {})}>
       {/* (26 nov., zero-rouge-bancs) Un lien OCCUPÉ montre la roue à la place de son icône, comme le bouton (`chargement`) :
           depuis le 20 nov. (bouton natif), il n'était plus que grisé — rien ne disait qu'une action tournait (test actions-visuelles). */}
-      {occupe ? <span className="n-bouton-icone" aria-hidden="true"><span className="n-roue"/></span> : ic ? <span className="n-bouton-icone" aria-hidden="true">{ic}</span> : null}{children ? <span className="n-bouton-libelle">{children}</span> : null}</a>;
+      {/* (28 déc., v18-visuel) comme le bouton natif : la roue posée SUR l'icône, ou au centre sans icône — le lien garde sa taille. */}
+      {ic ? <span className="n-bouton-icone" aria-hidden="true" data-n-occupe={occupe ? '' : undefined}>{ic}{occupe ? <span className="n-roue"/> : null}</span> : occupe ? <span className="n-roue" data-n-roue-seule="" aria-hidden="true"/> : null}{children ? <span className="n-bouton-libelle">{children}</span> : null}</a>;
   }
   if (nomIcone) {
     return <BoutonIcone libelle={rest['aria-label'] || nomIcone} icone={occupe ? <span className="n-roue"/> : ic} onClick={onClick} indisponible={disabled || occupe} raison={raison}

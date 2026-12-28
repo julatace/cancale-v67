@@ -103,6 +103,7 @@ export function Bouton({ variante = 'teinte', icone = null, chargement = false, 
         data-n-ton={ton === 'ambre' ? 'ambre' : undefined}
         data-n-taille={taille === 'compact' ? 'compact' : undefined}
         data-n-arme={arme ? '1' : undefined}
+        data-n-roue-seule={occupe && !icone ? '' : undefined}
         aria-disabled={bloque ? 'true' : undefined}
         aria-busy={occupe ? 'true' : undefined}
         aria-describedby={indisponible && raison ? id : (geste.resultat ? idResultat : undefined)}
@@ -110,7 +111,11 @@ export function Bouton({ variante = 'teinte', icone = null, chargement = false, 
         onBlur={destructif ? () => { clearTimeout(minuteur.current); setArme(false); } : undefined}
         {...(attrs || {})}
       >
-        {occupe ? <span className="n-roue" aria-hidden="true"/> : (icone ? <span className="n-bouton-icone" aria-hidden="true">{icone}</span> : null)}
+        {/* (28 déc., v18-visuel) La roue ne prend AUCUNE place : posée sur l'icône (qu'elle masque) ou, sans icône, au centre
+            du bouton (le libellé masqué garde sa largeur). Avant, elle REMPLAÇAIT l'icône (20 ⇒ 16 px) ou s'AJOUTAIT devant
+            le libellé (+16 px et l'écart) : le bouton changeait de taille au toucher et ses voisins sautaient. */}
+        {icone ? <span className="n-bouton-icone" aria-hidden="true" data-n-occupe={occupe ? '' : undefined}>{icone}{occupe ? <span className="n-roue"/> : null}</span>
+          : (occupe ? <span className="n-roue" data-n-roue-seule="" aria-hidden="true"/> : null)}
         <span className="n-bouton-libelle" aria-live={destructif ? 'polite' : undefined}>{libelle}</span>
       </button>
       {indisponible && raison ? <span className="n-bouton-raison" id={id} data-n-raison="">{raison}</span> : null}

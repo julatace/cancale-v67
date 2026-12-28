@@ -80,6 +80,16 @@
     box-sizing: border-box; flex: 0 0 auto; width: 18px; height: 18px; border-radius: var(--n-r-rond);
     border: 2px solid currentColor; border-right-color: transparent; animation: n-tourne .8s linear infinite;
   }
+  /* (28 déc., v18-visuel — Julien : « énormément de bugs visuels sur les boutons ») La roue d'un bouton OCCUPÉ ne prend aucune
+     place (src/natif/Bouton.jsx) : posée SUR l'icône qu'elle masque, ou, sans icône, au centre du bouton, le libellé masqué
+     gardant sa largeur (il reste lu par le lecteur d'écran). Avant, la roue remplaçait l'icône (20 ⇒ 16 px) ou s'ajoutait
+     devant le libellé (+24 px) : le bouton changeait de taille au toucher. `:where` : toute règle qui pose déjà le bouton
+     (absolu, collé) passe devant. Banc : scripts/bancs/bouton-occupe-immobile.cjs. */
+  :where(.n-bouton-icone[data-n-occupe]) { position: relative; }
+  .n-bouton-icone[data-n-occupe] > :not(.n-roue) { visibility: hidden; }
+  .n-bouton-icone[data-n-occupe] > .n-roue, .n-bouton[data-n-roue-seule] > .n-roue[data-n-roue-seule] { position: absolute; inset: 0; margin: auto; }
+  :where(.n-bouton[data-n-roue-seule]) { position: relative; }
+  .n-bouton[data-n-roue-seule] > .n-bouton-libelle { opacity: 0; }
   .n-bouton-icone-seule {
     appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; margin: 0; padding: 0; border: 0;
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
