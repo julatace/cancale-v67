@@ -1302,6 +1302,7 @@ function vrmVerifVisible(sel) {
   .et6 { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
   .et6[data-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
   /* 5.426 : « Vendue → retirée sur » — une rangée par paire, une étiquette douce par site (ambre = encore à retirer). */
+  .rangs.rp6 { min-height: 0; }   /* une seule vente : pas de case vide sous elle */
   .rp6 .rp6-l > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .rp6-sites { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .rp6-s { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 12px/18px -apple-system, Inter, system-ui, sans-serif; }
@@ -10614,11 +10615,12 @@ function vrmVerifVisible(sel) {
   }
   const santeDuCompte6 = () => { const id = listes && listes.compte && String(listes.compte.id || ''); if (!/^\d{1,20}$/.test(id || '')) return null; lireSante(false); return santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes.find((x) => x.uid === id) || null : null; };
   // 5.438 : la programmation d'avant en pause « en vérification » — le même état et le même « Reprendre la série » que la série.
+  const progVol9 = new Set(), progKo9 = new Set();
   function progVerifHtml() {
     const l = listes && Array.isArray(listes.progVerif) ? listes.progVerif : [];
     if (!l.length) return '';
     const hh = (t) => { try { return new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-    return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}">${esc(TU('rv_reprendre'))}</button></div>` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
+    return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}"${progVol9.has(String(v.id)) ? ' disabled aria-busy="true" data-en-cours' : ''}>${esc(progVol9.has(String(v.id)) ? TU('vc9_d_cours') : TU('rv_reprendre'))}</button></div>${progKo9.has(String(v.id)) ? `<p class="note5" role="alert" data-prog-verif-ko>${esc(TU('jt_ko'))}</p>` : ''}` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
   }
   // 5.671 (16 déc.) : la page « Santé » est retirée depuis le 12 déc. (MIGRE_ONGLET6) — un compte que Vinted a RESTREINT,
   //    SUSPENDU ou BLOQUÉ (la même règle `santeCompte` du fond, `santeCarte`) se dit EN CLAIR sur l'Accueil, en tête, avec ce
@@ -10688,7 +10690,10 @@ function vrmVerifVisible(sel) {
   function brancher5438(racine) {
     const b = racine.querySelector('[data-pr-bascule]');
     if (b) b.addEventListener('click', () => { const on = bmVal('precieux').actif === true; bmEtatPr = true; if (on) { prConfirme = true; rendre(); } else bmEnvoyer('precieux', true, false, () => { santeAt = 0; lireSante(true); }); });
-    racine.querySelectorAll('[data-prog-verif-reprendre]').forEach((x) => x.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'progVerifReprendre', id: x.getAttribute('data-prog-verif-reprendre'), confirme: true }, () => { void chrome.runtime.lastError; chargerListes(true); }); } catch (_) {} }));
+    // (28 déc., v18-panneau-ouv) « Reprendre » part UNE fois : « En cours… » jusqu'à la réponse du fond ; pas de réponse ⇒ dit, et il se retouche.
+    racine.querySelectorAll('[data-prog-verif-reprendre]').forEach((x) => x.addEventListener('click', () => { const id = x.getAttribute('data-prog-verif-reprendre'); if (progVol9.has(id)) return; progVol9.add(id); progKo9.delete(id); rendre();
+      const fin = (r) => { progVol9.delete(id); if (!(r && r.ok !== false)) progKo9.add(id); rendre(); chargerListes(true); };
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'progVerifReprendre', id, confirme: true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); } }));
     const oui = racine.querySelector('[data-pr-oui]'); if (oui) oui.addEventListener('click', () => { prConfirme = false; bmEnvoyer('precieux', false, true, () => { santeAt = 0; lireSante(true); }); });
     const non = racine.querySelector('[data-pr-non]'); if (non) non.addEventListener('click', () => { prConfirme = false; rendre(); });
   }
@@ -13841,18 +13846,21 @@ function vrmVerifVisible(sel) {
   function envoyerChoix(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
-    questionErreur = '';
-    ombre.querySelectorAll('[data-choix]').forEach((b) => { b.disabled = true; });
+    if (choixEnVol) return;   // (28 déc., v18-panneau-ouv) une réponse à la fois : le bouton touché dit « En cours… », gardé d'un rendu à l'autre
+    questionErreur = ''; choixEnVol = choix; rendre();
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'choixCompte', uid: String(s.id), choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        choixEnVol = null;
         if (!err && r && r.ok) { s.choix = choix; questionErreur = ''; }
         else questionErreur = r && r.raison === 'compte'
           ? TU('cc_change') : TU('jt_ko');
         rendre();
       });
-    } catch (_) { questionErreur = TU('jt_ko'); rendre(); }
+    } catch (_) { choixEnVol = null; questionErreur = TU('jt_ko'); rendre(); }
   }
+  let choixEnVol = null, accordEnVol = null;
+  const boutonRepVol = (attr, val, vol, mot) => `data-${attr}="${val}"${vol ? ' disabled' : ''}${vol === val ? ' aria-busy="true" data-en-cours' : ''}>${esc(vol === val ? TU('vc9_d_cours') : mot)}`;
   // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
@@ -13864,24 +13872,25 @@ function vrmVerifVisible(sel) {
   function envoyerAccord(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
-    jetonsErreur = '';
-    ombre.querySelectorAll('[data-jetons]').forEach((b) => { b.disabled = true; });
+    if (accordEnVol) return;
+    jetonsErreur = ''; accordEnVol = choix; rendre();
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
         let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        accordEnVol = null;
         if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; jetonsEfface = r.efface === true; }
         else jetonsErreur = TU('jt_ko');
         rendre();
       });
-    } catch (_) { jetonsErreur = TU('jt_ko'); rendre(); }
+    } catch (_) { accordEnVol = null; jetonsErreur = TU('jt_ko'); rendre(); }
   }
   function rendreJetons() {
     poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-jetons-question>${esc(TU('jt_titre'))}</div>
       <div class="val gris" data-jetons-quoi>${esc(TU('jt_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a></div>
-      <button class="b" data-jetons="oui">${esc(TU('jt_oui'))}</button>
-      <button class="b sec" data-jetons="non">${esc(TU('jt_non'))}</button>
+      <button class="b" ${boutonRepVol('jetons', 'oui', accordEnVol, TU('jt_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('jetons', 'non', accordEnVol, TU('jt_non'))}</button>
       ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);
     question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
     question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
@@ -13908,8 +13917,8 @@ function vrmVerifVisible(sel) {
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-question-login="${esc(nom)}">${esc(TU('cc_titre', { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
       <div class="val gris">${esc(TU('cc_quoi'))}</div>
-      <button class="b" data-choix="oui">${esc(TU('cc_oui'))}</button>
-      <button class="b sec" data-choix="non">${esc(TU('cc_non'))}</button>
+      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU('cc_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU('cc_non'))}</button>
       ${questionErreur ? `<div class="err">${esc(questionErreur)}</div>` : ''}`);
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));
