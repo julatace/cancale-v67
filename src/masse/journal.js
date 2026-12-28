@@ -79,6 +79,11 @@ export function suivreFile(articles, jobs, cleNum = cleParDefaut) {
   });
 }
 
+// (28 déc.) LA SÉRIE EST FINIE : chaque article, sur CHACUN de ses sites, a l'identifiant rendu par le site (en ligne ou brouillon). Une seule
+// règle pour l'écran ouvert et pour le brouillon relu plus tard.
+export const serieFinie = (articles, tous = ['vinted']) => Array.isArray(articles) && articles.length > 0
+  && articles.every((x) => !!x && sitesDe(x, tous).every((st) => !!(st === 'ebay' ? x.ebayItemId || x.ebayBrouillonId : x.itemId || x.brouillonId)));
+
 // ── L'ÉTAT D'UN ARTICLE DE LA SÉRIE ──────────────────────────────────────────────────────────────────────────────────
 // `etatSaisie` : l'état de la grille (src/serie/serie.js `etatArticle` : attente · traitement · analyse · erreur · verifier ·
 // pret · envoye). Rend : publie · brouillon · enFile · cree · plusTard · pret · verifier · attente · erreur · arrete.

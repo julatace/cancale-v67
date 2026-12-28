@@ -77,10 +77,11 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
   s.listen(PORT, '127.0.0.1', () => ok(s)); });
 
-const CIBLES = () => { const out = []; const box = document.querySelector('[data-se]') || document.body;
+// 44 px au doigt ; 36 px dessinés à la souris (docs/design/NATIF.md « Mesures », refonte-ordi.css).
+const CIBLES = () => { const out = []; const MIN = matchMedia('(hover: hover) and (pointer: fine)').matches ? 36 : 44; const box = document.querySelector('[data-se]') || document.body;
   for (const el of box.querySelectorAll('button, [role="switch"], [role="radio"], input:not([type="file"]), label.se-choisir')) { const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1 || el.disabled) continue;
     const b = { width: el.offsetWidth || r.width, height: el.offsetHeight || r.height };   // la taille posée (un appui en cours la réduit de 3 %)
-    if (b.width < 44 - 0.5 || b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
+    if (b.width < MIN - 0.5 || b.height < MIN - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
   return out.slice(0, 6); };
 const TEINTES = () => { const mal = []; const box = document.querySelector('[data-se]') || document.body;
   const interdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25 || mx < 0.3) return false;
@@ -92,7 +93,7 @@ const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
 const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|vr|pmasse)\.[a-zA-Z][\w.-]*/g) || []))].slice(0, 6);
 const PLEINS = () => [...document.querySelectorAll('[data-se] [data-n-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 1).length;
 async function visuels(page, nom, quoi) {
-  dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44`, await page.evaluate(CIBLES));
+  dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44 au doigt, 36 à la souris`, await page.evaluate(CIBLES));
   dit((await page.evaluate(DEBORD)) <= 0, `${nom} ${quoi} : aucun débordement`, await page.evaluate(DEBORD));
   dit(!(await page.evaluate(TEINTES)).length, `${nom} ${quoi} : ni orange, ni violet, ni rouge`, await page.evaluate(TEINTES));
   dit(!(await page.evaluate(CLES_CRUES)).length, `${nom} ${quoi} : aucun texte resté en clé (tr)`, await page.evaluate(CLES_CRUES));

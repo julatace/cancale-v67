@@ -38,7 +38,7 @@ import { reprendre as reprendreBrouillon, garderEtat as garderBrouillon, garderP
 // (24 déc., publier-masse) « Publier en masse » : la frise des 4 étapes, la garde dans VRM, En ligne / Brouillon / Plus tard, « Publier à
 // ces prix ? », la galerie des fonds, « Mes modèles d'annonce » ; le journal (identité d'article, jamais deux fois) : src/masse/journal.js.
 import { Frise, Garde, Destination, ChoixSites, PrixAConfirmer, GalerieFonds } from '../masse/Masse.jsx';
-import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
+import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, serieFinie, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
 import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
 import { ORDRE_FONDS } from './serie.js';
 import { apercuFond } from './traitement.js';
@@ -117,6 +117,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const sitesOuverts = ['vinted', 'ebay'].filter((x) => !siteFermeIci(x));
   const deuxOuverts = sitesOuverts.length === 2 && !sourcesFermeesIci();
   const [sitesTous, setSitesTous] = React.useState(() => (siteFermeIci('vinted') && !siteFermeIci('ebay') ? ['ebay'] : ['vinted']));
+  const sitesGardes = (l) => { const o = (Array.isArray(l) ? l : []).filter((x) => sitesOuverts.includes(x)); return o.length ? o : null; };
   const [garde, setGarde] = React.useState({ ou: 'rien', ecriture: '' });   // (27 déc., audit) « gardé » n'est dit qu'après une écriture réussie
   const [feuillePrix, setFeuillePrix] = React.useState(null);
   const [modeles, setModeles] = React.useState(false);
@@ -224,6 +225,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     let vivant = true;
     (async () => {
       let e = null; try { e = await lireBrouillon(); } catch (_) { e = null; }
+      // (28 déc.) « Tout publier », puis l'écran fermé : la file finit SANS lui. Tout est en ligne (prouvé par la file) ⇒ le brouillon
+      // s'efface ici, jamais « Reprendre ma série » sur une série finie. File pas lue ⇒ rien n'est effacé.
+      if (e && e.phase === 'serie' && Array.isArray(e.articles) && e.articles.length && e.articles.every((x) => x && x.ficheId)) {
+        try {
+          const { lireFileAussi } = await import('../enAttente/fileAussiApp.js'); const jobs = await lireFileAussi(M);
+          if (jobs && serieFinie(suivreFile(e.articles, jobs, cleNum), sitesGardes(e.sitesTous) || sitesTous)) {
+            await effacerBrouillon(); e = null; const G = await import('../masse/garde.js'); await G.viderJournalVrm(M);
+          }
+        } catch (_) {}
+      }
       if (!vivant) return;
       const b = e && Array.isArray(e.cles) && e.cles.length ? { n: e.cles.length, phase: e.phase } : null;
       setBrouillon(b);
@@ -245,6 +256,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li);
       if (r.etat.journal && r.etat.journal.id) refJournal.current = { id: r.etat.journal.id, creeAt: r.etat.journal.creeAt || 0 };
       if (['ligne', 'brouillon', 'plusTard'].includes(r.etat.tous)) setTous(r.etat.tous);
+      if (sitesGardes(r.etat.sitesTous)) setSitesTous(sitesGardes(r.etat.sitesTous));   // SES sites (28 déc. : une série eBay reprise repartait sur Vinted)
       lancer(articlesDepuisPhotos(ph.length, li), Array.isArray(r.etat.articles) && r.photos.length === r.etat.cles.length ? r.etat.articles : null);
       return;
     }
@@ -277,6 +289,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     if (li.length) li[0] = false;
     refJournal.current = { id: j.id || nouvelId(), creeAt: j.creeAt || Date.now() };
     if (['ligne', 'brouillon', 'plusTard'].includes(j.tous)) setTous(j.tous);
+    if (sitesGardes(j.sitesTous)) setSitesTous(sitesGardes(j.sitesTous));
     refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li); setNuage(null);
     lancer(articlesDepuisPhotos(ph.length, li), arts);
   };
@@ -299,10 +312,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   React.useEffect(() => {
     if (!refVrac.current || !articles.length) return undefined;
     // (27 déc., audit) Fini SITE PAR SITE : une série eBay seule restait « à reprendre » pour toujours.
-    const fini = articles.every((x) => sitesDe(x, sitesTous).every((st) => (st === 'ebay' ? x.ebayItemId || x.ebayBrouillonId : x.itemId || x.brouillonId)));
+    const fini = serieFinie(articles, sitesTous);
     const t = setTimeout(() => {
       if (fini) { effacerBrouillon(); import('../masse/garde.js').then((G) => G.viderJournalVrm(M)).catch(() => {}); return; }
-      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: { id: refJournal.current.id, creeAt: refJournal.current.creeAt }, articles: articles.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) })
+      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, sitesTous, journal: { id: refJournal.current.id, creeAt: refJournal.current.creeAt }, articles: articles.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) })
         .then((r) => { if (r != null) setGarde((g) => (g.ou === 'rien' ? { ...g, ou: 'appareil' } : g)); });
     }, 400);
     const t2 = fini ? null : setTimeout(async () => {
@@ -544,7 +557,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // La PREUVE de création d'abord : une coupure après cette ligne ne recrée jamais la fiche (elle sera remise en file).
         changerArt(i, { ficheId: String((fiche && fiche.id) || ''), numero: String(r.numero), maj: Date.now() });
-        try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
+        try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, sitesTous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
         demandes.push(...demandeDe(fiche, art, poses.length));

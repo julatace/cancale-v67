@@ -99,10 +99,11 @@ async function fichiersDuJeu(page, opts) {
   return { fichiers: out, verite: L.verite, nArticles: L.verite.length };
 }
 
-const CIBLES = () => { const out = []; const box = document.querySelector('[data-se]') || document.body;
+// 44 px au doigt ; 36 px dessinés à la souris (docs/design/NATIF.md « Mesures », refonte-ordi.css).
+const CIBLES = () => { const out = []; const MIN = matchMedia('(hover: hover) and (pointer: fine)').matches ? 36 : 44; const box = document.querySelector('[data-se]') || document.body;
   for (const el of box.querySelectorAll('button, [role="switch"], [role="radio"], input:not([type="file"]), label.se-choisir')) { const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1 || el.disabled) continue;
     const b = { width: el.offsetWidth || r.width, height: el.offsetHeight || r.height };   // la taille posée (un appui en cours la réduit de 3 %)
-    if (b.width < 44 - 0.5 || b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
+    if (b.width < MIN - 0.5 || b.height < MIN - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
   return out.slice(0, 6); };
 const TEINTES = () => { const mal = []; const box = document.querySelector('[data-se]') || document.body;
   const interdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25 || mx < 0.3) return false;
@@ -114,7 +115,7 @@ const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
 const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|vr)\.[a-zA-Z][\w.-]*/g) || []))].slice(0, 6);
 const PLEINS = () => [...document.querySelectorAll('[data-se] [data-n-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 1).length;
 async function visuels(page, nom, quoi) {
-  dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44`, await page.evaluate(CIBLES));
+  dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44 au doigt, 36 à la souris`, await page.evaluate(CIBLES));
   dit((await page.evaluate(DEBORD)) <= 0, `${nom} ${quoi} : aucun débordement`, await page.evaluate(DEBORD));
   dit(!(await page.evaluate(TEINTES)).length, `${nom} ${quoi} : ni orange, ni violet, ni rouge`, await page.evaluate(TEINTES));
   dit(!(await page.evaluate(CLES_CRUES)).length, `${nom} ${quoi} : aucun texte resté en clé (tr)`, await page.evaluate(CLES_CRUES));
@@ -252,10 +253,26 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));
     await toucher(page, tactile, '[data-se-publier]');
     await att(page, (n) => window.__crees.length >= n, pret, 30000).catch(() => {});
+    await att(page, (n) => Object.keys(window.__file().jobs).length >= n, pret, 15000).catch(() => {});   // la file s'écrit APRÈS la dernière fiche
     const crees = await page.evaluate(() => ({ n: window.__crees.length, nums: window.__crees.map((c) => c.numero), file: Object.keys(window.__file().jobs).length }));
     dit(pret === nArt && crees.n === nArt && new Set(crees.nums).size === nArt && crees.file >= nArt, `${nom} P : « Tout publier » : ${nArt} articles, un N° chacun, dans la file`, { pret, ...crees });
+    // (28 déc.) Le brouillon vit JUSQU'À LA PREUVE : en file, il reste (rien à perdre) mais plus rien ne repart ; tout en ligne ⇒ effacé,
+    // l'écran ouvert (ordinateur) comme fermé pendant que la file finit (téléphone) ; un seul article pas encore en ligne ⇒ gardé.
+    const garde = () => page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => { r.result.close(); ok(t.result ? { n: (t.result.articles || []).length, fiches: (t.result.articles || []).filter((x) => x && x.ficheId).length } : null); }; t.onerror = () => ok('?'); } catch (_) { ok('?'); } }; r.onerror = () => ok('?'); }));
     await page.waitForTimeout(700);
-    dit(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => ok(!t.result); t.onerror = () => ok(false); } catch (_) { ok(false); } }; r.onerror = () => ok(false); })), `${nom} R : tout publié ⇒ le brouillon s'efface`);
+    const g1 = await garde(), encore = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier').catch(() => 0)) || 0;
+    dit(g1 && g1.n === nArt && g1.fiches === nArt && encore === 0, `${nom} R : en file ⇒ le brouillon garde les ${nArt} fiches, plus rien à republier`, { g1, encore });
+    const enLigne = (n) => page.evaluate((k) => { window.__fileMaj((jobs) => { Object.keys(jobs).forEach((c, i) => { if (i < k) jobs[c] = { ...jobs[c], etat: 'fait', id: String(9100000 + i), lien: '' }; }); return jobs; }); localStorage.setItem('banc_file', JSON.stringify(window.__file())); localStorage.setItem('banc_store', '{}'); }, n);
+    if (tactile) {
+      await enLigne(nArt - 1); await page.goto(url('&garder=1')); await page.waitForSelector('[data-se]'); await page.waitForTimeout(1200);
+      dit(!!(await garde()) && !!(await page.$('[data-se-reprendre]')), `${nom} R : écran fermé, un article pas encore en ligne ⇒ « Reprendre » reste`);
+      await enLigne(nArt); await page.goto(url('&garder=1')); await page.waitForSelector('[data-se]'); await page.waitForTimeout(1200);
+      dit((await garde()) === null && !(await page.$('[data-se-reprendre]')), `${nom} R : écran fermé, tout en ligne ⇒ le brouillon s'efface`, await garde());
+    } else {
+      await enLigne(nArt); await page.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { quoi: 'aussifile' } }))); await page.waitForTimeout(1500);
+      dit((await garde()) === null, `${nom} R : tout publié ⇒ le brouillon s'efface`, await garde());
+    }
+    await page.evaluate(() => { localStorage.removeItem('banc_file'); localStorage.removeItem('banc_store'); });
 
     // ── D/J. Le jeu à pièges : un groupe « à vérifier » bloque ; l'IA (tenue) tranche ──
     await page.goto(url('&juge=1')); await page.waitForSelector('[data-se]');
