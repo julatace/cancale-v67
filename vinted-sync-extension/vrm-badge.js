@@ -1581,7 +1581,7 @@ function vrmVerifVisible(sel) {
   .ri17 { padding: 20px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); display: grid; gap: 12px; }
   .ri17 h3 { margin: 0; font: 600 17px/24px var(--n-police); } .ri17-n { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); }
   .ri17-c { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 10px; font: 400 14px/20px var(--n-police); cursor: pointer; }
-  .ri17-c input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #2DD4BF; }
+  .ri17-c input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--n-teal); }
   .ri17-l { min-height: 44px; display: inline-flex; align-items: center; justify-self: start; font: 500 13.5px/19px var(--n-police); color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; }
   .ri17-b { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ri17-b .vu-btn { min-height: 44px; }
   .ri17-b [data-ri-non] { background: transparent !important; color: var(--n-encre) !important; border: 1px solid color-mix(in srgb, var(--n-encre) 18%, transparent) !important; }
@@ -8941,7 +8941,7 @@ function vrmVerifVisible(sel) {
       const an = bmAnalyse;
       corps = bmSectionHtml('favoris', bmNombre('favoris', 'noteMin', 'bm_note_min', 0, 5) + bmNombre('favoris', 'parArticle', 'bm_par_article', 0, 50) + bmNombre('favoris', 'periodeJours', 'bm_periode', 0, 90) + bmNombre('favoris', 'apresMin', 'bm_apres_min', 0, 1440) + bmNombre('favoris', 'reecrireJours', 'bm_reecrire', 0, 30) + `<p class="note5">${esc(TU('bm_filtres_note'))}</p>`, 'bm_s_favoris')
         + `<section class="sec6" data-bm-analyse><h3>${esc(TU('bm_analyse'))}</h3><p class="note5">${esc(TU('bm_analyse_note'))}</p>`
-        + (an && an.versions ? (an.versions.length ? `<div class="table5"><div class="tr5 th5"><span>${esc(TU('bm_version'))}</span><span>${esc(TU('bm_envoyes'))}</span><span>${esc(TU('bm_reponses'))}</span><span>${esc(TU('bm_taux'))}</span></div><ul class="rangs">${an.versions.map((v) => `<li class="tr5" data-bm-v-taux="${v.taux == null ? '' : v.taux}"><span>${esc(TU('rf_version', { n: v.version || '—' }))}</span><span class="cel5">${v.envoyes}</span><span class="cel5">${v.reponses} / ${v.relues}</span><span class="cel5">${v.taux == null ? '—' : v.taux + ' %'}</span></li>`).join('')}</ul></div>` : `<p class="val gris">${esc(TU('bm_analyse_vide'))}</p>`) : an && an.ko ? `<p class="val gris">—</p>` : '')
+        + (an && an.versions ? (an.versions.length ? `<div class="table5"><div class="tr5 th5"><span>${esc(TU('bm_version'))}</span><span>${esc(TU('bm_envoyes'))}</span><span>${esc(TU('bm_relues'))}</span><span>${esc(TU('bm_taux'))}</span></div><ul class="rangs">${an.versions.map((v) => `<li class="tr5" data-bm-v-taux="${v.taux == null ? '' : v.taux}"><span>${esc(TU('rf_version', { n: v.version || '—' }))}</span><span class="cel5">${v.envoyes}</span><span class="cel5">${v.reponses} / ${v.relues}</span><span class="cel5">${v.taux == null ? '—' : v.taux + ' %'}</span></li>`).join('')}</ul></div>` : `<p class="val gris">${esc(TU('bm_analyse_vide'))}</p>`) : an && an.ko ? `<p class="val gris">—</p>` : '')
         + `<div class="outils"><button type="button" class="vu-btn" data-bm-analyser>${esc(TU('bm_analyser'))}</button></div></section>`;
     } else if (id === 'sauvegarde') {
       const sv = listes.automatisations.sauvegarde;
@@ -9778,7 +9778,7 @@ function vrmVerifVisible(sel) {
     const annLues = !!(listes && listes.annonces && Number(listes.annonces.lu) > 0);
     const E = (id) => (id === 'lu' ? { id, fait: annLues } : (p.etapes || []).find((x) => x.id === id) || {});
     const tous = (p.etapes || []).every((x) => x.fait);
-    const rang = (id, geste) => { const x = E(id); return `<li class="pp7-e" data-pp-etape="${id}" data-pp-fait="${x.fait ? 'oui' : 'non'}"><span class="pp7-c" aria-hidden="true">${x.fait ? '✓' : ['vrm', 'vinted', 'lu'].indexOf(id) + 1 || ''}</span><span class="pp7-l">${esc(TU('pp_e_' + id))}</span>${x.fait ? `<span class="et5" data-etat="on">${esc(TU(id === 'repub' && x.comment === 'essai' ? 'pp_essai' : 'pp_fait'))}</span>` : (x.passu ? `<small>${esc(TU('pp_pas_su'))}</small>` : geste)}</li>`; };
+    const rang = (id, geste) => { const x = E(id); return `<li class="pp7-e" data-pp-etape="${id}" data-pp-fait="${x.fait ? 'oui' : 'non'}"><span class="pp7-c" aria-hidden="true">${x.fait ? '✓' : ['vrm', 'vinted', 'lu'].indexOf(id) + 1 || ''}</span><span class="pp7-l">${esc(TU('pp_e_' + id))}</span>${x.fait ? `<span class="et5" data-etat="on">${esc(TU(id === 'repub' && x.comment === 'essai' ? 'pp_essai' : 'pp_fait'))}</span>` : (x.passu ? `<small>${esc(TU('pp_rythme_pas_su'))}</small>` : geste)}</li>`; };
     const cadOk = !!(listes && listes.compte && listes.compte.id && listes.automatisations && listes.automatisations.cadence);
     // (23 déc.) Trois étapes visibles au plus : les faites en une ligne, puis les trois suivantes (tout fait : les quatre cochées).
     const GESTE = {
@@ -13616,7 +13616,7 @@ function vrmVerifVisible(sel) {
     rendre();
   }
   // La bande du haut : VRM ne répond pas, et le geste.
-  const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pm_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pmu_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline

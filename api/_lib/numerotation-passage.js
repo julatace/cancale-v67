@@ -581,7 +581,8 @@ const versionNumerotation = () => { const m = marqueurNumerotation(); const v = 
         // Le N° neuf reste brûlé (pool, §5). SON « Ce n'est pas la même paire » ⇒ le lien se défait : un N° NEUF (jamais celui
         // d'une autre paire), à écrire sur son carton ; le N° du dossier reste au dossier.
         if (typeof decisionAnnonceEA === 'function' && typeof reprenableParMarqueRC === 'function') {
-          const vendu = (k) => Object.values(saleOv || {}).some((o) => o && cleNum(o.numero) === k);
+          const clesVendues = new Set(Object.values(saleOv || {}).filter(Boolean).map((o) => cleNum(o.numero)));   // (27 déc.) une table, pas toutes les ventes relues pour chaque annonce
+          const vendu = (k) => clesVendues.has(k);
           const c2 = nextNum[it.id];
           if (c2.enAttente && c2.enAttente.par === 'marque' && typeof refuseePourRC === 'function' && refuseePourRC(reconnuRefus, it.id, c2.enAttente.fiche) && !vendu(cleNum(c2.numero))) {
             const n2 = typeof neufModele === 'function' ? neufModele(it) : prochainLibre(taken, takenK, prefNum); const at = new Date().toISOString();   // (24 déc.) le N° neuf suit SON modèle

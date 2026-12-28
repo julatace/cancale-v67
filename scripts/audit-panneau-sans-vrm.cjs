@@ -39,7 +39,9 @@ const PERMIS = [
   // (24 déc., train ext 19 — `parrainlien`) « Mes filleuls » : l'écran Parrainage de VRM (lecture), aucun geste de vente.
   /<a class="vu-lien" href="https:\/\/vrm\.center\/\?tab=parrainage" target="_blank" rel="noopener" data-of8-filleuls>/,
   // (24 déc., train ext 19 — accord des jetons) la politique de confidentialité de l'extension, page légale publique.
-  /<a href="https:\/\/vrm\.center\/legal\/extension\.html" target="_blank" rel="noopener">Confidentialité<\/a>/,
+  /<a href="https:\/\/vrm\.center\/legal\/extension\.html" target="_blank" rel="noopener">(?:Confidentialité|\$\{esc\(TU\('jt_conf'\)\)\})<\/a>/,
+  // (27 déc., 5.818) la clause des risques des CGV, à LIRE avant de cocher sa case au paiement : la même page légale publique.
+  /<a (?:class="ri17-l" )?href="https:\/\/vrm\.center\/legal\/cgv\.html#risques" target="_blank" rel="noopener">\$\{esc\(TU\('ri_lire'\)\)\}<\/a>/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {

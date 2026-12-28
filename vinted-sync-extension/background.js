@@ -7248,7 +7248,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         const rendu = e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
         if (!vc && rendu && rendu.ok && rendu.plateforme === 'vinted' && rendu.vrm && rendu.vrm.connecte === true && rendu.site && rendu.site.id && o && o.etat === 'lu') garderPanneau('vinted:' + rendu.site.id, 'etat', etatAGarder(rendu));
         return rendu;
-      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
+      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true, appareil: appareilExt() }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'voirComme') { voirCommeMessage(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -25116,7 +25116,7 @@ const NOTIF_FOND = {
   ag_pause: { fr: 'Vinted a demandé de ralentir sur ce compte.', en: 'Vinted asked to slow down on this account.', es: 'Vinted pidió ir más despacio en esta cuenta.', it: 'Vinted ha chiesto di rallentare su questo account.', de: 'Vinted hat für dieses Konto um Verlangsamung gebeten.' },
   ag_bloque: { fr: 'Ce compte Vinted est bloqué.', en: 'This Vinted account is blocked.', es: 'Esta cuenta de Vinted está bloqueada.', it: 'Questo account Vinted è bloccato.', de: 'Dieses Vinted-Konto ist gesperrt.' },
   ag_frein: { fr: 'Vinted a freiné ce compte.', en: 'Vinted slowed this account down.', es: 'Vinted ha frenado esta cuenta.', it: 'Vinted ha frenato questo account.', de: 'Vinted hat dieses Konto gebremst.' },
-  ra_titre: { fr: 'Réponses automatiques arrêtées · {qui}', en: 'Automatic replies stopped · {qui}', es: 'Respuestas automáticas detenidas · {qui}', it: 'Risposte automatiche fermate · {qui}', de: 'Automatische Antworten gestoppt · {qui}' },
+  ra_arret_titre: { fr: 'Réponses automatiques arrêtées · {qui}', en: 'Automatic replies stopped · {qui}', es: 'Respuestas automáticas detenidas · {qui}', it: 'Risposte automatiche fermate · {qui}', de: 'Automatische Antworten gestoppt · {qui}' },
   ra_suite: { fr: 'Rallume-les dans le panneau quand c’est réglé.', en: 'Turn them back on in the panel once it is sorted.', es: 'Vuelve a activarlas en el panel cuando esté resuelto.', it: 'Riaccendile nel pannello quando è risolto.', de: 'Schalte sie im Panel wieder ein, wenn es geklärt ist.' },
   ag_suite: { fr: 'L’agent ne fait plus rien : rallume-le dans le panneau quand c’est réglé.', en: 'The agent does nothing more: turn it back on in the panel once it is sorted.', es: 'El agente ya no hace nada: vuelve a activarlo en el panel cuando esté resuelto.', it: 'L’agente non fa più nulla: riaccendilo nel pannello quando è risolto.', de: 'Der Agent macht nichts mehr: Schalte ihn im Panel wieder ein, wenn es geklärt ist.' },
   // (23 déc., train ext 17) le LISEZMOI de l'export des annonces (`LISEZMOI_EXPORT`, src/qualite/annonces.js), dans SA langue
@@ -61926,7 +61926,7 @@ async function agentTick(uid) {
       // 5.812 : relu PLUS RÉCENT que la décision (comme « Répondre aux acheteurs »), jamais le seul fil rangé — il peut dater d'avant une réponse.
       const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
       if (f && f.budget) { await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 5 * 60000 }); return 0; }   // 5.817
-      if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, etat: 'saute', fin: 'fil_pas_relu', geste: 'a_toi', etat: 'a_toi', raison: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * n * n * 60000 }); return 0; }
+      if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, fin: 'fil_pas_relu', geste: 'a_toi', etat: 'a_toi', raison: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * n * n * 60000 }); return 0; }
       const q = f ? rrQuestionEnAttente(f.messages) : '';
       const der = f && f.messages.length ? f.messages[f.messages.length - 1] : null;
       if (!f || !der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q)) { await agentNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }); return 0; }
@@ -62168,7 +62168,7 @@ async function raArreter(uid, raison) {
   await modifierLigneCas(RAC_ID(uid), (d) => Object.assign({}, d || {}, { v: 1, arret: { arrete: Date.now(), raison: String(raison || '').slice(0, 60) } })).catch(() => null);
   noterDiag('ra_arrete_' + String(raison || '').slice(0, 30));
   logActivity(`⛔ Réponses aux acheteurs arrêtées sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'Vinted limite ce compte'}. Rallume-les dans VRM quand c'est réglé.`);
-  await notifierMoteurArrete(uid, raison, 'vrm-agent-ra-', 'ra_titre', 'ra_suite');   // v18 : un arrêt durable se DIT, comme pour l'agent
+  await notifierMoteurArrete(uid, raison, 'vrm-agent-ra-', 'ra_arret_titre', 'ra_suite');   // v18 : un arrêt durable se DIT, comme pour l'agent
 }
 async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret : { arrete: Date.now(), raison: 'lecture' }; }
 // LE VENDEUR N'EST PRÉVENU QUE QUAND ELLE BLOQUE (décision de Julien, 22 déc.) : question sans fait, lot, litige, refus de la
