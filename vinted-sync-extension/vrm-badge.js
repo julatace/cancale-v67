@@ -13080,7 +13080,8 @@ function vrmVerifVisible(sel) {
       try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
     }
     // 5.817 : sur un écran étroit, le filtre CHOISI reste visible dans sa ligne (elle repartait au début à chaque toucher).
-    try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
+    // 28 déc. : on ne la fait défiler QUE si le filtre choisi est caché — déjà visible, la ligne ne glisse plus sous le doigt.
+    try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (!b) continue; const x = b.offsetLeft - g.offsetLeft; if (x >= g.scrollLeft && x + b.offsetWidth <= g.scrollLeft + g.clientWidth) continue; g.scrollLeft = Math.max(0, x - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();
     riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();   // la feuille du risque survit à un rendu
@@ -14440,10 +14441,11 @@ function vrmVerifVisible(sel) {
   function vracVue() { if (_vracV === undefined) _vracV = !CADRE && !LISTES && globalThis.VRM_VRAC ? globalThis.VRM_VRAC.creer({ demander: demanderLong, rendre: rendreVue, compte: () => (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || 'Vinted' }) : null; return _vracV; }
   // « E-mails » (vrm-mails.js) : même contrat que Parrainage — `VRM_MAILS.creer({ demander, rendre })` ⇒ { html(), lier(R) }.
   // (26 déc., Julien : « Cloud va dans Annonces ») deux onglets en haut d'Annonces, chacun avec SON nombre s'il est lu (jamais un 0 inventé).
+  // 28 déc. : pas encore lu ⇒ « — » à sa place (l'onglet garde sa largeur quand le nombre arrive, rien ne glisse).
   function ongAnnonces9() {
     if (!pageMontree6('cloud', etat)) return '';
     const a = listes && listes.annonces, n = a && Array.isArray(a.toutes) && (a.lu || a.toutes.length) ? Math.max(a.toutes.length, Number(a.nTous) || 0) : null, c = _cloudV ? _cloudV.nombre() : null;
-    return `<div class="oa9" role="group" aria-label="${esc(TU('v6_articles'))}">${[['annonces', 'ann9_mes', n], ['cloud', 'cl9_nom', c]].map(([k, t, x]) => `<button type="button" data-onglet-b="${k}" aria-pressed="${ongletListe === k}">${esc(TU(t))}${x == null ? '' : `<b>${Number(x).toLocaleString('fr-FR')}</b>`}</button>`).join('')}</div>`;
+    return `<div class="oa9" role="group" aria-label="${esc(TU('v6_articles'))}">${[['annonces', 'ann9_mes', n], ['cloud', 'cl9_nom', c]].map(([k, t, x]) => `<button type="button" data-onglet-b="${k}" aria-pressed="${ongletListe === k}">${esc(TU(t))}<b>${x == null ? '—' : Number(x).toLocaleString('fr-FR')}</b></button>`).join('')}</div>`;
   }
   let _cloudV; function cloudVue9() { if (_cloudV === undefined) _cloudV = !CADRE && !LISTES && globalThis.VRM_CLOUD ? globalThis.VRM_CLOUD.creer({ demander: demanderLong, rendre: rendreVue, telephone: tel10, recreer: recreer9 }) : null; return _cloudV; }
   function recreer9(fiche, photo, fin) { const V = vracVue(); if (!V || !V.preremplir) { fin(false); return; } V.preremplir(fiche, photo, (ok) => { fin(ok); if (ok) { ongletListe = 'publier'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); } }); }

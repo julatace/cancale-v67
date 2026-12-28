@@ -5659,6 +5659,9 @@
   /* Les pilules et segments : 36 dessinés (44 touchés), la choisie BLANCHE, texte noir ; les autres sans contour. */
   .vu-seg { background: var(--n-carte) !important; border-radius: 12px !important; }
   .vu-seg button { border-radius: 10px !important; }
+  /* La place de la pastille « • » est réservée sur CHAQUE filtre : choisir change la couleur, jamais la largeur (mesuré :
+     le filtre choisi gagnait 12 px et poussait ses voisins sous le doigt). */
+  .carte[data-grand].carte .vx6 :is(.vu-seg button, .seg6 button, .pu6, .fl-puce, .filtre5):is([aria-pressed], [aria-selected]) { padding-inline-start: 22px !important; }
   .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand].carte .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .pu6[aria-pressed="true"], .carte[data-grand].carte .vx6 .fl-puce[aria-pressed="true"], .carte[data-grand].carte .vx6 .filtre5[aria-pressed="true"] {

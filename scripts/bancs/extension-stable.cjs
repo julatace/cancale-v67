@@ -319,7 +319,7 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
             await pg.mouse.move(bq.x, bq.y); await pg.mouse.click(bq.x, bq.y); await pg.waitForTimeout(500);
             const r1 = await rang();
             if (SHOTS && process.env.DEBUG) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `bascule-${k}-${largeur}-${scheme}-${bq.nom.replace(/[^a-z0-9]+/gi, '_').slice(0, 16)}.jpg`), type: 'jpeg', quality: 60 }); }
-            if (r0.length === r1.length) for (let j = 0; j < r0.length; j++) for (let q = 0; q < 4; q++) { const d = Math.abs(r0[j][q] - r1[j][q]); if (d > pireC.d) pireC = { d, nom: `« ${bq.nom} » (élément ${j} de ${bq.pk.slice(0, 160)})` }; }
+            if (r0.length === r1.length) for (let j = 0; j < r0.length; j++) for (let q = 0; q < 4; q++) { const d = Math.abs(r0[j][q] - r1[j][q]); if (d > pireC.d) pireC = { d, nom: `« ${bq.nom} » (élément ${j} de ${bq.pk.slice(0, 160)} ; ${JSON.stringify(r0[j])} ⇒ ${JSON.stringify(r1[j])})` }; }
             await pg.mouse.click(bq.x, bq.y); await pg.waitForTimeout(400);   // remis comme avant
           }
           ligne.bascule = +pireC.d.toFixed(2);
