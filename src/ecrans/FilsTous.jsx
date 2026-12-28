@@ -612,6 +612,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     // remplacé, ne se calait plus jamais et rien n'était surveillé — un bandeau tardif faisait déborder la page. Ils sont
     // relus à chaque calage, et les surveillances se branchent sur le `.vrm-main` trouvé (rebranchées s'il change).
     let raf = 0, raf2 = 0, main = null, ro = null, mo = null, surEl = null;
+    // (28 déc., vitesse-ventes) Au téléphone (< 1000 px) les volets n'ont pas de hauteur posée : rien n'est mesuré ni surveillé. Avant, chaque
+    // pose d'un bloc dans l'écran relançait le calage, qui lisait `innerWidth` (une mise en page forcée de tout l'écran) pour… retirer une
+    // variable absente : 1,7 à 4,4 s de processeur (×4) à la 1re visite de Messages. La largeur est lue au montage et à chaque redimension.
+    let large = window.innerWidth >= 1000;
     const brancher = (el, m) => {
       if (m === main && el === surEl) return;
       if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = m; surEl = el;
@@ -634,6 +638,11 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     };
     function caler() {
       cancelAnimationFrame(raf);
+      if (!large) {
+        if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = null; surEl = null;
+        const el = refEspace.current; if (el && el.style.getPropertyValue('--vrm-msg-h')) el.style.removeProperty('--vrm-msg-h');
+        return;
+      }
       raf = requestAnimationFrame(() => {
         const el = refEspace.current;
         if (!el || !el.isConnected) return;
@@ -662,9 +671,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       });
     }
     caler();
-    window.addEventListener('resize', caler);
+    const redim = () => { large = window.innerWidth >= 1000; caler(); };
+    window.addEventListener('resize', redim);
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
-    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); tard.forEach(clearTimeout); window.removeEventListener('resize', caler); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); tard.forEach(clearTimeout); window.removeEventListener('resize', redim); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
   }, []);
   const slotBarre = React.useContext(BarreHautSlot);
   const montreEcran = useEcranGardeMontre();
