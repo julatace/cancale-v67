@@ -1,7 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesEtatRelu } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireValeur } from './memoireLocale.js';
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
@@ -12528,14 +12528,17 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   // texte de Vinted tranche — « Remboursement » ou non. Jamais deviné au-delà.
   // La transaction le dit annulée alors que la liste ne l'a pas encore vu
   // (« Bordereau envoyé au vendeur ») : c'est une vente annulée (17 oct.).
-  const annuleeTxn = o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id);
+  // (28 déc., matrice des états) La transaction relue ne compte que si la LISTE ne garde pas son état (src/litigeFil.js
+  // `listeGardeSonEtat`, la MÊME décision que le Vendu, le Reçu et les onglets) : une liste finalisée n'est défaite ni par un
+  // 430/440 figé ni par une annulation plus ancienne qu'elle ; une liste revenue ne devient pas « Retour en cours ».
+  const et00 = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  const uidListe = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
+  const etTxnVente = et00 && !listeGardeSonEtat(o, et00, uidListe ? _harvestSeen[`${uidListe}_orders_sold`] : NaN) ? et00 : null;
+  const annuleeTxn = !!etTxnVente && txnAnnuleeAvantEnvoi(o.transaction_id);
   if (annuleeTxn) return { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus." };
   // Litige : la liste montre le statut du colis de RETOUR (« déposé en point
   // relais ») — la transaction dit ce qui se passe vraiment (17 oct.).
-  // (28 déc., matrice des états) Une liste FINALISÉE (relue à chaque visite, définitive) n'est pas défaite par une transaction
-  // 430/440 restée figée : le litige s'est clos, l'argent est versé — la MÊME règle que le Vendu (src/litigeFil.js `venteEtatRelu`).
-  const et0 = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
-  const et = et0 && (et0.s === 430 || et0.s === 440) && (/finalis/i.test(s) || tus === 'completed') ? null : et0;
+  const et = etTxnVente;
   if (et && et.s === 440) return { label: 'Retour en cours', color: C.warn, step: 0, aide: "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive." };
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le

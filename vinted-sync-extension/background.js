@@ -56701,22 +56701,28 @@ function venteAvecLitige(o, litiges, etats) {
 //   · la liste dit la vente REVENUE (annulée, remboursée, retour, suspendue, `failed`) : rien ne la ressuscite ;
 //   · la liste dit FINALISÉE (`completed`) : 430/440 ne la défont pas (litige clos, argent versé) ; seule une annulation
 //     relue APRÈS elle (heures sues toutes deux) la défait ;
-//   · sinon (à envoyer, en route, livrée) : 220/≥ 500/450 l'emportent ; 430/440 l'emportent sauf si la liste est PROUVÉE plus
-//     fraîche — « pas su » ne remet jamais une vente « à expédier » ni dans le Vendu.
+//   · sinon (à envoyer, en route, livrée) : l'état relu l'emporte, quelle que soit l'heure — un retour ou une suspension ne
+//     revient pas « à envoyer » (la même décision que txnBloqueEnvoi et l'extension) ; « pas su » ne compte jamais une vente.
 const ETAT_RELU_REVENUE = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|[ée]chec\s+du\s+paiement/i;   // = PAS_UNE_VENTE (App.jsx)
 const ETAT_RELU_MOT = { 220: 'Le paiement a échoué', 430: 'Transaction suspendue', 440: 'Retour initié', 450: 'Commande finalisée', 500: 'Commande annulée' };
 const listeFinalisee = (o) => String(o.transaction_user_status || '').toLowerCase() === 'completed' || /finalis/i.test(String(o.status || ''));
+const listeRevenue = (o) => ETAT_RELU_REVENUE.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed';
+// La LISTE garde-t-elle son état face à la transaction relue `etat` ? (aussi lu par l'étiquette d'une vente, src/App.jsx
+// `etapeVente` : la même décision, jamais deux.) Rien à appliquer (code < 430, sauf 220) ⇒ oui.
+function listeGardeSonEtat(o, etat, listeMs) {
+  const s = Number(etat && etat.s);
+  if (!o || !Number.isFinite(s) || !(s === 220 || s >= 430)) return true;
+  const enCours = s === 430 || s === 440 || s === 450;
+  if (listeRevenue(o)) return enCours;                       // revenue : ni un retour, ni une finalisée ne la ressuscitent
+  if (listeFinalisee(o)) {                                    // finalisée : seule une annulation relue APRÈS elle la défait
+    const lu = litigeFilMs(etat.cap), liste = Number(listeMs);
+    return enCours || !(Number.isFinite(lu) && Number.isFinite(liste) && lu > liste);
+  }
+  return false;                                               // à envoyer, en route, livrée : l'état relu l'emporte
+}
 function venteEtatRelu(o, etat, listeMs) {
-  if (!o || !etat || o._litige) return o;
+  if (!o || !etat || o._litige || listeRevenue(o) || listeGardeSonEtat(o, etat, listeMs)) return o;
   const s = Number(etat.s);
-  if (!(s === 220 || s >= 430) || !Number.isFinite(s)) return o;
-  if (ETAT_RELU_REVENUE.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed') return o;
-  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);
-  const listePlusFraiche = Number.isFinite(lu) && Number.isFinite(liste) && liste > lu;
-  const reluPlusFrais = Number.isFinite(lu) && Number.isFinite(liste) && lu > liste;
-  const definitif = s === 220 || s >= 450;
-  if (listeFinalisee(o)) { if (s === 450 || !(s === 220 || s >= 500) || !reluPlusFrais) return o; }
-  else if (!definitif && listePlusFraiche) return o;
   const mot = ETAT_RELU_MOT[s >= 500 ? 500 : s] || '';
   const ti = String(etat.ti == null ? '' : etat.ti).trim();
   // L'intitulé de Vinted s'il dit bien la même chose que le code (sinon le mot de la règle) : le statut brut reste visible.
