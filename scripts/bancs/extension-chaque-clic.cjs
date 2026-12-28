@@ -61,7 +61,9 @@ const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}
 
 // Les messages qui LISENT (le panneau les envoie seul, à chaque rendu ou relecture) : jamais comptés comme « l'effet » d'un
 // clic, ni comme une double action. Tout autre message est une demande du vendeur.
-const LECTURE = /^(etat|etatSite|etatCarte|listes|listesPanneau|lire|charger|apercu|santePanneau|fournisseursConnexion|vrmEtat|presence|ping|canal|journal|compteur|stats)/i;
+// (28 déc., réunion stable + chaque clic) `santeCarte` est une LECTURE (la carte « santé », fond `santeCarte` : rien d'écrit),
+//    relue par un rendu quand son cache de 30 s expire — une double lecture tombée là n'est pas un double geste.
+const LECTURE = /^(etat|etatSite|etatCarte|listes|listesPanneau|lire|charger|apercu|santePanneau|santeCarte|fournisseursConnexion|vrmEtat|presence|ping|canal|journal|compteur|stats)/i;
 const estLecture0 = (a) => !a || LECTURE.test(String(a)) || /^(lire|charger|etat|liste|apercu|compter|voir)[A-Z_]/.test(String(a)) || /(Lire|Etat|Liste|Apercu|Lu|Vue)$/.test(String(a));
 // Un message est une LECTURE par son action, ou par son `quoi` (« observation:etat », « serveur:etat », « tiers:etat »…).
 const estLecture = (m) => (m && typeof m === 'object' ? estLecture0(m.action) || (m.quoi != null && /^(etat|lire|liste|vue|apercu|journal|lu)\b/i.test(String(m.quoi))) : estLecture0(m));
