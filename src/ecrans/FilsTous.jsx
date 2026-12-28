@@ -269,7 +269,8 @@ function useEbayTous() {
 }
 // (28 nov., lot ebay-crm) La fiche de l'acheteur (par son identifiant eBay) et les modèles de réponse du CRM.
 // Importés ICI, au plus près de FilEbay (les imports du haut sont retouchés par d'autres lots).
-import { enTeteSession, useProfilVendeur } from '../App.jsx';
+import { enTeteSession, useProfilVendeur, lireLitigesTxn, etatTxn } from '../App.jsx';
+import { identitesEnLitige, filEnLitige } from '../litigeFil.js';   // (28 déc.) « Litiges » : la règle de Ventes → Litiges
 import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
 import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
@@ -477,7 +478,12 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const aRepondreFil = (f) => filARepondre(f, attenteARepondre(f) != null);
   const nAnciennes = filsCompte.filter((f) => filNonLuAncien(f)).length;
   const nARepondreDe = (l) => l.filter(aRepondreFil).length;
-  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => filNonLu(f) || (anciennesVues && filNonLuAncien(f))) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
+  // (28 déc., Julien : un litige ouvert doit se retrouver) « Litiges » : les conversations d'une vente en litige ouvert (ou en
+  // retour) — la MÊME règle que Ventes → Litiges (src/litigeFil.js), par identité (n° de conversation, n° de transaction).
+  const [litIds, setLitIds] = React.useState(null);
+  React.useEffect(() => { let vivant = true; lireLitigesTxn().then((m) => { if (vivant) setLitIds(identitesEnLitige(m, (tx) => etatTxn(tx))); }).catch(() => {}); return () => { vivant = false; }; }, [vinted]);
+  const nLitigesDe = (l) => (litIds ? l.filter((f) => filEnLitige(f, litIds)).length : 0);
+  const filsMontres = vue === 'litiges' ? filsCompte.filter((f) => filEnLitige(f, litIds)) : vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => filNonLu(f) || (anciennesVues && filNonLuAncien(f))) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
   useNouveautes('messages', filsCompte.map((f) => ({ id: f.cle, t: f.at })));   // (21 déc.) le nombre au menu
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
@@ -733,9 +739,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }; })}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)], ...(nLitigesDe(filsCompte) > 0 || vue === 'litiges' ? [['litiges', tr('verre2.msg.litiges'), nLitigesDe(filsCompte)]] : [])].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }; })}/>
               </div>
-              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
+              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'litiges' ? 'verre2.msg.aucunLitige' : vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
                 {vue !== 'toutes' ? <div style={{ marginTop: 8 }}><BoutonNatif variante="texte" ajuste onClick={() => setVue('toutes')} attrs={{ 'data-fils-voir-toutes': '' }}>{tr('mclair.voirToutes')}</BoutonNatif></div> : null}</div> : null}
               {/* (24 déc., messages-recents — Julien : « toutes les conversations soient mises dans les messages. Tout ») Plus de

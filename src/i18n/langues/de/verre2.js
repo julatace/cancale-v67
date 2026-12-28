@@ -24,6 +24,8 @@ export default {
   "verre2.msg.offres": "Angebote",
   "verre2.msg.nonLues": "Ungelesen",
   "verre2.msg.aucuneOffre": "Hier wartet kein Angebot.",
+  "verre2.msg.litiges": "Streitfälle",
+  "verre2.msg.aucunLitige": "Hier gibt es keinen offenen Streitfall.",
   "ms.msg.anciennes": "Auch ältere als 7 Tage zeigen · {n}",
   "ms.msg.masquee": "Gespräch ausgeblendet",
   "ms.msg.remettre": "Wieder in die Liste",

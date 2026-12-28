@@ -24,6 +24,8 @@ export default {
   "verre2.msg.offres": "Offers",
   "verre2.msg.nonLues": "Unread",
   "verre2.msg.aucuneOffre": "No pending offer here.",
+  "verre2.msg.litiges": "Disputes",
+  "verre2.msg.aucunLitige": "No open dispute here.",
   "ms.msg.anciennes": "Also show those over 7 days old · {n}",
   "ms.msg.masquee": "Conversation hidden",
   "ms.msg.remettre": "Put back in the list",

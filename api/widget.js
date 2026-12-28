@@ -1,5 +1,6 @@
 import './_lib/sans-bruit.js';
 import { sbCle } from './_lib/cle.js';
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { comptesActifs, normaliserRegistre } from './_lib/ebay.js';
@@ -368,7 +369,13 @@ async function comptesAExpedierOuRetirer(kind, vivants) {
 async function etatsTxnRepli(sold) {
   try {
     if (!Array.isArray(sold) || !sold.length) return [];
-    return await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
+    const rows = await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
+    // (28 déc.) Les litiges lus dans les conversations (api/_lib/litige-fil.js, la règle de l'app) : ouvert ⇒ l'état d'une vente
+    // suspendue (hors des colis à poster). Litiges pas lus ⇒ pas su (`null`), jamais une vente en litige comptée « à expédier ».
+    const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+    if (!Array.isArray(rows) || !Array.isArray(lit)) return null;
+    const m = litigesParTransaction(lit);
+    return m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows;
   } catch (_) { return null; }
 }
 async function harvestOrders(kind, vivants) {

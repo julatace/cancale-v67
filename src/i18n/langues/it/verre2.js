@@ -24,6 +24,8 @@ export default {
   "verre2.msg.offres": "Offerte",
   "verre2.msg.nonLues": "Non lette",
   "verre2.msg.aucuneOffre": "Nessuna offerta in attesa qui.",
+  "verre2.msg.litiges": "Contestazioni",
+  "verre2.msg.aucunLitige": "Nessuna contestazione aperta qui.",
   "ms.msg.anciennes": "Mostra anche quelle di oltre 7 giorni · {n}",
   "ms.msg.masquee": "Conversazione nascosta",
   "ms.msg.remettre": "Rimetti nell'elenco",
