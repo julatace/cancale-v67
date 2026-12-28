@@ -162,7 +162,7 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
   const benef = m && benefDe(m) && !site ? ymsP.map((ym) => { const B = beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null); return { ym, v: B ? (B.netFinal != null ? B.netFinal : B.netConnu) : null, k: B ? B.nCout : 0, n: B ? B.n : 0 }; }) : null;
   return { n: som.n, c: som.c, b, sites: s.d.site.slice(), periode: P, precedente: K.voisine(P, -1, V, maintenant), suivante: K.voisine(P, 1, V, maintenant), annees: Y, depuis: K.premiereVente(V),
     cumul: V.length ? K.cumul(V, P, maintenant) : null, colonnes: V.length ? K.colonnesPeriode(V, P, maintenant) : null, comparer: an ? K.comparerAnnees(V, an, maintenant) : null,
-    heures: ch ? { n: ch.n, sansHeure: ch.sansHeure, C: Array.from({ length: 8 }, (_, k) => ch.grille.reduce((t, l) => t + l[k], 0)) } : null, semaine: K.semaineVentes(L).jours.map((x) => x.n), prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 6), categorie: K.rangs(A, (a) => a.cat, 6), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 6),
+    heures: ch ? { n: ch.n, sansHeure: ch.sansHeure, C: Array.from({ length: 8 }, (_, k) => ch.grille.reduce((t, l) => t + l[k], 0)) } : null, semaine: K.semaineVentes(L).jours.map((x) => x.n), prix: pr, delai: dl, marque: K.rangs(A, (a) => a.marque, 5), categorie: K.rangs(A, (a) => a.cat, 5), taille: K.rangs(A, (a) => a.taille, 6), pays: K.rangs(A, (a) => a.pays, 5),
     comptes: K.parts(L, (l) => (l.compte ? l.plateforme + '|' + l.compte : ''), 6), cascade: cas,
     top: TP ? triTop(TP) : null, topMarge: TP ? triMarge(TP) : null, points: s.pts || null, transporteurs: s.tr || null, envoi: s.env || null,
     margeMarque: K.margeParMarque(A, 6), margeAchat: K.margeParAchat(A), delaiMarque: D ? D.groupes.filter((g) => g.k && g.mediane != null && g.nDelai >= 3).sort((x, y) => x.mediane - y.mediane).slice(0, 6) : [], favoris: favorisEtVente(L), vues: vues.length ? { n: vues.length, mediane: vues.length % 2 ? vues[(vues.length - 1) / 2] : (vues[vues.length / 2 - 1] + vues[vues.length / 2]) / 2 } : null,
@@ -174,3 +174,6 @@ export function modeleStats({ s, P, site = '', main = null, ext = null, pub = nu
 const moisDeBornes = (b, maintenant) => { const out = []; for (let d = new Date(b.de); d.getTime() < b.a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(`${d.getFullYear()}-${deuxChiffres(d.getMonth() + 1)}`); return out.slice(-24); };
 export const echelle = K.gradues;
 export { cleMois } from './publication.js';
+// (28 déc.) les dessins du panneau : la courbe à points et le camembert, les mêmes que l'app (src/graphes/lignePoints.js).
+export { svgPoints, svgAnneau, sommePoints } from '../graphes/lignePoints.js';
+export { serieCases, partsDeRangs } from '../graphes/calculs.js';

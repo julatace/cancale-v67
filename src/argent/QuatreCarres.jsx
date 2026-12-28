@@ -6,7 +6,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille } from '../natif/Feuille.jsx';
-import { Colonnes, LectureCtx } from '../graphes/pieces.jsx';
+import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
 import { sommeC } from './quatre.js';
 import './quatre.css';
@@ -25,7 +25,23 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), auj = new Date().toDateString() === d.toDateString(); return auj ? tr('q4.luA', { h: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : tr('q4.luLe', { d: jourDe(at) }); };
 
-export function QuatreCarres({ cases, montant, periode = '' }) {
+// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « ▲ 12 % vs nov. au 28 » (vert, une HAUSSE seulement) ou « ▼ 8 % … » (gris) ;
+// rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
+// La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
+function Ecart({ e }) {
+  if (e === undefined || e === null) return null;
+  if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
+  const haut = e.pct > 0, bas = e.pct < 0;
+  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={haut ? '+' : undefined}><i aria-hidden="true">{haut ? '▲' : bas ? '▼' : '='}</i>{' '}{e.texte.replace(/^[+−-]/, '')}{e.suite ? ' ' + e.suite : ''}</span>;
+}
+function MiniCarre({ J, k }) {
+  const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));
+  if (v.length < 2) return null;
+  const L = 64, H = 22, mx = Math.max(1, ...v), X = (i) => 1 + (i / (v.length - 1)) * (L - 2), Y = (x) => H - 2 - (x / mx) * (H - 4);
+  return <svg className="q4-mini" width={L} height={H} viewBox={`0 0 ${L} ${H}`} aria-hidden="true" data-q4-mini={k}><path d={v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join('')} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/></svg>;
+}
+
+export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
   const [ouvert, setOuvert] = React.useState('');
   const X = cases.find((x) => x.cle === ouvert) || null;
   return (
@@ -34,9 +50,10 @@ export function QuatreCarres({ cases, montant, periode = '' }) {
         const passu = x.valeur == null, texte = passu ? '—' : montant(x.valeur), Tag = x.liste ? 'button' : 'div';
         return (
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
-            <span className="q4-mot">{tr('q4.' + x.cle)}</span>
+            <span className="q4-mot">{tr('q4.' + x.cle)}{x.mini && jours ? <MiniCarre J={jours} k={x.mini}/> : null}</span>
             <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : texte}</b>
             <span className="q4-s">{[x.auMoins && !passu ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
+            {x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}
           </Tag>
         );
       })}</div>
@@ -67,16 +84,21 @@ function ListeCarre({ x, montant, periode, fermer }) {
 }
 
 // VENDU PAR JOUR, REÇU À CÔTÉ : les mêmes lignes que les deux carrés. `J` : [{ jour, v, r, futur }] (centimes) ou des mois.
+// (28 déc., Julien : « des graphiques en points reliés ») deux courbes à points : Vendu à la couleur vive, Reçu en gris à tirets ; un jour
+// (un mois) pas encore arrivé est un TROU, jamais un zéro. La somme des points de chaque courbe = son carré (`J.sansMois` : le reçu sans
+// mois de versement, dit sous le dessin) — scripts/audit-courbes-points.cjs.
 export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe }) {
   const [lu, setLu] = React.useState('');
   if (!Array.isArray(J) || !J.length) return null;
-  const recu = J.some((x) => x.r != null);
+  const recu = J.some((x) => x.r != null), trou = (x) => !!x.futur;
+  const series = [...(recu ? [{ k: 'r', nom: tr('q4.recu'), avant: true, v: J.map((x) => (trou(x) ? null : x.r || 0)) }] : []), { k: 'v', nom: tr('q4.vendu'), v: J.map((x) => (trou(x) ? null : x.v)) }];
   return (
-    <LectureCtx.Provider value={setLu}><section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''}>
+    <LectureCtx.Provider value={setLu}><section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''} data-q4-sans-mois={J.sansMois ? String(J.sansMois) : undefined}>
       <p className="q4-lu" aria-live="polite">{lu || titre}</p>
-      <Colonnes h={220} court={court} aria={titre} lire={(g) => `${nomDe(g.x)} · ${tr('q4.vendu')} ${montant(g.x.v / 100)}${g.x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(g.x.r / 100)}`}`}
-        groupes={J.map((x) => ({ k: x.jour, lib: libDe(x), x, barres: [{ k: 'v', v: x.v / 100, couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', v: (x.r || 0) / 100, couleur: 'var(--gx-avant, #6B7280)' }] : [])] }))}
-        legende={[{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)' }] : [])]}/>
+      <Points h={220} court={court} aria={`${titre} · ${tr('q4.vendu')} ${montant(series[series.length - 1].v.reduce((t, x) => t + (x || 0), 0) / 100)}`} libs={J.map(libDe)} series={series}
+        lire={(i) => { const x = J[i]; return trou(x) ? `${nomDe(x)} · —` : `${nomDe(x)} · ${tr('q4.vendu')} ${montant(x.v / 100)}${x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(x.r / 100)}`}`; }}
+        legende={recu ? [{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, { k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : null}/>
+      {J.sansMois ? <p className="q4-sans-mois" data-q4-sans-mois-dit="">{tr('q4.sansMoisN', { v: montant(J.sansMois / 100) })}</p> : null}
     </section></LectureCtx.Provider>
   );
 }

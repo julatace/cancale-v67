@@ -53,7 +53,9 @@ import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argent
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
-import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
+import { listeVendu, listeRecu, parJour, parMois, sommeC } from '../argent/quatre.js';
+import { CLE_COTE, coteValide, duCote, sitesDe, choixCotes, beneficeDuCote } from '../argent/cote.js';   // (28 déc.) un côté Vinted, un côté eBay, les deux
+import { lireLocal, ecrireLocal } from '../stockageSur.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
 import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
@@ -4690,6 +4692,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const [comptaG] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const ymNow = ymCourant();
   const [ymSel, setYmSel] = React.useState(ymNow);
+  // (28 déc., Julien : « fais un côté Vinted, un côté eBay, un côté les deux ») Le côté choisi, retenu sur CET appareil (un choix d'affichage).
+  const [coteArg, setCoteArg] = React.useState(() => coteValide(lireLocal(CLE_COTE, 'tous')));
+  const choisirCote = (c) => { const x = coteValide(c); setCoteArg(x); ecrireLocal(CLE_COTE, x); };
   const vues = (() => {
     const auj = jourVente(Date.now());
     const d0 = new Date(), yNow = d0.getFullYear();
@@ -4798,13 +4803,40 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
       const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
       const poser = (V, de, a) => {
-        const vendu = VL ? listeVendu(VL, { de, a }, titreDe) : null, recu = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null, vV = V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
+        // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
+        // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
+        const ch = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT)), cote = ch ? coteArg : 'tous';
+        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';
+        const vV = unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const vR = unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
+        // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
+        const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
+        // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
+        // (28 déc.) L'ÉCART sur les carrés Vendu et Reçu : la RÈGLE d'Argent déjà là (`comparaisonMemePoint`, « +12 % vs nov. au 28 » ;
+        // période en cours seulement, au même jour J). « Les deux » : l'écart déjà calculé (V.vendu.vs, V.recu.vs) ; un côté : la même
+        // règle sur les MÊMES lignes de ce côté (comptes compris). Une vente à dater, une couverture partielle, l'historique qui ne
+        // couvre pas la période d'avant, une période d'avant à 0 ⇒ pas de pourcentage, dit « pas de comparaison ».
+        const modeC = V.mode === 'mois' ? 'mois' : 'annee', enCoursC = modeC === 'mois' ? V.cle === ymNow : String(V.cle) === String(yNow);
+        const tousV = duCote(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, cote);
+        const entre = (L, de, a) => (Array.isArray(L) ? { valeur: L.reduce((t, l) => t + (l.ts >= de && l.ts < a ? l.c : 0), 0) / 100, partiel: false } : { valeur: null });
+        const adN = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? Number(S.ligneUrssaf.aDater.n) || 0 : null;
+        const recuAvant = (de) => { if (!decl) return null; const d = new Date(de), k = modeC === 'mois' ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : String(d.getFullYear()); return duCote(listeRecu(decl, k, { prouve, vues: (versements && versements.__vrmVues) || null }), cote); };
+        const pctDe = (C) => (C && C.pct != null ? { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), pct: C.pct, bon: C.pct > 0, raison: '',
+          suite: modeC === 'annee' ? tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date: new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) }) : tr('v4.ar.vsMois', { mois: new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' }), j: C.jour }) } : { texte: '', raison: (C && C.raison) || 'pasSu' });
+        const ecartV = !enCoursC ? null : !unCote ? (V.vendu ? V.vendu.vs || { texte: '', raison: 'pasSu' } : null)
+          : pctDe(comparaisonVendu({ mode: modeC, cur: vV == null ? null : { valeur: vV, partiel: !!(V.vendu && V.vendu.partiel) }, lire: (de, a) => entre(tousV, de, a), lignes: tousV }));
+        const ecartR = !enCoursC ? null : !unCote ? (V.recu.vs || { texte: '', raison: 'pasSu' })
+          : pctDe(comparaisonMemePoint({ mode: modeC, cur: vR == null ? null : { valeur: vR, partiel: !!V.recu.partiel },
+            recuEntre: (de, a) => { const L = recuAvant(de); return L && !L.some((l) => l.sansDate) ? entre(L, de, a + 1) : { valeur: null }; },
+            aDaterEntre: () => (adN == null ? null : adN || (recu && recu.some((l) => l.sansDate) ? 1 : 0)), couvert: (de) => !!tousV && tousV.some((l) => l.ts < de) }));
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
-          { cle: 'recu', valeur: V.recu.valeur, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
-          porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')];
+          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
-        else { const M = Array.from({ length: 12 }, (_, i) => ({ jour: `${yNow}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null })); for (const l of vendu || []) M[Number(moisVente(l.ts).slice(5)) - 1].v += l.c; for (const l of recu || []) if (!l.sansDate && l.ts) M[Number(moisVente(l.ts).slice(5)) - 1].r += l.c; V.jours = vendu ? M : null; }
+        else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
       poser(an, new Date(yNow, 0, 1).getTime(), new Date(yNow + 1, 0, 1).getTime()); }

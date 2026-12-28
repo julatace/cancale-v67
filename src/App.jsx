@@ -31085,7 +31085,8 @@ function ArgentAVenirOuvert({ liveStats, onClose }) {
   const recu = r && r.valeur != null ? { valeur: r.valeur, partiel: !!r.partiel, mois } : { valeur: null, mois, raison: r ? raisonCourte(r) : '' };
   const L = liveStats || {};
   const porteMonnaie = L.walletDispo != null || Array.isArray(L.walletParCompte)
-    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [] }
+    // (28 déc., constat app-chiffres) Un porte-monnaie lu sur deux : la somme est un minimum, dite (« au moins · 1 compte sur 2 »).
+    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [], partiel: L.walletSur > L.walletComptes, n: L.walletComptes, m: L.walletSur }
     : null;
   const numDe = useNumAVenir();
   return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
