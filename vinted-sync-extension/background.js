@@ -32341,10 +32341,10 @@ async function actionsAutresNavigateurs(uid, opts = null) {
 }
 // Avant de PRENDRE une place : ce qui est gardé suffit pour REFUSER (`refuse`), jamais pour accepter — sinon relu à l'instant.
 async function autresPourPrendre(uid, refuse) {
-  const t0 = Date.now(), a = await actionsAutresNavigateurs(uid);
+  const t0 = Date.now(), avant = _autresLus.get(String(uid)), a = await actionsAutresNavigateurs(uid);
   if (a === null || refuse(a)) return a;
   const c = _autresLus.get(String(uid));
-  return c && c.at >= t0 ? a : actionsAutresNavigateurs(uid, { frais: true });
+  return c && c !== avant && c.at >= t0 ? a : actionsAutresNavigateurs(uid, { frais: true });   // lue PAR cet appel (la même milliseconde ne suffit pas à le dire)
 }
 async function publierActions(uid, list) {
   const moi = await idNavigateur(); if (!moi) return;
@@ -59200,7 +59200,7 @@ async function fetchBase(url0, init = {}) {
 async function sbGetGarde(query, ms, frais = false, lire = null) {
   const s = await loadSession().catch(() => null), moi = String((s && s.user_id) || '');
   const cle = String(query) + '\n' + moi, e = _base.garde.get(cle), t = Date.now();
-  if (!frais && e && t >= e.at && t - e.at < ms) return JSON.parse(e.txt);
+  if (!frais && e && t >= e.at && t - e.at < ms) { try { return JSON.parse(e.txt); } catch (_) { _base.garde.delete(cle); } }   // illisible ⇒ relue
   const g = _base.gen, v = await (lire ? lire() : sbGet(query, frais ? { essentiel: true } : undefined));
   if (Array.isArray(v) && moi) {
     if (g === _base.gen) { _base.garde.set(cle, { at: t, txt: JSON.stringify(v) }); if (_base.garde.size > 120) _base.garde.delete(_base.garde.keys().next().value); }
@@ -62427,6 +62427,8 @@ function etatIaVu(j) {
 }
 const IA_VUE_COMPTES = 12;
 async function iaVue(msg, sender) {
+  // (28 déc.) L'état de l'IA (et les noms des comptes) ne se donne qu'au panneau : ses sites, ou la fenêtre de l'extension.
+  const oc = ongletCarte(sender); if (!oc || !(oc.fenetre || originePanneau(oc.url) || origineSitePanneau(oc.url))) return { ok: false, code: 'origine' };
   const o = await compteVintedDeLOnglet(sender).catch(() => null);
   const [porte, j, chromeTexte, img] = await Promise.all([iaDansOffre().catch(() => 'pas-su'), raAppelEnLigne({ action: 'etat' }), raEtatIA(langueFond(), { offre: false }).catch(() => 'absente'), raHorsEcran({ quoi: 'vrac-etat' }).catch(() => null)]);
   const base = { ok: true, uid: o ? String(o.uid) : '', porte, etat: etatIaVu(j), chrome: chromeTexte, chromePhotos: img && img.image === true ? 'disponible' : 'absente', comptes: null };
