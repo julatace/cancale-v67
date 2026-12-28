@@ -10,10 +10,11 @@ import { reglageNumeroVendeurChoisi, etiquetagePermisIci } from '../etiquetage/n
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
-import { numeroDuTampon, lectureNumeroDe } from '../abonnement/numerosOffre.js';
+import { numeroDuTampon, lectureNumeroDe, offreLuePourTampon } from '../abonnement/numerosOffre.js';
+import { abonnementPublie } from '../abonnement/etatAbonnement.js';   // (28 déc., lot tampon2) l'offre LUE ? (pas su ⇒ le titre seul, dit)
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { lireNumeroEcrit, lireReglageNumeroEcrit, CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
-import { ligneGrande, CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
+import { ligneGrande, CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon , toast } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
@@ -731,7 +732,10 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   const { StandardFonts } = PL;
   // (21 déc. soir, offres finales) Le N° de VRM ne se tamponne qu'avec Tout VRM (20 €). Sinon : SON numéro (« je numérote
   // moi-même », ou le N° qu'il a écrit dans le titre), sinon le TITRE seul (src/abonnement/numerosOffre.js).
-  const nt = numeroDuTampon({ plan: (reglePlanCourante() || {}).plan, numero: numeroVrm, moi: numeroEcritMoi(),
+  // (28 déc., lot tampon2) Offre PAS LUE (aucune réponse du serveur, aucune règle gardée) ⇒ le titre seul, aucun N°, et c'est dit
+  // (`offrePasLue`, rendu ci-dessous) — comme l'extension (`texteEtiquette`) : « pas su » ne vaut pas « oui ».
+  const planT = (reglePlanCourante() || {}).plan, offreLue = offreLuePourTampon(planT, abonnementPublie());
+  const nt = numeroDuTampon({ plan: planT, offreLue, numero: numeroVrm, moi: numeroEcritMoi(),
     // (23 déc., essentiel-leger) SON numéro : SA règle (`motif`, ses sources cochées), le titre ET la description — la lecture
     // rangée par l'extension pour CETTE annonce (item_id, jamais le titre), sinon le texte passé. Deux sources contraires ⇒ rien.
     numeroEcrit: (() => { try {
@@ -783,7 +787,7 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
     const { k: n, modes, details, poses } = await poserEtiquettesThermiques(PL, out, first, z, numero, out.__vrmGras, title, choisir, imp);
     const reste = src.getPageIndices().slice(1);
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
-    return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille, etiquetage, cartouche };
+    return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille, etiquetage, cartouche, offrePasLue: !!nt.offrePasLue };
   }
   // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
   // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
@@ -802,7 +806,7 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
       if (estPageEtiquette(p)) { const d = await PL.PDFDocument.create(); await poserEtiquetteSurA4(PL, d, p); (await out.copyPages(d, [0])).forEach((q) => out.addPage(q)); }
       else (await out.copyPages(src, [i])).forEach((q) => out.addPage(q));
     }
-    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true, etiquetage, cartouche };
+    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true, etiquetage, cartouche, offrePasLue: !!nt.offrePasLue };
   }
   // Page entière (A4 normale, ou thermique sans étiquette repérée) : le même
   // tampon ; ce qu'il écrit est SON choix (`tamponA4`, ou `tamponTh` en thermique).
@@ -815,7 +819,7 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
   const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '', format: thermique ? 'thermique' : 'a4' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
-  return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, etiquetage, cartouche };
+  return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, etiquetage, cartouche, offrePasLue: !!nt.offrePasLue };
 };
 // ⟦← App.jsx #12⟧
 // ⟦→ ecrans/Comptabilite.jsx #177⟧
@@ -829,7 +833,9 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   if (numero && !(await assurerVersionNumerotation())) throw new Error(NUMEROS_PERIMES_IMPRESSION);
   // (11 nov., lot ventes-lot) Un lot : `opts.numeros` = les N° de ses articles, vérifiés UN PAR UN
   // (le tampon « 124 · 131 » n'est pas un N°).
-  if (numero && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
+  // (28 déc., lot tampon2) Offre pas lue : aucun N° ne s'écrit (poserBordereau) ⇒ aucune question sur un N° qui ne s'imprime pas.
+  const offrePasLueIci = !offreLuePourTampon((reglePlanCourante() || {}).plan, abonnementPublie());
+  if (numero && !offrePasLueIci && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
   const PL = await import('pdf-lib');
   const { PDFDocument } = PL;
   let thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
@@ -860,8 +866,10 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   try { if(opts.avantOuverture)await opts.avantOuverture(); } catch(e) { URL.revokeObjectURL(url); throw e; }
   const ouvert = ouvrirPdfOnglet(url, filename);
   signalerBordereauImprime(false, avantColis);
+  // (28 déc., lot tampon2) « Offre pas lue : titre seul, sans N° » — le mot de l'extension (et_offre_passu), dit une fois.
+  if (r0.offrePasLue) { try { toast(tr('impr.offrePasLue')); } catch (_) {} }
   const tp = r0.tampons || [];
-  return { url, bytes, filename, printed: ouvert, ouvert, thermique, isoles: r0.isole ? 1 : 0, etiquettes: r0.etiquettes,
+  return { url, bytes, filename, printed: ouvert, ouvert, thermique, isoles: r0.isole ? 1 : 0, etiquettes: r0.etiquettes, offrePasLue: !!r0.offrePasLue,
            fiches: tp.filter((m) => m === 'fiche').length, bandes: tp.filter((m) => m === 'bande').length,
            entiers: thermique && !r0.isole ? [{ titre: title || '', raison: r0.raison }] : [], ...bilanThermique(r0.details) };
 };
@@ -881,6 +889,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
   const entiers = [];   // ce qu'on n'a PAS su isoler — l'écran doit le dire
   const details = [];   // (11 nov., lot thermique) ce qui a été mesuré, étiquette par étiquette
   const reussis = [], rates = [], plages = [];
+  let offrePasLue = 0;   // (28 déc., lot tampon2) les bordereaux tamponnés du titre seul faute d'offre lue — dit une fois
   // (4 nov., Julien : « pareil pour le tamponnage, on doit pouvoir le faire quand tous les bordereaux
   // sont sélectionnés ») `opts.apercu` : true ⇒ la feuille s'ouvre UNE fois par forme sans place gardée ;
   // 'force' (« Placer le tampon ») ⇒ une fois par forme, toujours ; false ⇒ jamais. Annuler ⇒ rien.
@@ -909,6 +918,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       const r1 = await poserBordereau(PL, out, src, { numero: it.numero, title: it.title, pos, thermique, impression: impIt, choisir: it.retour ? null : it.tampon === 'rien' ? null : choisirTampon({ PL, src, numero: it.numero, titre: it.title, apercu: opts.apercu === undefined ? false : opts.apercu, deja: dejaLot, thermique, site: it.site || '' }) });
       for (const t of r1.tampons || []) { if (t === 'fiche') fiches++; else if (t === 'bande') bandes++; }
       details.push(...(r1.details || []));
+      if (r1.offrePasLue) offrePasLue++;
       if (r1.isole) { isoles++; nEtiquettes += r1.etiquettes; }
       else if (thermique) entiers.push({ titre: it.title || '', raison: r1.raison });
       count++; reussis.push(index);
@@ -939,7 +949,8 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
   posePrefsImpression(PL, docFinal);   // une feuille par bordereau (§ recto-verso)
   const bytes = await docFinal.save();
   const filename = `bordereaux-${count}${nInv?'-'+nInv+'factures':''}${planche?'-4-par-page':thermique?'-thermique':''}-a-la-suite.pdf`;
-  const base = { bytes, unitBytes: unitBytes || bytes, plages, filename, count, nInv, isoles, etiquettes: nEtiquettes, reussis, rates, fiches, bandes, mode: modeLot };
+  if (offrePasLue) { try { toast(tr('impr.offrePasLue')); } catch (_) {} }
+  const base = { bytes, unitBytes: unitBytes || bytes, plages, filename, count, nInv, isoles, etiquettes: nEtiquettes, reussis, rates, fiches, bandes, mode: modeLot, offrePasLue };
   if (planche) return { ...base, thermique: false, planche: infoPlanche, entiers: [] };
   return { ...base, thermique, entiers, ...bilanThermique(details) };
 };

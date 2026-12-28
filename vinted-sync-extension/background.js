@@ -47651,7 +47651,8 @@ async function panneauEtatCarte(msg, sender) {
 // LECTURE SEULE de ce que VRM a déjà rangé (§3 « ce qui EST autorisé » : récupérer le PDF d'un bordereau) — AUCUNE
 // requête vers Vinted, rien d'acheté (eBay : l'acheteur paie, §2.8 ; ce chemin ne touche pas eBay). Par IDENTITÉ :
 // le n° de transaction ET le compte de l'onglet — `harvest_{compte}_label_{tx}` (capté par l'extension), sinon
-// l'e-mail du bordereau `email_bord_{tx}` de CE compte (sa version tamponnée du N° d'abord). Un PDF à la fois
+// l'e-mail du bordereau `email_bord_{tx}` de CE compte (son PDF d'origine : la copie tamponnée par le serveur porte un N°
+// retrouvé par ressemblance de titre, jamais servie — 28 déc., lot tampon2). Un PDF à la fois
 // (projection scalaire du seul champ du PDF, jamais `select=data`, §4.4). Pas de PDF ⇒ `manque` (« pas encore de
 // bordereau »), base muette ⇒ `passu` — jamais confondus.
 const BORDEREAU_CARTE_MAX = 10;
@@ -47708,10 +47709,10 @@ async function bordereauCarte(msg, sender, opts = {}) {
     if (r1 === null) { passu.push(tx); continue; }
     let b64 = r1 && r1[0] && r1[0].pdf, source = 'vinted';
     if (!estPdf(b64)) {
-      const r2 = await sbGet(`app_data?id=eq.email_bord_${tx}&select=uid:data->>uid,t:data->>pdfTamponneB64,pdf:data->>pdfB64`);
+      const r2 = await sbGet(`app_data?id=eq.email_bord_${tx}&select=uid:data->>uid,pdf:data->>pdfB64`);   // (28 déc., lot tampon2) jamais la copie du serveur (`pdfTamponneB64` : N° par titre)
       if (r2 === null) { passu.push(tx); continue; }
       const l = r2 && r2[0];
-      b64 = l && !(l.uid && String(l.uid) !== u) ? (estPdf(l.t) && !(opts.brut === true && estPdf(l.pdf)) ? l.t : l.pdf) : null; source = 'email';   // `brut` : SON choix s'écrit, pas l'ancien tampon en plus
+      b64 = l && !(l.uid && String(l.uid) !== u) ? l.pdf : null; source = 'email';   // le PDF d'origine : SON tampon s'écrit par la règle de l'app (28 déc.)
     }
     if (estPdf(b64)) pdfs.push({ tx, b64, source }); else manque.push(tx);
   }
@@ -47754,8 +47755,11 @@ async function bordereauxUnPdf(msg, sender) {
   // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
   //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
   //   avant la 1re impression par le panneau ; un chemin qui ne la montre pas tamponne quand même, comme l'app. Pas lu ⇒ rien d'écrit, dit.
+  //   (28 déc., lot tampon2) TOUJOURS le PDF d'origine (`brut`) : la copie que le serveur tamponne à l'arrivée de l'e-mail
+  //   (`email_bord_*.pdfTamponneB64`) porte un N° retrouvé par RESSEMBLANCE de titre (api/email-inbound.js `numeroDEmail`,
+  //   `parTitre`) — que l'app ne lit jamais. Réglage pas lu ⇒ le PDF tel quel, et c'est dit ; jamais le N° d'un titre (§5).
   const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;
-  const r = await bordereauCarte(msg, sender, { brut: pose });
+  const r = await bordereauCarte(msg, sender);
   if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
