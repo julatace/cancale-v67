@@ -73305,7 +73305,7 @@ ${[...new Set(reste)].join("\n")}`;
     fr: {
       // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
       arretFrein: "Pause de prudence",
-      arretFreinCorps: (h) => `Vinted a demandé de ralentir : la suite part à ${h}. Rien à faire, VRM reprend seul.`,
+      arretFreinCorps: (h) => `Vinted a demandé de ralentir : reprise à ${h}, rien à faire.`,
       arretForme: "Vinted a changé une page",
       arretFormeCorps: "VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.",
       arretUrgence: "Tout est encore arrêté",
@@ -73342,7 +73342,7 @@ ${[...new Set(reste)].join("\n")}`;
     },
     en: {
       arretFrein: "Safety pause",
-      arretFreinCorps: (h) => `Vinted asked to slow down: the next one goes at ${h}. Nothing to do, VRM resumes on its own.`,
+      arretFreinCorps: (h) => `Vinted asked to slow down: resumes at ${h}, nothing to do.`,
       arretForme: "Vinted changed a page",
       arretFormeCorps: "VRM can’t read this page; install the update as soon as VRM offers it.",
       arretUrgence: "Everything is still stopped",
@@ -73378,7 +73378,7 @@ ${[...new Set(reste)].join("\n")}`;
     },
     es: {
       arretFrein: "Pausa de prudencia",
-      arretFreinCorps: (h) => `Vinted pidió ir más despacio: el siguiente sale a las ${h}. Nada que hacer, VRM retoma solo.`,
+      arretFreinCorps: (h) => `Vinted pidió ir más despacio: sigue a las ${h}, nada que hacer.`,
       arretForme: "Vinted cambió una página",
       arretFormeCorps: "VRM ya no lee esta página; instala la actualización cuando VRM la proponga.",
       arretUrgence: "Todo sigue parado",
@@ -73414,7 +73414,7 @@ ${[...new Set(reste)].join("\n")}`;
     },
     it: {
       arretFrein: "Pausa di prudenza",
-      arretFreinCorps: (h) => `Vinted ha chiesto di rallentare: il prossimo parte alle ${h}. Niente da fare, VRM riprende da solo.`,
+      arretFreinCorps: (h) => `Vinted chiede di rallentare: riprende alle ${h}, niente da fare.`,
       arretForme: "Vinted ha cambiato una pagina",
       arretFormeCorps: "VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.",
       arretUrgence: "È ancora tutto fermo",
@@ -73450,7 +73450,7 @@ ${[...new Set(reste)].join("\n")}`;
     },
     de: {
       arretFrein: "Vorsichtspause",
-      arretFreinCorps: (h) => `Vinted hat um langsameres Tempo gebeten: Die nächste geht um ${h} raus. Nichts zu tun, VRM macht selbst weiter.`,
+      arretFreinCorps: (h) => `Vinted bat um weniger Tempo: weiter um ${h}, nichts zu tun.`,
       arretForme: "Vinted hat eine Seite geändert",
       arretFormeCorps: "VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.",
       arretUrgence: "Alles ist noch gestoppt",
@@ -74262,7 +74262,7 @@ ${[...new Set(reste)].join("\n")}`;
     if (classifyOrderStatus(o.status) === "completed") return false;
     if (typeof versement !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
     if (String(o.transaction_user_status || "") === "failed") return false;
-    if (o._litige || /suspend|retour\s+initi|return\s+initi/i.test(String(o.status || ""))) return false;
+    if (o._litige) return false;
     return !ETAT_VENTE_DEFINITIF.test(String(o.status || ""));
   };
   var ventesAuVersement = (ventes, versements) => {
