@@ -44,6 +44,7 @@ const genre = (nom) => {
   const i = d.init;
   if (/Function/.test(i.type)) return 'fn';
   if (i.type === 'CallExpression' && i.callee.name === 'memoVersion') return 'fn';
+  if (i.type === 'CallExpression' && i.callee.name === 'memoRendu') return 'fn';   // (28 déc.) la mémoire d'UN rendu : ce que SA règle lit (l'enveloppe est neuve à chaque rendu)
   if (i.type === 'CallExpression' && i.callee.name === 'useCalculParVersion') return 'garde';   // (28 déc.) un autre calcul gardé : SA clé
   if (i.type === 'CallExpression' && (i.callee.name === 'useRef' || (i.callee.type === 'MemberExpression' && i.callee.property && i.callee.property.name === 'useRef'))) return 'ref';   // (28 déc.) `React.useRef` aussi
   return 'valeur';
