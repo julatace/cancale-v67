@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione: tutte le animazioni', 'Quelle dell’inizio, in ordine, riviste senza cambiare nulla.'],
     de: ['Verwaltung: alle Animationen', 'Die ersten, der Reihe nach, erneut ohne etwas zu ändern.'],
   },
+  'repondre-aux-messages': {
+    en: ['Reply to messages: one single button', 'Each waiting buyer gets a reply, sent and checked.'],
+    es: ['Responder a los mensajes: un solo botón', 'Cada comprador que espera recibe su respuesta, enviada y comprobada.'],
+    it: ['Rispondi ai messaggi: un solo pulsante', 'Ogni acquirente in attesa riceve la risposta, inviata e verificata.'],
+    de: ['Nachrichten beantworten: ein einziger Knopf', 'Jeder wartende Käufer bekommt eine Antwort, gesendet und geprüft.'],
+  },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
     es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],

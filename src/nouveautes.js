@@ -41,6 +41,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'repondre-aux-messages', date: '2026-12-28', titre: 'Répondre aux messages : un seul bouton', phrase: 'Chaque acheteur qui attend reçoit sa réponse, envoyée et relue.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'risque-plateformes', date: '2026-12-27', titre: 'Conditions de vente et confidentialité mises à jour', phrase: 'Le risque avec Vinted est dit, et accepté une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

@@ -183,7 +183,7 @@ async function prouver() {
   const MUT = [
     ['envoi par le formulaire', "      r = await raEnvoyerMessage(uid, acc, du.conv, du.texte, f && f.alias);", "      r = await interfaceVinted(acc, 'message', { conv: du.conv, texte: du.texte });"],
     ['compte de l’onglet ignoré', "  if (opts.uid != null && String(opts.uid) !== String(uid)) return", "  if (false) return"],
-    ['langue de l’acheteur ignorée (proposition)', "  const qL = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';", "  const qL = '';"],
+    ['langue de l’acheteur ignorée', "  const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;", "  const langue = langueVendeur;"],
     ['merci envoyé', "      if (p.accuse) { s.pas.push", "      if (false) { s.pas.push"],
     ['deux fois', "      else if (['fait', 'envol', 'incertain'].includes(ex.etat))", "      else if (false)"],
     ['série bloquée moteur éteint', "    if (!tout && !oIA && !serie) return 0;", "    if (!tout && !oIA) return 0;"],
