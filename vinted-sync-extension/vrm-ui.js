@@ -3386,6 +3386,7 @@
     c_maj_b: { fr: 'Mettre à jour', en: 'Update', es: 'Actualizar', it: 'Aggiorna', de: 'Aktualisieren' },
     c_maj_depassee: { fr: 'Extension dépassée · mise à jour nécessaire', en: 'Extension out of date · update needed', es: 'Extensión desfasada · hay que actualizar', it: 'Estensione superata · aggiornamento necessario', de: 'Erweiterung veraltet · Update nötig' },
     // (28 déc., relecture Web Store) les textes de « Réparer », du rapport et de la connexion, écrits en dur en français jusqu'ici.
+    q_confirmer_compte: { fr: 'Confirmer le compte Vinted', en: 'Confirm the Vinted account', es: 'Confirmar la cuenta de Vinted', it: 'Conferma l’account Vinted', de: 'Vinted-Konto bestätigen' },
     p_reparation: { fr: 'Réparation…', en: 'Repairing…', es: 'Reparando…', it: 'Riparazione…', de: 'Wird repariert…' },
     p_redemarre: { fr: 'L’extension redémarre si elle ne répond toujours pas.', en: 'The extension restarts if it still doesn’t answer.', es: 'La extensión se reinicia si sigue sin responder.', it: 'L’estensione si riavvia se continua a non rispondere.', de: 'Die Erweiterung startet neu, wenn sie weiter nicht antwortet.' },
     p_repare: { fr: 'Réparé ✓', en: 'Repaired ✓', es: 'Reparado ✓', it: 'Riparato ✓', de: 'Repariert ✓' },

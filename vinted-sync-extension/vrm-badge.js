@@ -3598,6 +3598,7 @@ function vrmVerifVisible(sel) {
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action }, () => { void chrome.runtime.lastError; b.disabled = false; try { lireAccueil(true); } catch (_) {} }); } catch (_) { b.disabled = false; }
   });
   const question = ombre.querySelector('.question');
+  try { question.setAttribute('aria-label', TU('q_confirmer_compte')); } catch (_) {}   // (28 déc.) le nom lu par le lecteur d'écran, dans SA langue
 
   // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══════════════════════
   // Le formulaire seul, posé à plat dans la page de l'extension : ni logo, ni
