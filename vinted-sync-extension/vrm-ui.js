@@ -5094,6 +5094,7 @@
     et_ko: { fr: "Pas enregistré : réessaie", en: "Not saved: try again", es: "No guardado: inténtalo de nuevo", it: "Non salvato: riprova", de: "Nicht gespeichert: versuche es erneut" },
     et_ecrit: { fr: "Écrit : {c}", en: "Written: {c}", es: "Se escribe: {c}", it: "Si scrive: {c}", de: "Steht darauf: {c}" },
     // <tampon-question> — RECOPIÉE par scripts/recopier-tampon-extension.cjs depuis l'app (popups.impr.*, src/i18n/langues/*/popupsApp.js).
+    tp_annulee: {"fr":"Impression annulée : vérifie d'abord le numéro de l'article (Annonces → « numéros à vérifier »).","en":"Printing cancelled: check the item’s number first (Listings → “numbers to check”).","es":"Impresión cancelada: revisa primero el número del artículo (Anuncios → «números por revisar»).","it":"Stampa annullata: controlla prima il numero dell’articolo (Annunci → «numeri da verificare»).","de":"Druck abgebrochen: prüfe zuerst die Nummer des Artikels (Anzeigen → „Nummern prüfen“)."},
     tp_unArticle: {"fr":"un article","en":"an item","es":"un artículo","it":"un articolo","de":"ein Artikel"},
     tp_annuler: {"fr":"Annuler","en":"Cancel","es":"Cancelar","it":"Annulla","de":"Abbrechen"},
     tp_doublesN: {"fr":"{n} numéros portés par deux articles","en":"{n} numbers carried by two items","es":"{n} números llevados por dos artículos","it":"{n} numeri portati da due articoli","de":"{n} Nummern auf je zwei Artikeln"},
@@ -5106,6 +5107,8 @@
     tp_douteEtiquette: {"fr":"Regarde l'étiquette de l'article avant d'imprimer.","en":"Look at the item’s tag before printing.","es":"Mira la etiqueta del artículo antes de imprimir.","it":"Guarda l’etichetta dell’articolo prima di stampare.","de":"Sieh dir das Schild des Artikels vor dem Drucken an."},
     tp_douteOk: {"fr":"J'ai vérifié, imprimer","en":"I’ve checked, print","es":"Lo he revisado, imprimir","it":"Ho verificato, stampa","de":"Geprüft, drucken"},
     // </tampon-question>
+    // (28 déc., lot tampon) l'offre n'a pas été lue : le tampon n'écrit aucun N°, et le panneau le dit.
+    et_offre_passu: { fr: "Offre pas lue : titre seul, sans N°", en: "Plan not read: title only, no number", es: "Plan no leído: solo el título, sin número", it: "Piano non letto: solo il titolo, senza numero", de: "Abo nicht gelesen: nur der Titel, ohne Nummer" },
     et_replis: { fr: "{n} avec le titre de la vente à la place", en: "{n} with the sale title instead", es: "{n} con el título de la venta en su lugar", it: "{n} con il titolo della vendita al suo posto", de: "{n} mit dem Verkaufstitel stattdessen" },
     et_sans_texte: { fr: "Imprimé sans ton texte : pas lu", en: "Printed without your text: not read", es: "Impreso sin tu texto: no leído", it: "Stampato senza il tuo testo: non letto", de: "Ohne deinen Text gedruckt: nicht gelesen" },
     gb_titre: { fr: "Les mots qui arrêtent", en: "The words that stop it", es: "Las palabras que lo detienen", it: "Le parole che la fermano", de: "Die Wörter, die stoppen" },

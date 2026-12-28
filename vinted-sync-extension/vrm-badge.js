@@ -7882,6 +7882,32 @@ function vrmVerifVisible(sel) {
     if (etq9 && etq9.vu === false) { ouvrirEtq9(ids); return; }
     lireEtq9((v) => { if (v && v.vu === false) ouvrirEtq9(ids); else imprimerTout9(ids); });
   }
+  // (28 déc., lot tampon) UN N° DOUTEUX DEMANDE AVANT D'ÊTRE TAMPONNÉ — la question de l'app (`confirmerNumerosAVerifier`, ses mots
+  //    recopiés : `tp_*`) : deux articles sous ce N° d'abord, puis un N° pas encore vérifié. « Annuler » ⇒ rien n'est imprimé, dit.
+  let tpQ9 = null;   // { dt, etape: 'doubles' | 'doute', suite }
+  function poserQuestion9() {
+    let v = carte.querySelector(':scope > .tpq9-voile');
+    if (!tpQ9) { if (v) v.remove(); return; }
+    const d = tpQ9.dt || {}, doubles = d.doubles || [], doute = d.doute || [];
+    if (tpQ9.etape === 'doubles' && !doubles.length) tpQ9.etape = 'doute';
+    if (tpQ9.etape === 'doute' && !doute.length) { const f = tpQ9.suite; tpQ9 = null; poserQuestion9(); if (f) f(); return; }
+    const annuler = () => { tpQ9 = null; poserQuestion9(); impEtat = { ton: 'ambre', texte: TU('tp_annulee') }; rendre(); };
+    if (!v) {
+      v = document.createElement('div'); v.className = 'vt6-voile ri17-voile tpq9-voile'; v.setAttribute('role', 'alertdialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-tampon-question', '');
+      v.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') annuler(); });
+      carte.appendChild(v);
+    }
+    const art = TU('tp_unArticle'), dbl = tpQ9.etape === 'doubles';
+    const titre = dbl ? (doubles.length > 1 ? TU('tp_doublesN', { n: doubles.length }) : TU('tp_doubleUn', { num: doubles[0].num }))
+      : (doute.length > 1 ? TU('tp_douteN', { n: doute.length }) : TU('tp_douteUn', { num: doute[0].num }));
+    const liste = dbl ? doubles.map((x) => `N°${x.num} : ${(x.titres || []).map((t) => t || art).join(' · ')}`) : doute.map((x) => `N°${x.num} · ${x.titre || art}`);
+    const desc = dbl ? [TU('tp_doubleDesc')] : [TU('tp_douteDesc'), TU('tp_douteEtiquette')];
+    v.setAttribute('data-tampon-etape', tpQ9.etape); v.setAttribute('aria-label', titre);
+    v.innerHTML = `<div class="vt6-f"><section class="ri17"><h3>${esc(titre)}</h3>${liste.map((l) => `<p class="ri17-n" data-tp-num><b>${esc(l)}</b></p>`).join('')}${desc.map((t) => `<p class="ri17-n">${esc(t)}</p>`).join('')}<div class="ri17-b"><button type="button" class="vu-btn" data-tp-non>${esc(TU('tp_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-tp-oui>${esc(TU(dbl ? 'tp_doubleOk' : 'tp_douteOk'))}</button></div></section></div>`;
+    v.querySelector('[data-tp-non]').addEventListener('click', annuler);
+    v.querySelector('[data-tp-oui]').addEventListener('click', () => { if (!tpQ9) return; if (tpQ9.etape === 'doubles') { tpQ9.etape = 'doute'; poserQuestion9(); return; } const f = tpQ9.suite; tpQ9 = null; poserQuestion9(); if (f) f(); });
+    try { v.querySelector('[data-tp-non]').focus({ preventScroll: true }); } catch (_) {}
+  }
   function imprimerTout9(ids, demande) {   // `demande` (5.813) : un bordereau de RETOUR, lu par SON n° d'achat
     if (impEnVol) return;
     impEnVol = true; impEtat = { ton: '', texte: TU(ids.length > 1 ? 'imp_un_pdf_en_cours' : 'imp_en_cours', { n: ids.length }) }; rendre();
@@ -7924,8 +7950,10 @@ function vrmVerifVisible(sel) {
       if (pdfs.length > 1 && !dansUn) parts.push(TU('imp_un_pdf_absent'));
       if (manque) parts.push(TU('imp_manque', { n: manque }));
       if (passu) parts.push(TU('imp_passu'));
-      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli).length, voulus = pdfs.filter((p) => p.etiquette && p.etiquette.grand).length;
-      if (r.etiquettePasLue || (voulus && !dansUn)) parts.push(TU('et_sans_texte')); else if (replis) parts.push(TU('et_replis', { n: replis }));
+      // (28 déc., lot tampon) À 9,99 €, le titre est CE qui s'écrit (repli `offre`) : ce n'est pas un repli à dire. L'offre pas lue, si.
+      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli && !['offre', 'offre-pas-lue'].includes(p.etiquette.repli)).length, voulus = pdfs.filter((p) => p.etiquette && (p.etiquette.grand || p.etiquette.lignes)).length;
+      const offrePasLue = pdfs.some((p) => p.etiquette && p.etiquette.repli === 'offre-pas-lue');
+      if (r.etiquettePasLue || (voulus && !dansUn)) parts.push(TU('et_sans_texte')); else { if (offrePasLue) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
       impEtat = { ton: manque || passu || illisibles ? 'ambre' : '', texte: parts.filter(Boolean).join(' · ') || TU('imp_passu'), un: dansUn, pages };
       for (const p of pdfs) venSel.delete(String(p.tx));
       rendre();
@@ -7934,8 +7962,11 @@ function vrmVerifVisible(sel) {
       // 22 déc. (Julien : « je veux pas de recto verso ») : même UN bordereau passe par l'assembleur (`vrm-pdf.js`), qui
       //    copie ses pages telles quelles et pose `/Duplex /Simplex` — le PDF brut de Vinted ne demande rien. Bibliothèque
       //    refusée ⇒ le PDF brut, comme avant.
-      chrome.runtime.sendMessage(demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, (r) => {
+      const msg9 = demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids };
+      chrome.runtime.sendMessage(msg9, (r) => {
         try { void chrome.runtime.lastError; } catch (_) {}
+        // (28 déc., lot tampon) Un N° douteux à tamponner : SA réponse d'abord ; « imprimer » relance le MÊME geste, N° vérifiés.
+        if (r && r.ok === false && r.code === 'douteux' && r.douteux) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = null; tpQ9 = { dt: r.douteux, etape: 'doubles', suite: () => imprimerTout9(ids, Object.assign({}, msg9, { numerosVerifies: true })) }; rendre(); poserQuestion9(); return; }
         if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
         if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
         else fini(r, null);
@@ -11153,7 +11184,7 @@ function vrmVerifVisible(sel) {
       const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
       const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
       const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
-      const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
+      const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-retour-titre="${esc(a.titre || '')}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
         : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
@@ -11163,7 +11194,7 @@ function vrmVerifVisible(sel) {
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
-    const tx = b.getAttribute('data-retour-bord'); imprimerTout9([tx], { from: 'vrm-badge', action: 'bordereauRetour', tx, compte: b.getAttribute('data-compte') });
+    const tx = b.getAttribute('data-retour-bord'); imprimerTout9([tx], { from: 'vrm-badge', action: 'bordereauRetour', tx, compte: b.getAttribute('data-compte'), titre: b.getAttribute('data-retour-titre') || '' });   // le titre : seulement écrit, jamais une identité
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
@@ -12988,7 +13019,8 @@ function vrmVerifVisible(sel) {
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (b) g.scrollLeft = Math.max(0, b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();
-    riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();   // la feuille du risque survit à un rendu
+    riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();
+    if (tpQ9 && !carte.querySelector(':scope > .tpq9-voile')) poserQuestion9();   // (28 déc.) la question du N° douteux survit à un rendu   // la feuille du risque survit à un rendu
     try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }

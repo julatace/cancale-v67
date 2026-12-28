@@ -31,7 +31,7 @@ for (const lg of LANGUES) {
 }
 const blocMots = `// <tampon-mots> — RECOPIÉS par scripts/recopier-tampon-extension.cjs depuis l'app (src/i18n/langues/*/tampons.js, impression.js).\nconst MOTS_TAMPON = ${JSON.stringify(mots)};\n// </tampon-mots>`;
 // La question du panneau (vrm-ui.js), par clé ; « article » (variante .art) quand l'app en a une (on dit « article », §7).
-const CLES = { tp_unArticle: 'popups.impr.unArticle', tp_annuler: 'popups.impr.annuler', tp_doublesN: 'popups.impr.doublesN', tp_doubleUn: 'popups.impr.doubleUn', tp_doubleDesc: 'popups.impr.doubleDesc', tp_doubleOk: 'popups.impr.doubleOk', tp_douteN: 'popups.impr.douteN', tp_douteUn: 'popups.impr.douteUn', tp_douteDesc: 'popups.impr.douteDesc', tp_douteEtiquette: 'popups.impr.douteEtiquette', tp_douteOk: 'popups.impr.douteOk' };
+const CLES = { tp_annulee: 'popups.impr.annulee', tp_unArticle: 'popups.impr.unArticle', tp_annuler: 'popups.impr.annuler', tp_doublesN: 'popups.impr.doublesN', tp_doubleUn: 'popups.impr.doubleUn', tp_doubleDesc: 'popups.impr.doubleDesc', tp_doubleOk: 'popups.impr.doubleOk', tp_douteN: 'popups.impr.douteN', tp_douteUn: 'popups.impr.douteUn', tp_douteDesc: 'popups.impr.douteDesc', tp_douteEtiquette: 'popups.impr.douteEtiquette', tp_douteOk: 'popups.impr.douteOk' };
 const dicos = Object.fromEntries(LANGUES.map((lg) => [lg, lireDico(lg, 'popupsApp')]));
 const lignes = Object.entries(CLES).map(([k, c]) => {
   const v = Object.fromEntries(LANGUES.map((lg) => [lg, dicos[lg][c + '.art'] || dicos[lg][c]]));
