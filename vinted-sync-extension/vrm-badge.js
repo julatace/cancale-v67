@@ -9524,7 +9524,9 @@ function vrmVerifVisible(sel) {
     const rf = (p) => { try { return (window.VRM_UI && window.VRM_UI.rfTexte) ? window.VRM_UI.rfTexte(p) : ''; } catch (_) { return ''; } };
     const ph = s ? s.phrases.map(rf).filter(Boolean) : [];
     const ligne = ph.length ? `<p class="ag7-robot" data-ag-robot="${esc(s.serie.etat)}" data-ag-robot-n="${Number(s.serie.n) || 0}" role="status" aria-live="polite"><b>${esc(ph[0])}</b>${ph[1] ? `<small>${esc(ph[1])}</small>` : ''}</p>`
-      : `<p class="note5 ag7-robot" data-ag-robot="rien" role="status">${esc(TU('rf_rien'))}</p>`;
+      // 28 déc. (robot-limites, cohérence) : sans série, la MÊME phrase que Messages → Favoris de l'app (table `robotfav.*`) —
+      //   allumé : « j'attends un nouveau favori » ; éteint : « Éteint » ; pas lu : « Pas encore lu » (jamais « allumé » d'un agent éteint).
+      : `<p class="note5 ag7-robot" data-ag-robot="${ag.actif === true ? 'rien' : ag.actif === false ? 'eteint' : 'passu'}" role="status">${esc(TU(ag.actif === true ? 'rf_rien' : ag.actif === false ? 'rf_arret_eteint' : 'rf_pasSu'))}</p>`;
     const bouton = ag.pause ? `<button type="button" class="vu-btn ag7-b" data-ag7-geste="reprendre"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_reprendre'))}</button>`
       : `<button type="button" class="vu-btn ag7-b" data-ag7-geste="pause"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_pause'))}</button>`;
     return `<section class="sec6 ag7" data-ag7><h3>${esc(TU('afv_robot'))}</h3>${ligne}<div class="ag7-g">${ag.actif === true || ag.actif === null ? bouton : ''}</div></section>`;

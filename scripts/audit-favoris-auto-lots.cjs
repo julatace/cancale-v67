@@ -270,7 +270,7 @@ async function robot() {
   s = R.rfSuivante(s, { quoi: 'envoye', couverts: 1 }, T0 + 12 * MIN);
   dit(phr(s)[0] === '2/4 envoyés', 'R3 la suite : « 2/4 envoyés »', phr(s));
   const arr = R.rfSuivante(s, { quoi: 'arret', code: 'quota', jusqua: T0 + 50 * MIN }, T0 + 13 * MIN);
-  dit(phr(arr)[0] === 'Limite de l’heure atteinte. Je reprends seul à 09:50.' && phr(arr)[1] === '2/4 envoyés', 'R4 un arrêt dit sa raison, l’heure de reprise, et où il en est', phr(arr));
+  dit(phr(arr)[0] === 'Limite de l’heure atteinte. La suite part à 09:50, rien à faire.' && phr(arr)[1] === '2/4 envoyés', 'R4 un arrêt dit sa raison, l’heure de reprise, et où il en est', phr(arr));
   const cap = R.rfSuivante(s, { quoi: 'arret', code: 'captcha' }, T0 + 13 * MIN);
   dit(/vérification/.test(phr(cap)[0]) && /Ouvre vinted\.fr.*réponds à la vérification/.test(phr(cap)[0]), 'R5 la vérification de Vinted : la raison ET le geste (23 déc., ext-pratique : ouvrir vinted.fr, une annonce, répondre)', phr(cap));
   s = R.rfSuivante(arr, { quoi: 'envoye', couverts: 2, lot: { pseudo: 'camille_banc' } }, T0 + 55 * MIN);
@@ -282,16 +282,24 @@ async function robot() {
   dit(phr(s2).join(' | ') === 'Fait : 1 message envoyé. | 2 laissés : déjà contactés ou plus en vente.', 'R9 la fin dit aussi ceux qu’il a laissés, et pourquoi', phr(s2));
   // Les clés : chaque phrase possible existe dans les 5 langues de l'app ET de l'extension, avec le même texte français.
   const cles = new Set(['annonce_1', 'annonce', 'cours', 'fini', 'fini_1', 'fini_lot', 'fini_lot_seul', 'fini_lots', 'fini_rien', 'sautes']);
-  for (const c of R.RF_CODES_ARRET) { cles.add('arret_' + c); if (['vinted', 'quota', 'jour'].includes(c)) cles.add('arret_' + c + '_0'); }
+  // 28 déc. (robot-limites) : une limite dont le nombre est su a sa phrase `_n` (actions, prudence, compte récent, cadence ralentie :
+  //   toujours un nombre, sinon `quota`) ; une courte attente de VRM dit laquelle (`arret_attente_<w>`).
+  for (const c of R.RF_CODES_ARRET) {
+    if (['reduite', 'actions', 'prudence', 'rodage'].includes(c)) cles.add('arret_' + c + '_n');
+    else if (c === 'attente') { for (const w of ['ouverture', 'autre', 'serie', 'pause']) cles.add('arret_attente_' + w); cles.add('arret_attente_pause_0'); }
+    else { cles.add('arret_' + c); if (['vinted', 'quota', 'jour'].includes(c)) cles.add('arret_' + c + '_0'); if (['quota', 'jour'].includes(c)) cles.add('arret_' + c + '_n'); }
+  }
   const ui = fs.readFileSync(path.join(path.dirname(BG), 'vrm-ui.js'), 'utf8');
   const manque = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const d = (await import(path.join(SRC, 'src', 'i18n', 'langues', l, 'robotFavoris15dec.js'))).default;
     for (const c of cles) if (!d['robotfav.' + c]) manque.push(l + ':app:' + c);
   }
+  // 28 déc. : l'extension lit le bloc <robot-favoris-textes> refabriqué des fichiers de l'app (scripts/recopier-robot-favoris-textes.cjs).
+  let rfMots = {}; { const m = /const RF_MOTS = (\{.*\});/.exec(ui); if (m) try { rfMots = JSON.parse(m[1]); } catch (_) { rfMots = {}; } }
   for (const c of cles) {
-    const m = new RegExp('\\n\\s*rf_' + c + ': \\{ fr: "([^"]+)", en: "[^"]+", es: "[^"]+", it: "[^"]+", de: "[^"]+" \\}').exec(ui);
-    if (!m) manque.push('ext:' + c); else if (m[1] !== fr['robotfav.' + c]) manque.push('ext≠app:' + c);
+    const o = rfMots[c];
+    if (!o || !['fr', 'en', 'es', 'it', 'de'].every((l) => typeof o[l] === 'string' && o[l])) manque.push('ext:' + c); else if (o.fr !== fr['robotfav.' + c]) manque.push('ext≠app:' + c);
   }
   dit(!manque.length, `R10 les ${cles.size} phrases existent dans les 5 langues (app) et dans l’extension, même texte en français`, manque);
 }
@@ -339,7 +347,7 @@ async function agent() {
     f.ctx.attenteAvantFavori = async () => ({ ms: 20 * MIN, quoi: 'heure' });
     const t = Date.now() + 10 * 60000; await f.ctx.chrome.storage.local.set({ vrmPiloteFavoris: Object.assign((await f.ctx.chrome.storage.local.get('vrmPiloteFavoris')).vrmPiloteFavoris, { prochain: 0 }) });
     await f.ctx.piloteFavorisTick(t); const s = await serieDe(f);
-    dit(s && s.etat === 'arret' && s.code === 'quota' && Math.abs(s.jusqua - (t + 20 * MIN)) < 2000, 'R14 le plafond de l’heure arrête la série, avec l’heure de reprise', s); }
+    dit(s && s.etat === 'arret' && s.code === 'actions' && Math.abs(s.jusqua - (t + 20 * MIN)) < 2000, 'R14 le plafond des ACTIONS de l’heure arrête la série, dit « actions » (28 déc. : jamais « messages »), avec l’heure de reprise', s); }
   { const f = monterAgent({ tour: { aVenir: 2, ajoute: false, etat: 'quota_jour', jusqua: Date.now() + 5 * H, serveur: Date.now() } }); await f.ctx.piloteFavorisTick(Date.now()); const s = await serieDe(f);
     dit(s && s.etat === 'arret' && s.code === 'jour' && s.jusqua > Date.now() + 4 * H, 'R15 le plafond du jour dit par le serveur arrête la série, avec l’heure de reprise', s); }
   { const store = { vrmPiloteFavoris: { relu: { [UID]: { actif: false, at: Date.now() } } } };

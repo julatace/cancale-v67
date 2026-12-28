@@ -37606,7 +37606,8 @@ async function attenteAvantFavori(uid, nA = 3, opts = {}) {
   if (c && c.code === 'stockage') return { stop: 'stockage' };
   if (c && (c.code === 'tout-arrete' || c.code === 'verification')) return { stop: c.code, ...(c.arret ? { arret: String(c.arret) } : {}) };
   const ms = Math.max(1000, Number(c && c.resteMs) || 0), jourP = !!(c && c.code === 'plafond-jour'), v = Number(c && (jourP ? c.maxJour : c.max));
-  return { ms, quoi: jourP ? 'jour' : 'heure', ...(v > 0 ? { limite: v } : {}) };
+  // 28 déc. (robot-limites) : la limite de l'heure abaissée par la prudence (24 h après un refus) ou par la montée d'un compte récent — dite telle quelle.
+  return { ms, quoi: jourP ? 'jour' : 'heure', ...(v > 0 ? { limite: v } : {}), ...(!jourP && c && Number(c.prudence) > 0 ? { prudence: true } : {}), ...(!jourP && c && Number(c.montee) > 0 ? { montee: true } : {}) };
 }
 // ══ 5.406 — L'ÉCRAN « ACTION EN COURS » (Julien, 17 nov. : « quand on fait une action sur
 // vinted l'extension prend tout le site et qu'on puisse pas faire, vinted autour est flouté ») ══
@@ -42507,7 +42508,11 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée
     if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
     // 27 déc. (audit) : l'heure de reprise est rangée pour TOUTE garde, et les 15 de l'heure (`sorte`) sont une limite, dite comme telle.
-    if (av && av.ms > 0) { if (av.quoi === 'jour' || av.quoi === 'heure' || av.quoi === 'sorte') await rfNoter(uid, { quoi: 'arret', code: av.quoi === 'jour' ? 'jour' : 'quota', jusqua: maintenant + av.ms, max: Number(av.limite) || 0 }); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
+    // 28 déc. (robot-limites, Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : CHAQUE attente est dite,
+    //   avec SON nom et l'heure de reprise — la limite des messages (15/h, ou ralentie par la note du compte), celle des ACTIONS de l'heure
+    //   (jamais appelée « messages »), la prudence, un compte récent, et les courtes attentes de la discrétion (ouverture de Vinted, autre
+    //   compte, même série ailleurs). La règle : `rfArretDeGarde` (src/robotFavoris.js). Avant, ouverture/autre compte/série se taisaient.
+    if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
@@ -44257,6 +44262,33 @@ async function cadenceEffective(uid) {
   let prec = false; try { prec = await precieuxDe(uid); } catch (_) { prec = false; }
   const ap = snCadence(cad, sn, prec);
   return Object.assign({}, cad, { actionsHeure: ap.actionsHeure, favorisHeure: ap.favorisHeure, applique: ap, sn, precieux: prec });
+}
+// 28 déc. (robot-limites, Julien : « parle-moi des limites… ça s'est arrêté assez rapidement ») : ce que le robot dit de la cadence
+//   APPLIQUÉE quand elle est sous SON réglage — combien de messages et d'actions par heure (les mêmes nombres que la porte : la limite
+//   des favoris passe par `porteDiscretion`, plafonnée à 15), d'habitude combien, ce qui l'a ralentie (la sorte principale de la note
+//   et son nombre) et QUAND elle revient : le premier instant où le carnet, vieillissant seul, rend la note au palier 100 % (aucun
+//   nouvel incident supposé). Les vues en baisse ne se prévoient pas ⇒ pas d'heure (« retour normal seul »). Rien n'est écrit.
+async function cadencePourRobot(uid, t = Date.now()) {
+  const u = String(uid || '');
+  if (!/^\d{1,20}$/.test(u)) return null;
+  const ce = await cadenceEffective(u).catch(() => null);
+  const ap = ce && ce.applique;
+  if (!ap) return null;
+  if (!ap.reduite) return { reduite: false };
+  let reg = null; try { reg = await reglagesDiscretion(); } catch (_) { reg = null; }
+  const lim0 = Number(reg && reg.parHeure && reg.parHeure.favori) || PAR_HEURE_SORTE_DEFAUT;
+  const fav = (x) => Math.min(FAVORIS_HEURE_MAX, ce.poses.includes('favorisHeure') ? x : Math.min(lim0, x));
+  const p = ce.sn && ce.sn.principal, note = ap.par.includes('note');
+  let h = 0;
+  if (note && ce.sn && !(ce.sn.points || []).some((x) => x && (x.k === 'vues' || x.k === 'masquee'))) {
+    let ev = null; try { ev = await carnetDe(u); } catch (_) { ev = null; }
+    if (Array.isArray(ev)) {
+      const cands = [...new Set(ev.flatMap((e) => SN_FENETRES_H.map(([hh]) => Number(e && e.t) + hh * 3600000)))].filter((x) => Number.isFinite(x) && x > t).sort((a, b) => a - b);
+      for (const c of cands) { const n2 = snNote({ ev, masquees: [], vues: null }, c + 1000); if (n2.pct >= 100) { h = c + 1000; break; } }
+    }
+  }
+  return { reduite: true, nf: fav(ap.favorisHeure), na: ap.actionsHeure, rf: fav(ap.reglage.favorisHeure), ra: ap.reglage.actionsHeure, note, precieux: ap.par.includes('precieux'),
+    k: note && p ? String(p.k) : '', n: note && p ? Number(p.n24 || p.n72) || 0 : 0, hh: note && p ? (p.n24 ? 24 : 72) : 0, ...(h ? { h } : {}) };
 }
 // Ce que la ligne de la jauge publie de la note (lu par « Mes comptes » de l'app) — des nombres et des sortes, rien d'autre.
 function resumeNote(ce) {
@@ -49650,7 +49682,10 @@ function rjTraduire(langue) {
   const l = RJ_LOCALES[langue] ? langue : 'fr';
   const d = GARDES_APP['RJ_' + l.toUpperCase()] || {}, fr = GARDES_APP.RJ_FR || {};
   // Les clés y sont rangées SANS « rj. » (scripts/recopier-gardes-extension.cjs) : la règle demande « rj.<clé> ».
-  return (k, v) => { const c = String(k).replace(/^rj\./, ''); let s = d[c] != null ? d[c] : fr[c]; if (typeof s !== 'string') return k; for (const x of Object.keys(v || {})) s = s.split('{' + x + '}').join(String(v[x])); return s; };
+  // 28 déc. (robot-limites) : une clé `robotfav.*` (l'arrêt des favoris dit par « Maintenant ») se lit dans la table de la série — la même
+  //   que le panneau (vrm-ui.js `rf_*`, refabriqués de ces fichiers) et Messages → Favoris de l'app.
+  const rf = GARDES_APP['RF_' + l.toUpperCase()] || {}, rfFr = GARDES_APP.RF_FR || {};
+  return (k, v) => { const k0 = String(k), rfk = /^robotfav\./.test(k0); const c = k0.replace(/^rj\./, ''); let s = rfk ? (rf[k0] != null ? rf[k0] : rfFr[k0]) : d[c] != null ? d[c] : fr[c]; if (typeof s !== 'string') return k; for (const x of Object.keys(v || {})) s = s.split('{' + x + '}').join(String(v[x])); return s; };
 }
 function rjEnTexte(p, langue, t) { return GARDES_APP.rjTexte(p, rjTraduire(langue), RJ_LOCALES[langue] || 'fr-FR', t); }
 // La file d'actions telle que le fond l'a posée : l'action en cours, la prochaine (et son heure), combien attendent. null = pas lue.
@@ -49692,6 +49727,11 @@ async function robotFaits(site, compte, relie, journal) {
       }
     }
     try { const p = await pauseVinted(); f.pause = p ? { jusqua: Number(p.jusqua) || 0, statut: Number(p.statut) || 0 } : null; } catch (_) { f.pause = undefined; }
+    // 28 déc. (robot-limites) : la série des messages aux favoris de CE compte (son arrêt se dit dans « Maintenant ») et la cadence ralentie.
+    if (/^\d{1,20}$/.test(String(compte || ''))) {
+      try { const sf = await rfSerieDe(String(compte)); f.favoris = sf ? sf.serie : null; } catch (_) { f.favoris = null; }
+      try { f.cadence = await cadencePourRobot(String(compte), t); } catch (_) { f.cadence = null; }
+    }
     try { const m = (await chrome.storage.local.get(CAPTURE_COMPLETE_STORE))[CAPTURE_COMPLETE_STORE] || {}; f.dressingAt = /^\d{1,20}$/.test(String(compte || '')) ? Number(m[String(compte)]) || 0 : null; } catch (_) { f.dressingAt = null; }
   }
   // 5.684 : `envoiKo` — le dernier envoi refusé ou raté de ce compte ({ at, e }) : « rien envoyé » ne se dit que si rien n'a été tenté.
@@ -64754,17 +64794,17 @@ ${desc}`);
   var init_robotJournal = __esm({
     "src/i18n/langues/en/robotJournal.js"() {
       robotJournal_default2 = {
-        "e_pause_429": "Vinted: too many requests · paused until {h} · nothing to do, it resumes by itself",
-        "e_pause_403": "Vinted refused (403) · paused until {h} · nothing to do, it resumes by itself",
-        "e_pause": "Vinted asks for a pause until {h} · nothing to do, it resumes by itself",
-        "e_pause_429_0": "Vinted: too many requests · paused",
-        "e_pause_403_0": "Vinted refused (403) · paused",
-        "e_pause_0": "Vinted asks for a pause",
+        "e_pause_429": "Safety pause until {h} · Vinted asked to slow down · it resumes by itself",
+        "e_pause_403": "Safety pause until {h} · Vinted refused a request (403) · it resumes by itself",
+        "e_pause": "Safety pause until {h} · requested by Vinted · it resumes by itself",
+        "e_pause_429_0": "Safety pause · Vinted asked to slow down",
+        "e_pause_403_0": "Safety pause · Vinted refused a request (403)",
+        "e_pause_0": "Safety pause requested by Vinted",
         "e_prudence": "Caution: fewer actions until {h}",
         "e_prudence_0": "Caution for 24 h: fewer actions",
         "e_verification": "Vinted asks for a check",
         "e_moderation": "Vinted moderated this account",
-        "e_deconnecte": "Account signed out of vinted.fr",
+        "e_deconnecte": "Vinted session expired · VRM waits for you to reload vinted.fr",
         "e_verif_passee": "Vinted answers: back on",
         "e_arret": "Everything stopped (your choice)",
         "e_reprise": "Everything resumes (your choice)",
@@ -64796,17 +64836,17 @@ ${desc}`);
         "e_marque_0": "Mark recognised",
         "m_pas_relie": "Not linked to VRM: connect me",
         "m_arrete": "Everything is stopped: tap Resume",
-        "m_banni": "Account banned by Vinted: nothing is sent",
+        "m_banni": "Vinted closed this account: VRM does nothing on it any more",
         "m_restreint": "Account restricted by Vinted until {d} · nothing automatic, replying still works",
         "m_restreint_0": "Account restricted by Vinted · nothing automatic, replying still works",
-        "m_suspendu": "Account suspended by Vinted until {d} · nothing automatic, replying still works",
-        "m_suspendu_0": "Account suspended by Vinted · nothing automatic, replying still works",
+        "m_suspendu": "Account paused by Vinted until {d} · nothing automatic, replying still works",
+        "m_suspendu_0": "Account paused by Vinted · nothing automatic, replying still works",
         "m_verification": "Vinted asks for a check · do it on vinted.fr",
         "m_moderation": "Vinted moderated this account: check your listings on Vinted",
-        "m_deconnecte": "VRM is waiting: reload your vinted.fr page",
-        "m_pause_429": "Paused until {h} · too many requests · nothing to do, it resumes by itself",
-        "m_pause_403": "Paused until {h} · Vinted refused · nothing to do, it resumes by itself",
-        "m_pause": "Paused until {h} · asked by Vinted · nothing to do, it resumes by itself",
+        "m_deconnecte": "Vinted session expired: reload your vinted.fr page, VRM resumes by itself",
+        "m_pause_429": "Safety pause until {h} · Vinted asked to slow down · nothing to do, it resumes by itself",
+        "m_pause_403": "Safety pause until {h} · Vinted refused a request · nothing to do, it resumes by itself",
+        "m_pause": "Safety pause until {h} · requested by Vinted · nothing to do, it resumes by itself",
         "m_plafond": "Hourly limit · resuming at {h}",
         "m_plafond_0": "Hourly limit · I’ll resume on my own",
         "m_plafond_jour": "Daily limit · resuming tomorrow",
@@ -64834,9 +64874,9 @@ ${desc}`);
         "d_actions_0": "Actions this hour: unknown",
         "d_jour": "Actions today: {a}/{b}",
         "d_jour_min": "Actions today: at least {a}/{b}",
-        "d_pause_429": "Vinted pause (too many requests) until {h}",
-        "d_pause_403": "Vinted pause (403 refusal) until {h}",
-        "d_pause": "Vinted pause until {h}",
+        "d_pause_429": "Safety pause until {h} (Vinted: too many requests, 429)",
+        "d_pause_403": "Safety pause until {h} (Vinted refused a request, 403)",
+        "d_pause": "Safety pause until {h}",
         "d_prudence": "Caution until {h}: fewer actions",
         "d_dressing": "Whole wardrobe read: {h}",
         "d_dressing_0": "Last wardrobe read: unknown",
@@ -65022,7 +65062,7 @@ ${desc}`);
         "e_sante_stockage": "Daily check: the extension can no longer write · restart Chrome",
         "e_sante_version": "Daily check: a new version exists · update the extension",
         "e_sante_vinted": "Daily check: Vinted session expired · sign in again on vinted.fr",
-        "e_sante_file": "Daily check: an action is stuck · restart Chrome",
+        "e_sante_file": "Daily check: an action doesn’t finish · restart Chrome",
         "e_sante_alarmes": "Daily check: the extension’s timers are missing · restart Chrome",
         "e_sante_place": "Daily check: disk almost full · free up some space",
         "e_sante_ok": "Daily check: all good again",
@@ -65059,7 +65099,20 @@ ${desc}`);
         "cr.g.site": "Check on the site before redoing it",
         "cr.g.reessayer": "Try again in a moment",
         "ui.cr": "What happened?",
-        "ui.cr_vide": "No failed action in 48 h"
+        "ui.cr_vide": "No failed action in 48 h",
+        "m_ralenti": "Nothing going on · pace slowed by VRM, back to normal around {h}",
+        "m_ralenti_0": "Nothing going on · pace slowed by VRM, back to normal by itself",
+        "d_cadence": "Pace slowed by VRM: {nf} messages and {na} actions per hour (usually {rf} and {ra}), after {nr} {kr} in {hh} h · back to normal around {h}, nothing to do",
+        "d_cadence_0": "Pace slowed by VRM: {nf} messages and {na} actions per hour (usually {rf} and {ra}), after {nr} {kr} in {hh} h · back to normal by itself, nothing to do",
+        "d_cadence_vues": "Pace slowed by VRM: {nf} messages and {na} actions per hour (usually {rf} and {ra}), your views are dropping · back to normal by itself, nothing to do",
+        "d_cadence_precieux": "Precious account: pace halved ({nf} messages and {na} actions per hour)",
+        "cad.403": "Vinted refusals (403)",
+        "cad.429": "requests to slow down (429)",
+        "cad.captcha": "checks",
+        "cad.refus": "refused actions",
+        "cad.msgrefus": "refused messages",
+        "cad.pasvu": "actions not seen",
+        "cad.masquee": "hidden listings"
       };
     }
   });
@@ -65069,17 +65122,17 @@ ${desc}`);
   var init_robotJournal2 = __esm({
     "src/i18n/langues/es/robotJournal.js"() {
       robotJournal_default3 = {
-        "e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h} · nada que hacer, se reanuda solo",
-        "e_pause_403": "Vinted rechazó (403) · pausa hasta las {h} · nada que hacer, se reanuda solo",
-        "e_pause": "Vinted pide una pausa hasta las {h} · nada que hacer, se reanuda solo",
-        "e_pause_429_0": "Vinted: demasiadas solicitudes · en pausa",
-        "e_pause_403_0": "Vinted rechazó (403) · en pausa",
-        "e_pause_0": "Vinted pide una pausa",
+        "e_pause_429": "Pausa de prudencia hasta las {h} · Vinted pidió ir más despacio · se reanuda solo",
+        "e_pause_403": "Pausa de prudencia hasta las {h} · Vinted rechazó una petición (403) · se reanuda solo",
+        "e_pause": "Pausa de prudencia hasta las {h} · pedida por Vinted · se reanuda solo",
+        "e_pause_429_0": "Pausa de prudencia · Vinted pidió ir más despacio",
+        "e_pause_403_0": "Pausa de prudencia · Vinted rechazó una petición (403)",
+        "e_pause_0": "Pausa de prudencia pedida por Vinted",
         "e_prudence": "Prudencia: menos acciones hasta las {h}",
         "e_prudence_0": "Prudencia 24 h: menos acciones",
         "e_verification": "Vinted pide una verificación",
         "e_moderation": "Vinted moderó esta cuenta",
-        "e_deconnecte": "Cuenta desconectada de vinted.fr",
+        "e_deconnecte": "Sesión de Vinted caducada · VRM espera a que recargues vinted.fr",
         "e_verif_passee": "Vinted responde: seguimos",
         "e_arret": "Todo parado (tu elección)",
         "e_reprise": "Todo se reanuda (tu elección)",
@@ -65111,17 +65164,17 @@ ${desc}`);
         "e_marque_0": "Marca reconocida",
         "m_pas_relie": "Sin vincular a VRM: conéctame",
         "m_arrete": "Todo está parado: toca Reanudar",
-        "m_banni": "Cuenta bloqueada por Vinted: no sale nada",
+        "m_banni": "Vinted cerró esta cuenta: VRM ya no hace nada en ella",
         "m_restreint": "Cuenta restringida por Vinted hasta el {d} · nada automático, responder sigue siendo posible",
         "m_restreint_0": "Cuenta restringida por Vinted · nada automático, responder sigue siendo posible",
-        "m_suspendu": "Cuenta suspendida por Vinted hasta el {d} · nada automático, responder sigue siendo posible",
-        "m_suspendu_0": "Cuenta suspendida por Vinted · nada automático, responder sigue siendo posible",
+        "m_suspendu": "Cuenta en pausa por Vinted hasta el {d} · nada automático, responder sigue siendo posible",
+        "m_suspendu_0": "Cuenta en pausa por Vinted · nada automático, responder sigue siendo posible",
         "m_verification": "Vinted pide una verificación · hazla en vinted.fr",
         "m_moderation": "Vinted moderó esta cuenta: revisa tus anuncios en Vinted",
-        "m_deconnecte": "VRM espera: recarga tu página vinted.fr",
-        "m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes · nada que hacer, se reanuda solo",
-        "m_pause_403": "En pausa hasta las {h} · Vinted rechazó · nada que hacer, se reanuda solo",
-        "m_pause": "En pausa hasta las {h} · lo pide Vinted · nada que hacer, se reanuda solo",
+        "m_deconnecte": "Sesión de Vinted caducada: recarga tu página vinted.fr, VRM retoma solo",
+        "m_pause_429": "Pausa de prudencia hasta las {h} · Vinted pidió ir más despacio · nada que hacer, se reanuda solo",
+        "m_pause_403": "Pausa de prudencia hasta las {h} · Vinted rechazó una petición · nada que hacer, se reanuda solo",
+        "m_pause": "Pausa de prudencia hasta las {h} · pedida por Vinted · nada que hacer, se reanuda solo",
         "m_plafond": "Límite por hora · sigo a las {h}",
         "m_plafond_0": "Límite por hora · sigo solo",
         "m_plafond_jour": "Límite diario · sigo mañana",
@@ -65149,9 +65202,9 @@ ${desc}`);
         "d_actions_0": "Acciones esta hora: no se sabe",
         "d_jour": "Acciones hoy: {a}/{b}",
         "d_jour_min": "Acciones hoy: al menos {a}/{b}",
-        "d_pause_429": "Pausa de Vinted (demasiadas solicitudes) hasta las {h}",
-        "d_pause_403": "Pausa de Vinted (rechazo 403) hasta las {h}",
-        "d_pause": "Pausa de Vinted hasta las {h}",
+        "d_pause_429": "Pausa de prudencia hasta las {h} (Vinted: demasiadas peticiones, 429)",
+        "d_pause_403": "Pausa de prudencia hasta las {h} (Vinted rechazó una petición, 403)",
+        "d_pause": "Pausa de prudencia hasta las {h}",
         "d_prudence": "Prudencia hasta las {h}: menos acciones",
         "d_dressing": "Armario leído entero: {h}",
         "d_dressing_0": "Última lectura del armario: no se sabe",
@@ -65337,7 +65390,7 @@ ${desc}`);
         "e_sante_stockage": "Revisión del día: la extensión ya no puede escribir · reinicia Chrome",
         "e_sante_version": "Revisión del día: hay una versión nueva · actualiza la extensión",
         "e_sante_vinted": "Revisión del día: sesión de Vinted caducada · vuelve a entrar en vinted.fr",
-        "e_sante_file": "Revisión del día: una acción está bloqueada · reinicia Chrome",
+        "e_sante_file": "Revisión del día: una acción no termina · reinicia Chrome",
         "e_sante_alarmes": "Revisión del día: faltan los avisos de la extensión · reinicia Chrome",
         "e_sante_place": "Revisión del día: disco casi lleno · libera espacio",
         "e_sante_ok": "Revisión del día: todo vuelve a ir bien",
@@ -65374,7 +65427,20 @@ ${desc}`);
         "cr.g.site": "Mira en el sitio antes de repetir",
         "cr.g.reessayer": "Inténtalo de nuevo en un momento",
         "ui.cr": "¿Qué ha pasado?",
-        "ui.cr_vide": "Ninguna acción fallida en 48 h"
+        "ui.cr_vide": "Ninguna acción fallida en 48 h",
+        "m_ralenti": "Nada en curso · ritmo reducido por VRM, vuelve a la normalidad hacia las {h}",
+        "m_ralenti_0": "Nada en curso · ritmo reducido por VRM, vuelve a la normalidad solo",
+        "d_cadence": "Ritmo reducido por VRM: {nf} mensajes y {na} acciones por hora (normalmente {rf} y {ra}), tras {nr} {kr} en {hh} h · vuelve a la normalidad hacia las {h}, nada que hacer",
+        "d_cadence_0": "Ritmo reducido por VRM: {nf} mensajes y {na} acciones por hora (normalmente {rf} y {ra}), tras {nr} {kr} en {hh} h · vuelve a la normalidad solo, nada que hacer",
+        "d_cadence_vues": "Ritmo reducido por VRM: {nf} mensajes y {na} acciones por hora (normalmente {rf} y {ra}), tus visitas bajan · vuelve a la normalidad solo, nada que hacer",
+        "d_cadence_precieux": "Cuenta valiosa: ritmo a la mitad ({nf} mensajes y {na} acciones por hora)",
+        "cad.403": "rechazos de Vinted (403)",
+        "cad.429": "peticiones de ir más despacio (429)",
+        "cad.captcha": "verificaciones",
+        "cad.refus": "gestos rechazados",
+        "cad.msgrefus": "mensajes rechazados",
+        "cad.pasvu": "gestos no vistos",
+        "cad.masquee": "anuncios ocultados"
       };
     }
   });
@@ -65384,17 +65450,17 @@ ${desc}`);
   var init_robotJournal3 = __esm({
     "src/i18n/langues/it/robotJournal.js"() {
       robotJournal_default4 = {
-        "e_pause_429": "Vinted: troppe richieste · pausa fino alle {h} · niente da fare, riprende da solo",
-        "e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h} · niente da fare, riprende da solo",
-        "e_pause": "Vinted chiede una pausa fino alle {h} · niente da fare, riprende da solo",
-        "e_pause_429_0": "Vinted: troppe richieste · in pausa",
-        "e_pause_403_0": "Vinted ha rifiutato (403) · in pausa",
-        "e_pause_0": "Vinted chiede una pausa",
+        "e_pause_429": "Pausa di prudenza fino alle {h} · Vinted ha chiesto di rallentare · riprende da solo",
+        "e_pause_403": "Pausa di prudenza fino alle {h} · Vinted ha rifiutato una richiesta (403) · riprende da solo",
+        "e_pause": "Pausa di prudenza fino alle {h} · chiesta da Vinted · riprende da solo",
+        "e_pause_429_0": "Pausa di prudenza · Vinted ha chiesto di rallentare",
+        "e_pause_403_0": "Pausa di prudenza · Vinted ha rifiutato una richiesta (403)",
+        "e_pause_0": "Pausa di prudenza chiesta da Vinted",
         "e_prudence": "Prudenza: meno azioni fino alle {h}",
         "e_prudence_0": "Prudenza 24 h: meno azioni",
         "e_verification": "Vinted chiede una verifica",
         "e_moderation": "Vinted ha moderato questo account",
-        "e_deconnecte": "Account disconnesso da vinted.fr",
+        "e_deconnecte": "Sessione Vinted scaduta · VRM aspetta che ricarichi vinted.fr",
         "e_verif_passee": "Vinted risponde: si riparte",
         "e_arret": "Tutto fermo (tua scelta)",
         "e_reprise": "Tutto riprende (tua scelta)",
@@ -65426,17 +65492,17 @@ ${desc}`);
         "e_marque_0": "Marchio riconosciuto",
         "m_pas_relie": "Non collegato a VRM: collegami",
         "m_arrete": "Tutto è fermo: tocca Riprendi",
-        "m_banni": "Account bannato da Vinted: non parte nulla",
+        "m_banni": "Vinted ha chiuso questo account: VRM non ci fa più nulla",
         "m_restreint": "Account limitato da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
         "m_restreint_0": "Account limitato da Vinted · niente di automatico, rispondere resta possibile",
-        "m_suspendu": "Account sospeso da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
-        "m_suspendu_0": "Account sospeso da Vinted · niente di automatico, rispondere resta possibile",
+        "m_suspendu": "Account messo in pausa da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
+        "m_suspendu_0": "Account messo in pausa da Vinted · niente di automatico, rispondere resta possibile",
         "m_verification": "Vinted chiede una verifica · falla su vinted.fr",
         "m_moderation": "Vinted ha moderato l’account: controlla i tuoi annunci su Vinted",
-        "m_deconnecte": "VRM attende: ricarica la pagina vinted.fr",
-        "m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
-        "m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato · niente da fare, riprende da solo",
-        "m_pause": "In pausa fino alle {h} · chiesto da Vinted · niente da fare, riprende da solo",
+        "m_deconnecte": "Sessione Vinted scaduta: ricarica la pagina vinted.fr, VRM riprende da solo",
+        "m_pause_429": "Pausa di prudenza fino alle {h} · Vinted ha chiesto di rallentare · niente da fare, riprende da solo",
+        "m_pause_403": "Pausa di prudenza fino alle {h} · Vinted ha rifiutato una richiesta · niente da fare, riprende da solo",
+        "m_pause": "Pausa di prudenza fino alle {h} · chiesta da Vinted · niente da fare, riprende da solo",
         "m_plafond": "Limite orario · riprendo alle {h}",
         "m_plafond_0": "Limite orario · riprendo da solo",
         "m_plafond_jour": "Limite giornaliero · riprendo domani",
@@ -65464,9 +65530,9 @@ ${desc}`);
         "d_actions_0": "Azioni in quest’ora: non si sa",
         "d_jour": "Azioni oggi: {a}/{b}",
         "d_jour_min": "Azioni oggi: almeno {a}/{b}",
-        "d_pause_429": "Pausa Vinted (troppe richieste) fino alle {h}",
-        "d_pause_403": "Pausa Vinted (rifiuto 403) fino alle {h}",
-        "d_pause": "Pausa Vinted fino alle {h}",
+        "d_pause_429": "Pausa di prudenza fino alle {h} (Vinted: troppe richieste, 429)",
+        "d_pause_403": "Pausa di prudenza fino alle {h} (Vinted ha rifiutato una richiesta, 403)",
+        "d_pause": "Pausa di prudenza fino alle {h}",
         "d_prudence": "Prudenza fino alle {h}: meno azioni",
         "d_dressing": "Guardaroba letto tutto: {h}",
         "d_dressing_0": "Ultima lettura del guardaroba: non si sa",
@@ -65652,7 +65718,7 @@ ${desc}`);
         "e_sante_stockage": "Controllo del giorno: l’estensione non riesce più a scrivere · riavvia Chrome",
         "e_sante_version": "Controllo del giorno: c’è una nuova versione · aggiorna l’estensione",
         "e_sante_vinted": "Controllo del giorno: sessione Vinted scaduta · accedi di nuovo su vinted.fr",
-        "e_sante_file": "Controllo del giorno: un’azione è bloccata · riavvia Chrome",
+        "e_sante_file": "Controllo del giorno: un’azione non finisce · riavvia Chrome",
         "e_sante_alarmes": "Controllo del giorno: mancano i promemoria dell’estensione · riavvia Chrome",
         "e_sante_place": "Controllo del giorno: disco quasi pieno · libera spazio",
         "e_sante_ok": "Controllo del giorno: tutto di nuovo a posto",
@@ -65689,7 +65755,20 @@ ${desc}`);
         "cr.g.site": "Controlla sul sito prima di rifare",
         "cr.g.reessayer": "Riprova tra un momento",
         "ui.cr": "Che cosa è successo?",
-        "ui.cr_vide": "Nessuna azione non riuscita in 48 h"
+        "ui.cr_vide": "Nessuna azione non riuscita in 48 h",
+        "m_ralenti": "Niente in corso · ritmo rallentato da VRM, torna normale verso le {h}",
+        "m_ralenti_0": "Niente in corso · ritmo rallentato da VRM, torna normale da solo",
+        "d_cadence": "Ritmo rallentato da VRM: {nf} messaggi e {na} azioni all’ora (di solito {rf} e {ra}), dopo {nr} {kr} in {hh} h · torna normale verso le {h}, niente da fare",
+        "d_cadence_0": "Ritmo rallentato da VRM: {nf} messaggi e {na} azioni all’ora (di solito {rf} e {ra}), dopo {nr} {kr} in {hh} h · torna normale da solo, niente da fare",
+        "d_cadence_vues": "Ritmo rallentato da VRM: {nf} messaggi e {na} azioni all’ora (di solito {rf} e {ra}), le tue visite calano · torna normale da solo, niente da fare",
+        "d_cadence_precieux": "Account prezioso: ritmo dimezzato ({nf} messaggi e {na} azioni all’ora)",
+        "cad.403": "rifiuti di Vinted (403)",
+        "cad.429": "richieste di rallentare (429)",
+        "cad.captcha": "verifiche",
+        "cad.refus": "azioni rifiutate",
+        "cad.msgrefus": "messaggi rifiutati",
+        "cad.pasvu": "azioni non viste",
+        "cad.masquee": "annunci nascosti"
       };
     }
   });
@@ -65699,17 +65778,17 @@ ${desc}`);
   var init_robotJournal4 = __esm({
     "src/i18n/langues/de/robotJournal.js"() {
       robotJournal_default5 = {
-        "e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
-        "e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
-        "e_pause": "Vinted verlangt eine Pause bis {h} · nichts zu tun, es geht von selbst weiter",
-        "e_pause_429_0": "Vinted: zu viele Anfragen · pausiert",
-        "e_pause_403_0": "Vinted hat abgelehnt (403) · pausiert",
-        "e_pause_0": "Vinted verlangt eine Pause",
+        "e_pause_429": "Vorsichtspause bis {h} · Vinted hat um langsameres Tempo gebeten · es geht von selbst weiter",
+        "e_pause_403": "Vorsichtspause bis {h} · Vinted hat eine Anfrage abgelehnt (403) · es geht von selbst weiter",
+        "e_pause": "Vorsichtspause bis {h} · von Vinted erbeten · es geht von selbst weiter",
+        "e_pause_429_0": "Vorsichtspause · Vinted hat um langsameres Tempo gebeten",
+        "e_pause_403_0": "Vorsichtspause · Vinted hat eine Anfrage abgelehnt (403)",
+        "e_pause_0": "Vorsichtspause, von Vinted erbeten",
         "e_prudence": "Vorsicht: weniger Aktionen bis {h}",
         "e_prudence_0": "Vorsicht 24 Std.: weniger Aktionen",
         "e_verification": "Vinted verlangt eine Prüfung",
         "e_moderation": "Vinted hat dieses Konto moderiert",
-        "e_deconnecte": "Konto von vinted.fr abgemeldet",
+        "e_deconnecte": "Vinted-Sitzung abgelaufen · VRM wartet, bis du vinted.fr neu lädst",
         "e_verif_passee": "Vinted antwortet: es geht weiter",
         "e_arret": "Alles gestoppt (deine Wahl)",
         "e_reprise": "Alles läuft wieder (deine Wahl)",
@@ -65741,17 +65820,17 @@ ${desc}`);
         "e_marque_0": "Markierung erkannt",
         "m_pas_relie": "Nicht mit VRM verbunden: verbinde mich",
         "m_arrete": "Alles gestoppt: tippe auf Fortsetzen",
-        "m_banni": "Konto von Vinted gesperrt: nichts geht raus",
+        "m_banni": "Vinted hat dieses Konto geschlossen: VRM macht dort nichts mehr",
         "m_restreint": "Konto von Vinted eingeschränkt bis {d} · nichts Automatisches, Antworten geht weiter",
         "m_restreint_0": "Konto von Vinted eingeschränkt · nichts Automatisches, Antworten geht weiter",
-        "m_suspendu": "Konto von Vinted gesperrt bis {d} · nichts Automatisches, Antworten geht weiter",
-        "m_suspendu_0": "Konto von Vinted gesperrt · nichts Automatisches, Antworten geht weiter",
+        "m_suspendu": "Konto von Vinted pausiert bis {d} · nichts Automatisches, Antworten geht weiter",
+        "m_suspendu_0": "Konto von Vinted pausiert · nichts Automatisches, Antworten geht weiter",
         "m_verification": "Vinted verlangt eine Prüfung · mach sie auf vinted.fr",
         "m_moderation": "Vinted hat das Konto moderiert: schau dir deine Anzeigen auf Vinted an",
-        "m_deconnecte": "VRM wartet: lade deine vinted.fr-Seite neu",
-        "m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
-        "m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",
-        "m_pause": "Pause bis {h} · von Vinted verlangt · nichts zu tun, es geht von selbst weiter",
+        "m_deconnecte": "Vinted-Sitzung abgelaufen: Lade deine vinted.fr-Seite neu, VRM macht selbst weiter",
+        "m_pause_429": "Vorsichtspause bis {h} · Vinted hat um langsameres Tempo gebeten · nichts zu tun, es geht von selbst weiter",
+        "m_pause_403": "Vorsichtspause bis {h} · Vinted hat eine Anfrage abgelehnt · nichts zu tun, es geht von selbst weiter",
+        "m_pause": "Vorsichtspause bis {h} · von Vinted erbeten · nichts zu tun, es geht von selbst weiter",
         "m_plafond": "Stundenlimit · weiter um {h}",
         "m_plafond_0": "Stundenlimit · ich mache selbst weiter",
         "m_plafond_jour": "Tageslimit · weiter morgen",
@@ -65779,9 +65858,9 @@ ${desc}`);
         "d_actions_0": "Aktionen diese Stunde: unbekannt",
         "d_jour": "Aktionen heute: {a}/{b}",
         "d_jour_min": "Aktionen heute: mindestens {a}/{b}",
-        "d_pause_429": "Vinted-Pause (zu viele Anfragen) bis {h}",
-        "d_pause_403": "Vinted-Pause (Ablehnung 403) bis {h}",
-        "d_pause": "Vinted-Pause bis {h}",
+        "d_pause_429": "Vorsichtspause bis {h} (Vinted: zu viele Anfragen, 429)",
+        "d_pause_403": "Vorsichtspause bis {h} (Vinted hat eine Anfrage abgelehnt, 403)",
+        "d_pause": "Vorsichtspause bis {h}",
         "d_prudence": "Vorsicht bis {h}: weniger Aktionen",
         "d_dressing": "Kleiderschrank ganz gelesen: {h}",
         "d_dressing_0": "Letztes Lesen des Kleiderschranks: unbekannt",
@@ -65967,7 +66046,7 @@ ${desc}`);
         "e_sante_stockage": "Tagescheck: Die Erweiterung kann nicht mehr schreiben · Chrome neu starten",
         "e_sante_version": "Tagescheck: Es gibt eine neue Version · Erweiterung aktualisieren",
         "e_sante_vinted": "Tagescheck: Vinted-Sitzung abgelaufen · auf vinted.fr neu anmelden",
-        "e_sante_file": "Tagescheck: Eine Aktion hängt · Chrome neu starten",
+        "e_sante_file": "Tagescheck: Eine Aktion wird nicht fertig · Chrome neu starten",
         "e_sante_alarmes": "Tagescheck: Die Wecker der Erweiterung fehlen · Chrome neu starten",
         "e_sante_place": "Tagescheck: Festplatte fast voll · Platz freigeben",
         "e_sante_ok": "Tagescheck: wieder alles in Ordnung",
@@ -65996,7 +66075,7 @@ ${desc}`);
         "cr.g.verifier": "Öffne Vinted und schließe die Prüfung ab",
         "cr.g.compte": "Öffne vinted.fr mit dem richtigen Konto",
         "cr.g.onglet": "Öffne einen vinted.fr-Tab",
-        "cr.g.restreint": "Warte das Ende der Vinted-Sperre ab",
+        "cr.g.restreint": "Warte das Ende der Vinted-Einschränkung ab",
         "cr.g.chrome": "Chrome neu starten",
         "cr.g.rien": "Nichts zu tun",
         "cr.g.maj": "Erweiterung aktualisieren",
@@ -66004,7 +66083,248 @@ ${desc}`);
         "cr.g.site": "Auf der Seite nachsehen, bevor du es wiederholst",
         "cr.g.reessayer": "Versuche es gleich noch einmal",
         "ui.cr": "Was ist passiert?",
-        "ui.cr_vide": "Keine fehlgeschlagene Aktion seit 48 h"
+        "ui.cr_vide": "Keine fehlgeschlagene Aktion seit 48 h",
+        "m_ralenti": "Nichts läuft · Tempo von VRM verlangsamt, wieder normal gegen {h}",
+        "m_ralenti_0": "Nichts läuft · Tempo von VRM verlangsamt, wird von selbst wieder normal",
+        "d_cadence": "Tempo von VRM verlangsamt: {nf} Nachrichten und {na} Aktionen pro Stunde (sonst {rf} und {ra}), nach {nr} {kr} in {hh} Std. · wieder normal gegen {h}, nichts zu tun",
+        "d_cadence_0": "Tempo von VRM verlangsamt: {nf} Nachrichten und {na} Aktionen pro Stunde (sonst {rf} und {ra}), nach {nr} {kr} in {hh} Std. · wird von selbst wieder normal, nichts zu tun",
+        "d_cadence_vues": "Tempo von VRM verlangsamt: {nf} Nachrichten und {na} Aktionen pro Stunde (sonst {rf} und {ra}), deine Aufrufe sinken · wird von selbst wieder normal, nichts zu tun",
+        "d_cadence_precieux": "Wertvolles Konto: Tempo halbiert ({nf} Nachrichten und {na} Aktionen pro Stunde)",
+        "cad.403": "Ablehnungen von Vinted (403)",
+        "cad.429": "Bitten um langsameres Tempo (429)",
+        "cad.captcha": "Prüfungen",
+        "cad.refus": "abgelehnten Aktionen",
+        "cad.msgrefus": "abgelehnten Nachrichten",
+        "cad.pasvu": "nicht gesehenen Aktionen",
+        "cad.masquee": "ausgeblendeten Anzeigen"
+      };
+    }
+  });
+
+  // src/i18n/langues/en/robotFavoris15dec.js
+  var robotFavoris15dec_default2;
+  var init_robotFavoris15dec = __esm({
+    "src/i18n/langues/en/robotFavoris15dec.js"() {
+      robotFavoris15dec_default2 = {
+        "robotfav.annonce_1": "You have 1 new favourite. It goes in {d} min.",
+        "robotfav.annonce_1_0": "You have 1 new favourite. Send time: —.",
+        "robotfav.annonce": "You have {n} new favourites. The first goes in {d} min, then one every {a} to {b} min.",
+        "robotfav.annonce_0": "You have {n} new favourites. First send time: —. Then one every {a} to {b} min.",
+        "robotfav.annonce_maintenant": "You have {n} new favourites. I’m sending the first now, then one every {a} to {b} min.",
+        "robotfav.annonce_1_maintenant": "You have 1 new favourite. I’m sending it now.",
+        "robotfav.cours": "{f}/{n} sent",
+        "robotfav.fini": "Done: {m} messages sent.",
+        "robotfav.fini_1": "Done: 1 message sent.",
+        "robotfav.fini_lot": "Done: {m} messages, including 1 bundle for @{p}.",
+        "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
+        "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
+        "robotfav.fini_rien": "Nothing sent: {s} already contacted or no longer for sale.",
+        "robotfav.sautes": "{s} skipped: already contacted or no longer for sale.",
+        "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
+        "robotfav.arret_vinted_0": "Safety pause: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
+        "robotfav.arret_captcha": "Waiting: Vinted asks for a check. Open vinted.fr, open a listing and answer it: VRM resumes on its own.",
+        "robotfav.arret_tout": "Paused: you tapped “Stop all”. Tap “Resume” in the VRM panel.",
+        "robotfav.arret_pause": "Paused (your choice). Tap “Resume” in the VRM panel.",
+        "robotfav.arret_quota": "Hourly limit reached. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_quota_0": "Hourly limit reached. The next one goes within the hour, nothing to do.",
+        "robotfav.arret_jour": "Daily limit reached. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_jour_0": "Daily limit reached. The next one goes tomorrow, nothing to do.",
+        "robotfav.arret_quota_n": "{n} messages sent this hour, that’s the limit. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_jour_n": "{n} actions today, that’s the daily limit. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_horaires": "Outside your hours. I’ll resume on my own at the next slot.",
+        "robotfav.arret_precieux": "“Precious account” is on: no automatic sending on this account. You can turn it off in Settings.",
+        "robotfav.arret_onglet": "Waiting: keep a vinted.fr tab open on this account.",
+        "robotfav.arret_session": "Waiting: your Vinted session expired. Reload your Vinted page.",
+        "robotfav.arret_geste": "Waiting: an action awaits you in the VRM panel → Favourites.",
+        "robotfav.arret_offre": "Paused: your plan’s limit is reached.",
+        "robotfav.arret_eteint": "Automatic sending is off.",
+        "robotfav.titre": "Automatic sending",
+        "robotfav.eteint": "Off",
+        "robotfav.allume": "On",
+        "robotfav.regler": "Set up",
+        "robotfav.pasSu": "Not read by the extension yet.",
+        "robotfav.rien": "On: waiting for a new favourite.",
+        "robotfav.lot": "Bundles offered",
+        "robotfav.arret_reduite_n": "{n} messages this hour: VRM slowed down after Vinted refusals. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_actions_n": "{n} actions this hour, that’s the limit. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_prudence_n": "{n} actions this hour: VRM slows down for 24 h after a Vinted refusal. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_rodage_n": "New account: VRM goes gently ({n} actions per hour). The next one goes at {h}, nothing to do.",
+        "robotfav.arret_attente_ouverture": "Vinted was just opened: VRM waits a little. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_attente_autre": "Another account just acted: VRM waits its turn. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_attente_serie": "Same sending on another account: VRM spaces them out. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_attente_pause": "Short VRM pause. The next one goes at {h}, nothing to do.",
+        "robotfav.arret_attente_pause_0": "Short VRM pause. The next one goes on its own, nothing to do."
+      };
+    }
+  });
+
+  // src/i18n/langues/es/robotFavoris15dec.js
+  var robotFavoris15dec_default3;
+  var init_robotFavoris15dec2 = __esm({
+    "src/i18n/langues/es/robotFavoris15dec.js"() {
+      robotFavoris15dec_default3 = {
+        "robotfav.annonce_1": "Tienes 1 favorito nuevo. Sale en {d} min.",
+        "robotfav.annonce_1_0": "Tienes 1 favorito nuevo. Hora del envío: —.",
+        "robotfav.annonce": "Tienes {n} favoritos nuevos. El primero sale en {d} min, luego uno cada {a} a {b} min.",
+        "robotfav.annonce_0": "Tienes {n} favoritos nuevos. Hora del primer envío: —. Luego uno cada {a} a {b} min.",
+        "robotfav.annonce_maintenant": "Tienes {n} favoritos nuevos. Envío el primero ahora, luego uno cada {a} a {b} min.",
+        "robotfav.annonce_1_maintenant": "Tienes 1 favorito nuevo. Lo envío ahora.",
+        "robotfav.cours": "{f}/{n} enviados",
+        "robotfav.fini": "Hecho: {m} mensajes enviados.",
+        "robotfav.fini_1": "Hecho: 1 mensaje enviado.",
+        "robotfav.fini_lot": "Hecho: {m} mensajes, incluido 1 lote para @{p}.",
+        "robotfav.fini_lot_seul": "Hecho: 1 lote propuesto a @{p}.",
+        "robotfav.fini_lots": "Hecho: {m} mensajes, incluidos {l} lotes.",
+        "robotfav.fini_rien": "Nada enviado: {s} ya contactados o ya no en venta.",
+        "robotfav.sautes": "{s} omitidos: ya contactados o ya no en venta.",
+        "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
+        "robotfav.arret_vinted_0": "Pausa de prudencia: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
+        "robotfav.arret_captcha": "En espera: Vinted pide una verificación. Abre vinted.fr, abre un anuncio y respóndela: VRM retoma solo.",
+        "robotfav.arret_tout": "En pausa: tocaste «Detener todo». Toca «Reanudar» en el panel de VRM.",
+        "robotfav.arret_pause": "En pausa (tu elección). Toca «Reanudar» en el panel de VRM.",
+        "robotfav.arret_quota": "Límite de la hora alcanzado. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_quota_0": "Límite de la hora alcanzado. El siguiente sale en menos de una hora, nada que hacer.",
+        "robotfav.arret_jour": "Límite del día alcanzado. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_jour_0": "Límite del día alcanzado. El siguiente sale mañana, nada que hacer.",
+        "robotfav.arret_quota_n": "{n} mensajes enviados esta hora, es el límite. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_jour_n": "{n} acciones hoy, es el límite del día. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_horaires": "Fuera de tu horario. Retomo solo en la próxima franja.",
+        "robotfav.arret_precieux": "«Cuenta valiosa» activada: sin envío automático en esta cuenta. Puedes desactivarla en Ajustes.",
+        "robotfav.arret_onglet": "En espera: deja una pestaña de vinted.fr abierta con esta cuenta.",
+        "robotfav.arret_session": "En espera: tu sesión de Vinted caducó. Recarga tu página de Vinted.",
+        "robotfav.arret_geste": "En espera: te espera una acción en el panel de VRM → Favoritos.",
+        "robotfav.arret_offre": "En pausa: se alcanzó el límite de tu plan.",
+        "robotfav.arret_eteint": "Envío automático desactivado.",
+        "robotfav.titre": "Envío automático",
+        "robotfav.eteint": "Desactivado",
+        "robotfav.allume": "Activado",
+        "robotfav.regler": "Ajustar",
+        "robotfav.pasSu": "La extensión aún no lo ha leído.",
+        "robotfav.rien": "Activado: espero un favorito nuevo.",
+        "robotfav.lot": "Lotes propuestos",
+        "robotfav.arret_reduite_n": "{n} mensajes esta hora: VRM fue más despacio tras rechazos de Vinted. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_actions_n": "{n} acciones esta hora, es el límite. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_prudence_n": "{n} acciones esta hora: VRM va más despacio 24 h tras un rechazo de Vinted. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_rodage_n": "Cuenta reciente: VRM va con calma ({n} acciones por hora). El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_attente_ouverture": "Vinted se acaba de abrir: VRM espera un poco. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_attente_autre": "Otra cuenta acaba de actuar: VRM espera su turno. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_attente_serie": "Mismo envío en otra cuenta: VRM los espacia. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_attente_pause": "Pausa corta de VRM. El siguiente sale a las {h}, nada que hacer.",
+        "robotfav.arret_attente_pause_0": "Pausa corta de VRM. El siguiente sale solo, nada que hacer."
+      };
+    }
+  });
+
+  // src/i18n/langues/it/robotFavoris15dec.js
+  var robotFavoris15dec_default4;
+  var init_robotFavoris15dec3 = __esm({
+    "src/i18n/langues/it/robotFavoris15dec.js"() {
+      robotFavoris15dec_default4 = {
+        "robotfav.annonce_1": "Hai 1 nuovo preferito. Parte tra {d} min.",
+        "robotfav.annonce_1_0": "Hai 1 nuovo preferito. Ora dell’invio: —.",
+        "robotfav.annonce": "Hai {n} nuovi preferiti. Il primo parte tra {d} min, poi uno ogni {a}–{b} min.",
+        "robotfav.annonce_0": "Hai {n} nuovi preferiti. Ora del primo invio: —. Poi uno ogni {a}–{b} min.",
+        "robotfav.annonce_maintenant": "Hai {n} nuovi preferiti. Invio il primo adesso, poi uno ogni {a}–{b} min.",
+        "robotfav.annonce_1_maintenant": "Hai 1 nuovo preferito. Lo invio adesso.",
+        "robotfav.cours": "{f}/{n} inviati",
+        "robotfav.fini": "Fatto: {m} messaggi inviati.",
+        "robotfav.fini_1": "Fatto: 1 messaggio inviato.",
+        "robotfav.fini_lot": "Fatto: {m} messaggi, di cui 1 lotto per @{p}.",
+        "robotfav.fini_lot_seul": "Fatto: 1 lotto proposto a @{p}.",
+        "robotfav.fini_lots": "Fatto: {m} messaggi, di cui {l} lotti.",
+        "robotfav.fini_rien": "Niente inviato: {s} già contattati o non più in vendita.",
+        "robotfav.sautes": "{s} saltati: già contattati o non più in vendita.",
+        "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
+        "robotfav.arret_vinted_0": "Pausa di prudenza: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
+        "robotfav.arret_captcha": "In attesa: Vinted chiede una verifica. Apri vinted.fr, apri un annuncio e rispondi: VRM riprende da solo.",
+        "robotfav.arret_tout": "In pausa: hai toccato «Ferma tutto». Tocca «Riprendi» nel pannello VRM.",
+        "robotfav.arret_pause": "In pausa (tua scelta). Tocca «Riprendi» nel pannello VRM.",
+        "robotfav.arret_quota": "Limite orario raggiunto. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_quota_0": "Limite orario raggiunto. Il prossimo parte entro un’ora, niente da fare.",
+        "robotfav.arret_jour": "Limite giornaliero raggiunto. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_jour_0": "Limite giornaliero raggiunto. Il prossimo parte domani, niente da fare.",
+        "robotfav.arret_quota_n": "{n} messaggi inviati in quest’ora, è il limite. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_jour_n": "{n} azioni oggi, è il limite del giorno. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_horaires": "Fuori dai tuoi orari. Riprendo da solo alla prossima fascia.",
+        "robotfav.arret_precieux": "«Account prezioso» attivo: nessun invio automatico su questo account. Puoi spegnerlo nelle Impostazioni.",
+        "robotfav.arret_onglet": "In attesa: tieni aperta una scheda vinted.fr su questo account.",
+        "robotfav.arret_session": "In attesa: la tua sessione Vinted è scaduta. Ricarica la pagina Vinted.",
+        "robotfav.arret_geste": "In attesa: ti aspetta un’azione nel pannello VRM → Preferiti.",
+        "robotfav.arret_offre": "In pausa: il limite del tuo piano è raggiunto.",
+        "robotfav.arret_eteint": "Invio automatico spento.",
+        "robotfav.titre": "Invio automatico",
+        "robotfav.eteint": "Spento",
+        "robotfav.allume": "Acceso",
+        "robotfav.regler": "Imposta",
+        "robotfav.pasSu": "Non ancora letto dall’estensione.",
+        "robotfav.rien": "Acceso: aspetto un nuovo preferito.",
+        "robotfav.lot": "Lotti proposti",
+        "robotfav.arret_reduite_n": "{n} messaggi in quest’ora: VRM ha rallentato dopo dei rifiuti di Vinted. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_actions_n": "{n} azioni in quest’ora, è il limite. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_prudence_n": "{n} azioni in quest’ora: VRM rallenta per 24 h dopo un rifiuto di Vinted. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_rodage_n": "Account recente: VRM va piano ({n} azioni all’ora). Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_attente_ouverture": "Vinted è appena stato aperto: VRM aspetta un po’. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_attente_autre": "Un altro account ha appena agito: VRM aspetta il suo turno. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_attente_serie": "Stesso invio su un altro account: VRM li distanzia. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_attente_pause": "Breve pausa di VRM. Il prossimo parte alle {h}, niente da fare.",
+        "robotfav.arret_attente_pause_0": "Breve pausa di VRM. Il prossimo parte da solo, niente da fare."
+      };
+    }
+  });
+
+  // src/i18n/langues/de/robotFavoris15dec.js
+  var robotFavoris15dec_default5;
+  var init_robotFavoris15dec4 = __esm({
+    "src/i18n/langues/de/robotFavoris15dec.js"() {
+      robotFavoris15dec_default5 = {
+        "robotfav.annonce_1": "Du hast 1 neuen Favoriten. Er geht in {d} Min. raus.",
+        "robotfav.annonce_1_0": "Du hast 1 neuen Favoriten. Versandzeit: —.",
+        "robotfav.annonce": "Du hast {n} neue Favoriten. Der erste geht in {d} Min. raus, dann einer alle {a} bis {b} Min.",
+        "robotfav.annonce_0": "Du hast {n} neue Favoriten. Zeit des ersten Versands: —. Dann einer alle {a} bis {b} Min.",
+        "robotfav.annonce_maintenant": "Du hast {n} neue Favoriten. Ich sende den ersten jetzt, dann einen alle {a} bis {b} Min.",
+        "robotfav.annonce_1_maintenant": "Du hast 1 neuen Favoriten. Ich sende ihn jetzt.",
+        "robotfav.cours": "{f}/{n} gesendet",
+        "robotfav.fini": "Erledigt: {m} Nachrichten gesendet.",
+        "robotfav.fini_1": "Erledigt: 1 Nachricht gesendet.",
+        "robotfav.fini_lot": "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}.",
+        "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
+        "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
+        "robotfav.fini_rien": "Nichts gesendet: {s} schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.sautes": "{s} übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
+        "robotfav.arret_vinted_0": "Vorsichtspause: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
+        "robotfav.arret_captcha": "Wartet: Vinted möchte eine Prüfung. Öffne vinted.fr, öffne eine Anzeige und beantworte sie: VRM macht selbst weiter.",
+        "robotfav.arret_tout": "Pausiert: Du hast „Alles stoppen“ getippt. Tippe im VRM-Panel auf „Fortsetzen“.",
+        "robotfav.arret_pause": "Pausiert (deine Wahl). Tippe im VRM-Panel auf „Fortsetzen“.",
+        "robotfav.arret_quota": "Stundenlimit erreicht. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_quota_0": "Stundenlimit erreicht. Die nächste geht innerhalb einer Stunde raus, nichts zu tun.",
+        "robotfav.arret_jour": "Tageslimit erreicht. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_jour_0": "Tageslimit erreicht. Die nächste geht morgen raus, nichts zu tun.",
+        "robotfav.arret_quota_n": "{n} Nachrichten diese Stunde gesendet, das ist das Limit. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_jour_n": "{n} Aktionen heute, das ist das Tageslimit. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_horaires": "Außerhalb deiner Zeiten. Ich mache im nächsten Zeitfenster selbst weiter.",
+        "robotfav.arret_precieux": "„Wertvolles Konto“ ist an: kein automatischer Versand auf diesem Konto. Du kannst es in den Einstellungen ausschalten.",
+        "robotfav.arret_onglet": "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen.",
+        "robotfav.arret_session": "Wartet: Deine Vinted-Sitzung ist abgelaufen. Lade deine Vinted-Seite neu.",
+        "robotfav.arret_geste": "Wartet: Im VRM-Panel → Favoriten wartet eine Aktion auf dich.",
+        "robotfav.arret_offre": "Pausiert: Das Limit deines Tarifs ist erreicht.",
+        "robotfav.arret_eteint": "Automatischer Versand ist aus.",
+        "robotfav.titre": "Automatisches Senden",
+        "robotfav.eteint": "Aus",
+        "robotfav.allume": "An",
+        "robotfav.regler": "Einstellen",
+        "robotfav.pasSu": "Von der Erweiterung noch nicht gelesen.",
+        "robotfav.rien": "An: Ich warte auf einen neuen Favoriten.",
+        "robotfav.lot": "Pakete angeboten",
+        "robotfav.arret_reduite_n": "{n} Nachrichten diese Stunde: VRM ist nach Ablehnungen von Vinted langsamer geworden. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_actions_n": "{n} Aktionen diese Stunde, das ist das Limit. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_prudence_n": "{n} Aktionen diese Stunde: VRM ist nach einer Ablehnung von Vinted 24 Std. langsamer. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_rodage_n": "Neues Konto: VRM geht es ruhig an ({n} Aktionen pro Stunde). Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_attente_ouverture": "Vinted wurde gerade geöffnet: VRM wartet kurz. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_attente_autre": "Ein anderes Konto hat gerade gehandelt: VRM wartet, bis es dran ist. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_attente_serie": "Gleicher Versand auf einem anderen Konto: VRM verteilt beide. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_attente_pause": "Kurze VRM-Pause. Die nächste geht um {h} raus, nichts zu tun.",
+        "robotfav.arret_attente_pause_0": "Kurze VRM-Pause. Die nächste geht von selbst raus, nichts zu tun."
       };
     }
   });
@@ -66054,8 +66374,14 @@ ${desc}`);
     RAISONS_SAUT: () => RAISONS_SAUT,
     RC_ETAT_FRAIS_MS: () => RC_ETAT_FRAIS_MS,
     RC_SORTES: () => RC_SORTES,
+    RF_ATTENTES: () => RF_ATTENTES,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
+    RF_DE: () => robotFavoris15dec_default5,
     RF_ECART_MIN: () => RF_ECART_MIN,
+    RF_EN: () => robotFavoris15dec_default2,
+    RF_ES: () => robotFavoris15dec_default3,
+    RF_FR: () => robotFavoris15dec_default,
+    RF_IT: () => robotFavoris15dec_default4,
     RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
     RF_PREMIER_S: () => RF_PREMIER_S,
     RJ_AUTO_SORTES: () => RJ_AUTO_SORTES,
@@ -66216,6 +66542,7 @@ ${desc}`);
     reponsesDepuisIds: () => reponsesDepuisIds,
     resumeVerif: () => resumeVerif,
     retenirReponses: () => retenirReponses,
+    rfArretDeGarde: () => rfArretDeGarde,
     rfCodeArret: () => rfCodeArret,
     rfDans: () => rfDans,
     rfLue: () => rfLue,
@@ -69244,7 +69571,33 @@ ${[...new Set(reste)].join("\n")}`;
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
-  var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "session", "geste", "offre", "eteint"];
+  var RF_CODES_ARRET = [
+    "vinted",
+    "captcha",
+    "tout",
+    "pause",
+    "quota",
+    "jour",
+    "horaires",
+    "precieux",
+    "onglet",
+    "session",
+    "geste",
+    "offre",
+    "eteint",
+    // 28 déc. (Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : CHAQUE attente du moteur a son
+    //   nom — la cadence ralentie par la note du compte (`reduite`), la limite des ACTIONS de l'heure (pas des messages : `actions`),
+    //   la prudence de 24 h après un refus (`prudence`), un compte récent (`rodage`), et les courtes attentes de la discrétion
+    //   (`attente`, avec `w` : ouverture · autre · serie · pause). Avant, elles se taisaient : le robot disait « J'envoie le premier
+    //   maintenant » pendant que rien ne partait.
+    "reduite",
+    "actions",
+    "prudence",
+    "rodage",
+    "attente"
+  ];
+  var RF_ATTENTES = { ouverture: "ouverture", "autre-compte": "autre", serie: "serie" };
+  var RF_AVEC_N = ["quota", "jour", "reduite", "actions", "prudence", "rodage"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
   var RF_VIE_MS = 24 * 36e5;
   var rfEnt = (x) => {
@@ -69269,6 +69622,7 @@ ${[...new Set(reste)].join("\n")}`;
       code: s3.etat === "arret" && RF_CODES_ARRET.includes(s3.code) ? s3.code : "",
       jusqua: rfEnt(s3.jusqua),
       ...s3.etat === "arret" && rfEnt(s3.max) ? { max: rfEnt(s3.max) } : {},
+      ...s3.etat === "arret" && s3.code === "attente" ? { w: Object.values(RF_ATTENTES).includes(s3.w) ? s3.w : "pause" } : {},
       premier: rfEnt(s3.premier),
       n: rfEnt(s3.n),
       at: rfEnt(s3.at)
@@ -69318,9 +69672,12 @@ ${[...new Set(reste)].join("\n")}`;
     }
     if (q === "arret") {
       if (!rfActive(s3) || !RF_CODES_ARRET.includes(ev.code)) return avant;
-      const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max);
-      if (s3.etat === "arret" && s3.code === ev.code && s3.jusqua === jusqua) return avant;
-      return pose(Object.assign({}, s3, { etat: "arret", code: ev.code, jusqua, ...max ? { max } : {} }));
+      const jusqua = rfEnt(ev.jusqua), max = rfEnt(ev.max), w = ev.code === "attente" ? Object.values(RF_ATTENTES).includes(ev.w) ? ev.w : "pause" : "";
+      if (s3.etat === "arret" && s3.code === ev.code && s3.jusqua === jusqua && (s3.max || 0) === max && (s3.w || "") === w) return avant;
+      const sansVieux = Object.assign({}, s3);
+      delete sansVieux.max;
+      delete sansVieux.w;
+      return pose(Object.assign(sansVieux, { etat: "arret", code: ev.code, jusqua, ...max ? { max } : {}, ...w ? { w } : {} }));
     }
     if (q === "eteint") return rfActive(s3) ? pose(Object.assign({}, s3, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
@@ -69337,9 +69694,11 @@ ${[...new Set(reste)].join("\n")}`;
     }
     if (s3.etat === "cours") return [{ cle: "cours", v: { f: s3.faits, n: s3.total } }];
     if (s3.etat === "arret") {
-      const c = s3.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
-      const val = ["quota", "jour"].includes(c) && s3.max && s3.jusqua;
-      return [{ cle: "arret_" + c + (val ? "_n" : date && !s3.jusqua ? "_0" : ""), v: val ? { h: s3.jusqua, n: s3.max } : date && s3.jusqua ? { h: s3.jusqua } : {} }, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
+      const c0 = s3.code || "geste", val = RF_AVEC_N.includes(c0) && s3.max && s3.jusqua;
+      const c = RF_AVEC_N.includes(c0) && !val && c0 !== "jour" ? "quota" : c0 === "attente" ? "attente_" + (s3.w || "pause") : c0;
+      const date = ["vinted", "quota", "jour"].includes(c) || /^attente_/.test(c);
+      const tete = /^attente_/.test(c) && !s3.jusqua ? { cle: "arret_attente_pause_0", v: {} } : { cle: "arret_" + c + (val ? "_n" : date && !s3.jusqua ? "_0" : ""), v: val ? { h: s3.jusqua, n: s3.max } : date && s3.jusqua ? { h: s3.jusqua } : {} };
+      return [tete, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
     if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
@@ -69375,6 +69734,20 @@ ${[...new Set(reste)].join("\n")}`;
       offre: "offre",
       eteint: "eteint"
     }[String(etat || "")] || "";
+  }
+  function rfArretDeGarde(av, cad, maintenant) {
+    if (!av || !(Number(av.ms) > 0)) return null;
+    const t = Number(maintenant) || 0, jusqua = t + Math.round(Number(av.ms)), max = rfEnt(av.limite);
+    const ap = cad && cad.applique && typeof cad.applique === "object" ? cad.applique : null;
+    const q = String(av.quoi || "");
+    if (q === "jour") return { quoi: "arret", code: "jour", jusqua, max };
+    if (q === "heure") return { quoi: "arret", code: av.montee ? "rodage" : av.prudence ? "prudence" : "actions", jusqua, max };
+    if (q === "sorte") {
+      const reg = ap && ap.reglage ? rfEnt(ap.reglage.favorisHeure) : 0;
+      return { quoi: "arret", code: ap && ap.reduite === true && (ap.par || []).includes("note") && max && reg && max < reg ? "reduite" : "quota", jusqua, max };
+    }
+    if (q === "file-pause") return { quoi: "arret", code: "pause", jusqua: 0 };
+    return { quoi: "arret", code: "attente", w: RF_ATTENTES[q] || "pause", jusqua };
   }
 
   // src/robotVoix.js
@@ -69889,6 +70262,7 @@ ${[...new Set(reste)].join("\n")}`;
   var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
   var RJ_POURQUOI = ["plancher", "paliers", "seuil", "regle", "ailleurs", "ailleurs_annulee", "atelier", "stock", "cycle", "favori_lance", "favori_auto"];
   var RJ_AUTO_MSG = ["envoye", "engagee", "passu", "pas_parti", "tonmsg"];
+  var RJ_CADENCE_SORTES = ["403", "429", "captcha", "refus", "msgrefus", "pasvu", "masquee"];
   var RJ_PARLE = ["verification", "moderation", "deconnecte", "restreint", "auto", "coupee", "sante"];
   var rjEnt = (x) => {
     const n = Number(x);
@@ -70139,6 +70513,13 @@ ${[...new Set(reste)].join("\n")}`;
       }
       if (s3.raison === "plafond_jour") return { cle: "m_plafond_jour", v: {}, ton: "attente" };
     }
+    {
+      const sf = vinted && x.favoris ? rfLue(x.favoris) : null;
+      if (sf && sf.etat === "arret" && sf.code && sf.code !== "eteint") {
+        const ph = (rfPhrases(sf, t) || [])[0];
+        if (ph) return { cle: "m_favoris", v: { rf: ph }, ton: ["captcha", "tout", "pause", "onglet", "session", "geste", "offre", "precieux"].includes(sf.code) ? "geste" : "attente" };
+      }
+    }
     if (fi && fi.pause === "oui") return { cle: "m_file_pause", v: {}, ton: "geste" };
     if (fi && fi.cours && typeof fi.cours === "object") {
       const so = RJ_SORTES.includes(fi.cours.s) ? fi.cours.s : "autre", n = rjNum(fi.cours.n);
@@ -70153,6 +70534,13 @@ ${[...new Set(reste)].join("\n")}`;
       const d = h(s3.jusqua);
       return { cle: d ? "m_prudence" : "m_prudence_0", v: d || {}, ton: "repos" };
     }
+    {
+      const cd = vinted && x.cadence && typeof x.cadence === "object" && x.cadence.reduite === true ? x.cadence : null;
+      if (cd && (!fi || !fi.cours && !fi.prochain)) {
+        const d = h(cd.h);
+        return { cle: d ? "m_ralenti" : "m_ralenti_0", v: d || {}, ton: "repos" };
+      }
+    }
     if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s3 === null || s3 === void 0 || x.pause === void 0)) return fi ? { cle: "m_rien", v: {}, ton: "repos" } : { cle: "m_passu", v: {}, ton: "passu" };
     return { cle: "m_repos", v: {}, ton: "repos" };
   }
@@ -70166,6 +70554,15 @@ ${[...new Set(reste)].join("\n")}`;
       if (s3 && typeof s3 === "object" && rjEnt(s3.j) != null && rjEnt(s3.maxJ) > 0) l.push({ cle: s3.complet === false ? "d_jour_min" : "d_jour", v: { a: rjEnt(s3.j), b: rjEnt(s3.maxJ) } });
       if (x.pause && typeof x.pause === "object" && rjMs(x.pause.jusqua)) l.push({ cle: [403, 429].includes(Number(x.pause.statut)) ? "d_pause_" + Number(x.pause.statut) : "d_pause", v: { h: rjMs(x.pause.jusqua) } });
       if (s3 && typeof s3 === "object" && s3.raison === "prudence" && rjMs(s3.jusqua)) l.push({ cle: "d_prudence", v: { h: rjMs(s3.jusqua) } });
+      {
+        const cd = x.cadence && typeof x.cadence === "object" && x.cadence.reduite === true ? x.cadence : null;
+        if (cd && rjEnt(cd.nf) != null && rjEnt(cd.na) != null && rjEnt(cd.rf) && rjEnt(cd.ra)) {
+          const base = { nf: rjEnt(cd.nf), na: rjEnt(cd.na), rf: rjEnt(cd.rf), ra: rjEnt(cd.ra) };
+          if (cd.precieux === true && !cd.note) l.push({ cle: "d_cadence_precieux", v: { nf: base.nf, na: base.na } });
+          else if (cd.k === "vues") l.push({ cle: "d_cadence_vues", v: base });
+          else if (RJ_CADENCE_SORTES.includes(cd.k) && rjEnt(cd.n) && [24, 72].includes(Number(cd.hh))) l.push({ cle: rjMs(cd.h) ? "d_cadence" : "d_cadence_0", v: Object.assign(base, { nr: rjEnt(cd.n), kr: cd.k, hh: Number(cd.hh) }, rjMs(cd.h) ? { h: rjMs(cd.h) } : {}) });
+        }
+      }
       l.push(x.dressingAt === null || x.dressingAt === void 0 ? { cle: "d_dressing_0", v: {} } : rjMs(x.dressingAt) ? { cle: "d_dressing", v: { h: rjMs(x.dressingAt) } } : { cle: "d_dressing_jamais", v: {} });
     }
     const fi = x.file && typeof x.file === "object" ? x.file : null;
@@ -70206,6 +70603,22 @@ ${[...new Set(reste)].join("\n")}`;
   function rjTexte(p, traduire, locale, maintenant) {
     if (!p || !p.cle || typeof traduire !== "function") return "";
     if (p.cle === "ch") return rcTexte(p.v && p.v.ph, traduire, locale);
+    if (p.cle === "m_favoris") {
+      const rf = p.v && p.v.rf && typeof p.v.rf === "object" ? p.v.rf : null;
+      if (!rf || !/^[a-z0-9_]{1,40}$/.test(String(rf.cle || ""))) return "";
+      const vv = Object.assign({}, rf.v || {});
+      if (vv.h != null) {
+        vv.h = rjHeure(vv.h, locale, maintenant);
+        if (!vv.h) return "";
+      }
+      if (vv.d != null) {
+        const m = rfDans(vv.d, Number(maintenant) || Date.now());
+        if (m == null) return "";
+        vv.d = m;
+      }
+      const t0 = traduire("robotfav." + rf.cle, vv);
+      return typeof t0 === "string" && t0 && t0 !== "robotfav." + rf.cle ? t0 : "";
+    }
     const v2 = Object.assign({}, p.v || {});
     if (v2.h != null) {
       v2.h = rjHeure(v2.h, locale, maintenant);
@@ -70239,6 +70652,10 @@ ${[...new Set(reste)].join("\n")}`;
     if (v2.f != null) {
       v2.f = tx("f." + v2.f);
       if (!v2.f) return "";
+    }
+    if (v2.kr != null) {
+      v2.kr = tx("cad." + v2.kr);
+      if (!v2.kr) return "";
     }
     const r = v2.r;
     delete v2.r;
@@ -70321,17 +70738,17 @@ ${[...new Set(reste)].join("\n")}`;
 
   // src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
-    "e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h} · rien à faire, ça reprend seul",
-    "e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h} · rien à faire, ça reprend seul",
-    "e_pause": "Vinted demande une pause jusqu’à {h} · rien à faire, ça reprend seul",
-    "e_pause_429_0": "Vinted : trop de requêtes · pause posée",
-    "e_pause_403_0": "Vinted a refusé (403) · pause posée",
-    "e_pause_0": "Vinted demande une pause",
+    "e_pause_429": "Pause de prudence jusqu’à {h} · Vinted a demandé de ralentir · ça reprend seul",
+    "e_pause_403": "Pause de prudence jusqu’à {h} · Vinted a refusé une demande (403) · ça reprend seul",
+    "e_pause": "Pause de prudence jusqu’à {h} · demandée par Vinted · ça reprend seul",
+    "e_pause_429_0": "Pause de prudence · Vinted a demandé de ralentir",
+    "e_pause_403_0": "Pause de prudence · Vinted a refusé une demande (403)",
+    "e_pause_0": "Pause de prudence demandée par Vinted",
     "e_prudence": "Prudence : moins d’actions jusqu’à {h}",
     "e_prudence_0": "Prudence 24 h : moins d’actions",
     "e_verification": "Vinted demande une vérification",
     "e_moderation": "Vinted a modéré ce compte",
-    "e_deconnecte": "Compte déconnecté de vinted.fr",
+    "e_deconnecte": "Session Vinted expirée · VRM attend que tu recharges vinted.fr",
     "e_verif_passee": "Vinted répond : c’est reparti",
     "e_arret": "Tout arrêté (ton choix)",
     "e_reprise": "Tout reprend (ton choix)",
@@ -70363,17 +70780,17 @@ ${[...new Set(reste)].join("\n")}`;
     "e_marque_0": "Marque reconnue",
     "m_pas_relie": "Pas relié à VRM : connecte-moi",
     "m_arrete": "Tout est arrêté : touche Reprendre",
-    "m_banni": "Compte banni par Vinted : rien ne part",
+    "m_banni": "Vinted a fermé ce compte : VRM n’y fait plus rien",
     "m_restreint": "Compte restreint par Vinted jusqu’au {d} · rien d’automatique, répondre reste possible",
     "m_restreint_0": "Compte restreint par Vinted · rien d’automatique, répondre reste possible",
-    "m_suspendu": "Compte suspendu par Vinted jusqu’au {d} · rien d’automatique, répondre reste possible",
-    "m_suspendu_0": "Compte suspendu par Vinted · rien d’automatique, répondre reste possible",
+    "m_suspendu": "Compte mis en pause par Vinted jusqu’au {d} · rien d’automatique, répondre reste possible",
+    "m_suspendu_0": "Compte mis en pause par Vinted · rien d’automatique, répondre reste possible",
     "m_verification": "Vinted demande une vérification · fais-la sur vinted.fr",
     "m_moderation": "Vinted a modéré ce compte : regarde tes annonces sur vinted.fr",
-    "m_deconnecte": "VRM attend : recharge ta page vinted.fr",
-    "m_pause_429": "En pause jusqu’à {h} · trop de requêtes · rien à faire, ça reprend seul",
-    "m_pause_403": "En pause jusqu’à {h} · Vinted a refusé · rien à faire, ça reprend seul",
-    "m_pause": "En pause jusqu’à {h} · demandé par Vinted · rien à faire, ça reprend seul",
+    "m_deconnecte": "Session Vinted expirée : recharge ta page vinted.fr, VRM reprend seul",
+    "m_pause_429": "Pause de prudence jusqu’à {h} · Vinted a demandé de ralentir · rien à faire, ça reprend seul",
+    "m_pause_403": "Pause de prudence jusqu’à {h} · Vinted a refusé une demande · rien à faire, ça reprend seul",
+    "m_pause": "Pause de prudence jusqu’à {h} · demandée par Vinted · rien à faire, ça reprend seul",
     "m_plafond": "Limite de l’heure · je reprends à {h}",
     "m_plafond_0": "Limite de l’heure · je reprends seul",
     "m_plafond_jour": "Limite du jour · je reprends demain",
@@ -70401,9 +70818,9 @@ ${[...new Set(reste)].join("\n")}`;
     "d_actions_0": "Actions cette heure : pas su",
     "d_jour": "Actions aujourd’hui : {a}/{b}",
     "d_jour_min": "Actions aujourd’hui : au moins {a}/{b}",
-    "d_pause_429": "Pause Vinted (trop de requêtes) jusqu’à {h}",
-    "d_pause_403": "Pause Vinted (refus 403) jusqu’à {h}",
-    "d_pause": "Pause Vinted jusqu’à {h}",
+    "d_pause_429": "Pause de prudence jusqu’à {h} (Vinted : trop de demandes, 429)",
+    "d_pause_403": "Pause de prudence jusqu’à {h} (Vinted a refusé une demande, 403)",
+    "d_pause": "Pause de prudence jusqu’à {h}",
     "d_prudence": "Prudence jusqu’à {h} : moins d’actions",
     "d_dressing": "Dressing lu en entier : {h}",
     "d_dressing_0": "Dernière lecture du dressing : pas sue",
@@ -70589,7 +71006,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_sante_stockage": "Bilan du jour : l’extension n’arrive plus à écrire · redémarre Chrome",
     "e_sante_version": "Bilan du jour : une nouvelle version existe · mets l’extension à jour",
     "e_sante_vinted": "Bilan du jour : session Vinted expirée · reconnecte-toi sur vinted.fr",
-    "e_sante_file": "Bilan du jour : une action est bloquée · redémarre Chrome",
+    "e_sante_file": "Bilan du jour : une action ne se termine pas · redémarre Chrome",
     "e_sante_alarmes": "Bilan du jour : les réveils de l’extension manquent · redémarre Chrome",
     "e_sante_place": "Bilan du jour : disque presque plein · libère de la place",
     "e_sante_ok": "Bilan du jour : tout va bien à nouveau",
@@ -70626,7 +71043,20 @@ ${[...new Set(reste)].join("\n")}`;
     "cr.g.site": "Regarde sur le site avant de refaire",
     "cr.g.reessayer": "Réessaie dans un moment",
     "ui.cr": "Que s’est-il passé ?",
-    "ui.cr_vide": "Aucune action ratée depuis 48 h"
+    "ui.cr_vide": "Aucune action ratée depuis 48 h",
+    "m_ralenti": "Rien en cours · rythme ralenti par VRM, retour normal vers {h}",
+    "m_ralenti_0": "Rien en cours · rythme ralenti par VRM, retour normal seul",
+    "d_cadence": "Rythme ralenti par VRM : {nf} messages et {na} actions par heure (d’habitude {rf} et {ra}), après {nr} {kr} en {hh} h · retour normal vers {h}, rien à faire",
+    "d_cadence_0": "Rythme ralenti par VRM : {nf} messages et {na} actions par heure (d’habitude {rf} et {ra}), après {nr} {kr} en {hh} h · retour normal seul, rien à faire",
+    "d_cadence_vues": "Rythme ralenti par VRM : {nf} messages et {na} actions par heure (d’habitude {rf} et {ra}), tes vues baissent · retour normal seul, rien à faire",
+    "d_cadence_precieux": "Compte précieux : rythme divisé par deux ({nf} messages et {na} actions par heure)",
+    "cad.403": "refus de Vinted (403)",
+    "cad.429": "demandes de ralentir (429)",
+    "cad.captcha": "vérifications",
+    "cad.refus": "gestes refusés",
+    "cad.msgrefus": "messages refusés",
+    "cad.pasvu": "gestes pas vus",
+    "cad.masquee": "annonces masquées"
   };
 
   // <stdin>
@@ -70634,6 +71064,64 @@ ${[...new Set(reste)].join("\n")}`;
   init_robotJournal2();
   init_robotJournal3();
   init_robotJournal4();
+
+  // src/i18n/langues/fr/robotFavoris15dec.js
+  var robotFavoris15dec_default = {
+    "robotfav.annonce_1": "Tu as 1 nouveau favori. Il part dans {d} min.",
+    "robotfav.annonce_1_0": "Tu as 1 nouveau favori. Heure de l’envoi : —.",
+    "robotfav.annonce": "Tu as {n} nouveaux favoris. Le premier part dans {d} min, puis un toutes les {a} à {b} min.",
+    "robotfav.annonce_0": "Tu as {n} nouveaux favoris. Heure du premier envoi : —. Puis un toutes les {a} à {b} min.",
+    "robotfav.annonce_maintenant": "Tu as {n} nouveaux favoris. J’envoie le premier maintenant, puis un toutes les {a} à {b} min.",
+    "robotfav.annonce_1_maintenant": "Tu as 1 nouveau favori. Je l’envoie maintenant.",
+    "robotfav.cours": "{f}/{n} envoyés",
+    "robotfav.fini": "Fait : {m} messages envoyés.",
+    "robotfav.fini_1": "Fait : 1 message envoyé.",
+    "robotfav.fini_lot": "Fait : {m} messages, dont 1 lot pour @{p}.",
+    "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
+    "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
+    "robotfav.fini_rien": "Rien envoyé : {s} déjà contactés ou plus en vente.",
+    "robotfav.sautes": "{s} laissés : déjà contactés ou plus en vente.",
+    "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
+    "robotfav.arret_vinted_0": "Pause de prudence : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
+    "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds à la vérification : VRM reprend seul.",
+    "robotfav.arret_tout": "En pause : tu as touché « Tout arrêter ». Touche « Reprendre » dans le panneau VRM.",
+    "robotfav.arret_pause": "En pause (ton choix). Touche « Reprendre » dans le panneau VRM.",
+    "robotfav.arret_quota": "Limite de l’heure atteinte. La suite part à {h}, rien à faire.",
+    "robotfav.arret_quota_0": "Limite de l’heure atteinte. La suite part dans moins d’une heure, rien à faire.",
+    "robotfav.arret_jour": "Limite du jour atteinte. La suite part à {h}, rien à faire.",
+    "robotfav.arret_jour_0": "Limite du jour atteinte. La suite part demain, rien à faire.",
+    "robotfav.arret_quota_n": "{n} messages envoyés cette heure-ci, c’est la limite. La suite part à {h}, rien à faire.",
+    "robotfav.arret_jour_n": "{n} actions aujourd’hui, c’est la limite du jour. La suite part à {h}, rien à faire.",
+    "robotfav.arret_horaires": "Hors de tes horaires. Je reprends seul à la prochaine plage.",
+    "robotfav.arret_precieux": "« Compte précieux » allumé : pas d’envoi automatique sur ce compte. Tu peux l’éteindre dans Paramètres.",
+    "robotfav.arret_onglet": "En attente : garde un onglet vinted.fr ouvert sur ce compte.",
+    "robotfav.arret_session": "En attente : ta session Vinted a expiré. Recharge ta page Vinted.",
+    "robotfav.arret_geste": "En attente : un geste t’attend dans le panneau VRM → Favoris.",
+    "robotfav.arret_offre": "En pause : la limite de ton offre est atteinte.",
+    "robotfav.arret_eteint": "Envoi automatique éteint.",
+    "robotfav.titre": "Envoi automatique",
+    "robotfav.eteint": "Éteint",
+    "robotfav.allume": "Allumé",
+    "robotfav.regler": "Régler",
+    "robotfav.pasSu": "Pas encore lu par l’extension.",
+    "robotfav.rien": "Allumé : j’attends un nouveau favori.",
+    "robotfav.lot": "Lots proposés",
+    "robotfav.arret_reduite_n": "{n} messages cette heure-ci : VRM a ralenti après des refus de Vinted. La suite part à {h}, rien à faire.",
+    "robotfav.arret_actions_n": "{n} actions cette heure-ci, c’est la limite. La suite part à {h}, rien à faire.",
+    "robotfav.arret_prudence_n": "{n} actions cette heure-ci : VRM ralentit 24 h après un refus de Vinted. La suite part à {h}, rien à faire.",
+    "robotfav.arret_rodage_n": "Compte récent : VRM y va doucement ({n} actions par heure). La suite part à {h}, rien à faire.",
+    "robotfav.arret_attente_ouverture": "Vinted vient d’être ouvert : VRM attend un peu. La suite part à {h}, rien à faire.",
+    "robotfav.arret_attente_autre": "Un autre compte vient d’agir : VRM attend son tour. La suite part à {h}, rien à faire.",
+    "robotfav.arret_attente_serie": "Même envoi sur un autre compte : VRM espace les deux. La suite part à {h}, rien à faire.",
+    "robotfav.arret_attente_pause": "Courte pause de VRM. La suite part à {h}, rien à faire.",
+    "robotfav.arret_attente_pause_0": "Courte pause de VRM. La suite part seule, rien à faire."
+  };
+
+  // <stdin>
+  init_robotFavoris15dec();
+  init_robotFavoris15dec2();
+  init_robotFavoris15dec3();
+  init_robotFavoris15dec4();
 
   // src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
@@ -72428,8 +72916,8 @@ ${[...new Set(reste)].join("\n")}`;
   var T22 = {
     fr: {
       // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
-      arretFrein: "Vinted freine VRM",
-      arretFreinCorps: (h) => `rien ne part jusqu’à ${h} ; ne relance rien, VRM reprend seul.`,
+      arretFrein: "Pause de prudence",
+      arretFreinCorps: (h) => `Vinted a demandé de ralentir : la suite part à ${h}. Rien à faire, VRM reprend seul.`,
       arretForme: "Vinted a changé une page",
       arretFormeCorps: "VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.",
       arretUrgence: "Tout est encore arrêté",
@@ -72465,8 +72953,8 @@ ${[...new Set(reste)].join("\n")}`;
       revientCorps: "Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted."
     },
     en: {
-      arretFrein: "Vinted is slowing VRM down",
-      arretFreinCorps: (h) => `nothing goes out until ${h}; don’t restart anything, VRM resumes alone.`,
+      arretFrein: "Safety pause",
+      arretFreinCorps: (h) => `Vinted asked to slow down: the next one goes at ${h}. Nothing to do, VRM resumes on its own.`,
       arretForme: "Vinted changed a page",
       arretFormeCorps: "VRM can’t read this page; install the update as soon as VRM offers it.",
       arretUrgence: "Everything is still stopped",
@@ -72501,8 +72989,8 @@ ${[...new Set(reste)].join("\n")}`;
       revientCorps: "The carrier is sending the parcel back to you. Check the sale on Vinted."
     },
     es: {
-      arretFrein: "Vinted frena a VRM",
-      arretFreinCorps: (h) => `nada sale hasta las ${h}; no relances nada, VRM sigue solo.`,
+      arretFrein: "Pausa de prudencia",
+      arretFreinCorps: (h) => `Vinted pidió ir más despacio: el siguiente sale a las ${h}. Nada que hacer, VRM retoma solo.`,
       arretForme: "Vinted cambió una página",
       arretFormeCorps: "VRM ya no lee esta página; instala la actualización cuando VRM la proponga.",
       arretUrgence: "Todo sigue parado",
@@ -72537,8 +73025,8 @@ ${[...new Set(reste)].join("\n")}`;
       revientCorps: "El transportista te devuelve el paquete. Revisa la venta en Vinted."
     },
     it: {
-      arretFrein: "Vinted rallenta VRM",
-      arretFreinCorps: (h) => `non parte nulla fino alle ${h}; non rilanciare, VRM riprende da solo.`,
+      arretFrein: "Pausa di prudenza",
+      arretFreinCorps: (h) => `Vinted ha chiesto di rallentare: il prossimo parte alle ${h}. Niente da fare, VRM riprende da solo.`,
       arretForme: "Vinted ha cambiato una pagina",
       arretFormeCorps: "VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.",
       arretUrgence: "È ancora tutto fermo",
@@ -72573,8 +73061,8 @@ ${[...new Set(reste)].join("\n")}`;
       revientCorps: "Il corriere ti rimanda il pacco. Controlla la vendita su Vinted."
     },
     de: {
-      arretFrein: "Vinted bremst VRM",
-      arretFreinCorps: (h) => `bis ${h} geht nichts raus; nichts neu starten, VRM macht allein weiter.`,
+      arretFrein: "Vorsichtspause",
+      arretFreinCorps: (h) => `Vinted hat um langsameres Tempo gebeten: Die nächste geht um ${h} raus. Nichts zu tun, VRM macht selbst weiter.`,
       arretForme: "Vinted hat eine Seite geändert",
       arretFormeCorps: "VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.",
       arretUrgence: "Alles ist noch gestoppt",

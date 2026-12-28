@@ -55,7 +55,7 @@ export { idsVintedFiche, idsAvecLibelles } from './src/publier/catalogueVinted.j
 export { reecritureSure, texteQuiPart, SCHEMA_REECRITURE } from './src/republier/reecritureTexte.js';   // (26 déc.) titre et description réécrits à la republication
 export { consigneReecritureAnnonce } from './src/i18n/reecritureTitreConsigne.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
-export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
+export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, rfArretDeGarde, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET, RF_ATTENTES } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
 export { SOLIDE_FONCTIONS, fonctionDeSorte, FORME_DEPENDANCES, formeCoupe, coupeesLues, coupeePour, crDeFait, crListe, crPhrases, santeVerdict, santeADire, santeDue, SANTE_CODES, SITES_COUPABLES, COUPABLES, PANNE_LOT_MAX, PANNE_HEURE_MAX, PANNE_PAUSE_MS, panneCle, ligneDePanne } from './src/extSolide.js';   // (23 déc., 5.774) porte de forme, fonctions coupées, « Que s'est-il passé ? », bilan de santé
 export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES, rcEtape, rcRecent, rcVivante, rcAVoix, RC_ETAT_FRAIS_MS } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
@@ -65,6 +65,13 @@ export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
 export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';
 export { default as RJ_IT } from './src/i18n/langues/it/robotJournal.js';
 export { default as RJ_DE } from './src/i18n/langues/de/robotJournal.js';
+// 28 déc. (robot-limites) : les textes de la série des favoris (robotfav.*) — « Maintenant » du robot dit l'arrêt des favoris avec la
+//   MÊME phrase que le panneau et Messages → Favoris (une seule table).
+export { default as RF_FR } from './src/i18n/langues/fr/robotFavoris15dec.js';
+export { default as RF_EN } from './src/i18n/langues/en/robotFavoris15dec.js';
+export { default as RF_ES } from './src/i18n/langues/es/robotFavoris15dec.js';
+export { default as RF_IT } from './src/i18n/langues/it/robotFavoris15dec.js';
+export { default as RF_DE } from './src/i18n/langues/de/robotFavoris15dec.js';
 export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js';
 export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
 export { annoncesFroides, deuxFoisDuCompte, lignesExport, lignesFinales, bilanExport, csvExport, zipStocke, decouperParties, LISEZMOI_EXPORT, FROIDE } from './src/qualite/annonces.js';   // (23 déc., ext-qualite 5.782) ne plaisent pas, publiée deux fois, export
