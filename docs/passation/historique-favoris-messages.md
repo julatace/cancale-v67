@@ -3085,3 +3085,9 @@ compte, VRM…) reste `actif` sans relire VRM, et `piloteFavorisTick` répondait
   6 mutations. `audit-favoris-fin-push` N8–N10 (vraie route, vrai envoi) ; `audit-favoris-auto-pilote` P5 et `audit-favori-notif` N1
   mis à la règle (rouges sous mutation).
 - Geste de Julien : installer l'extension 5.818.0 (il avait la 5.817.0).
+
+## 28 déc. 2026 — Exclure une personne des favoris par son pseudo (lot exclus)
+Julien : « Je veux que l'on puisse exclure des personnes aux favoris, en mettant le pseudo de la personne. »
+- Liste : celle des membres exclus (`vrm_crm_exclus`, route `exclure`/`reintegrer` de `api/_lib/ebay-crm.js`, lire-fusionner-réécrire, `withOwner`). Une entrée Vinted peut porter `pseudo` (sans casse, espaces et « @ » retirés) sans numéro ; dès qu'un favori montre ce pseudo avec son numéro de membre, le numéro est posé sur la MÊME entrée (`resoudrePseudoExclu`) et reste l'identité.
+- Règle : bloc `<exclusion-membre-regle>` de `api/_lib/ebay-crm-regle.js`, recopié dans `background.js` (`node scripts/audit-exclusion-membre.cjs --recopie`). Aperçu : « Exclu », jamais cochable, hors « à envoyer » ; réservation et file : la tâche sort (« exclu ») ; mode auto : jamais choisie, notée au journal ; extension : le geste et les lots écartent le pseudo ; panneau : un pseudo seul se voit et se réintègre.
+- Preuves : `scripts/audit-exclusion-pseudo.cjs` (31 verts ; `--prouve` 11/11 mutations ; `--avant=` l'arbre d'avant : 21 rouges), banc `scripts/bancs/favoris-exclus.cjs` (390/1512, clair/sombre).
