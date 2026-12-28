@@ -2100,7 +2100,8 @@ function vrmVerifVisible(sel) {
     .au6[data-auto-vue="detail"] .gauche5 { display: none !important; }
     .au6-retour { display: inline-flex !important; }
     /* (15 déc., revue) Un seul retour : dans le détail poussé, « ‹ Automatisations » ; « ‹ Paramètres » revient sur la liste. */
-    .au6-haut:has(+ .au6[data-auto-vue="detail"] .au6-retour) { display: none; }
+    /* (28 déc., bancs v18) Depuis le 26 déc. les groupes (.au6-gr) s'intercalent : la même règle par-dessus eux, sinon deux retours. */
+    .au6-haut:is(:has(+ .au6[data-auto-vue="detail"] .au6-retour), :has(+ .au6-gr + .au6[data-auto-vue="detail"] .au6-retour)) { display: none; }
     .sec6, .au6-t, .pied6 { padding-left: 16px; padding-right: 16px; }
   }
   /* ══ 5.413 — LE PANNEAU AU TÉLÉPHONE (Julien, 21 nov. : « dans ce style-là, surtout sur le téléphone ») ═══════════
