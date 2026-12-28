@@ -1,0 +1,123 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  AUDIT « CHAQUE CLIC FAIT CE QU'IL DIT, UNE FOIS » (28 déc., lot v18-clics-app) — src/clicsSurs.js
+//  EXÉCUTE la vraie garde (posée sur une fenêtre de banc, des éléments de banc) et juge :
+//   G1  posée par src/main.jsx AVANT l'app (import + appel, avant `ReactDOM`) ;
+//   D1  souris : le second clic d'un double clic (`detail` 2) est arrêté AVANT l'app ; le premier passe ; le clavier (`detail` 0) passe ;
+//   D2  doigt : un second toucher ≤ 350 ms et ≤ 24 px est arrêté ; à 500 ms ou à 40 px, il passe ;
+//   D3  un champ, une case, un contrôle `data-repete` ne sont jamais arrêtés ;
+//   R1  souris appuyée sur un bouton REMPLACÉ pendant l'appui (même signature sous la souris) ⇒ refait UNE fois sur le neuf ;
+//   R2  le clic du navigateur arrivé sur le bouton ⇒ rien n'est refait (jamais deux fois) ;
+//   R3  la souris a glissé (> 8 px) ⇒ rien ; un bouton neuf d'une AUTRE signature ⇒ rien ; un bouton grisé ⇒ rien ;
+//   R4  le doigt n'est pas rattrapé (src/toucherJuste.js garde le toucher juste).
+//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse` : la règle réaffaiblie dans une copie ⇒ doit rougir.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os');
+const R = path.join(__dirname, '..');
+const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
+let ko = 0;
+const dit = (ok, quoi) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${quoi}`); };
+
+function copie() {
+  const MUTS = {
+    double: (t) => t.replace("if (e.pointerType !== 'touch' && e.detail >= 2) return true;", ''),
+    second: (t) => t.replace('now - dernier.t <= DOUBLE_DOIGT_MS', 'false'),
+    rattrape: (t) => t.replace('try { r.click(); } catch (_) { /* rien */ }', ''),
+    glisse: (t) => t.replace('if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > BOUGE_MAX_PX) return;', ''),
+  };
+  if (!MUT) return path.join(R, 'src');
+  if (!MUTS[MUT]) { console.error('mutation inconnue'); process.exit(2); }
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'clics-surs-'));
+  process.on('exit', () => fs.rmSync(d, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}');
+  const t = fs.readFileSync(path.join(R, 'src', 'clicsSurs.js'), 'utf8'), m = MUTS[MUT](t);
+  if (m === t) { console.error('❌ la mutation ne trouve pas sa règle'); process.exit(1); }
+  fs.writeFileSync(path.join(d, 'clicsSurs.js'), m);
+  fs.copyFileSync(path.join(R, 'src', 'toucherJuste.js'), path.join(d, 'toucherJuste.js'));
+  return d;
+}
+
+// ── Un monde de banc : des éléments, une fenêtre, des écouteurs en capture ──
+const SEL = /^(button|a|summary|input|select|textarea|label)$/;
+function el(tag, { attrs = {}, texte = '', parent = null } = {}) {
+  const e = { localName: tag, tagName: tag.toUpperCase(), textContent: texte, isConnected: true, disabled: false, clics: 0, parentElement: parent,
+    attributes: Object.entries(attrs).map(([name, value]) => ({ name, value })),
+    getAttribute(n) { const a = this.attributes.find((x) => x.name === n); return a ? a.value : null; },
+    hasAttribute(n) { return !!this.attributes.find((x) => x.name === n); },
+    closest(sel) {
+      for (let p = this; p; p = p.parentElement) {
+        if (/data-repete/.test(sel) && p.hasAttribute('data-repete')) return p;
+        if (/\[inert\]/.test(sel) && sel.trim() === '[inert]') { if (p.hasAttribute('inert')) return p; continue; }
+        if (/^(input|select|textarea|label|option)/.test(sel) && /^(input|select|textarea|label|option)$/.test(p.localName)) return p;
+        if (/^button/.test(sel) && SEL.test(p.localName)) return p;
+      }
+      return null;
+    },
+    contains(x) { for (let p = x; p; p = p.parentElement) if (p === this) return true; return false; },
+    click() { this.clics++; } };
+  return e;
+}
+async function monde(dossier) {
+  const { poserClicsSurs, secondClic } = await import(path.join(dossier, 'clicsSurs.js') + '?' + Date.now());
+  const ec = {};
+  let sous = null;
+  const win = { addEventListener: (t, f) => { (ec[t] ||= []).push(f); }, dispatchEvent() {}, document: { elementFromPoint: () => sous } };
+  global.CustomEvent = class { constructor(n) { this.type = n; } };
+  const oldWin = global.window; global.window = win;
+  poserClicsSurs(win);
+  global.window = oldWin;
+  const ev = (type, o) => { const e = { type, isTrusted: true, button: 0, pointerType: 'mouse', detail: 1, clientX: 100, clientY: 100, arrete: false, preventDefault() {}, stopImmediatePropagation() { this.arrete = true; }, stopPropagation() {}, ...o }; for (const f of ec[type] || []) f(e); return e; };
+  const attendre = () => new Promise((ok) => setTimeout(ok, 5));
+  return { win, ev, poser: (x) => { sous = x; }, attendre, secondClic, etat: () => win.__vrmClicsSurs };
+}
+
+(async () => {
+  const dossier = copie();
+  // G1
+  const main = fs.readFileSync(path.join(R, 'src', 'main.jsx'), 'utf8');
+  const iImp = main.indexOf("import { poserClicsSurs } from './clicsSurs.js'"), iApp = main.indexOf('poserClicsSurs();'), iDom = main.indexOf("from 'react-dom/client'");
+  dit(iImp >= 0 && iApp > iImp && iApp < iDom, 'G1 src/main.jsx pose la garde avant l’app (import + appel avant ReactDOM)');
+
+  // D1–D3
+  { const M = await monde(dossier); const b = el('button', { texte: 'Ouvrir' }); M.poser(b);
+    const e1 = M.ev('click', { target: b, detail: 1 }); const e2 = M.ev('click', { target: b, detail: 2 }); const e0 = M.ev('click', { target: b, detail: 0 });
+    dit(!e1.arrete, 'D1 souris : le premier clic passe');
+    dit(e2.arrete, 'D1 souris : le second clic d’un double clic est arrêté avant l’app');
+    dit(!e0.arrete, 'D1 le clavier (detail 0) passe');
+    const t1 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50 });
+    const t2 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 60, clientY: 55 });
+    dit(!t1.arrete && t2.arrete, 'D2 doigt : un second toucher à 10 px, aussitôt, est arrêté');
+    const now = 1000;
+    dit(!M.secondClic({ pointerType: 'touch', detail: 1, clientX: 50, clientY: 50 }, { t: now - 500, x: 50, y: 50 }, now), 'D2 doigt : à 500 ms, le toucher passe');
+    dit(!M.secondClic({ pointerType: 'touch', detail: 1, clientX: 90, clientY: 50 }, { t: now - 100, x: 50, y: 50 }, now), 'D2 doigt : à 40 px, le toucher passe');
+    const champ = el('input'); const c2 = M.ev('click', { target: champ, detail: 2 });
+    const rep = el('button', { attrs: { 'data-repete': '' }, texte: '+' }); const r2 = M.ev('click', { target: rep, detail: 2 });
+    const lab = el('label'); const l2 = M.ev('click', { target: lab, detail: 3 });
+    dit(!c2.arrete && !r2.arrete && !l2.arrete, 'D3 un champ, une étiquette, un contrôle data-repete ne sont jamais arrêtés'); }
+
+  // R1–R4
+  { const M = await monde(dossier); const vieux = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' }); const neuf = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' });
+    M.poser(vieux); M.ev('pointerdown', { target: vieux }); vieux.isConnected = false; M.poser(neuf); M.ev('pointerup', { target: neuf }); await M.attendre();
+    dit(neuf.clics === 1, `R1 bouton remplacé pendant l’appui (même signature) : refait une fois sur le neuf (${neuf.clics})`); }
+  { const M = await monde(dossier); const vieux = el('button', { texte: 'Disponible' }); const neuf = el('button', { texte: 'Disponible' });
+    M.poser(vieux); M.ev('pointerdown', { target: vieux }); vieux.isConnected = false; M.poser(neuf); M.ev('pointerup', { target: neuf }); M.ev('click', { target: neuf }); await M.attendre();
+    dit(neuf.clics === 0, 'R2 le clic du navigateur arrivé sur le bouton : rien n’est refait'); }
+  { const M = await monde(dossier); const b = el('button', { texte: 'Stock' });
+    M.poser(b); M.ev('pointerdown', { target: b }); const ailleurs = el('div'); M.poser(ailleurs); M.ev('pointerup', { target: ailleurs, clientX: 140, clientY: 100 }); await M.attendre();
+    dit(b.clics === 0, 'R3 la souris a glissé hors du bouton (40 px) : rien n’est refait'); }
+  { const M = await monde(dossier); const b = el('button', { texte: 'Payer' }); const autre = el('button', { texte: 'Annuler' });
+    M.poser(b); M.ev('pointerdown', { target: b }); b.isConnected = false; M.poser(autre); M.ev('pointerup', { target: autre }); await M.attendre();
+    dit(autre.clics === 0 && b.clics === 0, 'R3 un bouton neuf d’une autre signature : rien n’est touché'); }
+  { const M = await monde(dossier); const b = el('button', { texte: 'Envoyer' }); const neuf = el('button', { texte: 'Envoyer' }); neuf.disabled = true;
+    M.poser(b); M.ev('pointerdown', { target: b }); b.isConnected = false; M.poser(neuf); M.ev('pointerup', { target: neuf }); await M.attendre();
+    dit(neuf.clics === 0, 'R3 un bouton devenu grisé : rien n’est refait'); }
+  { const M = await monde(dossier); const b = el('button', { texte: 'Disponible' }); const ailleurs = el('div');
+    M.poser(b); M.ev('pointerdown', { target: b }); M.poser(ailleurs); M.ev('pointerup', { target: ailleurs }); await M.attendre();
+    dit(b.clics === 1, `R1 bouton DÉCALÉ sous la souris pendant l’appui (souris immobile) : refait une fois (${b.clics})`); }
+  { const M = await monde(dossier); const vieux = el('button', { texte: 'Disponible' }); const neuf = el('button', { texte: 'Disponible' });
+    M.poser(vieux); M.ev('pointerdown', { target: vieux, pointerType: 'touch' }); vieux.isConnected = false; M.poser(neuf); M.ev('pointerup', { target: neuf, pointerType: 'touch' }); await M.attendre();
+    dit(neuf.clics === 0, 'R4 le doigt n’est pas rattrapé (le navigateur vise au relâché)'); }
+
+  console.log(ko ? `\naudit-clics-surs : ${ko} rouge(s)` : '\naudit-clics-surs : vert');
+  process.exitCode = ko ? 1 : 0;
+})().catch((e) => { console.error(e); process.exitCode = 2; });

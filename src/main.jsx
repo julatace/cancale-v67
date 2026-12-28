@@ -12,6 +12,10 @@ import { exempleActif, bacASableAnim } from './modeExemple.js';
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (28 déc., v18-clics-app) Un clic de souris perdu parce que l'écran s'est redessiné pendant l'appui est refait sur le même
+// contrôle ; le second clic d'un double clic est arrêté (src/clicsSurs.js, banc scripts/bancs/app-chaque-clic.cjs).
+import { poserClicsSurs } from './clicsSurs.js';
+poserClicsSurs();
 // (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
 // erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
 import { poserGardeConnexion } from './lisibleParLaPage.js';
