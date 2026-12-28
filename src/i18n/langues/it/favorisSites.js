@@ -35,6 +35,7 @@ export default {
   "fav.bilan.refuses": {"one": "{n} rifiutato: {quoi}", "other": "{n} rifiutati: {quoi}"},
   "fav.bilan.incertains": {"one": "{n} da verificare su Vinted", "other": "{n} da verificare su Vinted"},
   "fav.bilan.s.annonce_indisponible": "venduti o non disponibili",
+  "fav.bilan.s.meme_acheteur": "raggruppati (stesso acquirente)",
   "fav.bilan.s.conversation_deja_contactee": "già in conversazione",
   "fav.bilan.s.offre_sous_plancher": "offerta sotto il prezzo minimo",
   "fav.bilan.s.offre_sans_plancher": "nessun prezzo minimo: nessuna offerta",

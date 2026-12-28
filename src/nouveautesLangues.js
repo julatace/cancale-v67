@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rispondi ai messaggi: un solo pulsante', 'Ogni acquirente in attesa riceve la risposta, inviata e verificata.'],
     de: ['Nachrichten beantworten: ein einziger Knopf', 'Jeder wartende Käufer bekommt eine Antwort, gesendet und geprüft.'],
   },
+  'favoris-ca-part': {
+    en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],
+    es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],
+    it: ['Preferiti: sai se parte', 'Prossimo messaggio, riepilogo su iPhone, un messaggio per acquirente.'],
+    de: ['Favoriten: du weißt, ob es rausgeht', 'Nächste Nachricht, Bilanz am iPhone, eine Nachricht pro Käufer.'],
+  },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
     es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],

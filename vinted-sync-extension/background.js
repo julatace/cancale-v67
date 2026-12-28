@@ -42351,7 +42351,7 @@ async function plageAutoFavoris(uid) {
 //    jour, qui est le prochain, combien attendent), gardé par compte ; la règle partagée (src/favorisAvance.js) en fait la barre.
 function rangerAutoFav(st, uid, auto, t) {
   if (!auto || typeof auto !== 'object') return;
-  st.auto = Object.assign({}, st.auto || {}, { [uid]: { at: t, jour: auto.jour || null, suivant: auto.suivant || null, aVenir: Number.isInteger(auto.aVenir) ? auto.aVenir : null, ia: !(auto.reglages && auto.reglages.ia === false), parHeure: Number(auto.reglages && auto.reglages.parHeure) || 0 } });
+  st.auto = Object.assign({}, st.auto || {}, { [uid]: { at: t, jour: auto.jour || null, suivant: auto.suivant || null, aVenir: Number.isInteger(auto.aVenir) ? auto.aVenir : null, ia: !(auto.reglages && auto.reglages.ia === false), parHeure: Number(auto.reglages && auto.reglages.parHeure) || 0, derniers: GARDES_APP.avanceDerniers(auto.journal) } });   // 28 déc. : les 3 derniers partis (relus)
 }
 async function avanceFavorisPour(uid, st0, avecTitre = true) {
   const u = String(uid || ''); let st = st0; if (!st) { try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; } }
@@ -42359,7 +42359,7 @@ async function avanceFavorisPour(uid, st0, avecTitre = true) {
   const ta = await arretToutPourCarte(u).catch(() => null);
   let suivant = a.suivant || null; if (avecTitre && suivant && suivant.itemId && !suivant.titre) { const x = await apercuModif(u, suivant.itemId).catch(() => null); if (x && x.titre) suivant = Object.assign({}, suivant, { titre: String(x.titre).slice(0, 120) }); }
   return GARDES_APP.favorisAvance({ actif: r ? r.actif === true : null, pause: (st.pause && st.pause[u]) || !!(r && r.pause), toutArrete: ta, arretCompte: await lireLocal('vrmCaptcha').then((m) => (m && m[u] && Number(m[u].depuis) > 0 ? String(m[u].quoi || 'captcha') : '')).catch(() => ''), dernier: st.dernier && String(st.dernier.uid || u) === u ? st.dernier : null,
-    jour: a.jour, envoyes: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0, avenir: a.aVenir, suivant, ia: a.ia === true }, t);
+    jour: a.jour, envoyes: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0, avenir: a.aVenir, suivant, ia: a.ia === true, derniers: Array.isArray(a.derniers) ? a.derniers : [] }, t);
 }
 async function agentFavorisPour(uid) {
   let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; }
@@ -66608,6 +66608,7 @@ ${desc}`);
     annoncesStagnantes: () => annoncesStagnantes,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
+    avanceDerniers: () => avanceDerniers,
     avanceJour: () => avanceJour,
     avecChoixEtiquette: () => avecChoixEtiquette,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -68403,12 +68404,40 @@ ${lettre[1]}`;
     }
     return r;
   }
+  function avanceDerniers(journal, n = 3) {
+    const vus = /* @__PURE__ */ new Set(), l = [];
+    for (const x of [...Array.isArray(journal) ? journal : []].sort((a, b) => avEnt(b && b.at) - avEnt(a && a.at))) {
+      if (!x || x.etat !== "envoye" || !avEnt(x.at)) continue;
+      const k = String(x.notificationId || x.itemId || x.at);
+      if (vus.has(k)) continue;
+      vus.add(k);
+      l.push({ nom: String(x.nom == null ? "" : x.nom).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40), at: avEnt(x.at) });
+      if (l.length >= n) break;
+    }
+    return l;
+  }
   function favorisAvance(f, maintenant) {
     const s3 = f || {}, t = Number(maintenant) || 0, jour = s3.jour && s3.jour.j === avJour(t) ? s3.jour : null, d = s3.dernier && avEnt(s3.dernier.at) ? s3.dernier : null;
     const sautes = Object.entries(jour && jour.sautes || {}).map(([r2, n]) => ({ r: r2, n: avEnt(n) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
     const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s3.envoyes)), avenir = s3.avenir == null || !Number.isFinite(Number(s3.avenir)) ? null : avEnt(s3.avenir);
     const ecartes = sautes.reduce((n, x) => n + x.n, 0), total = envoyes + (avenir || 0);
-    const r = { etat: "marche", code: "veille", geste: "", depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s3.ia === true };
+    const r = {
+      etat: "marche",
+      code: "veille",
+      geste: "",
+      depuis: 0,
+      jusqua: 0,
+      envoyes,
+      verifier: jour ? avEnt(jour.verifier) : 0,
+      avenir,
+      ecartes,
+      sautes,
+      total,
+      pct: total ? Math.round(envoyes / total * 100) : 0,
+      prochain: null,
+      ia: s3.ia === true,
+      derniers: Array.isArray(s3.derniers) ? s3.derniers.filter((x) => x && avEnt(x.at)).slice(0, 3) : []
+    };
     const arret = (code2, x) => Object.assign(r, { etat: "arret", code: code2, geste: AV_GESTES[code2] || "" }, x || {});
     if (s3.actif !== true) return Object.assign(r, { etat: s3.actif === false ? "eteint" : "passu", code: s3.actif === false ? "eteint" : "passu" });
     if (s3.toutArrete && avEnt(s3.toutArrete.at)) return arret("tout", { depuis: avEnt(s3.toutArrete.at), ou: String(s3.toutArrete.ou || "") });
@@ -68422,11 +68451,13 @@ ${lettre[1]}`;
     if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
     if (code) return arret(code, { jusqua });
     if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
+    if (d.etat === "tri") return Object.assign(r, { code: "tri", jusqua });
     const p = s3.suivant && (s3.suivant.nom || s3.suivant.titre || s3.suivant.itemId) ? s3.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
     if (p || avenir && at) {
       r.code = "prochain";
       r.prochain = { nom: String(p && p.nom || ""), titre: String(p && p.titre || ""), itemId: String(p && p.itemId || ""), n: String(p && p.n || ""), at: at > t ? at : 0 };
     }
+    if (r.code === "veille" && avenir > 0) r.code = "tri";
     return r;
   }
 
@@ -69562,7 +69593,7 @@ ${lettre[1]}`;
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var SAUTS_RELANCABLES = Object.freeze(["offre_sans_plancher", "offre_sous_plancher", "offre_garde_prix", "sous_prix_mini", "annonce_indisponible", "article_vendu", "filtre", "exclusion_pas_sue", "vrm_muet"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "offre_sans_plancher", "conversation_refusee"]);
-  var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: dit("fav.bilan.s.annonce_indisponible", "vendus ou indisponibles"), exclu: dit("fav.bilan.s.exclu", "membres exclus"), filtre: dit("fav.bilan.s.filtre", "écartés par tes filtres"), vrm_muet: dit("fav.bilan.s.vrm_muet", "VRM n’a pas répondu"), conversation_deja_contactee: dit("fav.bilan.s.conversation_deja_contactee", "déjà en conversation"), offre_sous_plancher: dit("fav.bilan.s.offre_sous_plancher", "offre sous le prix mini"), offre_sans_plancher: dit("fav.bilan.s.offre_sans_plancher", "pas de prix minimum : aucune offre"), conversation_refusee: dit("fav.bilan.s.conversation_refusee", "conversation refusée par Vinted"), acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: dit("fav.bilan.s.fil_non_relu", "conversation pas relue chez Vinted"), historique_non_verifie: dit("fav.bilan.s.historique_non_verifie", "conversation pas vérifiée"), autre: dit("fav.bilan.s.autre", "autres") });
+  var MOTS_SAUT = Object.freeze({ meme_acheteur: dit("fav.bilan.s.meme_acheteur", "regroupés (même acheteur)"), favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: dit("fav.bilan.s.annonce_indisponible", "vendus ou indisponibles"), exclu: dit("fav.bilan.s.exclu", "membres exclus"), filtre: dit("fav.bilan.s.filtre", "écartés par tes filtres"), vrm_muet: dit("fav.bilan.s.vrm_muet", "VRM n’a pas répondu"), conversation_deja_contactee: dit("fav.bilan.s.conversation_deja_contactee", "déjà en conversation"), offre_sous_plancher: dit("fav.bilan.s.offre_sous_plancher", "offre sous le prix mini"), offre_sans_plancher: dit("fav.bilan.s.offre_sans_plancher", "pas de prix minimum : aucune offre"), conversation_refusee: dit("fav.bilan.s.conversation_refusee", "conversation refusée par Vinted"), acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: dit("fav.bilan.s.fil_non_relu", "conversation pas relue chez Vinted"), historique_non_verifie: dit("fav.bilan.s.historique_non_verifie", "conversation pas vérifiée"), autre: dit("fav.bilan.s.autre", "autres") });
   var MOTS_REFUS = Object.freeze({ vrm_attend: MOT_VRM_ATTEND, vrm_muet: dit("fav.bilan.r.vrm_muet", "VRM n’a pas répondu"), notification_pas_trouvee: dit("fav.bilan.r.notification_pas_trouvee", "notification en recherche (VRM réessaie seul)"), offre_annonce_demande: dit("fav.bilan.r.offre_annonce_demande", "ton message annonce l’offre : ajoute une version sans offre"), element_introuvable: dit("fav.bilan.r.element_introuvable", "conversation pas montrée par Vinted : relance « Envoyer »"), identite_non_confirmee: dit("fav.bilan.r.identite_non_confirmee", "article ou destinataire pas confirmé"), destinataire_different: dit("fav.bilan.r.destinataire_different", "autre personne dans la conversation"), article_different: dit("fav.bilan.r.article_different", "autre article dans la conversation"), variable_manquante: dit("fav.bilan.r.variable_manquante", "variable du message inconnue pour cet article"), historique_non_verifie: dit("fav.bilan.r.historique_non_verifie", "conversation pas vérifiée"), fil_non_relu: dit("fav.bilan.r.fil_non_relu", "conversation pas relue chez Vinted"), offre_prix_inconnu: dit("fav.bilan.r.offre_prix_inconnu", "prix introuvable"), texte_interdit: dit("fav.bilan.r.texte_interdit", "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted"), texte_refuse: dit("fav.bilan.r.texte_refuse", "texte refusé par Vinted"), vinted_robot: dit("fav.bilan.r.vinted_robot", "vérification anti-robot de Vinted"), pause_vinted: dit("fav.bilan.r.pause_vinted", "Vinted demande de ralentir"), vinted_frein: "Vinted demande de ralentir", offre_refusee: dit("fav.bilan.r.offre_refusee", "offre refusée par Vinted"), autre: dit("fav.bilan.r.autre", "autre refus") });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
@@ -72575,13 +72606,17 @@ ${[...new Set(reste)].join("\n")}`;
     offre_sous_plancher: ["offre sous le prix mini", "offer below minimum price", "oferta bajo el precio mínimo", "offerta sotto il prezzo minimo", "Angebot unter Mindestpreis"],
     acheteur_a_repondu: ["l’acheteur a répondu", "the buyer replied", "el comprador respondió", "l’acquirente ha risposto", "Käufer hat geantwortet"],
     favori_trop_ancien: ["favoris trop anciens", "favourites too old", "favoritos demasiado antiguos", "preferiti troppo vecchi", "Favoriten zu alt"],
+    contacte_30j: ["déjà contactés ce mois-ci", "already contacted this month", "ya contactados este mes", "già contattati questo mese", "diesen Monat schon kontaktiert"],
+    quota_extension: ["limite d’actions de l’heure", "hourly action limit", "límite de acciones por hora", "limite di azioni orario", "Aktionslimit pro Stunde"],
     autre: ["refusés", "refused", "rechazados", "rifiutati", "abgelehnt"]
   };
   var raisonCourte = (code, langue2) => (RAISONS[code] || RAISONS.autre)[L2.indexOf(lg2(langue2))];
   var W = {
     fr: {
+      regr: (n) => `${n} favori${n > 1 ? "s" : ""} regroupé${n > 1 ? "s" : ""} (même acheteur)`,
       fav: "Favoris",
       env: (n) => `${n} message${n > 1 ? "s" : ""} envoyé${n > 1 ? "s" : ""}`,
+      envSur: (n, t) => `${n} message${n > 1 ? "s" : ""} envoyé${n > 1 ? "s" : ""} sur ${t}`,
       non: (n) => `${n} non envoyé${n > 1 ? "s" : ""}`,
       verif: (n) => `${n} à vérifier sur Vinted`,
       stop: "file interrompue, ouvre VRM pour voir pourquoi",
@@ -72593,8 +72628,10 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "ouvre VRM pour voir pourquoi"
     },
     en: {
+      regr: (n) => `${n} favourite${n > 1 ? "s" : ""} grouped (same buyer)`,
       fav: "Favourites",
       env: (n) => `${n} message${n > 1 ? "s" : ""} sent`,
+      envSur: (n, t) => `${n} of ${t} message${t > 1 ? "s" : ""} sent`,
       non: (n) => `${n} not sent`,
       verif: (n) => `${n} to check on Vinted`,
       stop: "queue stopped, open VRM to see why",
@@ -72606,8 +72643,10 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "open VRM to see why"
     },
     es: {
+      regr: (n) => `${n} favorito${n > 1 ? "s" : ""} agrupado${n > 1 ? "s" : ""} (mismo comprador)`,
       fav: "Favoritos",
       env: (n) => `${n} mensaje${n > 1 ? "s" : ""} enviado${n > 1 ? "s" : ""}`,
+      envSur: (n, t) => `${n} de ${t} mensaje${t > 1 ? "s" : ""} enviado${t > 1 ? "s" : ""}`,
       non: (n) => `${n} sin enviar`,
       verif: (n) => `${n} por revisar en Vinted`,
       stop: "cola interrumpida, abre VRM para ver por qué",
@@ -72619,8 +72658,10 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "abre VRM para ver por qué"
     },
     it: {
+      regr: (n) => `${n} preferit${n > 1 ? "i" : "o"} raggruppat${n > 1 ? "i" : "o"} (stesso acquirente)`,
       fav: "Preferiti",
       env: (n) => `${n} messagg${n > 1 ? "i" : "io"} inviat${n > 1 ? "i" : "o"}`,
+      envSur: (n, t) => `${n} messagg${n > 1 ? "i" : "io"} inviat${n > 1 ? "i" : "o"} su ${t}`,
       non: (n) => `${n} non inviat${n > 1 ? "i" : "o"}`,
       verif: (n) => `${n} da verificare su Vinted`,
       stop: "coda interrotta, apri VRM per vedere perché",
@@ -72632,8 +72673,10 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "apri VRM per vedere perché"
     },
     de: {
+      regr: (n) => `${n} Favorit${n > 1 ? "en" : ""} gebündelt (gleicher Käufer)`,
       fav: "Favoriten",
       env: (n) => `${n} Nachricht${n > 1 ? "en" : ""} gesendet`,
+      envSur: (n, t) => `${n} von ${t} gesendet`,
       non: (n) => `${n} nicht gesendet`,
       verif: (n) => `${n} auf Vinted prüfen`,
       stop: "Warteschlange gestoppt, öffne VRM für den Grund",
@@ -72654,8 +72697,11 @@ ${[...new Set(reste)].join("\n")}`;
     const b = f.bilan && typeof f.bilan === "object" ? f.bilan : null;
     if (b) {
       const envoyes2 = ent(b.envoyes), refuses = ent(b.refuses) || 0, sautes = ent(b.sautes) || 0, incertains2 = ent(b.incertains) || 0;
-      const raison = premiere(b.parRefus) || premiere(b.parSaut);
-      return { envoyes: envoyes2, non: refuses + sautes, echecs: refuses, incertains: incertains2, raison, interrompue: f.interrompue === true };
+      const restent = f.interrompue === true ? ent(b.attente) || 0 : 0;
+      const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0, parSaut = { ...b.parSaut || {} };
+      delete parSaut.meme_acheteur;
+      const raison = (f.interrompue === true && RAISONS[f.arret] ? f.arret : null) || premiere(b.parRefus) || premiere(parSaut);
+      return { envoyes: envoyes2, non: refuses + sautes - regroupes + restent, echecs: refuses + restent, incertains: incertains2, raison, interrompue: f.interrompue === true, ...regroupes ? { regroupes } : {}, ...ent(f.total) ? { total: ent(f.total) - regroupes } : {} };
     }
     const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;
     return { envoyes, non: interrompus, echecs: interrompus || 0, incertains, raison: null, interrompue: f.interrompue === true };
@@ -72666,8 +72712,8 @@ ${[...new Set(reste)].join("\n")}`;
     if (!finFavorisDitQuelqueChose(n)) return null;
     const T3 = W[lg2(langue2)];
     const sep = lg2(langue2) === "fr" ? " : " : ": ";
-    const tete = n.envoyes == null ? "" : T3.env(n.envoyes);
-    const corps = [n.non ? `${T3.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue2) : ""}` : null, n.incertains ? T3.verif(n.incertains) : null, n.interrompue ? T3.stop : null].filter(Boolean);
+    const tot = ent(n.total), tete = n.envoyes == null ? "" : tot && tot >= n.envoyes ? T3.envSur(n.envoyes, tot) : T3.env(n.envoyes);
+    const corps = [n.non ? `${T3.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue2) : ""}` : null, n.incertains ? T3.verif(n.incertains) : null, n.interrompue ? T3.stop : null, ent(n.regroupes) ? T3.regr(n.regroupes) : null].filter(Boolean);
     return { title: `${n.non || n.incertains || n.interrompue ? "" : "✅ "}${T3.fav}${sep}${tete || T3.fini}`, body: corps.length ? corps.join(" · ") : T3.ok, ligne: [tete, n.non ? T3.non(n.non) : ""].filter(Boolean).join(" · ") };
   }
   function redigerFinLot(d, langue2 = "fr") {

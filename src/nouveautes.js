@@ -43,6 +43,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-favoris-meme-acheteur', date: '2026-12-28', titre: 'Ventes par favori : même article, même acheteur', phrase: 'Pas lu ? « À vérifier », jamais compté.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'repondre-aux-messages', date: '2026-12-28', titre: 'Répondre aux messages : un seul bouton', phrase: 'Chaque acheteur qui attend reçoit sa réponse, envoyée et relue.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'favoris-ca-part', date: '2026-12-28', titre: 'Favoris : tu sais si ça part', phrase: 'Prochain message, bilan sur l’iPhone, un message par acheteur.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., v18-ebay) Vinted vers eBay et l'export ZIP : toutes les photos de l'article, plus la couverture seule.
   { id: 'ebay-toutes-photos', date: '2026-12-28', titre: 'Vers eBay : toutes les photos de l’article', phrase: 'Et l’export ZIP aussi ; le brouillon publié sort de la liste.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
