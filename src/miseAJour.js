@@ -31,6 +31,13 @@ export function decisionMaj({ actuelle, serveur, demarrageVisible = false, saisi
   return 'proposer';
 }
 
+// (28 déc., vitesse-ouverture) LA NOUVELLE VERSION RANGÉE AVANT D'ÊTRE OUVERTE. Vue sans recharger (« Mettre à jour » proposé, ou
+// refusé pour cette version), la page demande au service worker de ranger ses fichiers d'ouverture (public/sw.js,
+// `VRM_PRECHAUFFER_VERSION`) : le rechargement suivant (retour au premier plan, « Mettre à jour ») les trouve sur l'appareil.
+// Jamais quand la page recharge tout de suite (`recharger`) : la navigation les télécharge elle-même, une fois.
+export function doitPrechauffer({ actuelle, serveur, decision } = {}) {
+  return !!(serveur && actuelle && serveur !== actuelle && decision !== 'recharger');
+}
 // Un champ en cours de saisie : un texte touché, jamais une case à cocher.
 export function estSaisie(el) {
   if (!el || typeof el !== 'object') return false;
