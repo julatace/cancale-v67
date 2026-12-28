@@ -8,11 +8,13 @@
 //   D5  l'instant d'un geste est son `timeStamp` (le geste), pas l'heure où la page occupée l'a traité ;
 //   D4  le second APPUI d'un double clic (≤ 500 ms, ≤ 6 px après un clic sur un contrôle) est arrêté : un menu fermé « au toucher dehors » ne
 //       se referme plus ; à 20 px, sur du texte (un mot à sélectionner), dans un champ : il passe ;
+//   D6  doigt : un toucher qui agit AU RELÂCHÉ sans qu'aucun clic ne suive (la poignée d'une feuille) compte : le second toucher, 90 ms
+//       après, est arrêté (appui et clic) ; le clic d'un toucher ordinaire (même `pointerId` que son relâché) passe ;
 //   R1  souris appuyée sur un bouton REMPLACÉ pendant l'appui (même signature sous la souris) ⇒ refait UNE fois sur le neuf ;
 //   R2  le clic du navigateur arrivé sur le bouton ⇒ rien n'est refait (jamais deux fois) ;
 //   R3  la souris a glissé (> 8 px) ⇒ rien ; un bouton neuf d'une AUTRE signature ⇒ rien ; un bouton grisé ⇒ rien ;
 //   R4  le doigt n'est pas rattrapé (src/toucherJuste.js garde le toucher juste).
-//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse|appui|instant` : la règle réaffaiblie dans une copie ⇒ doit rougir.
+//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse|appui|instant|relache|meme` : la règle réaffaiblie dans une copie ⇒ doit rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -28,6 +30,8 @@ function copie() {
     rattrape: (t) => t.replace('try { r.click(); } catch (_) { /* rien */ }', ''),
     appui: (t) => t.replace('e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();\n        appui = null;', 'appui = null;'),
     instant: (t) => t.replace(/const quand = \(e\) => \([^\n]*\);/, 'const quand = () => now();'),
+    relache: (t) => t.replace("dernierClic = { t, x: e.clientX, y: e.clientY, type: 'touch', pid: e.pointerId };\n    }", '}').replace("dernierDoigt = { t, x: e.clientX, y: e.clientY, pid: e.pointerId };\n      }", '}'),
+    meme: (t) => t.replace("if (e.pointerType === 'touch' && dernier && dernier.pid != null && e.pointerId === dernier.pid) return false;", ''),
     glisse: (t) => t.replace('if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > BOUGE_MAX_PX) return;', ''),
   };
   if (!MUT) return path.join(R, 'src');
@@ -129,6 +133,21 @@ async function monde(dossier) {
     M2.ev('click', { target: b2, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base });
     const loin = M2.ev('click', { target: b2, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base + 600 });
     dit(!loin.arrete, 'D5 doigt : un toucher FAIT 600 ms après passe, même traité aussitôt'); }
+
+  // D6 : le toucher qui agit au relâché (la poignée d'une feuille la ferme au `pointerup`, aucun clic ne suit)
+  { const M = await monde(dossier); const poignee = el('button', { texte: '' }); const dessous = el('button', { texte: 'Aide' }); const base = 8000;
+    M.ev('pointerdown', { target: poignee, pointerType: 'touch', pointerId: 5, clientX: 195, clientY: 300, timeStamp: base });
+    M.ev('pointerup', { target: poignee, pointerType: 'touch', pointerId: 5, clientX: 195, clientY: 300, timeStamp: base + 40 });
+    const p2 = M.ev('pointerdown', { target: dessous, pointerType: 'touch', pointerId: 6, clientX: 196, clientY: 300, timeStamp: base + 90 });
+    const c2 = M.ev('click', { target: dessous, pointerType: 'touch', pointerId: 6, detail: 1, clientX: 196, clientY: 300, timeStamp: base + 130 });
+    dit(p2.arrete && c2.arrete, 'D6 doigt : après un toucher sans clic (poignée), le second toucher 90 ms après est arrêté (appui et clic)');
+    const M2 = await monde(dossier); const b = el('button', { texte: 'Ouvrir' });
+    M2.ev('pointerdown', { target: b, pointerType: 'touch', pointerId: 9, clientX: 50, clientY: 50, timeStamp: base });
+    M2.ev('pointerup', { target: b, pointerType: 'touch', pointerId: 9, clientX: 50, clientY: 50, timeStamp: base + 60 });
+    const c = M2.ev('click', { target: b, pointerType: 'touch', pointerId: 9, detail: 1, clientX: 50, clientY: 50, timeStamp: base + 62 });
+    dit(!c.arrete, 'D6 doigt : le clic d’un toucher ordinaire (même pointerId que son relâché) passe');
+    const loin = M2.ev('pointerdown', { target: b, pointerType: 'touch', pointerId: 10, clientX: 50, clientY: 50, timeStamp: base + 700 });
+    dit(!loin.arrete, 'D6 doigt : un toucher fait 700 ms après passe'); }
 
   // R1–R4
   { const M = await monde(dossier); const vieux = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' }); const neuf = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' });

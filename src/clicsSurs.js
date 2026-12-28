@@ -62,6 +62,8 @@ export function controleARefaire(appui, doc, x, y) {
 export function secondClic(e, dernier, now) {
   if (!e || e.detail === 0) return false;
   if (e.pointerType !== 'touch' && e.detail >= 2) return true;
+  // Le clic d'un toucher déjà compté à son relâché (même `pointerId`) n'est pas un second toucher : c'est le même geste.
+  if (e.pointerType === 'touch' && dernier && dernier.pid != null && e.pointerId === dernier.pid) return false;
   if (e.pointerType === 'touch' && dernier && now - dernier.t <= DOUBLE_DOIGT_MS && Math.hypot(e.clientX - dernier.x, e.clientY - dernier.y) <= DOUBLE_DOIGT_PX) return true;
   return false;
 }
@@ -79,7 +81,7 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
   const quand = (e) => (e && typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : now());
   const etat = { rattrapes: 0, doubles: 0, appuisArretes: 0 };
   try { cible.__vrmClicsSurs = etat; } catch (_) {}
-  let appui = null, attendu = null, dernierDoigt = null, dernierClic = null;
+  let appui = null, attendu = null, dernierDoigt = null, dernierClic = null, appuiDoigt = null;
 
   // ── <clic-garde-regle> ──
   cible.addEventListener('pointerdown', (e) => {
@@ -90,17 +92,28 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
       const doigt = e.pointerType === 'touch';
       if (quand(e) - d.t <= (doigt ? DOUBLE_DOIGT_MS : DOUBLE_SOURIS_MS) && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (doigt ? DOUBLE_DOIGT_PX : DOUBLE_SOURIS_PX)) {
         e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
-        appui = null;
+        appui = null; appuiDoigt = null;
         etat.appuisArretes++;
         signaler('vrm:appui-arrete');
         return;
       }
     }
+    // Le doigt sur un contrôle : son relâché compte comme un toucher même si aucun clic ne suit (plus bas).
+    if (e.isTrusted && e.pointerType === 'touch') { const c = actionnable(e.target); appuiDoigt = c && !libre(e.target) ? { pid: e.pointerId } : null; }
     if (!e.isTrusted || e.pointerType === 'touch' || e.button !== 0) { appui = null; return; }
     const el = actionnable(e.target);
     appui = el && !libre(el) ? { el, sig: signature(el), x: e.clientX, y: e.clientY } : null;
   }, { capture: true });
   cible.addEventListener('pointerup', (e) => {
+    // <double-envoi-regle> Un toucher qui agit AU RELÂCHÉ (la poignée d'une feuille la ferme au `pointerup`, la feuille part avec
+    // le pointeur capturé : aucun clic ne suit) compte comme un toucher : le second, 90 ms après, tombait sur ce qu'il y avait
+    // dessous et l'ouvrait (banc app-chaque-clic, « Glisser vers le bas pour fermer »).
+    const ad = appuiDoigt; appuiDoigt = null;
+    if (ad && e.isTrusted && e.pointerType === 'touch' && ad.pid === e.pointerId) {
+      const t = quand(e);
+      dernierDoigt = { t, x: e.clientX, y: e.clientY, pid: e.pointerId };
+      dernierClic = { t, x: e.clientX, y: e.clientY, type: 'touch', pid: e.pointerId };
+    }
     const a = appui; appui = null;
     if (!a || !e.isTrusted || e.pointerType === 'touch' || cible.__vrmSansRattrapage) return;
     if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > BOUGE_MAX_PX) return;   // il a glissé hors du bouton : il renonce
@@ -126,9 +139,11 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
     if (e.detail === 0) return;
     const t = quand(e);
     const second = secondClic(e, dernierDoigt, t);
-    if (e.pointerType === 'touch') dernierDoigt = second ? null : { t, x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'touch') dernierDoigt = second ? null : { t, x: e.clientX, y: e.clientY, pid: e.pointerId };
     // Seulement après un clic sur un CONTRÔLE : un double clic sur du texte sélectionne toujours un mot.
-    dernierClic = second || !actionnable(e.target) || libre(e.target) ? null : { t, x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse' };
+    // (Le clic d'un toucher déjà compté à son relâché garde ce compte : le contrôle a pu partir sous le doigt.)
+    const memeToucher = e.pointerType === 'touch' && dernierClic && dernierClic.pid != null && dernierClic.pid === e.pointerId;
+    if (!memeToucher) dernierClic = second || !actionnable(e.target) || libre(e.target) ? null : { t, x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse', pid: e.pointerId };
     if (!second || cible.__vrmSansGardeDouble || libre(e.target)) return;
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
     attendu = null;

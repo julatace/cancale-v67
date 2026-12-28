@@ -394,6 +394,7 @@ export default {
   "na.etape.prix": "Der Preis",
   "na.etape.ou": "Wo einstellen",
   "na.etape.pret": "Fertig",
+  "na.frise.pasEncore": "Noch nicht: erst die vorherigen Schritte abschließen",
   "na.an.robotAnalyse": "Foto wird analysiert",
   "na.an.robotReconnu": "Artikel erkannt",
   "na.an.robotRegarde": "Ich schaue mir das Foto an…",
