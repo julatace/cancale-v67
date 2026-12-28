@@ -19,6 +19,9 @@ const ph = (f) => `https://images1.vinted.net/${f}/05_000df_Banc001V18FeuillesAb
 function poser(base) {
   const lst = base.rows.find((r) => /_listings$/.test(r.id)); const uid = lst.id.split('_')[1];
   const sold = base.rows.find((r) => r.id === `harvest_${uid}_orders_sold`); if (sold) sold.data.capturedAt = new Date(Date.now() - 9 * 864e5).toISOString();
+  // Les deux ventes du banc seules : ni les ventes ni les bordereaux de la base de volume.
+  base.rows = base.rows.filter((r) => !/^email_(sale|bord|bordereau)|_label_|^vente_/.test(r.id));
+  for (const r of base.rows) if (/_orders_sold$/.test(r.id) && r.data && r.data.payload) { r.data.payload.my_orders = []; r.data.nItems = 0; }
   lst.data.capturedAt = new Date(Date.now() - 3 * 36e5).toISOString();
   lst.data.payload.items.unshift({ id: ID_PRO, title: T_PRO, brand_title: 'Autry', size_title: '36', status: 'Très bon état', price: { amount: '84.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 4, view_count: 120,
     created_at_ts: new Date(Date.now() - 864e5).toISOString(), photo: { url: ph('tc'), high_resolution: { timestamp: Math.floor((Date.now() - 864e5) / 1000) } } });
@@ -30,11 +33,11 @@ function poser(base) {
   for (const [tx, titre, taille, photo, min] of [[TX_SANS, T_SANS, '41', '', 50], [TX_PRO, T_PRO, '36', ph('t'), 45]]) {
     base.rows.push({ id: `email_sale_tx${tx}`, data: { type: 'vente', transaction: String(tx), uid: String(uid), receivedAt: new Date(Date.now() - min * 6e4).toISOString(), designation: titre, prix: '77.00', photo, pro: true } });
     base.rows.push({ id: `email_bord_${tx}`, data: { type: 'bordereau', filename: `bordereau-${tx}.pdf`, transaction: String(tx), uid: String(uid), receivedAt: new Date(Date.now() - (min - 20) * 6e4).toISOString(), article: titre, modele: titre, taille,
-      suivi: '9' + String(tx).slice(-7), transporteur: 'mondialrelay', dateLimite: new Date(Date.now() + 6 * 864e5).toISOString(), pdfB64: 'JVBERi0' + 'x'.repeat(400) } });
+      suivi: '9' + String(tx).slice(-7), transporteur: 'mondialrelay', dateLimite: new Date(Date.now() + 20 * 36e5).toISOString(), pdfB64: 'JVBERi0' + 'x'.repeat(400) } });
   }
 }
 const ouvrirFiche = async (pg, T) => {
-  await pg.evaluate((T) => { const e = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => (x.innerText || '').includes(T)).sort((a, b) => a.innerText.length - b.innerText.length)[0]; if (!e) return; e.scrollIntoView({ block: 'center' }); (e.closest('button') || e.querySelector('button.n-v3-corps, .n-v3-texte, button') || e).click(); }, T);
+  await pg.locator(`[data-vn-rang="v:${T}"]`).first().click({ timeout: 8000, position: { x: 200, y: 20 } }).catch(() => {});
   await pg.waitForSelector('[data-vn-v4-fiche]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(900);
   return pg.evaluate(() => !!document.querySelector('[data-vn-v4-fiche]'));
 };
@@ -45,9 +48,13 @@ const devant = (pg) => pg.evaluate(() => { const v = [[195, 420], [195, 300], [1
 async function main() {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
+    const voulus = String(process.env.SCENARIOS || 'bordereau,relier-achat,saisie-serie,choisir-vente').split(',');
     const scenario = async (nom, T, geste, jugeEnPlus = null) => {
+      if (!voulus.includes(nom)) return;
       const base = B.fabriquer({}); poser(base); await B.bordereauxLisibles(base);
       const { ctx, pg, J } = await B.ouvrir(nav, 'tel', base);
+      // Un iPhone : aucune visionneuse de PDF dans la page, « Bordereau prêt » est le seul résultat visible.
+      await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' }); });
       try {
         await B.demarrer(pg, ICI, 'annonces'); await pg.waitForTimeout(5000); await B.aller(pg, 'ventes', 7000);
         const ok = await ouvrirFiche(pg, T);
@@ -66,11 +73,18 @@ async function main() {
       await pg.evaluate(() => document.querySelector('[data-vn-v4-plus-fiche]')?.click()); await pg.waitForSelector('[data-vn-v4-plus-corps]', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(900);
       return pg.evaluate((s) => { const e = document.querySelector(`[data-vn-v4-plus-corps] ${s}`); if (!e) return [...document.querySelectorAll('[data-vn-v4-plus-corps] [data-vn-geste]')].map((x) => x.getAttribute('data-vn-geste')).join() && false; (e.matches('button') ? e : e.querySelector('button') || e).click(); return true; }, sel);
     };
-    await scenario('bordereau', T_PRO, (pg) => pg.evaluate(() => { const e = document.querySelector('[data-vn-v4-imprimer="1"]'); if (!e) return false; e.click(); return true; }),
-      async (pg) => dit('tel', 'bordereau : « Bordereau prêt » (ou le PDF) est à l’écran', await pg.evaluate(() => !!document.querySelector('[data-bord-pret], [data-visionneuse-pdf], [data-aide-recto]')), ''));
-    await scenario('relier-achat', T_SANS, plusPuis('[data-vl-ligne="achat"]'));
-    await scenario('saisie-serie', T_SANS, plusPuis('[data-vn-geste="saisie-serie"]'));
-    await scenario('choisir-vente', T_SANS, plusPuis('[data-vn-geste="relier"]'));
+    await scenario('bordereau', TX_PRO, (pg) => pg.evaluate(() => { const e = document.querySelector('[data-vn-v4-imprimer="1"]'); if (!e) return false; e.click(); return true; }),
+      async (pg) => {
+        // La première fois, « Place du tampon » demande où poser le N° : son « Imprimer » mène à « Bordereau prêt ».
+        await pg.evaluate(() => { const h = document.querySelector('[data-placeur-tampon]'); const b = h && [...h.querySelectorAll('button')].find((x) => /^\s*Imprimer\s*$/.test(x.innerText || '')); if (b) b.click(); });
+        await pg.waitForSelector('[data-bord-pret]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
+        const r = await devant(pg); const pret = await pg.evaluate(() => { const e = document.elementFromPoint(195, 420); return { la: !!document.querySelector('[data-bord-pret]'), devant: !!(e && e.closest('[data-bord-pret]')) }; });
+        await pg.screenshot({ path: path.join(SORTIE, 'bordereau-pret.png') });
+        dit('tel', 'bordereau : « Bordereau prêt » est là, DEVANT la fiche', pret.la && pret.devant, JSON.stringify({ ...pret, ...r }));
+      });
+    await scenario('relier-achat', TX_SANS, plusPuis('[data-vl-ligne="achat"]'));
+    await scenario('saisie-serie', TX_SANS, plusPuis('[data-vn-geste="saisie-serie"]'));
+    await scenario('choisir-vente', TX_SANS, plusPuis('[data-vn-geste="relier"]'));
   } finally { await nav.close(); srv.close(); }
   process.exit(fin(SORTIE) ? 1 : 0);
 }
