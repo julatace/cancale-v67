@@ -25383,7 +25383,9 @@ async function baisserPrixVinted(msg) {
   let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=n:data->photos`); } catch (_) { coffre = null; }
   if (coffre === null) { await rendre(); return { accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde de l'annonce — rien n’est parti" }; }
   const n0 = coffre && coffre[0] && coffre[0].n;
-  if (!(Array.isArray(n0) && n0.length)) { await rendre(); return { accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans VRM — passe une fois sur son annonce Vinted, puis réessaie. Rien n’est parti." }; }
+  // 28 déc. (`<lu-avant-d-agir-regle>`) : pas encore sauvegardée ⇒ la sauvegarde est faite depuis l'annonce LUE plus bas (la
+  //    lecture du prix, la même requête) — au lieu de « passe une fois sur son annonce Vinted ».
+  const sansCoffre = !(Array.isArray(n0) && n0.length);
   // 5.569 (`modifannonce`) : par les requêtes de la page (comme Vintex), le corps vient de l'annonce RELUE — aucun format à
   //    apprendre. Le format appris ne sert plus qu'au formulaire (réserve, ou forme de l'annonce pas reconnue).
   const cheminM = await cheminModif();
@@ -25403,6 +25405,14 @@ async function baisserPrixVinted(msg) {
     if (lue.autreDevise) { await rendre(); return { accepte: false, code: 'devise', raison: `annonce en ${lue.autreDevise} : VRM ne baisse que des prix en euros — rien n’est parti` }; }
     if (centimesBaisse(lue.prix) !== avant) { await rendre(); return { accepte: false, code: 'prix-change', prixVu: lue.prix, raison: `sur Vinted le prix est maintenant ${String(lue.prix).replace('.', ',')} € : rien n’est parti — revois l'aperçu` }; }
     await preuveModif(id, 'lu', { prixLu: lue.prix });   // 5.423 : le prix RELU chez Vinted est le prix vu
+    if (sansCoffre) {
+      // La sauvegarde depuis CETTE lecture (photos, description, titre, prix) ; une modification EN PLACE ne supprime rien :
+      //    par les requêtes de la page elle n'est pas exigée (comme « Modifier ») ; le formulaire de réserve l'exige toujours.
+      const itL = itemModifLu(rl.json);
+      let okC = false; try { okC = itL && Array.isArray(itL.photos) && itL.photos.length ? (await archiverAnnonce(uid, itL, itL)) === true : false; } catch (_) { okC = false; }
+      noterDiag(okC ? 'baisse_coffre_depuis_lecture' : 'baisse_coffre_lecture_ratee');
+      if (!okC && cheminM !== 'requetes') { await rendre(); return { accepte: false, code: 'coffre-absent', raison: itL && !(Array.isArray(itL.photos) && itL.photos.length) ? "Vinted ne montre aucune photo de cette annonce : VRM ne la modifie pas sans sa sauvegarde. Rien n’est parti." : "la sauvegarde de l'annonce n'a pas pu être écrite dans VRM — réessaie dans un moment. Rien n’est parti." }; }
+    }
     // 5.569 (`modifannonce`) : LA SÉQUENCE DE VINTEX (lu → attributs → relu → PUT → relu), depuis l'onglet vinted.fr.
     if (cheminM === 'requetes' && corpsModifPage(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {
       const m = await modifEnPlacePage(acc, id, { prix: voulu / 100 }, { lu1: rl, prixAvantC: avant, garde: gp.ticket });
