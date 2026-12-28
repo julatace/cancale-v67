@@ -19,7 +19,10 @@ export default {
   "pcl.n.parcours-ecran": "VRM auf dem Home-Bildschirm",
   "pcl.n.premiers-pas": "Erste Schritte",
   "pcl.n.parcours-pret": "Alles bereit",
+  "pcl.n.visite-robot": "Der Rundgang des Roboters",
   "pcl.n.aujourdhui": "Heute",
+  "pcl.n.menu": "Das Menü",
+  "pcl.n.studio": "Das Fotostudio",
   "pcl.n.nouveau": "Die Taste „+“",
   "pcl.n.premiere-annonce": "Sein erstes Angebot",
 };

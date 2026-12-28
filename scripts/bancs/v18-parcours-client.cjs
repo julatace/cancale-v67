@@ -35,7 +35,7 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 
 // La liste de l'onglet, LUE dans sa source (jamais recopiée ici).
 const SRC_ETAPES = fs.readFileSync(path.join(RAC, 'src', 'admin', 'parcoursClient', 'etapes.js'), 'utf8');
-const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',([^\n]*)etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], tel: /\btel: true\b/.test(m[2]), etat: m[3] }));
+const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',([^\n]*)etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], tel: /\btel: true\b/.test(m[2]), ordi: /\bordi: true\b/.test(m[2]), etat: m[3] }));
 
 let ko = 0, nOk = 0;
 const dit = (bon, quoi, det) => { if (bon) nOk++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(det).slice(0, 400) : ''}`); };
@@ -288,16 +288,44 @@ async function parcours(nav, vueNom) {
     dit(ferme, `[${vueNom}] « Ouvrir VRM » ferme le parcours`);
     // 6. « Ouvrir VRM » mène aux Premiers pas ; le retour, à Aujourd'hui
     await E('premiers-pas', { attendu: '[data-premiers-pas], .vrm-main h1' });
+    // Les visites d'un compte neuf (une fois chacune) : celle du robot (les onglets), puis la visite en bulles. Chaque « Suivant »
+    // avance, la dernière ferme ; un nouveau les suit jusqu'au bout.
+    const VISITES = [['visite-robot', '[data-pps-visite]', 'data-pps-visite', '[data-pps-visite-suivant]'], ['visite', '[data-visite]', 'data-visite', '[data-visite-suivant]']];
+    const vues = new Set();
+    for (let tour = 0; tour < 4; tour++) {
+      let v = null;
+      await attendre(pg, async () => { for (const x of VISITES) if (await visible(pg, x[1])) { v = x; return true; } return false; }, tour ? 5000 : 12000);
+      if (!v) break;
+      const [nom, sel, attr, suiv] = v;
+      if (!vues.has(nom)) { vues.add(nom); await E(nom, { attendu: sel }); }
+      let n = 0, fermee = false;
+      for (; n < 12; n++) {
+        const avant = await pg.getAttribute(sel, attr).catch(() => null);
+        if (!avant) { fermee = true; break; }
+        await toucher(pg, suiv);
+        const bouge = await attendre(pg, async () => (await pg.getAttribute(sel, attr).catch(() => null)) !== avant, 6000);
+        if (!bouge) break;
+      }
+      dit(fermee || !(await visible(pg, sel)), `[${vueNom}] « ${nom} » : chaque « Suivant » avance, la dernière ferme (${n} touchers)`);
+    }
     // L'onglet « Aujourd'hui » de la barre (en bas au téléphone, à gauche à l'ordinateur), comme le toucherait un nouveau.
     dit(await toucher(pg, '[data-n-onglet="journee"], [data-n-entree="journee"]'), `[${vueNom}] l'onglet « Aujourd'hui » se touche depuis les Premiers pas`);
     await E('aujourdhui', { attendu: '.vrm-main h1' });
-    // 7. Le « + » ⇒ « Préparer une annonce » : en haut à l'ordinateur, en tête du Menu (la grille) au téléphone
-    if (!(await visible(pg, '[data-nv-ouvrir]'))) await toucher(pg, '[data-v4-grille-menu]');
-    const aPlus = await toucher(pg, '[data-nv-ouvrir], [data-nv-ouvrir-menu]');
-    dit(aPlus, `[${vueNom}] le « + » (Nouveau) se trouve : ${tel ? 'Menu → Nouveau' : 'en haut'}`);
-    await E('nouveau', { attendu: '[data-na-creer]' });
-    await toucher(pg, '[data-na-creer]');
-    if (!(await E('premiere-annonce', { attendu: '[data-na-sources]' }))) return;
+    const nAide = await pg.evaluate(() => [...document.querySelectorAll('[data-aide-ouvrir="journee"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
+    dit(nAide === 1, `[${vueNom}] Aujourd'hui : UN « ? » (jamais deux fois le même geste)`, nAide);
+    // 7. La première annonce. Ordinateur : le « + » d'en haut ⇒ « Nouveau » ⇒ « Créer » ⇒ les photos. Téléphone (12 déc.,
+    // studio-ouverture) : le Menu (la grille) ⇒ « Photos » ⇒ le Studio.
+    if (tel) {
+      dit(await toucher(pg, '[data-v4-grille-menu]'), `[${vueNom}] la grille du haut ouvre le Menu`);
+      await E('menu', { attendu: '[data-menu-studio]' });
+      await toucher(pg, '[data-menu-studio]');
+      if (!(await E('studio', { attendu: '[data-atv-ecran]' }))) return;
+    } else {
+      dit(await toucher(pg, '[data-nv-ouvrir]'), `[${vueNom}] le « + » (Nouveau) est en haut`);
+      await E('nouveau', { attendu: '[data-na-creer]' });
+      await toucher(pg, '[data-na-creer]');
+      if (!(await E('premiere-annonce', { attendu: '[data-na-sources]' }))) return;
+    }
     // 8. Une photo, puis la fiche
     const entree = pg.locator('input[type="file"]').first();
     if (await entree.count()) {
@@ -364,7 +392,7 @@ async function onglet(nav, vueNom) {
       for (const v of VUES) {
         const vus = VU.filter((x) => x.vue === v);
         const ids = vus.map((x) => x.id);
-        const manquent = ETAPES_ONGLET.filter((e) => !ids.includes(e.id) && !(e.tel && !/^390/.test(v))).map((e) => e.id);
+        const manquent = ETAPES_ONGLET.filter((e) => !ids.includes(e.id) && !(e.tel && !/^390/.test(v)) && !(e.ordi && /^390/.test(v))).map((e) => e.id);
         dit(!manquent.length, `[${v}] P1 chaque étape de l'onglet est jouée`, manquent.join(', '));
         const faux = ETAPES_ONGLET.filter((e) => e.etat === 'ok' && vus.some((x) => x.id === e.id && !x.ok)).map((e) => e.id);
         dit(!faux.length, `[${v}] P2 chaque étape dite « OK » par l'onglet est vue OK`, faux.join(', '));

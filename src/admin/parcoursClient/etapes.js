@@ -7,7 +7,8 @@
 // `sorte: 'scene'` = une scène de ../animations/Scenes.jsx.
 // `etat` : ce que le banc scripts/bancs/v18-parcours-client.cjs a VU en jouant le parcours d'une traite (390 et 1512, clair et sombre) —
 // 'ok', ou 'defaut' avec la clé de sa phrase (`pcl.d.<id>`). Le banc refuse qu'une étape dite 'ok' soit vue en défaut (P2), et qu'une
-// étape vue manque ici (P1). `tel: true` : une page qui ne se montre qu'au téléphone (« VRM sur ton écran d'accueil »).
+// étape vue manque ici (P1). `tel: true` / `ordi: true` : une page vue au téléphone seulement (« VRM sur ton écran d'accueil »,
+// le Menu puis le Studio) ou à l'ordinateur seulement (le « + » d'en haut, « Préparer mes photos »).
 // L'étiquetage n'est plus compté parmi les étapes (21 déc.) : il s'ouvre depuis « Tout est prêt » (« Quand tu veux »). Aucune
 // donnée réelle : un compte inventé, une photo dessinée.
 export const VERIFIE_LE = '2026-12-28';
@@ -25,9 +26,12 @@ export const ETAPES_CLIENT = Object.freeze([
   { id: 'parcours-pret', sorte: 'etape', etape: 'pret', etat: 'ok' },
   { id: 'parcours-etiquetage', sorte: 'etape', etape: 'etiquetage', etat: 'ok' },
   { id: 'premiers-pas', sorte: 'app', onglet: 'premierspas', voir: '[data-premiers-pas]', etat: 'ok' },
+  { id: 'visite-robot', sorte: 'app', evt: 'vrm:visite-robot', voir: '[data-pps-visite]', etat: 'ok' },
   { id: 'aujourdhui', sorte: 'app', onglet: 'journee', voir: '.vrm-main h1', etat: 'ok' },
-  { id: 'nouveau', sorte: 'app', evt: 'vrm:nouveau', voir: '[data-na-creer]', etat: 'ok' },
-  { id: 'premiere-annonce', sorte: 'app', evt: 'vrm:preparer-photos', voir: '[data-na-sources]', etat: 'ok' },
+  { id: 'menu', sorte: 'app', onglet: 'menu', voir: '[data-menu-studio]', tel: true, etat: 'ok' },
+  { id: 'studio', sorte: 'app', evt: 'vrm:atelier-vente', voir: '[data-atv-ecran]', tel: true, etat: 'ok' },
+  { id: 'nouveau', sorte: 'app', evt: 'vrm:nouveau', voir: '[data-na-creer]', ordi: true, etat: 'ok' },
+  { id: 'premiere-annonce', sorte: 'app', evt: 'vrm:preparer-photos', voir: '[data-na-sources]', ordi: true, etat: 'ok' },
 ]);
 export const etapeClientDe = (id) => ETAPES_CLIENT.find((e) => e.id === id) || null;
 // L'adresse du cadre : la même porte que les animations (bac à sable), le thème et l'appareil choisis.
