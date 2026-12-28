@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Venduto altrove: ritirato anche da eBay", "Vinted ed eBay, con lo stato reale di eBay."],
     de: ["Woanders verkauft: auch von eBay entfernt", "Vinted und eBay, mit dem echten eBay-Status."],
   },
+  'favoris-exclus-pseudo': {
+    en: ["Favourites: exclude someone by username", "They no longer get messages or offers."],
+    es: ["Favoritos: excluir a alguien por su usuario", "Ya no recibe mensajes ni ofertas."],
+    it: ["Preferiti: escludi qualcuno per nome utente", "Non riceve più messaggi né offerte."],
+    de: ["Favoriten: jemanden per Nutzername ausschließen", "Bekommt keine Nachrichten oder Angebote mehr."],
+  },
   'favoris-auto-continu': {
     en: ["Automatic favourites: it keeps going without you", "Blocked? The reason and “queued”, never “done”."],
     es: ["Favoritos automáticos: sigue sin ti", "¿Bloqueado? El motivo y «en cola», nunca «hecho»."],

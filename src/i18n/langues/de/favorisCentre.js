@@ -134,4 +134,5 @@ export default {
   "fc.e.pq.sansPlancher": {"one": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %.", "other": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %."},
   "fc.compteurSur": {"one": "{fait} von {n} gesendet", "other": "{fait} von {n} gesendet"},
   "fc.prochainDans": "Nächster in",
+  "fc.msg.exclu": "Ausgeschlossen"
 };
