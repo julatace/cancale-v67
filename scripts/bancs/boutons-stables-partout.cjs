@@ -15,13 +15,15 @@
 //    S3 · plus aucune animation INFINIE en cours sur un élément visible une fois l'écran prêt (une roue qui ne s'arrête
 //         jamais, un squelette qui clignote encore, une pulsation posée au chargement) ;
 //    S4 · au doigt (390), aucun touchable visible du contenu sous 44 × 44 px de zone (§7) ;
-//    S5 · aucune erreur JS, aucun écran tombé sur le garde-fou.
+//    S5 · aucune erreur JS, aucun écran tombé sur le garde-fou ;
+//    S6 · une icône d'un touchable n'est pas déformée (échelle x ≠ y : un rond dessiné en ovale) ;
+//    S7 · aucun des trois gris interdits (#2E3339, #22262B, #383E45) n'est peint (fond, texte, contour) à l'écran prêt.
 //  Jugé par la géométrie, les attributs et `document.getAnimations()`, jamais par un libellé. Base INVENTÉE (design-passe
 //  + `ecrans-verre-2.baseFiches()`), garde réseau : rien ne sort.
 //
 //    node scripts/bancs/boutons-stables-partout.cjs
-//    BANC_DIST=<dist> · ECRANS=journee,ventes · LARGEURS=390 · THEMES=sombre · SHOTS=<dossier> (captures « tôt » et « prêt »)
-//    SORTIE_JSON=<fichier> · MUTATION=saut|roue|petit (un défaut posé exprès dans la page : le banc doit rougir)
+//    BANC_DIST=<dist> · FROID=1 (ouvert à froid) · ECRANS=journee,ventes · LARGEURS=390 · THEMES=sombre · SHOTS=<dossier> (captures « tôt » et « prêt »)
+//    SORTIE_JSON=<fichier> · MUTATION=saut|roue|petit|ovale|couleur (un défaut posé exprès dans la page : le banc doit rougir)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -33,6 +35,7 @@ const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
 const E = require('./ecrans-verre-2.cjs');
 
+const ESSAIS = Number(process.env.ESSAIS || 5);   // un onglet tué par une machine saturée (mémoire) est rejoué, jamais compté vert
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 // Les écrans montés par `tab===` (src/App.jsx, 28 déc. : 40 identifiants ; `sales`, `cat_msg`, `cat_bord`, `serveur`,
 // `administration` et `ia` sont des alias ou des écrans réservés au propriétaire, rendus ailleurs ou derrière un rôle).
@@ -47,6 +50,7 @@ const DUREE = Number(process.env.DUREE || 9000);
 const SEUIL_CLS = Number(process.env.SEUIL_CLS || 0.02);
 const SHOTS = process.env.SHOTS || '';
 const MUT = process.env.MUTATION || '';
+const FROID = process.env.FROID === '1';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // ── La sonde, posée AVANT le premier script de l'app ─────────────────────────
@@ -63,7 +67,8 @@ function sonde(mut) {
     }).observe({ type: 'layout-shift', buffered: true });
   } catch (_) {}
   const SEL = 'button, a[href], [role="button"], [role="tab"], [role="switch"], summary';
-  const HORS = '.n-feuille, [role="dialog"], [aria-modal="true"], .vrm-toast, .vrm-toasts, .n-toast, .n-ile, [hidden], [inert], .vrm-attente-cache, [aria-hidden="true"], .n-onglets, .n-laterale, .vrm-mobile-nav';
+  // (la COPIE d'écran, inerte, est MONTRÉE : ses boutons comptent — une copie qui ne les pose pas où l'écran vrai les pose saute)
+  const HORS = '.n-feuille, [role="dialog"], [aria-modal="true"], .vrm-toast, .vrm-toasts, .n-toast, .n-ile, [hidden], .vrm-attente-cache, .n-onglets, .n-laterale, .vrm-mobile-nav';
   const scrolls = () => { let s = Math.round(scrollY); for (const e of document.querySelectorAll('.vrm-main, #vrm-contenu, .n-page')) s += Math.round(e.scrollTop || 0); return s; };
   let scroll0 = null;
   const cle = (e) => {
@@ -143,8 +148,22 @@ function apres({ tel, mut }) {
     const sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (!(sx > 0 && sy > 0)) continue;
     if (Math.abs(sx / sy - 1) > 0.06) { const k = `${nom(t)} svg ${Math.round(r.width)}×${Math.round(r.height)} échelle ${sx.toFixed(2)}×${sy.toFixed(2)}`; if (!ovales.includes(k)) ovales.push(k); }
   }
+  // S7 · les trois gris interdits (dossier du 28 déc. : #2E3339, #22262B, #383E45, l'ancien « graphite ») ne sont PEINTS nulle
+  //      part à l'écran : ni fond, ni texte, ni contour d'un élément visible.
+  if (mut === 'couleur') { const b = [...main.querySelectorAll('button')].find((x) => vis(x)); if (b) b.style.setProperty('background-color', '#2E3339', 'important'); }
+  const INTERDITS = { 'rgb(46, 51, 57)': '#2E3339', 'rgb(34, 38, 43)': '#22262B', 'rgb(56, 62, 69)': '#383E45' };
+  const gris = [];
+  for (const e of [document.body, ...document.body.querySelectorAll('*')]) {
+    if (gris.length >= 6) break;
+    if (!vis(e) && e !== document.body) continue;
+    const cs = getComputedStyle(e);
+    for (const [prop, val] of [['fond', cs.backgroundColor], ['texte', (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) ? cs.color : ''], ['contour', parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' ? cs.borderTopColor : '']]) {
+      const c = INTERDITS[String(val).replace(/rgba\((\d+), (\d+), (\d+), 1\)/, 'rgb($1, $2, $3)')];
+      if (c) { const k = `${nom(e)} ${prop} ${c}`; if (!gris.includes(k)) gris.push(k); }
+    }
+  }
   const garde = !!document.querySelector('.vrm-garde-fou, [data-vrm-garde-fou], [data-garde-fou]');
-  return { infinies, petits, ovales, garde, s: window.__bsp };
+  return { infinies, petits, ovales, gris, garde, s: window.__bsp };
 }
 
 (async () => {
@@ -157,11 +176,12 @@ function apres({ tel, mut }) {
     for (const W of LARGEURS) for (const th of THEMES) for (const ec of ECRANS) {
       if (!nav.isConnected() || ++n % 12 === 0) { await nav.close().catch(() => {}); nav = await lancer(); }
       const tel = W < 600, nomCas = `${ec} ${W} ${th}`;
-      for (let essai = 0; essai < 3; essai++) {
+      for (let essai = 0; essai < ESSAIS; essai++) {
       let o;
       try {
-        o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b: base, url: '/?tab=journee', api: B.apiVolume });
-        await P.pret(o.pg).catch(() => {});
+        // FROID=1 : l'écran ouvert à froid (rien au chaud : le premier passage d'un vendeur) — une seule ouverture de l'app.
+        o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b: base, url: FROID ? '/icon-192.png' : '/?tab=journee', api: B.apiVolume });
+        if (!FROID) await P.pret(o.pg).catch(() => {});
         // La seconde ouverture est jugée (service worker et copies d'écran au chaud : le retour d'un vendeur, le cas courant).
         await o.pg.addInitScript(sonde, MUT);
         await o.pg.goto(new URL('/?tab=' + ec, o.pg.url()).href, { waitUntil: 'commit' });
@@ -178,6 +198,7 @@ function apres({ tel, mut }) {
         if (r.infinies.length) d.push(`S3 animation sans fin à l'écran prêt : ${r.infinies.slice(0, 6).join(' ; ')}`);
         if (r.petits.length) d.push(`S4 ${r.petits.length} cible(s) < 44 px : ${r.petits.slice(0, 6).join(' ; ')}`);
         if (r.ovales.length) d.push(`S6 icône déformée : ${r.ovales.slice(0, 6).join(' ; ')}`);
+        if (r.gris.length) d.push(`S7 gris interdit peint : ${r.gris.join(' ; ')}`);
         if (r.garde) d.push('S5 écran tombé sur le garde-fou');
         const errs = o.erreurs.filter((x) => !/ResizeObserver|Failed to fetch|NetworkError|Load failed/.test(x));
         if (errs.length) d.push('S5 erreur JS : ' + errs.slice(0, 2).map((x) => x.slice(0, 140)).join(' / '));
@@ -187,7 +208,7 @@ function apres({ tel, mut }) {
         break;
       } catch (e) {
         // Un onglet tué par la machine (mémoire) est rejoué sur un navigateur neuf, deux fois : jamais compté vert.
-        if (essai < 2 && /crash|closed|Target/i.test(String(e.message || e))) { console.log(`↻ ${nomCas} : ${String(e.message || e).split('\n')[0].slice(0, 80)}`); await nav.close().catch(() => {}); nav = await lancer(); continue; }
+        if (essai < ESSAIS - 1 && /crash|closed|Target/i.test(String(e.message || e))) { console.log(`↻ ${nomCas} : ${String(e.message || e).split('\n')[0].slice(0, 80)}`); await nav.close().catch(() => {}); nav = await lancer(); continue; }
         const m = `${nomCas} · ouverture : ${String(e.message || e).slice(0, 160)}`; console.log('❌ ' + m); lignes.push(m);
         res.push({ ecran: ec, W, theme: th, defauts: [m] });
       } finally { if (o) await o.ctx.close().catch(() => {}); }

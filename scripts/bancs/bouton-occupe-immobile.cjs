@@ -13,7 +13,9 @@
 //  règles de cascade s'appliquent), et compare les boîtes :
 //    O1 · chaque bouton occupé a EXACTEMENT la boîte (largeur, hauteur, à 0,5 px) du même bouton au repos ;
 //    O2 · la roue est visible (≥ 12 px, animée sauf « mouvement réduit ») et tient DANS la boîte du bouton ;
-//    O3 · occupé, le bouton reste nommé pour le lecteur d'écran (son libellé n'est pas retiré de l'arbre d'accessibilité).
+//    O3 · occupé, le bouton reste nommé pour le lecteur d'écran (son libellé n'est pas retiré de l'arbre d'accessibilité) ;
+//    O4 · un bouton DESTRUCTIF armé (1er toucher : « Confirmer la suppression ») garde la boîte du bouton au repos, et ne
+//         montre QUE la phrase de confirmation (l'autre libellé, posé dessous, est invisible).
 //  Variantes : plein, teinte, texte, destructif × avec et sans icône, plus le lien (`BoutonBase href`) ; 390 tactile et 1512,
 //  clair et sombre, sur Ventes (un écran riche en boutons) et Aujourd'hui.
 //
@@ -31,6 +33,7 @@ const esbuild = require(path.join(NM, 'esbuild'));
 const P = require('./design-passe.cjs');
 const E = require('./ecrans-verre-2.cjs');
 
+const ESSAIS = Number(process.env.ESSAIS || 5);   // un onglet tué par une machine saturée (mémoire) est rejoué, jamais compté vert
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'sombre,clair');
@@ -41,6 +44,9 @@ const MUT = process.env.MUTATION || '';
 const AVANT = [
   ['src/natif/Bouton.jsx', /\{icone \? <span className="n-bouton-icone" aria-hidden="true" data-n-occupe=\{occupe \? '' : undefined\}>\{icone\}\{occupe \? <span className="n-roue"\/> : null\}<\/span>\s*: \(occupe \? <span className="n-roue" data-n-roue-seule="" aria-hidden="true"\/> : null\)\}/,
     '{occupe ? <span className="n-roue" aria-hidden="true"/> : (icone ? <span className="n-bouton-icone" aria-hidden="true">{icone}</span> : null)}'],
+  ['src/natif/Bouton.jsx', /\{destructif\s*\? <span className="n-bouton-deux">.*?<\/span><\/span>\s*: libelle\}/s, '{libelle}'],
+  ['src/natif/Bouton.jsx', "\n        data-n-roue-seule={occupe && !icone ? '' : undefined}", ''],
+  ['src/composants/Bouton.jsx', " 'data-n-roue-seule': occupe && !ic ? '' : undefined,", ''],
   ['src/composants/Bouton.jsx', /\{ic \? <span className="n-bouton-icone" aria-hidden="true" data-n-occupe=\{occupe \? '' : undefined\}>\{ic\}\{occupe \? <span className="n-roue"\/> : null\}<\/span> : occupe \? <span className="n-roue" data-n-roue-seule="" aria-hidden="true"\/> : null\}/,
     '{occupe ? <span className="n-bouton-icone" aria-hidden="true"><span className="n-roue"/></span> : ic ? <span className="n-bouton-icone" aria-hidden="true">{ic}</span> : null}'],
 ];
@@ -63,8 +69,9 @@ export { React };
   const plugins = [{ name: 'css-vide', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'css' })); } }];
   if (MUT === 'avant') plugins.push({ name: 'avant', setup(b) {
     b.onLoad({ filter: /Bouton\.jsx$/ }, (a) => {
-      const m = AVANT.find(([f]) => path.resolve(R, f) === path.resolve(a.path)); if (!m) return undefined;
-      const t = fs.readFileSync(a.path, 'utf8'); const u = t.replace(m[1], m[2]); if (u !== t) poses++;
+      const ms = AVANT.filter(([f]) => path.resolve(R, f) === path.resolve(a.path)); if (!ms.length) return undefined;
+      let u = fs.readFileSync(a.path, 'utf8');
+      for (const m of ms) { const v = u.replace(m[1], m[2]); if (v !== u) poses++; u = v; }
       return { contents: u, loader: 'jsx' };
     });
   } });
@@ -72,7 +79,7 @@ export { React };
     loader: { '.js': 'jsx' }, nodePaths: [NM], logLevel: 'silent', plugins, define: { 'process.env.NODE_ENV': '"production"' } });
   const M = require(path.join(dir, 'sortie.cjs'));
   fs.rmSync(dir, { recursive: true, force: true });
-  if (MUT === 'avant' && poses < 2) throw new Error(`MUTATION=avant : ${poses}/2 balisages remis — le motif a changé, la mutation ne prouve rien`);
+  if (MUT === 'avant' && poses < AVANT.length) throw new Error(`MUTATION=avant : ${poses}/${AVANT.length} balisages remis — le motif a changé, la mutation ne prouve rien`);
   return M;
 }
 
@@ -89,7 +96,17 @@ function cas(M) {
     const p = { variante: 'secondaire', href: 'https://vrm.center/aide', icone };
     l.push([`BoutonBase lien${icone ? ' + icône' : ''}`, h(M.BoutonBase, p, 'Ouvrir le bordereau'), h(M.BoutonBase, { ...p, occupe: true }, 'Ouvrir le bordereau')]);
   }
-  return l.map(([nom, a, b]) => ({ nom, repos: M.rendre(a), occupe: M.rendre(b) }));
+  const sortie = l.map(([nom, a, b]) => ({ nom, repos: M.rendre(a), occupe: M.rendre(b) }));
+  // Destructif ARMÉ (1er toucher : « Confirmer ? ») : React pose `data-n-arme="1"` sur le bouton ; le balisage d'avant
+  // remplaçait aussi le libellé par la phrase de confirmation (rendue ici telle que React l'écrivait).
+  for (const avecIcone of [true, false]) {
+    const p = { variante: 'destructif', icone: avecIcone ? ic : null, ajuste: true, confirmation: 'Confirmer la suppression' };
+    const repos = M.rendre(h(M.Bouton, p, 'Supprimer'));
+    let arme = repos.replace('<button ', '<button data-n-arme="1" ');
+    if (!/n-bouton-deux/.test(repos)) arme = arme.replace('>Supprimer<', '>Confirmer la suppression<');
+    sortie.push({ nom: `Bouton destructif armé${avecIcone ? ' + icône' : ''}`, repos, occupe: arme, arme: true });
+  }
+  return sortie;
 }
 
 function mesurerDansPage(CAS) {
@@ -106,10 +123,10 @@ function mesurerDansPage(CAS) {
       if (roue) { const x = roue.getBoundingClientRect(); const cs = getComputedStyle(roue); rr = { w: x.width, h: x.height, dedans: x.left >= r.left - 0.5 && x.right <= r.right + 0.5 && x.top >= r.top - 0.5 && x.bottom <= r.bottom + 0.5, anim: cs.animationName, vis: cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.5 }; }
       const lib = b.querySelector('.n-bouton-libelle'); const cl = lib && getComputedStyle(lib);
       const nomme = !!(b.getAttribute('aria-label') || (lib && cl.display !== 'none' && cl.visibility !== 'hidden' && (lib.textContent || '').trim()));
-      const o = { w: r.width, h: r.height, roue: rr, nomme };
+      const o = { w: r.width, h: r.height, roue: rr, nomme, txt: (b.innerText || '').replace(/\s+/g, ' ').trim() };
       d.remove(); return o;
     };
-    res.push({ nom: c.nom, repos: boite(c.repos), occupe: boite(c.occupe) });
+    res.push({ nom: c.nom, arme: !!c.arme, repos: boite(c.repos), occupe: boite(c.occupe) });
   }
   return { hote: hote.className && String(hote.className).split(' ')[0], res };
 }
@@ -117,6 +134,8 @@ function mesurerDansPage(CAS) {
 (async () => {
   const M = await construire();
   const CAS = cas(M);
+  // BALISAGE=1 : montre le balisage rendu de chaque cas (repos ⇒ occupé) et s'arrête, sans navigateur.
+  if (process.env.BALISAGE === '1') { for (const c of CAS) console.log(`— ${c.nom}\n  ${c.repos}\n  ${c.occupe}`); return; }
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   let nav = await lancer();
@@ -125,7 +144,7 @@ function mesurerDansPage(CAS) {
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const ec of ECRANS) {
       const nomCas = `${ec} ${W} ${th}`;
-      for (let essai = 0; essai < 3; essai++) {
+      for (let essai = 0; essai < ESSAIS; essai++) {
         let o;
         try {
           o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b: E.baseFiches(), url: '/?tab=' + ec });
@@ -134,14 +153,15 @@ function mesurerDansPage(CAS) {
           const r = await o.pg.evaluate(mesurerDansPage, CAS);
           for (const x of r.res) {
             const a = x.repos, b = x.occupe;
-            dit(Math.abs(a.w - b.w) <= 0.5 && Math.abs(a.h - b.h) <= 0.5, `O1 ${nomCas} · ${x.nom} : occupé ${b.w.toFixed(1)}×${b.h.toFixed(1)} ≠ repos ${a.w.toFixed(1)}×${a.h.toFixed(1)} (dans .${r.hote})`);
-            dit(!!b.roue && b.roue.w >= 12 && b.roue.h >= 12 && b.roue.dedans && b.roue.vis && b.roue.anim !== 'none', `O2 ${nomCas} · ${x.nom} : roue ${JSON.stringify(b.roue)}`);
+            if (x.arme) dit(/Confirmer la suppression/.test(b.txt) && !/Supprimer/.test(b.txt) && /Supprimer/.test(a.txt) && !/Confirmer/.test(a.txt), `O4 ${nomCas} · ${x.nom} : textes vus « ${a.txt} » ⇒ « ${b.txt} »`);
+            dit(Math.abs(a.w - b.w) <= 0.5 && Math.abs(a.h - b.h) <= 0.5, `${x.arme ? 'O4' : 'O1'} ${nomCas} · ${x.nom} : ${x.arme ? 'armé' : 'occupé'} ${b.w.toFixed(1)}×${b.h.toFixed(1)} ≠ repos ${a.w.toFixed(1)}×${a.h.toFixed(1)} (dans .${r.hote})`);
+            if (!x.arme) dit(!!b.roue && b.roue.w >= 12 && b.roue.h >= 12 && b.roue.dedans && b.roue.vis && b.roue.anim !== 'none', `O2 ${nomCas} · ${x.nom} : roue ${JSON.stringify(b.roue)}`);
             dit(b.nomme, `O3 ${nomCas} · ${x.nom} : occupé, le bouton n'a plus de nom`);
           }
           console.log(`· ${nomCas} : ${r.res.length} boutons comparés dans .${r.hote}`);
           break;
         } catch (e) {
-          if (essai < 2 && /crash|closed|Target/i.test(String(e.message || e))) { await nav.close().catch(() => {}); nav = await lancer(); continue; }
+          if (essai < ESSAIS - 1 && /crash|closed|Target/i.test(String(e.message || e))) { await nav.close().catch(() => {}); nav = await lancer(); continue; }
           dit(false, `${nomCas} · ouverture : ${String(e.message || e).slice(0, 160)}`); break;
         } finally { if (o) await o.ctx.close().catch(() => {}); }
       }

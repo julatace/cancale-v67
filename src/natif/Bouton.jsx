@@ -116,7 +116,11 @@ export function Bouton({ variante = 'teinte', icone = null, chargement = false, 
             le libellé (+16 px et l'écart) : le bouton changeait de taille au toucher et ses voisins sautaient. */}
         {icone ? <span className="n-bouton-icone" aria-hidden="true" data-n-occupe={occupe ? '' : undefined}>{icone}{occupe ? <span className="n-roue"/> : null}</span>
           : (occupe ? <span className="n-roue" data-n-roue-seule="" aria-hidden="true"/> : null)}
-        <span className="n-bouton-libelle" aria-live={destructif ? 'polite' : undefined}>{libelle}</span>
+        {/* (28 déc., v18-visuel) Destructif : les DEUX libellés (« Supprimer », « Confirmer ? ») sont posés l'un sur l'autre,
+            un seul visible (`data-n-arme`) — le bouton a la largeur du plus long, il ne grandit plus au premier toucher. */}
+        <span className="n-bouton-libelle" aria-live={destructif ? 'polite' : undefined}>{destructif
+          ? <span className="n-bouton-deux"><span data-n-repos="">{children}</span><span data-n-confirme="">{confirmation || tr('natif.bouton.confirmer')}</span></span>
+          : libelle}</span>
       </button>
       {indisponible && raison ? <span className="n-bouton-raison" id={id} data-n-raison="">{raison}</span> : null}
       {!indisponible && geste.resultat ? <span className="n-bouton-raison" id={idResultat} role="status" data-n-resultat={geste.resultat.ton}>{geste.resultat.texte}</span> : null}

@@ -90,6 +90,11 @@
   .n-bouton-icone[data-n-occupe] > .n-roue, .n-bouton[data-n-roue-seule] > .n-roue[data-n-roue-seule] { position: absolute; inset: 0; margin: auto; }
   :where(.n-bouton[data-n-roue-seule]) { position: relative; }
   .n-bouton[data-n-roue-seule] > .n-bouton-libelle { opacity: 0; }
+  /* (28 déc., v18-visuel) Le bouton destructif garde sa largeur quand il demande confirmation : ses deux libellés occupent la
+     même case, un seul visible (src/natif/Bouton.jsx). */
+  .n-bouton-deux { display: inline-grid; justify-items: center; }
+  .n-bouton-deux > * { grid-area: 1 / 1; }
+  .n-bouton:not([data-n-arme]) .n-bouton-deux > [data-n-confirme], .n-bouton[data-n-arme] .n-bouton-deux > [data-n-repos] { visibility: hidden; }
   .n-bouton-icone-seule {
     appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; margin: 0; padding: 0; border: 0;
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
