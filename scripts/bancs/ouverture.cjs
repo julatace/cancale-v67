@@ -504,18 +504,31 @@ function vagues(lect, L) {
     await pg.goto(URL0, { waitUntil: 'commit' });
     await attendrePret(pg);
     await coquilleRangee(pg);
-    await attendre(2500);
+    // Comme dans la vraie vie (une mise en ligne arrive pendant que l'app est ouverte depuis un moment) : le service worker de
+    // A a fini de ranger SES morceaux (`rechaufferMorceaux`, 15 s après l'ouverture, la liste `/hors-ligne-assets.json` de A).
+    // Sans cette attente, ce réchauffage partirait APRÈS la mise en ligne de B, lirait la liste de B et rangerait B par hasard
+    // (mesuré : 152/152 sur le code d'avant) — un préchauffage qui n'existe pas quand la mise en ligne vient plus tard.
+    const listeA = (JSON.parse(fs.readFileSync(path.join(DIST_A, 'hors-ligne-assets.json'), 'utf8')).fichiers || []).filter((n) => /^\/assets\/[A-Za-z0-9._-]+\.(?:js|css)$/.test(n));
+    let manquent = listeA.length; const tP = Date.now();
+    for (let i = 0; i < 600 && manquent > 0; i++) {
+      manquent = await pg.evaluate(async (n) => { try { const c = await caches.open('vrm-shell-v6'); let k = 0; for (const u of n) if (!(await c.match(u))) k++; return k; } catch (_) { return -1; } }, listeA).catch(() => -1);
+      if (manquent !== 0) await attendre(1000);
+    }
+    console.log(`   14 A : ses ${listeA.length} morceaux rangés par son service worker ${manquent === 0 ? 'en ' + (Date.now() - tP) + ' ms' : '— PAS tous en 600 s (' + manquent + ' manquent)'}`);
+    await attendre(1000);
     const vA = await versionDe(pg);
-    site.dist = DIST_B;
+    site.dist = DIST_B; const marqueB = site.journal.length;
     await pg.evaluate(() => window.dispatchEvent(new Event('vrm:verifier-version'))).catch(() => {});
     let rangee = null; const t0 = Date.now();
     for (let i = 0; i < 150 && rangee !== vB; i++) { await attendre(400); rangee = await coquilleRangee(pg, 1000); }
     const dureeRangement = Date.now() - t0;
     dit(rangee === vB, `14 V1 la coquille rangée est celle de la nouvelle version avant le retour au premier plan (${rangee === vB ? 'en ' + dureeRangement + ' ms' : 'toujours ' + rangee})`);
+    const avantRetour = site.journal.slice(marqueB).filter((x) => ouvB.includes(x.u)).length;
+    console.log(`   14 entre la mise en ligne de B et le retour : ${avantRetour}/${ouvB.length} fichiers d'ouverture de B rangés en arrière-plan`);
     const marque = site.journal.length, tRetour = Date.now();
-    await cacheEtRevient(pg, 1000);
+    await cacheEtRevient(pg, 3000);
     let v = vA;
-    for (let i = 0; i < 120 && v !== vB; i++) { await attendre(250); v = await versionDe(pg); }
+    for (let i = 0; i < 360 && v !== vB; i++) { await attendre(250); v = await versionDe(pg); }
     const pret = v === vB ? await attendrePret(pg) : null;
     const dureeRetour = Date.now() - tRetour;
     const apres = site.journal.slice(marque).filter((x) => /^\/assets\//.test(x.u));

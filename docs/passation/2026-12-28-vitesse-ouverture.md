@@ -49,6 +49,18 @@ Preuves : `scripts/audit-prechauffer-version.cjs` (vrai sw.js en VM, P1–P8) �
 5 mutations (contrôle de version retiré, coquille rangée avant ses fichiers, arrêt retiré, page d'accueil comprise, 404
 ignoré). Banc réel : `scripts/bancs/ouverture.cjs` scénario 14 (`SEUL=14`, A = un build qui préchauffe, B = un autre build).
 
+Mesuré (banc `ouverture` 14, 390 px, réseau local, machine chargée : les temps sont indicatifs, les fichiers non ;
+A = le build de départ ou le même + ce lot, B = une mise en ligne où TOUS les fichiers changent) :
+
+| au retour au premier plan après la mise en ligne | avant | après |
+|---|---|---|
+| fichiers d'ouverture de B demandés au serveur | **144 / 152** (8,9 Mo bruts) | **0 / 152** |
+| rangés en arrière-plan pendant que l'app était ouverte | 0 | 152 (coquille de B rangée en 2,9 s) |
+| écran prêt sur B (temps local, indicatif) | 10,3 s | 7,1 s |
+
+⚠️ Le banc attend que A ait rangé ses 1 144 morceaux avant la mise en ligne de B : sans cette attente, le réchauffage de A
+(15 s après l'ouverture) lisait la liste de B et la rangeait par hasard (152/152 mesurés sur le code d'avant) — un faux vert.
+
 ## Pas fait, et pourquoi
 
 - Découper `App.jsx` en profondeur (le seul levier qui reste pour la première ouverture) : chantier à part, risque TDZ et
