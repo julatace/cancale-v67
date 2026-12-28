@@ -245,7 +245,7 @@ import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
 import { originesReprise as originesRepriseEA } from '../enAttente/reprise.js';   // (29 nov., en-attente-3) l'annonce d'origine d'une reprise
-import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, attendLecture as attendLectureEA, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
+import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, attendLecture as attendLectureEA, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, fichesQuiFontAttendre as fichesQuiFontAttendreEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
 import { poserAConfirmer as poserAConfirmerEA, poserReconnues as poserReconnuesEA } from '../enAttente/store.js';
 import { etatFicheVinted } from '../annonceVinted.js';
 import { phraseDescentes } from '../etageresTextes.js';
@@ -17002,12 +17002,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let lotCouv = {}, minuteurCouv = null;
     const poserCouv = () => { clearTimeout(minuteurCouv); minuteurCouv = null; const l = lotCouv; lotCouv = {}; if (Object.keys(l).length) setEaCouv((v) => ({ ...v, ...l })); };
     (async () => {
-      const M = await import('../enAttente/lectureCouverture.js');
       const ouvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {});
       // + celles que la question « republiée ? » fait attendre faute d'empreinte (`vrm_republie_attente`).
       const forcer = new Set(Object.keys(lireObjet(CLE_REPUB_ATTENTE)));
-      const signe = M.fichesQuiFontAttendre(ouvertes).map((f) => f.id).sort().join(',') || (forcer.size ? 'republiee' : '');
+      const signe = fichesQuiFontAttendreEA(ouvertes).map((f) => f.id).sort().join(',') || (forcer.size ? 'republiee' : '');
       if (!signe) return;
+      // (28 déc., budget-vitesse) chargée seulement quand un article attend : la lecture des photos et la marque (14 Ko) restaient sinon à chaque ouverture.
+      const M = await import('../enAttente/lectureCouverture.js');
       const deja = new Set([...Object.keys(eaMarques || {}), ...(eaMarquesSans || []), ...[...eaCouvVues.current].filter(([, v]) => v === signe).map(([k]) => k)].map(String));
       const restent = M.COUVERTURES_PAR_OUVERTURE - eaCouvVues.current.size; if (restent <= 0) return;
       const liste = M.couverturesALire({ annonces: listings.items, numeroDe: (it) => (numeros[it.id] || {}).numero, creeDe: (it) => dateMiseEnLigneMs(it, listingDates), fiches: ouvertes, deja, forcer, max: restent });

@@ -9,14 +9,14 @@
 //   · l'EMPREINTE de la couverture sert aussi à la question « republiée ? » (src/republieTelephone.js), qui attendait la même lecture (`forcer`) ;
 //   · photo illisible, article marqué sans empreinte, photo ressemblante ⇒ « pas su » : on attend, comme avant (24 h au plus).
 // Rien n'est choisi par ressemblance (§5) : la ressemblance ne fait qu'ÉCARTER. Aucun N° déjà donné ne change ici.
-import { distanceFiche, estEnAttente, SEUIL_ECART_PHOTO, LECTURE_MAX_MS } from '../enAttente.js';
+import { distanceFiche, fichesQuiFontAttendre, SEUIL_ECART_PHOTO, LECTURE_MAX_MS } from '../enAttente.js';
 import { codeMarqueCle } from './filigraneCle.js';
 import { empreinteValide } from '../photoEmpreinte.js';
 
 export const COUVERTURES_PAR_OUVERTURE = 40;
 export const ENTRE_DEUX_MS = 400;
-// Les articles qui font attendre : ouverts, filigranés, pas encore reliés à une annonce.
-export const fichesQuiFontAttendre = (ouvertes) => (Array.isArray(ouvertes) ? ouvertes : []).filter((f) => estEnAttente(f) && f.marquees && !f.retireeAt);
+// Les articles qui font attendre : ouverts, filigranés, pas encore reliés à une annonce (la règle est dans ../enAttente.js, une seule).
+export { fichesQuiFontAttendre };
 
 // `marque` : { etat: 'lu', id } · { etat: 'rien' } · null (illisible) ; `hex` : l'empreinte de la couverture ou null.
 export function verdictCouverture({ marque, hex, fiches } = {}) {
