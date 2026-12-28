@@ -116,6 +116,84 @@ function vrmVerifVisible(sel) {
     } catch (_) {}
     return n;
   }
+  // ══ 28 déc. (v18-stable) — <rendu-garde-regle> LE PANNEAU NE BOUGE PAS (Julien : « elle bouge sans cesse, les boutons sont
+  //    pas fixes, ça bouge dans tous les sens » ; « les boutons, quand on appuie dessus, ne marchent pas forcément »).
+  //    Mesuré (banc `extension-stable`) : chaque rendu REMPLAÇAIT tous les enfants — 900 à 3 000 éléments recréés à chaque lot
+  //    capté, même quand rien n'avait changé ; un bouton enfoncé pendant un rendu était remplacé sous le doigt (le clic se
+  //    perdait), le survol tombait, les animations rejouaient, les images se rechargeaient, la conversation sautait.
+  //    Désormais le nouveau rendu est RÉCONCILIÉ avec l'ancien : un élément de même balise à la même place (ou de même identité :
+  //    `id`, `data-annonce`, `data-vente`, `data-conv`…) est GARDÉ, ses attributs et son texte mis à jour ; seul ce qui change
+  //    change. Le résultat est le MÊME que l'ancien rendu (mêmes attributs, mêmes valeurs de champ, même sélection) : un élément
+  //    gardé perd les écouteurs et les marques (`el.__x`) que le code lui avait posés, comme un élément neuf — le code qui suit
+  //    le rendu les repose, une fois. `MUTATION=recree` (banc) remet l'ancien remplacement : le banc rougit.
+  // </rendu-garde-regle>
+  const SUIVI = globalThis.__vrmEcouteurs || (globalThis.__vrmEcouteurs = (() => {
+    const w = new WeakMap(), P = EventTarget.prototype, aj = P.addEventListener, re = P.removeEventListener;
+    const capt = (o) => !!(o === true || (o && typeof o === 'object' && o.capture));
+    P.addEventListener = function (t, f, o) { try { if (f && this instanceof Element) { let l = w.get(this); if (!l) w.set(this, l = []); l.push([t, f, o]); } } catch (_) {} return aj.call(this, t, f, o); };
+    P.removeEventListener = function (t, f, o) { try { const l = this instanceof Element ? w.get(this) : null; if (l) { const i = l.findIndex((x) => x[0] === t && x[1] === f && capt(x[2]) === capt(o)); if (i >= 0) l.splice(i, 1); } } catch (_) {} return re.call(this, t, f, o); };
+    return { vider(el) { const l = w.get(el); if (l) { w.delete(el); for (const [t, f, o] of l) { try { re.call(el, t, f, o); } catch (_) {} } } for (const k of Object.keys(el)) { try { delete el[k]; } catch (_) {} } } };
+  })());
+  const CLES_RENDU = ['id', 'data-corps-page', 'data-annonce', 'data-vente', 'data-conv', 'data-conv-b', 'data-fiche', 'data-fiche-b', 'data-onglet-b', 'data-notif', 'data-auto-choix', 'data-auto-carte', 'data-achat', 'data-tx', 'data-item', 'data-cle', 'data-k'];
+  const cleRendu = (n) => {
+    if (n.nodeType !== 1) return '';
+    for (const a of CLES_RENDU) { const v = n.getAttribute(a); if (v != null && v !== '') return n.nodeName + '|' + a + '=' + v; }
+    return '';
+  };
+  const sorteRendu = (n) => n.nodeType === 1 ? n.nodeName + '|' + (n.namespaceURI || '') : '#' + n.nodeType;
+  function attributsRendu(a, b) {
+    for (const x of Array.from(a.attributes)) if (!(x.namespaceURI ? b.hasAttributeNS(x.namespaceURI, x.localName) : b.hasAttribute(x.name))) { if (x.namespaceURI) a.removeAttributeNS(x.namespaceURI, x.localName); else a.removeAttribute(x.name); }
+    for (const x of Array.from(b.attributes)) {
+      const v = x.namespaceURI ? a.getAttributeNS(x.namespaceURI, x.localName) : a.getAttribute(x.name);
+      if (v !== x.value) { if (x.namespaceURI) a.setAttributeNS(x.namespaceURI, x.name, x.value); else a.setAttribute(x.name, x.value); }
+    }
+  }
+  function noeudRendu(a, b, neufs) {
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    SUIVI.vider(a);   // comme un élément neuf : le code du rendu repose ses écouteurs
+    attributsRendu(a, b);
+    if (a.nodeName === 'TEXTAREA') { const t = b.textContent; if (a.textContent !== t) a.textContent = t; if (a.value !== t) a.value = t; return; }
+    enfantsRendu(a, b, neufs);
+    // La valeur d'un champ gardé est celle du rendu (comme un champ neuf) : jamais une valeur d'un rendu précédent.
+    if (a.nodeName === 'INPUT') {
+      const ty = String(a.type || '').toLowerCase();
+      if (ty === 'checkbox' || ty === 'radio') { const c = a.hasAttribute('checked'); if (a.checked !== c) a.checked = c; }
+      else if (ty !== 'file') { const v = a.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+    } else if (a.nodeName === 'SELECT') {
+      const o = Array.from(a.options);
+      if (a.multiple) for (const x of o) { const c = x.hasAttribute('selected'); if (x.selected !== c) x.selected = c; }
+      else { let i = -1; o.forEach((x, k) => { if (x.hasAttribute('selected')) i = k; }); if (i < 0 && o.length && !(a.size > 1)) i = 0; if (a.selectedIndex !== i) a.selectedIndex = i; }
+    }
+  }
+  function enfantsRendu(a, b, neufs) {
+    const parCle = new Map(), libres = new Map();
+    const range = (m, k, n) => { const l = m.get(k); if (l) l.push(n); else m.set(k, [n]); };
+    for (const n of Array.from(a.childNodes)) { const k = cleRendu(n); if (k) range(parCle, k, n); else range(libres, sorteRendu(n), n); }
+    const voulu = [];
+    for (const n of Array.from(b.childNodes)) {
+      const k = cleRendu(n), l = k ? parCle.get(k) : libres.get(sorteRendu(n));
+      const m = l && l.length ? l.shift() : null;
+      if (m) { noeudRendu(m, n, neufs); voulu.push(m); } else { voulu.push(n); neufs.push(n); }
+    }
+    for (let i = 0; i < voulu.length; i++) { const c = a.childNodes[i]; if (c !== voulu[i]) a.insertBefore(voulu[i], c || null); }
+    while (a.childNodes.length > voulu.length) a.removeChild(a.lastChild);
+  }
+  function reconcilier(el, corps, imgsAvant) {
+    if (globalThis.__vrmRenduRemplace === true) { garderImages(corps, imgsAvant); el.replaceChildren(...Array.from(corps.childNodes)); return; }   // secours (diagnostic) : l'ancien remplacement
+    const neufs = [];
+    enfantsRendu(el, corps, neufs);
+    // <images-gardees-regle> : une image NEUVE dont l'adresse était déjà chargée dans un élément RETIRÉ reprend cet élément.
+    if (imgsAvant && imgsAvant.size) for (const n of neufs) {
+      if (n.nodeType !== 1) continue;
+      for (const im of [n, ...n.querySelectorAll('img[src]')]) {
+        if (im.nodeName !== 'IMG' || !im.isConnected) continue;
+        const l = imgsAvant.get(im.getAttribute('src')); if (!l) continue;
+        const i = l.findIndex((v) => !v.isConnected); if (i < 0) continue;
+        const vieux = l.splice(i, 1)[0];
+        attributsRendu(vieux, im); im.replaceWith(vieux);
+      }
+    }
+  }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -128,8 +206,7 @@ function vrmVerifVisible(sel) {
       }
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
-    garderImages(d.body, imgsAvant);   // avant d'entrer dans la page : l'image chargée y est posée telle quelle
-    el.replaceChildren(...Array.from(d.body.childNodes));
+    reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];
@@ -11948,7 +12025,7 @@ function vrmVerifVisible(sel) {
           <h1 data-vx-titre>${esc(cle === 'regleoffres' ? nomPage6(cle) : cle === 'automatisations' && autoGroupe === 'tout' ? nomPage6(cle) : ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${aideDePage12()}<button type="button" class="ch12-m" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}">${LOUPE12}</button>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"${relire11Vol ? ' data-vol aria-busy="true"' : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(relire11Vol ? TU('rl11_vol') : ditRelire11(lu) ? ditRelire11(lu) : lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-        <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
+        <div class="corps6" data-defil="corps6" data-corps-page="${esc(cle)}${compteVu ? '-compte' : ''}">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
       </div>
       ${chercherHtml12(e)}
     </div>`;
