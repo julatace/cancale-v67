@@ -4837,6 +4837,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
         else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
+        V.joursAttente = !V.jours && S.vendu === undefined;   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
       poser(an, new Date(yNow, 0, 1).getTime(), new Date(yNow + 1, 0, 1).getTime()); }

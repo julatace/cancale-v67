@@ -834,7 +834,11 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || (e === 'apublier' ? 2 : 3)));   // (27 déc.) jamais vu : trois chiffres, comme la forme d'attente (« En ligne 214 » poussait ses voisines)
-    return { cle: e, libelle, n: e === 'enligne' && k === 0 && nARelire ? '—' : k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
+    // (28 déc., v18-visuel2 — Julien : « les boutons ne sont pas fixes ») LA CASE DU NOMBRE A UNE LARGEUR FIXE, lu ou non : au moins quatre chiffres
+    // pour En ligne et Toutes (« 1 025 », séparateur compris), deux pour Brouillons, plus si cet appareil en a vu plus. « En ligne » gagnait 4 px et
+    // « Brouillons » en perdait 8 quand les nombres arrivaient ; un nombre plus court se pose dans sa case, la pilule ne change plus.
+    const mini = Math.max(ch, e === 'apublier' ? 2 : 4);
+    return { cle: e, libelle, n: e === 'enligne' && k === 0 && nARelire ? '—' : k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch, '--n-seg-min': mini, '--n-seg-sep': mini >= 4 ? '.2em' : '0px' } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
     pilV4('apublier', tr('v4a.brouillons')),

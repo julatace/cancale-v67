@@ -10,7 +10,12 @@ export const CLE_FORMES = 'vrm_formes_vues';
 const RANGEES = {
   annonces: '.n-v4a-liste .n-ar-glisse', ventes: '.n-v3-liste > .n-vt-rang', achats: '.apt-colis', messages: '.vg-ms-liste .vg-fil',
 };
+// (28 déc., v18-visuel2) Achats : la place de la ligne des cases PAR CASE (`achats:{case}`) — la carte des relais n'existe que là où des colis
+// ont un point situé (« À retirer », parfois « En livraison » ; jamais « Tous ») : une seule place pour toutes les cases tenait la carte sur « Tous »
+// pendant la lecture, puis tout remontait de 220 px (banc boutons-stables-partout S1, attente-fixe D).
+const caseAchats = () => { const e = document.querySelector('.vrm-main [data-av3-tuile][aria-checked="true"]'); const c = e ? e.getAttribute('data-av3-tuile') : ''; return /^[a-z]{2,20}$/.test(c || '') ? c : ''; };
 export function cleForme(tab) {
+  if (tab === 'achats') { const c = caseAchats(); return c ? 'achats:' + c : ''; }
   if (tab !== 'ventes') return tab;
   const e = document.querySelector('.vrm-main [data-vn-onglet]'), o = e ? e.getAttribute('data-vn-onglet') : '';
   return o === 'envoyer' ? 'ventes' : /^(envoyes|toutes|terminees|annulees|retours)$/.test(o) ? 'ventes:' + o : '';
@@ -36,4 +41,14 @@ export function noterFormeVue(tab, stockage = (typeof localStorage !== 'undefine
     if (JSON.stringify(o[cle]) === JSON.stringify(v)) return false;
     stockage.setItem(CLE_FORMES, JSON.stringify({ ...o, [cle]: v })); return true;
   } catch (_) { return false; }
+}
+
+// (28 déc., v18-visuel2) Pendant la lecture d'Achats (téléphone), la place de la carte des relais n'est tenue que si CETTE case l'avait la dernière
+// fois (sa ligne des cases notée sous une carte : plus de 60 px du haut) ; jamais vue ⇒ « À retirer » la tient (la case qui l'a le plus
+// souvent), les autres non. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
+export function carteAchatsAttendue(vue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
+  let o = null;
+  try { const t = JSON.parse((stockage && stockage.getItem(CLE_FORMES)) || 'null') || {}; const v = t['achats:' + vue] || (vue === 'retirer' ? t.achats : null); o = v && Number(v.o); } catch (_) { o = null; }
+  if (Number.isFinite(o) && o >= 0 && o < 500) return o > 60;
+  return vue === 'retirer';
 }
