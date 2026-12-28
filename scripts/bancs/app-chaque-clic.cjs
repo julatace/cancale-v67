@@ -96,6 +96,9 @@ const DANS_LA_PAGE_CLIC = (mut) => {
 const LECTURE = /^(GET|HEAD)$/;
 // Une LECTURE qui part en POST : la photo d'une annonce lue par le serveur (`api/compte.js` `photo` : lire, rien d'écrit).
 const LECTURE_POST = /\/api\/compte\?mode=photo\b/;
+// Les lignes qu'un écran PUBLIE pour les autres (CLAUDE.md §5 « un seul propriétaire » : chiffres, widget, comptes reliés) : réécrites
+// quand les données changent, jamais l'effet d'un geste — ni une écriture « sans confirmation » ni un double.
+const PUBLIE = /@(widget_stats|vrm_veille_chiffres|vrm_comptes_relies|vinted_nums_physiques|vinted_urssaf_mois|vrm_benefice_jours|vrm_colis_aposter|vrm_colis_retirer)\b/;
 // Les gestes de `/api/ebay` qui ne font que LIRE (api/ebay.js : `vendudirect` relit la ligne de la vente vue en direct, rien écrit).
 const LECTURE_API = /^(vendudirect)$/;
 const ENGAGE = /supprim|effac|envo[iy]|accept|refus|pa[iy]e[rz]?\b|payer|publi|retir|vider|r[ée]initialis|d[ée]connect|r[ée]sili|annuler l.abonnement|fusionner|d[ée]finitiv/i;
@@ -361,7 +364,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           L.B = (appuiLong ? `appui de ${rB.duree} ms (long, pas jugé) · ` : '') + (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
           if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
           // Une écriture DU geste (pas une écriture de fond apprise pendant les silences : synchronisation, photos)
-          const sienne = rA.ex.ecrits.filter((x) => !BRUIT.has(x));
+          const sienne = rA.ex.ecrits.filter((x) => !BRUIT.has(x) && !PUBLIE.test(x));
           if (engage && sienne.length && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${sienne.slice(0, 3).join(', ')}) sans confirmation visible`);
           if (remplace && !appuiLong && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
           if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
@@ -374,7 +377,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             else if (rC) {
               const compte = (l) => { const m = {}; for (const x of l) m[x] = (m[x] || 0) + 1; return m; };
               const mA = compte(rA.ex.ecrits), mC = compte(rC.ex.ecrits);
-              const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x));   // une écriture DOUBLÉE, hors écritures de fond
+              const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x) && !PUBLIE.test(x));   // une écriture DOUBLÉE, hors écritures de fond
               L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s), ${rC.arretes} clic(s) arrêté(s)${rC.ecart != null ? ', touchers à ' + rC.ecart + ' ms' : ''}${rC.ee && rC.ee.grise ? ', grisé au moment du double' : ''}`;
               L.ecrC = rC.ex.ecrits.slice(0, 8);
               const pb = [];

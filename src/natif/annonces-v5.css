@@ -48,7 +48,10 @@
   html:root:root body .n-af-pastilles::-webkit-scrollbar { display: none !important; }
   html:root:root body .n-af-pastille {
     all: unset; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; flex: none !important;
-    min-height: 44px !important; padding: 0 2px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+    min-height: 44px !important; padding: 0 2px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important;
+    /* (28 déc., v18-clics-app — banc app-chaque-clic, 390) jamais plus étroite que ses mots : « Avec favoris » tombait à 14 px, les deux
+       pastilles l'une sur l'autre, le doigt prenait la voisine. */
+    min-width: max-content !important; }
   html:root:root body .n-af-pastille > .n-af-pastille-t,
   html:root:root body .n-af-pastille > .n-af-pastille-c { pointer-events: none !important; }
   html:root:root body .n-af-pastille > .n-af-pastille-t {
