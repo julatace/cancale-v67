@@ -1988,7 +1988,7 @@
     iac_moteur_vrmN: { fr: "IA de VRM · incluse, {u} sur {t} ce mois-ci", en: "VRM’s AI · included, {u} of {t} this month", es: "IA de VRM · incluida, {u} de {t} este mes", it: "IA di VRM · inclusa, {u} su {t} questo mese", de: "KI von VRM · inklusive, {u} von {t} diesen Monat" },
     iac_moteur_finies: { fr: "Limite du mois atteinte : {u} sur {t}", en: "Monthly limit reached: {u} of {t}", es: "Límite del mes alcanzado: {u} de {t}", it: "Limite del mese raggiunto: {u} su {t}", de: "Monatslimit erreicht: {u} von {t}" },
     iac_moteur_absente: { fr: "Aucune IA prête ici", en: "No AI ready here", es: "Ninguna IA lista aquí", it: "Nessuna IA pronta qui", de: "Hier ist keine KI bereit" },
-    iac_moteur_hors: { fr: "Pas dans ton offre", en: "Not in your plan", es: "No está en tu plan", it: "Non è nel tuo piano", de: "Nicht in deinem Tarif" },
+    iac_moteur_hors: { fr: "Pas dans ton offre", en: "Not in your plan", es: "No está en tu oferta", it: "Non è nella tua offerta", de: "Nicht in deinem Angebot" },
     iac_moteur_passu: { fr: "Quelle IA : pas encore lu", en: "Which AI: not read yet", es: "Qué IA: aún no leído", it: "Quale IA: non ancora letto", de: "Welche KI: noch nicht gelesen" },
     iac_moteur_sans: { fr: "Sans IA · ton texte, mot pour mot", en: "No AI · your text, word for word", es: "Sin IA · tu texto, palabra por palabra", it: "Senza IA · il tuo testo, parola per parola", de: "Ohne KI · dein Text, Wort für Wort" },
     iac_l_reponses_fera: { fr: "Elle répond aux questions de tes acheteurs.", en: "It answers your buyers’ questions.", es: "Responde a las preguntas de tus compradores.", it: "Risponde alle domande dei tuoi acquirenti.", de: "Sie beantwortet die Fragen deiner Käufer." },
@@ -2119,6 +2119,21 @@
     iac_r_risque_f: { fr: "Lis le message, puis réponds.", en: "Read the message, then reply.", es: "Lee el mensaje y responde.", it: "Leggi il messaggio, poi rispondi.", de: "Lies die Nachricht und antworte." },
     iac_r_rate: { fr: "L’IA n’a pas répondu.", en: "The AI did not answer.", es: "La IA no respondió.", it: "L’IA non ha risposto.", de: "Die KI hat nicht geantwortet." },
     iac_r_rate_f: { fr: "Rien n’est parti. Réessaie plus tard.", en: "Nothing was sent. Try again later.", es: "No se envió nada. Reintenta más tarde.", it: "Nulla è partito. Riprova più tardi.", de: "Nichts wurde gesendet. Später erneut versuchen." },
+    iac_r_role: { fr: "Pas sûr que ce soit ton annonce.", en: "Not sure it’s your listing.", es: "No es seguro que sea tu anuncio.", it: "Non è sicuro che sia il tuo annuncio.", de: "Nicht sicher, ob es deine Anzeige ist." },
+    iac_r_role_f: { fr: "Si c’est ta vente, réponds toi-même.", en: "If it’s your sale, reply yourself.", es: "Si es tu venta, responde tú.", it: "Se è una tua vendita, rispondi tu.", de: "Wenn es dein Verkauf ist, antworte selbst." },
+    iac_act_titre: { fr: "Réponses aux acheteurs", en: "Replies to buyers", es: "Respuestas a compradores", it: "Risposte agli acquirenti", de: "Antworten an Käufer" },
+    iac_act_g_avenir: { fr: "Va partir", en: "About to go", es: "Va a salir", it: "Sta per partire", de: "Geht gleich raus" },
+    iac_act_g_envoyee: { fr: "Envoyées", en: "Sent", es: "Enviadas", it: "Inviate", de: "Gesendet" },
+    iac_act_g_pasenvoyee: { fr: "Pas envoyées", en: "Not sent", es: "No enviadas", it: "Non inviate", de: "Nicht gesendet" },
+    iac_act_envoyee: { fr: "Envoyée", en: "Sent", es: "Enviada", it: "Inviata", de: "Gesendet" },
+    iac_act_part: { fr: "Part à {h}", en: "Goes at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht um {h} raus" },
+    iac_act_reprend: { fr: "Reprend à {h}", en: "Resumes at {h}", es: "Sigue a las {h}", it: "Riprende alle {h}", de: "Weiter um {h}" },
+    iac_act_vite: { fr: "Part bientôt", en: "Going soon", es: "Sale pronto", it: "Parte a breve", de: "Geht bald raus" },
+    iac_act_pasenvoyee: { fr: "Pas envoyée", en: "Not sent", es: "No enviada", it: "Non inviata", de: "Nicht gesendet" },
+    iac_act_essai: { fr: "Essai : rien n’est parti", en: "Trial: nothing was sent", es: "Prueba: no se envió nada", it: "Prova: non è partito nulla", de: "Test: nichts wurde gesendet" },
+    iac_act_vide: { fr: "Aucune réponse ces {n} derniers jours.", en: "No replies in the last {n} days.", es: "Ninguna respuesta en los últimos {n} días.", it: "Nessuna risposta negli ultimi {n} giorni.", de: "Keine Antworten in den letzten {n} Tagen." },
+    iac_act_acheteur: { fr: "Acheteur", en: "Buyer", es: "Comprador", it: "Acquirente", de: "Käufer" },
+    iac_act_plus: { fr: "Voir plus", en: "See more", es: "Ver más", it: "Mostra altro", de: "Mehr anzeigen" },
     // </ia-clair-mots>
     // 5.808 (`iajournal`) — le journal de l'IA (les mêmes mots que l'app, src/i18n/langues/*/iaJournal.js)
     ij_titre: { fr: "Ce que l’IA a fait", en: "What the AI did", es: "Lo que hizo la IA", it: "Cosa ha fatto l’IA", de: "Was die KI getan hat" },
@@ -6624,7 +6639,7 @@
   function rangerDecisionsIa(l, maintenant, joursMax = 2) {
     const d = (Array.isArray(l) ? l : []).filter((x) => x && !x.essai), jeune = (x) => Number(x.at) > maintenant - joursMax * 864e5;
     return { prevues: d.filter((x) => (x.etat === 'prevu' || x.etat === 'attente' || x.etat === 'envol') && jeune(x)).sort((a, b) => (Number(a.du) || 9e15) - (Number(b.du) || 9e15)),
-      atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
+      atoi: d.filter((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain' || (x.etat === 'saute' && x.raison === 'role_pas_su')) && jeune(x)).sort((a, b) => Number(b.at) - Number(a.at)) };
   }
   // POURQUOI elle t'a laissé la main, ou n'a rien écrit : un code du fond ⇒ une phrase (`iaC.r.<k>`) et quoi faire. Inconnu ⇒ 'autre'.
   function raisonIa(x) {
@@ -6633,9 +6648,15 @@
     if (/^risque_/.test(r)) return 'risque'; if (/^filtre_|texte_interdit|ia_forme/.test(r)) return 'passur'; if (/^(sans_plancher|prix_inconnu|plancher_inconnu)$/.test(r)) return 'sansmini';
     if (/^(paliers_epuises|dernier_prix_dit|sous_plancher|deux_refus|tours|sous_bas|proposition_pas_confirmee)$/.test(r)) return 'prix'; if (/^(ia_absente|ia_injoignable)$/.test(r)) return 'iaabsente'; if (r === 'ia_quota') return 'quota';
     if (/^(fil_pas_relu|garde|trop_vieux|plafond|jour|type|rodage)$/.test(r)) return 'troptard'; if (/^eviter_/.test(r)) return 'eviter'; if (r === 'dispo_pas_prouvee' || r === 'annonce_pas_lue') return 'dispo';
+    if (r === 'role_pas_su') return 'role';   // v18 (28 déc.) pas su si la conversation est SA vente (<ra-role-regle>) : aucune réponse
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
+
+
+
+
 
 
 
