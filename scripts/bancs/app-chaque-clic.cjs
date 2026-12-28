@@ -40,7 +40,9 @@ fs.mkdirSync(SORTIE, { recursive: true });
 const VUES = String(process.env.VUES || 'tel-sombre,ordi-sombre').split(',').map((x) => x.trim()).filter(Boolean);
 // Les écrans montés (`tab===` de src/App.jsx) en plus des racines du robot ; un même écran atteint deux fois n'est joué qu'une.
 const EN_PLUS = ['inventory', 'sales', 'ebay', 'leboncoin', 'connexions', 'messites', 'premierspas', 'administration', 'serveur', 'adistance', 'ia', 'etiquetage', 'comptabilite', 'cat_bord', 'cat_msg', 'ebay_annonces', 'vinted_annonces', 'plat_ebay'];
-const RACINES = process.env.ECRANS ? String(process.env.ECRANS).split(',').map((x) => x.trim()).filter(Boolean) : [...new Set([...RACINES_TOUTES, ...EN_PLUS])];
+const RACINES0 = process.env.ECRANS ? String(process.env.ECRANS).split(',').map((x) => x.trim()).filter(Boolean) : [...new Set([...RACINES_TOUTES, ...EN_PLUS])];
+// `DEPUIS=<racine>` : reprendre un parcours interrompu à cette racine (les racines d'avant ne sont pas rejouées).
+const RACINES = process.env.DEPUIS && RACINES0.includes(process.env.DEPUIS) ? RACINES0.slice(RACINES0.indexOf(process.env.DEPUIS)) : RACINES0;
 const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL, 'i') : null;
 const PROFONDEUR = Number(process.env.PROFONDEUR == null ? 1 : process.env.PROFONDEUR);
 const MAX_SEMBLABLES = Number(process.env.MAX_SEMBLABLES || 2);
@@ -135,7 +137,8 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   let ls0 = null, nCap = 0;
   const erreursVraies = () => J.erreurs.filter((e) => !/^warning /.test(e) && !/Service Worker|ResizeObserver loop|Permissions policy|getUserMedia|NotAllowedError|play\(\) request|AbortError/.test(e));
   // Une page figée (machine saturée) ne fige pas le banc : chaque lecture de la page rend la main au bout de 25 s (null = pas su).
-  const P = (f, ...a) => Promise.race([pg.evaluate(f, ...a).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 25000))]);
+  let abandon = false;   // un contrôle abandonné (délai) : ses gestes encore en route s'arrêtent à leur prochaine lecture
+  const P = (f, ...a) => abandon ? Promise.reject(new Error('abandon')) : Promise.race([pg.evaluate(f, ...a).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 25000))]);
   // L'instantané du robot, SANS le stockage local (des mégaoctets sur un gros compte, relus toutes les 120 ms : la moitié du temps du banc).
   const instantComplet = () => P(() => window.__cb && window.__cb.instant());
   const instant = () => P(() => window.__clic && window.__clic.instant());
@@ -229,18 +232,19 @@ async function parcourir(nav, relancer, ICI, vue, R) {
       if (/^(INPUT|TEXTAREA)$/.test(o.tag) && !/^(checkbox|radio|button|submit|file)$/.test(o.type)) continue;   // les champs de saisie ont leur banc
       const L = { vue, etat: k, cle: o.cle, element: `${o.tag.toLowerCase()}${o.role ? '[' + o.role + ']' : ''} « ${o.lib} »`, A: '', B: '', C: '', defauts: [] };
       const defaut = async (type, detail) => { const d = { vue, type, detail: String(detail || '').slice(0, 300), element: L.element, etat: k, cle: o.cle }; d.capture = await capture(type); L.defauts.push(d); R.defauts.push(d); console.log(`  ❌ ${L.element} — ${type}${detail ? ' : ' + String(detail).slice(0, 200) : ''}`); };
-      try {
-        if (!(await revenir(S, k, o.sig))) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); continue; }
+      // Un contrôle a 150 s au plus : une page figée (machine saturée) est refermée, une neuve prend la suite, le banc continue.
+      const jouer1 = async () => {
+        if (!(await revenir(S, k, o.sig))) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
         let e = await P((t) => window.__cb.examiner(t), tactile);
-        if (!e) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); continue; }
+        if (!e) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
         ligneEcran.essayes++; R.essayes++;
-        if (e.horsEcran) { L.A = 'hors écran'; R.lignes.push(L); continue; }
+        if (e.horsEcran) { L.A = 'hors écran'; R.lignes.push(L); return; }
         if (tactile && e.petit) { ligneEcran.petits++; await defaut('petit', `cible de ${e.petit} au doigt (44 px attendus)`); }
-        if (e.grise) { L.A = 'grisé' + (e.raison ? ' — ' + e.raison.slice(0, 50) : ''); ligneEcran.grises++; if (!e.raison) { ligneEcran.morts++; await defaut('grise-sans-raison', 'désactivé, rien ne dit pourquoi'); } R.lignes.push(L); continue; }
+        if (e.grise) { L.A = 'grisé' + (e.raison ? ' — ' + e.raison.slice(0, 50) : ''); ligneEcran.grises++; if (!e.raison) { ligneEcran.morts++; await defaut('grise-sans-raison', 'désactivé, rien ne dit pourquoi'); } R.lignes.push(L); return; }
         if (e.recouvert) {
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
           if (await revenir(S, k, o.sig)) e = (await P((t) => window.__cb.examiner(t), tactile)) || e;
-          if (e.recouvert) { ligneEcran.couverts++; await defaut('couvert', `le point touché appartient à ${e.par}`); L.A = 'couvert'; R.lignes.push(L); continue; }
+          if (e.recouvert) { ligneEcran.couverts++; await defaut('couvert', `le point touché appartient à ${e.par}`); L.A = 'couvert'; R.lignes.push(L); return; }
         }
         const engage = ENGAGE.test(o.lib);
 
@@ -288,7 +292,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
 
         // ── B d'abord : le clic PENDANT un rafraîchissement ──
         const rB = await essai('appui');
-        if (!rB) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); continue; }
+        if (!rB) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
         const remplace = !rB.tenu.connecte || !rB.tenu.sous;
         await erreurs(rB, 'pendant le rafraîchissement : ');
         // ── A : un clic simple, quand B ne le dit pas déjà (bouton remplacé, effet faible : le rafraîchissement en fait autant) ──
@@ -306,7 +310,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
         if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
         if (engage && rA.ex.ecritures && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${rA.ex.ecrits.slice(0, 3).join(', ')}) sans confirmation visible`);
         if (remplace && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
-        if (!gA || gA === 'choisi') { R.lignes.push(L); continue; }
+        if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
 
         // ── C : le double clic ──
         if (!REPETE(o)) {
@@ -332,6 +336,18 @@ async function parcourir(nav, relancer, ICI, vue, R) {
         if (gA === 'feuille' && S.prof < PROFONDEUR && !engage) etats.push({ racine: S.racine, chemin: [...S.chemin, o.sig], prof: S.prof + 1, nom: `${S.nom} › ${o.lib.slice(0, 30)}` });
         R.lignes.push(L);
         console.log(`  · ${L.element.slice(0, 60)} → A ${String(L.A).slice(0, 40)} · B ${String(L.B).slice(0, 40)} · C ${String(L.C).slice(0, 30)}`);
+      };
+      try {
+        let delai = null;
+        const p1 = jouer1(); p1.catch(() => {});
+        const r = await Promise.race([p1.then(() => 'ok'), new Promise((ok) => { delai = setTimeout(() => ok('delai'), 150000); })]);
+        clearTimeout(delai);
+        if (r === 'delai') {
+          L.A = L.A || 'délai dépassé'; L.robot = 'plus de 150 s : page refermée, une neuve prend la suite'; R.lignes.push(L); R.cales++; console.log(`  ⚠️ ${L.element} — délai dépassé, page neuve`);
+          abandon = true; await ctx.close().catch(() => {});
+          await Promise.race([p1.catch(() => {}), new Promise((ok) => setTimeout(ok, 30000))]);
+          abandon = false; mort = true; await etablir(S, true).catch(() => {});
+        }
       } catch (err) {
         L.A = L.A || 'le banc a calé'; L.robot = String(err && err.message).slice(0, 200); R.lignes.push(L); R.cales++;
         console.log(`  ⚠️ ${L.element} — calé : ${L.robot}`);
