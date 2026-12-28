@@ -42,7 +42,7 @@ Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'exten
 
 Les conditions de Vinted n'autorisent pas les outils externes sans son accord : Vinted peut limiter ou suspendre un compte. Tu allumes les automatismes toi-même et tu acceptes ce risque.
 
-VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
+VRM est un outil indépendant, ni affilié ni approuvé par Vinted, eBay, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
 
 **Catégorie** : « Productivité » → **« Outils »** (*Tools*). Si elle n'est pas proposée : « Flux de travail et

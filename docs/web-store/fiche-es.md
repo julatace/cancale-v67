@@ -38,11 +38,11 @@ Sus salvaguardas
 • Nunca lee la contraseña de tus cuentas de reventa ni tu historial de navegación.
 • Lo que lee va a TU cuenta VRM; la IA en línea, solo si la usas, envía a Google el extracto útil. Nada se vende, nada se usa para publicidad.
 
-Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
+Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); un plan gratuito permite usar la extensión en una cuenta de Vinted, y los planes de pago, lo que incluyen y sus precios están en https://vrm.center/tarifs; por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
 
 Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: Vinted puede limitar o suspender una cuenta. Activas los automatismos tú y aceptas este riesgo.
 
-VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, Leboncoin o Vestiaire Collective.
+VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, eBay, Leboncoin o Vestiaire Collective.
 <!-- /description -->
 
 **Categoría**: Productividad → **Herramientas** (o *Flujo de trabajo y planificación*). Nunca « Compras ».

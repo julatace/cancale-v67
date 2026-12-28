@@ -113,7 +113,7 @@ Ses garde-fous
 
 Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Vinted et eBay sont ouverts à tous ; Leboncoin et Vestiaire Collective arrivent bientôt. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
-VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
+VRM est un outil indépendant, ni affilié ni approuvé par Vinted, eBay, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
 - **Extension logo** ⚠️ (carré, 300 × 300 conseillé, 128 × 128 minimum) : `docs/boutiques/visuels/logo-300x300.png`.
 - **Small promotional tile** 440 × 280 : `docs/boutiques/visuels/tuile-440x280.png`.
