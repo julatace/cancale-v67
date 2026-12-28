@@ -427,6 +427,8 @@ export default {
   "td.rectoVerso": "¿A doble cara?",
   "td.impossibleDemarrerConnexionEbay": "No se puede iniciar la conexión con eBay: vuelve a intentarlo.",
   "td.echecSuppressionReessaie": "Error al eliminar: vuelve a intentarlo.",
+  "td.cpt.relirePanne": "No se han podido releer tus cuentas. Reinténtalo.",
+  "td.cpt.relireOk": "Cuentas al día",
   "td.tousComptesSontReaffiches": "Todas las cuentas se muestran de nuevo: vuelve a abrir la pestaña Anuncios",
   "td.nomAffiche": "Nombre visible",
   "td.eMailCompte": "E-mail de la cuenta",

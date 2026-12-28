@@ -47,7 +47,7 @@
 
 import './_lib/sans-bruit.js';
 import {nettoyerAbonnementPush} from './_lib/abonnement-push.js';
-import { loadSubs, modifierSubs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS } from './_lib/push.js';
+import { loadSubs, modifierSubs, retirerAppareilAilleurs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { utilisateurDe } from './_lib/session.js';
@@ -298,12 +298,15 @@ async function traiter(req, res) {
       // abonnement en boucle ne fait pas grossir la ligne sans fin (les plus récents gardés).
       const r = await modifierSubs((cur) => (cur.some((s) => s && s.endpoint === sub.endpoint) ? null : [...cur, sub].slice(-PUSH_MAX_APPAREILS)));
       if (!r.ok) { res.status(503).json(echec(r.raison)); return; }
+      // (28 déc., audit 5.818) Un appareil = UN compte VRM : nouveau ici, il quitte la liste du vendeur qui s'en servait avant.
+      if (r.ecrit) await retirerAppareilAilleurs(sub.endpoint);
       res.status(200).json({ ok: true, devices: r.subs.length });
       return;
     }
 
     if (body.action === 'unsubscribe') {
       const r = await modifierSubs((cur) => {
+        if (body.tous === true) return cur.length ? [] : null;   // « Se déconnecter partout »
         const reste = cur.filter((s) => !(s && s.endpoint === body.endpoint));
         return reste.length === cur.length ? null : reste;
       });

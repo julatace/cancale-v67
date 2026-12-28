@@ -56,6 +56,8 @@ export default {
   "nouveaux.notifs.ok": "Auf diesem Gerät aktiviert.",
   "nouveaux.notifs.refuse": "Es kommt nichts. Du kannst es in den Browser-Einstellungen ändern.",
   "nouveaux.notifs.plusTard": "Nichts geändert. Einstellungen → Mitteilungen, wann du willst.",
+  "nouveaux.notifs.panne": "Dieses Gerät konnte nicht registriert werden.",
+  "nouveaux.notifs.reessayer": "Erneut versuchen",
   "nouveaux.langue.texte": "VRM ist auf {langue}, der Sprache deines Handys.",
   "nouveaux.parcours.extension.pourquoi": "Sie liest deine {site}-Anzeigen und -Verkäufe im Browser.",
   "nouveaux.parcours.lbc.titre": "Öffne Leboncoin einmal",

@@ -62,7 +62,9 @@ const MUTATIONS = {
   reglages: ['src/ecrans/Reglages.jsx', "{ const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }", "if (acct.val.length < 8) { setAcct(a=>({...a,busy:false,err:'8 caractères minimum.'})); return; }"],
   copie: ['public/recuperation.js', 'export const motDePasseValide=(p,email=\'\')=>motDePasseValideRegle(p,email);', "export const motDePasseValide=p=>typeof p==='string'&&p.length>=8&&p.length<=128&&/[\\p{L}]/u.test(p)&&/[\\p{N}]/u.test(p);"],
   logout: ['src/App.jsx', 'if (jeton && !dejaFermee) fermerCetteSession({', 'if (false) fermerCetteSession({'],
-  apres: ['src/App.jsx', "  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n", ''],
+  // (28 déc.) l'appareil abonné quitte d'abord les notifications : la fermeture DOIT suivre
+  suite: ['src/App.jsx', '.then(fermer, fermer)', ''],
+  apres: ['src/App.jsx', "else fermer(); } catch (_) {}\n", "else tard = fermer; } catch (_) {}\n"],
   evenement: ['src/App.jsx', 'const dejaFermee = !!(opts && opts.sessionDejaFermee === true);', 'const dejaFermee = !!opts;'],
   partout2: ['src/ecrans/Reglages.jsx', 'authSignOut({ sessionDejaFermee: true })', 'authSignOut()'],
   lien: ['src/ecrans/Connexion.jsx', 'if (!r.ok && !r.captcha && compteInconnuOtp(r)) return { ok: true };', ''],
@@ -81,7 +83,7 @@ function lire(rel) {
   if (m && m[0] === rel) {
     if (!t.includes(m[1])) { console.error(`mutation ${MUT} : texte introuvable dans ${rel}`); process.exit(2); }
     t = t.replace(m[1], m[2]);
-    if (MUT === 'apres') t = t.replace('  writeSession(null); wipeLocalData();\n', "  writeSession(null); wipeLocalData();\n  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n");
+    if (MUT === 'apres') t = t.replace('  writeSession(null); wipeLocalData();\n', '  writeSession(null); wipeLocalData();\n  try { tard(); } catch (_) {}\n').replace('let depart = null;', 'let depart = null, tard = null;');
   }
   return t;
 }
@@ -192,6 +194,7 @@ function extraire(texte, nom) {
       wipeLocalData: () => journal.push(['vide']),
       viderNombresAnnonces: () => {}, deconnecterExtension: () => {}, deconnecterExtensionAncienne: () => {},
       extSait: () => 'ok', __vmrPlusieurs: false, __vmrEtat: null,
+      appareilPeutSonner: () => false, quitterPush: () => Promise.resolve(null),   // (28 déc.) appareil jamais abonné ; abonné : plus bas
       location: { replace: () => {} }, setTimeout: () => 0,
     };
     vm.createContext(ctx);
@@ -209,6 +212,12 @@ function extraire(texte, nom) {
     const j3 = []; const c3 = { ...ctx, AUTH: { user: { id: 'A' }, session: { access_token: 'jeton-A' } }, fermerCetteSession: (o) => { j3.push('supabase'); return Promise.resolve('ok'); }, writeSession: () => {}, wipeLocalData: () => {} };
     vm.createContext(c3); vm.runInContext(corps + '\nauthSignOut({ type: "click", target: {} });', c3);
     dit(j3.length === 1, 'appelé par un clic (un événement en argument) : fermée chez Supabase quand même', JSON.stringify(j3));
+    // (28 déc.) Appareil ABONNÉ : il quitte les notifications avec le même jeton, puis la session est fermée chez Supabase, même si ce retrait échoue.
+    for (const [cas, q] of [['réussi', () => Promise.resolve(true)], ['raté', () => Promise.reject(new Error('x'))]]) {
+      const j5 = []; const c5 = { ...ctx, AUTH: { user: { id: 'A' }, session: { access_token: 'jeton-A' } }, appareilPeutSonner: () => true, quitterPush: (o) => { j5.push('push:' + o.jeton); return q(); }, fermerCetteSession: (o) => { j5.push('supabase:' + o.jeton); }, writeSession: () => j5.push('locale'), wipeLocalData: () => {} };
+      vm.createContext(c5); vm.runInContext(corps + '\nauthSignOut();', c5); await new Promise((r) => setTimeout(r, 20));
+      dit(j5.join() === 'push:jeton-A,locale,supabase:jeton-A', `appareil abonné, retrait ${cas} : notifications quittées, puis session fermée avec SON jeton`, JSON.stringify(j5));
+    }
     // Après « Se déconnecter partout » (scope=global, déjà fait) : rien de plus chez Supabase.
     const j4 = []; const c4 = { ...ctx, AUTH: { user: { id: 'A' }, session: { access_token: 'jeton-A' } }, fermerCetteSession: () => { j4.push('supabase'); return Promise.resolve('ok'); }, writeSession: (x) => j4.push(x), wipeLocalData: () => j4.push('vide') };
     vm.createContext(c4); vm.runInContext(corps + '\nauthSignOut({ sessionDejaFermee: true });', c4);

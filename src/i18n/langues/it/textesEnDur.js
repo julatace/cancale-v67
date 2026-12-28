@@ -427,6 +427,8 @@ export default {
   "td.rectoVerso": "Fronte-retro?",
   "td.impossibleDemarrerConnexionEbay": "Impossibile avviare la connessione a eBay: riprova.",
   "td.echecSuppressionReessaie": "Eliminazione non riuscita: riprova.",
+  "td.cpt.relirePanne": "Impossibile rileggere i tuoi account. Riprova.",
+  "td.cpt.relireOk": "Account aggiornati",
   "td.tousComptesSontReaffiches": "Tutti gli account sono di nuovo visibili: riapri la scheda Annunci",
   "td.nomAffiche": "Nome visualizzato",
   "td.eMailCompte": "E-mail dell’account",

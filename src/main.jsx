@@ -43,6 +43,7 @@ installerJournalLectures();
 import { installerBaseDouce } from './baseDouce.js';   // (27 déc.) la toute première garde de `fetch` : ne jamais noyer la base
 import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
+import { pushCoupeIci } from './pushAppareil.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 // (24 déc., vitesse) La page d'accueil publique est un morceau à part : l'app (une session) ne la télécharge plus à chaque
@@ -470,7 +471,7 @@ if ('serviceWorker' in navigator) {
       // courant (ou on le recrée s'il a disparu) et on renvoie le jeton FRAIS au
       // serveur. Silencieux, ne redemande jamais la permission.
       try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !pushCoupeIci()) {   // (28 déc.) coupées par lui : rien n'est réabonné
           // ⚠️ La MÊME clé que le serveur (src/vapid.js). Elle valait une autre
           // clé ici : chaque ouverture recréait un abonnement que le service de
           // push refuse, et en renvoyait un périmé tel quel.

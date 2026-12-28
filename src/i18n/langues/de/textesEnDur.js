@@ -427,6 +427,8 @@ export default {
   "td.rectoVerso": "Beidseitig?",
   "td.impossibleDemarrerConnexionEbay": "Verbindung zu eBay lässt sich nicht starten — versuch es noch mal.",
   "td.echecSuppressionReessaie": "Löschen fehlgeschlagen — versuch es noch mal.",
+  "td.cpt.relirePanne": "Deine Konten konnten nicht neu geladen werden. Versuch es noch mal.",
+  "td.cpt.relireOk": "Konten aktuell",
   "td.tousComptesSontReaffiches": "Alle Konten werden wieder angezeigt — öffne den Tab Anzeigen erneut",
   "td.nomAffiche": "Anzeigename",
   "td.eMailCompte": "E-Mail des Kontos",

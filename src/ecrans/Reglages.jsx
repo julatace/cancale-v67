@@ -157,6 +157,7 @@ import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
+import { quitterPush, poserPushCoupe } from '../pushAppareil.js';
 import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
 import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
@@ -1440,7 +1441,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     //    compte est bien parti mais l'extension peut le ramener : on le dit, et
     //    on dit le geste. Se taire, c'est le défaut d'origine (« je l'ai
     //    supprimé mais il est toujours là »).
-    toast(!r.ok ? tr('td.echecSuppressionReessaie') : r.memo ? tr('td.cpt.supprime', { nom: accountName(acc) }) : tr('td.cpt.supprimeSansMemo', { nom: accountName(acc) }));
+    if (!r.ok) { toast(tr('td.echecSuppressionReessaie'), 'err'); return; }   // (28 déc.) rien de supprimé : le compte RESTE à l'écran
+    toast(r.memo ? tr('td.cpt.supprime', { nom: accountName(acc) }) : tr('td.cpt.supprimeSansMemo', { nom: accountName(acc) }));
     setAccounts(prev => prev.filter(a => a.vinted_user_id !== acc.vinted_user_id));
   };
 
@@ -1528,13 +1530,14 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     await disconnectAccount(acc);
   };
 
-  const refreshAccounts = async () => {
+  const refreshAccounts = async (geste) => {
     setLoading(true);
     const list = await fetchVintedAccounts();
     // ⚠️ Un échec ne doit pas EFFACER la liste affichée : sinon un « ↻ Actualiser »
     //    pendant une panne fait disparaître ses neuf comptes sous ses yeux.
     if (Array.isArray(list)) setAccounts(list);
     setLoading(false);
+    if (geste === true) toast(tr(Array.isArray(list) ? 'td.cpt.relireOk' : 'td.cpt.relirePanne'), Array.isArray(list) ? 'ok' : 'err');   // (28 déc.) SON toucher a toujours une réponse
   };
   useEffect(() => { if (mode !== 'fiche') refreshAccounts(); /* eslint-disable-next-line */ }, []);
 
@@ -1760,7 +1763,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     <div className="vrm-cl-ecran vrm-fu-ecran" data-comptes-lies="">
       {onRetour && <Bouton variante="discret" className="vrm-settings-back" onClick={onRetour}>‹ {tr('menu.parametres')}</Bouton>}
       <ScreenHead icon="link" title={tr('td.comptesLies')}
-        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
+        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(true); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
       {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
       <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
@@ -4317,6 +4320,9 @@ const seDeconnecterPartout = async () => {
   const ext = !vmrExtPresent() ? 'inconnue' : extSait('liaison') === 'ok' ? 'liaison' : 'ancienne';
   const ok = await askConfirm({ title: tr('appareils.partout.titre'), desc: tr(cleConfirmationPartout({ extension: ext })), ok: tr('appareils.partout.bouton'), cancel: tr('appareils.annuler'), danger: true });
   if (!ok || AUTH.user?.id !== owner) return;
+  // (28 déc.) Tous ses appareils quittent d'abord les notifications : fermée partout, la session ne pourrait plus le demander.
+  await quitterPush({ fetch: (...a) => fetch(...a), jeton: AUTH.session && AUTH.session.access_token, tous: true });
+  if (AUTH.user?.id !== owner) return;
   const r = await deconnecterPartout({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton: AUTH.session && AUTH.session.access_token });
   if (AUTH.user?.id !== owner) return;
   if (r === 'injoignable') { toast(tr('appareils.injoignable'), 'err'); return; }
@@ -4906,6 +4912,7 @@ function MonAbonnement() {
       }
       if (mort) return;
       setE(x);
+      if (x && RETOUR_ABONNEMENT === 'merci') publierAbonnement(x);   // (28 déc.) toute l'app s'ouvre avec cet écran
       // (27 déc.) Le webhook tarde encore : l'écran se met à jour seul (toutes les 10 s, 3 min), sans qu'il ait à recharger.
       if (RETOUR_ABONNEMENT === 'merci' && x && !x.actif && !x.refusPays) (async () => {
         for (let i = 0; i < 18 && !mort; i++) {
@@ -5027,7 +5034,8 @@ function MonAbonnement() {
     const r = await choisirResiliation(reprendre);
     setOccupe('');
     if (!r.ok) { setMsg(r.message); return; }
-    setE((x) => (x ? { ...x, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || x.finPeriode } : x));
+    // (28 déc.) Publié aussi : le bandeau du haut ne promet plus un prélèvement qu'il vient d'arrêter.
+    if (e) { const x = { ...e, annuleFinPeriode: r.annuleFinPeriode, finPeriode: r.finPeriode || e.finPeriode }; setE(x); publierAbonnement(x); }
     toast(r.annuleFinPeriode ? tr('td.abo.resilie', { date: dateLisible(r.finPeriode || e.finPeriode) }) : tr('td.abo.repris'));
   };
   const et = etatAbonnement(e);
@@ -6748,6 +6756,7 @@ function PushSetting() {
         const j = await r.json().catch(() => null);
         throw new Error((j && j.message) || tr('l13.ps.serveurKo'));
       }
+      poserPushCoupe(false);
       setState('on'); setMsg(tr('l13.ps.active'));
       // (20 déc., Julien) Notifications acceptées ⇒ l'écran qui montre chacune, pour garder celles qu'il veut.
       ouvrirChoixNotifs('accueil');
@@ -6755,6 +6764,7 @@ function PushSetting() {
   };
 
   const disable = async () => {
+    poserPushCoupe(true);   // (28 déc.) retenu : l'ouverture suivante ne réabonne plus
     setState('busy'); setMsg(null);
     try {
       const reg = await navigator.serviceWorker.ready;

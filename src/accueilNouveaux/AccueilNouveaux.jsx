@@ -21,6 +21,7 @@ import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, ETAPES_COLIS, doitAccompagner
 import { CLE_NOTIFS_DEMANDE, quoiProposer, marqueurNotifs, estLienSuivi } from '../notifsBonMoment.js';
 import { CLE_ECRANS_VUS, premiereListe, marquerVu, signalerEcransVus } from '../ecransVus.js';
 import { VAPID_PUBLIC_KEY, cleVapid } from '../vapid.js';
+import { poserPushCoupe } from '../pushAppareil.js';
 import { estInstallee } from '../guideIphone.js';
 import './accueil-nouveaux.css';
 import '../design/debut.css';   // (27 déc.) le style commun des moments du début
@@ -166,11 +167,12 @@ async function activerNotifs(enTeteSession) {
   if (p !== 'granted') return p === 'default' ? 'plusTard' : 'refuse';
   try {
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 6000))]);
-    if (!reg || !reg.pushManager) return 'local';
+    if (!reg || !reg.pushManager) return 'panne';
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleVapid(VAPID_PUBLIC_KEY) });
     const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(enTeteSession ? enTeteSession() : {}) }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
-    return r.ok ? 'ok' : 'local';
-  } catch (_) { return 'local'; }
+    if (r.ok) poserPushCoupe(false);
+    return r.ok ? 'ok' : 'panne';
+  } catch (_) { return 'panne'; }
 }
 // Le contenu (dans une feuille à lui, ou au bout du premier colis).
 export function QuestionNotifs({ mode, moment, deps, onFini }) {
@@ -180,18 +182,20 @@ export function QuestionNotifs({ mode, moment, deps, onFini }) {
   const oui = async () => {
     setEtat('attente');
     const r = await activerNotifs(deps.enTeteSession);
-    repondre(r === 'ok' || r === 'local' ? 'oui' : r === 'refuse' ? 'refuse' : 'plusTard');
-    if (r === 'ok' || r === 'local') { try { deps.save('vinted_notif_enabled', true); } catch (_) {} }
+    // (28 déc.) Pas enregistré par le serveur : la question RESTE, avec la raison et « Réessayer » ; jamais un faux « activé ».
+    if (r === 'panne') { setEtat('panne'); return; }
+    repondre(r === 'ok' ? 'oui' : r === 'refuse' ? 'refuse' : 'plusTard');
+    if (r === 'ok') { try { deps.save('vinted_notif_enabled', true); } catch (_) {} }
     // (20 déc., Julien : « quand tu acceptes les notifications, tu es redirigé sur un onglet qui te montre les notifications que tu
     // vas recevoir ») Acceptées ⇒ la question se ferme et l'écran « Tes notifications » s'ouvre (src/notifications/ChoixNotifs.jsx).
-    if (r === 'ok' || r === 'local') { onFini && onFini(); ouvrirChoixNotifs('accueil'); return; }
+    if (r === 'ok') { onFini && onFini(); ouvrirChoixNotifs('accueil'); return; }
     setEtat(r);
   };
   const non = () => { repondre('non'); onFini && onFini(); };
-  if (etat && etat !== 'attente') {
+  if (etat && etat !== 'attente' && etat !== 'panne') {
     return (
       <div className="vrm-an-notifs" data-notifs-resultat={etat}>
-        <p className="vrm-an-notifs-res" role="status">{tr(etat === 'ok' || etat === 'local' ? 'nouveaux.notifs.ok' : etat === 'refuse' ? 'nouveaux.notifs.refuse' : 'nouveaux.notifs.plusTard')}</p>
+        <p className="vrm-an-notifs-res" role="status">{tr(etat === 'ok' ? 'nouveaux.notifs.ok' : etat === 'refuse' ? 'nouveaux.notifs.refuse' : 'nouveaux.notifs.plusTard')}</p>
         <button type="button" className="vrm-an-secondaire" data-notifs-fermer="" onClick={() => onFini && onFini()}>{tr('nouveaux.ok')}</button>
       </div>
     );
@@ -201,9 +205,10 @@ export function QuestionNotifs({ mode, moment, deps, onFini }) {
       <span className="vrm-an-pastille vrm-an-pastille-grande"><Icone nom="cloche" taille={26} /></span>
       <h2 className="vrm-an-h2">{tr(moment === 'premier-colis' ? 'nouveaux.notifs.titre.vente' : 'nouveaux.notifs.titre')}</h2>
       <p className="vrm-an-texte">{tr(mode === 'installer' ? 'nouveaux.notifs.iphone' : moment === 'premier-colis' ? 'nouveaux.notifs.texte.vente' : 'nouveaux.notifs.texte')}</p>
+      {etat === 'panne' && <p className="vrm-an-notifs-res" role="alert" data-notifs-panne="">{tr('nouveaux.notifs.panne')}</p>}
       {mode === 'installer'
         ? <button type="button" className="vrm-an-principal" data-notifs-installer="" onClick={() => { repondre('installer'); onFini && onFini(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=push' })); } catch (_) {} }}>{tr('nouveaux.notifs.commentInstaller')}</button>
-        : <button type="button" className="vrm-an-principal" data-notifs-oui="" disabled={etat === 'attente'} onClick={oui}>{etat === 'attente' ? tr('nouveaux.notifs.attente') : tr('nouveaux.notifs.oui')}</button>}
+        : <button type="button" className="vrm-an-principal" data-notifs-oui="" disabled={etat === 'attente'} onClick={oui}>{etat === 'attente' ? tr('nouveaux.notifs.attente') : tr(etat === 'panne' ? 'nouveaux.notifs.reessayer' : 'nouveaux.notifs.oui')}</button>}
       <button type="button" className="vrm-an-secondaire" data-notifs-non="" onClick={non}>{tr('nouveaux.pasMaintenant')}</button>
     </div>
   );

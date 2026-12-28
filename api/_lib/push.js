@@ -346,6 +346,29 @@ export async function modifierSubs(fn, essais = 6) {
   return { ok: false, raison: 'conflit' };
 }
 
+// (28 déc., audit 5.818) UN APPAREIL N'APPARTIENT QU'À UN COMPTE : quand il s'abonne chez CE vendeur, il est retiré des listes
+// des AUTRES (son adresse push exacte, jamais une ressemblance). Clé de service seule (la RLS cache les autres vendeurs) ; au
+// mieux : une panne ne refuse jamais l'abonnement qu'on vient d'écrire. Rien n'est rendu des autres vendeurs.
+export async function retirerAppareilAilleurs(endpoint) {
+  const o = vendeurDuPush(), base = `${SUPABASE_URL}/rest/v1/app_data?id=eq.push_subs`;
+  if (!process.env.SUPABASE_SERVICE_KEY || !o || !endpoint) return 0;
+  let n = 0;
+  try {
+    const r = await fetchAvecDelai(`${base}&owner=neq.${encodeURIComponent(o)}&data=cs.${encodeURIComponent(JSON.stringify({ subs: [{ endpoint }] }))}&select=owner,data&limit=20`, { headers: HEADERS });
+    const rows = r && r.ok ? await r.json() : null;
+    for (const l of Array.isArray(rows) ? rows : []) {
+      const d = l && l.data;
+      if (!l.owner || l.owner === o || !d || !Array.isArray(d.subs)) continue;
+      const reste = d.subs.filter((s) => !(s && s.endpoint === endpoint));
+      if (reste.length === d.subs.length) continue;
+      const w = await fetchAvecDelai(`${base}&owner=eq.${encodeURIComponent(l.owner)}&${d.rev == null ? 'data->>rev=is.null' : `data->>rev=eq.${encodeURIComponent(d.rev)}`}`, {
+        method: 'PATCH', headers: { ...HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify({ data: { ...d, subs: reste, updatedAt: new Date().toISOString(), rev: nouvelleRev() } }) });
+      if (w && w.ok) n++;
+    }
+  } catch (_) {}
+  return n;
+}
+
 // ⚠️ UN ABONNEMENT SCELLÉ SUR UNE ANCIENNE CLÉ EST MORT POUR TOUJOURS.
 // Un abonnement push est scellé à la clé PUBLIQUE avec laquelle il a été créé.
 // Quand la paire change (ça est arrivé : §5.53 puis §5.77), les abonnements

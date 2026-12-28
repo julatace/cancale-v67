@@ -21,6 +21,8 @@
 // ⚠️ Le français est la source ; les quatre autres ont EXACTEMENT les mêmes clés
 // (scripts/tests/recuperation-langues.test.mjs le vérifie). Dans CE fichier (aucun
 // fichier de plus : la page n'a qu'un script, le service worker et les bancs ne servent que lui).
+// (28 déc.) Ce que la session garde du compte : la même liste que l'app (src/utilisateurSession.js, vérifié par audit-v18-demarrage).
+export const utilisateur = (u, email) => { const m = (u && u.user_metadata) || {}, g = {}; for (const k of ['prenom', 'pays', 'parrain', 'parrain_montrer', 'partenaire', 'groupe']) if (m[k] !== undefined && m[k] !== null && m[k] !== '') g[k] = m[k]; return { id: u.id, email: u.email || email, ...(u.created_at ? { created_at: u.created_at } : {}), ...(Object.keys(g).length ? { user_metadata: g } : {}) }; };
 export const LANGUES_PAGE = ['fr', 'en', 'es', 'it', 'de'];
 
 export const TEXTES_PAGE = {
@@ -666,7 +668,7 @@ if(typeof document!=='undefined'){
    try{localStorage.removeItem(CLE_LIEN_DEMANDE);}catch(_){}
    let session=null;
    if(email){const c=await appel('token?grant_type=password',{email,password:p}).catch(()=>null);
-    if(c?.ok&&typeof c.json?.access_token==='string'&&c.json.user?.id){session={access_token:c.json.access_token,refresh_token:c.json.refresh_token||'',expires_at:Date.now()+(Number(c.json.expires_in)||3600)*1000,user:{id:c.json.user.id,email:c.json.user.email||email}};
+    if(c?.ok&&typeof c.json?.access_token==='string'&&c.json.user?.id){session={access_token:c.json.access_token,refresh_token:c.json.refresh_token||'',expires_at:Date.now()+(Number(c.json.expires_in)||3600)*1000,user:utilisateur(c.json.user,email)};
      try{localStorage.setItem('vrm_session',JSON.stringify(session));}catch(_){session=null;}}}
    const autres=fermeture?.ok?'':T.autresPasDeconnectes;
    titre(T.fait);montrer('fait');$('connexion').hidden=true;

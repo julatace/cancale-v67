@@ -56,6 +56,8 @@ export default {
   "nouveaux.notifs.ok": "C’est activé sur cet appareil.",
   "nouveaux.notifs.refuse": "Rien ne sonnera. Tu peux changer d’avis dans les réglages du navigateur.",
   "nouveaux.notifs.plusTard": "Rien n’a changé. Paramètres → Notifications, quand tu veux.",
+  "nouveaux.notifs.panne": "Cet appareil n’a pas pu être enregistré.",
+  "nouveaux.notifs.reessayer": "Réessayer",
   "nouveaux.langue.texte": "VRM est en {langue}, la langue de ton téléphone.",
   "nouveaux.parcours.extension.pourquoi": "Elle lit tes annonces et tes ventes {site}, depuis ton navigateur.",
   "nouveaux.parcours.lbc.titre": "Ouvre Leboncoin une fois",
