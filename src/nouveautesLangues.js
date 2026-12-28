@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["L’estensione dice l’account di ogni cifra", "«Questo account» o «Tutti i tuoi account», come nell’app."],
     de: ["Die Erweiterung nennt das Konto jeder Zahl", "„Dieses Konto“ oder „Alle deine Konten“, wie in der App."],
   },
+  'argent-cote': {
+    en: ["Money: Vinted, eBay or both", "The same figures, for one site or both."],
+    es: ["Dinero: Vinted, eBay o ambas", "Las mismas cifras, para un sitio o ambos."],
+    it: ["Soldi: Vinted, eBay o entrambe", "Le stesse cifre, per un sito o entrambi."],
+    de: ["Geld: Vinted, eBay oder beide", "Dieselben Zahlen, für eine Seite oder beide."],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],

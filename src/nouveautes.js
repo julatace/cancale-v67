@@ -43,6 +43,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   { id: 'courbes-points', date: '2026-12-28', titre: 'Graphiques plus simples : des points reliés', phrase: 'Vendu et reçu en courbe, les marques en camembert.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'argent-cote', date: '2026-12-28', titre: 'Argent : Vinted, eBay ou les deux', phrase: 'Les mêmes chiffres, pour un site ou les deux.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-arg-cote]' },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'chiffres-compte', date: '2026-12-28', titre: 'L’extension dit le compte de chaque chiffre', phrase: '« Ce compte » ou « Tous tes comptes », comme dans l’app.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'risque-plateformes', date: '2026-12-27', titre: 'Conditions de vente et confidentialité mises à jour', phrase: 'Le risque avec Vinted est dit, et accepté une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
