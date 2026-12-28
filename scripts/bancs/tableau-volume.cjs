@@ -20,11 +20,15 @@ const RACINES = String(process.argv[2] || RACINE).split(',').map((r) => path.res
 const PASSES = +(process.env.PASSES || 3), N = +(process.env.N || 1500), CPU = +(process.env.CPU || 4), W = +(process.env.W || 1512);
 const med = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 
+// Le français de l'app (fr.js et ses morceaux), comme App.jsx le pose : les textes rendus, pas les clés.
+const francais = (racine) => { const d = path.join(racine, 'src/i18n/langues'); return [path.join(d, 'fr.js'), ...(fs.existsSync(path.join(d, 'fr')) ? fs.readdirSync(path.join(d, 'fr')).filter((f) => f.endsWith('.js')).map((f) => path.join(d, 'fr', f)) : [])]; };
 const entree = (racine) => `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { TableauTravail } from ${JSON.stringify(path.join(racine, 'src/natif/TableauTravail.jsx'))};
+import { ajouterSourceDifferee } from ${JSON.stringify(path.join(racine, 'src/i18n/index.js'))};
+${francais(racine).map((f, i) => `import fr${i} from ${JSON.stringify(f)}; ajouterSourceDifferee(fr${i});`).join('\n')}
 // L'horloge de 30 s : retenue, déclenchée par le banc (jamais d'attente de 30 s).
 const tics = new Set(); const si = window.setInterval.bind(window);
 window.setInterval = (f, ms, ...a) => { if (ms === 30000) { tics.add(f); return -1 - tics.size; } return si(f, ms, ...a); };
@@ -59,9 +63,9 @@ async function construire(racine, dossier) {
   fs.mkdirSync(dossier, { recursive: true });
   const e = path.join(dossier, 'entree.jsx'); fs.writeFileSync(e, entree(racine));
   await esbuild.build({ entryPoints: [e], bundle: true, outfile: path.join(dossier, 'h.js'), minify: true, logLevel: 'silent', jsx: 'automatic',
-    loader: { '.js': 'jsx', '.css': 'empty', '.svg': 'empty', '.png': 'empty', '.woff2': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
+    loader: { '.js': 'jsx', '.css': 'css', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty', '.woff': 'empty', '.ttf': 'empty', '.jpg': 'dataurl', '.webp': 'dataurl' }, plugins: [{ name: 'url-absolue', setup(b) { b.onResolve({ filter: /^\//}, (a) => (a.kind === 'url-token' || a.kind === 'import-rule' ? { path: a.path, external: true } : undefined)); } }], define: { 'process.env.NODE_ENV': '"production"' },
     nodePaths: [path.join(RACINE, 'node_modules')] });
-  fs.writeFileSync(path.join(dossier, 'index.html'), '<!doctype html><meta charset="utf-8"><body><div id="r"></div><script src="h.js"></script>');
+  fs.writeFileSync(path.join(dossier, 'index.html'), '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="h.css"><body><div id="r"></div><script src="h.js"></script>');
 }
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tableau-volume-'));
@@ -69,7 +73,7 @@ async function construire(racine, dossier) {
   for (const [i, r] of RACINES.entries()) { const d = path.join(tmp, String(i)); await construire(r, d); dossiers.push(d); }
   const port = 23000 + Math.floor(Math.random() * 3000);
   const srv = http.createServer((q, r) => { const [, i, f] = q.url.split('?')[0].split('/'); const p = path.join(dossiers[+i] || '', f || 'index.html');
-    if (!dossiers[+i] || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': p.endsWith('.js') ? 'text/javascript' : 'text/html' }); r.end(fs.readFileSync(p)); }).listen(port);
+    if (!dossiers[+i] || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': p.endsWith('.js') ? 'text/javascript' : p.endsWith('.css') ? 'text/css' : 'text/html' }); r.end(fs.readFileSync(p)); }).listen(port);
   const R = RACINES.map(() => []); let ko = 0;
   for (let p = 0; p < PASSES; p++) for (const i of (p % 2 ? [...RACINES.keys()].reverse() : [...RACINES.keys()])) {
     let fait = false;
@@ -84,6 +88,24 @@ async function construire(racine, dossier) {
         R[i].push(m); fait = true; console.log(`  ${path.basename(RACINES[i])} : montage ${m.montage} ms · re-rendu ${m.rerendu} ms · horloge ${m.horloge} ms · ${m.lignes} lignes`);
       } catch (e) { console.log('  (rejoué : ' + String(e.message || e).split('\n')[0].slice(0, 90) + ')'); }
       await nav.close().catch(() => {});
+    }
+  }
+  // CAPTURES=<dossier> : le même tableau, avant et après, clair et sombre, 1512 et 390 px — à REGARDER (rien de visible ne doit changer).
+  if (process.env.CAPTURES) {
+    fs.mkdirSync(process.env.CAPTURES, { recursive: true });
+    for (const [i, r] of RACINES.entries()) for (const w of [1512, 390]) for (const theme of ['clair', 'sombre']) {
+      for (let essai = 0; essai < 8; essai++) {
+        const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+        try {
+          const pg = await nav.newPage({ viewport: { width: w, height: w > 500 ? 950 : 844 }, colorScheme: theme === 'sombre' ? 'dark' : 'light', hasTouch: w < 500, isMobile: w < 500 });
+          pg.on('pageerror', (e) => console.log('  erreur de page : ' + String(e.message || e).slice(0, 160)));
+          await pg.goto(`http://localhost:${port}/${i}/`, { timeout: 90000 }); await pg.waitForFunction(() => !!window.__mesure, null, { timeout: 90000 });
+          await pg.evaluate((t) => { document.documentElement.setAttribute('data-theme', t === 'sombre' ? 'dark' : 'light'); }, theme);
+          await pg.evaluate(() => window.__mesure()); await pg.waitForTimeout(500);
+          const f = path.join(process.env.CAPTURES, `tableau-${path.basename(r)}-${w}-${theme}.png`); await pg.screenshot({ path: f });
+          console.log('  capture ' + f); await nav.close().catch(() => {}); break;
+        } catch (e) { console.log('  (capture rejouée : ' + String(e.message || e).split('\n')[0].slice(0, 90) + ')'); await nav.close().catch(() => {}); }
+      }
     }
   }
   srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
