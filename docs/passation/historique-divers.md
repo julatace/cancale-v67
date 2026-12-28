@@ -4909,3 +4909,4 @@ Une ligne par chantier.
 - **28 déc. · Vitesse Ventes/Messages/Achats sans un chiffre changé (vitesse-ventes)** : « À envoyer » et « En route » gardés par version, jumelles indexées, mesures forcées retirées ; banc `vitesse-egalite` (1 500 ventes, avant = après) · `docs/passation/2026-12-28-vitesse-ventes.md` · geste : aucun.
 - **28 déc. · Finitions v18** : IA « 22 sur 25 restantes » partout ; Langue morte retirée · `audit-v18-finitions` · geste : aucun.
 - **28 déc. · Panneau en en/es/it/de sans français** : clés `lg_*`/`lw_*`, deux-points et guillemets de la langue, offre = plan/Tarif ; contraste clair ; banc `panneau-langues` · `2026-12-28-langues-panneau.md` · geste : aucun.
+- **28 déc. · Chrome Web Store prêt** : images 5 langues refaites (sombre, exemple seul, extension connectée), fiches relues · `docs/web-store/SOUMETTRE.md` · geste : soumettre.

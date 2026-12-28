@@ -3053,6 +3053,25 @@ après 22 h 40. Ce matin : envois à la main.
   Banc `audit-favoris-fin-push` (route réelle, vrai `sendPushToAll`, seul web-push remplacé) ; `--prouve` rouge sur ca263b079a
   et sous 10 mutations.
 
+## 28 déc. 2026 — Favoris au téléphone (lot favoris-tel, capture iPhone de Julien)
+
+Sa capture (Messages → Favoris, sombre, 390 px) montrait cinq défauts. Corrigés, banc `scripts/bancs/favoris-telephone-28dec.cjs`
+(rouge sur l'arbre d'avant : 16 rouges sur 22 à 390) :
+- **« Par jour · 14 jours »** : les 14 nombres au-dessus des barres se chevauchaient (« 2124252665206837 »). Un seul nombre est écrit,
+  celui du jour CHOISI (aujourd'hui d'abord, toucher une barre la choisit) ; au bord il s'aligne sur le bord. Même garde dans
+  `Colonnes` (src/graphes/pieces.jsx) : les nombres `ecrit` ne s'écrivent tous que s'ils tiennent chacun dans leur colonne, sinon le
+  plus haut et le choisi. Les colonnes de l'extension (vrm-gestion.js `colonnes`) n'écrivent aucun nombre (axe + bulle) : rien à faire.
+- **Cadres** : au téléphone, « À écrire » (132 px) et « Par jour » côte à côte, « Les plus aimés » sur toute la largeur dessous
+  (titres jusqu'aux « … ») — plus de rangée qui glisse avec un cadre coupé.
+- **Comptes** : la rangée qui déborde le montre (fondu `mask-image` du côté qui reste, `data-vmf-deborde`), s'arrête sur un compte
+  entier (scroll-snap), et amène le compte choisi dans la vue.
+- **Barre du bas** : rien de choisi + un lot en file ⇒ plus deux boutons éteints (« Programmer », « 0 sur 2 envoyés ») mais l'état
+  dit, tiré des sources publiées (`etatEnvoiFile`, FavorisMessages.jsx) : présences pas lues ⇒ « 0 sur 2 · état pas lu » ; aucun
+  navigateur ne MÈNE l'envoi de ce compte (`p.live.actif`) ⇒ « En attente de l'ordinateur · 0 sur 2 » + la raison (la porte, sinon
+  « Ouvre Vinted sur ton ordinateur ») ; « Envoi en cours » seulement quand le navigateur le dit ; pause, prochain (compte à rebours).
+  Le haut ne répète plus « 0 sur 2 » (`barreDit`, PiloteFavoris.jsx).
+- **Le titre qui recouvre** : vérifié, la bande du grand titre est opaque et au-dessus (le filet de couleur est celui de l'espace) ;
+  le banc le tient (T5).
 ## 28 déc. 2026 (soir) · « L'extension continue à envoyer pendant que je suis pas là » (lot favauto2, branche `claude/v18-favauto2-28dec`)
 
 Julien : « une fois que mon article… envoyé mes favoris, s'il y en a d'autres à envoyer, l'extension continue à en envoyer pendant que

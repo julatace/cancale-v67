@@ -67,5 +67,19 @@ export default {
   "mo.prixAccepte": "Prezzo accettato",
   "mo.pasPaye": "Non ancora pagato",
   "mo.etat.averifier": "Da verificare",
-  "mf.etat.exclu": "Escluso"
+  "mf.etat.exclu": "Escluso",
+  // (28 déc., favoris-tel) l'envoi en file, dit en clair dans la barre du bas
+  "mf.run.cours": "Invio in corso · {fait} su {n}",
+  "mf.run.prochain": "Prossimo tra {d} · {fait} su {n}",
+  "mf.run.pause": "In pausa · {fait} su {n}",
+  "mf.run.ordinateur": "In attesa del computer · {fait} su {n}",
+  "mf.run.passu": "{fait} su {n} · stato non letto",
+  "mf.run.prepare": "Preparazione · {fait} su {n}",
+  "mf.run.pq.ordinateur": "Apri Vinted sul tuo computer",
+  "mf.run.pq.passu": "Il computer non ha ancora risposto",
+  "mf.run.pq.pause": "L'hai messo in pausa",
+  "mf.run.pq.pauseApres": "Pausa dopo il messaggio in corso",
+  "mf.run.pq.vinted": "Vinted ha chiesto una pausa",
+  "mf.run.pq.verification": "Vinted chiede una verifica",
+  "mf.run.pq.rythme": "Un messaggio alla volta, a caso",
 };

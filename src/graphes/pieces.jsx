@@ -118,6 +118,11 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
   const sel = i == null ? null : groupes[i];
   // Les libellés : tous s'ils tiennent, sinon un sur deux, trois… (jamais deux qui se touchent).
   const pasL = libs || Math.max(1, Math.ceil((Math.max(0, ...groupes.map((g) => String(g.lib).length)) * 7.4 + 9) / Math.max(1, pas)));
+  // (28 déc., favoris-tel) Les nombres écrits au-dessus des colonnes : tous s'ils tiennent chacun dans SA colonne, sinon seulement
+  //    le plus haut et le choisi (jamais deux qui se touchent — « 2124252665206837 » à l'iPhone sur les favoris).
+  const ecrits = groupes.filter((g) => g.ecrit), tiennent = ecrits.every((g) => String(g.ecrit).length * 7 + 6 <= pas);
+  const kHaut = tiennent ? -1 : groupes.reduce((b, g, k) => (g.ecrit && (b < 0 || Math.max(...g.barres.map(tot)) > Math.max(...groupes[b].barres.map(tot))) ? k : b), -1);
+  const ecritVu = (k) => tiennent || k === (i != null ? i : kHaut);
   return (
     <div>
       <Lecture texte={sel ? lire(sel) : ''}/>
@@ -138,7 +143,7 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
                   const hh = b.v > 0 ? Math.max(2, Y(0) - Y(b.v)) : 0;
                   return <path key={cle} d={barreV(x, Y(0) - hh, lar, hh)} style={{ fill: b.hachure ? `url(#${idH})` : b.couleur }}/>;
                 })}
-                {g.ecrit ? <text x={m.g + pas * (k + 0.5)} y={Math.max(13, Y(Math.max(...g.barres.map(tot))) - 7)} textAnchor="middle" className="gx-valeur">{g.ecrit}</text> : null}
+                {g.ecrit && ecritVu(k) ? <text x={m.g + pas * (k + 0.5)} y={Math.max(13, Y(Math.max(...g.barres.map(tot))) - 7)} textAnchor="middle" className="gx-valeur">{g.ecrit}</text> : null}
                 {g.sous ? <text x={m.g + pas * (k + 0.5)} y={h - 5} textAnchor="middle" className="gx-coche" aria-hidden="true">{g.sous}</text> : null}
                 {k % pasL === 0 ? <text x={m.g + pas * (k + 0.5)} y={h - (sousL ? 25 : 7)} textAnchor="middle" className={cx('gx-axe', g.fort && 'is-fort')} aria-hidden="true">{g.lib}</text> : null}
               </g>);

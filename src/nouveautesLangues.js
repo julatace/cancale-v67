@@ -138,6 +138,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Contabilità: cifre più giuste', 'Date di incasso lette da sole, acquisti pagati dell’anno.'],
     de: ['Buchhaltung: genauere Zahlen', 'Zahlungsdaten selbst gelesen, im Jahr bezahlte Einkäufe.'],
   },
+  'favoris-telephone-lisible': {
+    en: ['Favourites on iPhone: everything reads clearly', 'One number per tapped day; a waiting send says why.'],
+    es: ['Favoritos en el iPhone: todo se lee', 'Un número por día tocado; el envío en espera dice por qué.'],
+    it: ['Preferiti su iPhone: tutto si legge', 'Un numero per giorno toccato; l’invio in attesa dice perché.'],
+    de: ['Favoriten am iPhone: alles lesbar', 'Eine Zahl pro angetipptem Tag; ein wartender Versand sagt warum.'],
+  },
   'favoris-ca-part': {
     en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],
     es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],
