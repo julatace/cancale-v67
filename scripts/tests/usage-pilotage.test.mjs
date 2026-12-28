@@ -9,7 +9,7 @@
 //   L1 un compte qui n'est pas le propriétaire : 403 et RIEN n'est lu avec la clé de service ;
 //   L2 le propriétaire : des agrégats (actifs, heures, parcours, fonctions, boutons jamais touchés, versions),
 //      aucun pseudonyme ni identifiant dans la réponse ;
-//   L3 favoris → vente par IDENTITÉ : même annonce vendue APRÈS le message, ≤ 30 j, pas annulée ; une vente
+//   L3 favoris → vente par IDENTITÉ : même annonce ET même personne, vendue APRÈS le message, ≤ 14 j, pas annulée ; une vente
 //      d'une autre annonce au même titre, une vente d'avant le message, une annulée : jamais comptées ;
 //   L4 migration 062 pas appliquée : `usage` null + raison, jamais 0.
 import test from 'node:test';
@@ -123,23 +123,30 @@ const LIGNES = [
   { pseudo: pc, jour: jourDe(200), d: { m: { 8: 5 }, s: 1 } },   // hors des 90 jours
 ];
 const FILES = [{ id: 'favoris_file_' + 'f'.repeat(64), g: { [A]: { jobs: [
-  { etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7001', message: 'texte-secret' },
-  { etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7002', message: 'texte-secret' },
-  { etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7003' },
-  { etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7004' },
-  { etat: 'envoye', envoyeLe: MAINTENANT - 2 * 864e5, itemId: '7005' },
-  { etat: 'refuse', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7006' },
-  { etat: 'envoye', envoyeLe: MAINTENANT - 20 * 864e5, itemId: '7008' },
+  // (28 déc., lot attribution) `id` = « <annonce>:<personne> » (posé par le serveur qui a prouvé le destinataire).
+  { id: '7001:501', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7001', message: 'texte-secret' },
+  { id: '7002:502', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7002', message: 'texte-secret' },
+  { id: '7003:503', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7003' },
+  { id: '7004:504', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7004' },
+  { id: '7005:505', etat: 'envoye', envoyeLe: MAINTENANT - 2 * 864e5, itemId: '7005' },
+  { id: '7006:506', etat: 'refuse', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7006' },
+  { id: '7008:508', etat: 'envoye', envoyeLe: MAINTENANT - 20 * 864e5, itemId: '7008' },
+  { id: '7009:509', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7009' },
+  { id: '7010:510', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7010' },
+  { id: '7011:511', etat: 'envoye', envoyeLe: MAINTENANT - 40 * 864e5, itemId: '7011' },
 ] } } }];
 const VENTES = [
-  { owner: A, item: '7001', t: 'Commande finalisée', d: il(35), sens: 'seller' },          // vendue 5 j après : compte
-  { owner: A, item: '9999', t: 'Commande finalisée', d: il(35), sens: 'seller', titre: SECRET },   // autre annonce (même titre) : jamais
-  { owner: A, item: '7002', t: 'Commande finalisée', d: il(45), sens: 'seller' },          // AVANT le message : jamais
-  { owner: A, item: '7003', t: 'Annulée', d: il(30), sens: 'seller' },                     // annulée : jamais
-  { owner: A, item: '7004', t: '', d: il(30), sens: 'seller' },                            // une conversation : jamais
-  { owner: A, item: '7004', t: 'Commande finalisée', d: il(30), sens: 'buyer' },           // un ACHAT de la même annonce : jamais
-  { owner: A, item: '7006', t: 'Commande finalisée', d: il(30), sens: 'seller' },          // message refusé : pas un envoi
-  { owner: A, item: '7008', t: 'Commande finalisée', d: il(18), sens: 'seller' },          // vendue 2 j après, pas encore « jugée »
+  { owner: A, item: '7001', t: 'Commande finalisée', d: il(35), sens: 'seller', by: '501' },          // vendue 5 j après, à la personne : compte
+  { owner: A, item: '9999', t: 'Commande finalisée', d: il(35), sens: 'seller', by: '501', titre: SECRET },   // autre annonce (même titre) : jamais
+  { owner: A, item: '7002', t: 'Commande finalisée', d: il(45), sens: 'seller', by: '502' },          // AVANT le message : jamais
+  { owner: A, item: '7003', t: 'Annulée', d: il(30), sens: 'seller', by: '503' },                     // annulée : jamais
+  { owner: A, item: '7004', t: '', d: il(30), sens: 'seller', by: '504' },                            // une conversation : jamais
+  { owner: A, item: '7004', t: 'Commande finalisée', d: il(30), sens: 'buyer', by: '504' },           // un ACHAT de la même annonce : jamais
+  { owner: A, item: '7006', t: 'Commande finalisée', d: il(30), sens: 'seller', by: '506' },          // message refusé : pas un envoi
+  { owner: A, item: '7008', t: 'Commande finalisée', d: il(18), sens: 'seller', by: '508' },          // vendue 2 j après, à la personne
+  { owner: A, item: '7009', t: 'Commande finalisée', d: il(35), sens: 'seller', by: '777' },          // vendue à un AUTRE acheteur : jamais
+  { owner: A, item: '7010', t: 'Commande finalisée', d: il(35), sens: 'seller' },                     // acheteur pas lu : « à vérifier »
+  { owner: A, item: '7011', t: 'Commande finalisée', d: il(20), sens: 'seller', by: '511' },          // 20 j après : au-delà des 14 j
 ].map(({ titre, ...x }) => x);
 
 test('L1 un compte qui n’est pas le propriétaire : 403, rien n’est lu avec la clé de service', async () => {
@@ -188,12 +195,14 @@ test('L3 favoris → vente par IDENTITÉ seulement', async () => {
   U.oublierMemoireUsage();
   const r = await appeler(fauxMonde({ moi: PROPRIO, lignes: LIGNES, files: FILES, ventes: VENTES }), { query: { mode: 'pilotage', quoi: 'usage' } });
   const f = r.body.favoris;
-  assert.equal(f.annonces, 6, 'les annonces contactées (les messages refusés ne comptent pas)');
-  assert.equal(f.vendues, 2, '7001 et 7008 : même annonce, vendue APRÈS, finalisée');
-  assert.equal(f.juges, 4, 'contactées il y a 30 jours ou plus');
-  assert.equal(f.vendusJuges, 1);
+  assert.equal(f.annonces, 9, 'les annonces contactées (les messages refusés ne comptent pas)');
+  assert.equal(f.vendues, 2, '7001 et 7008 : même annonce, MÊME personne, vendue APRÈS, finalisée, ≤ 14 j (7009 autre acheteur, 7011 à 20 j : jamais)');
+  assert.equal(f.juges, 8, 'contactées il y a 14 jours ou plus');
+  assert.equal(f.vendusJuges, 2);
   assert.equal(f.taux, 25);
   assert.equal(f.enAttente, 1, '7005 contactée il y a 2 jours : pas encore jugée');
+  assert.equal(f.aVerifier, 1, '7010 : acheteur pas lu ⇒ à vérifier, jamais comptée');
+  assert.equal(f.fenetreJours, 14);
   assert.equal(f.delaiMedianJours, 3.5);
 });
 
@@ -203,7 +212,7 @@ test('L4 migration 062 pas appliquée : usage null + raison, jamais 0 ; une lign
   assert.equal(r.status, 200);
   assert.equal(r.body.usage, null);
   assert.equal(r.body.raisons.usage, 'migration-062');
-  assert.ok(r.body.favoris && r.body.favoris.annonces === 6, 'la conversion reste lue');
+  assert.ok(r.body.favoris && r.body.favoris.annonces === 9, 'la conversion reste lue');
   U.oublierLimites();
   const m = fauxMonde({ table: false });
   const e = await recevoir({ ...m, moi: { id: B } }, { v: 1, j: jourDe(0), s: 1, jeton: JETON });

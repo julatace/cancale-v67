@@ -9,7 +9,8 @@
 //   · une vente est « après un message » seulement par IDENTITÉ : la MÊME annonce (n° d'annonce), un message parti à CE
 //     membre (n° de l'acheteur de la vente = n° du destinataire), dans les `BS_JOURS` = 14 jours AVANT la vente. Le 14 :
 //     la fenêtre de « Quel message marche le mieux » (FV_JOURS) — au-delà, le message n'explique plus rien d'honnête.
-//     L'acheteur de la vente pas lu ⇒ jamais comptée (nommée à part : `aVerifier`) ;
+//     L'acheteur de la vente OU le destinataire du message pas lu ⇒ jamais comptée (nommée à part : `aVerifier`) — la même
+//     règle que `fvEnvoiDeVente` / `fvAVerifier` (src/favorisVentes.js), jugée sur le même jeu par audit-attribution-activite ;
 //   · « après une republication » : la vente porte la NOUVELLE annonce d'une republication faite dans les 14 jours avant ;
 //   · une vente qui coche les deux compte une fois. Jamais par titre, marque ou ressemblance ;
 //   · « pas su » ⇒ null (« — »), jamais 0 ; une liste de ventes qui ne couvre pas toute la semaine ⇒ `auMoins`.
@@ -34,7 +35,7 @@ function bilanSemaine({ envois, republications, ventes, ventesCompletes = true, 
     const item = bsId(v.item), ach = bsId(v.acheteur), ts = Number(v.ts);
     const m = !!(E && ach && E.some((e) => bsId(e.i) === item && bsId(e.a) === ach && avant(e.t, ts)));
     const r = !!(R && R.some((x) => bsId(x.b) === item && avant(x.t, ts)));
-    if (!m && !ach && E && E.some((e) => bsId(e.i) === item && avant(e.t, ts))) out.aVerifier++;
+    if (!m && E && E.some((e) => bsId(e.i) === item && avant(e.t, ts) && (!ach || !bsId(e.a)))) out.aVerifier++;   // 28 déc. : pas lu d'UN côté (vente OU envoi) ⇒ à vérifier
     if (m) parMsg++; if (r) parRep++; if (m || r) l1++;
   }
   out.ventes = V.length;

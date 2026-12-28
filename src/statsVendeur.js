@@ -20,7 +20,7 @@
 // Exécuté par scripts/audit-stats-vendeur.cjs (données inventées, `--prouve` : chaque règle rougit si on l'affaiblit).
 // ═══════════════════════════════════════════════════════════════════════════
 import { margesPar, delaisPar, tranchePrix, TRANCHES_PRIX } from './statsVentes.js';
-import { fvEnvoiDeVente } from './favorisVentes.js';
+import { fvEnvoiDeVente, fvAVerifier, FV_JOURS } from './favorisVentes.js';
 import { venteParOffre } from './statsOffres.js';
 
 const J = 86400000;
@@ -319,24 +319,29 @@ export function favorisEtVente(arts) {
 }
 
 // ── LES VENTES APRÈS UN MESSAGE AUX FAVORIS ─────────────────────────────────
-// La règle d'attribution est celle de src/favorisVentes.js (`fvEnvoiDeVente` : LA MÊME annonce, l'envoi le plus récent
-// parti avant la vente et au plus 14 jours avant, le même acheteur quand il est lu des deux côtés). Ici : les envois de
-// la période, les ventes qui leur reviennent (la liste, pour vérifier), le taux (ventes ÷ messages), le CA, le délai
-// médian, et combien ont l'acheteur VÉRIFIÉ des deux côtés. `envois` null = pas lus ⇒ null.
+// La règle d'attribution est celle de src/favorisVentes.js (`fvEnvoiDeVente` : LA MÊME annonce, LA MÊME personne — l'acheteur
+// lu sur la transaction = le destinataire du message —, l'envoi le plus récent parti avant la vente et au plus 14 jours
+// avant). Ici : les envois de la période, les ventes qui leur reviennent (la liste, pour vérifier), le taux (ventes ÷
+// messages), le CA (« au moins » si un montant manque), le délai médian, et `aVerifier` : les ventes d'une annonce
+// contactée dont l'acheteur n'est pas lu d'un côté (jamais attribuées, comptées à part : le nombre devient « au moins »).
+// `envois` null = pas lus ⇒ null.
 export function ventesApresFavoris({ envois, arts, de, a }) {
   if (!Array.isArray(envois) || !Array.isArray(arts)) return null;
   const E = envois.filter((e) => e && Number.isFinite(Number(e.t)));
   const dans = (t) => t >= de && t < a;
   const partis = E.filter((e) => dans(Number(e.t)));
   const ventes = [];
+  let aVerifier = 0;
   for (const x of arts) {
     if (x.plateforme !== 'Vinted' || !x.item || !dans(x.ts)) continue;
-    const e = fvEnvoiDeVente({ item: x.item, ts: x.ts, dateSure: true, acheteur: x.acheteur, compte: '' }, E);
-    if (e) ventes.push({ a: x, envoi: e, jours: un((x.ts - Number(e.t)) / J), verifie: !!(x.acheteur && e.a && String(x.acheteur) === String(e.a)) });
+    const v = { item: x.item, ts: x.ts, dateSure: true, acheteur: x.acheteur, compte: '' };
+    const e = fvEnvoiDeVente(v, E);
+    if (e) ventes.push({ a: x, envoi: e, jours: un((x.ts - Number(e.t)) / J), verifie: true });
+    else if (fvAVerifier(v, E)) aVerifier += 1;
   }
   const lus = ventes.filter((v) => v.a.eur != null);
   const ca = lus.length ? lus.reduce((s, v) => s + cents(v.a.eur), 0) / 100 : (ventes.length ? null : 0);
-  return { envoyes: partis.length, ventes, n: ventes.length, verifies: ventes.filter((v) => v.verifie).length,
+  return { envoyes: partis.length, ventes, n: ventes.length, verifies: ventes.length, aVerifier, auMoins: aVerifier > 0, fenetreJours: FV_JOURS,
     taux: partis.length >= MIN_CAS ? Math.round((ventes.length / partis.length) * 1000) / 10 : null,
     ca, caPartiel: lus.length < ventes.length && lus.length > 0, delaiMedian: ventes.length >= MIN_CAS ? un(mediane(ventes.map((v) => v.jours))) : null };
 }

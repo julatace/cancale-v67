@@ -4938,7 +4938,8 @@ function vrmVerifVisible(sel) {
       <h3>${esc(TU('e10_ventes_attribuees'))}</h3>${favSt.ventesLues ? '' : `<p class="note5 ambre6">${esc(TU('fp_stats_sans_ventes', { n: T.contactes || 0 }))}</p>`}
       ${cat('message_seul')}${cat('message_offre')}${cat('offre_acheteur')}${cat('sans_contact')}
       ${favSt.incertaines ? `<p class="note5" data-fav-st-incertaines="${favSt.incertaines}">${esc(TU('e10_incertaines', { n: favSt.incertaines }))}</p>` : ''}
-      <div class="rg6" data-fav-st="delai"><span><b>${esc(TU('e10_delai'))}</b></span><span class="v6">${at && at.delaiMoyenJours != null ? esc(TU('e10_j', { n: at.delaiMoyenJours })) : '—'}</span></div>
+      ${favSt.aVerifier ? `<p class="note5" data-fav-st-a-verifier="${favSt.aVerifier}">${esc(TU('e10_a_verifier', { n: favSt.aVerifier }))}</p>` : ''}
+      <div class="rg6" data-fav-st="delai"><span><b>${esc(TU('e10_delai'))}</b></span><span class="v6">${at && at.delaiMedianJours != null ? esc(TU('e10_j', { n: at.delaiMedianJours })) : '—'}</span></div>
       <p class="note5">${esc(TU('e10_stats_note'))}</p></section>`;
   }
   // ══ 5.472 (« messages aux favoris classés par ventes ») — PAR MESSAGE ET PAR RÉDUCTION, SUR LE COMPTE DE L'ONGLET ═════
@@ -5351,7 +5352,7 @@ function vrmVerifVisible(sel) {
     const rep = s && s.relues ? ' · ' + TU('fp_st_rep', { r: s.reponses, l: s.relues, p: Math.round((s.reponses * 100) / s.relues) }) : s && s.envoyes ? ' · ' + TU('fp_st_rep_passu') : '';
     const oa = s && s.offresAcceptees ? ' · ' + TU('fp_st_oa', { n: s.offresAcceptees }) : '';
     if (!s || !s.mesure) return TU('fp_st_non', { n }) + rep + oa;
-    return TU('fp_st', { n, o: s.avecOffre, v: s.vendus }) + rep + oa + (s.vendusSansDate ? ' · ' + TU('fp_st_sans_date', { n: s.vendusSansDate }) : '');
+    return TU('fp_st', { n, o: s.avecOffre, v: s.vendus }) + rep + oa + (s.vendusSansDate ? ' · ' + TU('fp_st_sans_date', { n: s.vendusSansDate }) : '') + (s.vendusAVerifier ? ' · ' + TU('fp_st_a_verifier', { n: s.vendusAVerifier }) : '');
   }
   function fpVersionsHtml(cle, max) {
     const l = fpListe(cle);

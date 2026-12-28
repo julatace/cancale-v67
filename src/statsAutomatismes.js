@@ -227,7 +227,8 @@ export function statsAutomatismes(d, periode) {
       compter('Vinted', idOk(e.compte), 'messages');
       if (garde('Vinted', idOk(e.compte))) E.push(e);
     }
-    // LA règle des ventes après un message (fvEnvoiDeVente : même annonce, l'envoi le plus récent ≤ 14 j avant, même acheteur).
+    // LA règle des ventes après un message (fvEnvoiDeVente : même annonce, même acheteur LU des deux côtés, l'envoi le plus
+    // récent ≤ 14 j avant) ; acheteur pas lu d'un côté ⇒ `aVerifier` (le nombre devient « au moins »).
     const AF = ventesApresFavoris({ envois: E, arts, de: b.de, a: b.a });
     const ligneEnvoi = (e) => ({ k: 'f:' + e.compte + ':' + e.t + ':' + (e.i || ''), site: 'Vinted', compte: idOk(e.compte), t: Number(e.t), item: idOk(e.i), vente: null });
     const ventes = AF.ventes.map((v) => ({ k: 'fv:' + v.a.id, site: 'Vinted', compte: idOk(v.envoi.compte), t: Number(v.envoi.t), item: v.a.item, vente: v.a, jours: v.jours, verifie: v.verifie }));
@@ -235,7 +236,7 @@ export function statsAutomatismes(d, periode) {
       envoyes: metrique(E.map(ligneEnvoi).sort((x, y) => y.t - x.t)),
       offres: metrique(E.filter((e) => e.o === 1 || e.o === true).map(ligneEnvoi)),
       offresAcceptees: metrique(E.filter((e) => e.oa === 1 || e.oa === true).map(ligneEnvoi)),
-      ventes: metrique(ventes), taux: AF.taux, verifies: AF.verifies,
+      ventes: metrique(ventes), taux: AF.taux, verifies: AF.verifies, aVerifier: AF.aVerifier, auMoins: AF.auMoins,
       argent: AF.ca, argentK: ventes.filter((v) => v.vente.eur != null).length, argentPartiel: AF.caPartiel,
       ...cv,
     };
