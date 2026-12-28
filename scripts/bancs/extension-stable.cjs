@@ -115,7 +115,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;padding:20px">Une page Vinted</header><main style="padding:20px;height:2000px">Annonces…</main></body></html>' });
   });
   await pg.goto('https://www.vinted.fr/catalog');
-  await pg.evaluate(({ apres, e, js, ui, ap, L, mutation }) => {
+  await pg.evaluate(({ apres, e, js, ui, ap, L, mutation, teinte }) => {
     if (mutation) globalThis.__mutationRecree = true;
     window.__envoyes = []; window.open = () => null;
     const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -126,7 +126,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
       window.__ecouteurs = () => { const r = document.getElementById('vrm-badge'); const ra = r && r.shadowRoot; let k = 0; for (const w of refs) { const el = w.deref(); if (el && el.isConnected && (el === r || (ra && el.getRootNode() === ra))) k += n.get(el) || 0; } return k; }; }
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
-    const store = {}, ecoute = [];
+    // La teinte du panneau est celle choisie dans VRM (`vrmApparence`), pas celle du système : chaque configuration pose la sienne.
+    const store = { vrmApparence: teinte }, ecoute = [];
     window.__tic = (cles) => { const ch = {}; for (const k of cles) ch[k] = { newValue: { at: Date.now() } }; for (const f of ecoute.slice()) { try { f(ch, 'local'); } catch (_) {} } };
     window.chrome = {
       runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null,
@@ -154,7 +155,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     for (const code of ui) { const u = document.createElement('script'); u.textContent = code; document.documentElement.appendChild(u); }
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
     for (const code of apres) { const s2 = document.createElement('script'); s2.textContent = code; document.documentElement.appendChild(s2); }
-  }, { apres: APRES, e: ETAT, js: BADGE, ui: UI, ap: APERCU, L: LISTES, mutation: process.env.MUTATION === 'recree' });
+  }, { apres: APRES, e: ETAT, js: BADGE, ui: UI, ap: APERCU, L: LISTES, mutation: process.env.MUTATION === 'recree', teinte: scheme === 'light' ? 'clair' : 'sombre' });
   await pg.waitForTimeout(400);
   await pg.evaluate(MESURE);
   return { ctx, pg, erreurs };
