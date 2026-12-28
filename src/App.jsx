@@ -68,6 +68,7 @@ import './natif/finitions.css'; // (8 nov.) style de ./BoutonExtension.jsx, gard
 import './natif/premium-ecrans.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/fluidite-listes.css'; // (28 déc., fluide2) les longues listes ne se recalculent plus au changement d'onglet
 import './natif/v3.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/v4.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/ordi-sobre.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)

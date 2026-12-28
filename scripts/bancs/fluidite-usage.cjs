@@ -58,6 +58,10 @@ function sondes(mutation) {
   addEventListener('keydown', () => apresImage(performance.now(), 'touche'), true);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) W.__fu.inter.push({ d: Math.round(e.duration), nom: e.name }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (_) {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) W.__fu.longues.push({ t: e.startTime, d: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+  // Les longues images (LoAF) : qui a travaillé pendant l'image (script, son déclencheur, le style et la mise en page forcés).
+  W.__fu.loaf = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { W.__fu.loaf.push({ t: e.startTime, d: Math.round(e.duration), rendu: Math.round(e.renderStart ? e.startTime + e.duration - e.renderStart : 0), stylePage: Math.round(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0),
+    scripts: (e.scripts || []).map((x) => ({ d: Math.round(x.duration), force: Math.round(x.forcedStyleAndLayoutDuration || 0), qui: (x.invoker || '') + ' ' + (x.sourceFunctionName || '') + ' ' + String(x.sourceURL || '').split('/').pop() + ':' + (x.sourceCharPosition ?? '') })) }); if (W.__fu.loaf.length > 400) W.__fu.loaf.splice(0, 100); } }).observe({ type: 'long-animation-frame', buffered: true }); } catch (_) {}
   if (mutation) {
     // La preuve : un gestionnaire coûteux (ce que le lot a retiré, en pire) — le banc doit le voir.
     const bloquer = (ms) => { const t = performance.now(); while (performance.now() - t < ms) { /* occupé */ } };
@@ -70,6 +74,8 @@ function sondes(mutation) {
 
 async function preparer(ctx) {
   await ctx.addInitScript(sondes, process.env.MUTATION === '1');
+  // (essai) CSS_ESSAI=<règles> : une feuille posée par le banc, pour mesurer une piste sans reconstruire.
+  if (process.env.CSS_ESSAI) await ctx.addInitScript((css) => { const f = () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }; if (document.head) f(); else document.addEventListener('DOMContentLoaded', f); }, process.env.CSS_ESSAI);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await ctx.route(/^https:\/\/images\d*\.vinted\.net\//i, (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PHOTO }).catch(() => {}));
   await ctx.route('**/rest/v1/**', async (route) => { const rq = route.request();
@@ -210,6 +216,10 @@ async function gestesEcran(pg, id, rap) {
         addEventListener('pointerdown', once, true); }, [o, ECRAN_VISE[o] || o]).catch(() => {});
       await pg.locator(selOnglet(o)).first().tap({ timeout: 20000 }).catch(() => {});
       tU = await pg.evaluate((id) => new Promise((ok) => { const t0 = performance.now(); const v = () => { const m = document.getElementById('vrm-contenu') || document.querySelector('#root .vrm-main'); const e = m && m.getAttribute('data-ecran'); const vise = new RegExp(id); if (!e || !vise.test(e)) { if (performance.now() - t0 > 8000) return ok(null); return requestAnimationFrame(v); } const att = m.querySelector(`[data-attente-ecran="${e}"][data-attente="pret"], [data-attente-ecran="${e}"][data-attente="plafond"]`); const gardes = [...m.querySelectorAll('.vrm-ecran-vivant')].filter((x) => x.getClientRects().length); const a = (att && [...att.children].reverse().find((c) => !c.classList.contains('vrm-attente-cache'))) || gardes.find((x) => x.getBoundingClientRect().height > 50); const r = a && a.getBoundingClientRect(); if (r && r.height > 50 && r.top < innerHeight && r.bottom > 0) return ok(performance.now()); if (performance.now() - t0 > 8000) return ok(null); requestAnimationFrame(v); }; v(); }), ECRAN_VISE[o] || o);
+      if (process.env.LOAF && tour > 0) { const r = await pg.evaluate(() => { const F = window.__fu; const L = F.loaf.filter((x) => x.t + x.d >= F.tDoigt - 5); const par = new Map();
+          for (const f of L) for (const x of f.scripts) { const v = par.get(x.qui) || { d: 0, force: 0, n: 0 }; v.d += x.d; v.force += x.force; v.n++; par.set(x.qui, v); }
+          return { images: L.map((f) => Math.round(f.t - F.tDoigt) + '+' + f.d + '(rendu ' + f.rendu + ', style/page ' + f.stylePage + ')').join(' '), top: [...par.entries()].sort((a, b) => b[1].d - a[1].d).slice(0, 12).map(([k, v]) => v.d + 'ms(forcé ' + v.force + ')×' + v.n + ' ' + k).join('\n          ') }; }).catch(() => null);
+        if (r) console.log(`      LoAF ${o} : ${r.images}\n          ${r.top}`); }
       tI = await pg.evaluate(() => { const F = window.__fu; return { allume: F.allumeT == null ? null : Math.round(F.allumeT - F.tDoigt), cadre: F.cadreT == null ? null : Math.round(F.cadreT - F.tDoigt), doigt: F.tDoigt }; }).catch(() => null);
       await calme(pg, 800, 8000);
       }, PO, 'onglet ' + o);
