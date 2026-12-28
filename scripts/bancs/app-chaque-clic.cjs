@@ -69,6 +69,7 @@ const DANS_LA_PAGE_CLIC = (mut) => {
   const M = (window.__clic = { rattrapes: 0, doubles: 0, appui: null });
   window.addEventListener('vrm:clic-rattrape', () => { M.rattrapes++; });
   window.addEventListener('vrm:double-arrete', () => { M.doubles++; });
+  window.addEventListener('vrm:appui-arrete', () => { M.doubles++; });   // le second APPUI arrêté compte aussi
   M.poser = (x, y) => { const t = document.elementFromPoint(x, y); const el = (t && t.closest && t.closest(Q)) || t; M.appui = { el, x, y }; return !!el; };
   // Le stockage qui change l'écran (langue, apparence, session, montants cachés, barre) : comparé à sa photo du démarrage.
   const REGLE = /langue|dark|sombre|session|auth|token|acces|cacher|masqu|design|style|onglets/i;
@@ -266,7 +267,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             const ee = (await P((t) => window.__cb.examiner(t), tactile)) || e;
             const nE = erreursVraies().length; remise();
             const av = await instant(); await P(() => window.__cb.armer());
-            const r0 = (await P(() => window.__clic.rattrapes)) || 0;
+            const r0 = (await P(() => window.__clic.rattrapes)) || 0, d0 = (await P(() => window.__clic.doubles)) || 0;
             let tenu = { connecte: true, sous: true }, agitAppui = false;
             if (mode === 'appui') {
               await P(([x, y]) => window.__clic.poser(x, y), [ee.x, ee.y]);
@@ -290,7 +291,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             const at = await P(() => window.__cb.attrs());
             const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
             const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
-            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ee };
+            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, arretes: ((await P(() => window.__clic.doubles)) || 0) - d0, ee };
             if (engage && ap2 && av && ap2.cle.n > av.cle.n) await refermerConfirmation();   // une confirmation : refermée, jamais acceptée
             await propre(S, k);
             return r;
@@ -326,7 +327,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
               const compte = (l) => { const m = {}; for (const x of l) m[x] = (m[x] || 0) + 1; return m; };
               const mA = compte(rA.ex.ecrits), mC = compte(rC.ex.ecrits);
               const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x));   // une écriture DOUBLÉE, hors écritures de fond
-              L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s)`;
+              L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s), ${rC.arretes} clic(s) arrêté(s)${rC.ee && rC.ee.grise ? ', grisé au moment du double' : ''}`;
               L.ecrC = rC.ex.ecrits.slice(0, 8);
               const pb = [];
               if (deux.length) pb.push(`écriture partie deux fois : ${deux.slice(0, 2).join(', ')} (${deux.map((x) => mA[x] + '→' + mC[x]).join(', ')})`);

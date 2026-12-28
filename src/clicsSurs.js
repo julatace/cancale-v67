@@ -72,7 +72,7 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
   pose = true;
   const doc = cible.document;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const etat = { rattrapes: 0, doubles: 0 };
+  const etat = { rattrapes: 0, doubles: 0, appuisArretes: 0 };
   try { cible.__vrmClicsSurs = etat; } catch (_) {}
   let appui = null, attendu = null, dernierDoigt = null, dernierClic = null;
 
@@ -86,6 +86,8 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
       if (now() - d.t <= (doigt ? DOUBLE_DOIGT_MS : DOUBLE_SOURIS_MS) && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (doigt ? DOUBLE_DOIGT_PX : DOUBLE_SOURIS_PX)) {
         e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
         appui = null;
+        etat.appuisArretes++;
+        signaler('vrm:appui-arrete');
         return;
       }
     }
