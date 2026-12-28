@@ -42500,6 +42500,49 @@ async function agentPourPresence() {
   for (const u of us.slice(-5)) { const serie = GARDES_APP.rfLue(m[u]), a = st.relu && st.relu[u] && st.relu[u].actif === true ? await avanceFavorisPour(u, st).catch(() => null) : null; if (serie || a) l.push(Object.assign({ uid: u }, serie ? { serie } : {}, a ? { avance: a } : {})); }
   return l;
 }
+// ══ 28 déc. (favauto2, Julien : « s'il y en a d'autres à envoyer, l'extension continue à en envoyer pendant que je suis pas là ») ══
+//  1. UNE CARTE QUI ATTEND NE RETIENT PLUS L'AGENT POUR TOUJOURS. Une série lancée à la main (la carte) reste « active » tant qu'elle
+//     ATTEND (aucun onglet, autre compte, VRM muet…) : elle ne relit VRM qu'après ses gardes d'onglet. Son lot FINI chez VRM pendant
+//     qu'elle attendait (dernier favori parti, puis l'onglet fermé ou endormi), l'agent répondait « occupé » à chaque tour, sans relire la
+//     cloche ni appeler VRM — des heures sans un message. Une carte qui attend, ou figée depuis 2 min, est relue chez VRM (lecture de VRM
+//     seulement, aucune requête à Vinted) : lot fini ⇒ la carte est close, comme son propre tour le ferait, et l'agent repart. Lot encore
+//     en cours ⇒ elle garde la main (jamais deux séries à la fois), et l'agent dit SA raison (aucun onglet Vinted…), plus « occupé ».
+//  2. L'ARRÊT DIT À VRM. Ce qui empêche l'agent d'appeler VRM (aucun onglet Vinted, session à renouveler, vérification, pause de Vinted
+//     après un 403/429, plafond d'actions du jour) restait dans ce navigateur : VRM ne pouvait ni le dire ni le notifier. Il est signalé
+//     (`auto_arret`, une fois par raison et au plus toutes les 30 min) ; VRM notifie UNE fois si des favoris attendent. Aucune garde ne change.
+const PILOTE_CARTE_FIGEE_MS = 2 * 60000, PILOTE_ARRET_SIGNAL_MS = 30 * 60000;
+const ARRET_DE_CARTE = { onglet: 'onglet', autre_compte: 'compte', verification: 'verification', vrm_attend: 'session', pause: 'pause_vinted' };
+async function carteRetientAgent(carte, maintenant) {
+  if (!carte || !carte.actif) return false;
+  if (!carte.attente && maintenant - Number(carte.majAt || 0) < PILOTE_CARTE_FIGEE_MS) return true;
+  const g = await apiFavorisCarte(String(carte.uid), null);
+  if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return true;   // pas su, ou son lot vit encore : elle garde la main
+  const st = await lireEtatFavorisCarte();
+  if (!st || !st.actif || String(st.uid) !== String(carte.uid)) return false;
+  st.actif = false; st.attente = null; st.prochain = null; st.enCours = null;
+  if (g.json.carte) st.file = g.json.carte;
+  { const jb = jobsDuLot(g.json.vue, st.sel); if (jb) st.jobs = jb; }
+  { const v = g.json.vue, code = /^(local_saute|locaux_suite|traitee)$/.test(String(v.raisonCode || '')) ? String(v.raisonCode) : '';
+    st.fin = { at: Date.now(), raison: v.raison && code !== 'traitee' ? 'interrompu' : 'fini', texte: texteEntier(v.raison, 600), ...(code ? { code } : {}), bilan: v.bilan ? String(GARDES_APP.phraseBilanFavoris(v.bilan) || '').slice(0, 300) : '' }; }
+  await poserEtatFavorisCarte(st);
+  logActivity('💬 Messages aux favoris (carte) : série finie chez VRM pendant l’attente — l’agent automatique reprend.');
+  return false;
+}
+async function signalerArretAuto(st, uid, code, jusqua, maintenant) {
+  const u = String(uid || ''); if (!/^\d{1,20}$/.test(u) || !code) return false;
+  st.arretSig = st.arretSig && typeof st.arretSig === 'object' ? st.arretSig : {};
+  const p = st.arretSig[u];
+  if (p && p.code === code && maintenant - Number(p.at) < PILOTE_ARRET_SIGNAL_MS) return false;
+  st.arretSig[u] = { code, at: maintenant };
+  st.relu = st.relu && typeof st.relu === 'object' ? st.relu : {};
+  if (!st.relu[u]) {   // l'interrupteur pas encore relu par ce navigateur : relu chez VRM (une lecture, au plus toutes les 30 min)
+    const g = await apiFavorisCarte(u, null).catch(() => null);
+    if (g && g.ok && g.json && g.json.vue) { const a = g.json.vue.auto; st.relu[u] = { actif: !!(a && a.reglages && a.reglages.actif === true), pause: !!(a && a.pauseAgent), lot: !(a && a.reglages && a.reglages.lot === false), at: maintenant }; }
+  }
+  if (!(st.relu[u] && st.relu[u].actif === true)) return false;   // l'agent n'est pas allumé (ou pas su) : rien à dire
+  const r = await apiFavorisCarte(u, 'auto_arret', { code, ...(Number(jusqua) > maintenant ? { jusqua: Number(jusqua) } : {}) }).catch(() => null);
+  return !!(r && r.ok);
+}
 async function piloteFavorisTick(maintenant = Date.now()) {
   if (_piloteEnVol) return { etat: 'en-vol' };
   _piloteEnVol = true;
@@ -42511,7 +42554,11 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {} return st.dernier; };
     if (horsLigne()) return fin('reseau');
     const carte = await lireEtatFavorisCarte();
-    if (carte && carte.actif) return fin('occupe');
+    if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {
+      const ac = ARRET_DE_CARTE[String(carte.attente || '')];
+      if (ac) await signalerArretAuto(st, carte.uid, ac, Number(carte.pauseJ) || 0, maintenant);
+      return fin('occupe', ac ? { uid: String(carte.uid), raison: ac === 'session' ? 'session_vinted' : ac === 'pause_vinted' ? 'pause_vinted' : ac === 'compte' ? 'compte_vinted_different' : ac } : {});
+    }
     const uid = await compteOngletPourAuto();
     if (!uid) {
       // 15 déc. (`robotfavoris`) : la raison PRÉCISE, pour la série du compte de l'onglet (pause de Vinted, vérification, onglet).
@@ -42519,9 +42566,14 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       if (u0) { const pv = await pauseVinted().catch(() => null); const ro = pv ? false : await secuRobotDit('vinted', String(u0)).catch(() => false);
         await rfNoter(u0, { quoi: 'arret', code: pv ? 'vinted' : ro ? 'captcha' : 'onglet', jusqua: pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0 });
         // 27 déc. : la barre dit la vraie raison (pause de Vinted, session à renouveler, vérification), pas seulement « onglet ».
-        return fin('onglet', { uid: String(u0), raison: pv ? (['deconnecte', 'session', 'session_vinted'].includes(String(pv.raison || pv.code || '')) ? 'session_vinted' : 'pause_vinted') : ro ? 'verification' : 'onglet', ...(pv && Number(pv.jusqua) > maintenant ? { jusqua: Number(pv.jusqua) } : {}) }); }
+        const rs = pv ? (['deconnecte', 'session', 'session_vinted'].includes(String(pv.raison || pv.code || '')) ? 'session_vinted' : 'pause_vinted') : ro ? 'verification' : 'onglet';
+        await signalerArretAuto(st, u0, rs === 'session_vinted' ? 'session' : rs, pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0, maintenant);
+        return fin('onglet', { uid: String(u0), raison: rs, ...(pv && Number(pv.jusqua) > maintenant ? { jusqua: Number(pv.jusqua) } : {}) }); }
+      // Aucun compte Vinted lisible dans ce Chrome (Vinted fermé) : le compte dont l'agent est allumé, s'il n'y en a qu'un.
+      { const ua = Object.keys(st.relu || {}).filter((u) => st.relu[u] && st.relu[u].actif === true); if (ua.length === 1) await signalerArretAuto(st, ua[0], 'onglet', 0, maintenant); }
       return fin('onglet');
     }
+    if (st.arretSig && st.arretSig[uid]) { st.arretSig = Object.assign({}, st.arretSig); delete st.arretSig[uid]; }   // il repart : un arrêt suivant sera redit
     // 5.459.1 (Julien, 28 nov. : « un vrai agent autonome ») : « Pause » sur le panneau, par compte — rien ne part, l'interrupteur
     //    reste allumé ; « Reprendre » le relance. (« Arrêter » éteint l'interrupteur chez VRM : `favorisAuto`.)
     // (revue) la pause est tenue CHEZ VRM (`auto_pause` ⇒ l'état « pause_agent » du tour) ; ce navigateur n'en garde que le reflet.
@@ -42538,7 +42590,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     // v18 : une session Vinted expirée n'est pas une vérification ⇒ VRM la renouvelle d'abord (un essai toutes les 10 min) ; sinon, dit tel quel.
     if (av && av.stop === 'verification' && av.arret === 'deconnecte') {
       if (await renouvelerSessionPage({ vinted_user_id: uid, domain: 'www.vinted.fr' })) av = await attenteAvantFavori(uid, 3);
-      if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
+      if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); await signalerArretAuto(st, uid, 'session', 0, maintenant); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
     }
     // ⚠️ 5.794 (`arretvisible`, 23 déc. — mesuré chez Julien : favoris plus relus depuis le 21 déc., un « Tout arrêter » d'un
     //    vieux navigateur répondait `stop:tout-arrete` AVANT la relecture) : « Tout arrêter » et les plafonds de GESTES arrêtent
@@ -42546,13 +42598,13 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //    pause 403/429, prudence, budget de lecture, compte de l'onglet — `lireClocheParPage`/`gardeLecture`, inchangées).
     //    Une vérification demandée ou un stockage illisible : rien n'est lu, comme avant.
     if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée
-    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
+    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); if (av.stop === 'verification') await signalerArretAuto(st, uid, 'verification', 0, maintenant); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
     // 27 déc. (audit) : l'heure de reprise est rangée pour TOUTE garde, et les 15 de l'heure (`sorte`) sont une limite, dite comme telle.
     // 28 déc. (robot-limites, Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : CHAQUE attente est dite,
     //   avec SON nom et l'heure de reprise — la limite des messages (15/h, ou ralentie par la note du compte), celle des ACTIONS de l'heure
     //   (jamais appelée « messages »), la prudence, un compte récent, et les courtes attentes de la discrétion (ouverture de Vinted, autre
     //   compte, même série ailleurs). La règle : `rfArretDeGarde` (src/robotFavoris.js). Avant, ouverture/autre compte/série se taisaient.
-    if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
+    if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); if (av.quoi === 'jour') await signalerArretAuto(st, uid, 'jour', maintenant + av.ms, maintenant); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
