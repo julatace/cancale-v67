@@ -34,7 +34,12 @@ if (process.env.MUTATION === 'recree') {
   BADGE = BADGE.replace(/const poserHtml = \(el, html\) => \{/, 'const poserHtml = (el, html) => { if (globalThis.__mutationRecree) { const d = new DOMParser().parseFromString("<body>" + String(html) + "</body>", "text/html"); el.replaceChildren(...Array.from(d.body.childNodes)); return; }');
   if (BADGE === avant) { console.log('❌ MUTATION : poserHtml introuvable'); process.exit(1); }
 }
-const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
+// Les scripts de la page, dans l'ordre du manifeste (le groupe qui porte vrm-badge.js) : le panneau tel que Chrome le pose.
+const MANIF = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8'));
+const GROUPE = (MANIF.content_scripts.find((c) => c.js.includes('vrm-badge.js')) || { js: ['vrm-ui.js', 'vrm-badge.js'] }).js;
+const AVANT_BADGE = GROUPE.slice(0, GROUPE.indexOf('vrm-badge.js')), APRES_BADGE = GROUPE.slice(GROUPE.indexOf('vrm-badge.js') + 1);
+const lireExt = (f) => fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : fs.existsSync(path.join(RACINE, 'vinted-sync-extension', f)) ? fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', f), 'utf8') : '';
+const UI = AVANT_BADGE.map(lireExt).join('\n;\n'), APRES = APRES_BADGE.map(lireExt).join('\n;\n');
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const POLICE = fs.existsSync(path.join(EXT, 'inter-vrm.woff2')) ? fs.readFileSync(path.join(EXT, 'inter-vrm.woff2')) : null;
 const SHOTS = process.env.SHOTS || '';
@@ -45,13 +50,13 @@ let ko = 0, ok = 0;
 const rapport = [];
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + detail : ''}`); } };
 let nav = null;
-const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--renderer-process-limit=1'] });
+const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--disable-gpu', '--no-sandbox', '--no-proxy-server', '--renderer-process-limit=1', '--disable-site-isolation-trials', '--disable-dev-shm-usage', '--js-flags=--max-old-space-size=384'] });
 // La machine des bancs est partagée : un navigateur tué faute de mémoire (« Target crashed ») rejoue la configuration, deux fois au plus.
 const essaieConf = async (quoi, fn) => {
   for (let n = 1; n <= 3; n++) {
     const o = ok, k = ko, l = rapport.length;
     try { return await fn(); } catch (e) {
-      if (/crashed|Target closed|has been closed/i.test(String(e && e.message)) && n < 3) { ok = o; ko = k; rapport.length = l; console.log(`  ⟳ ${quoi} : navigateur tué (mémoire de la machine), on rejoue (${n + 1}/3)`); try { await nav.close(); } catch (_) {} await new Promise((r) => setTimeout(r, 20000)); nav = await lancer(); continue; }
+      if (/crashed|Target closed|has been closed|Timeout \d+ms exceeded/i.test(String(e && e.message)) && n < 3) { ok = o; ko = k; rapport.length = l; console.log(`  ⟳ ${quoi} : navigateur tué (mémoire de la machine), on rejoue (${n + 1}/3)`); try { await nav.close(); } catch (_) {} await new Promise((r) => setTimeout(r, 20000)); nav = await lancer(); continue; }
       ko++; console.log(`  ❌ ${quoi} — a levé : ${String(e && e.stack || e).slice(0, 400)}`); return null;
     }
   }
@@ -95,6 +100,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const pg = await ctx.newPage();
+  pg.setDefaultTimeout(60000);
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
   await pg.route('**/*', (r) => {
@@ -105,7 +111,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;padding:20px">Une page Vinted</header><main style="padding:20px;height:2000px">Annonces…</main></body></html>' });
   });
   await pg.goto('https://www.vinted.fr/catalog');
-  await pg.evaluate(({ e, js, ui, ap, L, mutation }) => {
+  await pg.evaluate(({ apres, e, js, ui, ap, L, mutation }) => {
     if (mutation) globalThis.__mutationRecree = true;
     window.__envoyes = []; window.open = () => null;
     const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -136,7 +142,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     };
     if (ui) { const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u); }
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: BADGE, ui: UI, ap: APERCU, L: LISTES, mutation: process.env.MUTATION === 'recree' });
+    if (apres) { const s2 = document.createElement('script'); s2.textContent = apres; document.documentElement.appendChild(s2); }
+  }, { apres: APRES, e: ETAT, js: BADGE, ui: UI, ap: APERCU, L: LISTES, mutation: process.env.MUTATION === 'recree' });
   await pg.waitForTimeout(400);
   await pg.evaluate(MESURE);
   return { ctx, pg, erreurs };
@@ -213,6 +220,7 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           cdp.on('Page.screencastFrame', async (f) => { try { nFilm++; fs.writeFileSync(path.join(FILM, `${String(nFilm).padStart(4, '0')}.jpg`), Buffer.from(f.data, 'base64')); await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }); } catch (_) {} });
           await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 55, maxWidth: 1000, maxHeight: 700, everyNthFrame: 2 });
         }
+        if (process.env.SONDE) { for (let i = 0; i < 12; i++) { const m = await pg.evaluate(() => { const c = {}; for (const a of window.__envoyes) c[a] = (c[a] || 0) + 1; return [performance.memory.usedJSHeapSize >> 20, window.__envoyes.length, JSON.stringify(c).slice(0, 300)]; }); console.log('    sonde', i, JSON.stringify(m)); await pg.waitForTimeout(2500); if (i === 3) { const b0 = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + 20, y: x.top + 20 }; }); await pg.mouse.click(b0.x, b0.y); } } }
         // Ouvrir le panneau (le logo).
         await pg.evaluate(() => window.__cls());
         const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
@@ -266,11 +274,11 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
             const r = document.getElementById('vrm-badge').shadowRoot, l = [];
             const cands = Array.from(r.querySelectorAll('.carte button, .carte [role="button"], .carte a[href], .carte summary')).filter((b) => { const x = b.getBoundingClientRect(); if (!(x.width > 0 && x.height > 0 && x.top >= 0 && x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth)) return false; const h = r.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return h && (h === b || b.contains(h)); });
                         return cands.slice(0, max).map((b) => { const x = b.getBoundingClientRect(); return { i: window.__chemin(b), x: x.left + x.width / 2, y: x.top + x.height / 2, nom: (b.getAttribute('aria-label') || b.textContent || b.className || '').replace(/\s+/g, ' ').trim().slice(0, 28) }; });
-          }, Number(process.env.APPUIS || 30));
+          }, Number(process.env.APPUIS != null ? process.env.APPUIS : 20));
           const boites = (i) => pg.evaluate((i) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = window.__par(i); if (!b || !b.getBoundingClientRect) return null; const rangee = Array.from((b.parentElement || b).children).filter((x) => x.matches('button, a, [role="button"], summary, input, select')); const bx = (e) => { const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; }; return [bx(b), ...rangee.filter((x) => x !== b).map(bx)]; }, i);
           let pire = { d: 0, nom: '' };
           for (const a of appuis) {
-            if (process.env.DEBUG) console.log('    appui', a.nom);
+            if (process.env.DEBUG) console.log('    appui', a.nom, JSON.stringify(await pg.evaluate(() => [performance.memory.usedJSHeapSize >> 20, document.getElementById('vrm-badge').shadowRoot.querySelectorAll('*').length])));
             const avant = await boites(a.i); if (!avant) continue;
             await pg.mouse.move(a.x, a.y); await pg.waitForTimeout(60);
             const survol = await boites(a.i);

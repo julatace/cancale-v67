@@ -282,8 +282,8 @@ function vrmVerifVisible(sel) {
   .btn { position: relative; width: 44px; height: 44px; padding: 0; border: .5px solid rgba(255,255,255,.14); border-radius: 12px;
     background: #000; cursor: pointer; display: block;
     box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 16px 36px rgba(0,0,0,.22); transition: transform .15s cubic-bezier(.23,1,.32,1), box-shadow .15s cubic-bezier(.23,1,.32,1); }
-  .btn:active { transform: scale(.94); }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px rgba(0,0,0,.34); }
+  .btn:active { filter: brightness(.94); }
+  .btn:hover { box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px rgba(0,0,0,.34); }
   .btn:focus-visible, .b:focus-visible, .fermer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn img { width: 100%; height: 100%; border-radius: 10px; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
   .btn .txt { color: #E8ECF2; font-weight: 800; font-size: 12px; letter-spacing: .04em; line-height: 42px; text-align: center; display: block; }
@@ -320,7 +320,7 @@ function vrmVerifVisible(sel) {
   .b { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 12px;
     background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; text-align: center;
     transition: transform .15s cubic-bezier(.23,1,.32,1); }
-  .b:active:not(:disabled) { transform: scale(.98); }
+  .b:active:not(:disabled) { filter: brightness(.94); }
   a.b { display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
   .t5 .nom[data-sans-vinted] { max-width: none; white-space: normal; }
   .b.sec { background: var(--remplir); color: var(--texte); border-color: transparent; }
@@ -484,7 +484,7 @@ function vrmVerifVisible(sel) {
   .touche { position: relative; min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px; color: var(--texte); font-size: 14px; font-weight: 600; cursor: pointer;
     background: linear-gradient(180deg, var(--porc1), var(--porc2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 0 0 .5px rgb(var(--o) / .10), 0 1px 2px rgb(var(--o) / .10);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform 90ms cubic-bezier(.2,.9,.25,1); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .touche:active { transform: translateY(1px); }
+  .touche:active { filter: brightness(.94); }
   .touche[data-actif] { background: var(--creux); box-shadow: inset 0 1px 2px rgb(var(--o) / .22), inset 0 0 0 .5px rgb(var(--o) / .10); }
   .touche[data-actif]::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--diode); box-shadow: 0 0 6px var(--diode); }
   .touche:focus-visible { outline: 2px solid var(--diode); outline-offset: 2px; }
@@ -541,13 +541,13 @@ function vrmVerifVisible(sel) {
   /* Le PLEIN : un rond d'encre (le seul de la carte quand il est là). */
   .b { min-height: 48px; border: 0; border-radius: 999px; background: var(--plein-fond); color: var(--plein-encre); box-shadow: var(--plein-ombre);
     font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
-  .b:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+  .b:active:not(:disabled) { filter: brightness(.94); }
   .b:disabled { opacity: .45; box-shadow: none; }
   /* La TOUCHE : porcelaine en relief (« Réessayer », « Réparer », « Tout récupérer »…). */
   .b.sec, .touche { background: var(--touche-fond); color: var(--texte); box-shadow: var(--touche-ombre); border: 0; border-radius: 13px; min-height: 44px; }
   .b.sec { font-size: 14px; font-weight: 600; }
   .b.sec:hover { background: var(--touche-fond); filter: brightness(1.02); }
-  .b.sec:active:not(:disabled), .touche:active { transform: translateY(1px); box-shadow: var(--enfonce); }
+  .b.sec:active:not(:disabled), .touche:active { filter: brightness(.94); box-shadow: var(--enfonce); }
   .touche[data-actif] { background: var(--creux); box-shadow: var(--enfonce); }
   /* Un lien de VRM (« Écris d'abord ton message dans VRM ») : une rangée de plan, le texte en bleu. */
   .liens, .rangs, .ap-liste { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; }
@@ -1263,7 +1263,7 @@ function vrmVerifVisible(sel) {
   .lim6 { font: 500 14px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gris6 { color: var(--n-encre-2); }
   .imp6 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 600 14px/18px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color .16s ease, transform .12s ease; }
-  .imp6:hover { background: var(--n-neutre); } .imp6:active { transform: scale(.97); } .imp6:disabled { opacity: .55; cursor: default; }
+  .imp6:hover { background: var(--n-neutre); } .imp6:active { filter: brightness(.94); } .imp6:disabled { opacity: .55; cursor: default; }
   .imp6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .pas6 { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .imp-etat6 { padding: 8px 16px; } .imp-etat6[data-ton="ambre"] { color: var(--n-ambre, #8A4B00); }
@@ -1422,7 +1422,7 @@ function vrmVerifVisible(sel) {
   .rr3-pq > div { padding: 0 0 8px; font: 400 13px/19px var(--n-police); color: var(--n-encre-2); }
   .rr3-pq p { margin: 0 0 6px; }
   .rr3-pil, .rl6-t .rr3-pil { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; height: 44px; padding: 0 16px; margin: 0; border: 0; border-radius: 22px; background: var(--n-carte-2); color: var(--n-encre); font: 600 14px/20px var(--n-police); cursor: pointer; white-space: nowrap; }
-  .rr3-pil:active { transform: scale(.97); }
+  .rr3-pil:active { filter: brightness(.94); }
   .rr3-plein { background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); }
   /* La feuille : en bas au téléphone, au centre à l'ordinateur. */
   .rr3-voile { position: fixed; inset: 0; z-index: 2147483000; background: rgb(0 0 0 / .55); animation: rr3-v 160ms ease-out; }
@@ -1602,14 +1602,14 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools] .vt6-cta { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; padding: 0 16px; border-radius: 12px;
     background: var(--vf-degrade); color: #04231C; font-size: 15px; font-weight: 650; text-decoration: none; box-shadow: 0 6px 22px rgba(45,212,191,.26); transition: transform 90ms ease-out, filter 120ms ease-out; }
   [data-offres-vtools] .vt6-cta:hover { filter: brightness(1.05); }
-  [data-offres-vtools] .vt6-cta:active { transform: scale(.98); }
+  [data-offres-vtools] .vt6-cta:active { filter: brightness(.94); }
   [data-offres-vtools] .vt6-cta:focus-visible, [data-offres-vtools] .vt6-p a:focus-visible, [data-offres-vtools].vt6-l:focus-visible, [data-offres-vtools] .vt6-x:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   [data-offres-vtools] .vt6-p { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 18px; color: var(--vf-gris); }
   [data-offres-vtools] .vt6-p a { display: inline-flex; align-items: center; min-height: 32px; color: var(--vf-encre); text-decoration: none; font-weight: 600; }
   .carte button[data-offres-vtools].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
     border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
   .carte button[data-offres-vtools].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
-  .carte button[data-offres-vtools].vt6-l:active { transform: scale(.99); }
+  .carte button[data-offres-vtools].vt6-l:active { filter: brightness(.94); }
   [data-offres-vtools] .vt6-l .vt6-ic, [data-offres-vtools].vt6-l .vt6-ic { width: 36px; height: 36px; border-radius: 10px; }
   [data-offres-vtools].vt6-l .vt6-lt { flex: 1 1 auto; min-width: 0; }
   [data-offres-vtools].vt6-l .vt6-lt b { display: block; font-size: 14px; line-height: 19px; font-weight: 650; color: var(--vf-encre); }
@@ -2302,7 +2302,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-encre) !important; color: var(--n-carte) !important; box-shadow: none !important; font-weight: 600; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: brightness(1.12); }
   .carte[data-grand] .vx6 .vu-btn.vu-sec, .carte[data-grand] .vx6 .geste6 .vu-btn:not(.vu-plein), .carte[data-grand] .vx6 .champ6.ot6 .vu-btn { background-color: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); }
-  .carte[data-grand] .vx6 .vu-btn:active:not(:disabled) { transform: scale(.98); }
+  .carte[data-grand] .vx6 .vu-btn:active:not(:disabled) { filter: brightness(.94); }
   .carte[data-grand] .vx6 .vu-lien { min-height: 44px; padding: 0 4px; font: 500 14px/20px var(--n-police); color: var(--n-encre); text-decoration: none; }
   .carte[data-grand] .vx6 .vu-lien:hover { text-decoration: underline; text-underline-offset: 3px; }
   /* Les filtres et segments : des puces à contour, la choisie enfoncée (fond gris clair, contour d'encre). */
@@ -2759,14 +2759,14 @@ function vrmVerifVisible(sel) {
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
-  .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
+  .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { filter: brightness(.94); }
   .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
   .rep10 b { font-size: 16px; font-weight: 600; color: var(--n-encre); }
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
   .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
   .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-  .rep10 .rep10-b:active { transform: scale(.97); }
+  .rep10 .rep10-b:active { filter: brightness(.94); }
   .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--vu-plein, var(--n-encre)) !important; color: var(--vu-plein-encre, var(--n-carte)) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: none; background-color: var(--n-encre-2) !important; }
@@ -2893,7 +2893,7 @@ function vrmVerifVisible(sel) {
      Vitesse perçue : rien sous 300 ms, puis un squelette À LA FORME du fil (jamais un tourniquet seul).
      Typographie : titres d'article sur 2 lignes au plus, texte courant équilibré, chiffres en tabular-nums seulement. */
   .carte .vu-btn, .carte .rs8-g .vu-btn, .carte .msg8 .rang.msg8-r { transition: transform 160ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease-out, opacity 160ms ease-out, color 160ms ease-out; }
-  .carte .vu-btn:active:not(:disabled), .carte .msg8 .rang.msg8-r:active { transform: scale(.97); }
+  .carte .vu-btn:active:not(:disabled), .carte .msg8 .rang.msg8-r:active { filter: brightness(.94); }
   .carte .msg8[data-msg8-entree] .gauche5 .rangs > li { animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
   .carte .msg8 .msg8-f[data-msg8-ouvre] { animation: msg8-fil 220ms cubic-bezier(.23, 1, .32, 1) both; }
   .carte .rs8[data-rs8-sort] { animation: rs8-sort 160ms ease-in both; }
@@ -3280,6 +3280,13 @@ function vrmVerifVisible(sel) {
   /* Sobre et carré, comme le reste du panneau ; la carte choisie seule porte la couleur, son bouton est LE geste. */
   .of8-voile [data-offres-vtools].vt6.of8.of8 { border-radius: 10px !important; box-shadow: none !important; border: 1px solid var(--vf-filet) !important; } .of8-voile .of8 :is(.of8-o, .of8-pl8, .of8-b, .of8-r) { border-radius: 8px !important; } .of8-voile .of8 :is(.of8-tag, .of8-version) { border-radius: 5px !important; }
   .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o { box-shadow: inset 0 0 0 1px var(--vf-filet) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o.of8-choisie { box-shadow: inset 0 0 0 1px var(--vif, #5EC8CF) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-b.of8-bp { background: #F4F5F7 !important; color: #0B0D10 !important; }
+  /* ══ 28 déc. (v18-stable) <appui-fixe-regle> Julien : « quand j'appuie sur les boutons, ils se déplacent, de gauche à droite,
+     de haut en bas ». Un appui ne change plus la GÉOMÉTRIE (plus de scale/translate sur :active, un léger assombrissement à la place) ;
+     les nombres gardent leur largeur (chiffres tabulaires) ; « Mis à jour … » / « Mise à jour… » garde sa place ; une barre de
+     défilement qui apparaît ne pousse rien (gouttière réservée). */
+  .carte .maj6, .carte .nb6, .carte .tu6 b, .carte [data-n], .carte .compte6, .carte .side6 .nav6 b, .carte .tele6 b { font-variant-numeric: tabular-nums; }
+  @media (min-width: 761px) { .carte[data-grand] .tete6 .maj6 > span { display: inline-block; min-width: 21ch; text-align: left; } }
+  .carte[data-grand] .corps6, .carte[data-grand] .side6 { scrollbar-gutter: stable; }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
 <style>/* 5.818 (iaclair) L'IA : la bande partagée (vrm-ui.js), le coup d'œil, l'aperçu avant d'allumer */${(U && U.iaClair && U.iaClair.CSS) || ''}
@@ -12887,7 +12894,7 @@ function vrmVerifVisible(sel) {
     .b.plein { background: #F5F5F7; color: #000; flex: 1 1 100%; min-height: 44px; }
     .b.lien { background: transparent; color: #A1A1A6; padding: 0 8px; font-weight: 500; }
     .b:focus-visible { outline: 2px solid #3FD49A; outline-offset: 2px; }
-    .b:active { transform: scale(.97); }
+    .b:active { filter: brightness(.94); }
     @media (prefers-reduced-motion: reduce) {
       .ile, .ile[data-etat="sortie"] { transition: opacity 160ms ease-out !important; transform: translateX(-50%) !important; }
       .mot, .coche, .corps { transition: opacity 160ms ease-out !important; transform: none !important; }

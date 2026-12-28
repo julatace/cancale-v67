@@ -5443,7 +5443,7 @@
     min-height: 44px; padding: 0 16px; border-radius: 14px; font: 600 15px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; text-align: center;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
     transition: transform var(--vu-e-retour), background-color 160ms ease, filter 160ms ease; }
-  .vu-btn:active:not(:disabled) { transform: scale(.97); transition: transform var(--vu-e-appui); }
+  .vu-btn:active:not(:disabled) { filter: brightness(.94); }
   .vu-btn:focus-visible, .vu-seg button:focus-visible, .vu-lien:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .vu-btn:disabled { opacity: .5; cursor: default; }
   .vu-plein { min-height: 50px; width: 100%; font-size: 16px; background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: 0 1px 2px rgb(0 0 0/.18), 0 10px 22px -12px rgb(12 29 48/.6); }
@@ -5796,8 +5796,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button) {
       transition: transform var(--m-appui) var(--m-sortie), background-color var(--m-appui) var(--m-sortie), box-shadow var(--m-appui) var(--m-sortie), opacity var(--m-appui) var(--m-sortie); }
-    .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { transform: scale(.97); }
-    .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { transform: scale(.985); }
+    .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { filter: brightness(.94); }
+    .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { filter: brightness(.94); }
     .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r:active { transform: none; background-color: var(--n-carte-2); }
     .carte[data-grand].carte .sw7::after { transition: transform 220ms var(--m-sortie), background-color 220ms var(--m-sortie) !important; }
     @keyframes vrm-m-nait { from { transform: translate3d(0, -4px, 0) scale(.97); } to { transform: none; } }
