@@ -5996,7 +5996,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     // (28 déc., revue) ≈ 30 mots à l'écran ⇒ une phrase courte, la phrase entière sous « Pourquoi ? » (rien de retiré).
     <div data-ebay-pas-su={pasSu.length} style={{ ...bloc(E.warn), fontSize: 13, color: E.text, lineHeight: 1.5 }}>
       <span data-ebay-pas-su-court="">{tr(pasSu.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</span>{' '}
-      <Pourquoi>{tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}</Pourquoi>
+      <Pourquoi ecrit label={tr('ebq.pourquoi')}>{tr('ebm.lignePasSu', { quoi: listePasSu(pasSu), effets: effets.join(tr('ebm.etSep')) }).replace(/^⚠️\s*/u, '')}</Pourquoi>
     </div>
   );
   // ── 2 bis. LES VENTES VINTED QUE L'ANTI DOUBLE VENTE NE VOIT PAS (11 octobre)
