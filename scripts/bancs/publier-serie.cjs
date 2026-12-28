@@ -126,7 +126,7 @@ const TEINTES = () => { const mal = []; const box = document.querySelector('[dat
     for (const k of ['backgroundColor', 'color', 'borderTopColor']) if (interdite(c[k]) && !/rgba\([^)]*,\s*0\)/.test(c[k])) mal.push(k + ':' + c[k] + ':' + (el.className || el.tagName)); }
   return [...new Set(mal)].slice(0, 6); };
 const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
-const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|pg|ea|atv|atvp)\.[a-zA-Z][\w.]*/g) || []))].slice(0, 6);
+const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|pg|ea|atv|atvp|ms|iaC|etc)\.[a-zA-Z][\w.]*/g) || []))].slice(0, 6);   // (28 déc.) + iaC (IA claire), ms (masse)
 const PLEINS = () => [...document.querySelectorAll('[data-se] .n-bouton[data-n-variante="plein"], [data-se] [data-n-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 1).length;
 async function visuels(page, nom, quoi) {
   dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44 au doigt, 36 à la souris`, await page.evaluate(CIBLES));
@@ -151,6 +151,9 @@ async function confirmer(page, tactile, i, prix) {
   if (await page.$('[data-se-accepter="titre"]')) await toucher(page, tactile, '[data-se-accepter="titre"]');
   const p = page.locator('[data-se-relu] [data-na-saisie="prix"]');
   if ((await p.inputValue()) === '') { await p.scrollIntoViewIfNeeded(); await lent(300); await p.fill(String(prix)); }
+  // (28 déc., bancs v18) Depuis le 22 déc. (autonomie : marque et taille JAMAIS devinées sans deux lectures concordantes), la taille
+  // proposée par l'IA seule n'est pas posée : relire un article, c'est aussi choisir SA taille (son toucher, comme le prix).
+  if (!(await page.$('[data-se-relu] [data-na-choix="taille"][aria-checked="true"]')) && await page.$('[data-se-relu] [data-na-choix="taille"][data-na-valeur="42"]')) await toucher(page, tactile, '[data-se-relu] [data-na-choix="taille"][data-na-valeur="42"]');
   await toucher(page, tactile, '[data-se-valider]');
   await page.waitForSelector('[data-se-vue="grille"]');
 }
@@ -273,16 +276,21 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     const vis = await page.evaluate(() => {
       const teinte = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return null; const [r, g, b] = m.map(Number); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 24) return 'neutre'; return g === mx && g - Math.max(r, b) > 20 ? 'vert' : 'autre'; };
       const p = document.querySelector('[data-se-etat="pret"] .se-etat'); const cs = p && getComputedStyle(p);
-      const ch = [...document.querySelectorAll('.se-compte-choix')].map((b) => { const c = getComputedStyle(b); return { bord: parseFloat(c.borderTopWidth) || 0, ombre: c.boxShadow, rayon: parseFloat(c.borderTopLeftRadius) || 0 }; });
+      const ch = [...document.querySelectorAll('.se-compte-choix')].map((b) => { const c = getComputedStyle(b); return { bord: parseFloat(c.borderTopWidth) || 0, ombre: c.boxShadow, rayon: parseFloat(c.borderTopLeftRadius) || 0, h: b.getBoundingClientRect().height }; });
       const corps = document.querySelector('[data-se] .n-feuille-corps'); if (corps) corps.scrollTop = corps.scrollHeight;
       const arts = [...document.querySelectorAll('[data-se-art]')]; const dern = arts[arts.length - 1]; const pied = document.querySelector('[data-se] .n-feuille-pied');
       return { pret: cs ? [teinte(cs.color), teinte(cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'rgb(0,0,0)' : cs.backgroundColor)] : null, ch,
         bas: dern && pied ? Math.round(pied.getBoundingClientRect().top - dern.getBoundingClientRect().bottom) : null,
-        marge: (() => { const g = document.querySelector('[data-se] .se-grille'); return g && pied ? [Math.round(parseFloat(getComputedStyle(g).marginBottom) || 0), Math.ceil(pied.getBoundingClientRect().height)] : null; })() };
+        marge: (() => { const g = document.querySelector('[data-se] .se-grille'); return g && pied ? [Math.round(parseFloat(getComputedStyle(g).marginBottom) || 0), Math.ceil(pied.getBoundingClientRect().height)] : null; })(),
+        recouvre: corps && pied ? pied.getBoundingClientRect().top < corps.getBoundingClientRect().bottom - 1 : null };
     });
     dit(vis.pret && !vis.pret.includes('vert'), `${nom} : « Prêt » sans vert (encre + diode)`, vis.pret);
-    dit(vis.ch.length >= 1 && vis.ch.every((x) => x.bord === 0 && !/inset/.test(x.ombre) && x.rayon >= 10 && x.rayon <= 12), `${nom} : comptes en tuiles (rayon 10–12, aucun contour)`, vis.ch);
-    dit(vis.bas != null && vis.bas >= 0 && vis.marge && Math.abs(vis.marge[0] - vis.marge[1]) <= 2, `${nom} : sous la grille, une marge = la hauteur de la barre ; la dernière carte finit au-dessus`, vis);
+    // (28 déc.) Depuis la refonte de la masse du 27 déc. (src/masse/masse-refonte.css, Julien : « c'est pas comme le reste de l'application »),
+    // les comptes sont des cases encadrées d'UN filet (rayon 8), comme les autres choix : jamais une pilule, jamais une ombre portée, toutes pareilles.
+    dit(vis.ch.length >= 1 && vis.ch.every((x) => x.bord <= 1 && !/inset/.test(x.ombre) && x.rayon >= 6 && x.rayon <= 12 && x.rayon < x.h / 2 && x.rayon === vis.ch[0].rayon), `${nom} : comptes en cases (un filet au plus, rayon 6–12, jamais une pilule)`, vis.ch);
+    // (28 déc.) La refonte du 27 déc. pose le pied HORS du défilement (marge de grille 16 px) : la règle reste « défilé jusqu'au bout, la
+    // dernière carte finit au-dessus du haut de la barre » ; la marge n'égale la barre que si la barre recouvre le défilement.
+    dit(vis.bas != null && vis.bas >= 0 && vis.marge && (vis.recouvre ? Math.abs(vis.marge[0] - vis.marge[1]) <= 2 : true), `${nom} : la dernière carte finit au-dessus de la barre (défilé jusqu'au bout)`, vis);
     await page.evaluate(() => { const c = document.querySelector('[data-se] .n-feuille-corps'); if (c) c.scrollTop = 0; });
     await lent(800);
     await toucher(page, tactile, '[data-se-publier]');
@@ -309,6 +317,13 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     await att(page, () => !!document.querySelector('[data-se-dit]'), 20000);
     const p = await page.evaluate(() => ({ jobs: Object.keys(window.__file().jobs).length, crees: window.__crees.length, envoyes: document.querySelectorAll('[data-se-etat="envoye"]').length, prets: document.querySelectorAll('[data-se-etat="pret"]').length }));
     dit(p.jobs === 200 && p.crees === 5 && p.envoyes === 5 && p.prets === 7, `${nom} P : la file ne dépasse jamais 200 (5 envoyés, 7 restent prêts)`, p);
+    // (28 déc.) Une file pleine de publications FINIES ne bloque plus (27 déc., `faPlace`) : les 12 partent, les plus anciennes finies sortent.
+    await preparer('&filePleine=195&pleineFaite=1', 12, null);
+    for (let i = 0; i < 12; i++) await confirmer(page, tactile, i, 40 + i);
+    await toucher(page, tactile, '[data-se-publier]');
+    await att(page, () => [...document.querySelectorAll('[data-se-etat="envoye"]')].length === 12 || !!document.querySelector('[data-se-dit]'), 30000).catch(() => {});
+    const pf = await page.evaluate(() => { const j = Object.values(window.__file().jobs); return { jobs: j.length, attente: j.filter((x) => x.etat === 'attente').length, crees: window.__crees.length, envoyes: document.querySelectorAll('[data-se-etat="envoye"]').length }; });
+    dit(pf.jobs === 200 && pf.attente === 12 && pf.crees === 12 && pf.envoyes === 12, `${nom} P : une file de publications finies ne bloque pas (12 envoyés, 200 lignes au plus)`, pf);
     // P. File pas lue ⇒ rien écrit, rien réservé
     await preparer('&fileKo=1', 2, null);
     for (let i = 0; i < 2; i++) await confirmer(page, tactile, i, 50);

@@ -9,6 +9,9 @@
 .q4-n small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--n-encre-2); }
 .q4-s { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .q4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .q4 .q4-c { min-height: 122px; padding: 16px 18px; } .q4-n { font-size: clamp(20px, 2vw, 28px); } }
+/* (28 déc., bancs v18) « 123 456,00 € » était coupé à 1024 px (134 px dans 132) : à l'ordinateur, le montant d'un carré suit la largeur
+   de SON carré (28 px au plus, comme avant à 1512), jamais coupé. */
+@media (min-width: 744px) { .q4 .q4-c { container-type: inline-size; } .q4 .q4-c .q4-n { font-size: clamp(17px, 14.5cqi, 28px); } }
 .q4-g { margin: 0 0 20px; padding: 16px; border: 1px solid rgb(127 127 127 / .3); border-radius: 8px; }
 .q4-tete { display: flex; align-items: baseline; gap: 10px; padding: 4px 0 12px; }
 .q4-tete b { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }

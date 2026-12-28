@@ -40,6 +40,18 @@ function poser(base) {
       suivi: '9' + String(tx).slice(-7), transporteur: 'mondialrelay', dateLimite: new Date(Date.now() + 20 * 36e5).toISOString(), pdfB64: 'JVBERi0' + 'x'.repeat(400) } });
   }
 }
+// (28 déc., bancs v18) La vente SANS bordereau est une vente LUE chez Vinted, payée, à envoyer (`needs_action`) : une vente vue par e-mail
+// seulement ne prend aucun état (« Vue par e-mail », §5 : rien de deviné) et se range sous « Autres en cours », jamais « à envoyer ».
+// Elle était posée en e-mail seul : le banc jugeait une ligne qui ne peut pas exister. La règle jugée reste la même (ligne et fiche).
+function venteLueSansBordereau(base) {
+  const lst = base.rows.find((r) => /_listings$/.test(r.id)); const uid = lst.id.split('_')[1];
+  base.rows = base.rows.filter((r) => r.id !== `email_sale_tx${TX_NUL}`);
+  const sold = base.rows.find((r) => r.id === `harvest_${uid}_orders_sold`); const d = new Date(Date.now() - 30 * 6e4).toISOString();
+  sold.data.capturedAt = new Date(Date.now() - 6e4).toISOString();
+  sold.data.payload.my_orders = [{ transaction_id: TX_NUL, title: T_NUL, price: { amount: '61.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', date: d, item_id: TX_NUL + 1000, transaction_user_status: 'needs_action' }];   // sans photo : la photo d'une autre vente serait SON identité (§5)
+  sold.data.nItems = 1;
+  base.rows.push({ id: `harvest_${uid}_txn_${TX_NUL}`, data: { capturedAt: d, payload: { transaction: { id: TX_NUL, item_id: TX_NUL + 1000, status: 300, status_title: 'Le paiement a été validé', status_updated_at: d, item: { id: TX_NUL + 1000, title: T_NUL } } } } });
+}
 const ouvrirFiche = async (pg, T) => {
   await pg.locator(`[data-vn-rang="v:${T}"]`).first().click({ timeout: 8000, position: { x: 200, y: 20 } }).catch(() => {});
   await pg.waitForSelector('[data-vn-v4-fiche]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(900);
@@ -87,7 +99,7 @@ async function main() {
         dit('tel', 'bordereau : « Bordereau prêt » est là, DEVANT la fiche', pret.la && pret.devant, JSON.stringify({ ...pret, ...r }));
       });
     if (voulus.includes('sans-bordereau')) for (const prof of ['tel', 'tel-sombre', 'ordi', 'ordi-sombre']) {
-      const base = B.fabriquer({}); poser(base); await B.bordereauxLisibles(base);
+      const base = B.fabriquer({}); poser(base); venteLueSansBordereau(base); await B.bordereauxLisibles(base);
       const { ctx, pg, J } = await B.ouvrir(nav, prof, base);
       try {
         await B.demarrer(pg, ICI, 'annonces'); await pg.waitForTimeout(5000); await B.aller(pg, 'ventes', 7000);
