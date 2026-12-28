@@ -124,10 +124,11 @@ const jourLettre = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateS
 function BlocCote({ C, A, montant }) {
   const B = C.benefice;
   const couv = B && B.n > 0 && B.nCout < B.n ? tr('cote.prixConnus', { k: B.nCout, n: B.n }) : '';
-  const val = B && B.net != null ? (B.net < 0 && Math.round(Math.abs(B.net) * 100) ? '−' : '') + montant(Math.abs(B.net)) : '—';
+  // (28 déc., v18-defauts) Le côté retenu, encore en lecture (`C.attente`) : la brique du chiffre, jamais « — » (pas su) avant d'avoir lu.
+  const val = C.attente ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : B && B.net != null ? (B.net < 0 && Math.round(Math.abs(B.net) * 100) ? '−' : '') + montant(Math.abs(B.net)) : '—';
   return (
     <div className="n-v4a-b-cote" data-arg-cote-bloc={C.valeur}>
-      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : tr('cote.pasSu')}</small></span>,
+      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : tr('cote.pasSu')}</small></span>,
         valeur: val, attrs: { ...lignesBenefice(true, false), 'data-arg-cote-n': B ? String(B.n) : '', 'data-arg-cote-ncout': B ? String(B.nCout) : '' } }]}/>
       {A && !A.passu && A.n ? <ListeChiffres attrs={{ 'data-arg-annulees': String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{tr('v4g.annuleesSous')}</small></span>,
         valeur: <span className="n-v4a-benef">{montant(A.c / 100)}<small>{tr('v4.ventes', { n: A.n })}</small></span>, attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': String(A.c) } }]}/> : null}

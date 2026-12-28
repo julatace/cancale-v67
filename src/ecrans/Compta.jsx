@@ -4806,10 +4806,15 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
         // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
         // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
-        const ch = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT)), cote = ch ? coteArg : 'tous';
-        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';
-        const vV = unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
-        const vR = unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
+        const ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT));
+        // (28 déc., v18-defauts) Rechargé sur le côté RETENU (eBay, Vinted) : tant que les sites sont EN LECTURE (`venduEnAttente`, la coque
+        // n'a pas encore tout lu), l'écran tient CE côté, ses chiffres en attente — jamais « Les deux » 0,4 à 1,8 s puis le saut. Lu sans les
+        // deux côtés (eBay pas su, plus de vente eBay) ⇒ « Les deux », comme avant ; rien n'est inventé (« rien lu » ne vaut pas « rien »).
+        const coteAttend = !ch0 && coteArg !== 'tous' && (S.vendu === undefined || !!(S.vendu && S.vendu.enAttente));
+        const ch = ch0 || (coteAttend ? { autres: false } : null), cote = ch ? coteArg : 'tous';
+        const vendu = coteAttend ? null : duCote(venduT, cote), recu = coteAttend ? null : duCote(recuT, cote), unCote = cote !== 'tous';
+        const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
         const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
         // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
@@ -4836,10 +4841,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
           { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
-        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
-        if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
+        if (coteAttend) V.jours = null;
+        else if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
         else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
-        V.joursAttente = !V.jours && S.vendu === undefined;   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
+        V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
       poser(an, new Date(yNow, 0, 1).getTime(), new Date(yNow + 1, 0, 1).getTime()); }

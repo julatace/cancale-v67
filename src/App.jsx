@@ -9904,7 +9904,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     // (26 déc.) `pourSite` : la part d'UN site (l'espace d'un site impose le sien, src/navigation/espaces.js `siteImpose`).
     const tout = { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
-    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site) };
+    return { ...tout, pourSite: (site) => regle.ventesEmailDuSite(tout, site), pourSites: (sites) => regle.ventesEmailDuSite(tout, Array.isArray(sites) ? sites : []) };
   }, [regle, rows, vcG, lbcG, ebayG]);
 }
 // (12 déc., lot chiffres-alignes) L'entrée `importees` de VENDU (`ventesFaites`), UNE pour Aujourd'hui, Ventes et Argent : les

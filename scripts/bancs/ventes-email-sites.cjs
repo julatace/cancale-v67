@@ -13,6 +13,9 @@
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
 //   S2 2e ouverture : la 1re vente d'« À envoyer » et le groupe ne bougent pas du tout pendant le chargement (place tenue) ;
 //   C  les quatre cases : chaque vente (rangée ou SÛRE par e-mail) dans UNE case et dans « Toutes », la somme = Toutes (11 déc.) ;
+//   (28 déc., v18-defauts) Le vendeur est le PROPRIÉTAIRE (les quatre sites ouverts) : depuis le 22 déc., un client a Leboncoin, Vestiaire
+//   et eBay « Bientôt » — ses ventes n'y sont pas des ventes montrées. CC (client) : aucune vente d'un site fermé, ni sous « À expédier » ni
+//   sous « Toutes », et le nombre d'une case n'est jamais au-dessus de « Toutes » (avant : À expédier 4, Toutes 2).
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -99,7 +102,7 @@ const etat = (pg) => pg.evaluate(`(() => { ${MESURE} return (${(() => {
 
 async function un(nav, { W, theme, pire }) {
   const T = `[${W}px ${theme}${pire ? ' pire' : ''}]`, nom = (x) => `${W}-${theme}-${x}${pire ? '-pire' : ''}`;
-  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(pire), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes' });
+  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(pire), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes', proprio: true });
   const pg = o.pg;
   const vu = await pg.waitForSelector('[data-ventes-email-sites]', { timeout: 25000 }).then(() => true).catch(() => false);
   dit(vu, `G ${T} · le groupe « Reçues par e-mail » paraît dans Ventes`, await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)));
@@ -166,7 +169,7 @@ async function un(nav, { W, theme, pire }) {
   await o.ctx.close();
   if (pire) return;
   // Aujourd'hui (VENDU compte les ventes sûres reçues par e-mail).
-  const j = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'journee' });
+  const j = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'journee', proprio: true });
   await j.pg.waitForTimeout(9000);
   await capture(j.pg, nom('aujourdhui'));
   dit(!j.journal.erreurs.length, `J ${T} · Aujourd'hui : aucune erreur JS`, j.journal.erreurs.join(' ¦ '));
@@ -196,6 +199,23 @@ async function un(nav, { W, theme, pire }) {
   await p.ctx.close();
 }
 
+// CC (28 déc.) Un CLIENT (Leboncoin, Vestiaire, eBay « Bientôt ») avec ces mêmes lignes : Ventes ne montre que ses sites ouverts.
+async function client(nav, { W, theme }) {
+  const T = `[${W}px ${theme} client]`;
+  const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes' });
+  const pg = o.pg;
+  const V = await pg.waitForFunction(() => { const v = window.__vrmVq; const c = document.querySelector('[data-vq-case="envoyer"]'); if (!(v && v.toutes != null && c && c.getAttribute('data-colis-onglet-n') !== '')) return null; const k = JSON.stringify(v) + c.getAttribute('data-colis-onglet-n'); const w = window.__bancCc || (window.__bancCc = { k: '', t: 0 }); if (w.k !== k) { w.k = k; w.t = Date.now(); return null; } return Date.now() - w.t >= 2500 ? v : null; }, null, { timeout: 30000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
+  const e = await pg.evaluate(() => ({ cases: Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])),
+    rangs: [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vn-rang')),
+    groupe: (() => { const g = document.querySelector('[data-ventes-email-sites]'); return g && g.getClientRects().length ? g.querySelectorAll('[data-vem-ligne]').length : 0; })() }));
+  const fermes = e.rangs.filter((k) => /^(l|vc|e):/.test(String(k)));
+  dit(!!V && Number.isFinite(e.cases.envoyer) && Object.entries(e.cases).every(([, n]) => !Number.isFinite(n) || n <= V.toutes), `CC ${T} · aucune case au-dessus de « Toutes »`, JSON.stringify({ toutes: V && V.toutes, cases: e.cases }));
+  dit(!fermes.length && e.groupe === 0, `CC ${T} · aucune vente d'un site fermé (Leboncoin, Vestiaire, eBay « Bientôt ») sous À expédier ni dans « Reçues par e-mail »`, JSON.stringify({ fermes, groupe: e.groupe }));
+  dit(!o.journal.erreurs.length, `CC ${T} · aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+  if (SHOTS) await capture(pg, `${W}-${theme}-client`);
+  await o.ctx.close();
+}
+
 module.exports = { LIGNES };
 if (require.main === module) (async () => {
   await new Promise((okk) => NV.srv.listen(NV.PORT, okk));
@@ -204,6 +224,7 @@ if (require.main === module) (async () => {
     try { await un(nav, { W, theme, pire: false }); } catch (e) { dit(false, `[${W}px ${theme}] le banc a planté`, e && e.stack); }
   }
   try { await un(nav, { W: LARGEURS[0], theme: THEMES[0], pire: true }); } catch (e) { dit(false, 'pire cas : le banc a planté', e && e.stack); }
+  for (const W of LARGEURS) { try { await client(nav, { W, theme: THEMES[0] }); } catch (e) { dit(false, `[${W}px client] le banc a planté`, e && e.stack); } }
   await nav.close(); try { NV.srv.close(); } catch (_) {}
   console.log(`ventes-email-sites : ${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
