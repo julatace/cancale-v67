@@ -75,7 +75,7 @@ const bilan = async (C) => (((await C.chrome.storage.local.get('vrmPiloteFavoris
     }
     const o = monde({ onglet: null });
     const ro = await o.C.piloteFavorisTick(Date.now());
-    dit(ro.etat === 'onglet' && !o.appels.length, 'P5 pas d’onglet sur ce compte : rien (jamais un autre compte)', { ro, ap: o.appels });
+    dit(ro.etat === 'onglet' && !o.appels.some((a) => !['lire', 'auto_arret'].includes(a)), 'P5 pas d’onglet sur ce compte : rien n’est demandé ni envoyé (jamais un autre compte) — seulement l’arrêt dit à VRM (28 déc., `auto_arret`)', { ro, ap: o.appels });
     o.C.compteOngletPourAuto = async () => UID;
     const ro2 = await o.C.piloteFavorisTick(Date.now() + 6 * 60000);
     dit(ro2.etat === 'envoye', 'P5 au retour du compte, il reprend seul (au tour suivant)', ro2);

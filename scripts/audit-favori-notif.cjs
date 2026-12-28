@@ -32,7 +32,7 @@ const MUTATIONS = {
   'famille-messages': ['api/_lib/notif-textes.js', "favorienvoi: 'favoris'", "favorienvoi: 'messages'"],
   'eteint-par-defaut': ['api/_lib/notif-textes.js', "{ id: 'favoris', titre: 'Messages aux favoris', def: true }", "{ id: 'favoris', titre: 'Messages aux favoris', def: false }"],
   'texte-brut': ['api/_lib/favoris.js', "(/^[\\w.-]{1,40}$/.test(qui)?{qui}:{})", '(qui?{qui}:{})'],
-  'ext-muette': ['vinted-sync-extension/background.js', "...(resultat==='envoye'&&dit?{dit}:{})", ''],
+  'ext-muette': ['vinted-sync-extension/background.js', "...(resultat==='envoye'&&dit?{dit}:{})", '...{}'],
   'prix-annonce': ['vinted-sync-extension/background.js', 'dit=ditFavori(login,titre,op?op.prix:repriseMoitie?pxFait:null);', 'dit=ditFavori(login,titre,prixAnnonce);'],
   'ia-sans-conv': ['vinted-sync-extension/background.js', 'c: note && note.conv, ', ''],
 };
@@ -95,7 +95,9 @@ if (process.argv.includes('--mutations')) {
     const e = envois(), offre = m.f.j.vinted.filter((x) => x.methode === 'POST' && /\/offers$/.test(x.chemin)).map((x) => JSON.parse(x.corps).offer.price);
     dit(jobs(m).filter((j) => j.etat === 'envoye').length === 2 && e.length === 2, 'N1 deux messages partis ⇒ deux notifications, une par message', { r, e, j: jobs(m).map((j) => [j.etat, j.raison]) });
     dit(e.map((x) => x.title).sort().join('|') === 'Message envoyé à lea.exemple|Message envoyé à tom_exemple', 'N1 « Message envoyé à {pseudo} », le pseudo de CETTE conversation', e.map((x) => x.title));
-    dit(offre.length === 2 && e.every((x) => /salomon XT-6/i.test(x.body) && net(x.body).endsWith('avec offre 49,50 €')) && offre.every((x) => Number(x) === 49.5), 'N1 l’article et le prix de l’offre PARTIE chez Vinted', [e.map((x) => x.body), offre]);
+    dit(offre.length === 2 && e.every((x) => /salomon XT-6/i.test(x.body) && net(x.body).replace(/ · encore \d+ en file$/, '').endsWith('avec offre 49,50 €')) && offre.every((x) => Number(x) === 49.5), 'N1 l’article et le prix de l’offre PARTIE chez Vinted', [e.map((x) => x.body), offre]);
+    // 28 déc. (favauto2) : le 1ᵉʳ des deux parti, l'autre attend encore ⇒ « encore 1 en file » ; le dernier ne le dit pas.
+    dit(e.filter((x) => / · encore 1 en file$/.test(net(x.body))).length === 1 && e.filter((x) => !/en file/.test(x.body)).length === 1, 'N1 le message parti dit ce qui attend encore (« encore 1 en file »), le dernier rien', e.map((x) => x.body));
     dit(e.every((x) => /tab=messages/.test(x.url) && /vue=favoris/.test(x.url)), 'N1 toucher ⇒ l’écran des favoris', e.map((x) => x.url));
     dit(new Set(e.map((x) => x.tag)).size === 2 && e.every((x) => !x.tagGroupe && !m.ITEMS.concat(m.ACH).some((id) => x.tag.includes(id))), 'N1 deux étiquettes : aucune ne remplace l’autre, aucun identifiant dedans', e.map((x) => x.tag));
     dit(autres().length === 1 && /2 messages envoyés/.test(autres()[0].title), 'N1 puis UN bilan de la file', autres());

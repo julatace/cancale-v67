@@ -177,7 +177,8 @@ const sansCommentaires = (rel) => {
   // ═════════════ C. LES CHEMINS « Paramètres → … » DES TEXTES VISIBLES ═════════════
   // Un chemin hors de VRM n'est pas jugé : la phrase parle d'un autre logiciel, ou « Paramètres » suit une flèche (« Vinted →
   // Paramètres », « panneau de l'extension → Paramètres ») ou une roue (« ⚙︎ Paramètres »).
-  const DEHORS = /iPhone|iCloud|icloud|Windows|\bMac\b|Chrome|Orion|Gmail|outlook|Outlook|Yahoo|Batterie|Système|ton nom|Imprimantes|Courrier|vinted\.fr|Vinted →|panneau de l|extension VRM →|Firefox|Safari|Android|eBay\.com|Seller Hub|POP\/IMAP|Boîtes aux lettres|Mise à jour logicielle|sur Vinted|Général →/;
+  // (28 déc.) « Dans Claude : Paramètres → Connecteurs → … » (Brancher Claude) : les Paramètres de l'app Claude, pas de VRM.
+  const DEHORS = /Dans Claude :|iPhone|iCloud|icloud|Windows|\bMac\b|Chrome|Orion|Gmail|outlook|Outlook|Yahoo|Batterie|Système|ton nom|Imprimantes|Courrier|vinted\.fr|Vinted →|panneau de l|extension VRM →|Firefox|Safari|Android|eBay\.com|Seller Hub|POP\/IMAP|Boîtes aux lettres|Mise à jour logicielle|sur Vinted|Général →/;
   const chemins = [];
   for (const [f, c] of codes) {
     if (HISTORIQUE.test(f)) continue;

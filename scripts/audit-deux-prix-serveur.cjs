@@ -65,10 +65,10 @@ global.fetch = async (u, o = {}) => {
     else if (idq.startsWith('in.(')) { const ids = idq.slice(4, -1).split(','); lignes = lignes.filter((r) => ids.includes(r.id)); }
     else if (idq) return rep(400, {});
     for (const f of autres) {
-      const m = /^((?:data|meta)(?:->>?[A-Za-z_]+)+)=(eq|cs|gte|is)\.(.*)$/.exec(f);
+      const m = /^((?:data|meta)(?:->>?[A-Za-z_]+)+)=(eq|cs|gte|is|like)\.(.*)$/.exec(f);   // (28 déc.) `like` : les conversations en litige (lireLignesLitiges)
       if (!m) return rep(400, { message: 'filtre inconnu du banc : ' + f });   // une lecture du cron que ce banc ne sert pas : « pas su » pour elle
       const [, ch, op, v] = m;
-      lignes = lignes.filter((r) => { const x = val({ data: r.data, meta: r.meta || {} }, ch); return op === 'eq' ? String(x) === v : op === 'gte' ? x != null && String(x) >= v : op === 'is' ? (v === 'null' ? x == null : x != null) : contient(x, JSON.parse(v)); });
+      lignes = lignes.filter((r) => { const x = val({ data: r.data, meta: r.meta || {} }, ch); return op === 'eq' ? String(x) === v : op === 'gte' ? x != null && String(x) >= v : op === 'is' ? (v === 'null' ? x == null : x != null) : op === 'like' ? x != null && new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 's').test(typeof x === 'string' ? x : JSON.stringify(x)) : contient(x, JSON.parse(v)); });
     }
     return rep(200, lignes.map((r) => projeter(r, q.get('select'))));
   }

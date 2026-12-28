@@ -20,12 +20,13 @@
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *::after {
     animation: none !important; transition-property: background-color, border-color, color, opacity !important; transition-duration: 0s !important;
   }
-  /* CARRÉ ET ENCADRÉ : les cadres et les touches (classes, et les styles en ligne des écrans d'avant) */
+  /* CARRÉ ET ENCADRÉ : les cadres et les touches (classes, et les styles en ligne des écrans d'avant). Le bouton PLEIN garde le
+     rayon unique de l'app (12 px, décision de Julien du 21 déc., audit-bouton-plein) : « comme le reste de l'app ». */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] :is(
-    .ebf, .ebf-touche, .ebf-saisie, .ebf-champs, .ebf-photo, .ebf-num, .sb-touche, .vrm-b, .n-bouton, .n-groupe, .vrm-ebay-order, .vrm-ebay-empty,
+    .ebf, .ebf-touche, .ebf-saisie, .ebf-champs, .ebf-photo, .ebf-num, .sb-touche, .vrm-b, .n-bouton:not([data-n-variante="plein"]), .n-groupe, .vrm-ebay-order, .vrm-ebay-empty,
     .vrm-eb-gestes > *, .vrm-eb-fiche-gestes > *, .vrm-ebe-vide, [data-ebay-brouillons], [data-brouillon-publier], [data-brouillons-verifier],
     [data-brouillons-programmer], [data-brouillons-publier], [data-brouillons-variantes], [data-ebay-stock-ouvrir] button,
-    .n-v4-plein, .n-v3-ligne, .n-v3-pilule, .n-contour, .vrm-colis-section .n-v3-liste > *,
+    .n-v3-ligne, .n-v3-pilule:not(.n-v3-grand), .n-contour, .vrm-colis-section .n-v3-liste > *,
     [style*="border-radius: 10px"], [style*="border-radius: 12px"], [style*="border-radius: 14px"], [style*="border-radius: 16px"], [style*="border-radius: 18px"], [style*="border-radius: 20px"]
   ) {
     border-radius: var(--ebs-r) !important; box-shadow: none !important; background-image: none !important;

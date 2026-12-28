@@ -137,7 +137,8 @@ const CATS = {
   const pub = (ROUTE.split('async function handlePubInfo')[1] || '').split('async function handleSync')[0].replace(/\/\/.*$/gm, '');
   dit(/const attributs = lireAspects\(/.test(pub), 'A13 `pubinfo` lit les caractéristiques par LA lecture partagée (`lireAspects`)');
   const EB = lire('src/ecrans/Ebay.jsx');
-  dit(/const buildItem = \(\) => \{[\s\S]{0,200}validerAspects|problemesAspects\(\);[\s\S]{0,80}if \(pb\.length\)/.test(EB) && /const problemesAspects = \(\) => \(cat \? validerAspects\(/.test(EB), 'A14 « Vérifier » et « Publier » passent par la validation (`buildItem`) : rien ne part sur un problème');
+  // (28 déc., v18-ebay2) les obligatoires manquants nommés ENSEMBLE (`controleAspects`) passent avant : la même porte, plus large.
+  dit(/const buildItem = \(\) => \{[\s\S]{0,200}validerAspects|problemesAspects\(\);[\s\S]{0,500}if \(pb\.length\)/.test(EB) && /const problemesAspects = \(\) => \(cat \? validerAspects\(/.test(EB), 'A14 « Vérifier » et « Publier » passent par la validation (`buildItem`) : rien ne part sur un problème');
   dit(/data-ebay-aspect="conseille"/.test(EB) && /groupesAspects\(cat\.attributs\)\.autres/.test(EB), 'A15 le formulaire montre obligatoires ET conseillées ; le reste sous « Plus »');
 
   // ═══ E · ERREURS D'eBAY ══════════════════════════════════════════════════

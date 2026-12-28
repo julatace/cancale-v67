@@ -72,7 +72,10 @@ const lignesDe = (L) => L.filter((x) => /id=eq\.vrm_reglages_auto&select=cles/.t
     dit(Object.keys(fam).every((k) => c4[k] > c3[k]), 'B3 une minute passée : tout est relu (une écriture d’un autre appareil se voit)', { c3, c4 }); }
   // ── les moteurs, eux, lisent en direct (jamais la lecture gardée du panneau) ──
   { const s = fs.readFileSync(SRC, 'utf8'); const def = (n) => (new RegExp(`async function ${n}\\(([^)]*)\\)`).exec(s) || [])[1] || '';
-    dit(['retraitsPourPanneau', 'repubsAFinir', 'suppressionsModeration', 'rpRegistreLu'].every((n) => /lire = sbGet/.test(def(n))), 'C1 par défaut, chaque lecteur lit la base en direct (`lire = sbGet`)');
+    // (28 déc., b8b313ec24) rpRegistreLu prend `regarder = false` : gardé 60 s pour le tableau du panneau SEULEMENT quand on le lui
+    //   demande ; par défaut (les moteurs) la lecture reste en direct.
+    const rpDirect = /^regarder = false$/.test(def('rpRegistreLu').trim()) && /const rows = regarder \? await sbGetGarde\(q, \d+\) : await sbGet\(q\);/.test(s);
+    dit(['retraitsPourPanneau', 'repubsAFinir', 'suppressionsModeration'].every((n) => /lire = sbGet/.test(def(n))) && rpDirect, 'C1 par défaut, chaque lecteur lit la base en direct (`lire = sbGet` ; le registre : `regarder = false` ⇒ sbGet)');
     dit(!/suppressionsModeration\(u, lireAfficheBase\)[^\n]*evenementsDressingModeration/.test(s) && /supprimees: await suppressionsModeration\(u\)/.test(s), 'C2 la modération (un moteur) lit les supprimées en direct'); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ des centaines de vendeurs : la charge ne grandit pas pour rien');
   if (args.includes('--mutations') && !ko) {
@@ -80,6 +83,7 @@ const lignesDe = (L) => L.filter((x) => /id=eq\.vrm_reglages_auto&select=cles/.t
     for (const [nom, a, b, attendu] of [
       ['absente servie sur un mémo plus ancien', '&& versionsLuesA(v) > Number(c.lu)) {', ') {', /❌ A2/],
       ['absente jamais servie', "if (moi && absente && c && c.ver === 'absente'", "if (false && absente && c && c.ver === 'absente'", /❌ A[13]/],
+      ['le registre gardé par défaut', 'async function rpRegistreLu(regarder = false) {', 'async function rpRegistreLu(regarder = true) {', /❌ C1/],
       ['panneau en direct', 'const lireAfficheBase = (q) => lireAffiche(sbGet, q);', 'const lireAfficheBase = (q) => sbGet(q);', /❌ B1/],
       ['écriture d’ici ignorée', 'const e = idsEcritsBase(url, init); oublierBase(e.table, e.ids);\n    try { return await envoiBase(url, init); } finally { oublierBase(e.table, e.ids); }', 'const e = idsEcritsBase(url, init);\n    return await envoiBase(url, init);', /❌ B2/],
     ]) {

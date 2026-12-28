@@ -31,7 +31,16 @@ export default function BilanSemaine({ lireTout, comptes, Icon = null, maintenan
   React.useEffect(() => { lire(); }, [lire]);
   if (useSignal) useSignal('vrm_semaine_', lire);   // eslint-disable-line react-hooks/rules-of-hooks
   const b = React.useMemo(() => (lignes === undefined ? undefined : bilanDesComptes(lignes, comptes, maintenant || Date.now())), [lignes, comptes, maintenant]);
-  if (b === undefined) return null;
+  // (28 déc., visuel3) Pendant la lecture, la MÊME rangée (icône, titre, deux traits gris à la place de la phrase, « Pourquoi ? ») :
+  // avant, rien puis la rangée insérée en tête de Mes comptes poussait tous les comptes de 150 px.
+  if (b === undefined) {
+    return (
+      <Groupe attrs={{ 'data-bs-groupe': '', 'data-bs-attente': '' }}><Rangee icone={Icon ? <Icon name="chart" size={22}/> : null} titre={tr('bs.titre')}
+        note={<span className="vrm-bs-attente" aria-hidden="true" style={{ display: 'block' }}><span className="n-os n-os-second" style={{ width: '92%' }}/><span className="n-os n-os-second vrm-bs-attente-2" style={{ width: '58%' }}/></span>}
+        attrs={{ 'data-bilan-semaine': 'encours', 'aria-busy': 'true' }}
+        pied={<Pourquoi attrs={{ 'data-bs-pourquoi': '' }}>{tr('bs.pq', { j: BS_JOURS })}</Pourquoi>}/></Groupe>
+    );
+  }
   // Aucune ligne de cette semaine (extension < 5.779, ou rien calculé) : « — » et la raison, jamais 0.
   const rien = !b || !b.comptes;
   const phrase = rien ? tr('bs.passu') : phraseSemaine(b);

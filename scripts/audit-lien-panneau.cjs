@@ -81,7 +81,12 @@ function verifier(srcApp, srcExt) {
   if (ext.lire('https://www.vinted.fr/?page=articles').r !== null) fautes.push('lu sans vrm=panneau');
   if (ext.lire('https://www.vinted.fr/?vrm=panneau&page=inconnue').r.page !== 'accueil') fautes.push('une page inconnue n’ouvre pas l’Accueil');
   // (26 déc.) les montages des pages (vrac, e-mails, offres…) sont définis dans le même bloc : seul ce que le LIEN fait est jugé.
-  const appli = ext.application.slice(ext.application.indexOf('if (lienPanneau) {')).replace(/\/\/.*$/gm, '');
+  // (28 déc., v18-rouges2) Depuis <panneau-a-la-demande> le bloc s'ouvre par « if (lienPanneau) quandPanneau9(() => { » :
+  //   l'ancienne ancre « if (lienPanneau) { » n'existait plus, indexOf rendait -1 et l'audit jugeait le DERNIER caractère seul
+  //   (les deux contrôles ci-dessous ne pouvaient plus voir le bloc). Le début est cherché par sa forme ; introuvable ⇒ rouge.
+  const debutLien = ext.application.search(/if \(lienPanneau\) (?:\{|quandPanneau9\(\(\) => \{)/);
+  if (debutLien < 0) fautes.push('le bloc du lien (« if (lienPanneau) … ») est introuvable dans vrm-badge.js');
+  const appli = (debutLien < 0 ? '' : ext.application.slice(debutLien)).replace(/\/\/.*$/gm, '');
   if (/secuGeste|envoyer\(|fetch\(|sendMessage|executer|\blancer/i.test(appli)) fautes.push('le lien déclenche un geste au lieu de le préparer');
   if (!/annConfirme\s*=/.test(appli)) fautes.push('masquer/afficher n\'arrivent pas sur la barre de confirmation');
   if (/supprimer/.test(srcExt.slice(srcExt.indexOf('const ACTION_MENU'), srcExt.indexOf('\n', srcExt.indexOf('const ACTION_MENU'))))) fautes.push('« supprimer » est pré-choisi dans un menu (il doit rester SON geste confirmé ailleurs)');
@@ -102,7 +107,9 @@ if (process.argv.includes('--mutation')) {
     ['ext : supprimer pré-choisi', 'ext', "masquer: 'masquer', afficher: 'afficher',", "masquer: 'masquer', supprimer: 'supprimer', afficher: 'afficher',"],
     ['ext : commandes mal routées', 'ext', "commandes: 'ventes'", "commandes: 'annonces'"],
     ['ext : la page retirée resservie', 'ext', "notifications: 'accueil'", "notifications: 'notifications'"],
-    ['ext : la page retirée remise dans les onglets', 'ext', "'ventes', 'automatisations', 'sante', 'parametres'];", "'ventes', 'notifications', 'automatisations', 'sante', 'parametres'];"],
+    ['ext : masquer/afficher sans barre de confirmation', 'ext', "annConfirme = { k: lienPanneau.action, ids: lienPanneau.ids.slice() };", "annSel.add(lienPanneau.ids[0]);"],
+    ['ext : le bloc du lien changé de forme', 'ext', "if (lienPanneau) quandPanneau9(() => {", "if (lienPanneau) setTimeout(() => {"],
+    ['ext : la page retirée remise dans les onglets', 'ext', "const ONGLETS5 = ['accueil', 'messages',", "const ONGLETS5 = ['accueil', 'notifications', 'messages',"],
   ];
 
   let ok = 0;

@@ -447,6 +447,7 @@ export default {
   "ebs.renduAdressePhotoAjoutee": "eBay no ha devuelto la dirección de la foto: no se añade.",
   "ebs.renduAnnonceEnvoye": "eBay no ha devuelto el anuncio: no se ha enviado nada.",
   "ebs.renduAnnonceEnvoye2": "eBay no ha devuelto el anuncio: no se ha enviado nada.",
+  "ebs.renduAnnonceNombrePhotos": "eBay no ha devuelto el anuncio: no se sabe el número de fotos.",
   "ebs.renduAnnonceRemis": "eBay no ha devuelto el anuncio: no se ha vuelto a poner nada.",
   "ebs.renduAnnonceVerifierPrix": "eBay no ha devuelto el anuncio para comprobar su precio actual: no se ha cambiado nada.",
   "ebs.renduAnnonces": "eBay no ha devuelto tus anuncios.",
