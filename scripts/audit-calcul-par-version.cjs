@@ -22,7 +22,7 @@ const traverse = require(path.join(R, 'node_modules', '@babel', 'traverse')).def
 
 const FICHIER = path.join(R, 'src', 'ecrans', 'Comptabilite.jsx');
 const COMPOSANT = 'Comptabilite';
-const CALCULS = ['cartesColis', 'listeEnvoyes'];
+const CALCULS = ['cartesColis', 'listeEnvoyes', 'rangsEnvoyerNatif', 'routeNatif'];
 const MUTABLES_ADMIS = new Set(['_harvestSeen']);
 const REFS_ADMISES = new Set(['memosVersion']);
 
@@ -44,29 +44,56 @@ const genre = (nom) => {
   const i = d.init;
   if (/Function/.test(i.type)) return 'fn';
   if (i.type === 'CallExpression' && i.callee.name === 'memoVersion') return 'fn';
-  if (i.type === 'CallExpression' && i.callee.name === 'useRef') return 'ref';
+  if (i.type === 'CallExpression' && i.callee.name === 'useCalculParVersion') return 'garde';   // (28 déc.) un autre calcul gardé : SA clé
+  if (i.type === 'CallExpression' && (i.callee.name === 'useRef' || (i.callee.type === 'MemberExpression' && i.callee.property && i.callee.property.name === 'useRef'))) return 'ref';   // (28 déc.) `React.useRef` aussi
   return 'valeur';
 };
 // Ce que lit `nomCalc` (transitivement par les fonctions du composant).
 function lectures(nomCalc) {
-  const vus = new Set(), feuilles = new Set(), mutables = new Set(), refs = new Set();
-  const visiter = (nom) => {
-    if (vus.has(nom)) return; vus.add(nom);
+  // (28 déc., vitesse-ventes) Une lecture DIFFÉRÉE — dans une fonction posée comme valeur d'une propriété d'objet ou d'un attribut JSX
+  // (le geste d'une rangée : `gestes: { imprimer: (ev) => … }`), jamais appelée pendant le calcul — lit `ref.current` AU TOUCHER : la
+  // valeur du moment, gardée ou non. Elle est admise pour une `ref` (pas pour un état : un état lu reste dans `cle()`, la fonction
+  // gardée l'a capturé). Une fonction passée à un appel (`map`, `occuperPendant`…), un IIFE, une valeur rendue ou rangée dans une
+  // variable comptent comme lues PENDANT le calcul (prudence). Une fonction du composant atteinte seulement d'une lecture différée
+  // est différée elle aussi ; atteinte une fois pendant le calcul, elle l'est.
+  const vus = new Map(), feuilles = new Set(), mutables = new Set(), mutablesDiff = new Set(), refs = new Set(), refsDifferees = new Set();
+  const differee = (q, racine) => {
+    for (let x = q.parentPath; x && x !== racine; x = x.parentPath) {
+      if (!x.isFunction()) continue;
+      let v = x, h = x.parentPath;
+      while (h && ((h.isConditionalExpression() && h.node.test !== v.node) || h.isLogicalExpression() || h.isParenthesizedExpression())) { v = h; h = h.parentPath; }
+      if (h && ((h.isObjectProperty() && h.node.value === v.node) || h.isJSXExpressionContainer())) return true;
+    }
+    return false;
+  };
+  const via = new Map();
+  const visiter = (nom, diff = false, de = '') => {
+    const deja = vus.get(nom); if (deja === false || (deja === true && diff)) return; vus.set(nom, diff); if (!diff || !via.has(nom)) via.set(nom, de);
     const g = genre(nom); if (!g) return;
-    if (g === 'ref') { if (!REFS_ADMISES.has(nom)) refs.add(nom); return; }
+    if (g === 'ref') { if (REFS_ADMISES.has(nom)) return; (diff ? refsDifferees : refs).add(nom); return; }
+    // (28 déc.) Un calcul GARDÉ lu par celui-ci (`listeEnvoyes` lu par `routeNatif`) : sa fonction de lecture est neuve à chaque rendu,
+    // son identité ne dit rien ; ce sont les données de SA clé (vérifiées pour lui) qui comptent, et elles entrent dans celle-ci.
+    if (g === 'garde') { const d = portee.bindings[nom].path.node.init; const f = d.arguments[1]; const L = f && f.body && f.body.type === 'ArrayExpression' ? f.body.elements : null;
+      if (!L) { feuilles.add(nom); return; }
+      for (const e of L) { if (e && e.type === 'Identifier') visiter(e.name, diff, nom); else if (e && e.type === 'CallExpression' && e.callee.type === 'Identifier' && !e.arguments.length) feuilles.add(e.callee.name + '()'); else feuilles.add(nom); }
+      return; }
     if (g !== 'fn') { if (!/^_\w*Memo$/.test(nom)) feuilles.add(nom); return; }   // `_xMemo` : la mémoire d'UN rendu
     const b = portee.bindings[nom];
     const p = b.path.node.type === 'VariableDeclarator' ? b.path.get('init') : b.path;
     p.traverse({ Identifier(q) {
       if (!q.isReferencedIdentifier()) return;
       const n = q.node.name, bb = q.scope.getBinding(n);
-      if (bb && bb === portee.bindings[n]) visiter(n);
-      else if (bb && bb.kind === 'module' && /^_/.test(n) && !MUTABLES_ADMIS.has(n)) mutables.add(n);
-      else if (bb && bb.scope.block.type === 'Program' && (bb.kind === 'let' || bb.kind === 'var')) mutables.add(n);
+      const d = diff || differee(q, p);
+      if (bb && bb === portee.bindings[n]) visiter(n, d, nom + ':' + (q.node.loc ? q.node.loc.start.line : '?'));
+      // Un objet mutable de module lu AU TOUCHER (un geste de la rangée) est lu au moment du geste : admis, comme une `ref`.
+      else if (bb && bb.kind === 'module' && /^_/.test(n) && !MUTABLES_ADMIS.has(n)) (d ? mutablesDiff : mutables).add(n);
+      else if (bb && bb.scope.block.type === 'Program' && (bb.kind === 'let' || bb.kind === 'var')) (d ? mutablesDiff : mutables).add(n);
     } });
   };
   visiter(nomCalc);
-  return { feuilles, mutables, refs };
+  for (const r of refs) refsDifferees.delete(r);
+  const chemin = (n) => { const L = []; for (let x = n, i = 0; x && i < 12; i++) { L.push(x); x = (via.get(x.split(':')[0]) || ''); } return L.join(' ← '); };
+  return { feuilles, mutables, refs, refsDifferees, chemin };
 }
 // La liste écrite dans `cle()` : `useCalculParVersion(() => xCalc(), () => [a, b, …], 'x', …)`.
 function cleEcrite(nom) {
@@ -84,7 +111,7 @@ function cleEcrite(nom) {
 }
 for (const nom of CALCULS) {
   const L = lectures(nom + 'Calc');
-  if (process.argv.includes('--liste')) { console.log(`${nom} : ${[...L.feuilles].sort().join(', ')}`); continue; }
+  if (process.argv.includes('--liste')) { console.log(`${nom} : ${[...L.feuilles].sort().join(', ')}`); if (process.argv.includes('--chemins')) for (const r of L.refs) console.log('    ' + L.chemin(r)); console.log(`  refs lues pendant le calcul : ${[...L.refs].join(', ') || '—'} · au toucher : ${[...L.refsDifferees].join(', ') || '—'}`); continue; }
   const c = cleEcrite(nom);
   if (!c) { nok(`${nom} est gardé par version (\`useCalculParVersion\`)`); continue; }
   if (c.erreur) { nok(`${nom} : ${c.erreur}`); continue; }

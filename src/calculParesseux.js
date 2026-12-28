@@ -93,6 +93,47 @@ export function useLecteurParesseux(fn, deps, nom, ecran) {
 // chargement complet (`nuageCharge()`, posé par App.jsx juste après `onCloudReady`) : un écran qui se monte, une relecture.
 let _nuageCharge = false;
 export function nuageCharge() { _nuageCharge = true; }
+// (28 déc., vitesse-ventes) `JSON.stringify(a) === JSON.stringify(b)`, sans fabriquer les textes : true / false quand la réponse est
+// SÛREMENT celle des deux textes, `undefined` sinon (l'appelant les fabrique alors). Le texte d'un tableau ou d'un objet se relit d'une
+// seule façon : deux textes égaux ont les mêmes éléments, les mêmes clés dans le même ordre, et des valeurs aux textes égaux. Donc :
+//   · valeurs sûres : texte, booléen, null, nombre fini (−0 et 0 s'écrivent « 0 ») — égales ⇔ mêmes textes ;
+//   · une paire de valeurs sûrement différente, au même rang (ou à la même clé), suffit : les textes diffèrent ;
+//   · des tableaux de longueurs différentes ont des textes différents (chaque élément s'écrit, au moins « null ») ;
+//   · des clés autrement nommées ou rangées : différents, si chaque valeur s'ÉCRIT (une valeur `undefined`, une fonction, un objet à
+//     `toJSON` peuvent faire disparaître une clé — alors pas tranché) ;
+//   · pas tranché : nombre non fini, `undefined`, fonction, symbole, grand entier, date, Map, Set, instance, `toJSON`, plus de 200 niveaux.
+const PROTO_OBJET = Object.prototype;
+const objetSimple = (x) => x !== null && typeof x === 'object' && !Array.isArray(x) && Object.getPrototypeOf(x) === PROTO_OBJET && !Object.prototype.hasOwnProperty.call(x, 'toJSON');
+const sEcrit = (v) => v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number' || Array.isArray(v) || objetSimple(v);
+export function egalCommeJson(a, b, prof = 0) {
+  if (prof > 200) return undefined;
+  const ta = typeof a, tb = typeof b;
+  if (a === null || b === null || ta !== 'object' || tb !== 'object') {
+    const sur = (x, t) => x === null || t === 'string' || t === 'boolean' || (t === 'number' && Number.isFinite(x));
+    if (!sur(a, ta) || !sur(b, tb)) return undefined;
+    return a === b;
+  }
+  const aa = Array.isArray(a), ab = Array.isArray(b);
+  if (aa || ab) {
+    if (!(aa && ab)) return undefined;
+    if (a.length !== b.length) return false;
+    let doute = false;
+    for (let i = 0; i < a.length; i++) { const r = egalCommeJson(a[i], b[i], prof + 1); if (r === false) return false; if (r === undefined) doute = true; }
+    return doute ? undefined : true;
+  }
+  if (!objetSimple(a) || !objetSimple(b)) return undefined;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  let memes = ka.length === kb.length;
+  for (let i = 0; memes && i < ka.length; i++) if (ka[i] !== kb[i]) memes = false;
+  if (!memes) {
+    for (const k of ka) if (!sEcrit(a[k])) return undefined;
+    for (const k of kb) if (!sEcrit(b[k])) return undefined;
+    return false;
+  }
+  let doute = false;
+  for (const k of ka) { const r = egalCommeJson(a[k], b[k], prof + 1); if (r === false) { if (sEcrit(a[k]) && sEcrit(b[k])) return false; doute = true; } else if (r === undefined) doute = true; }
+  return doute ? undefined : true;
+}
 export function memeContenu(a, b) {
   if (Object.is(a, b)) return true;
   if (!_nuageCharge) return false;
@@ -113,7 +154,11 @@ export function memeContenu(a, b) {
     // Pas le même nombre de clés ⇒ différent, sans rien sérialiser (à l'ouverture, `{}` puis la fiche du nuage : le texte
     // entier des fiches n'est pas fabriqué pour rien, une fois par écran qui l'écoute).
     if (Object.keys(a).length !== Object.keys(b).length) return false;
-    return JSON.stringify(a) === JSON.stringify(b);   // objet simple (une clé synchronisée) : même texte = même contenu
+    // objet simple (une clé synchronisée) : même texte = même contenu. (28 déc., vitesse-ventes) Comparé d'abord SANS fabriquer les deux
+    // textes (`egalCommeJson` : la même réponse que les deux textes, sortie au premier écart) ; un cas qu'il ne sait pas trancher
+    // exactement (date, valeur non finie, `undefined`, `toJSON`…) repasse par les deux textes, comme avant.
+    const r = egalCommeJson(a, b, 0);
+    return r !== undefined ? r : JSON.stringify(a) === JSON.stringify(b);
   } catch (_) { return false; }
 }
 // La valeur d'avant tant que le contenu ne change pas (même identité ⇒ les calculs qui la lisent ne repartent pas).
