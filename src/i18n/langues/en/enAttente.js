@@ -66,6 +66,7 @@ export default {
   "ea.photosPasLues": "Photos not read: try again",
   "ea.aucunePhoto": "No photo for this item",
   "ea.photosSorties": "{n} photos ready",
+  "ea.photosTouche": "Photos ready: tap again to save them",
   "ea.photosPasSorties": "The photos could not be saved here",
   "ea.sortie.sansMarque": "Watermark not applied: no photo was saved.",
   "ea.sortie.reglage": "No watermark (“Mark my photos” is off).",

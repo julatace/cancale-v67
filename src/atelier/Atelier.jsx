@@ -954,6 +954,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? (filigraneIci().ok ? 'eteint' : 'offre') : 'rate'}/>
           {cree && !cree.marquees ? (cree.marquer === false && !filigraneIci().ok ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p>) : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
+          {sortie === 'pretes' ? <p className="atv-dit" role="status" data-atv-sortie-pretes="">{tr('ea.photosTouche')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
           {sortie === 'sansMarque' ? <p className="atv-dit" role="status" data-atv-sortie-sans-marque="">{tr('stu.sortie.sansMarque')}</p> : null}
         </div>

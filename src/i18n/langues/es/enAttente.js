@@ -66,6 +66,7 @@ export default {
   "ea.photosPasLues": "Fotos no leídas: inténtalo de nuevo",
   "ea.aucunePhoto": "Ninguna foto para este artículo",
   "ea.photosSorties": "{n} fotos listas",
+  "ea.photosTouche": "Fotos listas: toca otra vez para guardarlas",
   "ea.photosPasSorties": "No se pudieron guardar las fotos aquí",
   "ea.sortie.sansMarque": "Marca de agua no aplicada: no se guardó ninguna foto.",
   "ea.sortie.reglage": "Sin marca de agua («Marcar mis fotos» desactivado).",

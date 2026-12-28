@@ -1593,6 +1593,7 @@ import { creerLectureGroupee, idGroupable, idLigneData } from "./lectureGroupee.
 import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerCopies, etatCopies } from "./copieLignes.js";   // (10 nov., lot K) listes gardées, revalidées par leur version
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
+import ProgrammesFond from "./favorisPilote/ProgrammesFond.jsx";   // (28 déc., v18) un message aux favoris programmé part, VRM ouvert
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
 import { requeteVeille, noterMajParLaBase, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
@@ -5051,7 +5052,7 @@ const SYNC_KEYS = [
   // annonce Vestiaire qui n'en portait pas ({ [productId]: { numero, numberedAt,
   // auto } }, src/numerosVestiaire.js — fusionné comme les fiches, §5), « Colis
   // fait » et « Imprimé » posés par lui ({ [id de vente]: ts }).
-  'vrm_vc_numeros','vrm_vc_colis_done','vrm_vc_imprimes',
+  'vrm_vc_numeros','vrm_vc_colis_done','vrm_vc_imprimes','vrm_ebay_imprimes',
   // (19 nov., src/articles/modele.js) Les faits d'un article SANS annonce Vinted (prix d'achat, achat relié, prix mini,
   // N° donné à écrire), sous l'identifiant de l'annonce de SON site (« Leboncoin:123 ») — écrits par `gesteVrm` seulement.
   'vrm_articles_sites',
@@ -15321,7 +15322,7 @@ const CHAMPS_NUMERO_VENTE = ['numero', 'autoAssigned', 'autoShip', 'manuelAt'];
 // Les clés « gestes » rejouées telles quelles (objets fusionnés, listes unies).
 const CLES_GESTES = ['vinted_ship_done', 'vinted_bords_printed', 'vinted_bords_hidden', 'vinted_bords_shipped', 'vinted_pickup_done',
   'vinted_offers_done', 'vinted_sales_hidden', 'vinted_purchases_hidden', 'vinted_annonces_vendues', 'vinted_retours_recus',
-  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_imprimes'];
+  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_ebay_imprimes', 'vrm_vc_imprimes'];
 const SAISIES_A_REJOUER = 'vrm_saisies_a_rejouer';
 const memoriserSaisies = () => {
   const avant = _instantaneCharge; if (!avant) return 0;
@@ -16558,7 +16559,7 @@ function VisionneusePdf() {
   const btn = { minHeight:44, padding:'0 16px', borderRadius:12, border:`1px solid ${C.border}`, background:'transparent', color:C.text, fontSize:15, fontWeight:600, cursor:'pointer', fontFamily:'inherit', textDecoration:'none', display:'inline-flex', alignItems:'center' };
   return createPortal(
     <div data-visionneuse-pdf={v.prep ? 'prep' : 'pret'} data-visionneuse-auto={v.auto ? (autoLancee === v.url ? 'lancee' : 'attend') : undefined} role="dialog" aria-modal="true" aria-label={v.titre || tr('popups.vis.bordereau')} onClick={fermer}
-      style={{ position:'fixed', inset:0, zIndex:9500, background:'rgba(0,0,0,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+      style={{ position:'fixed', inset:0, zIndex:19500, background:'rgba(0,0,0,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
       <FermeAuRetour fermer={fermer}/>
       <div onClick={(e) => e.stopPropagation()} style={{ width:'min(980px,100%)', height:'min(92vh,100%)', background:C.card, color:C.text, border:`1px solid ${C.border}`, borderRadius:12, display:'flex', flexDirection:'column', overflow:'hidden' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 12px', borderBottom:`1px solid ${C.border}`, flexWrap:'wrap' }}>
@@ -30032,7 +30033,7 @@ const telechargerFichier = (contenu, nom, type) => {
   const blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type });
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
   a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 // ⟦→ ecrans/Comptabilite.jsx #245⟧
 const lireLigneUrssaf = () => { try { const v = load('vinted_urssaf_mois', null); return v && Array.isArray(v.mois) ? v : null; } catch (_) { return null; } };
@@ -39843,6 +39844,7 @@ function AppCoeur() {
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
             change chez le serveur est relu par l'écran qui le montre, sans recharger ; pastille flottante. */}
         {AU_DOIGT && authState.user && authState.user.id ? <TirerApresPremierToucher/> : null}
+        {authState.user && authState.user.id ? <ProgrammesFond load={load} save={save}/> : null}
         {MULTI_USER && authState.user && authState.user.id && <VeilleTempsReel uid={String(authState.user.id)} lireDepuis={lireVeilleTempsReel(String(authState.user.id))} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} jeton={() => (AUTH.session && AUTH.session.access_token) || null} realtimePret={realtimeTempsReelPret}/>}
         {/* (9 nov., lot AG) UNE ligne de fraîcheur en haut de l'app : « Tout est à jour · vérifié il y a N min »,
             ou la source en retard NOMMÉE avec son geste (src/fraicheur.js). Base injoignable ⇒ elle se tait
@@ -39976,7 +39978,7 @@ function AppCoeur() {
             a.download=`vrm-sauvegarde-${jourParis()}.json`;
             // Révoquer plus tard : un fichier de 12 Mo révoqué aussitôt peut ne
             // jamais se télécharger (Safari).
-            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 4000);
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 60000);
             // « Dernière sauvegarde : aujourd'hui ✅ » seulement pour un fichier COMPLET.
             if(!manques.length){ try{ localStorage.setItem('vinted_last_backup', String(Date.now())); }catch(_){} }
             const n=(lignes||[]).length+(legeres||[]).length;

@@ -23,7 +23,7 @@ export default function PublierMain({ M, fiche, numero, photos = [], ouverte = t
   const sortirPhotos = async () => {
     if (!photos.length) return;
     try { const { sortirPhotosMarquees } = await import('../enAttente/photos.js'); const r = await sortirPhotosMarquees(M, photos, numero, nomPhotos(numero)); const x = r.sortie;
-      setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: photos.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties'));
+      setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: photos.length }) : x === 'pretes' ? tr('ea.photosTouche') : x === 'annule' ? '' : tr('ea.photosPasSorties'));
     } catch (_) { setSortie(tr('ea.photosPasSorties')); }
   };
   const visibles = guide ? etapes.slice(0, ici + 1) : etapes;

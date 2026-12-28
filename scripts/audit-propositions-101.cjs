@@ -122,7 +122,7 @@ async function verifier(mut = null, muet = false) {
     dit(v.annulees.length === 0, 'D8 une commande absente de la liste ne prouve rien');
     dit(D.sansAnnulees(L, { annulees: [{ cle: '11' }] }).map((l) => l.cle).join() === '12,vc1,x', 'D9 seule la vente revenue sort du lot');
   });
-  dit(/const lancerImpression = [\s\S]{0,3000}verdictRelecture\([\s\S]{0,1500}lancerImpressionLu\(garder/.test(compta), 'D10 « Imprimer » relit AVANT de composer le PDF (lancerImpression → verdictRelecture → lancerImpressionLu)');
+  dit(/const relireEtatVentes = [\s\S]{0,1500}return verdictRelecture\(cibles/.test(compta) && /const lancerImpression = [\s\S]{0,1500}relireEtatVentes\(choisiesV\)\.then\([\s\S]{0,1200}lancerImpressionLu\(garder/.test(compta), 'D10 « Imprimer » relit AVANT de composer le PDF (lancerImpression → verdictRelecture → lancerImpressionLu)');
 
   // ── E · 108 ──
   await essai('E · src/offresCroisees.js se charge', async () => {

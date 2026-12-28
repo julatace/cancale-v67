@@ -18,7 +18,7 @@
 // `x` = un colis « autre site » de l'écran (`colisAEnvoyerRanges` : __autre vc · lbc · eb).
 // `classer` (9 déc.) : la règle « PDF · QR · pas su » (src/envoiDepot.js `classerEnvoi`), passée par l'appelant — ce fichier
 // reste sans import (des audits l'exécutent seul).
-export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = () => '', classer = null } = {}) {
+export function ligneLotAutre(x, i, { imprimesVc = {}, imprimesEbay = {}, lbcPdf = false, numLbc = () => '', classer = null } = {}) {
   if (!x || !x.__autre) return null;
   if (x.__autre === 'vc') {
     const v = x.v || {};
@@ -44,7 +44,8 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
     // `x.etiquette`) part avec les bordereaux Vinted ; sans elle, la ligne reste grisée (l'étiquette se prend dans eBay).
     // VRM n'achète jamais d'étiquette (§2.8). (4 déc.) `etiquetteId` : LA ligne du PDF (ou `ebay_label_`).
     const pdf = !!x.etiquette;
-    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
+    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false,
+      imprime: (imprimesEbay || {})[String(e.orderId || '')] || null,   // (28 déc., v18) `vrm_ebay_imprimes`, par n° de commande : imprimée, elle ne repart plus dans chaque lot
       pdf, cochable: pdf, etiquetteId: String(x.etiquetteId || ''), num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay',
       annonceId: String((((e.ordre && e.ordre.lineItems) || [])[0] || {}).legacyItemId || '') };   // (5 déc.) l'annonce de SA commande
   }

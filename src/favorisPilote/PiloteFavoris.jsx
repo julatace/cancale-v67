@@ -41,13 +41,13 @@ import { cadenceDe } from '../reglagesAutoLigne.js';
 // (21 déc., messages-favoris — Julien : « fusionner ça avec Messages », « la prochaine fois, tu envoies ce message si la personne n'a
 // pas déjà envoyé de message entre-temps ») La vue « Nouveaux favoris · Message envoyé » de Messages, et la programmation.
 import FavorisMessages from '../messages/FavorisMessages.jsx';
-import { programmer as programmerFavoris, trierProgramme } from '../messages/favorisMessages.js';
+import { programmer as programmerFavoris, fusionnerProgrammes, passerProgramme } from '../messages/favorisMessages.js';
 // 5.783 (`lotgroupe`) : les lots à proposer (la liste de l'extension, l'envoi par la file sur SON toucher), à la demande.
 const LotsGroupes = lazySur(() => import('../lotsGroupes/LotsGroupes.jsx'));   // jamais un React.lazy nu (audit-ouverture)
-const CLE_PROGRAMME = 'vrm_favoris_programme';
+import { tenirProgramme, CLE_PROGRAMME } from './programmesFond.js';
 // Les conversations de CE compte, au moment de l'envoi programmé : l'identifiant de l'autre personne et l'instant du dernier
 // mouvement, avec l'heure de la lecture (`capturedAt`). Ratée ⇒ null (« pas su » : rien ne part).
-async function lireConversationsCompte(uid) {
+export async function lireConversationsCompte(uid) {
   try {
     const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${encodeURIComponent(uid)}_inbox&select=at:data->>capturedAt,c:data->payload->conversations`);
     if (!Array.isArray(r)) return null;
@@ -63,14 +63,14 @@ const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un mo
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
 const IcStop = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>;
 
-async function lireFile(uid) {
+export async function lireFile(uid) {
   try {
     const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { headers: sbAuth(), cache: 'no-store' }, 12000);
     return r.ok && r.json && r.json.vue ? r.json.vue : null;
   } catch (_) { return null; }
 }
 // (17 déc.) Ce que l'extension publie des envois PARTIS (réponse, offre acceptée) — le résultat d'un contact, par identité.
-async function lireReponses(uid) {
+export async function lireReponses(uid) {
   try { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.${prefixeLike(`favoris_reponses_${uid}_`)}&select=id,e:data->e`); return Array.isArray(r) ? r : null; } catch (_) { return null; }
 }
 // (17 déc.) Les AUTRES sites, en nombres : Leboncoin et eBay par la lecture des annonces de l'écran Annonces (sans Vinted : `[]`),
@@ -105,7 +105,7 @@ async function lireAutresSites() {
   } catch (_) {}
   return { autres, lus };
 }
-async function lireApercu(uid) {
+export async function lireApercu(uid) {
   try {
     const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'apercu' }) }, 20000);
     return r.ok && r.json && r.json.apercu ? r.json.apercu : null;
@@ -315,9 +315,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     const prog = programmerFavoris({ uid, texte, choisis, maintenant: Date.now() });
     if (!prog) return false;
     // Fusion avec un programme déjà posé (jamais deux fois la même personne) ; 15 au plus.
-    ecrireProgrammes((x) => { const avant = x[uid] && Array.isArray(x[uid].cibles) ? x[uid] : null;
-      const cibles = [...(avant ? avant.cibles : []), ...prog.cibles.filter((c) => !(avant && avant.cibles.some((a) => a.id === c.id)))].slice(0, 15);
-      x[uid] = { ...prog, at: avant ? Math.min(Number(avant.at) || prog.at, prog.at) : prog.at, texte: prog.texte != null ? prog.texte : (avant ? avant.texte : null), cibles }; return x; });
+    ecrireProgrammes((x) => { x[uid] = fusionnerProgrammes(x[uid], prog); return x; });
     poserChoixC(new Set()); noterUsage('fav-programme'); return true;
   };
   const onAnnulerProgramme = () => { ecrireProgrammes((x) => { delete x[uid]; return x; }); setIssue(null); };
@@ -325,6 +323,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // aucun envoi en cours — une fois par ouverture (puis 5 min) : les conversations RELUES, puis SA commande (confirmée par
   // « Programmer ») pour ceux qui n'ont pas écrit ; « pas su » ⇒ rien ne part, c'est dit, le programme attend la suite.
   const dernierEssai = React.useRef(0);
+  const [tourProg, setTourProg] = React.useState(0);
   React.useEffect(() => {
     if (!vueMessages || !programme || p.porte || p.lecture || p.actif || enCommandeProg.current) return;
     if (Date.now() - dernierEssai.current < 5 * 60000) return;
@@ -334,21 +333,20 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       try {
         const conv = await lireConversationsCompte(pour);
         if (uidRef.current !== pour) return;
-        const t = trierProgramme(programme, conv, Date.now());
-        if (t.perime) { ecrireProgrammes((x) => { delete x[pour]; return x; }); setIssue({ cle: 'perime', n: programme.cibles.length }); return; }
-        const encore = new Set(personnes.filter((x) => x.cochable).map((x) => x.id));
-        const ids = t.envoyer.filter((id) => encore.has(id));
-        const partis = new Set([...ids, ...t.ecrit, ...t.envoyer.filter((id) => !encore.has(id))]);
-        if (ids.length) {
-          const r = await deposer('favoris', { ids, ...(programme.texte ? { texte: programme.texte } : {}) }, true);
-          if (!(r && (r.ok || (r.raison === 'deja' && r.id)))) { setIssue({ cle: 'refus', n: ids.length }); return; }
-        }
-        ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
-        setIssue([ids.length ? { cle: 'parti', n: ids.length } : null, t.ecrit.length ? { cle: 'ecrit', n: t.ecrit.length } : null, t.pasSu.length ? { cle: 'pasSu', n: t.pasSu.length } : null].filter(Boolean));
+        const r = await passerProgramme({ programme, conversations: conv, cochables: new Set(personnes.filter((x) => x.cochable).map((x) => x.id)),
+          deposer: (args) => deposer('favoris', args, true) });
+        const partis = new Set(r.partis || []);
+        ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; if (!r.suite) { delete x[pour]; return x; } const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
+        setIssue(r.issues);
       } finally { enCommandeProg.current = false; }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vueMessages, programme && programme.at, programme && programme.cibles.length, p.porte, p.lecture, p.actif, uid]);
+  }, [vueMessages, programme && programme.at, programme && programme.cibles.length, p.porte, p.lecture, p.actif, uid, tourProg]);
+  // (28 déc., v18) « on réessaie » est vrai : un tour par minute tant qu'un programme attend (au plus un essai par 5 min). L'écran monté
+  // garde SON compte ; les autres comptes, et cet écran fermé, passent par src/favorisPilote/programmesFond.js.
+  React.useEffect(() => { if (!programme) return undefined; const t = setInterval(() => setTourProg((n) => n + 1), 60000); return () => clearInterval(t); }, [!!programme]);
+  React.useEffect(() => { if (!vueMessages || !uid) return undefined; tenirProgramme(uid, true); return () => tenirProgramme(uid, false); }, [vueMessages, uid]);
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.programmes) setProgrammes({ ...e.detail.programmes }); }; window.addEventListener('vrm:favoris-programmes', f); return () => window.removeEventListener('vrm:favoris-programmes', f); }, []);
   const vueMsg = () => <FavorisMessages comptes={liste} uid={uid} setUid={(u) => setUid(u)} personnes={personnes} lecture={p.lecture} pasSu={p.pasSu} porte={p.porte}
     choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande }}
     programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}/>;

@@ -25,7 +25,8 @@ import './agir.css';
 import '../messages/messages-parfaits.css';   // (30 nov., 5.472) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
 // La phrase d'un « non » : la raison ET le geste, en une phrase (« Connecte l'extension sur shop_x : ouvre Vinted dans {nav} »).
-export const remplirReponse = (site, conv, texte) => { try { window.dispatchEvent(new CustomEvent('vrm:agir-remplir', { detail: { site, conv: String(conv), texte } })); } catch (_) {} };
+// (28 déc., v18) Rend `true` seulement si un champ OUVERT a pris le texte (`d.pris`) : jamais « Dans ta réponse » pour un texte nulle part.
+export const remplirReponse = (site, conv, texte) => { const d = { site, conv: String(conv), texte, pris: false }; try { window.dispatchEvent(new CustomEvent('vrm:agir-remplir', { detail: d })); } catch (_) {} return d.pris === true; };
 
 export function texteRaison(v) {
   if (!v || v.ok) return '';
@@ -223,13 +224,15 @@ function BulleEnvoi({ e, onVue, onReessayer, desactive }) {
 // chargé avec le champ d'une conversation Vinted (jamais au démarrage).
 const BoutonPhotoDiffere = lazySur(() => import('../messages/PhotosComposer.jsx').then((m) => ({ default: m.BoutonPhoto })));
 const BandePhotosDiffere = lazySur(() => import('../messages/PhotosComposer.jsx').then((m) => ({ default: m.BandePhotos })));
-export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '', dejaDansFil = null, photosArticle = null }) {
+export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '', dejaDansFil = null, photosArticle = null, onFaitVu = null }) {
+  const onFait = React.useRef(onFaitVu); onFait.current = onFaitVu;   // (28 déc., v18) SA réponse relue « fait » ⇒ le fil ouvert est relu
   const [texte, setTexte] = React.useState('');
   const [envois, setEnvois] = React.useState([]);   // (3 déc.) [{ k, texte, issue }] : SES envois de cette visite, chacun son état
-  const [enCours, setEnCours] = React.useState(false);   // déposé, issue pas encore écrite : pas de second envoi
+  // (28 déc., v18) Seulement le temps du DÉPÔT : un second message, différent, se met en file à la suite du premier (avant, le bouton ne
+  // faisait rien, en silence, tant que le premier attendait). Le vrai doublon reste arrêté par `enVol` et la file (`deja`).
+  const [enCours, setEnCours] = React.useState(false);
   const [pourquoi, setPourquoi] = React.useState(false);   // (1er déc., debutant-2) la raison entière, sous « ? »
   // Échec, pas sûr, périmé : le texte reste dans SA bulle, avec « Réessayer » (rien n'est perdu ; rien ne repart seul).
-  const surVue = React.useCallback((e, v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
   // (23 déc., `photomessage`) SES photos choisies (aperçu local) ; une phrase courte si l'une ne se prépare pas.
   const [photos, setPhotos] = React.useState([]);
   const [notePh, setNotePh] = React.useState('');
@@ -244,7 +247,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   const telV4 = useTelephoneV4();
   // Une réponse rapide touchée (src/ReponsesRapidesApp.jsx) remplit CE champ — rien ne part avant « Envoyer ».
   React.useEffect(() => {
-    const f = (e) => { const d = e && e.detail; if (d && d.site === site && String(d.conv) === String(conv) && typeof d.texte === 'string') { setTexte(d.texte.slice(0, max)); try { if (champ.current) champ.current.focus({ preventScroll: true }); } catch (_) {} } };
+    const f = (e) => { const d = e && e.detail; if (d && d.site === site && String(d.conv) === String(conv) && typeof d.texte === 'string' && champ.current) { d.pris = true; setTexte(d.texte.slice(0, max)); try { if (champ.current) champ.current.focus({ preventScroll: true }); } catch (_) {} } };
     window.addEventListener('vrm:agir-remplir', f);
     return () => window.removeEventListener('vrm:agir-remplir', f);
   }, [site, conv, max]);
@@ -257,8 +260,8 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
     // (3 déc., messages-beaux) Le texte passe du champ à SA bulle « En file » : la bulle dit l'état réel (pas « envoyé » au
     // dépôt) ; un refus de la porte laisse le texte dans le champ.
     setEnvois((l) => [...l.slice(-4), { k: Date.now() + ':' + l.length, texte: t, issue: r }]);
-    if (!r.ok) setEnCours(false);
-    else {
+    setEnCours(false);
+    if (r.ok) {
       setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} }
       // (22 déc., ia-reponses-22dec) ce qui est PARTI (accepté par la porte) : la réponse proposée en apprend (src/messages/ReponseProposee.jsx).
       try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { site, conv: String(conv), texte: t } })); } catch (_) {}
@@ -273,8 +276,8 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
     if (!prep || prep.erreur) { setNotePh((prep && prep.erreur) || ''); setEnCours(false); return; }
     const r = await envoyerPhotosGeste({ site, compte, conv: String(conv), texte: t, photos: prep.photos });
     setEnvois((l) => [...l.slice(-4), { k: Date.now() + ':' + l.length, texte: t, photos: lot.map((p) => p.src), lot, issue: r }]);
-    if (!r.ok) setEnCours(false);
-    else { setPhotos([]); setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
+    setEnCours(false);
+    if (r.ok) { setPhotos([]); setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
   };
   const envoyer = () => (photos.length ? deposerPhotos(texte.trim()) : deposer(texte.trim()));
   // Une photo pas partie : SES photos reviennent dans la bande et SON texte dans le champ — rien ne repart sans SON toucher.
@@ -282,7 +285,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   // Une bulle faite dont le texte est arrivé dans le fil relu n'est plus montrée deux fois.
   // Les deux derniers seulement : le pied ne mange pas le fil.
   const visibles = envois.filter((e) => !(dejaDansFil && e.fait && !e.photos && dejaDansFil(e.texte))).slice(-2);
-  const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait') e.fait = true; surVue(e, v); }, [surVue]);
+  const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait' && !e.fait) { e.fait = true; if (onFait.current) { try { onFait.current(); } catch (_) {} } } }, []);
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
   const allerA = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -525,7 +528,9 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
   const [vueA, setVueA] = React.useState(null);
   const [reconf, setReconf] = React.useState(false);   // (7 déc., n° 51) « Confirmer N € » rouvre LA feuille « Accepter » : SON « Oui » part avec confirmeC = ce prix   // (7 déc., revue n° 51) le filet « Confirmer N € »
   const [dernier, setDernier] = React.useState('');
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVueA(v); setEnCours(!suiviTermine(v)); }, []);
+  const [fini, setFini] = React.useState(false);   // (28 déc., v18) l'issue LUE « fait » ⇒ plus rien à trancher, comme Vinted
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVueA(v); setEnCours(!suiviTermine(v)); if (v.etat === 'fait') setFini(true); }, []);
+  React.useEffect(() => { if (fini) poserOffreTranchee(offre, dernier); }, [fini, offre, dernier]);
   const ids = { conv: String(conv), offre: String(offre), prix };
   const partir = async (verbe, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(verbe); setVueA(null); const r = await envoyerGeste({ site: 'leboncoin', compte, geste: verbe === 'accepter' ? 'accepter' : 'offre', distGeste: verbe, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
   const prixC = Math.round(Number(prix) * 100);
@@ -533,13 +538,13 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const base = { site: 'leboncoin', compte, decrit };
   return (
-    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)} data-mp-contre="">
-      <div className="vrm-mp-gestes-l">
+    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)} data-mb-tranchee={fini ? dernier : undefined} data-mp-contre={fini ? undefined : ''}>
+      {fini ? null : <><div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} geste="offre" par="file" variante="teinte" className="vrm-mp-refuser" onClick={enCours ? undefined : () => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '', ...(enCours ? { 'aria-busy': 'true' } : {}) }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>
       <GesteContreOffre site="leboncoin" compte={compte} offre={prix} affiche={affiche} plancher={plancher} appris={apprisContre} decrit={decrit}
-        envoyer={(c, confirmeC) => envoyerGeste({ site: 'leboncoin', compte, geste: 'contre', distGeste: 'contreOffre', args: { conv: String(conv), offre: String(offre), prix: c / 100, vuC: prixC, ...(confirmeC ? { confirmeC } : {}) } })}/>
+        envoyer={(c, confirmeC) => envoyerGeste({ site: 'leboncoin', compte, geste: 'contre', distGeste: 'contreOffre', args: { conv: String(conv), offre: String(offre), prix: c / 100, vuC: prixC, ...(confirmeC ? { confirmeC } : {}) } })}/></>}
       <IssueOuSuivi issue={issue} onVue={surVue} cles={CLES_SUIVI_LBC}/>
       {dernier === 'accepter' && prixAReconfirmer(vueA, prixC) ? <BoutonReconfirmer prixC={prixC} onClick={() => { setReconf(true); setConfirmer(true); }}/> : null}
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}

@@ -10,6 +10,7 @@
 //     paire, différente d'une paire à l'autre seulement parce qu'elle porte son N°.
 // La robustesse est MESURÉE par `scripts/bancs/en-attente-filigrane.cjs` (recompression 60–80 %, 800 / 1200 px, recadrage
 // carré et 4:5) : une marque LUE est une identité, une marque pas lue ne dit rien (jamais devinée).
+import { CLE_MARQUER } from '../studioMarque.js';
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
 import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';
@@ -169,28 +170,52 @@ export async function lireMarque(source) {
 
 // « Enregistrer les photos » : la feuille de partage du téléphone (iPhone : « Enregistrer N images »), sinon un
 // téléchargement par photo. Rend 'partage' · 'telecharge' · 'annule' · null (rien pu faire).
-export async function sortirPhotos(imgs, nom = 'vrm') {
+// (28 déc., v18) iPhone : la préparation prend quelques secondes et le toucher n'est plus valable — Safari REFUSE alors le partage. Avant : une
+// rafale de téléchargements, et « photos prêtes ». Désormais 'pretes' : les fichiers sont gardés, l'écran dit « touche encore », et le toucher
+// suivant ouvre le partage AUSSITÔT (la règle de Republier).
+const partageable = (f) => { try { return typeof navigator !== 'undefined' && typeof navigator.share === 'function' && !!navigator.canShare && navigator.canShare({ files: f }); } catch (_) { return false; } };
+export async function partagerFichiers(fichiers) {
+  let actif = true; try { if (navigator.userActivation) actif = !!navigator.userActivation.isActive; } catch (_) { actif = true; }
+  if (!actif) return 'pretes';
+  try { await navigator.share({ files: fichiers }); return 'partage'; }
+  catch (e) { return e && e.name === 'AbortError' ? 'annule' : e && e.name === 'NotAllowedError' ? 'pretes' : null; }
+}
+export async function fichiersDe(imgs, nom = 'vrm') {
   const fichiers = [];
   for (let i = 0; i < imgs.length; i++) { try { const b = await (await fetch(imgs[i])).blob(); fichiers.push(new File([b], `${nom}-${i + 1}.jpg`, { type: 'image/jpeg' })); } catch (_) {} }
+  return fichiers;
+}
+export async function sortirFichiers(fichiers) {
   if (!fichiers.length) return null;
+  if (partageable(fichiers)) { const r = await partagerFichiers(fichiers); if (r) return r; }
   try {
-    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: fichiers })) { await navigator.share({ files: fichiers }); return 'partage'; }
-  } catch (e) { if (e && e.name === 'AbortError') return 'annule'; }
-  try {
-    for (const f of fichiers) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    for (const f of fichiers) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     return 'telecharge';
   } catch (_) { return null; }
 }
+export async function sortirPhotos(imgs, nom = 'vrm') { return sortirFichiers(await fichiersDe(imgs, nom)); }
 
 // (12 déc., studio-qualite) LA SEULE SORTIE des photos d'un dossier (galerie, partage, téléchargement) : chacune porte la marque
 // de SA fiche, RELUE (src/sortieMarquee.js, fourni par l'app : `M.marquerSortiesDossier`). Une marque ratée ⇒ RIEN ne sort
 // ({ sortie: 'sansMarque' }) ; SON réglage éteint ⇒ les photos sortent telles quelles ({ marquee: false }), et l'écran le dit.
+// Un seul lot prêt à la fois, 3 minutes au plus ; un numéro, une photo ou SON réglage de marque qui change le refait.
+let PRET = null;
+const cleLot = (M, imgs, numero, nom) => { let r = ''; try { r = JSON.stringify(M && typeof M.load === 'function' ? M.load(CLE_MARQUER, null) : null); } catch (_) {} return [numero, nom, r, ...(imgs || []).map((x) => `${String(x).length}:${String(x).slice(-48)}`)].join('|'); };
 export async function sortirPhotosMarquees(M, imgs, numero, nom = 'vrm') {
+  const cle = cleLot(M, imgs, numero, nom);
+  if (PRET && PRET.cle === cle && Date.now() - PRET.at < 180000) {
+    const p = PRET; const sortie = await sortirFichiers(p.fichiers);
+    if (sortie !== 'pretes' && sortie !== 'annule') PRET = null;
+    return { sortie, marquee: p.marquee, imgs: p.imgs };
+  }
   const f = M && typeof M.marquerSortiesDossier === 'function' ? M.marquerSortiesDossier : null;
   if (!f) return { sortie: 'sansMarque', raison: 'marque' };
   let g = null; try { g = await f(numero, imgs); } catch (_) { g = null; }
   if (!g || !g.ok || !Array.isArray(g.imgs) || !g.imgs.length) return { sortie: 'sansMarque', raison: (g && g.raison) || 'marque' };
-  return { sortie: await sortirPhotos(g.imgs, nom), marquee: !!g.marquee, imgs: g.imgs };
+  const fichiers = await fichiersDe(g.imgs, nom);
+  const sortie = await sortirFichiers(fichiers);
+  PRET = sortie === 'pretes' || sortie === 'annule' ? { cle, at: Date.now(), fichiers, marquee: !!g.marquee, imgs: g.imgs } : null;
+  return { sortie, marquee: !!g.marquee, imgs: g.imgs };
 }
 
 // (11 déc., lot studio-photo-11dec) LE REGISTRE des photos d'un dossier (src/atelier/reconnaissance.js) : pour chaque photo

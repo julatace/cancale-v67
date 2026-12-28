@@ -265,6 +265,8 @@ export default {
   "gt.envoyer": "Enviar a alguien",
   "gt.envoye": "Copiado",
   "gt.rappel": "Recordármelo",
+  "gt.trajetCherche": "Buscando tu posición…",
+  "gt.trajetOuvrir": "Abrir la ruta",
   "gt.trajet": "Ruta",
   "gt.bon": "Todo bien",
   "gt.probleme": "Un problema",

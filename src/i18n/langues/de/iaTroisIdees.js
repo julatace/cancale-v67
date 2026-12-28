@@ -51,6 +51,8 @@ export default {
   "ia3.lit.preuve": "Anzeigenfoto {n}",
   "ia3.lit.pourquoi": "Nur von VRM gelesene Fakten werden geschrieben: Anzeige, angegebene Mängel, Sendungsverfolgung. Kein Erstattungsversprechen. Nichts geht ohne deinen Tipp raus.",
   "ia3.lit.utiliser": "In meine Antwort",
+  "ia3.lit.copie": "Kopiert: auf Vinted einfügen",
+  "ia3.lit.rate": "Text markieren zum Kopieren",
   "ia3.lit.pose": "In deiner Antwort",
   "ia3.pg.titre": "{n} Anzeigen einstellen",
   "ia3.pg.facon": "Wie einstellen",

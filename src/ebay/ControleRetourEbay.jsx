@@ -116,7 +116,7 @@ export function ControleRetourEbay({ retour, appel, confirm, deps = {}, onAssist
       const octets = await pdfDossierLitige(contenu, { images: { annonce: ia, carton: ic } });
       const blob = new Blob([octets], { type: 'application/pdf' });
       if (typeof deps.telecharger === 'function') deps.telecharger(blob, nomFichierDossier(contenu), 'application/pdf');
-      else { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = nomFichierDossier(contenu); a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+      else { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = nomFichierDossier(contenu); a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
       setDossier('ok');
     } catch (_) { setDossier('passu'); }
   };

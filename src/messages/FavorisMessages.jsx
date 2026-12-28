@@ -88,7 +88,9 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const choisis = S.nouveaux.filter((x) => x.cochable && choix && choix.has(x.cle) && !programmes.has(x.id));
   const n = choisis.length;
   const porteOk = !porte;
-  const basculer = (x) => { const s = new Set(choix || []); if (s.has(x.cle)) s.delete(x.cle); else if (n < PROGRAMME_MAX) s.add(x.cle); poserChoix(s); };
+  // (28 déc., v18) La 16e case ne se coche pas : la limite, dite à côté du nombre (au téléphone aussi), s'affiche en gras.
+  const [refusee, setRefusee] = React.useState(false);
+  const basculer = (x) => { const s = new Set(choix || []); if (s.has(x.cle)) s.delete(x.cle); else if (n < PROGRAMME_MAX) s.add(x.cle); else { setRefusee(true); return; } setRefusee(false); poserChoix(s); };
   const cochables = S.nouveaux.filter((x) => x.cochable && !programmes.has(x.id));
   const toutCoche = cochables.length > 0 && cochables.slice(0, PROGRAMME_MAX).every((x) => choix && choix.has(x.cle));
   // ── « Envoyé » relu : le nombre d'envoyés relus monte pendant que l'écran est ouvert ⇒ l'avion part du bouton.
@@ -203,7 +205,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
 
       {/* La barre du bas, au pouce : UN plein (« Envoyer à N personnes »), « Programmer » à côté. Fermée ⇒ visibles, éteints. */}
       <div className="vmf-barre" data-vmf-barre="" data-vmf-n={String(n)} data-vft-flotte={n || etatBouton !== 'pret' ? 'oui' : 'non'}>
-        <span className="vmf-barre-sel" aria-live="polite">{ordinateur && n ? tr('mf.selCourt', { n }) + (n >= PROGRAMME_MAX ? ' · ' + tr('fc.sel.plein', { n: PROGRAMME_MAX }) : '') : n ? tr('mf.sel', { n }) : tr('mf.choisir')}</span>
+        <span className="vmf-barre-sel" aria-live="polite" data-vmf-plein={refusee ? 'refusee' : n >= PROGRAMME_MAX ? 'oui' : undefined} style={refusee ? { fontWeight: 700 } : undefined}>{n && (ordinateur || n >= PROGRAMME_MAX) ? tr('mf.selCourt', { n }) + (n >= PROGRAMME_MAX ? ' · ' + tr('fc.sel.plein', { n: PROGRAMME_MAX }) : '') : n ? tr('mf.sel', { n }) : tr('mf.choisir')}</span>
         <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{n ? tr('mf.programmerN', { n }) : tr('mf.programmer')}</Bouton>
         <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton} data-vmf-etat-bouton={etatBouton}>
           <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || (!n && etatBouton !== 'envoye')} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>

@@ -44,7 +44,7 @@ import { memeNom, rueDuLieu } from '../../colis/pretsVinted.js';
 import { repereDepuisPointsVinted } from '../../relaisColis.js';
 import VoirEmailColis, { ID_EMAIL_RECU } from '../../VoirEmailColis.jsx';
 import { trierRetraits, partEcoulee, distanceKm, TRIS_RETRAIT } from '../../colis/gestesRetrait.js';
-import { envoyerRetrait, maPosition, positionConnue } from '../../colis/envoyerRetrait.js';
+import { envoyerRetrait, maPosition, positionConnue, dernierePosition } from '../../colis/envoyerRetrait.js';
 import { noterDepart } from '../Guichet.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
 import { retiresParMois } from '../../achats/achatsRetires.js';
@@ -556,6 +556,12 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (26 déc.) « À retirer » : son tri (dernier jour, plus proche, plus récent), le point qu'on regarde, et la place des points sur la carte.
   const [triR, setTriR0] = React.useState('limite'), [placesGeo, setPlacesGeo] = React.useState(() => new Map()), [actifGeo, setActifGeo] = React.useState('');
   const setTriR = async (c) => { if (c === 'proche' && !(await maPosition())) return false; setTriR0(c); return true; };
+  // (28 déc., v18) « Le plus proche » choisi et position vieille de plus de 5 min : redemandée en revenant sur l'écran ; pendant ce temps la
+  // dernière garde l'ordre ; introuvable ⇒ le tri revient à « Dernier jour », et le menu le dit (jamais un ordre qui n'est pas celui affiché).
+  const [, tourPos] = React.useState(0);
+  React.useEffect(() => { if (triR !== 'proche') return undefined; let vif = true;
+    const f = () => { if (document.visibilityState === 'hidden' || positionConnue()) return; maPosition().then((p) => { if (!vif) return; if (p) tourPos((n) => n + 1); else setTriR0('limite'); }); };
+    f(); const t = setInterval(f, 60000); document.addEventListener('visibilitychange', f); return () => { vif = false; clearInterval(t); document.removeEventListener('visibilitychange', f); }; }, [triR]);
   React.useEffect(() => { if (typeof IntersectionObserver !== 'function') return undefined; const vus = new Map();
     const o = new IntersectionObserver((L) => { for (const e of L) vus.set(e.target, e.isIntersecting ? e.intersectionRatio : 0); let m = null, q = 0; for (const [el, v] of vus) if (v > q + 0.01) { m = el; q = v; } if (m) setActifGeo(m.getAttribute('data-av-point') || m.getAttribute('data-av-arrivee') || ''); }, { threshold: [0, .25, .5, .75, 1] });
     for (const el of document.querySelectorAll('.av3 [data-av-point], .av3 [data-av-arrivee]')) o.observe(el); return () => o.disconnect(); }, [vue, attente, (P.retirer || []).length, voir]);
@@ -603,7 +609,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // Le point qui presse d'abord : la date limite LUE la plus proche ; les autres gardent leur ordre.
   const recentDe = (lc) => lc.reduce((m, c) => { const a = c.x ? dateRangeColis(c.x) : null; return a && a.source === 'arrivee' && a.ms != null && (m == null || a.ms > m) ? a.ms : m; }, null);
   const presse = (lc) => lc.reduce((m, c) => { const e = c.compte ? echeanceColis(c.x) : null; return e && e.source === 'lue' && e.jours != null && e.jours >= 0 ? Math.min(m, e.jours) : m; }, 1e6);
-  { const ici = positionConnue(); points.splice(0, points.length, ...trierRetraits(points.map((p) => { const j = presse(p.l); return { p, jours: j < 1e6 ? j : null, km: distanceKm(ici, (p.g.p && p.g.p.repere) || placesGeo.get(String(p.g.cle))), arriveeMs: recentDe(p.l) }; }), triR).map((x) => x.p)); }
+  { const ici = positionConnue() || (triR === 'proche' && dernierePosition() ? dernierePosition().p : null); points.splice(0, points.length, ...trierRetraits(points.map((p) => { const j = presse(p.l); return { p, jours: j < 1e6 ? j : null, km: distanceKm(ici, (p.g.p && p.g.p.repere) || placesGeo.get(String(p.g.cle))), arriveeMs: recentDe(p.l) }; }), triR).map((x) => x.p)); }
   // (26 déc., Julien : « plus de fonctionnalités pour retrait ») Les gestes d'un point, dans son « ⋯ » : au comptoir, tout retiré ici, envoyer, rappeler.
   const nomColis = (c) => { const k = (c.x && c.x.transp && c.x.transp.cle) || (c.x && c.x.transporteur) || ''; return k ? nomTransp(k) || k : ''; };
   const gestesPoint = (gp, lc) => { const l = lc.filter((c) => c && c.compte), suivi = l.map((c) => c.x && c.x.suiviColis).find(Boolean);

@@ -18,10 +18,8 @@ export default {
     "one": "Print {n} label",
     "other": "Print {n} labels"
   },
-  "sm.imprime": {
-    "one": "{n} label sent to the printer",
-    "other": "{n} labels sent to the printer"
-  },
+  "sm.imprimeRate": "Printing didn't open: try again",
+  "sm.imprime": {"one": "Print window opened · {n} label", "other": "Print window opened · {n} labels"},
   "sm.aRanger": "To store · {n}",
   "sm.voirAutres": {
     "one": "Show {n} more",

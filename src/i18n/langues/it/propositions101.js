@@ -1,5 +1,7 @@
 // it · (24 déc.) propositions 101 à 113 : bon colis en deux scans, jumelle, même acheteur, relecture avant d'imprimer, offres sur deux sites, enchère eBay, prix à vérifier
 export default {
+  "impr.relu.annuleeLigne": "{nums} è stata annullata: non spedire questo pacco.",
+  "impr.occupe": "Un'etichetta è in preparazione: riprova tra poco.",
   "impr.relu.annulee": "{nums} è stata annullata nel frattempo: tolta dal PDF.",
   "impr.relu.annulees": "{nums} sono state annullate nel frattempo: tolte dal PDF.",
   "impr.relu.annuleesN": {"one": "{n} vendita annullata nel frattempo: tolta dal PDF.", "other": "{n} vendite annullate nel frattempo: tolte dal PDF."},

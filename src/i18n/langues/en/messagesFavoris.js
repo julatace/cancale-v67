@@ -44,7 +44,7 @@ export default {
   "mf.programme.sous": {"one": "{n} person, unless they write to you first", "other": "{n} people, except those who write to you first"},
   "mf.programme.annuler": "Cancel the schedule",
   "mf.prog.titre": {"one": "Schedule for {n} person", "other": "Schedule for {n} people"},
-  "mf.prog.regle": "The message goes out the next time the extension is open, only to people who haven't written to you in the meantime. If VRM can't check, nothing is sent.",
+  "mf.prog.regle": "The message goes out as soon as VRM is open with the extension connected to this account, only to people who haven't written to you in the meantime. If VRM can't check, nothing is sent.",
   "mf.prog.texte": "Your message",
   "mf.prog.modeles": "Empty: one of your templates, at random",
   "mf.prog.confirmer": {"one": "Schedule for {n} person", "other": "Schedule for {n} people"},

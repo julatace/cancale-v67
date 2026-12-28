@@ -137,7 +137,7 @@ export function CouvertureProposee({ liste, ordre, charger, onOrdre, autonome = 
 export function BrouillonLitige({ conversation, faits = {}, ton = 'vous', onUtiliser = null, style = null }) {
   const litige = React.useMemo(() => estLitige(conversation), [conversation]);
   const b = React.useMemo(() => (litige ? brouillonLitige(faits, { langue: langueCourante(), ton }) : null), [litige, faits, ton]);
-  const [pose, setPose] = React.useState(false);
+  const [pose, setPose] = React.useState('');   // '' · 'pose' (dans SON champ) · 'copie' (aucun champ ouvert) · 'rate'
   if (!litige || !b) return null;
   return (
     <div className="vrm-ia3-drapeau vrm-ia3-litige" role="note" style={style || undefined} data-ia3-litige="" data-ia3-litige-faits={b.faits.join(',')}>
@@ -150,7 +150,11 @@ export function BrouillonLitige({ conversation, faits = {}, ton = 'vous', onUtil
             {b.preuves.map((p, i) => <a key={p.u} href={p.u} target="_blank" rel="noreferrer" className="vrm-ia3-preuve" aria-label={tr('ia3.lit.preuve', { n: i + 1 })}><img src={p.u} alt="" referrerPolicy="no-referrer" width="40" height="50"/></a>)}
           </div>) : null}
         <Pourquoi attrs={{ 'data-ia3-litige-pourquoi': '' }}><p className="vrm-ia3-note">{tr('ia3.lit.pourquoi')}</p></Pourquoi>
-        {onUtiliser ? <button type="button" className="sb-touche" data-ia3-litige-utiliser="" onClick={() => { onUtiliser(b.texte); setPose(true); }}>{tr(pose ? 'ia3.lit.pose' : 'ia3.lit.utiliser')}</button> : null}
+        {onUtiliser ? <button type="button" className="sb-touche" data-ia3-litige-utiliser="" data-ia3-litige-pose={pose || undefined} onClick={async () => {
+          if (onUtiliser(b.texte) === true) { setPose('pose'); return; }
+          // Pas de champ ouvert (extension pas connectée, conversation fermée) : le texte est copié, et c'est dit.
+          let ok = false; try { await navigator.clipboard.writeText(b.texte); ok = true; } catch (_) { ok = false; }
+          setPose(ok ? 'copie' : 'rate'); }}>{tr(pose === 'pose' ? 'ia3.lit.pose' : pose === 'copie' ? 'ia3.lit.copie' : pose === 'rate' ? 'ia3.lit.rate' : 'ia3.lit.utiliser')}</button> : null}
       </div>
     </div>
   );

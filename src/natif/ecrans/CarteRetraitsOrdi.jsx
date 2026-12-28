@@ -8,7 +8,7 @@ import React from 'react';
 import { CartePoints, PICTO_COLIS, vueGardee } from '../CartePoints.jsx';
 import { chargerMaplibre, lireStyle, styleCarte } from '../../fondCarte.js';
 import { useReperes, repereDe } from '../../CarteRelais.jsx';
-import { ouvrirTrajet } from '../../colis/envoyerRetrait.js';
+import { ouvrirTrajet, trajetImmediat } from '../../colis/envoyerRetrait.js';
 import { tr } from '../../i18n/index.js';
 import './carte-retraits-ordi.css';
 
@@ -26,6 +26,7 @@ export function partageLoin(reperes) {
   return m ? [m.l, reperes.filter((x) => !m.l.includes(x))] : [[], []];
 }
 export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, actif = '', onReperes = null, trajet = false }) {
+  const [trajetEtat, setTrajetEtat] = React.useState('');   // '' · 'cherche' (sa position, dans VRM) · l'adresse à ouvrir (fenêtre bloquée)
   const [grand, setGrand] = React.useState(false);
   const [etat, setEtat] = React.useState('attente');
   const points = tous.filter(pointPlacable);
@@ -68,7 +69,7 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
       <CartePoints reperes={reperes} vers={cible} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? { top: 60, bottom: 84, left: 56, right: 56 } : { top: loin.length ? 62 : 34, bottom: 50, left: 48, right: 60 }} picto noir actif={actif} onEtat={setEtat}/>
       {loin.length && !grand ? <button type="button" className="apt-geo-loin" data-av-carte-loin={String(loin.length)} aria-pressed={vise === 'loin' ? 'true' : 'false'} onClick={() => setVise((v) => (v === 'loin' ? '' : 'loin'))}>
         {(() => { const l = vise === 'loin' ? proches : loin, noms = [...new Set(l.map((x) => x.court).filter(Boolean))]; return <><span>{noms.length > 1 ? `${noms[0]} +${noms.length - 1}` : noms[0] || ''}</span><b>{l.reduce((t, x) => t + (Number(x.n) || 0), 0)}</b></>; })()}</button> : null}
-      {trajet && etapes.length > 1 ? <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} onClick={() => { ouvrirTrajet(etapes); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gt.trajet')}</button> : null}
+      {trajet && etapes.length > 1 ? /^https:/.test(trajetEtat) ? <a className="apt-geo-trajet" href={trajetEtat} target="_blank" rel="noreferrer" data-av-trajet-lien="" onClick={() => setTimeout(() => setTrajetEtat(''), 0)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gt.trajetOuvrir')}</a> : <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} disabled={trajetEtat === 'cherche'} aria-busy={trajetEtat === 'cherche' ? 'true' : undefined} onClick={async () => { if (!trajetImmediat()) setTrajetEtat('cherche'); const r = await ouvrirTrajet(etapes); setTrajetEtat(r && r.bloque ? r.url : ''); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr(trajetEtat === 'cherche' ? 'gt.trajetCherche' : 'gt.trajet')}</button> : null}
       <button type="button" className="apt-geo-agrandir" aria-expanded={grand ? 'true' : 'false'} aria-label={tr(grand ? 'atel.carte.reduire' : 'atel.carte.agrandir')} data-av-carte-agrandir="" onClick={() => setGrand((g) => !g)}><IcAgrandir grand={grand}/></button>
     </div>
   );

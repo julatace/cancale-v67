@@ -1296,7 +1296,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
     // (12 déc., studio-qualite) marquées pour SA fiche et relues (src/sortieMarquee.js) ; ratée ⇒ rien ne sort, dit.
     const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const x = r.sortie;
-    setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
+    setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'pretes' ? tr('ea.photosTouche') : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
   const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
   // (Loi des hooks : AVANT tout retour anticipé — #300 « moins de hooks » à la fermeture.) Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
@@ -1598,7 +1598,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
     const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const s = r.sortie;   // (12 déc.) marquées, relues
-    return s === 'sansMarque' ? tr('ea.sortie.sansMarque') : s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
+    return s === 'sansMarque' ? tr('ea.sortie.sansMarque') : s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : s === 'pretes' ? tr('ea.photosTouche') : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
   // Le lien Leboncoin : l'identité de l'annonce (`vrm_lbc_liens`, la carte de la liaison).
   // Le lien Leboncoin / Vestiaire : l'identité de l'annonce (`vrm_lbc_liens`, `vrm_vc_liens` — src/lienVestiaire.js).

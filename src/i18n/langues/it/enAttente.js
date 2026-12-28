@@ -66,6 +66,7 @@ export default {
   "ea.photosPasLues": "Foto non lette: riprova",
   "ea.aucunePhoto": "Nessuna foto per questo articolo",
   "ea.photosSorties": "{n} foto pronte",
+  "ea.photosTouche": "Foto pronte: tocca di nuovo per salvarle",
   "ea.photosPasSorties": "Impossibile salvare le foto qui",
   "ea.sortie.sansMarque": "Filigrana non applicata: nessuna foto salvata.",
   "ea.sortie.reglage": "Senza filigrana («Contrassegna le mie foto» spento).",

@@ -265,6 +265,8 @@ export default {
   "gt.envoyer": "An jemanden senden",
   "gt.envoye": "Kopiert",
   "gt.rappel": "Erinnere mich",
+  "gt.trajetCherche": "Suche deinen Standort…",
+  "gt.trajetOuvrir": "Route öffnen",
   "gt.trajet": "Route",
   "gt.bon": "Alles gut",
   "gt.probleme": "Ein Problem",
