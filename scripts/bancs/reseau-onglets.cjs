@@ -44,7 +44,7 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
   // `BANC_SERVI=1` : l'app déjà servie sur BANC_PORT (`npx vite --port …`), quand la machine n'a pas la mémoire d'un build.
   const SERVI = !!process.env.BANC_SERVI;
   if (!SERVI) await V.demarrer();
-  const b = await V.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + V.PORT] });
+  const b = await V.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + V.PORT, ...(process.env.BANC_LEGER ? ['--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=1'] : [])] });
   // `BANC_EMULER=1` (28 déc., quand la machine n'a pas la mémoire d'un build) : le build servi reçoit la règle de partage de CE dépôt
   // (src/lecturesPartagees.js, empaquetée par esbuild) posée AVANT l'app — son `installerLecturesPartagees` rend alors celle-ci — et le
   // changement d'écran pose `fondPendant(8000)` comme le fait App.jsx. Une ÉMULATION, dite comme telle dans le bilan.
@@ -58,6 +58,8 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
   const etapes = [];
   const vus = [];
   let tApres = 0;
+  // Un navigateur tué (mémoire de la machine) : ce qui a été compté jusque-là est rapporté, la coupure DITE (un banc ne meurt pas, il rapporte).
+  let coupe = '';
   const r = await V.ouvrir(b, LARGEUR < 600 ? { width: LARGEUR, height: 844 } : { width: LARGEUR, height: 982 }, 'journee', V.ECRANS[0][1], null, {
     ...(initEmul ? { initScript: initEmul } : {}),
     // Le journal est posé AVANT le chargement : l'ouverture compte aussi ses `/api/`.
@@ -92,7 +94,8 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
       etapes.push({ nom: `repos ${Math.round(REPOS_MS / 1000)} s`, repos: true, req: vus.slice(i0) });
       return true;
     },
-  });
+  }).catch((e) => { coupe = String(e && e.message || e).split('\n')[0].slice(0, 120); return { errs: [], req: [] }; });
+  if (coupe) { console.log('  ⚠️ navigateur coupé : ' + coupe); if (!tApres) tApres = Date.now() + 1; }
   // L'ouverture : tout ce qui est parti avant le premier onglet visité (jusqu'au calme de `ouvrir`).
   const ouverture = { nom: 'ouverture', req: vus.filter((x) => x.t < tApres) };
   const toutes = [ouverture, ...etapes];
@@ -130,7 +133,7 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
     for (const l of lignes.filter((x) => x.retour)) dit(l.base <= PLAFOND_RETOUR, `R2 retour sur ${l.etape.replace('↩ ', '')} : ${l.base} lecture(s) (≤ ${PLAFOND_RETOUR})`);
     const rep = lignes.find((x) => x.repos); dit(rep && rep.base <= PLAFOND_REPOS, `R3 repos : ${rep ? rep.base : '?'} lecture(s) (≤ ${PLAFOND_REPOS})`);
     const tombes = lignes.filter((x) => x.tombe).map((x) => x.etape);
-    dit(!r.errs.length && !tombes.length, 'R4 aucune erreur de page, aucun écran tombé', [...r.errs.slice(0, 2), ...tombes].join(' · '));
+    dit(!coupe && !r.errs.length && !tombes.length, 'R4 aucune erreur de page, aucun écran tombé', [coupe, ...r.errs.slice(0, 2), ...tombes].filter(Boolean).join(' · '));
   }
   await b.close(); if (!SERVI) await V.fermer();
   process.exit(ko && !MESURE ? 1 : 0);
