@@ -33,6 +33,7 @@ const os = require('os');
 if (process.env.MUTATION) {
   const SRC = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension');
   const dst = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-mutation-'));
+  process.on('exit', () => { try { fs.rmSync(dst, { recursive: true, force: true }); } catch (_) {} });   // la copie (des liens) ne reste pas
   for (const f of fs.readdirSync(SRC)) fs.symlinkSync(path.join(SRC, f), path.join(dst, f));
   const MUT = {
     rendu: ['vrm-badge.js', (t) => t.replace('if (appui16 && appui16.on) { appui16.differe = true; return; }', '')],
