@@ -447,6 +447,7 @@ export default {
   "ebs.renduAdressePhotoAjoutee": "eBay didn’t return the photo’s address — it isn’t added.",
   "ebs.renduAnnonceEnvoye": "eBay didn’t return the listing — nothing was sent.",
   "ebs.renduAnnonceEnvoye2": "eBay didn’t return the listing — nothing was sent.",
+  "ebs.renduAnnonceNombrePhotos": "eBay didn’t return the listing — the number of photos isn’t known.",
   "ebs.renduAnnonceRemis": "eBay didn’t return the listing — nothing was relisted.",
   "ebs.renduAnnonceVerifierPrix": "eBay didn’t return the listing to check its current price — nothing was changed.",
   "ebs.renduAnnonces": "eBay didn’t return your listings.",
