@@ -73,6 +73,10 @@ const DANS_LA_PAGE_CLIC = (mut) => {
   // Les instants des appuis (l'instant du GESTE, `timeStamp`) : l'écart vrai entre les deux touchers d'un double — deux `tap`
   // de Playwright partent à 700 ms l'un de l'autre sur une machine chargée, ce qui n'est plus un double toucher.
   M.appuis = []; window.addEventListener('pointerdown', (e) => { if (e.isTrusted) { M.appuis.push(e.timeStamp || performance.now()); if (M.appuis.length > 4) M.appuis.shift(); } }, true);
+  // La DURÉE vraie d'un appui au doigt (instants du geste) : sur une machine chargée le relâché part plus tard que voulu, et un
+  // toucher tenu au-delà de 550 ms est un APPUI LONG pour l'app (la barre du bas ouvre « Modifier la barre ») — pas un toucher.
+  M.relaches = []; window.addEventListener('pointerup', (e) => { if (e.isTrusted) { M.relaches.push(e.timeStamp || performance.now()); if (M.relaches.length > 4) M.relaches.shift(); } }, true);
+  M.duree = () => (M.appuis.length && M.relaches.length ? Math.round(M.relaches[M.relaches.length - 1] - M.appuis[M.appuis.length - 1]) : null);
   M.ecart = () => (M.appuis.length >= 2 ? Math.round(M.appuis[M.appuis.length - 1] - M.appuis[M.appuis.length - 2]) : null);
   M.poser = (x, y) => { const t = document.elementFromPoint(x, y); const el = (t && t.closest && t.closest(Q)) || t; M.appui = { el, x, y }; return !!el; };
   // Le stockage qui change l'écran (langue, apparence, session, montants cachés, barre) : comparé à sa photo du démarrage.
@@ -92,6 +96,8 @@ const DANS_LA_PAGE_CLIC = (mut) => {
 const LECTURE = /^(GET|HEAD)$/;
 // Une LECTURE qui part en POST : la photo d'une annonce lue par le serveur (`api/compte.js` `photo` : lire, rien d'écrit).
 const LECTURE_POST = /\/api\/compte\?mode=photo\b/;
+// Les gestes de `/api/ebay` qui ne font que LIRE (api/ebay.js : `vendudirect` relit la ligne de la vente vue en direct, rien écrit).
+const LECTURE_API = /^(vendudirect)$/;
 const ENGAGE = /supprim|effac|envo[iy]|accept|refus|pa[iy]e[rz]?\b|payer|publi|retir|vider|r[ée]initialis|d[ée]connect|r[ée]sili|annuler l.abonnement|fusionner|d[ée]finitiv/i;
 const TOGGLE = (o, e) => /^(switch|checkbox|radio|menuitemradio)$/.test(o.role) || /^(checkbox|radio)$/.test(o.type) || (e && e.attrs && e.attrs['aria-checked'] != null);   // un double clic sur une case la coche puis la décoche : voulu
 const REPETE = (o) => /^(INPUT|SELECT|TEXTAREA)$/.test(o.tag) || /vrm-cp-t|data-repete|stepper|pas-plus|pas-moins/i.test(o.fam + ' ' + o.sig) || /^[+−\-]$/.test(o.lib.trim());
@@ -132,15 +138,20 @@ async function parcourir(nav, relancer, ICI, vue, R) {
     try { ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); } catch (_) { await relancer(); ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); }
     mort = false; cdp = null;
     pg.on('crash', () => { mort = true; });
-    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; if (!LECTURE.test(r.method()) && !LECTURE_POST.test(u)) { ext.ecritures++; // Une route de l'API à plusieurs gestes (`/api/ebay` : status, authurl, relire…) : le geste fait partie de l'écriture — une
+    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; let actL = ''; try { const j0 = /\/api\/ebay\b/.test(u) ? JSON.parse(r.postData() || 'null') : null; actL = (j0 && typeof j0.action === 'string') ? j0.action : ''; } catch (_) {}
+      if (!LECTURE.test(r.method()) && !LECTURE_POST.test(u) && !LECTURE_API.test(actL)) { ext.ecritures++; // Une route de l'API à plusieurs gestes (`/api/ebay` : status, authurl, relire…) : le geste fait partie de l'écriture — une
       // lecture d'état qui arrive après la navigation n'est pas « la même écriture deux fois » qu'un authurl.
       let act = ''; try { const j = /\/api\//.test(u) ? JSON.parse(r.postData() || 'null') : null; if (j && typeof j.action === 'string') act = '#' + j.action.slice(0, 20); } catch (_) {}
+      // Une écriture de la base dit SA ligne (`app_data?on_conflict=id` est l'adresse de TOUTES les sauvegardes) : une sauvegarde
+      // de fond (`vrm_veille_chiffres`…) apprise pendant les silences ne se confond plus avec celle d'un geste.
+      try { if (/\/rest\/v1\//.test(u)) { const j = JSON.parse(r.postData() || 'null'); const ids = (Array.isArray(j) ? j : [j]).map((x) => x && x.id).filter((x) => typeof x === 'string'); if (ids.length) act = '@' + ids.slice(0, 3).join(',').replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, 'uuid').slice(0, 60); } } catch (_) {}
       ext.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api|functions\/v1)\//, '').slice(0, 70) + act); } });
     pg.on('dialog', (d) => ext.dialogues.push(d.type() + ' « ' + d.message().slice(0, 80) + ' »'));
     pg.on('filechooser', () => ext.fichiers++);
     pg.on('download', (d) => { ext.telech++; d.cancel().catch(() => {}); });
     await pg.addInitScript(DANS_LA_PAGE);
     await pg.addInitScript(DANS_LA_PAGE_CLIC, MUTATION);
+    await pg.addInitScript(() => { window.__cbPetitDetail = true; });   // « petit » dit ce qui prend le doigt au bord des 44 px
     if (tactile) cdp = await ctx.newCDPSession(pg).catch(() => null);
   };
   await naitre();
@@ -195,7 +206,19 @@ async function parcourir(nav, relancer, ICI, vue, R) {
     ici = await etablir(S, true).catch(() => null);
     return ici === k && !!(await P((s) => window.__cb.trouver(s), sig));
   };
+  // La recherche (loupe « Tout sur le N° ») ouverte par un essai n'est pas une couche de la clé : refermée avant l'essai suivant,
+  // sinon ses résultats restent posés sur l'écran et prennent le doigt des contrôles d'après (lu « petit », « couvert »).
+  const fermerRecherche = async () => {
+    for (let i = 0; i < 3; i++) {
+      const ouverte = await P(() => !!document.querySelector('[data-recherche-ouverte="1"]'));
+      if (!ouverte) return;
+      const f = await P(() => { const z = document.querySelector('[data-n-recherche-ouverte]') || document.querySelector('[data-recherche-ouverte="1"]'); const b = z && [...z.querySelectorAll('button')].reverse().find((x) => /^(Fermer|Annuler)$/i.test((x.textContent || x.getAttribute('aria-label') || '').trim())); if (!b) return null; const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
+      if (f) await toucher(f.x, f.y); else await pg.keyboard.press('Escape').catch(() => {});
+      await pg.waitForTimeout(400);
+    }
+  };
   const propre = async (S, k) => {
+    await fermerRecherche();
     const sale = await P(() => window.__clic.sale());
     if (sale) await etablir(S, true).catch(() => null);
     else if (cleTexte(await cle()) !== k) await etablir(S, false).catch(() => null);
@@ -253,6 +276,9 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           if (!e) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
           ligneEcran.essayes++; R.essayes++;
           if (e.horsEcran) { L.A = 'hors écran'; R.lignes.push(L); return; }
+          // Un contrôle du CLAVIER seul (1 × 1 px tant qu'il n'a pas le focus : « Retiré » d'une carte qu'on glisse au doigt) n'est
+          // pas une cible du doigt ni de la souris : dit, pas touché.
+          if (e.l <= 2 && e.h <= 2) { L.A = 'clavier seul (montré au focus)'; R.clavierSeul = (R.clavierSeul || 0) + 1; R.lignes.push(L); return; }
           if (tactile && e.petit) { ligneEcran.petits++; await defaut('petit', `cible de ${e.petit} au doigt (44 px attendus)`); }
           if (e.grise) { L.A = 'grisé' + (e.raison ? ' — ' + e.raison.slice(0, 50) : ''); ligneEcran.grises++; if (!e.raison) { ligneEcran.morts++; await defaut('grise-sans-raison', 'désactivé, rien ne dit pourquoi'); } R.lignes.push(L); return; }
           if (e.recouvert) {
@@ -306,7 +332,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             const at = await P(() => window.__cb.attrs());
             const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
             const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
-            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ecart: mode === 'double' && tactile ? await P(() => window.__clic.ecart()) : null, arretes: ((await P(() => window.__clic.doubles)) || 0) - d0, ee };
+            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ecart: mode === 'double' && tactile ? await P(() => window.__clic.ecart()) : null, duree: mode === 'appui' && tactile ? await P(() => window.__clic.duree()) : null, arretes: ((await P(() => window.__clic.doubles)) || 0) - d0, ee };
             if (engage && ap2 && av && ap2.cle.n > av.cle.n) await refermerConfirmation();   // une confirmation : refermée, jamais acceptée
             await propre(S, k);
             return r;
@@ -316,6 +342,9 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           // ── B d'abord : le clic PENDANT un rafraîchissement ──
           const rB = await essai('appui');
           if (!rB) { L.A = 'pas retrouvé'; R.pasRetrouves++; R.lignes.push(L); return; }
+          // Au doigt, un appui tenu plus de 500 ms (machine chargée) est un appui LONG, pas un toucher : B n'est pas jugé, dit.
+          const appuiLong = !!(tactile && rB.duree != null && rB.duree > 500);
+          if (appuiLong) R.appuisLongs = (R.appuisLongs || 0) + 1;
           const remplace = !rB.tenu.connecte || !rB.tenu.sous;
           await erreurs(rB, 'pendant le rafraîchissement : ');
           // ── A : un clic simple, quand B ne le dit pas déjà (bouton remplacé, effet faible : le rafraîchissement en fait autant) ──
@@ -329,12 +358,12 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           const gA = rA.g;
           L.A = gA ? gA + (rA.d ? ' : ' + String(rA.d).slice(0, 60) : '') : 'AUCUN EFFET';
           L.ecrA = rA.ex.ecrits.slice(0, 6);
-          L.B = (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
+          L.B = (appuiLong ? `appui de ${rB.duree} ms (long, pas jugé) · ` : '') + (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
           if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
           // Une écriture DU geste (pas une écriture de fond apprise pendant les silences : synchronisation, photos)
           const sienne = rA.ex.ecrits.filter((x) => !BRUIT.has(x));
           if (engage && sienne.length && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${sienne.slice(0, 3).join(', ')}) sans confirmation visible`);
-          if (remplace && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
+          if (remplace && !appuiLong && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
           if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
 
           // ── C : le double clic ──
@@ -354,7 +383,12 @@ async function parcourir(nav, relancer, ICI, vue, R) {
               if (rC.ex.dialogues.length > rA.ex.dialogues.length && rA.ex.dialogues.length > 0) pb.push('confirmation native ouverte deux fois');
               // Une navigation se juge à l'écran et aux couches (le titre arrive plus tard que la mesure) ; le reste à la clé entière.
               const pareil = (a, b) => !!a && !!b && (gA === 'navigation' ? a.ecran === b.ecran && a.couches.join('›') === b.couches.join('›') : cleTexte(a) === cleTexte(b));
-              if (!TOGGLE(o, rC.ee) && /^(navigation|feuille|fermeture|onglet)$/.test(gA) && !pareil(rC.c, rA.c)) pb.push(rC.av && rC.fin === cleTexte(rC.av.cle) ? `le second clic a défait le premier (« ${L.A} »)` : `le second clic a touché ce qui venait d’apparaître : « ${rC.fin.slice(0, 70)} » au lieu de « ${rA.fin.slice(0, 70)} »`);
+              // L'effet d'un clic simple peut dépendre de l'état laissé par les essais d'avant (le scanner ne passe par Ventes que
+              // tant que ses sources ne sont pas lues) : un écart se rejuge contre un clic simple REJOUÉ maintenant, dans le même état.
+              let rS = null;
+              if (!TOGGLE(o, rC.ee) && /^(navigation|feuille|fermeture|onglet)$/.test(gA) && !pareil(rC.c, rA.c)) rS = await essai('clic');
+              if (rS && pareil(rC.c, rS.c)) L.C += ` · comme un clic simple rejoué (${rS.fin.slice(0, 50)})`;
+              else if (!TOGGLE(o, rC.ee) && /^(navigation|feuille|fermeture|onglet)$/.test(gA) && !pareil(rC.c, rA.c)) pb.push(rC.av && rC.fin === cleTexte(rC.av.cle) ? `le second clic a défait le premier (« ${L.A} »)` : `le second clic a touché ce qui venait d’apparaître : « ${rC.fin.slice(0, 70)} » au lieu de « ${rA.fin.slice(0, 70)} »`);
               if (pb.length) { ligneEcran.doubles++; await defaut('double', pb.join(' ; ')); }
               await erreurs(rC, 'au double clic : ');
             }
@@ -403,7 +437,7 @@ async function main() {
   fs.writeFileSync(path.join(SORTIE, `app-chaque-clic-${suff}.json`), JSON.stringify(R, null, 1));
   const tab = ['| écran | essayés | morts | couverts | erreurs | doubles | perdus | petits (390) | grisés |', '|---|---|---|---|---|---|---|---|---|',
     ...Object.entries(R.ecrans).map(([n, c]) => `| ${n} | ${c.essayes} | ${c.morts} | ${c.couverts} | ${c.erreurs} | ${c.doubles} | ${c.perdus} | ${c.petits} | ${c.grises} |`)];
-  const md = [`# Chaque clic de l'app — ${VUES.join(' + ')}${MUTATION ? ' (mutation ' + MUTATION + ')' : ''}`, '', `${R.essayes} contrôles essayés · ${R.etats.filter((e) => e.rejoue).length} états · ${R.semblables} rangées semblables non rejouées · ${R.pasRetrouves} pas retrouvés · ${R.cales} calés · ${R.resteEtats} états restés en file · ${R.horsDelai} hors délai · ${R.nonJoues} au-delà de MAX_PAR_ETAT`, '', ...tab, '', '## Défauts', '', '| vue | état | contrôle | défaut | détail | capture |', '|---|---|---|---|---|---|',
+  const md = [`# Chaque clic de l'app — ${VUES.join(' + ')}${MUTATION ? ' (mutation ' + MUTATION + ')' : ''}`, '', `${R.essayes} contrôles essayés · ${R.etats.filter((e) => e.rejoue).length} états · ${R.semblables} rangées semblables non rejouées · ${R.pasRetrouves} pas retrouvés · ${R.cales} calés · ${R.resteEtats} états restés en file · ${R.horsDelai} hors délai · ${R.nonJoues} au-delà de MAX_PAR_ETAT · ${R.appuisLongs || 0} appuis devenus longs (B pas jugé) · ${R.doublesPasJoues || 0} doubles pas joués`, '', ...tab, '', '## Défauts', '', '| vue | état | contrôle | défaut | détail | capture |', '|---|---|---|---|---|---|',
     ...R.defauts.map((d) => `| ${d.vue} | ${d.etat.replace(/\|/g, '/')} | ${d.element.replace(/\|/g, '/')} | ${d.type} | ${d.detail.replace(/\|/g, '/')} | ${d.capture || ''} |`), '', '## Tout ce qui a été cliqué', '', '| vue | état | contrôle | A | B (pendant un rafraîchissement) | C (double clic) |', '|---|---|---|---|---|---|',
     ...R.lignes.map((l) => `| ${l.vue} | ${l.etat.replace(/\|/g, '/').slice(0, 60)} | ${l.element.replace(/\|/g, '/')} | ${String(l.A).replace(/\|/g, '/')} | ${String(l.B).replace(/\|/g, '/')} | ${String(l.C).replace(/\|/g, '/')}${l.defauts.length ? ' ❌' : ''} |`)].join('\n');
   fs.writeFileSync(path.join(SORTIE, `app-chaque-clic-${suff}.md`), md);

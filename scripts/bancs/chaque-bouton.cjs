@@ -185,7 +185,9 @@ const DANS_LA_PAGE = () => {
       const zoneT = (dx, dy) => { const p = document.elementFromPoint(x + dx, y + dy); return lie(el, p) || !!(habit && habit.contains(p)); };
       const enLigne = el.tagName === 'A' && getComputedStyle(el).display.startsWith('inline') && el.parentElement && (el.parentElement.innerText || '').trim().length > (el.innerText || '').trim().length + 12;
       const okL = b.width >= 43.5 || (zoneT(-21, 0) && zoneT(21, 0)), okH = b.height >= 43.5 || (zoneT(0, -21) && zoneT(0, 21));
-      if (!enLigne && !(okL && okH)) petit = Math.round(b.width) + ' × ' + Math.round(b.height) + ' px';
+      if (!enLigne && !(okL && okH)) { petit = Math.round(b.width) + ' × ' + Math.round(b.height) + ' px';
+        // Ce qui prend le doigt au bord des 44 px (une zone élargie par pseudo-élément que quelque chose recouvre se voit ici).
+        if (window.__cbPetitDetail) { const bord = okH ? [[-21, 0], [21, 0]] : [[0, -21], [0, 21]]; petit += ' [bords : ' + bord.map(([dx, dy]) => desc(document.elementFromPoint(x + dx, y + dy))).join(' / ') + ' ; y ' + Math.round(y) + ']'; } }
     }
     const grise = el.disabled === true || el.getAttribute('aria-disabled') === 'true';
     let raison = '';
