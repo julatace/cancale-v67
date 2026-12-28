@@ -2101,6 +2101,8 @@
     sr18_pas: { fr: "{n} pas envoyées :", en: "{n} not sent:", es: "{n} no enviadas:", it: "{n} non inviate:", de: "{n} nicht gesendet:" },
     sr18_lecture: { fr: "Pas pu relire tes messages : réessaie.", en: "Couldn’t read your messages: try again.", es: "No se pudieron leer tus mensajes: reinténtalo.", it: "Messaggi non letti: riprova.", de: "Nachrichten nicht gelesen: versuch es erneut." },
     sr18_prix: { fr: "Prix : les offres de VRM s’en chargent", en: "Price: VRM’s offers handle it", es: "Precio: las ofertas de VRM se encargan", it: "Prezzo: ci pensano le offerte di VRM", de: "Preis: VRMs Angebote übernehmen" },
+    sr18_sans_plancher: { fr: "Prix : pas de prix mini, à toi", en: "Price: no minimum price, your turn", es: "Precio: sin precio mínimo, te toca", it: "Prezzo: nessun prezzo minimo, tocca a te", de: "Preis: kein Mindestpreis, du bist dran" },
+    sr18_accuse: { fr: "Juste un merci : pas besoin de réponse", en: "Just a thank-you: no reply needed", es: "Solo un gracias: no hace falta responder", it: "Solo un grazie: nessuna risposta serve", de: "Nur ein Danke: keine Antwort nötig" },
     sr18_offre: { fr: "Offre reçue : VRM la traite", en: "Offer received: VRM handles it", es: "Oferta recibida: VRM la gestiona", it: "Offerta ricevuta: la gestisce VRM", de: "Angebot erhalten: VRM bearbeitet es" },
     sr18_manque: { fr: "Pas dans l’annonce : à toi", en: "Not in the listing: your turn", es: "No está en el anuncio: te toca", it: "Non è nell’annuncio: tocca a te", de: "Nicht in der Anzeige: du bist dran" },
     sr18_rien: { fr: "Rien de sûr à écrire", en: "Nothing certain to write", es: "Nada seguro que escribir", it: "Niente di sicuro da scrivere", de: "Nichts Sicheres zu schreiben" },

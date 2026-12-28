@@ -12139,7 +12139,7 @@ function vrmVerifVisible(sel) {
   }
   // v18 (28 déc., Julien : « un seul bouton pour tout, c'est marqué Répondre aux messages ») — SA série, au même endroit : le bouton, puis
   //    l'avancement LU dans le journal du fond (« 4 / 9 envoyées · prochaine vers 10 h 42 »), puis le résultat (ce qui n'est pas parti, et pourquoi).
-  const SERIE_RAISON18 = { prix: 'sr18_prix', offre: 'sr18_offre', lot: 'rp18_delicat', info_absente: 'sr18_manque', modele_absent: 'sr18_rien', dispo_pas_prouvee: 'rp18_dispo', article_pas_lu: 'rp18_article', pas_sa_vente: 'rp18_article',
+  const SERIE_RAISON18 = { prix: 'sr18_prix', sans_plancher: 'sr18_sans_plancher', accuse: 'sr18_accuse', offre: 'sr18_offre', lot: 'rp18_delicat', info_absente: 'sr18_manque', modele_absent: 'sr18_rien', dispo_pas_prouvee: 'rp18_dispo', article_pas_lu: 'rp18_article', pas_sa_vente: 'rp18_article',
     deja: 'sr18_deja', incertain: 'sr18_incertain', fil_change: 'sr18_repondu', saute: 'sr18_repondu', vinted_refuse: 'sr18_refus', refuse: 'sr18_refus', rien_parti: 'sr18_rien_parti', annule: 'sr18_annule', lecture: 'sr18_lecture', fil: 'sr18_lecture', change: 'sr18_lecture', trop_vieux: 'sr18_rien_parti', plafond: 'sr18_plafond', garde: 'sr18_rien_parti', fil_pas_relu: 'sr18_rien_parti', membre_exclu: 'sr18_exclu', achat: 'rp18_article' };
   let serie18Vol = false, serie18Minuteur = null;
   const raisonSerie18 = (r) => TU(SERIE_RAISON18[r] || (/^risque_|^hors_automatique_|authenticite/.test(String(r || '')) ? 'rp18_delicat' : 'sr18_rien_parti'));

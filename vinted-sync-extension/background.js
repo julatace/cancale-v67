@@ -59358,7 +59358,7 @@ const RR_MOTS = {
     de: ['grosse', 'passform', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross', 'schuhgrosse'],
   },
   envoi: {
-    fr: ['envoi', 'envois', 'tu envoies', 'vous envoyez', 'envoyez vous', 'expedi*', 'livraison', 'delai', 'delais', 'quand tu envoie*', 'sous combien de temps'],
+    fr: ['envoi', 'envois', 'tu envoies', 'vous envoyez', 'envoyez vous', 'expedi*', 'livraison', 'delai', 'delais', 'quand tu envoie*', 'sous combien de temps', 'l envoyez', 'l envoies', 'mondial relay', 'colissimo', 'point relais'],
     en: ['ship', 'shipping', 'ships', 'delivery', 'dispatch*', 'when can you send', 'how long'],
     es: ['envio', 'cuando envias', 'plazo de entrega'],
     it: ['spedi*', 'invio', 'inviare', 'consegna'],
@@ -62492,11 +62492,12 @@ async function raProposer(uid, conv, R0) {
   const gdA = reg ? offreGardeDit(reg.garde, f.item, Date.now()) : 'garde-absente';
   const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats.de(f.item);
   let plancherC = null; if (reg) { const refs = await prixRefsOuvrir(); plancherC = raPlancher(planchersRef(refs, reg, f.item, faits.prixC ? faits.prixC / 100 : null).mini, null, null); }
-  const ctx = { langueUi: langueV, langueDetectee: null, mode: 'manuel', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues: new Set(), lot: f.lot === true, accord: false, plancherC, dejaC: [] };
+  const qL = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';   // « S'adapter à la langue de l'acheteur » (SON réglage, éteint par défaut : décision du 22 déc.)
+  const ctx = { langueUi: langueV, langueDetectee: qL ? await raDetecterLangue(qL) : null, mode: 'manuel', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues: new Set(), lot: f.lot === true, accord: false, plancherC, dejaC: [] };
   const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
   ctx.manques = iacManques(rrQuestionEnAttente(f.messages), construireContexte({ annonce: annonceCx, plancherC, messages: f.messages }));
   const plan = raDecider(ctx);
-  const base = { ok: true, question: plan && plan.question ? String(plan.question).slice(0, 300) : '', type: (plan && plan.type) || '', cle: (plan && plan.cle) || '', langue: (plan && plan.langue) || langueV, item: f.item, tx: f.tx || '', titre: String(faits.titre || '').slice(0, 120), pseudo: String(f.login || '').slice(0, 40), langueVendeur: langueV };
+  const base = { ok: true, question: plan && plan.question ? String(plan.question).slice(0, 300) : '', type: (plan && plan.type) || '', cle: (plan && plan.cle) || '', langue: (plan && plan.langue) || langueV, item: f.item, tx: f.tx || '', titre: String(faits.titre || '').slice(0, 120), pseudo: String(f.login || '').slice(0, 40), langueVendeur: langueV, accuse: !!(plan && ['remercie', 'autre'].includes(plan.type) && raAccuse(plan.question)) };
   if (!plan || plan.geste === 'rien') return Object.assign(base, { texte: null, raison: String((plan && plan.raison) || 'vide') });
   // SA réponse notée pour CET article (5.783), mot pour mot, d'abord.
   if (notesLg && ctx.enLigne && !ctx.vendue) { const cats = rrQuestions(plan.question).map((c) => c.cat), dn = rartDecision(rartNotesDe(notesLg, f.item) || [], rartSujetsQuestion(plan.question, cats), cats.filter((c) => !RART_DE_CATEGORIE[c]));
@@ -62727,6 +62728,8 @@ async function raSeriePreparer(uid, at) {
       if (derniereOffreEnAttente(f.brut, f.opp, Date.parse(f.cap || '') || null)) { s.pas.push(Object.assign(ref, { raison: 'offre' })); continue; }   // le moteur des offres la tranche
       const p = await raProposer(uid, conv, B.repondreAcheteurs || null).catch(() => null);
       if (!p || !p.ok) { s.pas.push(Object.assign(ref, { raison: (p && p.code) || 'lecture' })); continue; }
+      // Un simple « merci » / « d'accord » (« Perfetto, grazie ! ») : rien à répondre — la même règle que la réponse seule (`raAccuse`) ; jamais un message de trop.
+      if (p.accuse) { s.pas.push(Object.assign(ref, { raison: 'accuse' })); continue; }
       if (!p.texte || !p.cle) { s.pas.push(Object.assign(ref, { raison: p.raison || 'modele_absent', ...(p.manque ? { manque: p.manque } : {}) })); continue; }
       const id = 'r:' + p.cle, ex = j.find((e) => e && e.id === id);
       const poser = { etat: 'prevu', geste: 'message', sorte: 'message', texte: String(p.texte).slice(0, 1000), source: p.source || 'modele', du: Date.now(), essais: 0, attend: '', serie: at, essai: false, raison: 'serie' };
