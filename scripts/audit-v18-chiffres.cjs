@@ -29,6 +29,9 @@ const MUT = {
   'les bilans oublient la date Leboncoin « Remis »': [/avecDatesLbcServeur\(e\.lbc, e\.datesLbc\)/, 'e.lbc'],
   'en ligne : un compte pas lu passe pour complet': [/const ko = Array\.isArray\(L\.annPasLus\) \? L\.annPasLus : \[\];/, 'const ko = [];'],
   'disponible : un porte-monnaie sur deux présenté complet': [/partiel: mq, manque/, 'partiel: false, manque'],
+  'côté : une plateforme garde aussi les lignes des autres': [/return L\.filter\(\(l\) => l && l\.site === p\);/, "return L.filter((l) => l && l.site !== 'Leboncoin');"],
+  'côté : le bénéfice d’un côté pris sur tous les sites': [/R\.parSite\.find\(\(s\) => s && s\.site === p\)/, 'R.parSite[0]'],
+  'côté : offert à un vendeur d’un seul site': [/if \(!\(S\.has\('Vinted'\) && S\.has\('eBay'\)\)\) return null;/, ''],
 };
 let REGLES = null;
 async function charger(mut) {
@@ -36,10 +39,10 @@ async function charger(mut) {
   let touche = !mut; const mod = (t) => { if (!mut || !mut[0].test(t)) return t; touche = true; return t.replace(mut[0], mut[1]); };
   const e = `export * from 'app-regles'; export { joursBenefice } from './src/ventesJours.js'; export { caAnnee, cotisationsAnnee, jaugeSeuils } from './src/microEntreprise.js'; export { dac7ParPlateforme } from './src/seuilsAnnee.js';
     export { aDaterParAnnee, repartirADater, anneeVersee } from './src/aDaterAnnee.js'; export * as Q from './src/argent/quatre.js'; export { resumePorteMonnaie, porteMonnaieParCompte } from './src/porteMonnaie.js'; export * as X from './src/gestionExt/modele.js';
-    export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export { calculerBilan } from './api/_lib/bilan-semaine.js'; export { parCompteEtSite } from './src/aujourdhui/modele.js'; export { valeurChiffre } from './src/design/carteChiffres.js'; export { ventesParSite } from './src/aujourdhui/parSite.js';`;
+    export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export { calculerBilan } from './api/_lib/bilan-semaine.js'; export { parCompteEtSite } from './src/aujourdhui/modele.js'; export { valeurChiffre } from './src/design/carteChiffres.js'; export { ventesParSite } from './src/aujourdhui/parSite.js'; export * as CO from './src/argent/cote.js';`;
   const r = await esbuild.build({ stdin: { contents: e, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', define: { localStorage: 'undefined' }, logLevel: 'error', plugins: [{ name: 'a', setup(b) {
     b.onResolve({ filter: /^app-regles$/ }, () => ({ path: 'a', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: mod(R.texte), resolveDir: path.join(RACINE, 'src'), loader: 'jsx' }));
-    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/](?:quatre|reste)|gestionExt[\\/]modele|design[\\/]carteChiffres|aujourdhui[\\/](?:modele|parSite))\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' }));
+    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/](?:quatre|reste)|gestionExt[\\/]modele|design[\\/]carteChiffres|aujourdhui[\\/](?:modele|parSite)|argent[\\/]cote)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' }));
     b.onLoad({ filter: /[\\/]api[\\/]_lib[\\/](bilan-semaine|ventes-ailleurs-sites)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' })); } }] });
   if (!touche) throw new Error('mutation sans prise');
   const m = { exports: {} }; new Function('module', 'exports', 'require', 'Date', r.outputFiles[0].text)(m, m.exports, require, HORLOGE); return m.exports;
@@ -138,6 +141,21 @@ async function controles(A, G) {
   const dp = (live) => A.valeurChiffre('dispo', { id: 'dispo' }, { live }, null, regC, NOW);
   const d1 = dp({ walletDispo: 6.78, walletComptes: 1, walletSur: 2 }), d2 = dp({ walletDispo: 6.78, walletComptes: 2, walletSur: 2 }), d3 = dp({ walletDispo: 0, walletComptes: 1, walletSur: 2 });
   dit(d1.valeur === 6.78 && d1.partiel === true && d2.valeur === 6.78 && !d2.partiel && d3.valeur == null, 'K6 « Disponible » : un porte-monnaie sur deux ⇒ « au moins » ; 0 € sur un sur deux ⇒ « — »', [d1, d2, d3]);
+  // ── LE CÔTÉ (28 déc., Julien : « un côté Vinted, un côté eBay, un côté les deux ») : les MÊMES lignes, gardées par plateforme.
+  { const CO = A.CO, VD = A.Q.listeVendu(VF.lignes, { de, a }), RD = A.Q.listeRecu(D, '2026-12', { maintenant: NOW }), RA = A.Q.listeRecu(D, '2026', { maintenant: NOW });
+    const s = (L) => A.Q.sommeC(L), sv = (c) => s(CO.duCote(VD, c)), sr = (c) => s(CO.duCote(RD, c)), sa = (c) => s(CO.duCote(RA, c));
+    // compté à la main : Vendu de décembre = Vinted 40 + 62,50 + 21,35 + 12,40, eBay 45 (reçu, frais retirés) ; Reçu = Vinted 62,50 + 21,35 + 80, eBay 45.
+    dit(sv('vinted') === 4000 + 6250 + 2135 + 1240 && sv('ebay') === 4500 && sv('vinted') + sv('ebay') === s(VD) && s(CO.duCote(VD, 'tous')) === MAIN.vendu, 'C1 côté · Vendu : Vinted 136,25 €, eBay 45 €, Vinted + eBay = Les deux (181,25 €)', [sv('vinted'), sv('ebay'), s(VD)]);
+    dit(sr('vinted') === 6250 + 2135 + 8000 && sr('ebay') === 4500 && sr('vinted') + sr('ebay') === MAIN.recu, 'C2 côté · Reçu du mois : Vinted 163,85 €, eBay 45 €, Vinted + eBay = Les deux', [sr('vinted'), sr('ebay')]);
+    dit(sa('vinted') + sa('ebay') === c(an.ca) && sa('ebay') === 5000, 'C3 côté · Reçu de l’année : Vinted + eBay = l’année (eBay au prix de vente, la base déclarée)', [sa('vinted'), sa('ebay'), c(an.ca)]);
+    const pj = (cote) => A.Q.parJour(CO.duCote(VD, cote), CO.duCote(RD, cote), '2026-12', NOW), PV = pj('vinted'), PE = pj('ebay'), PT = pj('tous');
+    dit(PT.every((x, k) => x.v === PV[k].v + PE[k].v && x.r === PV[k].r + PE[k].r) && PE[14].v === 4500, 'C4 côté · chaque barre : Vinted + eBay = Les deux, jour par jour', PE[14]);
+    const nV = CO.duCote(VD, 'vinted').length, nE = CO.duCote(VD, 'ebay').length;
+    dit(nV === 4 && nE === 1 && nV + nE === VD.length, 'C5 côté · le nombre de ventes : 4 + 1 = 5', [nV, nE]);
+    const R = { parSite: [{ site: 'Vinted', n: 4, nCout: 3, net: 61.2, ca: 136.25 }, { site: 'eBay', n: 1, nCout: 0, net: null, ca: 45 }] }, bV = CO.beneficeDuCote(R, 'vinted'), bE = CO.beneficeDuCote(R, 'ebay');
+    dit(bV.net === 61.2 && bV.nCout === 3 && bE.net === null && bE.n === 1 && CO.beneficeDuCote(R, 'tous') === null, 'C6 côté · le bénéfice : SA rangée de « Par site » ; aucun prix connu ⇒ « — », jamais 0', [bV, bE]);
+    dit(CO.choixCotes(new Set(['Vinted'])) === null && CO.choixCotes(new Set(['Vinted', 'eBay'])).autres === false && CO.choixCotes(new Set(['Vinted', 'eBay', 'Leboncoin'])).autres === true && CO.coteValide('x') === 'tous', 'C7 côté · offert seulement à qui vend sur les deux ; « Tous les sites » quand Leboncoin ou Vestiaire comptent aussi');
+    dit(CO.duCote(null, 'ebay') === null && CO.duCote(undefined, 'vinted') === undefined, 'C8 côté · pas lu reste pas lu (jamais une liste vide)'); }
 }
 (async () => {
   const livre = fs.readFileSync(SORTIE, 'utf8'), ext = (t) => new Function('Date', t + ';return __vrmGestionRegles;')(HORLOGE);
@@ -151,6 +169,9 @@ async function controles(A, G) {
   dit(/pmLu=resumePorteMonnaie\(/.test(app) && /walletAttente:pmLu\?/.test(app) && /setWidgetBase\(\{enAttente:pmLu/.test(app) && !/base0\.enAttente = /.test(app), 'la coque et le widget : le porte-monnaie lu, une seule somme');
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
   // (28 déc., constats app-chiffres.json) Ce qui vit dans la coque, la route du widget et l'écran « Argent à venir ».
+  { const co = lire('src/ecrans/Compta.jsx'), v4 = lire('src/natif/ecrans/ArgentV4.jsx');
+    dit(/const vendu = duCote\(venduT, cote\), recu = duCote\(recuT, cote\)/.test(co) && /V\.jours = parJour\(vendu, recu, V\.cle\)/.test(co) && /ecrireLocal\(CLE_COTE, x\)/.test(co), 'C9 Argent : carrés, listes et barres d’un côté viennent des MÊMES lignes filtrées ; le choix est retenu sur l’appareil');
+    dit(/\{unCote \? <BlocCote /.test(v4) && /data-arg-cote-choix/.test(v4), 'C10 Argent : sur un seul côté, rien qui mêle les sites (Par site, Ce qui sort, À venir, autres graphiques) ; le choix Vinted · eBay · Les deux en tête'); }
   dit(/annPasLus:annKO\.map\(/.test(app), 'K5 la coque publie les comptes aux annonces pas lues (`annPasLus`) avec « en ligne »');
   { const r = /const relireVentesCompte = async[\s\S]*?\n {4}\};/.exec(app); dit(!!r && /setAnnoncesTick\(/.test(r[0]), 'K7 une vente relue sur un compte relance le calcul de la coque : « Finalisé », le CA par compte et les vendues suivent « Vendu »'); }
   { const w = lire('api/widget.js'); dit(/photoVieille = Date\.now\(\) - atPhoto > 864e5/.test(w) && /moneyAuMoins: [^\n]*\|\| photoVieille/.test(w) && /Date\.parse\(s\.receivedAt \|\| ''\) > atPhoto/.test(w), 'K8 widget : la photo de plus de 24 h dit « au moins », les ventes reçues par e-mail après elle s’ajoutent'); }

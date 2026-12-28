@@ -5,7 +5,7 @@
 // Julien : « beaucoup plus d'analyses poussées des paniers moyens, des stocks, des rotations… bien encadré, pas écrit à
 // l'arrache ». Base INVENTÉE (dépôt public), le relevé de Ventes posé tel que Ventes le publie (`vrm_stats_ventes`), le stock
 // tel qu'Annonces le publie (`vrm_stats_stock`, `vrm_valeur_stock`). On juge la RÈGLE (data-* et nombres), pas les libellés :
-//   A1 la section est rendue dans Argent › Résumé (sans carte « quand je vends le mieux », décision du 23 déc.), état « lu », le nombre de ventes = celui du relevé sur la période ;
+//   A1 la section est rendue dans Argent › Résumé, derrière « Plus d'analyses » (28 déc., 5.818 : montée au toucher, jamais avant) (sans carte « quand je vends le mieux », décision du 23 déc.), état « lu », le nombre de ventes = celui du relevé sur la période ;
 //   A2 0 vente : état vide utile (une phrase), la carte du stock reste ; aucun « 0,00 € » inventé ;
 //   A3 prix d'achat manquants : couverture « k sur n » ET le geste « Saisir N prix d'achat » (N = n − k) ;
 //   A4 2 000 ventes : rendue en < 4 s après l'écran, chiffres sans débordement de carte ;
@@ -192,6 +192,15 @@ const nPeriode = (rel, p) => {
       try {
         const t0 = Date.now();
         await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
+        // (28 déc., 5.818 — Julien : « beaucoup plus simple ») Les analyses vivent derrière UN bouton « Plus d'analyses », montées
+        // seulement quand on le touche : la règle A1 devient « rendues dans Argent, au toucher de ce bouton, jamais avant ».
+        const plus = '[data-q4-plus="analyses"]';
+        await pg.waitForSelector(plus, { timeout: 45000 }).catch(() => {});
+        await pg.waitForTimeout(600);
+        const avantToucher = await pg.evaluate((q) => ({ bouton: !!document.querySelector(q), monte: !!document.querySelector('[data-argan]'), ouvert: (document.querySelector(q) || { getAttribute: () => null }).getAttribute('aria-expanded') }), plus);
+        dit(avantToucher.bouton && !avantToucher.monte && avantToucher.ouvert === 'false', 'A1 « Plus d’analyses » : un bouton, les analyses pas montées avant son toucher', avantToucher);
+        { const l = pg.locator(plus).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); if (M.tel) await l.tap().catch(() => {}); else await l.click().catch(() => {}); }
+        dit(await pg.evaluate((q) => (document.querySelector(q) || { getAttribute: () => null }).getAttribute('aria-expanded') === 'true', plus), 'A1 le bouton dit qu’il est ouvert (aria-expanded)');
         await pg.waitForFunction(() => { const s = document.querySelector('[data-argan]'); return (s && s.getAttribute('data-argan') !== 'encours') || /pas pu s'afficher|n’a pas pu s’afficher/.test(document.body.innerText); }, null, { timeout: 45000 }).catch(() => {});
         const ms = Date.now() - t0;
         await pg.evaluate(() => { const s = document.querySelector('[data-argan]'); if (s) s.scrollIntoView({ block: 'start' }); });

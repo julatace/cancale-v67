@@ -1,5 +1,14 @@
 // en · Les graphiques d’Argent et des Statistiques (26 déc.). La source : fr/graphes.js. Mêmes clés, mêmes {variables}.
 export default {
+  "cote.aria": "Platform",
+  "cote.vinted": "Vinted",
+  "cote.ebay": "eBay",
+  "cote.deux": "Both",
+  "cote.tous": "All sites",
+  "cote.pasEbay": "Not on eBay",
+  "cote.benef": "Profit before expenses",
+  "cote.prixConnus": "{k} of {n} prices known",
+  "cote.pasSu": "Not calculated yet",
   "q4.moisConnu": "Month known",
   "q4.aDater": "Undated",
   "q4.pasCalculable": "Cannot be worked out yet",

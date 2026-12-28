@@ -54,6 +54,8 @@ import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
 import { listeVendu, listeRecu, parJour, sommeC } from '../argent/quatre.js';
+import { CLE_COTE, coteValide, duCote, sitesDe, choixCotes, beneficeDuCote } from '../argent/cote.js';   // (28 déc.) un côté Vinted, un côté eBay, les deux
+import { lireLocal, ecrireLocal } from '../stockageSur.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
 import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
@@ -4690,6 +4692,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const [comptaG] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const ymNow = ymCourant();
   const [ymSel, setYmSel] = React.useState(ymNow);
+  // (28 déc., Julien : « fais un côté Vinted, un côté eBay, un côté les deux ») Le côté choisi, retenu sur CET appareil (un choix d'affichage).
+  const [coteArg, setCoteArg] = React.useState(() => coteValide(lireLocal(CLE_COTE, 'tous')));
+  const choisirCote = (c) => { const x = coteValide(c); setCoteArg(x); ecrireLocal(CLE_COTE, x); };
   const vues = (() => {
     const auj = jourVente(Date.now());
     const d0 = new Date(), yNow = d0.getFullYear();
@@ -4798,11 +4803,21 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
       const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
       const poser = (V, de, a) => {
-        const vendu = VL ? listeVendu(VL, { de, a }, titreDe) : null, recu = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null, vV = V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
+        // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
+        // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
+        const ch = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT)), cote = ch ? coteArg : 'tous';
+        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';
+        const vV = unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
+        const vR = unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
+        // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
+        const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-v2-argent-fait': cle, 'data-v2-argent-valeur': '', 'data-q4-hors-cote': 'ebay' }, liste: null });
+        // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
         V.quatre = [
           { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
-          { cle: 'recu', valeur: V.recu.valeur, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
-          porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')];
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
+          ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
         else { const M = Array.from({ length: 12 }, (_, i) => ({ jour: `${yNow}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null })); for (const l of vendu || []) M[Number(moisVente(l.ts).slice(5)) - 1].v += l.c; for (const l of recu || []) if (!l.sansDate && l.ts) M[Number(moisVente(l.ts).slice(5)) - 1].r += l.c; V.jours = vendu ? M : null; }
       };
