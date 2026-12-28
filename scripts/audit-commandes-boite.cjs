@@ -88,7 +88,7 @@ function sourceAJuger() {
 // Les mutations de l'APP (src/App.jsx, lu en mémoire, jamais écrit).
 const MUTATIONS_APP = {
   // la remboursée ne se lirait plus sur le champ machine
-  appremboursee: [[`  if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée'`, `  if (false) return { label: 'Remboursée'`]],
+  appremboursee: [[`  if (etRemb && etRemb.s >= 500 && SS_PARTI.test(etRemb.ss)) return { label: 'Remboursée'`, `  if (false) return { label: 'Remboursée'`]],
 };
 // LES VRAIES RÈGLES DE L'APP, extraites de src/App.jsx par l'analyseur (comme audit-statuts), jamais recopiées.
 let _regleApp;
@@ -123,8 +123,10 @@ function regleApp() {
       return ctx;
     };
     const nr = charge('api/_lib/colis-non-retire.js', ['str', 'RE_RETOURNE_EXPEDITEUR', 'statutRetourneExpediteur', 'etatColisNonRetire'], {}, { sourceType: 'module', plugins: [] });
-    const app = charge('src/App.jsx', ['PAS_UNE_VENTE', 'classifyOrderStatus', 'isAtRelayStatus', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', 'COLIS_DEJA_BOUGE', 'SS_EXPEDIE', '_harvestSeen', 'txnPartiPlusFrais', 'aExpedier'], { toucherMemoire: () => {} });   // (8 déc., train) aExpedier lit txnPartiPlusFrais (#1837)
-    const comp = charge('src/App.jsx', ['etapeVente', 'phaseAchat'], Object.assign({}, app, nr, { C: { warn: '#a', danger: '#b', muted: '#c', blue: '#d', accent: '#e' }, INV_STATUS: { online: { color: '#f' } }, raisonDepartPubliee: () => null, douteEnvoiPublie: () => null, texteDouteEnvoi: () => '', tr: (k) => k }));
+    const app = charge('src/App.jsx', ['PAS_UNE_VENTE', 'classifyOrderStatus', 'isAtRelayStatus', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', 'COLIS_DEJA_BOUGE', 'SS_EXPEDIE', '_harvestSeen', 'txnPartiPlusFrais', 'txnPartiEtiquette', 'aExpedier'], { toucherMemoire: () => {} });   // (8 déc., train) aExpedier lit txnPartiPlusFrais (#1837)
+    // (28 déc., matrice des états) l'étiquette d'une vente lit la décision partagée « la liste garde son état » (src/litigeFil.js)
+    const lf = charge('src/litigeFil.js', ['litigeFilMs', 'ETAT_RELU_REVENUE', 'listeFinalisee', 'listeAnnulee', 'listeRevenue', 'listeGardeSonEtat'], {}, { sourceType: 'module', plugins: [] });
+    const comp = charge('src/App.jsx', ['etapeVente', 'phaseAchat'], Object.assign({}, app, nr, { listeGardeSonEtat: lf.listeGardeSonEtat }, { C: { warn: '#a', danger: '#b', muted: '#c', blue: '#d', accent: '#e' }, INV_STATUS: { online: { color: '#f' } }, raisonDepartPubliee: () => null, douteEnvoiPublie: () => null, texteDouteEnvoi: () => '', tr: (k) => k }));
     if (typeof app.aExpedier !== 'function' || typeof comp.etapeVente !== 'function' || typeof comp.phaseAchat !== 'function' || !(app.PAS_UNE_VENTE && typeof app.PAS_UNE_VENTE.test === 'function')) return null;
     _regleApp = {
       aExpedier: app.aExpedier, isAtRelayStatus: app.isAtRelayStatus, PAS_UNE_VENTE: app.PAS_UNE_VENTE, phaseAchat: comp.phaseAchat,

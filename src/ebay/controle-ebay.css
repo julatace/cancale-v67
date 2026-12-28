@@ -28,7 +28,8 @@
   .ebc-touche.est-plein:hover:not(:disabled) { background: var(--ro-t, #131316); opacity: .9; }
   .ebc-touche.est-discret { border-color: transparent; color: var(--ro-t2, inherit); }
   .ebc-large { width: 100%; margin: 10px 0 0; }
-  @media (min-width: 744px) { .ebc-large { width: auto; min-width: 240px; } }
+  /* à l'ordinateur (la coque, src/coque.js MQ_ORDINATEUR, recopiée mot pour mot : audit-coque-tablette) : le bouton à sa largeur */
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .ebc-large { width: auto; min-width: 240px; } }
   /* « Pourquoi ? » : au bord du cadre, sans le creux de 10 px de la ligne natif ; dans une ligne de tête, à droite du titre */
   .ebc-cadre .n-pourquoi, .ebc-prets .n-pourquoi, .ebc-feuille .n-pourquoi { margin: 2px 0 0; padding: 0; }
   .ebc-tete > .n-pourquoi { flex: none; margin: 0; }

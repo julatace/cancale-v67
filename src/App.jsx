@@ -1,8 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireValeur } from './memoireLocale.js';
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
@@ -11711,10 +11711,11 @@ const finaliseeAuVersement = (o, versement) => {
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
-  // (28 déc., matrice des états) Une vente en LITIGE ou en RETOUR (la liste, ou l'état relu, src/litigeFil.js `ventesEtatRelu`) n'est
-  // pas « finalisée » par une date de versement : c'est l'état RELU de SA transaction qui tranche (une finalisée relue après elle la
-  // rend finalisée, avant elle ne la défait pas) — jamais une date seule.
-  if (o._litige || /suspend|retour\s+initi|return\s+initi/i.test(String(o.status || ''))) return false;
+  // (28 déc., matrice des états) Un litige ENCORE OUVERT lu dans la conversation (`_litige`, src/litigeFil.js : posé seulement si
+  // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
+  // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
+  // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
+  if (o._litige) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {
@@ -12355,7 +12356,10 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
   // champ machine — le détail dit seulement « Annulée » là où l'ancienne liste disait « Remboursement effectué » (30/30).
-  if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., v18-rouges2) Une LISTE déjà annulée garde son état (rien ne la ressuscite) ; mais la transaction relue NOMME cette
+  // annulation : annulée APRÈS un envoi parti ⇒ « Remboursée » (le 7 déc., audit-commandes-boite 14-15), jamais « Annulée ».
+  const etRemb = et || (et00 && classifyOrderStatus(o.status) === 'cancelled' ? et00 : null);
+  if (etRemb && etRemb.s >= 500 && SS_PARTI.test(etRemb.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
   // (28 déc., matrice des états) Une vente SUSPENDUE (litige lu dans la conversation, « Order suspended. », 430 sans transaction
   // relue) n'est pas annulée : Vinted tranche encore — la même case que l'écran Ventes (Litiges), jamais « Annulée ».
   if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };

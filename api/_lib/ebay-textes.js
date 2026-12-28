@@ -495,6 +495,7 @@ export const CODES_TEXTE_EBAY = Object.freeze({
  "eBay n'a pas rendu l'adresse de la photo — elle n'est pas ajoutée.": "renduAdressePhotoAjoutee",
  "eBay n'a pas rendu l'annonce — rien n'a été envoyé.": "renduAnnonceEnvoye",
  "eBay n’a pas rendu l’annonce — rien n’a été envoyé.": "renduAnnonceEnvoye2",
+ "eBay n'a pas rendu l'annonce — le nombre de photos n'est pas su.": "renduAnnonceNombrePhotos",
  "eBay n'a pas rendu l'annonce — rien n'a été remis.": "renduAnnonceRemis",
  "eBay n'a pas rendu l'annonce pour vérifier son prix actuel — rien n'a été changé.": "renduAnnonceVerifierPrix",
  "eBay n'a pas rendu tes annonces.": "renduAnnonces",

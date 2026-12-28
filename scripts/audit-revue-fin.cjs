@@ -282,7 +282,12 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
     // (22 déc.) Plus de crédit de semaine : B135 devient « vérification pas notée ⇒ à réessayer » (Stripe rejoue).
     dit(/if \(!\(await patch\(owner, clientParrain \? \{ credit_filleul_le/.test(pa) && !/crediter\(client, `\$\{owner\}:filleul`/.test(pa), 'B135 vérification pas notée ⇒ « à réessayer » (Stripe rejoue) ; aucun crédit de semaine');
     const wi = sansCommentaires(lire('api/widget.js'));
-    dit(!/fetchPaginated\([^;]*\)\.catch\(/.test(wi), 'B138 widget : plus de `.catch` mort sur une lecture qui ne lève jamais');
+    // (28 déc.) le `.catch` jugé est celui posé SUR fetchPaginated(…) (parenthèses équilibrées) : celui de lireLignesLitiges(…),
+    //   qui l'appelle en argument et peut lever en lisant les conversations, n'est pas une lecture morte.
+    const catchSurFetch = (code) => { for (let i = code.indexOf('fetchPaginated('); i >= 0; i = code.indexOf('fetchPaginated(', i + 1)) {
+      let p = 0, j = i + 'fetchPaginated'.length; for (; j < code.length; j++) { if (code[j] === '(') p++; else if (code[j] === ')' && --p === 0) break; }
+      if (/^\s*\.catch\(/.test(code.slice(j + 1, j + 30))) return true; } return false; };
+    dit(!catchSurFetch(wi), 'B138 widget : plus de `.catch` mort sur une lecture qui ne lève jamais');
     const cpa = sansCommentaires(lire('api/_lib/clients-partis.js'));
     dit(/mentionsOk = !!\(m && !m\.erreur\)/.test(cpa) && /if \(!mentionsOk\) \{ ign\(/.test(cpa), 'B143 mentions légales illisibles ⇒ aucun e-mail de départ');
     dit(/mailsSuppression\[issue\] \+= 1/.test(cpa) && /smtp: cfg\.pret, mailsSuppression \}/.test(cpa), 'M102 l’issue de l’e-mail « compte supprimé » est comptée dans la réponse du cron');
