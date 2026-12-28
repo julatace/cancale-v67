@@ -102,11 +102,15 @@ const DANS_PAGE = () => {
     marche(r);
     return h.replace(/il y a [^<]{1,24}|à l'instant|\d{1,2}:\d{2}(:\d{2})?|\d+ ?(s|min|h)\b/g, '~').replace(/data-(lu|at|t|vu|depuis|fav-dans|os-t)=\d+/g, '');
   };
-  // Les rendus : chaque remplacement d'enfants dans l'ombre est compté (le rendu du panneau remplace tout son contenu).
+  // Les rendus : chaque remplacement qui ENLÈVE un bouton de l'ombre est compté (le rendu du panneau remplace tout son contenu).
   let rendus = 0;
-  const observer = () => { const r = racine(); if (!r || window.__bancObs) return; window.__bancObs = new MutationObserver((l) => { for (const m of l) if (m.type === 'childList' && m.removedNodes.length > 3) { rendus++; break; } }); window.__bancObs.observe(r, { childList: true, subtree: true }); };
+  const observer = () => { const r = racine(); if (!r || window.__bancObs) return; window.__bancObs = new MutationObserver((l) => { for (const m of l) if (m.type === 'childList' && Array.from(m.removedNodes).some((n) => n.nodeType === 1 && (n.tagName === 'BUTTON' || (n.querySelector && n.querySelector('button'))))) { rendus++; break; } }); window.__bancObs.observe(r, { childList: true, subtree: true }); };
   observer();
-  window.__banc = { lister, point, etat, rendus: () => rendus, observer,
+  // Les clics VRAIS qui arrivent aux gestionnaires du panneau (posé sous la racine : la garde du double clic, sur la racine, passe avant).
+  let clics = 0;
+  const compteur = () => { const r = racine(); const c = r && (window.__bancFenetre ? document.body : r.querySelector('.carte')); if (!c || c.__bancClics) return; c.__bancClics = true; c.addEventListener('click', (e) => { if (e.isTrusted) clics++; }, true); };
+  compteur();
+  window.__banc = { lister, point, etat, rendus: () => rendus, observer, clics: () => clics, compteur,
     ouverte: () => { if (window.__bancFenetre) return true; const r = racine(); const c = r && r.querySelector('.carte'); return !!(c && c.classList.contains('on')); },
     page: () => { const r = racine(); const v = r && r.querySelector('[data-vx]'); return v ? v.getAttribute('data-page') : null; },
     // Ce que fait une capture de Vinted pendant qu'il appuie : le panneau se relit, puis se redessine.
@@ -162,8 +166,10 @@ let GARDEE = null;
 async function sessionPour(page) { if (GARDEE && GARDEE.page === page) { const t = GARDEE.t; GARDEE = null; return t; } if (GARDEE) { await GARDEE.t.fermer(); GARDEE = null; } return session(await lancer(), page); }
 async function essai(_nav, page, s, mode) {
   for (let i = 0; ; i++) {
-    try { return await essai1(page, s, mode); }
-    catch (e) { GARDEE = null; if (!/crash|closed|Target|détruit|destroyed/i.test(String(e && e.message))) throw e; if (i >= 4) return { absent: true, tombe: true }; console.log(`     (navigateur tombé, essai rejoué : ${String(e.message).split('\n')[0].slice(0, 80)})`); try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 8000)); }
+    // Un renderer tué en silence (mémoire de la machine) laisse un appel Playwright pendu : 150 s au plus, puis on rejoue.
+    let minut; const delai = new Promise((_, ko) => { minut = setTimeout(() => ko(new Error('Target : délai dépassé (renderer tué ?)')), 150000); });
+    try { const r = await Promise.race([essai1(page, s, mode), delai]); clearTimeout(minut); return r; }
+    catch (e) { clearTimeout(minut); GARDEE = null; if (!/crash|closed|Target|détruit|destroyed/i.test(String(e && e.message))) throw e; if (i >= 4) return { absent: true, tombe: true }; console.log(`     (navigateur tombé, essai rejoué : ${String(e.message).split('\n')[0].slice(0, 80)})`); try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 8000)); }
   }
 }
 // Un essai : `mode` = 'clic' | 'pendant' | 'double'.
@@ -177,7 +183,7 @@ async function essai1(page, s, mode) {
     const n0 = t.messages.length, er0 = t.erreurs.length, st0 = JSON.stringify(t.m.f.store), url0 = t.pg.url(), ouv0 = await t.pg.evaluate(() => window.__ouverts.length);
     let rerendu = null;
     if (mode === 'clic') { await t.pg.mouse.move(pt.x, pt.y, { steps: 2 }); await t.pg.mouse.down(); await t.pg.waitForTimeout(60); await t.pg.mouse.up(); }
-    else if (mode === 'double') { await t.pg.mouse.move(pt.x, pt.y, { steps: 2 }); await t.pg.mouse.dblclick(pt.x, pt.y, { delay: 40 }); }
+    else if (mode === 'double') { await t.pg.evaluate(() => window.__banc.compteur()); const k0 = await t.pg.evaluate(() => window.__banc.clics()); await t.pg.mouse.move(pt.x, pt.y, { steps: 2 }); await t.pg.mouse.dblclick(pt.x, pt.y, { delay: 40 }); await t.pg.waitForTimeout(80); var clicsArrives = (await t.pg.evaluate(() => window.__banc.clics())) - k0; }
     else {
       await t.pg.mouse.move(pt.x, pt.y, { steps: 2 });
       const r0 = await t.pg.evaluate(() => window.__banc.rendus());
@@ -194,7 +200,7 @@ async function essai1(page, s, mode) {
     const msgs = t.messages.slice(n0);
     const ouv1 = await t.pg.evaluate(() => window.__ouverts.length).catch(() => ouv0);
     const ecritures = msgs.filter((x) => !estLecture(x.msg)).map((x) => x.msg.action + (x.msg.quoi ? ':' + x.msg.quoi : ''));
-    const r = { pt, e0, e1, ecran: e1 !== e0, ecritures, toutes: msgs.map((x) => x.msg && x.msg.action), ecriture: JSON.stringify(t.m.f.store) !== st0, adresse: t.pg.url() !== url0, ouvert: ouv1 > ouv0, erreurs: t.erreurs.slice(er0), rerendu, muets: msgs.filter((x) => x.muet).map((x) => x.msg.action), leves: msgs.filter((x) => x.leve).map((x) => x.msg.action + ' : ' + x.leve) };
+    const r = { clics: typeof clicsArrives === 'number' ? clicsArrives : null, pt, e0, e1, ecran: e1 !== e0, ecritures, toutes: msgs.map((x) => x.msg && x.msg.action), ecriture: JSON.stringify(t.m.f.store) !== st0, adresse: t.pg.url() !== url0, ouvert: ouv1 > ouv0, erreurs: t.erreurs.slice(er0), rerendu, muets: msgs.filter((x) => x.muet).map((x) => x.msg.action), leves: msgs.filter((x) => x.leve).map((x) => x.msg.action + ' : ' + x.leve) };
     garder = !r.adresse && !r.ouvert && !r.ecriture && !ecritures.length && (await t.revenir());
     return r;
   } finally { if (garder) GARDEE = { page, t }; else await t.fermer(); }
@@ -248,18 +254,22 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
         }
         const X = A && effet(A, false) ? A : B;
         if (X.ecritures.length && !X.ecran && !X.ouvert && !X.adresse) R.sansRetour.push(`${nom} ⇒ ${X.ecritures.join(', ')}`);
-        // C : le double clic n'envoie pas deux fois une écriture.
-        if (X.ecritures.length) {
+        // C : un double clic = UN geste. Le second clic n'arrive pas aux gestionnaires (il retomberait sur le bouton redessiné :
+        //    même demande deux fois, ou le « Oui » d'une confirmation à peine ouverte) ; et aucune écriture ne part deux fois.
+        //    Sauf les boutons faits pour être répétés (± d'un délai, « Voir plus ») et les cases.
+        const repete = /data-(repete|rl-delai-plus|rl-delai-moins|gb-moins|gb-plus|ven-plus|msg-plus|ann-plus|ret-plus|ij-plus)\b/.test(c.s) || c.tag === 'INPUT' || c.tag === 'LABEL';
+        if (effet(X, false) && !repete) {
           const C = await essai(nav, page, c.s, 'double');
-          if (!C.absent) {
+          if (!C.absent && !C.tombe) {
             const a = compte(X.ecritures), cc = compte(C.ecritures || []);
             const deux = Object.keys(cc).filter((k) => cc[k] > (a[k] || 0));
-            ligne.C = { ecritures: C.ecritures };
+            ligne.C = { ecritures: C.ecritures, clics: C.clics };
             noter(nom, C, 'double');
             if (deux.length) R.doubles.push(`${nom} ⇒ ${deux.map((k) => `${k} ×${cc[k]}`).join(', ')}`);
+            if (C.clics > 1) R.doubles.push(`${nom} ⇒ le second clic du double clic arrive aux gestionnaires (${C.clics} clics)`);
           }
         }
-        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && effet(A, false) ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.ecritures.join('+') : ''} (${Math.round((Date.now() - tc0) / 1000)} s)`);
+        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && effet(A, false) ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.clics + ' clic(s) ' + ligne.C.ecritures.join('+') : ''} (${Math.round((Date.now() - tc0) / 1000)} s)`);
       }
       if (GARDEE) { await GARDEE.t.fermer(); GARDEE = null; }
       console.log(`  · ${page} : ${Math.min(ctl.length, MAX)} contrôle(s)`);
@@ -275,7 +285,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
   dit(R.couverts.length === 0, 'chaque contrôle reçoit le clic à son centre (rien par-dessus)', L(R.couverts));
   dit(R.morts.length === 0, 'chaque clic à la souris produit un effet', L(R.morts));
   dit(R.perdus.length === 0, 'aucun clic perdu quand le panneau se relit pendant l’appui', L(R.perdus));
-  dit(R.doubles.length === 0, 'un double clic n’envoie jamais deux fois la même demande', L(R.doubles));
+  dit(R.doubles.length === 0, 'un double clic ne fait qu’un geste (un seul clic aux gestionnaires, jamais deux fois la même demande)', L(R.doubles));
   dit(R.erreurs.length === 0, 'aucune erreur de page ni de console', L(R.erreurs));
   dit(R.muets.length === 0 && R.leves.length === 0, 'le fond répond à chaque demande sans lever', L(R.muets.concat(R.leves)));
   if (R.petits.length) console.log(`  ⚠️ cibles de moins de 44 px (rapporté ; jugé par panneau-tout-toucher) : ${L(R.petits)}`);
