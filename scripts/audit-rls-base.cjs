@@ -46,6 +46,7 @@ const DEFINER_CLIENT_RELUES = new Set([
   'vrm_equipe_colis',            // garde : vrm_equipe_actif(p_vendeur) — auth.uid() membre ACTIF du vendeur
   'vrm_equipe_vendeur',          // l'en-tête x-vrm-equipe n'est cru que si vrm_equipe_actif() le confirme
   'vrm_communaute_classement',   // le classement public (inscrits seulement), calculé par vrm_communaute_classement_calc
+  'vrm_maj_par_la_base_prete',   // (083) oui / non : le déclencheur et l'index de la 056 sont-ils posés ? aucun paramètre, lit le catalogue seul, aucune ligne d'un vendeur
   'vrm_accomp_pro_apercu',       // l'aperçu d'un groupe par SON code : délègue à vrm_accomp_apercu (qui lit auth.uid())
 ]);
 

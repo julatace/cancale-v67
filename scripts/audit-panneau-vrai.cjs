@@ -65,7 +65,7 @@ function accueil(L, { achats = null, chiffres = null, plan = 'extension', jours 
   const src = [bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
   const rien = "''", vides = ['restrictionsAccueilHtml', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
-  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
+  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR'; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
     const globalThis = { VRM_ACCUEIL: PG0, VRM_OFFRES: {} }, offreE = () => offre, toutPlan = (p) => p === 'pro' || p === 'illimite', tel10 = () => false, chargerAchats = () => {}, lireChiffres9 = () => {}, achatsAt = Date.now(), autoItems6 = () => [], bmLu = () => null, compte8 = () => 0, acheteursAccueil9 = () => [], pageMontree6 = () => true, LANGUE_P = () => 'fr-FR',
       NOM_OFFRE = {}, PAGES6 = {}, ETAT_V6 = { pas_su: ['x'] }, eurosL = String, euroTxt = String, depuis = String, impEnVol = false, impEtat = null, calcVol9 = false; const etat = {};
     ${src}\n return accueilHtml({ plateforme: 'vinted', site: {} });`);
@@ -150,7 +150,7 @@ const base = (x) => Object.assign({ main: { vinted_annonce_numeros: {} }, vinted
     const h = A.etiquette.mots({ reglage: { coupees: [], moins: [], plus: [] }, familles: [], tape: 'pas "avant" lundi' }, { TU, esc: globalThis.VRM_UI.esc }); dit(/value="pas &quot;avant&quot; lundi"/.test(h), 'P10 · le mot tapé revient après un rendu', h.slice(-300));
     const i = VB.indexOf("carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]')"), l = i < 0 ? '' : VB.slice(i, VB.indexOf('\n', i)); let g = null;
     if (l) g = new Function(`let gb9 = {}, F = null; const carte = { addEventListener: (_, f) => { F = f; } }; ${l}\n F({ target: { closest: () => ({ value: 'attendre' }) } }); return gb9;`)(); dit(g && g.tape === 'attendre', 'P10 · ce qu’il tape est retenu', g);
-    dit(/iaJournalEffacer[\s\S]{0,300}iaJ9Ko = \(r && r\.raison\)/.test(VB) && /data-ij-ko/.test(VB) && /quoi: 'annuler', id: a\('data-ir9-annuler'\) \}, \(r\) => \{ if \(!\(r && r\.ok\)\) \{ iaR9Ko/.test(VB), 'P10 · « Effacer » et « Annuler » refusés le disent');
+    dit(/iaJournalEffacer[\s\S]{0,300}iaJ9Ko = (?:\(r && r\.raison\)|raisonIci\(r\) \|\| TU\()/.test(VB) && /data-ij-ko/.test(VB) && /quoi: 'annuler', id: a\('data-ir9-annuler'\) \}, \(r\) => \{ if \(!\(r && r\.ok\)\) \{ iaR9Ko/.test(VB), 'P10 · « Effacer » et « Annuler » refusés le disent');
   });
   // P11 (photo de Julien, 27 déc.) : une réponse écrite, jamais partie, sous « À toi de répondre » — rien ne le disait.
   await essai('P11', async () => {

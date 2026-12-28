@@ -46,8 +46,16 @@ function cleNonNumerique(src, expr) {
     return vals.length > 0 && vals.length === paires && vals.every((v) => /^[A-Za-z_][\w]*$/.test(v));
   }
   m = /^([a-zA-Z_]\w*)\(\s*\w+\s*\)$/.exec(expr);
-  if (m) return new RegExp('const\\s+' + m[1] + "\\s*=\\s*\\(\\s*(\\w+)\\s*\\)\\s*=>\\s*'[A-Za-z_]'\\s*\\+\\s*String\\(\\s*\\1\\s*\\)\\s*;").test(src);
+  if (m) return new RegExp('const\\s+' + m[1] + "\\s*=\\s*\\(\\s*(\\w+)\\s*\\)\\s*=>\\s*'[A-Za-z_]'\\s*\\+\\s*String\\(\\s*\\1\\s*\\)\\s*;").test(src) || prefixeImporte(src, m[1]);
   return false;
+}
+// (28 déc.) Le même helper, IMPORTÉ : sa définition est lue dans le fichier nommé par l'import, et commence par une lettre entre apostrophes
+// suivie d'une concaténation (jamais un choix `? :` qui pourrait rendre autre chose).
+function prefixeImporte(src, nom) {
+  const im = [...src.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(\.[^']+)'/g)].find((x) => x[1].split(',').map((y) => y.trim()).includes(nom));
+  if (!im) return false;
+  const f = fichiers.find((g) => path.basename(g) === path.basename(im[2])); if (!f) return false;
+  return new RegExp('export\\s+const\\s+' + nom + "\\s*=\\s*\\(\\s*\\w+\\s*\\)\\s*=>\\s*'[A-Za-z_]\\w*'\\s*\\+\\s*[^?;|&]+;").test(lire(f));
 }
 const fautes = [];
 for (const f of fichiers) {
