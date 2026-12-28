@@ -4473,7 +4473,7 @@
     tch_effacer_1: { fr: "Effacer", en: "Clear", es: "Borrar", it: "Cancella", de: "Entfernen" },
     tch_msg_pas_parti: { fr: "Message à {nom} : pas parti", en: "Message to {nom}: not sent", es: "Mensaje a {nom}: no enviado", it: "Messaggio a {nom}: non inviato", de: "Nachricht an {nom}: nicht gesendet" },
     tch_msg_pas_parti_0: { fr: "Message : pas parti", en: "Message: not sent", es: "Mensaje: no enviado", it: "Messaggio: non inviato", de: "Nachricht: nicht gesendet" },
-    tch_reessayer: { fr: "Réessayer", en: "Try again", es: "Reintentar", it: "Riprova", de: "Erneut senden" },
+    tch_reessayer: { fr: "Réessayer", en: "Try again", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
     tch_ouvrir: { fr: "Ouvrir", en: "Open", es: "Abrir", it: "Apri", de: "Öffnen" },
     tch_relance_ok: { fr: "C’est parti.", en: "Sent.", es: "Enviado.", it: "Inviato.", de: "Gesendet." },
     tch_relance_deja: { fr: "Déjà relancé : regarde la conversation.", en: "Already retried: check the conversation.", es: "Ya reenviado: mira la conversación.", it: "Già rilanciato: guarda la conversazione.", de: "Schon erneut gesendet: Sieh dir die Unterhaltung an." },
