@@ -464,6 +464,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **28 déc. · Republier, session Vinted expirée** : relecture ratée ⇒ SA raison (jamais « la description », « le site a refusé ») ; 401 refait une fois après renouvellement · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
 - **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
 - **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Vente du jour en direct** : prise Realtime muette (battement sans réponse 10 s) ⇒ rouverte aussitôt · `2026-12-28-vente-du-jour.md` · geste : aucun.

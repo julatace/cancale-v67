@@ -75,8 +75,14 @@ async function lireDecisions(uids) {
     return l.flatMap((r) => { const u = String(r.id || '').slice(7); return s.has(u) && Array.isArray(r.j) ? r.j.slice(-40).map((x) => ({ ...x, uid: u })) : []; }); } catch (_) { return null; }
 }
 
+// 28 déc. (prepares, Julien : « Bonjour {pseudo} ») : un message PAS encore parti se lit comme il partirait — {pseudo} = la personne lue
+//    (sinon retiré, comme l'envoi neutre), {article} = son titre ; un message parti montre le texte PARTI (`x.p`), tel quel.
+export function texteLisibleIa(x, t) {
+  if (!t || (x && x.p)) return t || '';
+  return String(t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, (m) => (x && x.q ? m.replace(/\{[^}]*\}/, x.q) : '')).replace(/\{article\}/g, (x && x.t) || 'cet article').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+}
 function Action({ x, ouverte, basculer, decision }) {
-  const e = etatIa(x), t = texteIa(x), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
+  const e = etatIa(x), t = texteLisibleIa(x, texteIa(x)), champs = champsIa(x), num = /^num:(.+)$/.exec(String(x.a || '')), sorte = tr('iaJ.s.' + x.s), n = num ? 'N° ' + num[1] : '';
   // UNE ligne = l'heure, QUI, QUOI, le RÉSULTAT (27 déc.).
   const qui = x.q || x.t || n || sorte, quoi = [sorte === qui ? '' : sorte, x.q ? x.t : '', n && n !== qui ? n : ''].filter(Boolean).join(' · ');
   return (
@@ -128,7 +134,9 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
         <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
         <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
-          {Object.keys(FILTRES_IA).filter((k) => k === 'tout' || k === f || actionsIa(tous, k).length).map((k) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.tout' : 'iaJ.f.' + k)}{j ? <i>{actionsIa(tous, k).length}</i> : null}</button>)}
+          {/* 28 déc. (Julien : « 47 écrit trois fois ») : « Tout » dit SA période (le journal garde 30 jours) ; un filtre qui garderait TOUT
+              (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
+          {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
         {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
