@@ -12569,7 +12569,10 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
   // champ machine — le détail dit seulement « Annulée » là où l'ancienne liste disait « Remboursement effectué » (30/30).
-  if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., v18-rouges2) Une LISTE déjà annulée garde son état (rien ne la ressuscite) ; mais la transaction relue NOMME cette
+  // annulation : annulée APRÈS un envoi parti ⇒ « Remboursée » (le 7 déc., audit-commandes-boite 14-15), jamais « Annulée ».
+  const etRemb = et || (et00 && classifyOrderStatus(o.status) === 'cancelled' ? et00 : null);
+  if (etRemb && etRemb.s >= 500 && SS_PARTI.test(etRemb.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
   // (28 déc., matrice des états) Une vente SUSPENDUE (litige lu dans la conversation, « Order suspended. », 430 sans transaction
   // relue) n'est pas annulée : Vinted tranche encore — la même case que l'écran Ventes (Litiges), jamais « Annulée ».
   if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
