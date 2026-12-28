@@ -86,6 +86,8 @@ const DANS_LA_PAGE_CLIC = (mut) => {
 };
 
 const LECTURE = /^(GET|HEAD)$/;
+// Une LECTURE qui part en POST : la photo d'une annonce lue par le serveur (`api/compte.js` `photo` : lire, rien d'écrit).
+const LECTURE_POST = /\/api\/compte\?mode=photo\b/;
 const ENGAGE = /supprim|effac|envo[iy]|accept|refus|pa[iy]e[rz]?\b|payer|publi|retir|vider|r[ée]initialis|d[ée]connect|r[ée]sili|annuler l.abonnement|fusionner|d[ée]finitiv/i;
 const TOGGLE = (o, e) => /^(switch|checkbox|radio|menuitemradio)$/.test(o.role) || /^(checkbox|radio)$/.test(o.type) || (e && e.attrs && e.attrs['aria-checked'] != null);   // un double clic sur une case la coche puis la décoche : voulu
 const REPETE = (o) => /^(INPUT|SELECT|TEXTAREA)$/.test(o.tag) || /vrm-cp-t|data-repete|stepper|pas-plus|pas-moins/i.test(o.fam + ' ' + o.sig) || /^[+−\-]$/.test(o.lib.trim());
@@ -126,7 +128,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
     try { ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); } catch (_) { await relancer(); ({ ctx, pg, J } = await B.ouvrir(nav(), vue, base)); }
     mort = false; cdp = null;
     pg.on('crash', () => { mort = true; });
-    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; if (!LECTURE.test(r.method())) { ext.ecritures++; // Une route de l'API à plusieurs gestes (`/api/ebay` : status, authurl, relire…) : le geste fait partie de l'écriture — une
+    pg.on('request', (r) => { const u = r.url(); if (!/\/rest\/v1\/|\/api\/|\/functions\/v1\//.test(u)) return; ext.requetes++; if (!LECTURE.test(r.method()) && !LECTURE_POST.test(u)) { ext.ecritures++; // Une route de l'API à plusieurs gestes (`/api/ebay` : status, authurl, relire…) : le geste fait partie de l'écriture — une
       // lecture d'état qui arrive après la navigation n'est pas « la même écriture deux fois » qu'un authurl.
       let act = ''; try { const j = /\/api\//.test(u) ? JSON.parse(r.postData() || 'null') : null; if (j && typeof j.action === 'string') act = '#' + j.action.slice(0, 20); } catch (_) {}
       ext.ecrits.push(r.method() + ' ' + decodeURIComponent(u).replace(/^.*\/(rest\/v1|api|functions\/v1)\//, '').slice(0, 70) + act); } });
@@ -316,7 +318,9 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           L.ecrA = rA.ex.ecrits.slice(0, 6);
           L.B = (remplace ? (rB.tenu.connecte ? 'déplacé pendant l’appui' : 'remplacé pendant l’appui') + (rB.rattrape ? ', rattrapé' : '') + ' · ' : '') + (rB.g || 'rien') + (rB.d ? ' : ' + String(rB.d).slice(0, 50) : '');
           if (!gA) { ligneEcran.morts++; await defaut('mort', 'touché deux fois : rien ne change (ni écran, ni feuille, ni état, ni requête, ni message)'); }
-          if (engage && rA.ex.ecritures && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${rA.ex.ecrits.slice(0, 3).join(', ')}) sans confirmation visible`);
+          // Une écriture DU geste (pas une écriture de fond apprise pendant les silences : synchronisation, photos)
+          const sienne = rA.ex.ecrits.filter((x) => !BRUIT.has(x));
+          if (engage && sienne.length && !(rA.ap && rA.av && rA.ap.cle.n > rA.av.cle.n) && !rA.ex.dialogues.length) await defaut('sans-confirmation', `« ${o.lib} » a écrit (${sienne.slice(0, 3).join(', ')}) sans confirmation visible`);
           if (remplace && !rB.agitAppui && !rB.rattrape && gA && gA !== 'choisi' && (FORT.test(gA) ? rB.g !== gA : true)) { ligneEcran.perdus++; await defaut('perdu', `l’écran s’est redessiné pendant l’appui (${rB.tenu.connecte ? 'bouton déplacé' : 'bouton remplacé'}) : attendu « ${L.A} », obtenu « ${rB.g || 'rien'} »`); }
           if (!gA || gA === 'choisi') { R.lignes.push(L); return; }
 
