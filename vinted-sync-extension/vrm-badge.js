@@ -12933,24 +12933,24 @@ function vrmVerifVisible(sel) {
   // commande bloquée, canal de la page absent) — ou ne répond plus du tout.
   let repTexte = '', repEtat = '';
   const repHtml = () => (repTexte ? `<div class="rep" data-rep="${esc(repEtat)}" role="status">${esc(repTexte)}</div>` : '');
-  const NOMS_REP = { session: 'session VRM', file: 'commande bloquée', canal: 'page Vinted' };
+  const NOMS_REP = { session: 'p_rep_session', file: 'p_rep_file', canal: 'p_rep_canal' };
   function brancherReparer() {
     const b = carte.querySelector('[data-reparer]');
     if (!b) return;
     b.addEventListener('click', () => {
-      b.disabled = true; b.textContent = 'Réparation…';
-      if (!etat) { reparationPosee = false; reparer(true); repEtat = 'attente'; repTexte = 'L’extension redémarre si elle ne répond toujours pas.'; setTimeout(() => { rafraichir(); }, 7000); rendre(); return; }
+      b.disabled = true; b.textContent = TU('p_reparation');
+      if (!etat) { reparationPosee = false; reparer(true); repEtat = 'attente'; repTexte = TU('p_redemarre'); setTimeout(() => { rafraichir(); }, 7000); rendre(); return; }
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reparer' }, (r) => {
           void chrome.runtime.lastError;
           if (r && r.ok) {
             const reste = Array.isArray(r.reste) ? r.reste : [];
             repEtat = reste.length ? 'reste' : 'ok';
-            repTexte = reste.length ? 'Pas réparé : ' + reste.map((x) => NOMS_REP[x] || x).join(', ') + '. Envoie un rapport.' : 'Réparé ✓';
-          } else { repEtat = 'refus'; repTexte = (r && r.raison) || 'L’extension n’a pas répondu. Réessaie.'; }
+            repTexte = reste.length ? TU('p_pas_repare', { liste: reste.map((x) => (NOMS_REP[x] ? TU(NOMS_REP[x]) : x)).join(', ') }) : TU('p_repare');
+          } else { repEtat = 'refus'; repTexte = (r && r.raison) || TU('ac9_erreur'); }
           rafraichir();
         });
-      } catch (_) { repEtat = 'refus'; repTexte = 'L’extension n’a pas répondu. Réessaie.'; rendre(); }
+      } catch (_) { repEtat = 'refus'; repTexte = TU('ac9_erreur'); rendre(); }
     });
   }
   let rapTexte = '';
@@ -12958,14 +12958,14 @@ function vrmVerifVisible(sel) {
     const b = carte.querySelector('[data-rapport]');
     if (!b) return;
     b.addEventListener('click', () => {
-      b.disabled = true; b.textContent = 'Envoi…';
+      b.disabled = true; b.textContent = TU('m_envoi');
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'rapport' }, (r) => {
           void chrome.runtime.lastError;
-          rapTexte = r && r.ok ? 'Rapport envoyé ✓ (sans tes données)' : ((r && r.raison) || 'Rapport pas envoyé. Réessaie.');
+          rapTexte = r && r.ok ? TU('p_rapport_ok') : ((r && r.raison) || TU('p_rapport_ko'));
           rendre();
         });
-      } catch (_) { rapTexte = 'Rapport pas envoyé. Réessaie.'; rendre(); }
+      } catch (_) { rapTexte = TU('p_rapport_ko'); rendre(); }
     });
   }
 
@@ -13644,7 +13644,7 @@ function vrmVerifVisible(sel) {
     if (rev && (rev.etat === 'ok' || rev.etat === 'erreur')) {
       doigt = true; carte.classList.add('on');
       if (rev.etat === 'ok' && etat && etat.vrm && etat.vrm.connecte) { justeConnecte = true; formulaireDemande = false; }
-      else if (rev.etat === 'erreur') { formulaireDemande = true; erreurAuRetour = rev.message || 'La connexion n’a pas abouti.'; }
+      else if (rev.etat === 'erreur') { formulaireDemande = true; erreurAuRetour = rev.message || TU('cx_err_abouti'); }
     }
     // (21 déc., `miniconnecte`) Le tout petit panneau dit la connexion une fois ; une déconnexion réarme.
     if (etat && etat.vrm && etat.vrm.connecte === false) mini10ConnecteDit = false;
@@ -13813,7 +13813,7 @@ function vrmVerifVisible(sel) {
     const f = document.createElement('iframe');
     // (23 déc.) « Créer mon compte » (Premiers pas, feuille des offres) : le cadre s'ouvre sur la CRÉATION, pas sur la connexion.
     f.src = chrome.runtime.getURL('popup.html') + '?mode=carte' + (changerCompte ? '&changer=1' : '') + (modeCx === 'creer' ? '&creer=1' : '');
-    f.title = 'Connexion à VRM';
+    f.title = TU('cx_cadre_titre');
     f.setAttribute('data-cadre-connexion', '');
     f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:0;background:transparent;color-scheme:normal;visibility:hidden;';
     poserHtml(connexion, `${teteFeuille()}${erreurAuRetour ? `<div class="err" role="alert">${esc(erreurAuRetour)}</div>` : ''}<div class="etat" data-cadre-attente>${esc(TU('cx_connexion'))}</div>`);
@@ -14292,7 +14292,7 @@ function vrmVerifVisible(sel) {
     direErreur(''); direEtat(TU('cx_fourn_onglet', { f: NOM_FOURN[f] }));
     demanderAuFond({ from: 'vrm-badge', action: 'oauthDepart', fournisseur: f }, (r, muet) => {
       if (muet || !r) { direEtat(''); direErreur('L’extension n’a pas répondu. Connecte-toi avec un code reçu par e-mail.'); return; }
-      if (!r.ok) { direEtat(''); direErreur(r.message || 'La connexion n’a pas pu démarrer.'); return; }
+      if (!r.ok) { direEtat(''); direErreur(r.message || TU('cx_err_demarrer')); return; }
       // Sans fenêtre : CET onglet navigue (jamais un onglet de plus, jamais window.open).
       if (r.memeOnglet && typeof r.url === 'string' && URL_AUTORISE.test(r.url) && r.url.split('?provider=')[1].startsWith(f + '&')) {
         if (CADRE) { direAuSite({ __vrmCarte: 'aller', url: r.url }); return; }   // c'est l'onglet du site qui part, pas le cadre
@@ -14776,7 +14776,7 @@ function vrmVerifVisible(sel) {
       if (zone !== 'local') return;
       // 5.329 : Google / Discord dans la petite fenêtre — un refus est dit dans la carte.
       const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
-      if (o && o.etat === 'erreur' && formulaireEl) { direEtat(''); direErreur(o.message || 'La connexion n’a pas abouti.'); }
+      if (o && o.etat === 'erreur' && formulaireEl) { direEtat(''); direErreur(o.message || TU('cx_err_abouti')); }
       if (o && o.etat === 'mfa' && formulaireEl && modeCx !== 'mfa') { modeCx = 'mfa'; poserFormulaire(true, true); focaliser(); }   // 5.460
       if (ch.vrmApparence) { const m = ch.vrmApparence.newValue; modeApparence = ['clair', 'sombre', 'auto', 'soir'].includes(m) ? m : null; appliquerTeinte(); }
       if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes || ch.vrmLogins) rafraichirBientot(ch.vrmSession || ch.vrmBascule || ch.vrmChoixComptes ? 0 : 400);
