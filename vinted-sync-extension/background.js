@@ -22513,13 +22513,13 @@ const FILS_LOT = 40, FILS_TOUT_DES = 120;
 let _filsOffres = null;   // { cle, m: Map(id → { v, r }) }
 async function filsPourOffres(uid) {
   const s = await loadSession().catch(() => null), cle = `${(s && s.user_id) || ''}|${uid}`, alleger = (r) => (/offer/i.test(JSON.stringify(r.msgs || [])) ? r : Object.assign({}, r, { msgs: [] }));
-  const c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
+  const g = _base.gen, c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
   const q = `app_data?id=like.harvest_${uid}_conv_*`, vers = await sbGetTout(`${q}&select=id,cap:meta->>capturedAt,rev:meta->>rev`); if (!Array.isArray(vers)) return null;
   const neufs = vers.filter((x) => { const k = c && c.get(x.id); return !k || !v(x) || k.v !== v(x); }).map((x) => x.id), lus = new Map();
   if (neufs.length > FILS_TOUT_DES) { const l = await sbGetTout(`${q}&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
   else for (let i = 0; i < neufs.length; i += FILS_LOT) { const l = await sbGet(`app_data?id=in.(${neufs.slice(i, i + FILS_LOT).join(',')})&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
   const m = new Map(); for (const x of vers) { const r = lus.get(x.id) || (c && c.get(x.id) && c.get(x.id).r); if (r) m.set(x.id, { v: v(x), r }); }
-  _filsOffres = { cle, m };
+  if (g === _base.gen) _filsOffres = { cle, m };
   return [...m.values()].map((x) => x.r);
 }
 async function offresEnAttenteLues(uid) {
@@ -59122,6 +59122,12 @@ function oublierBase(table, ids = null) {
   if (table === 'app_data' && (!ids || ids.some((x) => /_conv_/.test(x)))) { _filsGen++; _filsPrimes.clear(); }
   const touche = (q) => (table === 'app_data' ? (ids ? ids.some((x) => basePorte(q, x)) : /(^|\/)app_data\?/.test(q)) : q.includes(table));
   for (const m of [_base.vol, _base.garde]) for (const k of [...m.keys()]) if (touche(k)) m.delete(k);
+  // (28 déc.) Les lignes gardées PAR VERSION aussi : une écriture d'ici peut garder la date de capture (et n'avoir pas de `rev`) — la version
+  // ne le dirait pas, et la lecture d'après servirait la ligne d'avant.
+  if (table === 'app_data') {
+    for (const k of [..._listes.keys()]) if (touche(k)) _listes.delete(k);
+    if (_filsOffres) { if (ids) for (const x of ids) _filsOffres.m.delete(x); else _filsOffres = null; }
+  }
 }
 function idsEcritsBase(url, init) {
   const t = (/\/rest\/v1\/([a-z_]+)/.exec(url) || [])[1] || '';
@@ -59246,11 +59252,11 @@ async function lireParTranches(query, d, opts) {
     if (rows === null) return null;
     if (version(rows) === c.v) { _listes.delete(cle); _listes.set(cle, c); return rows.map((x) => recomposerTranches(x, d, c.l[x.vrmid])); }
   }
-  const p = sbGetBrut(d.avec(entete.concat(d.listes)), opts);
+  const g = _base.gen, p = sbGetBrut(d.avec(entete.concat(d.listes)), opts);
   _listesVol.set(cle, p);
   try {
     const rows = await p; if (rows === null) return null;
-    const v = rows.length ? version(rows) : null;
+    const v = rows.length && g === _base.gen ? version(rows) : null;   // une écriture d'ici pendant la lecture : rien n'est gardé
     if (v) { _listes.set(cle, { v, l: Object.fromEntries(rows.map((x) => [x.vrmid, d.chemins.map((_, k) => x['vrml' + k])])) }); if (_listes.size > 12) _listes.delete(_listes.keys().next().value); } else _listes.delete(cle);
     return rows.map((x) => recomposerTranches(x, d));
   } finally { if (_listesVol.get(cle) === p) _listesVol.delete(cle); }

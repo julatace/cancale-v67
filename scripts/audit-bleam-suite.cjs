@@ -85,6 +85,8 @@ function monde({ ventes = [], txn = {}, main = {}, connecte = UID, store = {}, l
   f.ctx.secuGeste = async () => null;
   return f;
 }
+// (28 déc.) Une nouvelle liste de ventes est une nouvelle CAPTURE : sa date avance, comme dans la vraie base (l'extension relit par version).
+const nouvelleVente = (f, ...v) => { const l = f.lignes[`harvest_${UID}_orders_sold`]; l.payload.my_orders.unshift(...v); l.capturedAt = iso(Date.parse(l.capturedAt) + 1000); };
 const ecrits = (f) => f.j.vinted.filter((x) => String(x.methode || '').toUpperCase() !== 'GET');
 const replies = (f) => ecrits(f).filter((x) => /\/conversations\/\d+\/replies$/.test(x.chemin));
 const tick = async (f) => { const r = await f.ctx.apresVenteTick('banc'); await f.ctx.chrome.storage.local.set({ vrmBleamProchain: {} }); return r; };
@@ -104,7 +106,7 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     dit(replies(f).length === 0, '1er passage : la vente d’AVANT est notée, aucun message aux acheteurs du passé', JSON.stringify(replies(f)));
     // (25 nov., 5.450) « vendue » se PROUVE (§5, `lireVentesProuvees`) : une vente de la liste sans détail de transaction
     // lu (ni bordereau) n'a encore rien prouvé ⇒ aucun message ; son détail lu (état de commande) ⇒ le message.
-    f.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(502));
+    nouvelleVente(f, vente(502));
     await tick(f);
     dit(replies(f).length === 0, 'une vente PAS ENCORE PROUVÉE (aucun détail de transaction, aucun bordereau) ⇒ aucun message', JSON.stringify(replies(f)));
     f.lignes[`harvest_${UID}_txn_502`] = txnRow({ status: '200', status_title: 'Le paiement a été validé' });
@@ -118,14 +120,14 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     const jr = Object.keys(f.lignes).filter((k) => /^journal_vrm_111_/.test(k)).flatMap((k) => f.lignes[k].e || []);
     dit(jr.some((x) => x.s === 'message_acheteur'), 'le message est au journal « Ce que VRM a fait »', JSON.stringify(jr));
     // Litige.
-    f.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(503, { status: 'Réclamation ouverte par l’acheteur' }));
+    nouvelleVente(f, vente(503, { status: 'Réclamation ouverte par l’acheteur' }));
     f.lignes[`harvest_${UID}_txn_503`] = txnRow({ status: '200', status_title: 'Le paiement a été validé' });   // prouvée, mais en litige
     await tick(f);
     dit(replies(f).length === 1, 'vente en LITIGE ⇒ aucun message');
     // Rappel au point relais.
     const g = monde({ ventes: [vente(601)], main: { vinted_bleam: bleam({ msgRelais: { actif: true, textes: ['Ton colis t’attend au point relais.'], heures: 24 } }) } });
     await tick(g);
-    g.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(602));
+    nouvelleVente(g, vente(602));
     g.lignes[`harvest_${UID}_txn_602`] = txnRow({ status: '230', status_title: 'Colis livré au point relais', ship_status_title: 'Disponible au point relais' });
     await tick(g);
     dit(replies(g).length === 0, 'rappel au point relais : rien AVANT 24 h', JSON.stringify(replies(g)));
@@ -137,7 +139,7 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     // Demande d'évaluation + évaluation 5 étoiles (apprise ou non).
     const h = monde({ ventes: [vente(701)], main: { vinted_bleam: bleam({ msgEvaluation: { actif: true, textes: ['Si tout va bien, une évaluation me ferait plaisir.'], heures: 24 }, eval5: { actif: true, textes: ['Acheteur parfait, merci !'] } }) } });
     await tick(h);
-    h.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(702, { status: 'Commande finalisée' }));
+    nouvelleVente(h, vente(702, { status: 'Commande finalisée' }));
     h.lignes[`harvest_${UID}_txn_702`] = txnRow({ status: '450', status_title: 'Commande finalisée' });
     await tick(h); await tick(h);
     dit(ecrits(h).length === 0, 'évaluation 5 étoiles : geste jamais APPRIS ⇒ rien ne part', JSON.stringify(ecrits(h)));
@@ -147,7 +149,7 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     const k = monde({ ventes: [vente(801)], main: { vinted_bleam: bleam({ eval5: { actif: true, textes: ['Acheteur parfait, merci !'] } }) },
       lignes: { [`harvest_${UID}_wreq_api_v2_transactions_id_feedbacks`]: { uid: UID, method: 'POST', path: '/api/v2/transactions/123/feedback', body: '{"feedback":{"rating":4,"feedback":"Bien","transaction_id":123}}', capturedAt: iso(T0 - 5 * J) } } });
     await tick(k);
-    k.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(802, { status: 'Commande finalisée' }));
+    nouvelleVente(k, vente(802, { status: 'Commande finalisée' }));
     k.lignes[`harvest_${UID}_txn_802`] = txnRow({ status: '450', status_title: 'Commande finalisée' });
     await tick(k); await tick(k);
     const ev = ecrits(k).filter((x) => /feedback/.test(x.chemin));
@@ -155,14 +157,14 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     dit(ev.length === 1 && /\/transactions\/802\/feedback$/.test(ev[0].chemin) && cev.feedback && cev.feedback.rating === 5 && cev.feedback.transaction_id === 802 && /parfait/.test(cev.feedback.feedback), 'évaluation 5 étoiles APPRISE : SA forme, note 5, SON texte, une seule fois', JSON.stringify(ev));
     const kl = monde({ ventes: [vente(803)], main: { vinted_bleam: bleam({ eval5: { actif: true, textes: ['Merci !'] } }) }, lignes: k.lignes ? { [`harvest_${UID}_wreq_api_v2_transactions_id_feedbacks`]: k.lignes[`harvest_${UID}_wreq_api_v2_transactions_id_feedbacks`] } : {} });
     await tick(kl);
-    kl.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(804, { status: 'Commande finalisée' }));
+    nouvelleVente(kl, vente(804, { status: 'Commande finalisée' }));
     kl.lignes[`harvest_${UID}_txn_804`] = txnRow({ status: '450', status_title: 'Commande finalisée' });
     kl.lignes[`harvest_${UID}_litige_804`] = { payload: { transaction_id: 804 } };
     await tick(kl); await tick(kl);
     dit(ecrits(kl).length === 0, 'évaluation : litige ouvert sur la vente ⇒ rien', JSON.stringify(ecrits(kl)));
     // Autre compte dans l'onglet.
     const z = monde({ ventes: [vente(901)], main: { vinted_bleam: bleam(msgOn) }, connecte: '222' });
-    await tick(z); z.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(902)); z.lignes[`harvest_${UID}_txn_902`] = txnRow({ status: '200', status_title: 'Le paiement a été validé' }); await tick(z);
+    await tick(z); nouvelleVente(z, vente(902)); z.lignes[`harvest_${UID}_txn_902`] = txnRow({ status: '200', status_title: 'Le paiement a été validé' }); await tick(z);
     dit(ecrits(z).length === 0, 'un AUTRE compte connecté dans l’onglet ⇒ rien au nom de celui-ci');
   } catch (e) { dit(false, 'après-vente — exception', e && e.stack); }
 
@@ -193,9 +195,9 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     const s = monde({ ventes: [vente(1101)], main: { vinted_bleam: bleam(st), vinted_annonce_numeros: { 4242: { numero: '12', accountId: UID }, 4343: { accountId: UID } } } });
     const appels = []; s.ctx.executerCommande = async (m) => { appels.push(m); return { accepte: true, etape: 'fait' }; };
     await tick(s);
-    s.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(1102, { status: 'Commande finalisée' }));
+    nouvelleVente(s, vente(1102, { status: 'Commande finalisée' }));
     s.lignes[`harvest_${UID}_txn_1102`] = txnRow({ status: '450', status_title: 'Commande finalisée', item_id: 4242 });
-    s.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(1103, { status: 'Commande finalisée' }));
+    nouvelleVente(s, vente(1103, { status: 'Commande finalisée' }));
     s.lignes[`harvest_${UID}_txn_1103`] = txnRow({ status: '450', status_title: 'Commande finalisée', item_id: 4343 });
     const tks = []; for (let i = 0; i < 4; i++) tks.push(await tick(s));
     const reste = (((s.lignes.vrm_reglages_auto || {}).cles || {}).vinted_bleam || {}).comptes;
@@ -207,7 +209,7 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
       const z = monde({ ventes: [vente(1201)], main: { vinted_bleam: bleam({ stockAuto: { actif: true, stock: { 'A:4444': 3 } } }) } });
       const ap = []; z.ctx.executerCommande = async (m) => { ap.push(m); return { accepte: true, etape: 'fait', ...rep }; };
       await tick(z);
-      for (const [tx, it] of [[1202, 4444], [1203, 4445]]) { z.lignes[`harvest_${UID}_orders_sold`].payload.my_orders.unshift(vente(tx, { status: 'Commande finalisée' })); z.lignes[`harvest_${UID}_txn_${tx}`] = txnRow({ status: '450', status_title: 'Commande finalisée', item_id: it }); }
+      for (const [tx, it] of [[1202, 4444], [1203, 4445]]) { nouvelleVente(z, vente(tx, { status: 'Commande finalisée' })); z.lignes[`harvest_${UID}_txn_${tx}`] = txnRow({ status: '450', status_title: 'Commande finalisée', item_id: it }); }
       for (let i = 0; i < 4; i++) await tick(z);
       const st2 = ((((z.lignes.vrm_reglages_auto || {}).cles || {}).vinted_bleam || {}).comptes || {})[UID];
       dit(ap.length === 1 && ap[0].id === '4444' && ap[0].num === undefined && st2 && JSON.stringify(st2.stockAuto.stock) === JSON.stringify(veut), 'stock auto sans N° (Starter) : ' + nom + ' ; une annonce sans quantité n’est jamais remise', JSON.stringify({ ap, st2 }));

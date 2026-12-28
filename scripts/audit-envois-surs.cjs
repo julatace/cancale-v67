@@ -59,7 +59,7 @@ const NEGO = [msg(999, 'Bonjour, vous pouvez faire un prix ?')];
   const apres = async (ventes, { captees = [], uuids = {}, lisible = null } = {}) => {
     const f = monter({ sect: { msgVente: { actif: true, textes: ['Merci !', 'Merci beaucoup !'] } } }); const L = f.lignes;
     L[`harvest_${UID}_orders_sold`] = { capturedAt: iso(T0), payload: { my_orders: [] } }; await f.ctx.apresVenteTick('banc');
-    L[`harvest_${UID}_orders_sold`].payload.my_orders = ventes; for (const v of ventes) L[`harvest_${UID}_txn_${v.transaction_id}`] = txn(200, 'Le paiement a été validé');
+    L[`harvest_${UID}_orders_sold`] = { capturedAt: iso(T0 + 1000), payload: { my_orders: ventes } }; for (const v of ventes) L[`harvest_${UID}_txn_${v.transaction_id}`] = txn(200, 'Le paiement a été validé');
     for (const tx of captees) L[`harvest_${UID}_conv_9${tx}`] = { capturedAt: iso(T0), payload: { conversation: { id: Number('9' + tx), ...(uuids[tx] ? { uuid: uuids[tx] } : {}), opposite_user: { id: 7000 + tx }, transaction: { id: tx }, messages: [] } } };
     let lus = 0; f.ctx.lireFilVinted = async (u, conv) => { lus++; return lisible && lisible[conv] ? { ok: true, conversation: { opposite_user: { id: 7999 }, transaction: { id: lisible[conv] } } } : { ok: false, code: 'vinted', status: 404 }; };
     const rs = []; for (let i = 0; i < 6; i++) { await f.stock.set({ vrmBleamProchain: {} }); rs.push(await f.ctx.apresVenteTick('banc')); }
