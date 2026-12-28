@@ -82,7 +82,7 @@ const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Fir
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 // (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
-const BilanSemaine = lazySur(() => import('../semaine/BilanSemaine.jsx'));   // (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine », une rangée
+import BilanSemaine from '../semaine/BilanSemaine.jsx';   // (28 déc., visuel3) chargée avec l'écran : sa rangée tient sa place dès le 1er rendu
 const PauseTout = lazySur(() => import('../agir/PauseTout.jsx'));   // (23 déc., ext. 5.778 `pausetout`) « Tout mettre en pause » sous « Maintenant »
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };

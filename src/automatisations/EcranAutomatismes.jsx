@@ -36,8 +36,10 @@ import './automatismes.css';
 
 // (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10, src/protegerPrix/ProtegerPrix.jsx) en tête :
 // importé seulement s'il EXISTE dans l'arbre (import.meta.glob rend {} sinon) — l'écran ne casse jamais le build sans lui.
-const MODULE_PROTEGER = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx'))[0] || null;
-const ProtegerPrix = MODULE_PROTEGER ? lazySur(MODULE_PROTEGER) : null;
+// (28 déc., visuel3) Chargé AVEC l'écran (`eager`) : à la demande, sa carte arrivait après les autres, en tête, et poussait toute la
+// page de 184 px au téléphone.
+const MODULE_PROTEGER = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx', { eager: true }))[0] || null;
+const ProtegerPrix = MODULE_PROTEGER && MODULE_PROTEGER.default ? MODULE_PROTEGER.default : null;
 const JournalVrm = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
 // (#2066) true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.

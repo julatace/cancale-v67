@@ -20575,8 +20575,14 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
 // sauf ce qui est déjà dans la barre et l'en-tête (les cinq onglets, la bulle Messages) ou dans Paramètres (Tout va bien ?, Mon profil, État des actions).
 // (13 déc., revue navigation) Le Menu porte la barre du bas seulement quand SA barre a « Plus » (le Menu est alors l'onglet « Plus »).
 function BarreCoqueMenu() { return null; }   // (24 déc.) le Menu n'est jamais une place de la barre (plus de « Plus ») : pas de barre sous lui
-function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
+function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null, attenteSites = false }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
+  // (28 déc., visuel3 — « tout doit être fixe ») Les grilles d'écrans dépendent des sites lus (le groupe « Sites » arrive avec eux) :
+  // elles attendent ces sites, comme la barre du bas (au plus 12 s), puis se posent en une fois SOUS ce qui est déjà là. Avant, le
+  // groupe s'insérait en tête des grilles et poussait le reste de 98 px au téléphone.
+  const [attenteMenuFinie, poserAttenteMenuFinie] = React.useState(false);
+  React.useEffect(() => { if (!attenteSites) return undefined; const t = setTimeout(() => poserAttenteMenuFinie(true), 12000); return () => clearTimeout(t); }, [attenteSites]);
+  const menuEnAttente = !!attenteSites && !attenteMenuFinie;
   const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
   const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
   const montants = useMontantsCaches();
@@ -20627,7 +20633,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
       {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
           Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
-      <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
+      {menuEnAttente ? null : <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
         {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
         {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
         {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
@@ -20638,11 +20644,11 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
             (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
         {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
-      </Natif.Groupe>
+      </Natif.Groupe>}
       </div>
-      <div className="ro-menu-ecrans">
-      {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
-      {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
+      <div className="ro-menu-ecrans" data-n-menu-attente={menuEnAttente ? '' : undefined}>
+      {menuEnAttente ? null : groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
+      {menuEnAttente ? null : groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
       </div>
     </div>
   );
@@ -38874,7 +38880,10 @@ function AppCoeur() {
             onPro={() => voirAbonnement(setTab)}/></div>}</>)
           : sansEbay && !baseKO ? null
           : (sitesPresents && !sitesPresents.has(site)) ? <OngletManque site={site} onglet={t} onNav={setTab}/>
-          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite> : rendreVinted(sec))
+          : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'vtools', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite>
+            /* (28 déc., visuel3) Dans l'espace Vinted, les nombres des onglets (Terminées, Annulées) sont publiés par la liste commune, comme pour
+               eBay : sans elle montée hors écran, Ventes attendait 20 s sous son squelette à l'ordinateur (`comptesPrets`, src/natif/ecrans/Ventes.jsx). */
+            : <>{rendreVinted(sec)}{t==='ventes' && impose==='vinted' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={SEUL_SITE.vinted} seulSite={SEUL_SITE.vinted} ventesEmail={null} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" onOuvrir={()=>{}}/></div> : null}</>)
           : site==='leboncoin' ? rendreLeboncoin(sec)
           : site==='ebay' && ordi && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
             /* (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
@@ -40314,7 +40323,7 @@ function AppCoeur() {
             l'ancien sous-écran de Paramètres (`EmailsSetting` : aperçu, journal, adresses, à rattacher) sous
             l'accompagnement animé. Une demande venue d'ailleurs (`DEMANDE_ADRESSES`) l'ouvre directement. */}
         {/* (21 nov., onglets-menu) L'écran « Menu » : la 5ᵉ place de la barre du bas (téléphone). */}
-        {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
+        {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} attenteSites={!Array.isArray(sitesN1)} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='ia'&&<GardeEcran nom="ia"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranJournalIA load={load} comptes={vintedAccounts} labels={accountLabels} lireFavorisAuto={lireFavorisAutoCompte} onRegler={() => setTab('automatisations')}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
