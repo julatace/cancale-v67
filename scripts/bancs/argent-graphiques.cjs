@@ -285,7 +285,9 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const hautG = () => pg.evaluate((R) => Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' [data-q4-jours]').getBoundingClientRect().height), RACINE);
         const avantH = await hautG();
         const g1 = await pg.evaluate((R) => { const g = document.querySelectorAll(R + ' [data-q4-jours] svg g.gx-groupe')[0]; const r = g && g.getBoundingClientRect(); return r ? { x: r.left + r.width / 2 } : null; }, RACINE);
-        if (bz) { const jx = g1 ? g1.x : bz.x + bz.width / 2; await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
+        // (28 déc.) au doigt, un toucher sur le point déjà choisi rend le total (pieces.jsx, 28 déc.) : au téléphone, le toucher seul (la souris
+        // qui passait avant choisissait déjà le point, et le toucher le relâchait).
+        if (bz) { const jx = g1 ? g1.x : bz.x + bz.width / 2; if (!tel) await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
         await pg.waitForTimeout(250);
         const lu = { val: ((await lireVue(pg)) || { q4: {} }).q4.lu || '', h: await hautG() };
         dit(/€/.test(lu.val) && lu.val !== (Q && Q.lu) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date dans la ligne lue ; rien ne bouge', `${lu.val} · ${avantH}→${lu.h}`);
