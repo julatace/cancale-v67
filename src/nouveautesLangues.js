@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retiree-partout-ebay': {
+    en: ["Sold elsewhere: removed from eBay too", "Vinted and eBay, with eBay’s real state."],
+    es: ["Vendido en otro sitio: retirado de eBay también", "Vinted y eBay, con el estado real de eBay."],
+    it: ["Venduto altrove: ritirato anche da eBay", "Vinted ed eBay, con lo stato reale di eBay."],
+    de: ["Woanders verkauft: auch von eBay entfernt", "Vinted und eBay, mit dem echten eBay-Status."],
+  },
   'favoris-auto-continu': {
     en: ["Automatic favourites: it keeps going without you", "Blocked? The reason and “queued”, never “done”."],
     es: ["Favoritos automáticos: sigue sin ti", "¿Bloqueado? El motivo y «en cola», nunca «hecho»."],
