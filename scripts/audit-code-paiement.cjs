@@ -99,7 +99,8 @@ const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
   dit(!manque.length, `P8 les ${cles.length} phrases du code au paiement, en 5 langues`, manque.join(', '));
 
   // ── A : l'app ────────────────────────────────────────────────────────────────
-  const app = sansCommentaires(lire('src/App.jsx'));
+  // (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+  const app = sansCommentaires(require('./_source-app.cjs').sourceAppCode(R));
   const io = app.search(/^async function ouvrirStripe\(/m);
   const os_ = io >= 0 ? app.slice(io, app.indexOf('\n}\n', io)) : '';
   const iRefus = os_.indexOf("if (pc.suite === 'refus') return tr(pc.cle);"), iStripe = os_.indexOf('/api/compte?mode=${mode}');

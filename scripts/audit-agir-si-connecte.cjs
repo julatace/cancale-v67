@@ -66,7 +66,8 @@ if (process.argv.includes('--prouve')) {
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + String(d).slice(0, 300) : '')); };
-const lire = (rel) => { try { return fs.readFileSync(path.join(SRC, rel), 'utf8'); } catch (_) { return ''; } };
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+const lire = (rel) => { try { return (rel === 'App.jsx' ? require('./_source-app.cjs').sourceAppCode(path.join(SRC, '..')) : fs.readFileSync(path.join(SRC, rel), 'utf8')); } catch (_) { return ''; } };
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
 
 (async () => {

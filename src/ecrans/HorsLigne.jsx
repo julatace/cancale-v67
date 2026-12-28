@@ -9,7 +9,8 @@ import { stockageCoffre, coffrePret, attendreCoffre, EVT_COFFRE } from '../coffr
 import { lirePdfGarde } from '../bordereauxHorsLigne.js';
 import { tr, localeCourante } from '../i18n/index.js';
 import { trj } from '../i18n/react.js';
-import { BlocCodesHorsLigne, BlocInventaireHorsLigne, Bouton, C, FermeAuRetour, GardeEcranAllume, Icon, ONGLETS_COLIS_HL, PhotoVinted, SheetShell, Z_CONFIRMATION, _saveTimers, enFile, load, save } from '../App.jsx';
+import { BlocCodesHorsLigne, BlocInventaireHorsLigne, Bouton, C, FermeAuRetour, Icon, ONGLETS_COLIS_HL, PhotoVinted, SheetShell, Z_CONFIRMATION, _saveTimers, enFile, load, save } from '../App.jsx';
+import { GardeEcranAllume } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 
 // ⟦← App.jsx #1⟧

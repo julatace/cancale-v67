@@ -257,14 +257,17 @@ function fichierQuiPorte(morceau, racine) {
 // (`fs.readFileSync(APP, 'utf8')`) : `require('./_source-app.cjs').brancher()` en tête
 // fait rendre à toute lecture TEXTE d'un `…/src/App.jsx` le texte de l'app entière
 // (App.jsx + écrans découpés). Une lecture en octets (sans encodage) n'est pas touchée.
-let branche = false;
-function brancher() {
+// (28 déc., decoupe) `brancher({ brut: true })` : le texte de l'app TEL QU'ÉCRIT (`tr('k')` gardés, `sourceAppCode`) — pour un audit
+// qui lisait App.jsx brut (ses expressions et ses ancres de mutation citent `tr(…)`). `lireBrut(f)` : la lecture d'origine.
+let branche = false, brutBranche = false;
+function brancher(opts) {
+  if (opts && opts.brut) brutBranche = true;
   if (branche) return; branche = true;
   fs.readFileSync = function (f, opt, ...reste) {
     const enc = typeof opt === 'string' ? opt : opt && opt.encoding;
     if (enc && (typeof f === 'string' || f instanceof URL)) {
       const p = f instanceof URL ? f.pathname : f;
-      if (/(^|[\\/])src[\\/]App\.jsx$/.test(p)) return sourceAppDe(path.resolve(p));
+      if (/(^|[\\/])src[\\/]App\.jsx$/.test(p)) return brutBranche ? sourceAppCode(path.join(path.dirname(path.resolve(p)), '..')) : sourceAppDe(path.resolve(p));
     }
     return lireOrig.call(this, f, opt, ...reste);
   };
@@ -272,4 +275,5 @@ function brancher() {
   try { require('module').syncBuiltinESMExports(); } catch (_) {}
 }
 
-module.exports = { sourceApp, sourceAppCode, enFrancais, sourceAppDe, fichiersApp, fichierQuiPorte, brancher, RACINE };
+const lireBrut = (f, opt = 'utf8') => lireOrig.call(fs, f, opt);
+module.exports = { sourceApp, sourceAppCode, enFrancais, sourceAppDe, fichiersApp, fichierQuiPorte, brancher, lireBrut, RACINE };

@@ -19,7 +19,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
 const R = process.env.VRM_RACINE || path.join(__dirname, '..');
-const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+const lire = (f) => { try { return f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
 const L5 = ['fr', 'en', 'es', 'it', 'de'];
 let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + String(d).slice(0, 240) : '')); };
 const U = '11111111-1111-4111-8111-111111111111';
@@ -75,7 +76,8 @@ async function controles() {
   // R4
   const ui = lire('vinted-sync-extension/vrm-ui.js'), bg = lire('vinted-sync-extension/background.js'), badge = lire('vinted-sync-extension/vrm-badge.js'), app = lire('src/App.jsx'), reg = lire('src/ecrans/Reglages.jsx');
   dit(L5.every((l) => ui.includes(`${l}: ${JSON.stringify(RI.RISQUES_TEXTES[l])}`)) && bg.includes(`RISQUES_VERSION_EXT = '${V}'`), 'R4 l’extension porte le même texte (5 langues) et la même version');
-  dit((reg + app).split('risques: true, plan').length - 1 === 3 && !/risques: true \}\)|useState\(\{[^}]*risques: true/.test(app + reg) && /casesPaiementCochees = \(c\) => casesCgvCochees\(c\) && c\.risques === true/.test(app) && /of8Cases = \{ cgv: false, acces: false, risques: false \}/.test(badge), 'R4 jamais précochée, exigée sur chaque écran de paiement');
+  // (28 déc., decoupe) `app` = le texte entier de l'app (App.jsx + src/ecrans/*.jsx, Réglages compris) : chaque écran de paiement compté une fois.
+  dit(app.split('risques: true, plan').length - 1 === 3 && !/risques: true \}\)|useState\(\{[^}]*risques: true/.test(app + reg) && /casesPaiementCochees = \(c\) => casesCgvCochees\(c\) && c\.risques === true/.test(app) && /of8Cases = \{ cgv: false, acces: false, risques: false \}/.test(badge), 'R4 jamais précochée, exigée sur chaque écran de paiement');
   const oui = [...new Set([...(badge + lire('vinted-sync-extension/vrm-offres.js')).matchAll(/data-(ra|bm|ag|of9|ir9)-oui/g)].map((m) => m[0]))];
   const garde = (/const RI_OUI17 = '([^']*)'/.exec(badge) || [])[1] || '';
   dit(oui.length >= 5 && oui.every((k) => garde.includes(`[${k}]`)) && /ombre\.addEventListener\('click', \(ev\) => \{\s*const b = [^\n]*RI_OUI17/.test(badge), 'R4 panneau : chaque « Oui, allumer » passe d’abord par l’accord', oui.join(' ') + ' | ' + garde);
@@ -129,7 +131,9 @@ const MUTS = [
   try {
     for (const d of ['api', 'src', 'public/legal', 'vinted-sync-extension', 'docs/web-store']) fs.cpSync(path.join(R, d), path.join(t, d), { recursive: true });
     fs.copyFileSync(path.join(R, 'package.json'), path.join(t, 'package.json')); fs.symlinkSync(fs.realpathSync(path.join(R, 'node_modules')), path.join(t, 'node_modules'));
-    for (const [nom, f, a, b] of MUTS) {
+    for (const [nom, f0, a, b] of MUTS) {
+      // (28 déc., decoupe) un morceau sorti d'App.jsx (src/ecrans/*.jsx) se mute là où il vit ; absent partout ⇒ « n’existe plus », comme avant.
+      let f = f0; if (f0 === 'src/App.jsx' && !fs.readFileSync(path.join(t, f0), 'utf8').includes(a)) { const q = require('./_source-app.cjs').fichierQuiPorte(a, t); if (q) f = path.relative(t, q); }
       const p = path.join(t, f), s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log(`❌ mutation « ${nom} » : le texte à changer n’existe plus`); continue; }
       fs.writeFileSync(p, s.replace(a, () => b)); const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, VRM_RACINE: t }, encoding: 'utf8', timeout: 90000 }); fs.writeFileSync(p, s);
       const vu = r.status === 1; if (vu) bons++; console.log(`${vu ? '✅' : '❌'} mutation « ${nom} » ${vu ? 'attrapée : ' + ((r.stdout.match(/❌ (\w\d)/) || [])[1] || '?') : 'PAS attrapée'}`);
