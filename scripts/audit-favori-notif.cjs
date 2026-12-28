@@ -32,7 +32,7 @@ const MUTATIONS = {
   'famille-messages': ['api/_lib/notif-textes.js', "favorienvoi: 'favoris'", "favorienvoi: 'messages'"],
   'eteint-par-defaut': ['api/_lib/notif-textes.js', "{ id: 'favoris', titre: 'Messages aux favoris', def: true }", "{ id: 'favoris', titre: 'Messages aux favoris', def: false }"],
   'texte-brut': ['api/_lib/favoris.js', "(/^[\\w.-]{1,40}$/.test(qui)?{qui}:{})", '(qui?{qui}:{})'],
-  'ext-muette': ['vinted-sync-extension/background.js', "...(resultat==='envoye'&&dit?{dit}:{})", ''],
+  'ext-muette': ['vinted-sync-extension/background.js', "...(resultat==='envoye'&&dit?{dit}:{})", '...{}'],
   'prix-annonce': ['vinted-sync-extension/background.js', 'dit=ditFavori(login,titre,op?op.prix:repriseMoitie?pxFait:null);', 'dit=ditFavori(login,titre,prixAnnonce);'],
   'ia-sans-conv': ['vinted-sync-extension/background.js', 'c: note && note.conv, ', ''],
 };
