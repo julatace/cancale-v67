@@ -55,6 +55,9 @@ const lire = (pg) => pg.evaluate(() => {
         for (const [lieu, onglet] of [['stats', ''], ['mois', 'mois'], ['annee', 'annee'], ['tout', 'tout']]) {
           if (onglet === 'mois') await pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
           else if (onglet) { await pg.waitForSelector(`[data-section="${onglet}"]`, { timeout: 40000 }).catch(() => {}); await pg.evaluate((s) => { const e = document.querySelector(`[data-section="${s}"]`); if (e) e.click(); }, onglet); }
+          // (28 déc., bancs v18) Argent, depuis le 27 déc. (0ff98b9fb7 : quatre carrés, « le reste derrière Plus ») : la liste des graphiques
+          // s'ouvre par SON « Plus » (`data-arg-plus`) ; le banc la déplie comme lui, puis juge la même liste.
+          if (lieu === 'mois' || lieu === 'annee') { await pg.waitForSelector('[data-arg-plus]', { timeout: 30000 }).catch(() => {}); await pg.evaluate(() => { const p = document.querySelector('[data-arg-plus]'); if (p && p.getAttribute('aria-expanded') !== 'true') p.click(); }); }
           await pg.waitForFunction(() => { const c = document.querySelector('[data-gx-poste] [data-gx]'); return c && c.getAttribute('data-gx-etat') !== 'lecture'; }, null, { timeout: 60000 }).catch(() => {});
           await pg.waitForTimeout(2500);
           const L = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].map((e) => ({ id: e.getAttribute('data-gx-choix'), v: e.querySelector('b').textContent.trim() })));
@@ -64,8 +67,10 @@ const lire = (pg) => pg.evaluate(() => {
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${process.env.BANC_CLAIR === '1' ? 'clair' : 'sombre'}-${mode}-${lieu}.jpg`), type: 'jpeg', quality: 72, fullPage: !!process.env.BANC_PLEINE });
           const faux = { g1: [], g2: [], g3: [], g4: [], g5: new Set(), g6: [] };
           for (const l of L) {
-            await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"]`).click(), l.id); await pg.waitForTimeout(W < 600 ? 650 : 250);
-            l.v = await pg.evaluate((id) => document.querySelector(`[data-gx-choix="${id}"] b`).textContent.trim(), l.id);   // relue : le relevé des articles arrive après la liste
+            if (!(await pg.evaluate((id) => { const e = document.querySelector(`[data-gx-choix="${id}"]`); if (e) e.click(); return !!e; }, l.id))) { faux.g1.push(l.id + ' : sa rangée a disparu de la liste'); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-disparu-${l.id}.jpg`), type: 'jpeg', quality: 70 }); continue; }
+            await pg.waitForTimeout(W < 600 ? 650 : 250);
+            l.v = await pg.evaluate((id) => { const e = document.querySelector(`[data-gx-choix="${id}"] b`); return e ? e.textContent.trim() : null; }, l.id);   // relue : le relevé des articles arrive après la liste
+            if (l.v === null) { faux.g1.push(l.id + ' : sa rangée a disparu de la liste après le toucher'); continue; }   // (28 déc.) un banc ne meurt pas, il rapporte
             const r = await lire(pg); if (!r) { faux.g1.push(l.id + ' rien'); continue; }
             if (r.id !== l.id || (r.val !== l.v && r.etat === 'lu')) faux.g1.push([l.id, r.id, l.v, r.val]);
             if (r.courbe != null && Number(r.courbe) !== r.total) faux.g2.push([l.id, r.courbe, r.total]);
