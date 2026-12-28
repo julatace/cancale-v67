@@ -76,7 +76,7 @@
 :root:root:root .n-feuille[data-se] [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none !important; }
 :root:root:root .n-feuille[data-se] .n-pied-secondaire, :root:root:root .n-feuille[data-se] .se-pied-duo .n-bouton { border-radius: 8px !important; }
 
-@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   :root:root:root .n-feuille-couche .n-feuille[data-se] { width: min(1240px, calc(100vw - 64px)) !important; max-width: none !important; height: calc(100vh - 48px) !important; max-height: none !important; }
   :root:root:root .n-feuille[data-se] .ms-frise { display: flex !important; gap: 26px !important; } :root:root:root .n-feuille[data-se] .ms-etape { flex: none !important; }
   .se-colonnes { display: grid !important; grid-template-columns: 340px minmax(0, 1fr) !important; gap: 0 !important; align-items: start !important; } .se-cote { position: sticky !important; top: 0 !important; }
@@ -85,7 +85,7 @@
   :root:root:root .n-feuille[data-se] [data-se-relu] { display: block !important; columns: 2 !important; column-gap: 0 !important; } :root:root:root .n-feuille[data-se] [data-se-relu] > * { break-inside: avoid !important; margin-bottom: 14px !important; } :root:root:root .n-feuille[data-se] [data-se-relu] > .se-retour { column-span: all !important; }
   :root:root:root .n-feuille[data-se] .se-avap { max-height: 420px !important; aspect-ratio: 1 !important; }
 }
-@media (max-width: 767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   /* La liste d'abord : l'état et le fond côte à côte, sur une ligne. */
   .se-cote { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; padding: 0 var(--n-marge) !important; } .se-cote > * { grid-column: 1 / -1 !important; margin-inline: 0 !important; }
   .se-cote > :is(.ceia:has(.ceia-bascule[aria-expanded="false"]), .ms-studio.is-plie) { grid-column: auto !important; min-width: 0 !important; }

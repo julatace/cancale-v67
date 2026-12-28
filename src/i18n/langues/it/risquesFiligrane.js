@@ -10,7 +10,7 @@ export default {
   "risque.casesOffre": "Spunta le due caselle prima di cambiare offerta.",
   "fild.invite": "Riconoscere le tue foto più tardi",
   "fild.inviteSous": "Un segno invisibile lega foto e articolo.",
-  "fild.nonRelie": "Per essere riconosciuto la prossima volta",
+  "fild.nonRelie": "Così VRM riconosce le tue foto",
   "fild.voir": "Vedi come",
   "fild.plusTard": "Più tardi",
   "fild.titre": "Il segno invisibile",

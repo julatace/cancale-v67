@@ -10,6 +10,23 @@
 //  `--mutation` : chaque règle réaffaiblie doit rougir.
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
+// Les fichiers animés du début qui n'ont PAS leur ligne, et pourquoi (l'audit refuse un fichier muet).
+const HORS_CATALOGUE = Object.freeze({
+  'src/reconnu/Decouverte.jsx': 'la feuille ouverte par la ligne « filigrane » du début : son avant / après se joue sur SA photo, pas une animation du parcours',
+  'src/accueil/TempsGagne.jsx': 'un calculateur : rien ne bouge',
+  'src/accueil/ConsentementMesure.jsx': 'une question fixe : rien ne bouge',
+  'src/vu/LienEntreprise.jsx': 'un réglage : rien ne bouge',
+  'src/premierResultat/regle.js': 'une règle, sans dessin (sa page : parcours-resultat)',
+  'src/parcoursNouveau/NouveauxComptes.jsx': "l'aperçu du propriétaire, jamais vu par un utilisateur",
+  'src/parcoursNouveau/IaOrdinateur.jsx': 'une rangée fixe du parcours',
+  'src/demos/DemoFeuille.jsx': 'la feuille autour des films (film-…)',
+  'src/demos/DemoVideo.jsx': 'la page de tournage des films, hors de l’app',
+  'src/guides/GuidesPremiereFois.jsx': 'les mêmes bulles que visite-ecran, sur d’autres écrans',
+  'src/reconnu/Pourquoi.jsx': 'une phrase fixe',
+  'src/AccueilFilm.jsx': 'l’outil de tournage du film (?film) : aucun utilisateur ne le voit',
+  'src/accueil-scenes.jsx': 'les scènes de cet outil de tournage',
+  'src/accueil-carte.jsx': 'la carte de cet outil de tournage',
+});
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..'), D = 'src/admin/animations/';
@@ -65,10 +82,10 @@ async function juger(mut = {}) {
   const parcourir = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) parcourir(p); else animes.push(p); } };
   DEBUT.forEach(parcourir);
   for (const p of Object.keys(mut)) if (DEBUT.some((d) => p.startsWith(d + '/')) && !animes.includes(p)) animes.push(p);
-  const connus = new Set([...A.flatMap((a) => [a.source, ...(a.aussi || [])]), ...Object.keys(C.HORS_CATALOGUE)]);
+  const connus = new Set([...A.flatMap((a) => [a.source, ...(a.aussi || [])]), ...Object.keys(HORS_CATALOGUE)]);
   const muets = [...animes, ...DEBUT_FICHIERS].filter((p) => (/\.jsx$/.test(p) || (/\.css$/.test(p) && /@keyframes/.test(lire(p)))) && !connus.has(p));
   dit(!muets.length, 'C3 toute animation du début a sa ligne (ou sa raison dans HORS_CATALOGUE)', muets.join(', '));
-  dit(Object.entries(C.HORS_CATALOGUE).every(([p, r]) => existe(p) && String(r).length > 8), 'C3 chaque exception désigne un fichier et dit pourquoi');
+  dit(Object.entries(HORS_CATALOGUE).every(([p, r]) => existe(p) && String(r).length > 8), 'C3 chaque exception désigne un fichier et dit pourquoi');
   dit(C.suiteDuDebut().length >= 20 && C.suiteDuDebut().every((a) => a.duree > 0), 'C3 « Tout voir à la suite » : tout le début, chacune sa durée');
 
   // C4

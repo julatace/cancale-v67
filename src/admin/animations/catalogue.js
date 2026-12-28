@@ -76,23 +76,7 @@ export const seJoue = (a) => !!a && a.sorte !== 'ailleurs';
 export const animationDe = (id) => ANIMATIONS.find((a) => a.id === id) || null;
 // « Tout voir à la suite » : le début, dans l'ordre d'un nouveau.
 export const suiteDuDebut = () => ANIMATIONS.filter((a) => a.groupe === 'debut' && seJoue(a));
-// Les fichiers animés du début qui n'ont PAS leur ligne, et pourquoi (l'audit refuse un fichier muet).
-export const HORS_CATALOGUE = Object.freeze({
-  'src/reconnu/Decouverte.jsx': 'la feuille ouverte par la ligne « filigrane » du début : son avant / après se joue sur SA photo, pas une animation du parcours',
-  'src/accueil/TempsGagne.jsx': 'un calculateur : rien ne bouge',
-  'src/accueil/ConsentementMesure.jsx': 'une question fixe : rien ne bouge',
-  'src/vu/LienEntreprise.jsx': 'un réglage : rien ne bouge',
-  'src/premierResultat/regle.js': 'une règle, sans dessin (sa page : parcours-resultat)',
-  'src/parcoursNouveau/NouveauxComptes.jsx': "l'aperçu du propriétaire, jamais vu par un utilisateur",
-  'src/parcoursNouveau/IaOrdinateur.jsx': 'une rangée fixe du parcours',
-  'src/demos/DemoFeuille.jsx': 'la feuille autour des films (film-…)',
-  'src/demos/DemoVideo.jsx': 'la page de tournage des films, hors de l’app',
-  'src/guides/GuidesPremiereFois.jsx': 'les mêmes bulles que visite-ecran, sur d’autres écrans',
-  'src/reconnu/Pourquoi.jsx': 'une phrase fixe',
-  'src/AccueilFilm.jsx': 'l’outil de tournage du film (?film) : aucun utilisateur ne le voit',
-  'src/accueil-scenes.jsx': 'les scènes de cet outil de tournage',
-  'src/accueil-carte.jsx': 'la carte de cet outil de tournage',
-});
+// Les fichiers du début sans ligne ici, et pourquoi : HORS_CATALOGUE dans scripts/audit-v18-animations.cjs (jamais livré ni affiché).
 // L'adresse du bac à sable (src/modeExemple.js) : stockage en mémoire, base et serveur répondus sur place, extension coupée.
 export function adresseAnimation(a, { appareil = 'telephone', theme = 'sombre', n = 0 } = {}) {
   const q = new URLSearchParams();

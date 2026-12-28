@@ -10,7 +10,7 @@ export default {
   "risque.casesOffre": "Tick both boxes before changing plan.",
   "fild.invite": "Recognise your photos later",
   "fild.inviteSous": "An invisible mark links photo and item.",
-  "fild.nonRelie": "To be recognised next time",
+  "fild.nonRelie": "So VRM recognises your photos",
   "fild.voir": "See how",
   "fild.plusTard": "Later",
   "fild.titre": "The invisible mark",

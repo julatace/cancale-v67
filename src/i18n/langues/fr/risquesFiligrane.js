@@ -10,7 +10,7 @@ export default {
   "risque.casesOffre": "Coche les deux cases avant de changer d’offre.",
   "fild.invite": "Reconnaître tes photos plus tard",
   "fild.inviteSous": "Une marque invisible relie photo et article.",
-  "fild.nonRelie": "Pour être reconnu la prochaine fois",
+  "fild.nonRelie": "Pour que VRM reconnaisse tes photos",
   "fild.voir": "Voir comment",
   "fild.plusTard": "Plus tard",
   "fild.titre": "La marque invisible",

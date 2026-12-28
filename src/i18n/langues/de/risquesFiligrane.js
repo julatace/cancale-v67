@@ -10,7 +10,7 @@ export default {
   "risque.casesOffre": "Hake beide Kästchen an, bevor du das Angebot wechselst.",
   "fild.invite": "Deine Fotos später wiedererkennen",
   "fild.inviteSous": "Unsichtbare Markierung verbindet Foto und Artikel.",
-  "fild.nonRelie": "Damit es nächstes Mal erkannt wird",
+  "fild.nonRelie": "Damit VRM deine Fotos erkennt",
   "fild.voir": "So geht’s",
   "fild.plusTard": "Später",
   "fild.titre": "Die unsichtbare Markierung",
