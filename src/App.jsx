@@ -35863,7 +35863,10 @@ function AppCoeur() {
   // Achats CLS 0,10 à 0,68, Ventes, Annonces).
   useEffect(() => {
     if (!['achats', 'ventes', 'annonces', 'paires', 'cat_ventes', 'cat_annonces', 'retraits'].includes(tab)) return;
-    for (const c of [ARegler, RetraitsPoints, RienARetirer, RetoursVentes]) { try { c.precharger(); } catch (_) {} }
+    // (28 déc., budget-vitesse) Les cartes par point (RetraitsPoints, ≈ 30 Ko gz avec leur guichet) ne se montrent que dans Achats
+    // (« À retirer », section Retirer) : plus téléchargées à l'ouverture de Ventes ni d'Annonces, qui ne les dessinent pas.
+    const avecRetraits = ['achats', 'cat_achats', 'retraits'].includes(tab);
+    for (const c of [ARegler, ...(avecRetraits ? [RetraitsPoints, RienARetirer] : []), RetoursVentes]) { try { c.precharger(); } catch (_) {} }
   }, [tab]);
   // (22 nov., choix n° 23) La fiche ouverte ICI est publiée pour l'autre appareil (N° et écran seulement, src/reprise.js).
   useEffect(() => { publierRepriseOuvert({ ecran: tab, id: ficheNum ? cleNum(ficheNum) : '' }); }, [ficheNum]);   // eslint-disable-line react-hooks/exhaustive-deps
