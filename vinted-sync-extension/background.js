@@ -31146,7 +31146,13 @@ async function creerVintedFiche(msg, suivi) {
     if (champ === 'brand' && !ctx.marques) { ctx.marques = await marquesConnuesVinted(uid); if (ctx.marques === null) return { accepte: false, code: 'lecture', raison: 'la base VRM n’a pas répondu — rien n’a été envoyé' };
       // (20 déc., catalogue-vinted) la marque choisie dans la LISTE de Vinted (captée de sa page) : son identifiant et son nom de Vinted.
       if (rep.brand && /^\d{1,12}$/.test(String(rep.brand)) && !ctx.marques[String(rep.brand)]) { const nm = await marqueCapteeVinted(rep.brand); if (nm) ctx.marques = { ...ctx.marques, [String(rep.brand)]: nm }; } }
-    const options = await valeursFiche(uid, acc, champ, it, ctx);
+    let options = await valeursFiche(uid, acc, champ, it, ctx);
+    // 28 déc. (`<lu-avant-d-agir-regle>`) : les catégories de Vinted inconnues de VRM se LISENT chez Vinted (l'adresse que sa
+    //    page « Vendre » charge), une lecture sur son clic — au lieu de « ouvre la page Vendre une fois ».
+    if (champ === 'catalog_id' && !(options && options.length) && !ctx.catalogueLu) {
+      ctx.catalogueLu = await lireCatalogueVintedIci(uid, acc);
+      if (ctx.catalogueLu.ok) options = await valeursFiche(uid, acc, champ, it, ctx);
+    }
     const r = rep[champ] != null ? String(rep[champ]) : '';
     if (r === 'vinted') { aFinir.push(NOM_CHAMP_FICHE[champ]); continue; }
     if (r && options && options.some(([id]) => id === r)) { poser(champ, r, options); continue; }
@@ -31156,7 +31162,7 @@ async function creerVintedFiche(msg, suivi) {
     if (exact) { poser(champ, exact, options); continue; }
     if (champ === 'size' && ctx.grille && ctx.grille.sansTaille) continue;   // catégorie sans taille
     if (options && options.length) return question(champ, options.slice(0, 4000));
-    if (champ === 'catalog_id') return { accepte: false, code: 'catalogue-absent', raison: 'VRM ne connaît pas encore les catégories de Vinted : ouvre la page « Vendre » sur vinted.fr une fois (l’extension apprend le catalogue), puis relance. Rien n’a été envoyé.' };
+    if (champ === 'catalog_id') return { accepte: false, code: ctx.catalogueLu && ctx.catalogueLu.code ? ctx.catalogueLu.code : 'catalogue-absent', raison: `VRM ne connaît pas encore les catégories de Vinted, et ${(ctx.catalogueLu && ctx.catalogueLu.raison) || 'elles n’ont pas pu être lues'}. Rien n’a été envoyé.` };
     aFinir.push(NOM_CHAMP_FICHE[champ]);
   }
   // 5.429 : la 2e couleur (libellé EXACT de Vinted, sinon dite) et la taille du colis préparée sur la fiche (1 · 2 · 3).
@@ -76510,6 +76516,23 @@ async function chargerCataloguesPlateformes() {
     }
   } catch (_) {}
   return { vinted: !!_catVinted, vestiaire: !!_catVc };
+}
+// 28 déc. (`<lu-avant-d-agir-regle>`) : l'arbre des catégories LU chez Vinted (`GET /api/v2/item_upload/catalogs`, l'adresse que
+//    la page « Vendre » charge elle-même), sur SON clic : une lecture (budget de lecture, onglet du compte, file Vinted), rangé
+//    comme une capture (`storeVintedCatalogue` : une partielle n'écrase jamais une complète). Impossible ⇒ la raison, de VRM
+//    (sa garde) ou de Vinted (sa réponse), jamais un geste à faire à la main.
+async function lireCatalogueVintedIci(uid, acc) {
+  const g = await gardeLecture(uid, acc, 'clic');
+  if (g) return { code: g.code || 'lecture', raison: `VRM ne peut pas les lire chez Vinted maintenant : ${g.error || 'lecture en pause'}` };
+  const r = await vintedPage(acc, 'GET', '/api/v2/item_upload/catalogs', null, { timeoutMs: 30000 });
+  if (r && r.sansPage) return { code: 'onglet-vinted', raison: raisonSansPage(r) };
+  const j = r && r.ok && r.json && typeof r.json === 'object' ? r.json : null;
+  const corps = j && !(typeof j.code === 'number' && j.code !== 0) ? JSON.stringify(j) : '';
+  if (!corps || !GARDES_APP.nFeuillesCatalogue(corps)) { noterDiag('catalogue_lu_refuse_' + ((r && r.status) || 0)); return { raison: `Vinted n’a pas donné ses catégories (${(r && r.status) || 'pas de réponse'})` }; }
+  _catVinted = j; _catVintedAt = Date.now();
+  try { await storeVintedCatalogue(corps); } catch (_) {}
+  noterDiag('catalogue_lu_ici');
+  return { ok: true };
 }
 function cheminDeLAnnonce(raw, det) {
   const d = det || {}, r = raw || {};
