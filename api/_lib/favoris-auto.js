@@ -149,6 +149,8 @@ export function stopAuto(d,{owner,maintenant}){
 // ne garde pas la tête : rien n'est parti pour lui, il est RENDU et le choix se refait parmi tous, le plus récent d'abord. Une offre déjà
 // faite, un essai déjà tenté ou une tentative en vol ne se rendent jamais.
 export const AUTO_RENDU_MS=5*60000;
+// 28 déc. : l'écart entre deux tours qui TRIENT encore (5 conversations relues dans la base VRM par tour, aucune requête à Vinted).
+export const AUTO_TRI_MS=30000;
 export function rendreAutoAncien(d,owner,maintenant){
   const g=d?.groupes?.[owner];if(!g?.auto||d.enCours&&!d.enCours.abandonne)return false;
   const garde=g.jobs.filter(j=>!(j.auto===true&&j.etat==='attente'&&Number(j.poseLe)>0&&maintenant-Number(j.poseLe)>AUTO_RENDU_MS&&j.offreFaite!==true&&!j.reessais&&(Number(j.essais)||1)<=1&&!(Number(j.ecrits)>0)));
@@ -188,7 +190,7 @@ export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
 }
 // Dans le comparer-et-échanger : revérifie sur l'état RELU et pose au plus un
 // message. `choisi` = { l, cible } (ou null), `sauts` = à noter au journal.
-export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,prochaineLigne=null,extension=null,demande=null,captureAncienne=false,cibles=null}){
+export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,prochaineLigne=null,extension=null,demande=null,captureAncienne=false,cibles=null,encoreATrier=false}){
   d=initialiserFile(d);const g=d.groupes[owner];
   const e=etatAuto(d,owner,maintenant);
   if(!g?.auto)return {valeur:{...e,vue:vueFile(d,owner)}};
@@ -214,13 +216,14 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
     archiverTraites(g,GARDES_FILE,maintenant);
     if(g.jobs.length>500){const sansAuto=g.jobs.filter(x=>!(x.auto&&['annule','refuse'].includes(x.etat)&&x.ecrits===0));if(sansAuto.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');g.jobs=sansAuto;}
     g.active=true;g.raison='';ajoute=true;change=true;etat='pret';
-  }else if(e.etat==='libre')etat=prochainFavori?'attente_favori':captureAncienne?'capture_ancienne':'veille';
+  }else if(e.etat==='libre')etat=encoreATrier?'tri':prochainFavori?'attente_favori':captureAncienne?'capture_ancienne':'veille';
   // La demande : un état de la file qui attend un geste, ou une demande calculée par
   // le tour (identité jamais prouvée) ; sinon, plus rien ne bloque ⇒ elle tombe.
   if(ETATS_DEMANDE.includes(e.etat)){nouvelle=noterDemande(g,e.etat,maintenant)||nouvelle;change=true;}
   else if(demande&&!ajoute){nouvelle=noterDemande(g,demande,maintenant)||nouvelle;change=change||nouvelle;}
-  else if(etat!=='extension'&&g.auto.demande&&(ajoute||['veille','attente_favori'].includes(etat))){delete g.auto.demande;change=true;}
-  const prochain=e.jusqua||(etat==='attente_favori'?prochainFavori:null);
+  else if(etat!=='extension'&&g.auto.demande&&(ajoute||['veille','attente_favori','tri'].includes(etat))){delete g.auto.demande;change=true;}
+  // 28 déc. : `tri` (favoris pas encore vus, borne de lectures atteinte) ⇒ le tour d'après dans 30 s ; un favori qui finit son attente plus tôt passe d'abord.
+  const prochain=e.jusqua||(etat==='attente_favori'?prochainFavori:etat==='tri'?Math.min(maintenant+AUTO_TRI_MS,Number(prochainFavori)>maintenant?Number(prochainFavori):Infinity):null);
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
   // 27 déc. (la barre des favoris) : QUI est le prochain — le message posé, sinon le favori retenu à ce tour, sinon celui dont l'attente
   //    finit la première — et combien attendent. Rangés avec la file : l'extension et l'app disent la même chose.

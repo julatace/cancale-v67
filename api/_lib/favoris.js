@@ -208,7 +208,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
     for(const l of lignes){const t=Date.parse(l.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;try{cibles.set(l.id,await resoudre(l.id));}catch{}}
     const lu=await modifierNeutre(cle,d=>({valeur:initialiserFile(d)}));if(!lu)return await stop('lecture');
     const tri=trierFavorisAuto({lignes,d:lu.valeur,owner,maintenant,resoudre:id=>{const c=cibles.get(id);if(!c)throw Error('non prouvé');return c;}});
-    const sauts=[...tri.sauts];let choisi=null;
+    const sauts=[...tri.sauts];let choisi=null,encoreATrier=false;
     if(tri.prets.length){
       // La paire : dressing COMPLET de moins de 24 h, et la garde des ventes ailleurs.
       const [dr]=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_listings&select=cap:data->>capturedAt,pg:data->payload->pagination,items:data->payload->items`).then(r=>r.length?r:[null]);
@@ -222,12 +222,15 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
       //    qui est déjà lu (paire vendue, en pause…) ou à l'identifiant illisible ne prend plus une des 5 places.
       let lus=0;
       for(const pr of tri.prets){
+        // 28 déc. (Julien : « je sais pas pourquoi ça part pas ») : la borne de 5 lectures ATTEINTE avec des favoris pas encore vus
+        //    ⇒ `tri` : le tour suivant revient dans 30 s (`AUTO_TRI_MS`) au lieu de 2 à 5 min. Mesuré le 27 déc. : 88 favoris déjà en
+        //    conversation (écrits ailleurs) passés 5 par 5, 66 en 50 min, aucun message parti, et l'écran disait « J'attends un nouveau favori ».
         const g0=gardeRefuse(garde,pr.cible.itemId,maintenant),ea0=dr&&Array.isArray(dr.items)?etatAnnonceAuto(pr.cible.itemId,dr,g0):(g0==='vendue-ailleurs'?'vendue':null);
         const ea=ea0==='annonce_absente'&&!drSur?null:ea0;
         if(ea){sauts.push({...pr,raison:ea});continue;}
         // Une conversation avec cette personne (n'importe quel article) : jamais.
         const n=Number(pr.cible.recipientId);if(!Number.isSafeInteger(n))continue;
-        if(lus>=5)break;lus++;
+        if(lus>=5){encoreATrier=true;break;}lus++;
         const dansBoite=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox&data->payload->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
         const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`);
         // (27 déc.) l'ARCHIVE aussi : au-delà des 300 plus récentes, une conversation avec cette personne n'est plus dans la boîte.
@@ -245,7 +248,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
     // 15 déc. : les cibles prouvées (date comprise) pour compter les favoris qui attendent encore (`aVenir`, le robot le dit).
     const datesDe=new Map(lignes.map(l=>[l.id,l.date]));
     const ciblesLues=[...cibles.entries()].map(([id,c])=>({id,date:datesDe.get(id),itemId:c.itemId,recipientId:c.recipientId}));
-    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,prochaineLigne:tri.prochaineLigne,extension,demande,captureAncienne,cibles:ciblesLues}));
+    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,prochaineLigne:tri.prochaineLigne,extension,demande,captureAncienne,cibles:ciblesLues,encoreATrier}));
     if(!r)return await stop('lecture');
     return r.valeur;
   }catch(e){if(e?.auto)return await stop(e.auto);if(e instanceof RefusFavoris)throw e;return await stop('lecture');}

@@ -39,6 +39,18 @@ export function avanceJour(journal, maintenant) {
   }
   return r;
 }
+// 28 déc. (Julien : « je sais pas s'il y en a qui vont partir ») : les DERNIERS messages partis (relus « envoyé » chez Vinted : le journal
+//   du serveur), trois au plus, le plus récent d'abord — la personne et l'heure, rien de deviné.
+export function avanceDerniers(journal, n = 3) {
+  const vus = new Set(), l = [];
+  for (const x of [...(Array.isArray(journal) ? journal : [])].sort((a, b) => avEnt(b && b.at) - avEnt(a && a.at))) {
+    if (!x || x.etat !== 'envoye' || !avEnt(x.at)) continue;
+    const k = String(x.notificationId || x.itemId || x.at); if (vus.has(k)) continue; vus.add(k);
+    l.push({ nom: String(x.nom == null ? '' : x.nom).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), at: avEnt(x.at) });
+    if (l.length >= n) break;
+  }
+  return l;
+}
 // L'avance. `f` : { actif (null = pas su), pause, toutArrete: { at, ou } | null, dernier: { etat, at, jusqua, raison, quoi } | null, jour (avanceJour),
 //   arretCompte ('deconnecte' | 'captcha' : l'arrêt posé sur ce compte), envoyes (compté ici, en attendant le serveur), avenir (null = pas su), suivant: { nom, titre, itemId, n, at } | null, prochain (ms), ia }.
 export function favorisAvance(f, maintenant) {
@@ -46,7 +58,8 @@ export function favorisAvance(f, maintenant) {
   const sautes = Object.entries((jour && jour.sautes) || {}).map(([r, n]) => ({ r, n: avEnt(n) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const envoyes = Math.max(jour ? avEnt(jour.envoyes) : 0, avEnt(s.envoyes)), avenir = s.avenir == null || !Number.isFinite(Number(s.avenir)) ? null : avEnt(s.avenir);
   const ecartes = sautes.reduce((n, x) => n + x.n, 0), total = envoyes + (avenir || 0);
-  const r = { etat: 'marche', code: 'veille', geste: '', depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s.ia === true };
+  const r = { etat: 'marche', code: 'veille', geste: '', depuis: 0, jusqua: 0, envoyes, verifier: jour ? avEnt(jour.verifier) : 0, avenir, ecartes, sautes, total, pct: total ? Math.round(envoyes / total * 100) : 0, prochain: null, ia: s.ia === true,
+    derniers: Array.isArray(s.derniers) ? s.derniers.filter((x) => x && avEnt(x.at)).slice(0, 3) : [] };
   const arret = (code, x) => Object.assign(r, { etat: 'arret', code, geste: AV_GESTES[code] || '' }, x || {});
   if (s.actif !== true) return Object.assign(r, { etat: s.actif === false ? 'eteint' : 'passu', code: s.actif === false ? 'eteint' : 'passu' });
   if (s.toutArrete && avEnt(s.toutArrete.at)) return arret('tout', { depuis: avEnt(s.toutArrete.at), ou: String(s.toutArrete.ou || '') });
@@ -61,8 +74,12 @@ export function favorisAvance(f, maintenant) {
   if (code === 'eteint') return Object.assign(r, { etat: 'eteint', code });
   if (code) return arret(code, { jusqua });
   if (d.etat === 'occupe') return Object.assign(r, { code: 'occupe' });
+  // 28 déc. : le serveur TRIE encore des favoris pas vus (5 par tour, toutes les 30 s) — jamais « J'attends un nouveau favori » à la place.
+  if (d.etat === 'tri') return Object.assign(r, { code: 'tri', jusqua });
   const p = s.suivant && (s.suivant.nom || s.suivant.titre || s.suivant.itemId) ? s.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
   if (p || (avenir && at)) { r.code = 'prochain'; r.prochain = { nom: String((p && p.nom) || ''), titre: String((p && p.titre) || ''), itemId: String((p && p.itemId) || ''), n: String((p && p.n) || ''), at: at > t ? at : 0 }; }
+  // 28 déc. : « en veille » avec des favoris encore comptés à voir se contredit (« À voir : 131 » et « J'attends un nouveau favori ») : c'est le tri.
+  if (r.code === 'veille' && avenir > 0) r.code = 'tri';
   return r;
 }
 // </favoris-avance-regle>
