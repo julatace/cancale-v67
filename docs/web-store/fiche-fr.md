@@ -1,6 +1,6 @@
 # Fiche Chrome Web Store — les textes à coller (français)
 
-> 15 déc. 2026 (22 déc. : lancement Vinted seul — Leboncoin, Vestiaire, eBay « bientôt ») · extension **5.790.0** (24 déc. : relue contre le manifeste : 11 autorisations, 26 sites, 11 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
+> 15 déc. 2026 (28 déc. : relue pour la 5.818.0 — Vinted et eBay ouverts, Leboncoin et Vestiaire Collective « bientôt ») · extension **5.818.0** (24 déc. : relue contre le manifeste : 11 autorisations, 26 sites, 11 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
 > `node scripts/paquet-web-store.cjs`, vérifié par `node scripts/audit-web-store.cjs`).
 > Pas à pas : `LISEZMOI.md` (ce dossier). Anglais : `fiche-en.md`.
 > ⚠️ Chaque autorisation et chaque site du manifeste a SA ligne ci-dessous, entre accents graves :
@@ -59,7 +59,7 @@ planification » (*Workflow & Planning*). Jamais « Shopping » : l'extension ne
 | Petite tuile promotionnelle 440 × 280 | `tuile-440x280.png` |
 | Tuile « marquee » 1400 × 560 (facultative) | `tuile-1400x560.png` |
 
-**Site officiel** : `https://vrm.center` · **Assistance** : l'adresse de contact de `src/contact.js` (à remplir d'abord).
+**Site officiel** : `https://vrm.center` · **Assistance** : l'adresse de contact de `src/contact.js` (la même que `public/legal/editeur.js`, déjà posée).
 **Contenu pour adultes** : non.
 
 ---

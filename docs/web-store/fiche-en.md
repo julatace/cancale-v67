@@ -1,6 +1,6 @@
 # Chrome Web Store listing — texts to paste (English)
 
-> 15 Dec 2026 (22 Dec: Vinted-only launch — Leboncoin, Vestiaire, eBay « coming soon ») · extension **5.790.0** (24 Dec: checked against the manifest: 11 permissions, 26 hosts, 11 optional hosts) · package `public/VRM-extension-webstore.zip`.
+> 15 Dec 2026 (28 Dec: reread for 5.818.0 — Vinted and eBay open, Leboncoin and Vestiaire Collective « coming soon ») · extension **5.818.0** (24 Dec: checked against the manifest: 11 permissions, 26 hosts, 11 optional hosts) · package `public/VRM-extension-webstore.zip`.
 > French texts and the step-by-step guide: `fiche-fr.md`, `LISEZMOI.md`.
 > (23 Dec) The package ships `_locales` (fr, en, es, it, de): the Store offers one listing per language. In the console,
 > « Store listing » → language menu → add English, then paste this file.

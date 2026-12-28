@@ -160,6 +160,7 @@ const MOTS = {
   v_attente: { fr: 'Vérification anti-robot…', en: 'Anti-robot check…', es: 'Verificación antirobot…', it: 'Verifica anti-robot…', de: 'Anti-Roboter-Prüfung…' },
   v_case: { fr: 'Coche la case de la vérification, puis réessaie.', en: 'Tick the check box, then try again.', es: 'Marca la casilla de la verificación y vuelve a intentarlo.', it: 'Spunta la casella della verifica, poi riprova.', de: 'Setze das Häkchen der Prüfung und versuche es erneut.' },
   v_titre: { fr: 'Vérification anti-robot', en: 'Anti-robot check', es: 'Verificación antirobot', it: 'Verifica anti-robot', de: 'Anti-Roboter-Prüfung' },
+  maj_rouvre: { fr: 'Rouvre cette fenêtre.', en: 'Reopen this window.', es: 'Vuelve a abrir esta ventana.', it: 'Riapri questa finestra.', de: 'Öffne dieses Fenster erneut.' },
   e_captcha: { fr: 'La vérification anti-robot ne se charge pas : désactive un bloqueur pour vrm.center, ou touche « Relier par vrm.center ».', en: 'VRM asks for a check this window cannot show: tap “Link through vrm.center”.', es: 'VRM pide una verificación que esta ventana no puede mostrar: toca «Vincular con vrm.center».', it: 'VRM chiede una verifica che questa finestra non può mostrare: tocca «Collega tramite vrm.center».', de: 'VRM verlangt eine Prüfung, die dieses Fenster nicht anzeigen kann: tippe auf „Über vrm.center verbinden“.' },
 };
 const LANGUE = (() => { try { const l = globalThis.VRM_UI && globalThis.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} return 'fr'; })();
@@ -825,12 +826,14 @@ function montrerMiseAJour() {
       bloc.className = 'maj';
       bloc.setAttribute('data-maj', String(m.servie || ''));
       if (depassee) bloc.setAttribute('data-maj-depassee', m.depassees.join(','));
-      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = (depassee ? 'Extension dépassée · mise à jour nécessaire' : 'Nouvelle version disponible') + (m.servie ? ' · ' + String(m.servie) : '');
+      // (28 déc., relecture Web Store) les textes du panneau (vrm-ui.js `c_maj*`), dans SA langue : plus de français en dur.
+      const TU = (k, v) => { try { return globalThis.VRM_UI.T(k, v); } catch (_) { return ''; } };
+      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = depassee ? TU('c_maj_depassee') + (m.servie ? ' · ' + String(m.servie) : '') : TU('c_maj', { v: String(m.servie || '') }).trim();
       const a = document.createElement('a');
       a.href = m.lien; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('download', ''); a.setAttribute('data-maj-telecharger', '');
-      a.textContent = 'Mettre à jour';   // 5.613 : le mot du bouton (il télécharge le paquet servi)
+      a.textContent = TU('c_maj_b');   // 5.613 : le mot du bouton (il télécharge le paquet servi)
       const ol = document.createElement('ol');
-      for (const x of (orion ? ['Touche « Télécharger ».', 'Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
+      for (const x of (orion ? [TU('c_maj_orion1'), TU('c_maj_orion2'), T('maj_rouvre')] : [TU('c_maj_chrome1'), TU('c_maj_chrome2'), TU('c_maj_chrome3')])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
       bloc.append(t, a, ol);
       const tete = document.getElementById('tete');
       if (tete && tete.parentNode) tete.parentNode.insertBefore(bloc, tete.nextSibling); else document.body.prepend(bloc);
