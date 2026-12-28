@@ -44,7 +44,7 @@ export default {
   "mf.programme.sous": {"one": "{n} personne, sauf si elle t'écrit avant", "other": "{n} personnes, sauf celles qui t'écrivent avant"},
   "mf.programme.annuler": "Annuler le programme",
   "mf.prog.titre": {"one": "Programmer pour {n} personne", "other": "Programmer pour {n} personnes"},
-  "mf.prog.regle": "Le message part à la prochaine ouverture de l'extension, seulement à ceux qui ne t'ont pas écrit entre-temps. Si VRM ne peut pas le vérifier, rien ne part.",
+  "mf.prog.regle": "Le message part dès que VRM est ouvert avec l'extension connectée à ce compte, seulement à ceux qui ne t'ont pas écrit entre-temps. Si VRM ne peut pas le vérifier, rien ne part.",
   "mf.prog.texte": "Ton message",
   "mf.prog.modeles": "Vide : un de tes modèles, au hasard",
   "mf.prog.confirmer": {"one": "Programmer pour {n} personne", "other": "Programmer pour {n} personnes"},

@@ -822,7 +822,7 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
 // (14 nov., n° 137) LE PREMIER COLIS ACCOMPAGNÉ : un bordereau imprimé SEUL le signale
 // (avec le nombre de bordereaux déjà imprimés AVANT ce geste — nuage pas lu ⇒ pas su) ;
 // une série le signale aussi, pour ne JAMAIS l'interrompre (src/premierColis.js).
-const bordsAvantImpression = () => { if (!isCloudReady()) return null; let n = 0; for (const k of ['vinted_bords_printed', 'vrm_vc_imprimes', 'vrm_bords_sans_num']) { const c = bordereauxDejaImprimes(load(k, {})); if (c == null) return null; n += c; } return n; };
+const bordsAvantImpression = () => { if (!isCloudReady()) return null; let n = 0; for (const k of ['vinted_bords_printed', 'vrm_vc_imprimes', 'vrm_ebay_imprimes', 'vrm_bords_sans_num']) { const c = bordereauxDejaImprimes(load(k, {})); if (c == null) return null; n += c; } return n; };
 // ⟦← App.jsx #13⟧
 const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, pos, opts = {}) => {
   const avantColis = bordsAvantImpression();

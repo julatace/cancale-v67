@@ -94,6 +94,7 @@ import { siteMontre, motsArticle, champsFacultatifs, motsVendeur, motArticle } f
 import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
 import { conversationNonLue, conversationNonLueAncienne } from '../messagesNonLus.js';
+import { attendVinted } from '../messages/aRepondre.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
 import { noterGesteFait } from '../suiviTravail.js';
 import { useJournalRepub } from '../HistoriqueRepub.jsx';
@@ -203,7 +204,7 @@ import { enregistrerSourceColis, ouvrirRetrouver, EV_RELIER_COLIS } from '../ret
 import { etatCopies } from '../copieLignes.js';
 import { lireQrDeLigne } from '../suivisSansQr.js';
 import { rythme } from '../rythmeLectures.js';
-import { veilleVivante } from '../tempsReel.js';
+import { veilleVivante, filTouche } from '../tempsReel.js';
 import { CLE_ROLES_COMPTES, comptesPersonnels } from '../rolesComptes.js';
 import { venteHorsPlanUid, signaturePlan } from '../abonnement/planVentes.js';
 import { brancherRelectureRetour } from '../relireBordereauxRetour.js';   // (11 déc.) bordereaux relus au retour sur l'app
@@ -2801,7 +2802,11 @@ const DOUBLONS_FAITS = new Set();
 // Le fichier est refait si les octets ont changé (un PDF « Il en manque » hérite des champs du lot : jamais son fichier).
 const fichierPdf = (pret) => { try { if (!pret.file || pret.fileDe !== pret.bytes) { pret.file = new File([pret.bytes], pret.filename || 'bordereaux.pdf', { type: 'application/pdf' }); pret.fileDe = pret.bytes; } return pret.file; } catch (_) { return null; } };
 const partagePdfPossible = (f) => { try { return !!(f && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })); } catch (_) { return false; } };
-const ouvrirPdfLot = (pret, { geste = true, titre = '' } = {}) => {
+// (28 déc., v18) `surIssue(ok, err)` : l'issue d'un partage (iPhone) ou d'une ouverture retardée par l'aide « Recto verso ». Voie 'partage' ⇒ rien
+// n'est encore imprimé : l'appelant ne note « imprimé » qu'à `surIssue(true)` (avant, la feuille de partage annulée comptait pour imprimée).
+const ouvrirPdfLot = (pret, { geste = true, titre = '', surIssue = null } = {}) => {
+  const issue = (ok, err) => { if (surIssue) { try { surIssue(ok, err || null); } catch (_) {} } };
+  const partager = () => { try { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.then) p.then(() => issue(true), (e) => issue(false, e)); else issue(true); } catch (e) { issue(false, e); } };
   if (!pret || !pret.url) return 'bouton';
   const ios = estIOS(), android = estAndroid();
   const f = ios || android ? fichierPdf(pret) : null;
@@ -2810,9 +2815,9 @@ const ouvrirPdfLot = (pret, { geste = true, titre = '' } = {}) => {
     // (22 déc.) Le premier « Imprimer » de l'appareil montre d'abord le geste « Recto verso » (une fois) ; son bouton ouvre
     // le partage / l'onglet DANS son propre toucher. L'ordinateur : la visionneuse le montre avant sa fenêtre d'impression.
     if ((voie === 'partage' && typeof navigator.share === 'function') || voie === 'onglet') {
-      if (aideRectoDue()) { avantImpression(() => { try { if (voie === 'onglet') window.open(pret.url, '_blank'); else { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); } } catch (_) {} }); return voie; }
+      if (aideRectoDue()) { avantImpression(() => { if (voie === 'onglet') { let w = null; try { w = window.open(pret.url, '_blank'); } catch (_) {} issue(!!w); } else partager(); }); return 'partage'; }
     }
-    if (voie === 'partage' && typeof navigator.share === 'function') { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); return 'partage'; }
+    if (voie === 'partage' && typeof navigator.share === 'function') { partager(); return 'partage'; }
     if (voie === 'onglet') { const w = window.open(pret.url, '_blank'); return w ? 'onglet' : 'bouton'; }
     if (voie === 'visionneuse') { _poserVisionneuse({ url: pret.url, nom: pret.filename || 'bordereaux.pdf', titre: titre || '', auto: true, at: Date.now() }); return 'visionneuse'; }
   } catch (_) {}
@@ -11959,6 +11964,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // « Retirer de la liste » (29 oct.) : sur SON clic, depuis le fil ouvert. La date
   // que la boîte montre est gardée : une date plus récente (message, offre
   // acceptée ou refusée) la remet dans la liste (`conversationRetiree`). Rien n'est touché sur Vinted.
+  // (28 déc., v18) Messages · Tous n'avait plus aucun moyen de la remettre : « Conversation masquée · Annuler » (12 s), puis
+  // « N masquées · Les remettre » sous la liste (src/ecrans/FilsTous.jsx).
+  const [masqueeIci, setMasqueeIci] = useState('');
+  useEffect(() => { if (!masqueeIci) return undefined; const t = setTimeout(() => setMasqueeIci(''), 12000); return () => clearTimeout(t); }, [masqueeIci]);
+  const masqueesIci = curSub!=='messages' ? [] : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&conversationRetiree(convRetirees,u,c); }).map(c=>cleConversation(String(c._acc.vinted_user_id),c.id));
+  const remettreConvs = (cles) => { const suivant=remettreConversations(convRetirees,cles); setConvRetirees(suivant); save(CONVERSATIONS_RETIREES,suivant); setMasqueeIci(''); };
   const retirerConvDeLaListe = (oc) => {
     if (!oc || !oc.acc || oc.convId == null) return;
     const uid = String(oc.acc.vinted_user_id);
@@ -11968,6 +11979,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // pas la faire revenir à la relecture de la boîte, sans nouveau message.
     const suivant = retirerConversation(convRetirees, uid, { id: oc.convId, updated_at: majAuGeste(boite ? boite.updated_at : (oc.inboxUpdatedAt || null), oc.messages) });
     setConvRetirees(suivant); save(CONVERSATIONS_RETIREES, suivant);
+    setMasqueeIci(cleConversation(uid, oc.convId));
     // (revue) Pas de toast : il couvrait « La remettre » sur téléphone et redisait
     // la phrase de la ligne sous la liste (§7). La conversation qui disparaît de
     // la liste, et cette ligne, sont le retour du geste.
@@ -16042,6 +16054,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (22 nov., « N offres sans réponse › » d'Aujourd'hui) Les offres en attente, AUSSI sur Aujourd'hui : la même lecture
   // légère (`cs.` sur le statut 10 : quelques conversations, quelques Ko), au plus une fois par minute.
   const offresJourneeAt = useRef(0);
+  const [resumesTick, setResumesTick] = useState(0);
   useEffect(() => {
     if (curSub !== 'journee' || !accounts.length || Date.now() - offresJourneeAt.current < 60000) return;
     offresJourneeAt.current = Date.now(); let fini = false;
@@ -16051,14 +16064,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [curSub, cleComptes]);
   useEffect(() => {
     if (curSub!=='messages' || !accounts.length || !convs.items) return;
-    if (resumesConv && Date.now()-resumesConvAt.current < 60000) return;
+    // (28 déc., v18) Trop tôt (au plus une lecture par minute) ⇒ la lecture est RETARDÉE à la fin de la minute, jamais sautée.
+    const resteRes = resumesConv ? 60000 - (Date.now()-resumesConvAt.current) : 0;
+    if (resteRes > 0) { const t = setTimeout(() => setResumesTick(x => x + 1), resteRes + 50); return () => clearTimeout(t); }
     let fini = false;
     resumesConvAt.current = Date.now();const revision=++resumesRevision.current;
     fetchResumesConversations().then(m => { if (!fini&&revision===resumesRevision.current) setResumesConv(prev => m || (prev instanceof Map ? prev : null)); });
     fetchOffresConversations().then(m => { if (!fini&&revision===resumesRevision.current) setOffresConv(m); });
     return () => { fini = true; };
     /* eslint-disable-next-line */
-  }, [sub, convs.items, cleComptes]);
+  }, [sub, convs.items, cleComptes, resumesTick]);
   useEffect(() => { if ((curSub==='bordereaux'||curSub==='annonces'||curSub==='ventes'||curSub==='journee'||curSub==='achats'||curSub==='litiges') && (emailBords===null || emailBordsDeMemoire.current)) fetchEmailBordereaux().then(v => { if (v) { setEmailBords(v); setEmailBordsKO(false); } else setEmailBordsKO(true); }); /* eslint-disable-next-line */ }, [sub]);
   // (9 nov. au soir, « transporteurs parfaits ») Des étiquettes jamais lues ⇒ le serveur les lit (par lots) ;
   // une étiquette lue ⇒ les bordereaux sont relus (le transporteur apparaît sans recharger la page).
@@ -17775,19 +17790,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     let arrete = false, timer;
     const captures = new Map();
-    const ecoute = ecouteRattrapee(vivant, e => {
-      const d = e?.detail;
-      if (arrete || d?.type !== 'maj' || d.quoi !== 'messages' || !accounts.some(a=>String(a.vinted_user_id)===String(d.uid))) return;
-      const uid=String(d.uid);
-      _rowCache.delete(`h:${uid}:inbox`);
-      const precedente=captures.get(uid);
-      captures.set(uid,{uid,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),...nomsDeConv({id:d.conv,uuid:d.uuid})])});
+    const relirePlusTard = () => {
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const batch=[...captures.values()];captures.clear();
         for(const capture of batch){
           if(arrete)return;
-          if (curSub === 'messages') {
+          if (curSub === 'messages' && !capture.filSeul) {
             const h = await fetchHarvest(capture.uid,'inbox');
             if (!arrete && Array.isArray(h?.conversations)) {
               const acc = accounts.find(a=>String(a.vinted_user_id)===capture.uid);
@@ -17796,7 +17805,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               delete _acctCache.convs;
             }
           }
-          if(curSub==='messages'){
+          if(curSub==='messages' && !capture.filSeul){
             const revision=++resumesRevision.current;
             const [resumes,offres]=await Promise.all([fetchResumesConversations(capture.uid),fetchOffresConversations(capture.uid)]);
             if(!arrete&&revision===resumesRevision.current){
@@ -17817,9 +17826,28 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           }
         }
       },350);
+    };
+    const ecoute = ecouteRattrapee(vivant, e => {
+      const d = e?.detail;
+      if (arrete || d?.type !== 'maj' || d.quoi !== 'messages' || !accounts.some(a=>String(a.vinted_user_id)===String(d.uid))) return;
+      const uid=String(d.uid);
+      _rowCache.delete(`h:${uid}:inbox`);
+      const precedente=captures.get(uid);
+      captures.set(uid,{uid,filSeul:false,conv:!d.conv || precedente?.conv===null?null:new Set([...(precedente?.conv || []),...nomsDeConv({id:d.conv,uuid:d.uuid})])});
+      relirePlusTard();
     }, (e) => { const d = e?.detail || {}; return [d.quoi, d.uid, d.conv, d.uuid].join('|'); });
     window.addEventListener('vrm:ext',ecoute);
-    return ()=>{arrete=true;clearTimeout(timer);captures.clear();window.removeEventListener('vrm:ext',ecoute);};
+    // (28 déc., v18) La veille de la base (`vrm:neuf`) : la ligne de CE fil, ou la boîte de SON compte, vient de changer — la réponse
+    // de l'acheteur, ou SA réponse partie de l'ordinateur, apparaît dans le fil OUVERT (sur iPhone, aucun `vrm:ext` n'arrive).
+    // Le fil seul : la boîte, ses aperçus et ses offres ont déjà leur chemin (`loadConvs`).
+    const ecouteNeuf = ecouteRattrapee(vivant, e => {
+      const cible = arrete || !openConv ? null : filTouche(e?.detail, String(openConv.acc?.vinted_user_id||''), [...nomsDeConv({id:openConv.convId}),...nomsDeConv(openConv.conversation)]);
+      if (!cible) return;
+      const p = captures.get(cible); if (!p) captures.set(cible,{uid:cible,filSeul:true,conv:null}); else p.conv=null;
+      relirePlusTard();
+    }, () => 'fil-neuf', fondreNeufs);
+    window.addEventListener('vrm:neuf',ecouteNeuf);
+    return ()=>{arrete=true;clearTimeout(timer);captures.clear();window.removeEventListener('vrm:ext',ecoute);window.removeEventListener('vrm:neuf',ecouteNeuf);};
   },[curSub,cleComptes,openConv?.request]);
 
   const modifierReponse=texte=>{if(!openConv||openConv.owner!==(AUTH.user?.id||''))return;brouillonsReponse.current.ecrire(openConv.owner,openConv.acc.vinted_user_id,openConv.convId,texte);setReplyText(texte);setReplyNotice('');};
@@ -22703,14 +22731,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (4 nov., Julien : « je n'ai pas la possibilité de sélectionner la vente de Vestiaire Co et de
     // Leboncoin ») Chaque colis des autres sites a SA ligne (`ligneLotAutre`, src/lotSelection.js) :
     // Vestiaire et Leboncoin cochables même sans PDF (le lot les nomme « sans bordereau »), eBay grisé.
-    const imprimesVc = vcCarte('vrm_vc_imprimes') || {};
+    const imprimesVc = vcCarte('vrm_vc_imprimes') || {}, imprimesEbay = vcCarte('vrm_ebay_imprimes') || {};
     const lbcPdf = extSait('lbcpdf') === 'ok';
     const numD = load('vinted_annonce_numeros', {}) || {};
     const numLbc = (x) => { const f = x.x && x.x.itemId ? numD[x.x.itemId] : null; return (f && f.numero != null && String(f.numero).trim()) ? String(f.numero).trim() : ''; };
     ranges.forEach((x, i) => {
       if (!x.__autre) return;
       const extra = x.__autre === 'lbc' ? { photo: photoArticle(x.o || {}) } : x.__autre === 'eb' ? { num: x.x && x.x.ordre ? (numLigneEbay(x.x.ordre, (x.x.ordre.lineItems || [])[0]) || '') : '', photo: x.x && x.x.ordre ? photoCommande(x.x.ordre) : null } : {};
-      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, lbcPdf, numLbc, classer: classerEnvoi });   // (9 déc.) PDF · QR · pas su
+      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, imprimesEbay, lbcPdf, numLbc, classer: classerEnvoi });   // (9 déc.) PDF · QR · pas su
       if (l) L.push(l);
     });
     return ordonnerLot(L, ordre, (l) => l.trNom);
@@ -23574,7 +23602,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const titre = o ? o.title : ((b && (b.modele || b.article)) || 'Bordereau');
     const inv = b ? invForBord(b) : null;
     const capte = e.txn ? labelsCaptes[e.txn] : null;
-    if (!(await confirmerSiDejaParti(e && e.txn))) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
+    if (!(await confirmerSiDejaParti(e && e.txn))) return; if (ligneLotV) { const v = await relireVentes([ligneLotV]); if (v.annulees.length) { libererOngletPdf(); toast(texteAnnulee(ligneLotV)); return; } } if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
     if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
@@ -23856,6 +23884,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       plan.t = null;
       if (cache() || lotDefautRef.current.sig !== sig) { plan.sig = ''; setPrepVu((x) => x + 1); return; }
       preparer(sig, () => composerLot(lignes, format, tampons, { suivi: suiviPour(sig, lignes.length) }));
+      { const aLire = lignes.filter((l) => l.site === 'vinted' && !reluDe(l.cle)); if (aLire.length) relireVentes(aLire, true).then((v) => noterRelues(aLire, v)); }   // (28 déc., v18) leur état, relu d'avance (scalaires)
       if (lignes.some((l) => l.num) && !(_verNum.etat === 'ok' && Date.now() - _verNum.at < 50000)) verifierVersionNumerotation();
     }, 600);
   });
@@ -23876,13 +23905,26 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (vinted.length) setBordsPrinted((prev) => { const u = { ...prev }; const at = new Date().toISOString(); vinted.forEach((k) => { u[k] = at; }); save('vinted_bords_printed', u); return u; });
     noterImprimeSansNum(its.filter((it) => it.site === 'vinted' && !String(it.numero || '').trim()).map((it) => it.ligne && it.ligne.e && it.ligne.e.txn));
     its.filter((it) => it.site === 'vestiaire').forEach((it) => { try { marquerVc('vrm_vc_imprimes', it.ligne.v.id, true); } catch (_) {} });
+    its.filter((it) => it.site === 'ebay' && it.ligne && it.ligne.orderId).forEach((it) => { try { marquerVc('vrm_ebay_imprimes', it.ligne.orderId, true); } catch (_) {} });
     // (16 nov.) Un retour imprimé n'est plus coché d'office (sur cet appareil) ; il reste choisissable pour réimprimer.
     const rets = its.filter((it) => it.retour).map((it) => String(it.cle));
     if (rets.length) { try { const u = { ...(load('vrm_retours_imprimes', {}) || {}) }; const at = new Date().toISOString(); rets.forEach((k) => { u[k] = at; }); save('vrm_retours_imprimes', u); } catch (_) {} }
     signalerBordereauImprime(true, null);
   };
+  // (28 déc., v18) OUVRIR et suivre : au téléphone, « imprimé » n'est noté que si le partage est allé au bout ; annulé (ou refusé par
+  // Safari) ⇒ le bordereau reste « à imprimer », dans le lot, et « Ouvrir le PDF » revient.
+  const ouvrirLot = (res, opts, sig, garder = {}) => {
+    const voie = ouvrirPdfLot(res, { titre: tr('impr.titrePdf'), ...opts, surIssue: (ok, err) => {
+      if (ok) { marquerImprimes(res); return; }
+      if (garder.seule && err && err.name === 'AbortError') return;   // il a fermé la feuille : la rangée dit toujours « Imprimer »
+      if (garder.seule) { montrerApres(res, 'bouton', sig, garder); return; }
+      setImprEtat((x) => (x && x.res === res ? { ...x, voie: 'bouton' } : x));
+    } });
+    montrerApres(res, voie, sig, garder);
+    return voie;
+  };
   const montrerApres = (res, voie, sig, garder = {}) => {
-    if (voie !== 'bouton') marquerImprimes(res);
+    if (voie !== 'bouton' && voie !== 'partage') marquerImprimes(res);   // un partage : à son issue seulement (`ouvrirLot`)
     // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet […] je dois quitter cet onglet ») UN bordereau imprimé
     // depuis SA rangée (`imprimerLigne`) : le PDF ouvert (partage, onglet, visionneuse), rien d'autre ne reste devant — ni feuille
     // « Tout est sorti ? », ni fiche. Seule la voie « bouton » (téléphone, PDF pas prêt à temps) montre « Ouvrir le PDF ».
@@ -23895,7 +23937,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (16 nov., lot impression-retours) `opts.retours` : les retours choisis (un Set de clés `r:…`) ; absent ⇒ ceux
   // cochés à l'écran (d'office : tous ceux à déposer pas encore imprimés). Ils suivent les ventes dans le PDF.
   const imprimerLot = (cles = null, opts = {}) => {
-    if (imprBusy) return;
+    if (imprBusy) { toast(tr('impr.occupe')); return; }
     // Le papier, UNE fois : jamais choisi (ni ici, ni dans Réglages, ni sur un autre appareil) ⇒ la question ; le
     // toucher sur un papier imprime aussitôt (2 touchers la première fois, 1 ensuite).
     if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { setChoixPapier({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null, etiq: etiquetageAPoser() }); return; }
@@ -23910,20 +23952,31 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (24 déc., proposition 104) RELIRE L'ÉTAT DES VENTES COCHÉES JUSTE AVANT D'IMPRIMER : les ventes Vinted du lot sont relues dans
   // la base (transaction, liste des ventes du compte, e-mail « l'acheteur a annulé » — src/relectureImpression.js, 4 s au plus) ;
   // une vente revenue SORT du PDF et c'est dit (« N°124 a été annulée depuis »). Une source pas lue ne retire rien : c'est dit.
+  const ciblesDe = (L) => ciblesRelecture(L, { uidDe: (l) => (l.e && l.e.o && l.e.o._acc ? l.e.o._acc.vinted_user_id : (l.e && l.e.b ? l.e.b.uid : '')), txDe: (l) => (l.e ? (l.e.txn || (l.e.o && l.e.o.transaction_id)) : '') }).cibles;
+  // `leger` : sans la liste des ventes du compte (lourde, §4.4), pour la relecture d'avance. Rend le verdict (rien à relire ⇒ vide).
+  const relireVentes = (L, leger = false) => {
+    const cibles = ciblesDe(L); const req = requetesRelecture(cibles);
+    if (!req) return Promise.resolve({ annulees: [], pasSu: [], relues: 0 });
+    const lire = (q) => Promise.resolve().then(() => lireTout(q, { strict: true })).then((r) => (Array.isArray(r) ? r : null)).catch(() => null);
+    const delai = new Promise((res) => setTimeout(() => res(null), RELECTURE_ATTENTE_MS));
+    return Promise.race([Promise.all([lire(req.transactions), leger ? null : lire(req.listes), leger ? null : lire(req.emails)]), delai]).then((r) => {
+      const [t, l, e] = Array.isArray(r) ? r : [null, null, null];
+      return verdictRelecture(cibles, { transactions: t, listes: l, emails: e }, { revenue: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' });
+    });
+  };
+  // (28 déc., v18) Le bouton « Imprimer » D'UNE rangée relit aussi : ce qui est su de chaque vente du lot ({ at, annulee, vivante }).
+  const reluesRef = React.useRef(new Map());
+  const noterRelues = (L, v) => { const at = Date.now(), non = new Set((v.annulees || []).map((a) => String(a.cle))); const su = v.relues > 0 && !(v.pasSu || []).includes('transactions'); for (const l of L) { const k = String(l.cle); if (non.has(k)) reluesRef.current.set(k, { at, annulee: true }); else if (su) reluesRef.current.set(k, { at, vivante: true }); } };
+  const reluDe = (cle) => { const r = reluesRef.current.get(String(cle)); return r && Date.now() - r.at < 120000 ? r : null; };
+  const texteAnnulee = (l) => tr('impr.relu.annuleeLigne', { nums: l.num ? tr('natif.plaque.prefixe') + l.num : (l.titre || '—') });
   const lancerImpression = (cles, format, tampons = tamponsPerso, opts = {}) => {
     const L = lignesLotTous();
     const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
     const voulues = voulues0 ? new Set([...voulues0].filter((c) => !String(c).startsWith('r:'))) : null;
     const choisiesV = selectionImprimable(L, voulues || cochesParDefaut(L));
-    const { cibles } = ciblesRelecture(choisiesV, { uidDe: (l) => (l.e && l.e.o && l.e.o._acc ? l.e.o._acc.vinted_user_id : (l.e && l.e.b ? l.e.b.uid : '')), txDe: (l) => (l.e ? (l.e.txn || (l.e.o && l.e.o.transaction_id)) : '') });
-    const req = requetesRelecture(cibles);
-    if (!req) { lancerImpressionLu(cles, format, tampons, opts); return; }
+    if (!requetesRelecture(ciblesDe(choisiesV))) { lancerImpressionLu(cles, format, tampons, opts); return; }
     setImprBusy({ fait: 0, total: choisiesV.length, relecture: true });
-    const lire = (q) => Promise.resolve().then(() => lireTout(q, { strict: true })).then((r) => (Array.isArray(r) ? r : null)).catch(() => null);
-    const delai = new Promise((res) => setTimeout(() => res(null), RELECTURE_ATTENTE_MS));
-    Promise.race([Promise.all([lire(req.transactions), lire(req.listes), lire(req.emails)]), delai]).then((r) => {
-      const [t, l, e] = Array.isArray(r) ? r : [null, null, null];
-      const v = verdictRelecture(cibles, { transactions: t, listes: l, emails: e }, { revenue: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' });
+    relireVentes(choisiesV).then((v) => {
       setImprBusy(null);
       if (v.annulees.length) {
         const nums = v.annulees.map((a) => (a.num ? tr('natif.plaque.prefixe') + a.num : '')).filter(Boolean);
@@ -23984,7 +24037,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if ((a.proprio !== undefined && (AUTH.user?.id || null) !== a.proprio) || choisies.some((l) => maintenant.get(l.cle) !== sigLigneLot(l))) { toast(tr('impr.change')); return; }
     // Le chemin du geste : prêt, aucune question due (§5), version des N° relue il y a moins d'une minute.
     if (pret && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
-      montrerApres(pret, ouvrirPdfLot(pret, { titre: tr('impr.titrePdf') }), sig);
+      ouvrirLot(pret, {}, sig);
       return;
     }
     attendrePuisOuvrir(sig, choisies, numeros, () => composerLot(choisies, format, tampons, { places, pas: (f) => setImprBusy({ fait: f, total: choisies.length }) }));
@@ -24042,7 +24095,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const maintenant = new Map(lignesLotImpression().map((l) => [l.cle, sigLigneLot(l)]));
         if (choisies.some((l) => maintenant.get(l.cle) !== sigLigneLot(l))) throw new Error(tr('impr.change'));
         acc.oublier();
-        montrerApres(e.res, mobile ? 'bouton' : ouvrirPdfLot(e.res, { geste: false, titre: tr('impr.titrePdf') }), sig, garder);
+        if (mobile) montrerApres(e.res, 'bouton', sig, garder); else ouvrirLot(e.res, { geste: false }, sig, garder);
       } catch (err) {
         libererOngletPdf();
         const annule = estTamponAnnule(err) || (err && err.message === String(NUM_A_VERIFIER_ANNULE));
@@ -24056,11 +24109,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // « Ouvrir le PDF » (téléphone, PDF pas prêt au premier toucher) : CE toucher est le geste.
   const ouvrirApres = (ev) => {
     const s = imprEtatRef.current; if (!s) return;
-    const voie = ouvrirPdfLot(s.res, { titre: tr('impr.titrePdf') });
+    const voie = ouvrirPdfLot(s.res, { titre: tr('impr.titrePdf'), surIssue: (ok) => { if (ok) marquerImprimes(s.res); else if (!s.seule) setImprEtat((x) => (x && x.res === s.res ? { ...x, voie: 'bouton' } : x)); } });
     if (voie !== 'bouton' && ev && ev.preventDefault) ev.preventDefault();
-    marquerImprimes(s.res);
-    if (s.seule) { setImprEtat(null); return; }   // (19 déc.) un bordereau d'une rangée : ouvert, plus rien devant
-    setImprEtat((x) => x ? { ...x, voie: voie === 'bouton' ? 'onglet' : voie } : x);
+    // Fenêtre bloquée (« bouton ») : le LIEN du bouton, laissé à lui-même, ouvre le PDF ; rien n'est noté sur une fenêtre refusée.
+    if (voie !== 'bouton' && voie !== 'partage') marquerImprimes(s.res);
+    if (s.seule && voie !== 'bouton') { setImprEtat(null); return; }   // (19 déc.) un bordereau d'une rangée : ouvert, plus rien devant
+    setImprEtat((x) => x ? { ...x, voie } : x);
   };
   // « IL EN MANQUE » : il touche ceux qui manquent ; leur PDF (pages déjà tamponnées) se prépare à chaque toucher.
   const sigManque = (s, cles) => `${s.sig}#manque:${[...cles].sort().join(',')}`;
@@ -24073,7 +24127,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const reimprimerManque = () => {
     const s = imprEtatRef.current; if (!s || !s.manque.size) return;
     const sg = sigManque(s, s.manque), pret = pretPour(sg);
-    if (pret) { montrerApres(pret, ouvrirPdfLot(pret, { titre: tr('impr.titrePdf') }), sg); return; }
+    if (pret) { ouvrirLot(pret, {}, sg); return; }
     const cl = [...s.manque], res = s.res;
     attendrePuisOuvrir(sg, res.lignes.filter((l) => cl.includes(String(l.cle))), [], () => extraireBordereaux(res, cl).then((r) => ({ ...r, url: URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })), items: res.items.filter((it) => cl.includes(String(it.cle))), lignes: res.lignes.filter((l) => cl.includes(String(l.cle))), raisons: {}, reussies: cl })));
   };
@@ -24090,7 +24144,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const reimprimerUn = (cle) => {
     const s = imprEtatRef.current; const l = s && ligneDe(s, cle); if (!l) return;
     const t = s.tamponCorrige, sg = sigUn(s, cle, t), pret = pretPour(sg);
-    if (pret && !numerosDemandent(numerosDeLigne(l)) && (!l.num || versionFraiche())) { montrerApres(pret, ouvrirPdfLot(pret, { titre: tr('impr.titrePdf') }), sg); return; }
+    if (pret && !numerosDemandent(numerosDeLigne(l)) && (!l.num || versionFraiche())) { ouvrirLot(pret, {}, sg); return; }
     const format = s.res.mode || formatLot;
     attendrePuisOuvrir(sg, [l], numerosDeLigne(l), () => composerLot([l], format, { [cle]: t }));
   };
@@ -24109,21 +24163,34 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return composerLot([l], formatLot, tamponsPerso);
   };
   const imprimerLigne = (cle, ev) => {
-    if (imprBusy) { libererOngletPdf(); return 'occupe'; }
+    // (28 déc., v18) Un autre bordereau se prépare : CE bouton est rendu et c'est dit (avant : il tournait 30 s, puis rien).
+    if (imprBusy) { try { const el = ev && ev.currentTarget; if (el) libererBouton(el.closest ? (el.closest('[data-imprime]') || el) : el); } catch (_) {} toast(tr('impr.occupe')); return 'occupe'; }
     const l = lignesLotTous().find((x) => String(x.cle) === String(cle));
-    if (!l || l.pdf === false) { libererOngletPdf(); toast(tr('impr.rien')); return 'rien'; }
+    if (!l || l.pdf === false) { libererOngletPdf(); libererBoutonsImprime(); toast(tr('impr.rien')); return 'rien'; }
     // La question du papier, UNE fois (jamais choisi) : la même que le lot ; ensuite chaque toucher imprime aussitôt.
-    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { libererOngletPdf(); setChoixPapier({ puis: [String(l.cle)], retours: [] }); return 'papier'; }
+    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { libererOngletPdf(); libererBoutonsImprime(); setChoixPapier({ puis: [String(l.cle)], retours: [] }); return 'papier'; }
+    const connu = l.site === 'vinted' ? reluDe(l.cle) : { vivante: true };
+    const refuser = () => { libererOngletPdf(); libererBoutonsImprime(); toast(texteAnnulee(l)); return 'annulee'; };
+    if (connu && connu.annulee) return refuser();
     try { window.dispatchEvent(new CustomEvent('vrm:vn-imprime', { detail: { cle: String(l.cle) } })); } catch (_) {}
     const sig = sigLigne(l), numeros = numerosDeLigne(l), pret = pretPour(sig);
     const dejaParti = l.site === 'vinted' && l.e && l.e.txn ? partisVinted.get(String(l.e.txn)) : null;
     if (pret && !dejaParti && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
       if (ev && ev.preventDefault) ev.preventDefault();
-      const voie = ouvrirPdfLot(pret, { titre: tr('impr.titrePdf') });
-      montrerApres(pret, voie, sig, { seule: true });
+      const voie = ouvrirLot(pret, {}, sig, { seule: true });
+      // Ouvert dans le geste (iPhone) : l'état de CETTE vente est relu à côté, annulée ⇒ dit tout de suite (« n'envoie pas ce colis »).
+      if (!(connu && connu.vivante)) relireVentes([l]).then((v) => { noterRelues([l], v); if (v.annulees.length) toast(texteAnnulee(l)); });
       return voie;
     }
-    const suite = () => attendrePuisOuvrir(sig, [l], numeros, fabriqueLigne(l), { seule: true });
+    // PDF pas prêt : la vente est relue AVANT d'ouvrir (la même règle que « Imprimer N bordereaux ») ; annulée ⇒ rien ne s'imprime.
+    const suite = async () => {
+      if (!connu) {
+        setImprBusy({ fait: 0, total: 1, relecture: true });
+        const v = await relireVentes([l]); noterRelues([l], v); setImprBusy(null);
+        if (v.annulees.length) { refuser(); return; }
+      }
+      attendrePuisOuvrir(sig, [l], numeros, fabriqueLigne(l), { seule: true });
+    };
     if (dejaParti) { try { libererBoutonsImprime(); } catch (_) {} confirmerSiDejaParti(l.e.txn).then((ok) => { if (ok) suite(); }); return 'question'; }
     suite();
     return 'attente';
@@ -24757,8 +24824,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne) => {
     const lu = await lirePdfLigne(idLigne || idEtiquetteEbay(orderId));
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-    await processBordereau(num, titre, lu.octets);
+    if (await processBordereau(num, titre, lu.octets)) bordApres.current = () => marquerVc('vrm_ebay_imprimes', orderId, true);
   };
+  const bordApres = useRef(null);   // ce que « Imprimer » de « Bordereau prêt » note une fois le PDF ouvert (étiquette eBay)
   // (4 déc., F3 bordereau-ebay) « Récupérer le bordereau » : l'extension de CE navigateur (5.538, `etiquetteebay`) lit la page
   // d'expédition de CETTE commande et range l'étiquette DÉJÀ PAYÉE (`ebay_label_{n°}`) ; rien n'est jamais acheté (§2.8).
   const attendreJobExt = (jobId, ms) => new Promise((res) => { const t0 = Date.now(); const tic = () => { const j = __vmrJobs[jobId];
@@ -24814,7 +24882,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
         // (17 déc.) le montant de la rangée, en nombre, pour « À envoyer · N · 612 € » (la même lecture que `prix` ci-dessous).
         const eurA = e.__autre === 'vc' ? eurVestiaire(montantRecuVc(v)) : e.__autre === 'eb' ? eurEbay(montantRecuEbay(x.ordre)) : e.__autre === 'lbc' ? eurLeboncoin(o) : null;
-        return rangeeEnvoyer({ cle, site, eur: eurA, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
+        return rangeeEnvoyer({ cle, site, eur: eurA, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: !(e.__autre === 'vc' || (e.__autre === 'eb' && e.etiquette)),
           ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
             // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
             // `acheteurId`, `vc_personnes`) : son pseudo et sa photo ; inconnu ⇒ rien (« — »), jamais deviné.
@@ -24835,13 +24903,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // règle qu'elle (`VentesToutes` : price / 100, date lue sinon datée à la main `vrm_lbc_dates`) ; pas lu ⇒ « — ».
           ...(e.__autre === 'lbc' ? (() => { const c = o.price != null && String(o.price).trim() !== '' ? Number(o.price) : NaN;
             return { prix: Number.isFinite(c) ? montant(c / 100) : '', vendueLe: o.dateVente || (x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null) || null }; })() : {}),
-          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })(), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
+          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, imprime: !!(e.etiquette && (vcCarte('vrm_ebay_imprimes') || {})[String(x.orderId)]),
+            // (28 déc., v18) la date de la commande et le pseudo de l'acheteur, LUS avec elle (la fiche disait « Vendue », sans date ni acheteur)
+            vendueLe: (x.ordre && x.ordre.creationDate) || null, acheteur: String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || ''), detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })(), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
           gestes: {
             lien: e.__autre === 'eb' ? { sorte: 'etiquette-ebay', url: lienEtiquetteEbay(x.orderId, x.compte) } : e.__autre === 'lbc' && !(o.label && o.label.voucherUrl) && x.txId ? { sorte: 'generer-lbc', url: `https://www.leboncoin.fr/compte/part/transaction/${encodeURIComponent(x.txId)}` } : null,
-            imprimer: vcBord ? (ev) => occuperPendant(ev && ev.currentTarget, async () => { const r = await imprimerBordereauVc({ bordId: vcBord.id, num, titre, venteId: v.id }); if (r && r.etat && r.etat !== 'ok' && r.etat !== 'annule') toast(r.texte || tr('vcventes.bord.ouvrir')); }) : e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId)) : null,
+            imprimer: vcBord ? (ev) => occuperPendant(ev && ev.currentTarget, async () => { const r = await imprimerBordereauVc({ bordId: vcBord.id, num, titre, venteId: v.id }); if (r && r.etat && r.etat !== 'ok' && r.etat !== 'annule') toast(r.texte || tr('vcventes.bord.ouvrir')); }) : e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette && lotPar.get(cle) && lotPar.get(cle).pdf ? (ev) => imprimerLigne(lotPar.get(cle).cle, ev) : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId)) : null,
             // ⚠️ (10 déc. soir, Julien : « eBay est directement connecté dans l'application, donc ne mets pas d'extension pour eBay »)
             // « Récupérer le bordereau » passait par l'extension (aucune route d'API eBay ne rend le PDF d'une étiquette gérée par eBay) :
             // retiré de l'écran. Restent l'étiquette arrivée par e-mail (ou déjà rangée) et le lien vers la page d'expédition eBay.
@@ -25051,19 +25121,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const o = x.o || null; const cle = String(x.cle); const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
     const so = sousDe ? sousDe(x) : { t: '', ambre: false };
     const su = (x.b && x.b.suivi) || (x.v && x.v.suivi) || x.suiviEbay || '';
-    const prix = x.site === 'vinted' && o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : x.site === 'ebay' ? prixVenteEbay(x.ordre) : '';
+    const prix = x.site === 'vinted' && o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : x.site === 'ebay' ? prixVenteEbay(x.ordre)
+      // (28 déc., v18) la MÊME lecture que « À expédier » et « Toutes » (avant : « Montant pas encore lu » dès que l'article partait)
+      : x.site === 'vestiaire' && x.v ? (() => { const n = montantRecuVc(x.v).eur; return n != null ? montant(n) : ''; })()
+      : x.site === 'leboncoin' && x.lo && x.lo.price != null && String(x.lo.price).trim() !== '' && Number.isFinite(Number(x.lo.price)) ? montant(Number(x.lo.price) / 100) : '';
+    const compteR = x.site === 'ebay' ? identiteCompteVente('ebay', x.ordre || {}) : x.site === 'leboncoin' ? identiteCompteVente('leboncoin', x.lo || {}) : x.site === 'vestiaire' ? identiteCompteVente('vestiaire', x.v || {}) : '';
     const preuveR = x.site === 'vinted' ? tx : x.site === 'vestiaire' && x.v && x.v.id != null ? String(x.v.id) : x.site === 'ebay' && x.ordre && x.ordre.orderId != null ? String(x.ordre.orderId) : '';
     return rangeeRoute({ cle, site: x.site, tx, preuve: preuveR ? { site: x.site, tx: preuveR } : null, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
-      compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (x.site === 'ebay' && x.ordre && identiteCompteVente('ebay', x.ordre) ? 'ebay:' + identiteCompteVente('ebay', x.ordre) : ''),   /* (5 déc.) filtre Comptes */
+      compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (compteR ? x.site + ':' + compteR : ''),   /* (5 déc.) filtre Comptes, tous les sites */
       // (8 déc., ventes-moins-texte) L'ACHAT d'une vente « En route » : ce champ était resté DERRIÈRE le commentaire « // (5 déc.) » posé
       // en milieu de ligne — depuis le 5 déc., aucune vente partie n'avait plus « Relier un achat » ni « Prix d'achat » (banc ventes-rangee R).
       achat: x.site === 'vinted' ? (o ? achatNatifDe(o) : null) : achatAutreSiteDe({ site: x.site, ordre: x.ordre || null, num: x.num || '', annonce: x.lo ? (x.lo.itemId || null) : x.ordre ? ((((x.ordre.lineItems || [])[0]) || {}).legacyItemId || null) : null, titre: x.titre || '' }),
       ...(x.site === 'ebay' ? { detail: detailEbayNatif(x.ordre) } : {}),
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
-      marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: x.titre || '',
+      marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: x.site === 'ebay' ? String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || '') : x.site === 'vestiaire' ? ((acheteurVenteVc(x.v || {}, vcEtat && vcEtat.personnes) || {}).pseudo || '') : pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: x.titre || '',
       taille: o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
       prix, pourToi: x.site === 'vinted' || (x.site === 'ebay' && !!prix), lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
-      vendueLe: o && o.date, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,
+      vendueLe: (o && o.date) || (x.ordre && x.ordre.creationDate) || (x.v && x.v.date) || (x.lo && (x.lo.dateVente || (x.lo.txId != null && datesLbc ? datesLbc[String(x.lo.txId)] : null))) || null, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,
       lienSuivi: su ? trackUrl((x.tr && x.tr.cle) || '', su) : '',
       fiche: attrsFicheLigne({ contexte: 'colis', site: x.site, cle: 'c' + (tx || cle), nums: x.num ? [x.num] : [], tx, photo: typeof x.photo === 'string' ? x.photo : '', titre: x.titre || '' }),
       // (24 nov., lot suivi-ventes) La piste de l'envoi (api/_lib/suivi-envoi.js) pour le détail : Vinted seulement.
@@ -25704,7 +25778,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return <div className="vrm-chat-note-paire" data-fil-note={pc.num||String(pc.item||'')}><NotePaireCoque numero={pc.num||''} itemId={pc.item!=null?String(pc.item):''} variante="bloc"/></div>; })()}
             {/* (11 nov., anti-arnaque) Les messages PROUVÉS de l'autre personne (`autre`) seulement : jamais les siens, jamais l'équipe Vinted. Aucune action. */}
             {!openConv.loading && !openConv.error && <AlerteArnaque site="vinted" style={{margin:'8px 16px 0'}} lien={openConv.convId?`https://www.vinted.fr/inbox/${openConv.convId}`:''} messages={messagesPourArnaque(openConv.messages)}/>}
-            {!openConv.loading && !openConv.error && (()=>{ const ms=messagesPourArnaque(openConv.messages); return <><DrapeauPrudence style={{margin:'8px 16px 0'}} cle={`vinted:${openConv.convId||''}`} messages={ms} sauf={!!alerteArnaque(ms)}/>{/* (22 déc., ia-trois-idees) litige : un BROUILLON avec les faits lus ; il va dans SON champ, SON « Envoyer » part */}<BrouillonLitige style={{margin:'8px 16px 0'}} conversation={{messages:ms,transaction:openConv.conversation&&openConv.conversation.transaction?{status_title:openConv.conversation.transaction.status_title||''}:null}} faits={faitsDeConversationVinted(openConv.conversation)} onUtiliser={(t)=>setReplyText(t)}/></>; })()}
+            {!openConv.loading && !openConv.error && (()=>{ const ms=messagesPourArnaque(openConv.messages); return <><DrapeauPrudence style={{margin:'8px 16px 0'}} cle={`vinted:${openConv.convId||''}`} messages={ms} sauf={!!alerteArnaque(ms)}/>{/* (22 déc., ia-trois-idees) litige : un BROUILLON avec les faits lus ; il va dans SON champ, SON « Envoyer » part */}<BrouillonLitige style={{margin:'8px 16px 0'}} conversation={{messages:ms,transaction:openConv.conversation&&openConv.conversation.transaction?{status_title:openConv.conversation.transaction.status_title||''}:null}} faits={faitsDeConversationVinted(openConv.conversation)} onUtiliser={(t)=>remplirReponse('vinted', String(openConv.convId||''), t)}/></>; })()}
             <div ref={chatScroll} className="vrm-chat-history" style={{flex:1,overflow:'auto',padding:16,display:'flex',flexDirection:'column',gap:8}}>
               {/* (28 nov., messages-parfaits) Pendant la lecture : CE QUI EST DÉJÀ CONNU tout de suite — le dernier message de la
                   boîte (son auteur n'y est pas dit : bulle neutre) et l'offre de la liste —, puis la forme des bulles à venir.
@@ -25858,7 +25932,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={plP} dejaC={dejaP}
                     tx={String(openConv.conversation?.transaction?.id||'')} item={itP!=null ? String(itP) : ''} lot={openConv.conversation?.transaction?.is_bundle===true}
                     load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession}/>; })()}
-                <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} photosArticle={(()=>{ const itF = openConv.conversation?.transaction?.item_id; const aF = itF!=null ? annonceParId.get(String(itF)) : null; return aF && Array.isArray(aF.photos) ? aF.photos : null; })()} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
+                <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} onFaitVu={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:neuf',{detail:{ids:[`harvest_${String(openConv.acc?.vinted_user_id||'')}_conv_${String(openConv.convId||'')}`],quoi:[{quoi:'conversation',uid:String(openConv.acc?.vinted_user_id||'')}]}})); } catch(_){} }} photosArticle={(()=>{ const itF = openConv.conversation?.transaction?.item_id; const aF = itF!=null ? annonceParId.get(String(itF)) : null; return aF && Array.isArray(aF.photos) ? aF.photos : null; })()} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
                   puces={(()=>{ const itR = openConv.conversation?.transaction?.item_id; const annR = itR!=null ? annonceParId.get(String(itR)) : null;
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;
                   const varsR = { pseudo: openConv.header?.login||'', article: (annR && annR.title) || openConv.conversation?.transaction?.item_title || '', taille: (annR && (annR.size || annR.size_title)) || '', prix: isFinite(pR)&&pR>0 ? pR : null, prix_mini: itR!=null ? Number(String((numeros[String(itR)]||{}).min ?? '').replace(',','.')) || null : null };
@@ -32961,8 +33035,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')} site={siteDeLEspace()}
-        vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; return { c, paire, compte: accName(c._acc), offre: oo, dernier }; })}
+        vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; const attend = attendVinted({ cote: (c.transaction && c.transaction.current_user_side) || (paire && paire.r && paire.r.side) || null, etat: paire && paire.etat ? paire.etat.k : null, offreClose: !!(o && annonceOffreEnVente(o, u, lectureOffres)==='non' && o.ts!=null && Math.abs((Date.parse(c.updated_at)||0)-o.ts)<=120000) }); /* (28 déc., v18) son achat, une vente terminée, une offre close n'attendent plus de réponse */ return { c, paire, compte: accName(c._acc), offre: oo, dernier, attend }; })}
         compteOnglet={compteConnecte} ligneOffre={ligneOffreVinted}
+        masquees={masqueesIci.length} vientDeMasquer={!!masqueeIci} onAnnulerMasquer={()=>remettreConvs([masqueeIci])} onRemettre={()=>remettreConvs(masqueesIci)}
         vintedOuvert={openConv ? String(openConv.acc?.vinted_user_id||'')+':'+String(openConv.convId) : ''}
         ouvrirVinted={(c)=>openConversation(c)} fermerVinted={()=>setOpenConv(null)} rendreVinted={()=>rendreConversation()}
         lireVinted={async (c)=>{ const r=await fetchVintedConversationDetail(c._acc,c.id); if(!r||!r.ok) return null; return normalizeConversationMessages(r.conversation).filter(m=>m.kind==='message'||m.kind==='offer').map(m=>({ t: m.kind==='offer' ? `Offre ${String(m.offre&&m.offre.montant||'').replace('.',',')} €${m.offre&&m.offre.statut?' · '+m.offre.statut:''}` : m.body, at: m.ts, deMoi: m.kind==='message' ? m.mine===true : (m.offre&&m.offre.sens==='envoyee'?true:m.offre&&m.offre.sens==='recue'?false:null) })); }}/>
@@ -35708,8 +35783,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           PDF tamponné, « Imprimer » (le partage au téléphone, sinon le PDF), « Enregistrer », « Déplacer le tampon ».
           Ce que l'impression a VRAIMENT fait (planche, thermique, fiches) reste dit, en dessous de l'aperçu. */}
       {bordResult && <BordereauPret onMonte={libererBoutonsImprime} r={bordResult} Feuille={SheetShell} Bouton={Bouton} Pourquoi={Pourquoi} dessiner={dessinerPdf}
-          onImprimer={() => { const v = ouvrirPdfLot({ url: bordResult.url, bytes: bordResult.bytes, filename: bordResult.filename }, { titre: bordResult.filename || '' }); if (v === 'bouton') { try { window.open(bordResult.url, '_blank'); } catch (_) {} } }}
-          onDeplacer={adjustBordPlacement} onFermer={() => { URL.revokeObjectURL(bordResult.url); setBordResult(null); }}>
+          onImprimer={() => { const v = ouvrirPdfLot({ url: bordResult.url, bytes: bordResult.bytes, filename: bordResult.filename }, { titre: bordResult.filename || '', surIssue: (ok) => { if (ok && bordApres.current) bordApres.current(); } }); if (v !== 'partage' && bordApres.current) bordApres.current(); if (v === 'bouton') { try { window.open(bordResult.url, '_blank'); } catch (_) {} } }}
+          onDeplacer={adjustBordPlacement} onFermer={() => { URL.revokeObjectURL(bordResult.url); bordApres.current = null; setBordResult(null); }}>
             {bordResult.batch && !bordResult.thermique && !bordResult.planche && <div className="vrm-aide" style={{fontSize:12,color:C.muted,marginBottom:8,lineHeight:1.4}}>Ton N° est tamponné sur chaque PDF, sinon sur une fiche juste après.</div>}
             {bordResult.batch && bordResult.planche ? <div className="vrm-aide" data-planche-resultat={`${bordResult.planche.etiquettes}/${bordResult.planche.feuilles}/${bordResult.planche.echelle}`} style={{fontSize:13,color:C.text,marginBottom:8,lineHeight:1.4}}>
               {tr('cp.planche.resultat', { etiquettes: bordResult.planche.etiquettes, feuilles: bordResult.planche.feuilles, echelle: bordResult.planche.echelle })}
@@ -36495,7 +36570,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           .sort((a,b)=>(parseInt(a.num,10)||0)-(parseInt(b.num,10)||0));
         const already = bordLinks[bordKey(linkPickFor)];
         return (
-        <ModaleAccessible onFermer={()=>setLinkPickFor(null)} onClick={()=>setLinkPickFor(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1300,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
+        <ModaleAccessible onFermer={()=>setLinkPickFor(null)} onClick={()=>setLinkPickFor(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:18500,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
           <FermeAuRetour fermer={()=>setLinkPickFor(null)}/>
           <div onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:560,maxHeight:'82vh',borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             <div style={{padding:'14px 16px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>

@@ -223,3 +223,9 @@ export function pleinImprimer({ nC = 0, nR = 0, occupe = false, total = 0, pret 
   return { n, nVentes: Math.max(0, nC), nRetours: Math.max(0, nR), occupe: !!occupe, dispo: n > 0 && !occupe, pret: !!pret && n > 0,
     raison: n > 0 ? '' : total > 0 ? 'rien-coche' : 'aucun-bordereau' };
 }
+
+// (28 déc., v18) Le lien vers LA conversation d'une vente Vinted (n° de conversation + compte de la vente) ; '' si l'un manque.
+export function lienConvVente(r) {
+  const conv = convDe(r && r.conv); const m = /^vinted:(\d{1,20})$/.exec(str(r && r.compteCle));
+  return conv && m ? `?tab=messages&cible=conv&conv=${conv}&compte=${m[1]}` : '';
+}

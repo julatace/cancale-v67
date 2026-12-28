@@ -458,13 +458,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (9 déc., lot vestiaire-vente-parfaite) « Voir la vente » de la feuille « Nouvelle vente » (src/ecrans/VenteArrivee.jsx) :
   // la vente demandée PAR SON IDENTITÉ (`vestiaire:{productId}`), ouverte dès que sa ligne est là (dans les 60 s).
   const lignesRef = React.useRef([]);
+  const ouvrirRef = React.useRef(() => {});   // le geste de « Toutes » lui-même (Vinted compris, 28 déc.)
   const ouvrirDemandee = React.useCallback(() => {
     let d = null; try { d = window.__vrmVenteAOuvrir; } catch (_) { d = null; }
     if (!d || !d.cle || !(Date.now() - Number(d.at) < 60000)) return false;
     const l = (lignesRef.current || []).find((x) => x && x.cle === d.cle);
     if (!l) return false;
     try { window.__vrmVenteAOuvrir = null; } catch (_) {}
-    setVenteEbay(l);
+    ouvrirRef.current(l);
     return true;
   }, []);
   lignesRef.current = lignesTous;
@@ -472,6 +473,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   React.useEffect(() => { const f = () => { ouvrirDemandee(); }; window.addEventListener('vrm:ouvrir-vente', f); return () => window.removeEventListener('vrm:ouvrir-vente', f); }, [ouvrirDemandee]);
   const ouvrirToutes = (l) => { const a = ficheToutes(l); if (a['data-fiche-ligne']) { const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); return; }
     if (l && ((l.site === 'ebay' && l.ordre) || l.site === 'leboncoin' || l.site === 'vestiaire')) { setVenteEbay(l); return; } onOuvrir(l); };
+  ouvrirRef.current = ouvrirToutes;
   const feuilleEbay = venteEbay ? (() => {
     const l = venteEbay; const eb = l.site === 'ebay'; let recu = null; if (eb) { try { recu = montantRecuEbay(l.ordre); } catch (_) { recu = null; } }
     const pourToi = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '—';

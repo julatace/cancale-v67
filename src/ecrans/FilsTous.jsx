@@ -44,6 +44,7 @@ import { lazySur } from '../chargementSur.js';
 // au premier affichage de Messages, ~26 Ko compressés).
 const FilVcParesseux = lazySur(() => import('./Vestiaire.jsx').then((m) => ({ default: m.FilVestiaire })));
 const FilVcALaDemande = (props) => <React.Suspense fallback={null}><FilVcParesseux {...props}/></React.Suspense>;
+import { filNonLu, filNonLuAncien, filARepondre } from '../messages/aRepondre.js';
 import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
 import { heureListe } from '../ordreConversations.js';   // (15 nov., verre 2) la même heure que la liste Vinted
@@ -338,7 +339,7 @@ function MessagesPasLus() {
     action={g.cle === 'ebay' ? null : <BoutonNatif variante="teinte" onClick={g.faire} attrs={{ 'data-fils-vide-geste': g.cle }}>{tr(g.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</BoutonNatif>}/>;
 }
 
-export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', ligneOffre = null }) {
+export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', ligneOffre = null, masquees = 0, vientDeMasquer = false, onAnnulerMasquer = null, onRemettre = null }) {
   const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
@@ -352,17 +353,18 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (14 nov., refonte — AJOUT 2 : « imagine si j'ai 1000 ») Retrouver un fil : le pseudo, le modèle, le N°
   // ou un mot du dernier message, filtré ICI (rien n'est relu ni écrit ; l'ordre reste celui des fils).
   const [cherche, setCherche] = React.useState('');
+  const [anciennesVues, setAnciennesVues] = React.useState(false);   // (28 déc., v18) les non-lues de plus de 7 jours, sur SON toucher
 
   // (14 nov., refonte — AJOUT 2) Les fils se regroupent UNE fois par lecture (et par lien posé), pas à
   // chaque lettre tapée dans la recherche : à 1 000 conversations, c'était le coût de chaque frappe.
   // Même règle (src/filUnique.js), mêmes entrées : seul le moment du calcul change.
   // La signature des conversations Vinted (la liste peut être complétée SUR PLACE — sa paire arrive après) :
   // le regroupement se refait dès qu'une conversation, son aperçu ou sa paire change.
-  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, Array.isArray(c.item_photos) && c.item_photos[0] ? c.item_photos[0].url : '', c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
+  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, Array.isArray(c.item_photos) && c.item_photos[0] ? c.item_photos[0].url : '', c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', x.attend ? 1 : 0, p, x.dernier ? `${x.dernier.deMoi}|${x.dernier.texte}` : ''].join("§"); }).join('¶') : String(vinted);
   const { parCle, fils, propositions } = React.useMemo(() => {
     const parCle = new Map();
     const entrees = [];
-    for (const x of (Array.isArray(vinted) ? vinted : [])) { const e = convVinted(x.c, x.paire, undefined, x.dernier); if (e) { e.compteNom = x.compte || ''; if (x.offre && Number(x.offre.prix) > 0) e.offre = { prix: Number(x.offre.prix) };
+    for (const x of (Array.isArray(vinted) ? vinted : [])) { const e = convVinted(x.c, x.paire, undefined, x.dernier); if (e) { e.compteNom = x.compte || ''; e.attend = x.attend === true; if (x.offre && Number(x.offre.prix) > 0) e.offre = { prix: Number(x.offre.prix) };
       // (23 déc., messages-design) La photo que la BOÎTE de Vinted donne pour l'article de CETTE conversation (`item_photos`) : pour la
       // vignette seulement, quand la paire n'est pas (encore) reliée — jamais une identité (N°, photo de la paire, relier restent ceux d'avant).
       { const ip = x.c && Array.isArray(x.c.item_photos) ? x.c.item_photos.find((p) => p && typeof p.url === 'string' && /^https:\/\//.test(p.url)) : null; if (ip) e.photoBoite = ip.url; }
@@ -415,7 +417,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
-  const nNonLuesDe = (l) => l.filter((f) => f.nonLu === true).length;
+  const nNonLuesDe = (l) => l.filter((f) => filNonLu(f)).length;   // (28 déc., v18) la règle d'Aujourd'hui : 7 jours
   // (22 déc., ia-trois-idees) UNE notification par conversation dont le dernier message, PROUVÉ de l'autre personne, porte un
   // signal de prudence (src/iaConseils/signauxArnaque.js) — signée par le robot si `robotDit` existe, sinon l'île de l'app.
   // Aucune action sur la conversation ni sur l'acheteur.
@@ -471,9 +473,11 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));
   const filsCompte = comptesF.length ? filsSite.filter((f) => comptesF.includes(cleCompteFil(f))) : filsSite;
   // (22 déc., ia-reponses-22dec) « À répondre » : le dernier message est de l'acheteur (lu, jamais deviné), ou une question eBay sans réponse.
-  const aRepondreFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return d.deMoi === false || attenteARepondre(f) != null; };
+  // (28 déc., v18) Jamais SES achats, une vente terminée, une offre close, ni un échange de plus de 7 jours (src/messages/aRepondre.js).
+  const aRepondreFil = (f) => filARepondre(f, attenteARepondre(f) != null);
+  const nAnciennes = filsCompte.filter((f) => filNonLuAncien(f)).length;
   const nARepondreDe = (l) => l.filter(aRepondreFil).length;
-  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
+  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => filNonLu(f) || (anciennesVues && filNonLuAncien(f))) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
   useNouveautes('messages', filsCompte.map((f) => ({ id: f.cle, t: f.at })));   // (21 déc.) le nombre au menu
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
@@ -839,6 +843,13 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
             </>}
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre.
               (10 déc., bugs-ordi) Avec la marge des rangées (16) : il était collé au bord gauche du volet (banc ordi-bugs-10dec M1). */}
+          {/* (28 déc., v18) Ce qui n'est pas compté est dit, avec son geste : les non-lues de plus de 7 jours, les conversations masquées. */}
+          {vue === 'nonlues' && nAnciennes && !anciennesVues ? <div style={{ padding: '4px 16px' }}><BoutonNatif variante="texte" ajuste onClick={() => setAnciennesVues(true)} attrs={{ 'data-msg-anciennes': String(nAnciennes) }}>{tr('ms.msg.anciennes', { n: nAnciennes })}</BoutonNatif></div> : null}
+          {vientDeMasquer || masquees > 0 ? <div className="vrm-ms-masquees" role="status" data-conv-retirees={String(masquees)} style={{ ...muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, padding: '4px 16px' }}>
+            <span>{vientDeMasquer ? tr('ms.msg.masquee') : tr('ms.msg.masquees', { n: masquees })}</span>
+            {vientDeMasquer && onAnnulerMasquer ? <BoutonNatif variante="texte" ajuste onClick={onAnnulerMasquer} attrs={{ 'data-conv-annuler-masquer': '' }}>{tr('ta17.annuler')}</BoutonNatif>
+              : onRemettre ? <BoutonNatif variante="texte" ajuste onClick={onRemettre} attrs={{ 'data-conv-remettre': '' }}>{tr('ms.msg.remettre')}</BoutonNatif> : null}
+          </div> : null}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
           {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}

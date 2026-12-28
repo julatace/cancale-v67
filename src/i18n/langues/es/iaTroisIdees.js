@@ -51,6 +51,8 @@ export default {
   "ia3.lit.preuve": "Foto {n} del anuncio",
   "ia3.lit.pourquoi": "Solo se escriben hechos leídos por VRM: anuncio, defectos declarados, seguimiento. Ninguna promesa de reembolso. Nada se envía sin tu toque.",
   "ia3.lit.utiliser": "Poner en mi respuesta",
+  "ia3.lit.copie": "Copiado: pégalo en Vinted",
+  "ia3.lit.rate": "Selecciona el texto para copiarlo",
   "ia3.lit.pose": "En tu respuesta",
   "ia3.pg.titre": "Publicar {n} anuncios",
   "ia3.pg.facon": "Cómo publicar",

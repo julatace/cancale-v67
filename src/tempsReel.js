@@ -123,6 +123,9 @@ const REGLES = [
   //     « Actualiser » (aucune lecture de la route sans son geste).
   // Pas de `uid` pour ces trois-là (une ligne par vendeur, pas par compte).
   [/^harvest_(\d{1,20})_inbox$/, 'messages'],
+  // (28 déc., v18) UNE conversation Vinted (son fil) : le fil OUVERT est relu — sur iPhone aussi, où aucune extension n'est là pour
+  // le dire. L'app n'écrit jamais ces lignes (aucune boucle).
+  [/^harvest_(\d{1,20})_conv_[A-Za-z0-9-]{1,64}$/, 'conversation'],
   // ⚠️ Jamais une ligne que l'APP écrit elle-même (`lbc_a_retirer`, publiée par Ventes/Ma journée) : son
   // signal rejoué ferait relire, donc réécrire — une boucle, et la pastille allumée pour rien.
   [/^lbc_(?:listings|ventes|accounts|messages)$/, 'lbc'],
@@ -421,3 +424,11 @@ export function tempsReelIndisponible(canal) {
 }
 // Une réponse de jonction qui dit « trop de connexions » (Supabase : too_many_connections, limite de canaux/connexions).
 export const RE_PLEIN = /too[_ ]many|\blimit|quota|capacity|exceeded|\brate[_ ]limit/i;
+
+// (28 déc., v18) Le signal `d` ({ ids }) touche-t-il le fil OUVERT ? Sa ligne (`harvest_{uid}_conv_{n° ou uuid}`) ou la boîte de son
+// compte. Rend l'identifiant du compte, ou null. `noms` : tous les noms de CETTE conversation (n° et uuid), en minuscules.
+export function filTouche(d, uid, noms) {
+  if (!d || !uid || !Array.isArray(d.ids)) return null;
+  const N = new Set((Array.isArray(noms) ? noms : []).map((x) => String(x).toLowerCase()));
+  return d.ids.some((id) => { const s = String(id); if (s === `harvest_${uid}_inbox`) return true; const p = `harvest_${uid}_conv_`; return s.startsWith(p) && N.has(s.slice(p.length).toLowerCase()); }) ? uid : null;
+}

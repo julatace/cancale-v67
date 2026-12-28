@@ -44,7 +44,7 @@ export default {
   "mf.programme.sous": {"one": "{n} persona, salvo se ti scrive prima", "other": "{n} persone, tranne chi ti scrive prima"},
   "mf.programme.annuler": "Annulla la programmazione",
   "mf.prog.titre": {"one": "Programma per {n} persona", "other": "Programma per {n} persone"},
-  "mf.prog.regle": "Il messaggio parte alla prossima apertura dell'estensione, solo a chi non ti ha scritto nel frattempo. Se VRM non può verificarlo, non parte nulla.",
+  "mf.prog.regle": "Il messaggio parte appena VRM è aperto con l'estensione collegata a questo account, solo a chi non ti ha scritto nel frattempo. Se VRM non può verificarlo, non parte nulla.",
   "mf.prog.texte": "Il tuo messaggio",
   "mf.prog.modeles": "Vuoto: uno dei tuoi modelli, a caso",
   "mf.prog.confirmer": {"one": "Programma per {n} persona", "other": "Programma per {n} persone"},

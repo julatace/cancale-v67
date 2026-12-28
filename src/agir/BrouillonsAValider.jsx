@@ -13,7 +13,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, Plaque, Bouton } from '../natif/index.js';
 import { republierDansApp, useJugerCibles, dire } from './porte.js';
-import { texteRaison } from './Agir.jsx';
+import { texteRaison, issueTexte, IssueOuSuivi } from './Agir.jsx';
+import { suiviTermine } from './suivi.js';
 
 export const SELECT_A_VALIDER = 'id,uid:data->>uid,photo:data->photos->>0,titre:data->versBrouillon->>titre,prix:data->versBrouillon->>prix,num:data->versBrouillon->>num,etat:data->versBrouillon->>etat,supprime:data->versBrouillon->>supprime,publier:data->versBrouillon->>publier,draftId:data->versBrouillon->>draftId,nouvelId:data->versBrouillon->>nouvelId,majAt:data->versBrouillon->>majAt,envoi:data->versBrouillon->>envoi';
 // La règle (la même que `etatRepub` de l'extension, état « a-valider ») : brouillon prêt, l'ancienne pas retirée, pas encore en ligne.
@@ -48,6 +49,9 @@ export function useBrouillonsAValider(lireTout) {
   return { liste, relire: () => setTick((t) => t + 1) };
 }
 
+// (28 déc., v18) La commande déposée est SUIVIE : refusée, périmée ou pas sûre ⇒ sa raison, et le bouton revient (avant, « Validé »
+// restait pour toujours). « fait » ⇒ la liste est relue.
+const SuiviAValider = ({ issue, onVue }) => <div style={{ padding: '0 16px 10px' }} data-a-valider-suivi=""><IssueOuSuivi issue={issue} onVue={onVue}/></div>;
 function LigneAValider({ b, euros, onValider, envoye }) {
   const j = useJugerCibles([{ site: 'vinted', compte: b.compte }], 'republierBrouillon');
   const ok = j.ok && !envoye;
@@ -65,19 +69,24 @@ function LigneAValider({ b, euros, onValider, envoye }) {
 // `lireTout`, `askConfirm`, `euros` : les outils de l'app, passés par l'écran (aucun import d'App.jsx ici).
 export function BrouillonsAValider({ lireTout, askConfirm, euros = null }) {
   const { liste, relire } = useBrouillonsAValider(lireTout);
-  const [envoyes, setEnvoyes] = React.useState(() => new Set());
+  const [issues, setIssues] = React.useState({});   // { cle: { issue, rendu } } — l'issue du dépôt, puis le bouton rendu sur un non
   if (!Array.isArray(liste) || !liste.length) return null;
   const valider = async (b) => {
     const confirmer = () => (typeof askConfirm === 'function'
       ? askConfirm({ title: tr('aValider.confirmer.titre', { num: b.num || '—' }), desc: tr('aValider.confirmer.desc'), ok: tr('aValider.confirmer.oui') })
       : Promise.resolve(false));
     const r = await republierDansApp([{ compte: b.compte, id: b.id, num: b.num }], confirmer, 'valider');
-    if (r.ok) { setEnvoyes((s) => new Set([...s, b.cle])); dire(tr('agir.envoi.ici')); setTimeout(relire, 60000); return; }
-    if (!r.annule) { const t = texteRaison(r.verdict); if (t) dire(t); }
+    const a = (r.parArticle || [])[0];
+    if (r.ok) { setIssues((x) => ({ ...x, [b.cle]: { issue: { ok: true, id: a && a.cmd }, rendu: false } })); dire(tr('agir.envoi.ici')); setTimeout(relire, 60000); return; }
+    if (r.annule) return;
+    // Porte fermée ⇒ sa phrase ; porte ouverte mais dépôt refusé (base, déjà en file, hors de l'offre) ⇒ l'issue de CET article.
+    const t = (r.verdict ? texteRaison(r.verdict) : '') || issueTexte({ ok: false, raison: (a && a.raison) || 'base' });
+    if (t) dire(t);
   };
+  const surVue = (b) => (v) => { if (!suiviTermine(v)) return; if (v.etat === 'fait') relire(); setIssues((x) => (x[b.cle] && !x[b.cle].rendu && v.etat !== 'fait' ? { ...x, [b.cle]: { ...x[b.cle], rendu: true } } : x)); };
   return (
     <Groupe titre={tr('aValider.titre', { n: liste.length })} attrs={{ 'data-brouillons-a-valider': String(liste.length) }}>
-      {liste.map((b) => <LigneAValider key={b.cle} b={b} euros={euros} onValider={valider} envoye={envoyes.has(b.cle)}/>)}
+      {liste.map((b) => { const i = issues[b.cle]; return <React.Fragment key={b.cle}><LigneAValider b={b} euros={euros} onValider={valider} envoye={!!i && !i.rendu}/>{i && i.issue.id ? <SuiviAValider issue={i.issue} onVue={surVue(b)}/> : null}</React.Fragment>; })}
     </Groupe>
   );
 }

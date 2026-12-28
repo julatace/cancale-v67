@@ -44,7 +44,7 @@ export default {
   "mf.programme.sous": {"one": "{n} Person, außer sie schreibt dir vorher", "other": "{n} Personen, außer denen, die dir vorher schreiben"},
   "mf.programme.annuler": "Plan abbrechen",
   "mf.prog.titre": {"one": "Für {n} Person planen", "other": "Für {n} Personen planen"},
-  "mf.prog.regle": "Die Nachricht geht beim nächsten Öffnen der Erweiterung raus, nur an Personen, die dir inzwischen nicht geschrieben haben. Kann VRM das nicht prüfen, geht nichts raus.",
+  "mf.prog.regle": "Die Nachricht geht raus, sobald VRM geöffnet und die Erweiterung mit diesem Konto verbunden ist, nur an Personen, die dir inzwischen nicht geschrieben haben. Kann VRM das nicht prüfen, geht nichts raus.",
   "mf.prog.texte": "Deine Nachricht",
   "mf.prog.modeles": "Leer: eine deiner Vorlagen, zufällig",
   "mf.prog.confirmer": {"one": "Für {n} Person planen", "other": "Für {n} Personen planen"},
