@@ -4884,3 +4884,6 @@ Une ligne par chantier.
 - **27 déc. · CGV 13, risque accepté, marque invisible expliquée** : 3e case au paiement (serveur) et avant le 1er automatisme ; accord Vinted par compte VRM · `2026-12-27-legal-risques.md`.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **28 déc. · Parcours d'un nouveau, de l'inscription à la 1re annonce (banc `v18-parcours-client`, 390/1512, clair/sombre)** : onglet Administration → « Parcours client » (propriétaire seul) ; défauts corrigés (un « ? », 44 px, « à faire » pas « pas pu vérifier », communauté après la visite, guide, plaques, « Reste à remplir ») ; aides sombres ; Vinted/eBay à l'encre · geste : aucun.
+
+<!-- déplacé de CLAUDE.md §9 le 28 déc. (lot langues), tel quel -->
+- 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.

@@ -132,8 +132,10 @@ if (args.includes('--prouve')) {
 
 const langues = String(process.env.LANGUES || 'en,es,it,de').split(',').map((x) => x.trim()).filter((x) => ['en', 'es', 'it', 'de'].includes(x));
 console.log(`Le panneau en ${langues.join(', ')} (largeur ${process.env.W || 1280}) :`);
-const { defauts, lues } = juger(EXT0, langues);
-for (const d of defauts.slice(0, 60)) console.log('  ❌ ' + d);
-if (defauts.length > 60) console.log(`  … et ${defauts.length - 60} autres`);
+// PANNEAU_EXT=<dossier> : juger une AUTRE extension (l'arbre d'avant, pour prouver que le banc échoue sur le code d'avant).
+const { defauts, lues } = juger(process.env.PANNEAU_EXT ? path.resolve(process.env.PANNEAU_EXT) : EXT0, langues);
+const MAX = process.env.TOUT ? Infinity : 60;   // TOUT=1 : chaque défaut
+for (const d of defauts.slice(0, MAX)) console.log('  ❌ ' + d);
+if (defauts.length > MAX) console.log(`  … et ${defauts.length - 60} autres`);
 console.log(defauts.length ? `\n❌ panneau-langues : ${defauts.length} défaut(s) sur ${lues} lignes lues` : `\n✅ panneau-langues : aucun mot français, aucune clé brute, ${lues} lignes lues`);
 process.exit(defauts.length ? 1 : 0);
