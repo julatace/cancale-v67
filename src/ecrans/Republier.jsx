@@ -45,7 +45,8 @@ import { lazySur } from '../chargementSur.js';   // (17 déc.) audit-ouverture :
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
 import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
-import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ChipsModeles, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
+import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
+import { ChipsModeles } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // (9 nov., direction artistique 4) LE VOILE DES ATELIERS : un PORTAIL sur <body> (§7 :
 // une feuille posée dans un conteneur qui crée un contexte d'empilement passe SOUS la

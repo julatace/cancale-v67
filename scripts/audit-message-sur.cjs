@@ -146,7 +146,8 @@ const PHRASES = [
   }
 
   console.log('\n── S. Les chemins d’envoi');
-  const app = lire('src/App.jsx');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+  const app = sansCommentaires(require('./_source-app.cjs').sourceAppCode(R));
   const cc = app.slice(app.indexOf('function ComposeConv('), app.indexOf('function PiedSansEnvoi('));
   dit(/verifierMessageAvantEnvoi\(valeur, site\)/.test(cc) && /onClick=\{envoyerSur\}/.test(cc) && !/onClick=\{onEnvoyer\}/.test(cc) && /e\.preventDefault\(\); envoyerSur\(\)/.test(cc), 'S1 ComposeConv vérifie avant d’envoyer (clic et Entrée)');
   dit(/data-message-risque/.test(cc), 'S1 et le dit en ambre pendant la saisie');
@@ -186,7 +187,10 @@ function prouver() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msgsur-'));
   for (const d of ['src', 'api', 'package.json']) fs.cpSync(path.join(R, d), path.join(tmp, d), { recursive: true });
   let rouges = 0;
-  for (const [f, a, b] of MUT) {
+  for (const [f0, a, b] of MUT) {
+    // (28 déc., decoupe) un morceau sorti d'App.jsx (src/ecrans/*.jsx) se mute là où il vit ; absent partout ⇒ « introuvable », comme avant.
+    let f = f0;
+    if (f0 === 'src/App.jsx' && !fs.readFileSync(path.join(tmp, f0), 'utf8').includes(a)) { const q = require('./_source-app.cjs').fichierQuiPorte(a, tmp); if (q) f = path.relative(tmp, q); }
     const p = path.join(tmp, f), avant = fs.readFileSync(p, 'utf8');
     if (!avant.includes(a)) { console.log(`  ❌ mutation introuvable : ${f} « ${a.slice(0, 50)} »`); continue; }
     fs.writeFileSync(p, avant.replace(a, b));

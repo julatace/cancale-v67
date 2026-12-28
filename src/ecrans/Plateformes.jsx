@@ -12,7 +12,8 @@ import Frise from '../design/Frise.jsx';
 import { friseVenteLue } from '../design/friseFusion.js';
 import { nomCompteVente } from '../plateformes.js';
 import { colisLbcVendeur } from '../../api/_lib/colis-sites.js';
-import { AUTH, BulleConv, C, CadreFil, ComposeConv, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, Operations, PiedSansEnvoi, REPERE_MIN, RapidesConv, SEL_EBAY_ANNONCES, ScreenHead, THEMES, TeteFil, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
+import { AUTH, C, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, Operations, REPERE_MIN, SEL_EBAY_ANNONCES, ScreenHead, THEMES, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
+import { BulleConv, CadreFil, ComposeConv, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, PiedSansEnvoi, RapidesConv, TeteFil } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #11⟧

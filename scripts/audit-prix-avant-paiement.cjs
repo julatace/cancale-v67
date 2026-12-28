@@ -26,7 +26,8 @@ const R = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : pa
 let MUT = {};
 const lire = (f) => {
   let t = '';
-  try { t = fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
+  // (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier (tel qu'écrit), la mutation s'y applique.
+  try { t = f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; }
   const m = MUT[f];
   if (m) { if (t.split(m[0]).length !== 2) throw new Error(`ancre de mutation introuvable ou pas unique dans ${f}`); t = t.replace(m[0], m[1]); }
   return t;
@@ -76,6 +77,7 @@ function controles() {
     dit(mains.length === 0, `A2 ${cle} : aucun prix calculé à côté du récapitulatif`, mains.join(', '));
   }
   // A3 : la porte paie l'offre dont elle dit le prix.
+  // (28 déc., decoupe) lire('src/App.jsx') rend le texte entier de l'app (morceaux de src/ecrans/*.jsx recollés).
   const app = sansCommentaires(lire('src/App.jsx'));
   const ip = app.search(/^function AbonnementRequis\(/m);
   const porte = ip >= 0 ? fonctionDe(app, ip + 5).corps : '';

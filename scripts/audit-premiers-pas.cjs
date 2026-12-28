@@ -182,7 +182,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       'C10 parcours fini (ou mis de côté) ⇒ la carte prend le relais'); }
 
   // ── D. Le branchement ───────────────────────────────────────────────────────
-  const app = sansCommentaires(lire('src/App.jsx') || '');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+  const app = sansCommentaires(fs.existsSync(path.join(arbre, 'src/App.jsx')) ? require('./_source-app.cjs').sourceAppCode(arbre) : '');
   const jsx = lire('src/premiersPas/PremiersPas.jsx') || '';
   const jsxCode = sansCommentaires(jsx);
   dit(/tab==='premierspas'&&<GardeEcran nom="premierspas">/.test(app), 'D1 la page est MONTÉE (`tab===\'premierspas\'`)');

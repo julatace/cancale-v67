@@ -58,7 +58,8 @@ let ok = 0, ko = 0;
 const dit = (c, m, d = '') => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + d)); };
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(SRC, f), 'utf8')); } catch (_) { return ''; } };
-const APP = lire('App.jsx'), COMPTA = lire('ecrans/Compta.jsx'), COMPTAB = lire('ecrans/Comptabilite.jsx'), STATS = lire('ecrans/Stats.jsx'), PLAT = lire('ecrans/Plateformes.jsx');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit, `tr()` gardés).
+const APP = sansCommentaires(require('./_source-app.cjs').sourceAppCode(path.join(SRC, '..'))), COMPTA = lire('ecrans/Compta.jsx'), COMPTAB = lire('ecrans/Comptabilite.jsx'), STATS = lire('ecrans/Stats.jsx'), PLAT = lire('ecrans/Plateformes.jsx');
 // Le corps d'une fonction de niveau module : de sa tête à la prochaine déclaration de niveau module.
 const corps = (src, tete) => {
   const a = src.indexOf(tete); if (a < 0) return '';
