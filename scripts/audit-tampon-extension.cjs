@@ -22,7 +22,8 @@ if (process.argv.includes('--mutations')) {
     ['background.js', "if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", "if (false) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", 'un N° douteux ne demande plus'],
     ['background.js', "const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);", "const dt = null;", 'un N° douteux de retour ne demande plus'],
     ['background.js', "num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');", "num = '';", 'le retour perd le N° de son achat'],
-    ['background.js', 'const n = vrmPermis ? net(num2) : offreLue === false ? "" : net(numeroEcrit);', 'const n = net(num2);', 'le N° de VRM sur un retour à 9,99 €'],
+    // (28 déc.) Le paquet des gardes renomme la variable du N° au gré de la recopie (num2 → num3) : la mutation vise la RÈGLE, quel que soit ce nom.
+    ['background.js', /const n = vrmPermis \? net\((num\d*)\) : offreLue === false \? "" : net\(numeroEcrit\);/, 'const n = net($1);', 'le N° de VRM sur un retour à 9,99 €'],
     ['background.js', "const n = net(vrmPermis ? numeroVrm : numeroEcrit);", "const n = net(numeroVrm);", 'le N° de VRM à 9,99 €'],
     ['background.js', 'return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");', 'return auTitre("numero-vrm-absent");', 'sans N° : le titre seul, plus « N° ? »'],
     ['background.js', "const item = !lot && vus.length === 1 ? vus[0] : '';", "const item = vus[0] || '';", 'deux annonces : la première'],
@@ -34,7 +35,7 @@ if (process.argv.includes('--mutations')) {
   for (const [f, a, b, nom] of M) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tamp-'));
     let trouve = true;
-    for (const x of ['background.js', 'vrm-pdf.js', 'pdf-lib.min.js']) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); if (x === f && !s.includes(a)) trouve = false; fs.writeFileSync(path.join(d, x), x === f ? s.split(a).join(b) : s); }
+    for (const x of ['background.js', 'vrm-pdf.js', 'pdf-lib.min.js']) { const s = fs.readFileSync(path.join(EXT, x), 'utf8'); const re = a instanceof RegExp; if (x === f && !(re ? a.test(s) : s.includes(a))) trouve = false; fs.writeFileSync(path.join(d, x), x === f ? (re ? s.replace(a, b) : s.split(a).join(b)) : s); }
     if (!trouve) { console.log('❌ mutation introuvable : ' + nom); rate++; fs.rmSync(d, { recursive: true, force: true }); continue; }
     const r = spawnSync(process.execPath, [__filename, '--src', path.join(d, 'background.js'), '--court'], { encoding: 'utf8' }); fs.rmSync(d, { recursive: true, force: true });
     console.log(`${r.status ? '✅ rouge' : '❌ VERT'} · ${nom}`); if (!r.status) rate++;
