@@ -1106,11 +1106,12 @@ function SectionPhotos({ dansPrep = false, photos, choisies = null, onBasculer =
   const lvBouton = lvOk ? <Bouton variante="secondaire" icone="restore" data-rg-lire-vinted={lv.etat === 'cours' ? 'cours' : ''} disabled={lv.etat === 'cours'} onClick={lv.relire}>{tr('lireAnnonce.relire')}</Bouton> : null;
   return (<>
     {nPh ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr(nPh > 1 ? 'rg2.photos.ligne' : 'rg2.photos.ligneUne')}</p>
-      : <p className="rg2-ligne" data-main-sans-photo="">{tr(mode === 'publier' ? 'rg2.photos.aucunePublier' : 'rg2.photos.aucune')}{mode !== 'publier' && lvTexte ? ' · ' + lvTexte : ''}</p>}
+      : <p className="rg2-ligne" data-main-sans-photo="">{tr(mode === 'publier' ? 'rg2.photos.aucunePublier' : 'rg2.photos.aucune')}{mode !== 'publier' && lvOk && lvTexte ? ' · ' + lvTexte : ''}</p>}
     {!nPh && mode !== 'publier' && lvBouton ? <div className="rg2-rangee">{lvBouton}</div> : null}
+    {!nPh && mode !== 'publier' && lv && !lvOk && lvTexte ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{lvTexte}</Pourquoi> : null}
     {/* Il en manque (ou VRM n'a que la couverture) : UNE ligne, UN bouton ; VRM relit tout seul à son retour. */}
     {nPh > 0 && (manque === null || manque > 0) ? <div className="rg2-manque" data-rg-photos-manque={manque === null ? 'couverture' : manque}>
-      <span>{manque === null ? tr('rg2.photos.seuleCouverture') : trN('rg2.photos.manque', manque)}{lvTexte ? ' · ' + lvTexte : ''}</span>
+      <span>{manque === null ? tr('rg2.photos.seuleCouverture') : trN('rg2.photos.manque', manque)}{lvOk && lvTexte ? ' · ' + lvTexte : ''}</span>
       {lvBouton || (lienAnnonce ? <Bouton variante="secondaire" icone="link" data-rg-ouvrir-annonce="" href={lienAnnonce} target="_blank" rel="noopener noreferrer" onClick={() => onOuvrirAnnonce && onOuvrirAnnonce()}>{tr('rg2.photos.ouvrir')}</Bouton> : null)}
     </div> : null}
     {nPh ? <GrillePhotos photos={photos} choisies={ch} onBasculer={onBasculer} onDeplacer={onDeplacer} cssPh={cssPh}/> : null}
@@ -1128,7 +1129,7 @@ function SectionPhotos({ dansPrep = false, photos, choisies = null, onBasculer =
     {!dansPrep && ph && ph.auto === 'ferme' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="ferme">{tr('rgm.galerie.ferme')}</p> : null}
     {!dansPrep && ph && ph.auto === 'lots' ? <p className="rg2-ligne rg2-fort" role="status" data-rgm-galerie="lots">{tr('rgm.galerie.lots')}</p> : null}
     {!dansPrep && ph && ph.erreur ? <AccEchec geste="republier.main" lu={{ code: 'inconnu', texte: tr('rg.photos.refusPartage') }} gesteTexte={tr('rg.photos.refusGeste')}/> : null}
-    {nPh ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(photoNeutre(regsPhoto || PHOTO_NEUTRE) ? 'rg2.photos.pourquoiNeutre' : 'rg2.photos.pourquoi')} {tr(partageRepublierPossible() ? 'rg2.photos.pourquoiPartage' : 'rg.photos.noms', { nom: nomPhotoReglee('', 0) })}{pourquoiReglages ? <><br/><br/>{pourquoiReglages}</> : null}</Pourquoi> : null}
+    {nPh ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(photoNeutre(regsPhoto || PHOTO_NEUTRE) ? 'rg2.photos.pourquoiNeutre' : 'rg2.photos.pourquoi')} {tr(partageRepublierPossible() ? 'rg2.photos.pourquoiPartage' : 'rg.photos.noms', { nom: nomPhotoReglee('', 0) })}{pourquoiReglages ? <><br/><br/>{pourquoiReglages}</> : null}{lv && !lvOk && manque !== 0 && lvTexte ? ' ' + lvTexte + '.' : ''}</Pourquoi> : null}
   </>);
 }
 // LA RETOUCHE, UN RÉGLAGE POUR TOUTES (15 nov. ; refaite le 23 nov. : « les curseurs dessinés comme deux barres avec un
