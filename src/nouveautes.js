@@ -47,6 +47,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-ca-part', date: '2026-12-28', titre: 'Favoris : tu sais si ça part', phrase: 'Prochain message, bilan sur l’iPhone, un message par acheteur.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., lot v18-mcp) Brancher Claude sur son compte VRM, en lecture seule (Paramètres → Mon compte).
   { id: 'brancher-claude', date: '2026-12-28', titre: 'Demande tes chiffres à Claude', phrase: 'Branche Claude sur VRM, en lecture seule.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-claude]' },
+  { id: 'extension-ne-bouge-plus', date: '2026-12-28', titre: 'Le panneau de l’extension ne bouge plus', phrase: 'Les boutons restent en place, même pendant une mise à jour.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., v18-ebay2) eBay contrôlé avant et après la publication : photos, caractéristiques, brouillons prêts, Vinted ≠ eBay.
   { id: 'ebay-controle-publication', date: '2026-12-28', titre: 'eBay : chaque photo comptée, avant et après', phrase: 'Brouillons prêts en un toucher ; Vinted et eBay comparés.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-prets]' },

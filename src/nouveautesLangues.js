@@ -114,6 +114,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti: sai se parte', 'Prossimo messaggio, riepilogo su iPhone, un messaggio per acquirente.'],
     de: ['Favoriten: du weißt, ob es rausgeht', 'Nächste Nachricht, Bilanz am iPhone, eine Nachricht pro Käufer.'],
   },
+  'extension-ne-bouge-plus': {
+    en: ['The extension panel stays still', 'Buttons stay in place, even during an update.'],
+    es: ['El panel de la extensión ya no se mueve', 'Los botones no se mueven, incluso durante una actualización.'],
+    it: ['Il pannello dell’estensione non si muove più', 'I pulsanti restano al loro posto, anche durante un aggiornamento.'],
+    de: ['Das Erweiterungsfenster bleibt ruhig', 'Die Knöpfe bleiben an ihrem Platz, auch beim Aktualisieren.'],
+  },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
     es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],

@@ -471,10 +471,10 @@ sans la fonction.
 - **28 déc. · E-mail eBay « pas encore vendu » ≠ vente (mail-ebay)** : négations/conseils 5 langues exclus ; eBay sûre = vrai avis + identité, ou n° de commande ; vide ⇒ « à vérifier » · `historique-ebay.md` · geste : brouillon 085 facultatif.
 - **28 déc. · Panneau à la demande** : 13 fichiers du panneau ouvert (`FICHIERS_PANNEAU`) injectés au 1er besoin par `vrm-panneau-charge.js` ; page Vinted 31→19 fichiers, 4,59→3,92 Mo ; Orion/Firefox/Safari les déclarent · `2026-12-28-panneau-a-la-demande.md` · geste : aucun.
 - **28 déc. · eBay contrôlé + sobre** : photos « n sur N » (moins ⇒ bloqué), relues après (manquantes renvoyées si prouvées), Vinted ≠ eBay par N°, brouillons prêts · `historique-ebay.md` · geste : aucun.
+- **28 déc. · Extension stable** : rendus réconciliés, appui sans géométrie, places fixes · `historique-vinted-extension.md` · banc `extension-stable` · geste : aucun.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
-- **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 - 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
 

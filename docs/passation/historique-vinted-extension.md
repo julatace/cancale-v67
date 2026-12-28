@@ -1838,3 +1838,22 @@ Preuves : `scripts/audit-v18-panneau.cjs` (exécuté dans Chromium et dans le vm
   Message prouvé non parti : `vrmMessagesRejeu` garde son texte 24 h, « Réessayer » retire la ligne AVANT d'envoyer (jamais deux fois) ; un
   message « incertain » n'y entre jamais.
 - **Robot** : « Rien en cours », « 1 message n'est pas parti · Voir » ; « pas su » ne s'affiche plus dans sa fiche.
+
+## 28 déc. — L'extension ne bouge plus (v18-stable)
+
+Julien : « elle bouge sans cesse, les boutons sont pas fixes » ; « quand j'appuie dessus, ils se déplacent ».
+Mesuré sur le panneau réel (banc `scripts/bancs/extension-stable.cjs`, données inventées, 15 écrans, 1512 et 390 px,
+clair et sombre) sur le code d'avant : à chaque relecture des données (rien de changé), 875 à 3 108 éléments
+RECRÉÉS par écran (`poserHtml` faisait `replaceChildren`) ; chaque appui faisait rétrécir le bouton (`scale(.97)`,
+6,3 px) ; Messages au téléphone sautait de 54 px en y arrivant ; un appui tenu pendant une relecture se perdait.
+- `poserHtml` (bloc `<rendu-garde-regle>`, vrm-badge.js) RÉCONCILIE l'arbre : un élément reconnu par son identité
+  (`id`, `data-annonce`, `data-vente`, `data-conv`, `data-onglet-b`…, liste `CLES_RENDU`) ou par sa place est GARDÉ,
+  seuls ses attributs et textes changent ; ses écouteurs posés par le rendu précédent sont retirés avant que `lier`
+  les repose (le nombre ne monte pas). Le corps de page porte `data-corps-page` : changer de page le remplace.
+  La fenêtre (popup.js) fait de même. Diagnostic : `globalThis.__vrmRenduRemplace = true` revient à l'ancien rendu.
+- Appui : plus aucun `transform` sur `:active`/`:hover` (assombri à la place) dans vrm-badge, vrm-ui, vrm-capte, vrm-accueil.
+- Places fixes : chiffres à chasse fixe ; « Mis à jour … » à largeur réservée ; barre de défilement réservée
+  (`scrollbar-gutter`) ; en-tête du téléphone : « × » toujours en haut à droite, titre et compte sur la 1re ligne ;
+  la place de la pastille « • » réservée sur chaque filtre ; une ligne de filtres ne défile que si le choisi est caché ;
+  onglets d'Annonces : « — » tant que le nombre n'est pas lu, Cloud à la même marge qu'Annonces.
+- Le banc échoue sur le code d'avant et sous `MUTATION=recree` (rendu forcé en remplacement).
