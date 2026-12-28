@@ -3589,6 +3589,19 @@ function vrmVerifVisible(sel) {
   const carte = ombre.querySelector('.carte');
   const contenu = carte.querySelector('.contenu');
   const connexion = carte.querySelector('.connexion');
+  // (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste. Le premier clic agit (envoi, feuille, confirmation) et le
+  //    panneau se redessine : le second tombait sur le bouton NEUF au même endroit — la même demande partait deux fois, ou le
+  //    « Oui » de la confirmation à peine ouverte était touché sans être lu. Le second clic d'un double clic (`detail` ≥ 2) sur un
+  //    bouton du panneau est arrêté ici, avant tout gestionnaire ; les boutons faits pour être répétés (± d'un délai, « Voir
+  //    plus »), les cases et les champs gardent chaque clic.
+  const REPETE16 = '[data-repete], [data-rl-delai-plus], [data-rl-delai-moins], [data-gb-moins], [data-gb-plus], [data-ven-plus], [data-msg-plus], [data-ann-plus], [data-ret-plus], [data-ij-plus], input, select, textarea, label';
+  function vrmDoubleEnvoi16(ev) {
+    if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false;
+    const t = ev.target && ev.target.closest ? ev.target : null;
+    const b = t && t.closest('button, a[href], summary, [role=button], [role=tab], [role=menuitem], [role=switch]');
+    return !!(b && carte.contains(b) && !b.closest(REPETE16));
+  }
+  try { ombre.addEventListener('click', (ev) => { if (!vrmDoubleEnvoi16(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
   // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).
   contenu.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter]') : null;

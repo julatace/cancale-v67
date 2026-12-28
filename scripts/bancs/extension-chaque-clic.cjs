@@ -34,7 +34,7 @@ if (process.env.MUTATION) {
   for (const f of fs.readdirSync(SRC)) fs.symlinkSync(path.join(SRC, f), path.join(dst, f));
   const MUT = {
     rendu: ['vrm-badge.js', (t) => t.replace('if (appui16 && appui16.on) { appui16.differe = true; return; }', '')],
-    double: ['vrm-badge.js', (t) => t.replace(/if \(vrmDoubleEnvoi16\(ev\)\) return;/g, '')],
+    double: ['vrm-badge.js', (t) => t.replace('if (!vrmDoubleEnvoi16(ev)) return;', 'return;')],
   }[process.env.MUTATION];
   if (!MUT) { console.error('MUTATION inconnue'); process.exit(2); }
   const avant = fs.readFileSync(path.join(SRC, MUT[0]), 'utf8'), apres = MUT[1](avant);
@@ -69,7 +69,9 @@ const DANS_PAGE = () => {
     return el.tagName.toLowerCase() + '|' + at + '|' + txt;
   };
   const tous = () => { const r = racine(); if (!r) return []; const vus = {}, out = []; for (const el of r.querySelectorAll(SEL)) { if (el.classList.contains('btn') && !el.closest('.carte')) continue; if (!vis(el)) continue; const s0 = sig0(el); vus[s0] = (vus[s0] || 0) + 1; el.__sig = s0 + (vus[s0] > 1 ? '#' + vus[s0] : ''); out.push(el); } return out; };
-  const lister = () => tous().map((el) => ({ s: el.__sig, off: !!(el.disabled || el.getAttribute('aria-disabled') === 'true'), courant: ['aria-pressed', 'aria-selected', 'aria-checked'].some((a) => el.getAttribute(a) === 'true') || el.hasAttribute('aria-current') || (el.tagName === 'INPUT' && el.checked && el.type === 'radio'), tag: el.tagName, texte: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 40), titre: el.getAttribute('title') || '', lien: el.tagName === 'A' ? el.getAttribute('href') || '' : '' }));
+  // Un bouton grisé dit POURQUOI : son `title`, `aria-describedby`, ou une phrase juste à côté (`data-raison`, `.aide`, `small`, `.note5`).
+  const raison = (el) => !!(el.getAttribute('title') || el.getAttribute('aria-describedby') || el.getAttribute('data-raison') || el.getAttribute('aria-busy') === 'true' || (el.parentElement && el.parentElement.querySelector(':scope > small, :scope > .aide, :scope > .note5, :scope > [data-raison], :scope > p')));
+  const lister = () => tous().map((el) => ({ s: el.__sig, w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height), raison: raison(el), off: !!(el.disabled || el.getAttribute('aria-disabled') === 'true'), courant: ['aria-pressed', 'aria-selected', 'aria-checked'].some((a) => el.getAttribute(a) === 'true') || el.hasAttribute('aria-current') || (el.tagName === 'INPUT' && el.checked && el.type === 'radio'), tag: el.tagName, texte: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 40), titre: el.getAttribute('title') || '', lien: el.tagName === 'A' ? el.getAttribute('href') || '' : '' }));
   const trouver = (s) => tous().find((el) => el.__sig === s) || null;
   // Le point à toucher : le centre du contrôle (ou de son label, pour une case dessinée), amené à l'écran.
   const point = (s) => {
@@ -127,13 +129,22 @@ async function session(nav, page) {
   if (E.fenetre !== undefined) await t.pg.evaluate(() => { window.__bancFenetre = true; });
   await t.pg.evaluate(DANS_PAGE);
   await t.montrer();
-  if (!ETATS[page]) {
-    await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); } let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); let plus = null; if (!b) { plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); else if (plus) plus.click(); }, page);
-  }
+  t.aller = async () => { if (ETATS[page]) return; await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; if (p === 'favoris' && !r.querySelector('.om17')) { const m = r.querySelector('.side6 [data-onglet-b="messages"]'); if (m) m.click(); } let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); let plus = null; if (!b) { plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); else if (plus) plus.click(); }, page); };
+  await t.aller();
   await calme(t.pg);
   await t.pg.evaluate(() => window.__banc.observer());
   await t.pg.mouse.move(2, 2);
   t.m = m;
+  t.depart = await calme(t.pg);
+  t.st0 = JSON.stringify(m.f.store);
+  // Revenir au départ sans monde neuf : l'onglet de la page (Échap fermerait le panneau) ; gardé seulement si l'écran est EXACTEMENT celui du départ.
+  t.revenir = async () => {
+    try {
+      if (!(await t.pg.evaluate(() => window.__banc.ouverte()))) return false;
+      await t.aller();
+      return (await calme(t.pg)) === t.depart && JSON.stringify(m.f.store) === t.st0;
+    } catch (_) { return false; }
+  };
   return t;
 }
 
@@ -179,7 +190,7 @@ async function essai1(page, s, mode) {
     const ouv1 = await t.pg.evaluate(() => window.__ouverts.length).catch(() => ouv0);
     const ecritures = msgs.filter((x) => !estLecture(x.msg && x.msg.action)).map((x) => x.msg.action + (x.msg.quoi ? ':' + x.msg.quoi : ''));
     const r = { pt, e0, e1, ecran: e1 !== e0, ecritures, toutes: msgs.map((x) => x.msg && x.msg.action), ecriture: JSON.stringify(t.m.f.store) !== st0, adresse: t.pg.url() !== url0, ouvert: ouv1 > ouv0, erreurs: t.erreurs.slice(er0), rerendu, muets: msgs.filter((x) => x.muet).map((x) => x.msg.action), leves: msgs.filter((x) => x.leve).map((x) => x.msg.action + ' : ' + x.leve) };
-    garder = !r.ecran && !r.adresse && !r.ouvert && !r.ecriture && !ecritures.length && (await t.pg.evaluate(() => window.__banc.ouverte()).catch(() => false));
+    garder = !r.adresse && !r.ouvert && !r.ecriture && !ecritures.length && (await t.revenir());
     return r;
   } finally { if (garder) GARDEE = { page, t }; else await t.fermer(); }
 }
@@ -188,14 +199,16 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
 
 (async () => {
   const nav = null;
-  const R = { controles: [], morts: [], perdus: [], doubles: [], couverts: [], erreurs: [], sansRetour: [], muets: [], leves: [], rendusTombes: 0, essaisPendant: 0 };
+  const R = { controles: [], grisesSansRaison: [], petits: [], morts: [], perdus: [], doubles: [], couverts: [], erreurs: [], sansRetour: [], muets: [], leves: [], rendusTombes: 0, essaisPendant: 0 };
   const noter = (nom, X, quoi) => { for (const e of X.erreurs || []) R.erreurs.push(`${nom} (${quoi}) ⇒ ${e}`); for (const e of X.muets || []) R.muets.push(`${nom} ⇒ ${e}`); for (const e of X.leves || []) R.leves.push(`${nom} ⇒ ${e}`); };
   // L'effet d'un clic. (Le stockage seul ne compte pas pendant une relecture : la relecture elle-même peut l'écrire.)
   const effet = (X, pendant) => !!(X.ecran || X.ecritures.length || X.ouvert || X.adresse || (!pendant && X.ecriture));
   try {
     for (const page of PAGES.filter((p) => !SEULES.length || SEULES.includes(p))) {
       let t; for (let i = 0; ; i++) { try { t = await sessionPour(page); break; } catch (e) { if (i >= 3) throw e; try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 4000)); } }
-      const ctl = (await t.pg.evaluate(() => window.__banc.lister())).filter((c) => !c.off);
+      const tousCtl = await t.pg.evaluate(() => window.__banc.lister());
+      for (const c of tousCtl) { const nm = `${page} : ${c.texte || c.titre || c.s}`; if (c.off && !c.raison) R.grisesSansRaison.push(nm); if (!c.off && c.tag !== 'A' && c.tag !== 'INPUT' && (c.w < 44 || c.h < 44)) R.petits.push(`${nm} — ${c.w}×${c.h}`); }
+      const ctl = tousCtl.filter((c) => !c.off);
       try { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${page}.jpg`), type: 'jpeg', quality: 60 }); } catch (_) {}
       const pageVue = await t.pg.evaluate(() => window.__banc.page());
       GARDEE = { page, t };
@@ -254,6 +267,8 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
   dit(R.doubles.length === 0, 'un double clic n’envoie jamais deux fois la même demande', L(R.doubles));
   dit(R.erreurs.length === 0, 'aucune erreur de page ni de console', L(R.erreurs));
   dit(R.muets.length === 0 && R.leves.length === 0, 'le fond répond à chaque demande sans lever', L(R.muets.concat(R.leves)));
+  if (R.petits.length) console.log(`  ⚠️ cibles de moins de 44 px (rapporté ; jugé par panneau-tout-toucher) : ${L(R.petits)}`);
+  if (R.grisesSansRaison.length) console.log(`  ⚠️ boutons grisés sans raison dite à côté (rapporté) : ${L(R.grisesSansRaison)}`);
   if (R.sansRetour.length) console.log(`  ⚠️ demandes parties sans rien de changé à l’écran (rapporté) : ${L(R.sansRetour)}`);
   console.log(`\n${ko ? '❌' : '✅'} chaque clic : ${ok} bon(s), ${ko} défaut(s) — relevé : ${path.join(SORTIE, 'releve.json')}`);
   process.exit(ko ? 1 : 0);
