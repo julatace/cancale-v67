@@ -4,7 +4,7 @@
 // Données inventées, aucun appel réel.
 //   node scripts/audit-v18-ebay-qualite.cjs            (le dépôt)
 //   node scripts/audit-v18-ebay-qualite.cjs --prouve   (chaque mutation doit rougir)
-//   node scripts/audit-v18-ebay-qualite.cjs --avant    (la base claude/v18-suite-28dec doit rougir)
+//   node scripts/audit-v18-ebay-qualite.cjs --avant    (le point de départ du lot sur claude/v18-suite-28dec doit rougir)
 // On exige :
 //   A. avant l'envoi : 1 photo sur 14 ⇒ BLOQUÉ (raison + geste) ; 14/14 ⇒ part ; retirées à la main ⇒ pas un manque ;
 //      SON choix ⇒ part ; nombre pas su ⇒ pas bloqué, dit ; l'écran bloque « Publier » et le brouillon garde le total ;
@@ -19,7 +19,8 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
-const BASE = process.env.BASE_AVANT || 'origin/claude/v18-suite-28dec';
+// L'arbre d'avant : le point où ce lot a quitté claude/v18-suite-28dec (la branche avance pendant ce temps).
+const BASE = process.env.BASE_AVANT || (() => { try { return execFileSync('git', ['merge-base', 'HEAD', 'origin/claude/v18-suite-28dec'], { cwd: RACINE }).toString().trim(); } catch (_) { return 'origin/claude/v18-suite-28dec'; } })();
 const PROPRIO = '11111111-1111-1111-1111-111111111111';
 process.env.VRM_OWNER_UID = PROPRIO;
 process.env.EBAY_APP_ID = 'app'; process.env.EBAY_CERT_ID = 'cert'; process.env.EBAY_RUNAME = 'ru'; process.env.SUPABASE_SERVICE_KEY = 'svc';

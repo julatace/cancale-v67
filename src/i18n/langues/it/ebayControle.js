@@ -11,7 +11,7 @@ export default {
   "ebq.photos.aucune": "Non partirebbe nessuna foto",
   "ebq.photo.n": "Foto {n}",
   "ebq.apres.lecture": "Rilettura delle foto su eBay…",
-  "ebq.apres.sur": "{n} foto su {total} su eBay",
+  "ebq.apres.sur": "Su eBay: {n} foto su {total}",
   "ebq.apres.renvoyer": "Rinvia le foto mancanti",
   "ebq.apres.envoi": "Invio delle foto…",
   "ebq.apres.pasSu": "Foto su eBay: non noto",
