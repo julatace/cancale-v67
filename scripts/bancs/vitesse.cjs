@@ -331,7 +331,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     deuxieme = { req: req.slice(), utile: utile2, errs: errs2, lu: lu2, fichiers: servis.slice(), heros: [], observe: pendant2 ? await Promise.resolve(pendant2).catch(() => null) : null };
   }
   if (opts.capture) await pg.screenshot({ path: opts.capture }).catch(() => {});   // (17 nov.) la capture à regarder (francais-differe CAPTURES=dossier)
-  const apres = opts.apres ? await opts.apres(pg).catch(() => null) : null;
+  const apres = opts.apres ? await opts.apres(pg).catch((e) => { if (process.env.BANC_APRES_DIT) console.log('  ⚠️ apres : ' + String(e && e.stack || e).slice(0, 400)); return null; }) : null;
   relacher(); await ctx.close();
   return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme, clesEnAttente, swPremiere };
 }
