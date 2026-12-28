@@ -56698,30 +56698,34 @@ function venteAvecLitige(o, litiges, etats) {
 // Codes de Vinted (`status` de la transaction) : 220 paiement échoué et ≥ 500 annulée (définitifs, rien ne les défait) ·
 // 450 finalisée (définitif) · 430 suspendue et 440 retour (en cours). `etat` = { s, ti (intitulé), cap (heure de la lecture) } ;
 // `listeMs` = l'heure de la lecture de la liste (NaN : pas sue).
-//   · la liste dit la vente REVENUE (annulée, remboursée, retour, suspendue, `failed`) : rien ne la ressuscite ;
-//   · la liste dit FINALISÉE (`completed`) : 430/440 ne la défont pas (litige clos, argent versé) ; seule une annulation
-//     relue APRÈS elle (heures sues toutes deux) la défait ;
-//   · sinon (à envoyer, en route, livrée) : l'état relu l'emporte, quelle que soit l'heure — un retour ou une suspension ne
-//     revient pas « à envoyer » (la même décision que txnBloqueEnvoi et l'extension) ; « pas su » ne compte jamais une vente.
+//   · une annulation (220, ≥ 500) relue passe devant tout ; une liste déjà annulée ne se ressuscite jamais ;
+//   · un retour ou une suspension relus (440, 430) passent devant une vente en cours (à envoyer, en route, livrée), quelle que
+//     soit l'heure (mesuré : la liste relue après un 440 montre le colis du RETOUR, « Commande expédiée… ») ; devant une liste
+//     finalisée seulement s'ils sont relus APRÈS elle ;
+//   · une finalisée relue (450) clôt une vente en cours ; une liste en retour seulement si elle est relue APRÈS elle ;
+//   · « pas su » (heures inconnues) : la liste garde son état, sauf devant une annulation — la même décision que le panneau.
 const ETAT_RELU_REVENUE = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|[ée]chec\s+du\s+paiement/i;   // = PAS_UNE_VENTE (App.jsx)
 const ETAT_RELU_MOT = { 220: 'Le paiement a échoué', 430: 'Transaction suspendue', 440: 'Retour initié', 450: 'Commande finalisée', 500: 'Commande annulée' };
 const listeFinalisee = (o) => String(o.transaction_user_status || '').toLowerCase() === 'completed' || /finalis/i.test(String(o.status || ''));
-const listeRevenue = (o) => ETAT_RELU_REVENUE.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed';
+const listeAnnulee = (o) => /annul|cancel|refus|rembours|[ée]chou|[ée]chec\s+du\s+paiement/i.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed';
+const listeRevenue = (o) => listeAnnulee(o) || ETAT_RELU_REVENUE.test(String(o.status || ''));
 // La LISTE garde-t-elle son état face à la transaction relue `etat` ? (aussi lu par l'étiquette d'une vente, src/App.jsx
-// `etapeVente` : la même décision, jamais deux.) Rien à appliquer (code < 430, sauf 220) ⇒ oui.
+// `etapeVente` : la même décision, jamais deux ; et la même que le cycle des commandes du panneau, <commande-etat-regle>
+// `cmdFusion` : une annulation passe devant tout, un retour ou un litige devant une vente en cours, la plus fraîche entre
+// une finalisée et un retour.) Rien à appliquer (code < 430, sauf 220) ⇒ oui.
 function listeGardeSonEtat(o, etat, listeMs) {
   const s = Number(etat && etat.s);
   if (!o || !Number.isFinite(s) || !(s === 220 || s >= 430)) return true;
-  const enCours = s === 430 || s === 440 || s === 450;
-  if (listeRevenue(o)) return enCours;                       // revenue : ni un retour, ni une finalisée ne la ressuscitent
-  if (listeFinalisee(o)) {                                    // finalisée : seule une annulation relue APRÈS elle la défait
-    const lu = litigeFilMs(etat.cap), liste = Number(listeMs);
-    return enCours || !(Number.isFinite(lu) && Number.isFinite(liste) && lu > liste);
-  }
-  return false;                                               // à envoyer, en route, livrée : l'état relu l'emporte
+  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);
+  const reluPlusFrais = Number.isFinite(lu) && Number.isFinite(liste) && lu > liste;
+  if (listeAnnulee(o)) return true;                            // une annulation ne se défait pas
+  if (s === 220 || s >= 500) return false;                     // l'annulation relue passe devant tout
+  if (listeRevenue(o)) return s !== 450 || !reluPlusFrais;     // en retour / suspendue : seule une finalisée relue APRÈS la clôt
+  if (listeFinalisee(o)) return s === 450 || !reluPlusFrais;   // finalisée : seul un retour / litige relu APRÈS elle la défait
+  return false;                                                // à envoyer, en route, livrée : l'état relu l'emporte
 }
 function venteEtatRelu(o, etat, listeMs) {
-  if (!o || !etat || o._litige || listeRevenue(o) || listeGardeSonEtat(o, etat, listeMs)) return o;
+  if (!o || !etat || o._litige || listeGardeSonEtat(o, etat, listeMs)) return o;
   const s = Number(etat.s);
   const mot = ETAT_RELU_MOT[s >= 500 ? 500 : s] || '';
   const ti = String(etat.ti == null ? '' : etat.ti).trim();
@@ -56732,13 +56736,15 @@ function venteEtatRelu(o, etat, listeMs) {
   return Object.assign({}, o, { status, _etatRelu: s, _statutListe: String(o.status || '') });
 }
 // Les ventes d'une liste ⇒ avec leur litige (ouvert, retour) puis leur état relu. `etats(tx)` rend la ligne relue
-// ({ s, su, ti, cap }) ou null ; `litiges` : Map (litigesParTransaction), vide si aucune. Une liste finalisée clôt le litige.
+// ({ s, su, ti, cap }) ou null ; `litiges` : Map (litigesParTransaction), vide si aucune. Une liste finalisée clôt un litige
+// signalé avant sa lecture (comme `cmdFusion` : la plus fraîche entre une finalisée et un litige).
 function ventesEtatRelu(items, litiges, etats, listeMs) {
   const lit = litiges instanceof Map ? litiges : new Map();
   return (Array.isArray(items) ? items : []).map((o) => {
     if (!o || o.transaction_id == null) return o;
     const e = typeof etats === 'function' ? etats(String(o.transaction_id)) : null;
-    const l = listeFinalisee(o) ? o : venteAvecLitige(o, lit, () => e);
+    const li = lit.get(String(o.transaction_id)), apres = !!li && Number.isFinite(li.at) && Number.isFinite(Number(listeMs)) && li.at > Number(listeMs);
+    const l = listeFinalisee(o) && !apres ? o : venteAvecLitige(o, lit, () => e);   // finalisée : seul un litige signalé APRÈS elle
     return l !== o ? l : venteEtatRelu(o, e, listeMs);
   });
 }
