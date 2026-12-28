@@ -12647,7 +12647,10 @@ const lecturePrixPro = (uid) => cachedRow(`prixpro_${uid}`, async () => {
   const u = String(uid || '');
   if (!/^\d{1,20}$/.test(u)) return { pro: null };
   // (16 nov. au soir) La mise en forme est celle du serveur (`lectureProDeLignes`, src/vintedPro.js) : une règle.
-  const p = await lireTout(`id=eq.harvest_${u}_profile&select=${SELECT_PROFIL_PRO}`, { strict: true }).catch(() => null);
+  // (28 déc., vitesse-reseau) LA lecture partagée des profils (src/lectureProfils.js, mêmes champs `SELECT_PROFIL_PRO` sous les mêmes noms) au
+  // lieu d'une lecture PAR compte : 7 comptes = 7 requêtes à l'ouverture de Ventes (banc reseau-onglets). Ratée ⇒ `null`, comme avant.
+  const tousProfils = await lireProfilsComptesApp(lireTout).catch(() => null);
+  const p = Array.isArray(tousProfils) ? tousProfils.filter((x) => x && x.id === `harvest_${u}_profile`) : null;
   const l0 = lectureProDeLignes({ profil: p, typeCompte: typeCompteVinted });
   if (l0.pro !== true) return l0;
   const [t, r] = await Promise.all([
@@ -31082,7 +31085,8 @@ function ArgentAVenirOuvert({ liveStats, onClose }) {
   const recu = r && r.valeur != null ? { valeur: r.valeur, partiel: !!r.partiel, mois } : { valeur: null, mois, raison: r ? raisonCourte(r) : '' };
   const L = liveStats || {};
   const porteMonnaie = L.walletDispo != null || Array.isArray(L.walletParCompte)
-    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [] }
+    // (28 déc., constat app-chiffres) Un porte-monnaie lu sur deux : la somme est un minimum, dite (« au moins · 1 compte sur 2 »).
+    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [], partiel: L.walletSur > L.walletComptes, n: L.walletComptes, m: L.walletSur }
     : null;
   const numDe = useNumAVenir();
   return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
@@ -33044,7 +33048,7 @@ const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout,
 // (22 nov., latence-totale) PARTAGÉE : à l'ouverture, cinq lecteurs (porte d'abonnement, propriétaire, cartes d'accueil,
 // note de satisfaction, Paramètres) la demandaient chacun — 5 allers-retours au serveur (une fonction serverless chacun)
 // dans les premières secondes, banc latence-repos. Une lecture EN COURS sert les appels qui arrivent pendant elle, et une
-// réponse LUE (jamais un « pas su ») sert 10 s, pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
+// réponse LUE (jamais un « pas su ») sert 60 s (10 s avant le 28 déc.), pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
 // de Stripe : l'attente du webhook relit toutes les 2 s).
 const ABO_PARTAGE = { cle: null, p: null, v: null, at: 0 };
 const MARGE_WEBHOOK_MS = 90000;   // (23 déc., lancement) une descente prévue est relue 90 s après sa date (le webhook de Stripe)
@@ -33073,7 +33077,8 @@ function lireAbonnement({ frais = false } = {}) {
   const P = ABO_PARTAGE;
   if (!frais && P.cle === cle) {
     if (P.p) return P.p;
-    if (P.v && Date.now() - P.at < 10000) return Promise.resolve(P.v);
+    // (28 déc., vitesse-reseau) 10 s ⇒ 60 s : l'offre ne change que par Stripe, et chaque geste qui en dépend relit `{ frais: true }`.
+    if (P.v && Date.now() - P.at < 60000) return Promise.resolve(P.v);
   }
   const p = lireAbonnementServeur().then((v) => { if (P.p === p) { P.p = null; P.v = v || null; P.at = v ? Date.now() : 0; } return v; });
   P.cle = cle; P.p = p; P.v = null;
@@ -34679,6 +34684,12 @@ function AppCoeur() {
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
   React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
+  // (28 déc., vitesse-reseau — Julien : « beaucoup trop lent ») CHANGER D'ÉCRAN N'EST PAS « ACTUALISER ». Le toucher de la barre vide le partage
+  // (`finFond`) ; l'écran qui s'ouvre relisait alors tout ce qu'il venait de lire il y a quelques secondes (banc reseau-onglets). Pendant 8 s après
+  // le changement validé, une lecture identique RÉUSSIE de moins de 30 s sert (src/lecturesPartagees.js `fondPendant`) : une écriture, un signal
+  // de l'extension, la veille qui voit la ligne écrite la retirent toujours ; un échec n'est jamais gardé ; « ↻ Actualiser » (un toucher) relit.
+  const ecranVu=React.useRef(tab);
+  React.useLayoutEffect(()=>{ if(ecranVu.current===tab) return; ecranVu.current=tab; try{ window.__vrmLecturesPartagees.fondPendant(8000); }catch(_){} },[tab]);
   // (5 déc., webkit-vert) Où le DERNIER `setTab` mène vraiment (après « Paires », Colis, vues déplacées et redirection) :
   // `goto` le range pour la reprise dès qu'il nettoie l'adresse (voir plus bas) — jamais l'identifiant brut du lien
   // (`cat_ventes` rouvert tel quel par la reprise montrait l'ancien écran de Comptabilité, pas Ventes).

@@ -22,7 +22,7 @@ export function listeVendu(lignes, { de, a }, titreDe = null) {
 // mois + les finalisées sûres de l'année sans date de versement). `decl` pas lu ⇒ null.
 export function listeRecu(decl, periode, { prouve = null, vues = null, maintenant = Date.now(), titreDe = null } = {}) {
   if (!decl || !Array.isArray(decl.lignes)) return null;
-  const p = String(periode), an = p.length === 4, un = (l, ts, sansDate) => ({ id: String(l.id), ts, site: l.plateforme, compte: (l.o && l.o._acc && l.o._acc.login) || '', c: cts(an && l.ca != null ? l.ca : l.eur), titre: l.titre || (titreDe ? titreDe(String(l.id)) : '') || '', ...(sansDate ? { sansDate: true } : {}) });
+  const p = String(periode), an = p.length === 4, un = (l, ts, sansDate) => ({ id: String(l.id), ts, site: l.plateforme, compte: (l.o && l.o._acc && l.o._acc.login) || '', c: cts(an && l.ca != null ? l.ca : l.eur), titre: l.titre || (titreDe ? titreDe(String(l.id)) : '') || '', ...(sansDate ? { sansDate: true } : { ym: String(l.ym || (ts ? moisVente(ts) : '')).slice(0, 7) }) });
   const L = decl.lignes.filter((l) => l && (an ? String(l.ym || '').slice(0, 4) === p : l.ts && moisVente(l.ts) === p)).map((l) => un(l, l.ts || null, false));
   if (an) for (const l of decl.aDater || []) if (l && String(anneeVersee(l, { prouve, vues, maintenant })) === p) L.push(un(l, tsVenteADater(l), true));
   return L.filter((x) => x.c != null).sort(parDate);
@@ -35,4 +35,18 @@ export function parJour(vendu, recu, ym, maintenant = Date.now()) {
   if (!Array.isArray(vendu)) return null;
   pose(vendu, 'v'); if (recu) pose(recu, 'r');
   return J.map((x) => ({ ...x, futur: x.jour > auj }));
+}
+// (28 déc.) Les points « par mois » d'une année : le vendu au mois de la VENTE (heure de Paris), le reçu au mois du VERSEMENT — le mois qui
+// l'a mis dans la liste (`ym`), jamais celui de la date de vente : une vente de décembre 2025 versée en janvier 2026 est en janvier 2026, pas en
+// décembre 2026. Une finalisée sans date de versement n'est dans AUCUN mois : `sansMois` (centimes) la dit, la somme des mois + sansMois =
+// le carré « Reçu ». Les mois pas encore commencés sont `futur` (un trou, jamais un zéro).
+export function parMois(vendu, recu, an, maintenant = Date.now()) {
+  if (!Array.isArray(vendu)) return null;
+  const auj = moisVente(maintenant), M = Array.from({ length: 12 }, (_, i) => ({ jour: `${an}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null }));
+  for (const l of vendu) { const ym = l.ts ? moisVente(l.ts) : ''; if (ym.slice(0, 4) === String(an)) M[Number(ym.slice(5, 7)) - 1].v += l.c; }
+  let sansMois = 0;
+  for (const l of recu || []) { const ym = l.sansDate ? '' : String(l.ym || (l.ts ? moisVente(l.ts) : '')); if (ym.slice(0, 4) === String(an)) M[Number(ym.slice(5, 7)) - 1].r += l.c; else sansMois += l.c; }
+  const out = M.map((x) => ({ ...x, futur: x.jour > auj }));
+  out.sansMois = recu ? sansMois : null;
+  return out;
 }

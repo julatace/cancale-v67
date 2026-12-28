@@ -7,6 +7,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { gradues } from './calculs.js';
+import { geometrie, morceaux, chemin, reperesX, pointsVisibles, indexSous } from './lignePoints.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 export function useLargeur() {
@@ -23,7 +24,8 @@ export function useLargeur() {
 function useChoix(n, indexDe) {
   const [i, setI] = React.useState(null);
   React.useEffect(() => { setI(null); }, [n]);
-  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top); setI(k == null || k < 0 || k >= n ? null : k); };
+  // (28 déc.) au doigt, toucher le point déjà choisi rend le total (le grand chiffre revient) ; la souris suit, et part avec elle.
+  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top), ok = k == null || k < 0 || k >= n ? null : k; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
   return [i, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
     onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
 }
@@ -66,6 +68,32 @@ export function Courbe({ C, montant, court, dateDe, reperes, nomSerie, nomAvant,
           {p ? <g><line x1={X(i)} x2={X(i)} y1={g.h} y2={h - g.b} className="gx-viseur"/><circle cx={X(i)} cy={Y(p.c / 100)} r="5" className="gx-point"/></g> : null}
         </svg>) : null}</Zone>
       {Q.length ? <Legende L={[{ k: 'c', nom: nomSerie, couleur: 'var(--vrm-vif)' }, { k: 'a', nom: nomAvant, couleur: 'var(--gx-avant)', tirets: true }]}/> : null}
+    </div>
+  );
+}
+
+// ── LA COURBE À POINTS (28 déc., Julien : « des graphiques en points reliés ») : le vendu (le reçu) par jour ou par mois, un point par pas,
+// reliés ; `null` = pas su ⇒ un TROU, jamais un zéro. La géométrie est src/graphes/lignePoints.js, la même que le panneau de l'extension.
+// series : [{ k, nom, v: [centimes | null], avant (gris, tirets) }] · libs : [texte du bas] · lire(i) : la phrase du point touché.
+export function Points({ series, libs, lire, court, aria, h = 230, legende = null, attrs: extra = null }) {
+  const [ref, w] = useLargeur();
+  const n = libs.length, m = { g: 52, d: 14, h: 14, b: 26 };
+  const geo = geometrie({ n, series, l: Math.max(1, w), h, m }), { X, Y, G } = geo;
+  const [i, attrs] = useChoix(n, (x) => indexSous(x, geo));
+  const vis = pointsVisibles(geo.pas), larg = (k) => String(libs[k] || '').length * 7 + 4, bas = w ? reperesX(n, X, larg) : [];
+  return (
+    <div>
+      <Lecture texte={i == null ? '' : lire(i)}/>
+      <Zone h={h} ref={ref}>{w ? (
+        <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})} data-gx-points-serie={series.map((s) => s.v.map((x) => (x == null ? '' : x)).join(',')).join('|')}>
+          <AxeY G={G} y={(g) => Y(g * 100)} x0={m.g} x1={w - m.d} court={court}/>
+          {bas.map((k) => <text key={k} x={X(k)} y={h - 7} textAnchor={n > 1 && k === 0 ? 'start' : n > 1 && k === n - 1 ? 'end' : 'middle'} className="gx-axe" aria-hidden="true">{libs[k]}</text>)}
+          {i != null ? <line x1={X(i)} x2={X(i)} y1={m.h} y2={h - m.b} className="gx-viseur"/> : null}
+          {series.map((s) => morceaux(s.v).map((idx) => (idx.length > 1 ? <path key={s.k + idx[0]} d={chemin(idx, s.v, X, Y)} className={s.avant ? 'gx-ligne-avant' : 'gx-ligne'}/> : null)))}
+          {series.map((s) => morceaux(s.v).map((idx) => idx.filter((k, j) => vis || j === idx.length - 1).map((k) => <circle key={s.k + k} cx={X(k)} cy={Y(s.v[k])} r={s.avant ? 2.5 : 3.5} className={s.avant ? 'gx-point-avant' : 'gx-point'} data-gx-pt={s.k}/>)))}
+          {i != null ? series.map((s) => (s.v[i] == null ? null : <circle key={'c' + s.k} cx={X(i)} cy={Y(s.v[i])} r="5.5" className={s.avant ? 'gx-point-avant is-choisi' : 'gx-point is-choisi'}/>)) : null}
+        </svg>) : null}</Zone>
+      {legende ? <Legende L={legende}/> : null}
     </div>
   );
 }
@@ -130,6 +158,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184
           {arcs.map(({ p, d: deb, l }) => <circle key={p.k} cx="50" cy="50" r={R} fill="none" strokeWidth={sel === p.k ? 15 : 12} style={{ stroke: p.couleur }} className={cx('gx-part', sel && sel !== p.k && 'is-eteint')}
             strokeDasharray={`${l} ${T - l}`} strokeDashoffset={-deb} transform="rotate(-90 50 50)" onClick={() => bascule(p.k)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(p.k); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSel(''); }}/>)}
         </svg>
+        <Lecture texte={s ? `${s.nom} · ${valeurDe(s)} · ${s.pct}\u00a0%` : ''}/>
         <span className="gx-anneau-centre" aria-hidden="true"><b>{s ? `${s.pct}\u00a0%` : centre}</b><span>{s ? s.nom : sousCentre}</span></span>
       </div>
       <ul className="gx-parts">{parts.map((p) => (

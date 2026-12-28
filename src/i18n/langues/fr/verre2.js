@@ -3,6 +3,7 @@ export default {
   "verre2.av.sous": "Ventes conclues, en attente",
   "verre2.av.pmLu": "Déjà reçu, à virer · jamais ajouté à l’argent en attente",
   "verre2.av.pmPasLu": "Pas lu : ouvre vinted.fr connecté pour le relire.",
+  "verre2.av.pmPartiel": "Au moins : {n} comptes lus sur {m}. Ouvre vinted.fr sur les autres.",
   "verre2.av.autres": {"one": "+{n} autre", "other": "+{n} autres"},
   "verre2.av.moins": "Moins",
   "verre2.etape.envoyer": "À envoyer",

@@ -11,6 +11,14 @@
 //   G6 la vente annulée comptée À PART, jamais dans le vendu ; G7 rien ne bouge au chargement ; G8 la valeur au toucher, rien ne bouge.
 //   G9 la table équivalente ; G10 le choix du mois (six chiffres) ; G12 ordinateur : une colonne de lecture ≤ 880 px (14 déc.).
 //   Cas : 0 vente (état vide utile), un site, 200 ventes à six chiffres (390 sombre, 1512 clair).
+// (28 déc., v18 « Chiffres » — les quatre carrés : Vendu, Reçu, En attente, Disponible, sans phrase ; des barres simples Vendu/Reçu)
+//   Les MÊMES règles, jugées sur le nouvel écran : G1 le carré Vendu = la somme des barres Vendu (data-q4-jours), le carré Reçu = la
+//   somme des barres Reçu (data-q4-recus), au centime et en texte rendu ; une barre DESSINÉE par jour qui a vendu ; les jours à venir à 0.
+//   G8/G9 la valeur au toucher, à la souris ET au clavier, écrite dans une ligne lue (aria-live), rien ne bouge (la table équivalente
+//   est remplacée par cette lecture au clavier) ; G13 un carré touché ouvre SA liste, dont la somme = le carré ; G14 un carré = un mot,
+//   un nombre, une ligne courte (« sans phrase »). Année : 12 barres, deux séries nommées (la courbe du bénéfice n'existe plus).
+//   C (28 déc., « un côté Vinted, un côté eBay, un côté les deux ») : Vinted + eBay (+ Leboncoin, compté dans « Tous les sites ») = le total,
+//   chaque côté : son carré = ses barres = sa liste ; En attente et Disponible n'existent pas côté eBay (« — », jamais 0).
 'use strict';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -139,7 +147,7 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
   const ecrit = G ? net((G.querySelector('[data-arg-graphe-ecrit] b') || {}).textContent) : null;
   const centsDe = (t) => { const m = /(−?)([\d ]+)(?:,(\d{2}))? €/.exec(t || ''); if (!m) return null; return (m[1] ? -1 : 1) * (Number(m[2].replace(/ /g, '')) * 100 + Number(m[3] || 0)); };
   const textes = []; const w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('.n-v4a-sr') || p.closest('.n-v4-touche-val') || p.closest('[data-arg-panneau="recu"]')) continue; textes.push(n.textContent); }
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('.n-v4a-sr') || p.closest('.n-v4-touche-val') || p.closest('[data-arg-panneau="recu"]') || p.closest('[data-q4-cle="recu"]') || p.closest('.q4-lu')) continue; textes.push(n.textContent); }
   const tout = net(textes.join(' | '));
   const montants = (tout.match(/−?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g) || []).map((x) => x.replace(/^−/, ''));
   const barres = G ? [...G.querySelectorAll('.n-v4a-gr-plot .n-v4a-gr-barres > span')] : [];
@@ -159,6 +167,18 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
     sorties: [...R.querySelectorAll('[data-arg-sortie]')].map((e) => e.getAttribute('data-arg-sortie') + '=' + net(e.innerText).replace(/\n/g, ' | ')),
     couvertures: [...R.querySelectorAll('[data-arg-couverture]')].filter(vis).map((e) => e.getAttribute('data-arg-couverture') || e.textContent),
     annulees: (() => { const a = R.querySelector('[data-arg-annulees]'); return a ? { n: a.getAttribute('data-arg-annulees'), c: (a.querySelector('[data-arg-annulees-c]') || { getAttribute: () => null }).getAttribute('data-arg-annulees-c'), texte: net(a.innerText).replace(/\n/g, ' | ') } : null; })(),
+    q4: (() => {
+      const carre = (k) => { const e = document.querySelector(`[data-q4-cle="${k}"]`); return e ? { c: e.getAttribute('data-q4-c'), n: net((e.querySelector('.q4-n') || {}).textContent || ''), s: net((e.querySelector('.q4-s') || {}).textContent || ''), mot: net((e.querySelector('.q4-mot') || {}).textContent || ''), bouton: e.tagName === 'BUTTON', horsCote: e.getAttribute('data-q4-hors-cote') } : null; };
+      const Q = R.querySelector('[data-q4-jours]'), nums = (t) => (t ? t.split(',').map(Number) : null);
+      const grp = Q ? [...Q.querySelectorAll('svg g.gx-groupe')] : [];
+      const dessine = grp.map((g) => [...g.querySelectorAll('path')].map((pa) => { try { return Math.round(pa.getBBox().height * 10) / 10; } catch (_) { return 0; } }));
+      const leg = Q ? [...Q.querySelectorAll('.gx-legende li, .gx-legende span, [class*="legende"] li')].map((x) => net(x.textContent)).filter(Boolean) : [];
+      const cote = document.querySelector('[data-arg-cote]');
+      return { vendu: carre('vendu'), recu: carre('recu'), attente: carre('attente'), dispo: carre('dispo'), n: document.querySelectorAll('[data-q4-cle]').length,
+        jours: Q ? nums(Q.getAttribute('data-q4-jours')) : null, recus: Q ? nums(Q.getAttribute('data-q4-recus')) : null, groupes: grp.length, dessine,
+        lu: Q ? net((Q.querySelector('.q4-lu') || {}).textContent || '') : null, leg: leg.join(' | '), cote: cote ? cote.getAttribute('data-arg-cote') : null,
+        coteBenef: (document.querySelector('[data-arg-cote-benef]') || { getAttribute: () => null }).getAttribute('data-arg-cote-benef') };
+    })(),
     ge: /≥/.test(R.innerText), auMoins: /au moins/i.test(R.innerText), encaisse: /encaiss/i.test(R.innerText),
     montants, tout,
   };
@@ -173,16 +193,18 @@ const captureEntiere = async (pg, T, fichier) => {
   await pg.screenshot({ path: fichier, fullPage: false }).catch(() => {});
   await pg.setViewportSize(T.vp); await pg.waitForTimeout(300);
 };
+// Le montant ÉCRIT, en centimes (côté banc ; la même lecture que dans la page).
+const centsDe = (t) => { const m = /(−?)([\d ]+)(?:,(\d{2}))? €/.exec(String(t || '').replace(/[\u202f\u00a0]/g, ' ')); if (!m) return null; return (m[1] ? -1 : 1) * (Number(m[2].replace(/ /g, '')) * 100 + Number(m[3] || 0)); };
 const doublons = (L) => { const vus = new Map(); for (const x of L) if (!/^0(?:,00)?\s?€$/.test(x.replace(/\u202f|\u00a0/g, ' ').trim())) vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
 // Le total écrit : au centime, ou à l'euro quand il s'écrit sans centimes (au-delà de 1 000 €, la règle d'affichage d'Argent).
-const memeTotal = (G) => !!G && G.total !== '' && G.total === G.somme && G.ecritCents != null && (G.ecritCents === Number(G.total) || (!/,\d{2} €/.test(G.ecrit) && G.ecritCents === Math.round(Number(G.total) / 100) * 100));
+// (28 déc.) `memeTotal` (le total écrit du graphique d'avant) est remplacé par le carré Vendu = ses barres (G1).
 // La place des blocs, image par image, pendant le chargement (rien ne bouge : un bloc qui a paru garde sa place).
 const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
   const out = []; const fin = performance.now() + ms;
   // mesuré DANS la vue d'Argent (sa section) : une bannière de la coque au-dessus d'Argent (« N changements en attente d'envoi ») n'est pas de ce lot.
   const y = (q) => { const e = document.querySelector(q), s = document.querySelector('[data-arg-v4]'); if (!e || !s) return null; const r = e.getBoundingClientRect(); return r.height ? Math.round(r.top - s.getBoundingClientRect().top) : null; };
   while (performance.now() < fin) {
-    out.push({ heros: y(RACINE + ' [data-arg-heros]'), zone: y(RACINE + ' .n-v4a-gr-zone'), gros: (document.querySelector(RACINE + ' [data-v4-gros]') || {}).textContent || '', sec: y('[data-arg-v4]'), vue: y(RACINE), choix: y(RACINE + ' .n-v4a-choix'), main: y('.vrm-main'), haut: [...document.querySelectorAll('.vrm-main > *, [data-argent-vue] > *')].slice(0,6).map((e) => (e.className || e.tagName + ' ' + (e.innerText || '').slice(0, 60)).slice(0,90) + ':' + Math.round(e.getBoundingClientRect().height)).join(',') });
+    out.push({ heros: y(RACINE + ' [data-arg-heros]'), zone: y(RACINE + ' [data-q4-jours]'), gros: (document.querySelector(RACINE + ' [data-v4-gros]') || {}).textContent || '', sec: y('[data-arg-v4]'), vue: y(RACINE), choix: y(RACINE + ' .n-v4a-choix'), main: y('.vrm-main'), haut: [...document.querySelectorAll('.vrm-main > *, [data-argent-vue] > *')].slice(0,6).map((e) => (e.className || e.tagName + ' ' + (e.innerText || '').slice(0, 60)).slice(0,90) + ':' + Math.round(e.getBoundingClientRect().height)).join(',') });
     await new Promise((r) => requestAnimationFrame(r));
   }
   return out;
@@ -212,19 +234,20 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const vusH = [...new Set(places.map((p) => p.heros).filter((x) => x != null))], vusZ = [...new Set(places.map((p) => p.zone).filter((x) => x != null))];
         if (process.env.BANC_TRACE) { let last = ''; for (const p of places) { const k = JSON.stringify(p); if (k !== last) console.log('   place', k); last = k; } }
         dit(vusH.length === 1 && vusZ.length === 1, 'G7 · rien ne bouge au chargement : le bénéfice et le graphique gardent leur place (le graphique arrive dans sa boîte)', `héros ${vusH.join(',')} · graphique ${vusZ.join(',')} sur ${places.length} images`);
-        await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 20000 }).catch(() => {});
+        await pg.waitForSelector(RACINE + ' [data-q4-jours] svg g.gx-groupe', { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(800);
         // ── MOIS ──
         const V = await lireVue(pg);
         console.log('   mois', JSON.stringify({ ...V, tout: undefined }));
-        const G = V && V.graphe;
+        const Q = V && V.q4;
         const nJours = new Date(maintenant.getFullYear(), maintenant.getMonth() + 1, 0).getDate();
-        dit(G && G.mode === 'mois' && G.n === nJours && G.courant === maintenant.getDate() - 1, 'G1 · Mois : une barre par jour du mois, le jour en cours marqué', G && `${G.n} barres · courant ${G.courant}`);
-        dit(memeTotal(G), 'G1 · le total ÉCRIT à côté du graphique = la somme de ses barres, au centime', G && `écrit ${G.ecrit} (${G.ecritCents}) · total ${G.total} · somme des barres ${G.somme}`);
+        const somme = (L) => (Array.isArray(L) ? L.reduce((t, x) => t + (Number(x) || 0), 0) : null);
+        dit(Q && Q.n === 4 && Q.jours && Q.jours.length === nJours && Q.groupes === nJours && Q.jours.every((v, k) => k < maintenant.getDate() || v === 0), 'G1 · Mois : quatre carrés ; une barre par jour du mois, les jours à venir à 0', Q && `${Q.n} carrés · ${Q.jours && Q.jours.length} jours · ${Q.groupes} groupes`);
+        dit(Q && Q.vendu && Number(Q.vendu.c) === somme(Q.jours) && centsDe(Q.vendu.n) === Number(Q.vendu.c), 'G1 · le carré Vendu (écrit ET data-*) = la somme de ses barres, au centime', Q && Q.vendu && `${Q.vendu.n} · ${Q.vendu.c} · barres ${somme(Q.jours)}`);
+        dit(Q && Q.recu && Q.recus && Number(Q.recu.c) === somme(Q.recus) && centsDe(Q.recu.n) === Number(Q.recu.c), 'G1 · le carré Reçu = la somme des barres Reçu, au centime', Q && Q.recu && `${Q.recu.n} · ${Q.recu.c} · barres ${somme(Q.recus)}`);
         const sommeSites = (V ? V.sites : []).reduce((t, x) => t + Number(x.ca || 0), 0);
-        dit(G && Number(G.total) === 52480 && sommeSites === 52480, 'G1 · 524,80 € vendus = la somme des sites (le compte exclu et la vente annulée nulle part)', `${G && G.total} · sites ${sommeSites}`);
-        dit(G && G.pointsFuturs === nJours - maintenant.getDate() && G.hauteurs.every((h, k) => k >= maintenant.getDate() || !(Number((G.cs || [])[k]) > 0) || h >= 3), 'G1 · les jours à venir en petits points (le mois se lit en entier) ; un jour qui a vendu fait au moins 3 px', G && `${G.pointsFuturs} points · hauteurs ${G.hauteurs.slice(0, maintenant.getDate()).join(',')}`);
-        dit(G && G.table === maintenant.getDate(), 'G9 · une table équivalente (lecteur d’écran) : une ligne par jour passé', G && String(G.table));
+        dit(Q && Q.vendu && Number(Q.vendu.c) === 52480 && sommeSites === 52480, 'G1 · 524,80 € vendus = la somme des sites (le compte exclu et la vente annulée nulle part)', `${Q && Q.vendu && Q.vendu.c} · sites ${sommeSites}`);
+        dit(Q && Q.jours && Q.jours.every((v, k) => !(v > 0) || (Q.dessine[k] || []).some((h) => h >= 2)), 'G1 · chaque jour qui a vendu a sa barre dessinée (2 px au moins)', Q && JSON.stringify(Q.dessine.filter((x, k) => Q.jours[k] > 0)));
         dit(V && V.heros && V.heros.notion === 'connu' && V.heros.couv === '2 prix manquants' && V.heros.porte && V.heros.marge !== '', 'G3 · le BÉNÉFICE en tête : sa marge et « 2 prix manquants » (la porte de la saisie)', V && V.heros && V.heros.texte);
         dit(V && !V.ge && !V.auMoins, 'G2 · aucun « ≥ » ni « au moins » sur Argent', V && `≥ ${V.ge} · au moins ${V.auMoins}`);
         dit(V && V.couvertures.includes('prix connu 4/6'), 'G3 · Achats partiels : la ligne de couverture « prix connu 4/6 »', V && V.couvertures.join(' ; '));
@@ -233,21 +256,36 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const dbl = V ? doublons(V.montants) : ['?'];
         dit(V && dbl.length === 0, 'G4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
         dit(V && !V.encaisse, 'jamais « encaissé »');
-        // G8 : toucher / survoler une barre écrit sa valeur dans un emplacement de hauteur fixe ; rien ne bouge.
-        const zone = pg.locator(RACINE + ' .n-v4a-gr-zone').first();
+        // G14 (« les quatre carrés, aucune phrase ») : un mot, un nombre, une ligne courte (≤ 5 mots).
+        const mots = (t) => String(t || '').replace(/\u00a0/g, ' ').trim().split(/\s+/).filter((x) => x && x !== '·').length;
+        dit(Q && ['vendu', 'recu', 'attente', 'dispo'].every((k) => Q[k] && mots(Q[k].mot) <= 2 && (Q[k].n === '—' || centsDe(Q[k].n) != null) && mots(Q[k].s) <= 6), 'G14 · chaque carré : un mot, un nombre, une ligne courte — aucune phrase', Q && ['vendu', 'recu', 'attente', 'dispo'].map((k) => Q[k] && `${Q[k].mot}/${Q[k].n}/${Q[k].s}`).join(' ; '));
+        // G13 : toucher Vendu ouvre SA liste ; la somme de ses lignes = le carré ; autant de lignes que « N ventes ».
+        await pg.locator('[data-q4-cle="vendu"]').first().click().catch(() => {});
+        await pg.waitForSelector('[data-q4-liste="vendu"]', { timeout: 5000 }).catch(() => {});
+        await pg.waitForTimeout(500);
+        const LV = await pg.evaluate(() => { const f = document.querySelector('[data-q4-liste="vendu"]'); if (!f) return null; const li = [...f.querySelectorAll('[data-q4-lc]')]; return { somme: f.getAttribute('data-q4-somme'), total: f.getAttribute('data-q4-total'), n: li.length, lc: li.reduce((t, x) => t + Number(x.getAttribute('data-q4-lc')), 0) }; });
+        const nSous = Q && Q.vendu ? Number((/(\d+)\s+ventes?/.exec(Q.vendu.s) || [])[1]) : NaN;
+        dit(LV && LV.somme === LV.total && Number(LV.total) === Number(Q.vendu.c) && LV.lc === Number(LV.somme) && LV.n === nSous, 'G13 · toucher Vendu : SA liste, somme des lignes = le carré, autant de lignes que « N ventes »', JSON.stringify(LV) + ' · ' + nSous);
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
+        // G8 : toucher / survoler une barre écrit sa valeur dans la ligne lue (hauteur fixe) ; rien ne bouge.
+        const zone = pg.locator(RACINE + ' [data-q4-jours] svg').first();
         await zone.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(200);
         const bz = await zone.boundingBox();
-        const avantH = await pg.evaluate((R) => Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' .n-v4a-gr').getBoundingClientRect().height), RACINE);
-        if (bz) { const jx = bz.x + bz.width * ((maintenant.getDate() - 0.5) / nJours); await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
-        await pg.waitForTimeout(200);
-        const lu = await pg.evaluate((R) => ({ val: (document.querySelector(R + ' .n-v4a-gr-zone .n-v4-touche-val') || {}).textContent || '', h: Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' .n-v4a-gr').getBoundingClientRect().height) }), RACINE);
-        dit(/€/.test(lu.val) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date ; rien ne bouge', `${lu.val.replace(/[  ]/g, ' ')} · ${avantH}→${lu.h}`);
+        const hautG = () => pg.evaluate((R) => Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' [data-q4-jours]').getBoundingClientRect().height), RACINE);
+        const avantH = await hautG();
+        const g1 = await pg.evaluate((R) => { const g = document.querySelectorAll(R + ' [data-q4-jours] svg g.gx-groupe')[0]; const r = g && g.getBoundingClientRect(); return r ? { x: r.left + r.width / 2 } : null; }, RACINE);
+        if (bz) { const jx = g1 ? g1.x : bz.x + bz.width / 2; await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
+        await pg.waitForTimeout(250);
+        const lu = { val: ((await lireVue(pg)) || { q4: {} }).q4.lu || '', h: await hautG() };
+        dit(/€/.test(lu.val) && lu.val !== (Q && Q.lu) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date dans la ligne lue ; rien ne bouge', `${lu.val} · ${avantH}→${lu.h}`);
         if (tel) await zone.dispatchEvent('pointercancel').catch(() => {}); else await pg.mouse.move(2, 2);
-        // G8 bis : au clavier (flèches), la valeur s'écrit ; l'écran reste Argent (aucune flèche ne change d'onglet).
-        await pg.focus(RACINE + ' .n-v4a-gr-zone').catch(() => {}); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(200);
-        const clav = await pg.evaluate((R) => { const z = document.querySelector(R + ' .n-v4a-gr-zone'); return { z: !!z, i: z ? z.getAttribute('data-v4-touche') : null, val: z ? (z.querySelector('.n-v4-touche-val') || {}).textContent || '' : '', actif: document.activeElement ? document.activeElement.className : '', url: location.search, titre: (document.querySelector('h1') || {}).textContent || '' }; }, RACINE);
-        dit(clav.z && clav.i !== '' && clav.i != null && clav.val.length > 0 && clav.url === '', 'G8 · au clavier : les flèches choisissent une barre et écrivent sa valeur (un jour à venir : « — »), l’écran reste Argent', JSON.stringify(clav));
-        await pg.keyboard.press('Escape');
+        // G8 bis / G9 : au clavier (flèches), la valeur s'écrit dans la ligne lue (aria-live, l'équivalent pour un lecteur d'écran) ; l'écran reste Argent.
+        await pg.focus(RACINE + ' [data-q4-jours] svg').catch(() => {}); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(250);
+        const clav = await pg.evaluate((R) => { const q = document.querySelector(R + ' [data-q4-jours]'); const l = q && q.querySelector('.q4-lu'); return { live: l ? l.getAttribute('aria-live') : null, val: l ? l.textContent.replace(/[\u202f\u00a0]/g, ' ') : '', focus: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-q4-jours]')), role: (q && q.querySelector('svg') || { getAttribute: () => null }).getAttribute('role'), url: location.search.includes('tab=compta') ? '' : location.search }; }, RACINE);
+        dit(clav.live === 'polite' && clav.role === 'img' && clav.focus && /€/.test(clav.val) && clav.url === '', 'G8 · G9 · au clavier : les flèches choisissent une barre, sa valeur est LUE (aria-live) ; l’écran reste Argent', JSON.stringify(clav));
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+        const apres = await pg.evaluate((R) => (document.querySelector(R + ' [data-q4-jours] .q4-lu') || {}).textContent || '', RACINE);
+        dit(Q && apres === Q.lu, 'G8 · Échap efface la valeur : la ligne redit son titre', apres);
         await pg.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });   // la capture sans l'anneau de focus
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
@@ -259,25 +297,55 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         await pg.locator(RACINE + ' [data-arg-choix] select').selectOption(avantYm).catch(() => {});
         await pg.waitForTimeout(800);
         const VP = await lireVue(pg);
-        console.log('   mois choisi', JSON.stringify({ periode: VP && VP.periode, graphe: VP && VP.graphe, heros: VP && VP.heros, recu: VP && VP.recu }));
+        console.log('   mois choisi', JSON.stringify({ periode: VP && VP.periode, q4: VP && VP.q4, heros: VP && VP.heros, recu: VP && VP.recu }));
         const six = dansAnnee(avant(2, 10));
-        dit(VP && VP.periode === avantYm && VP.graphe && VP.graphe.total === VP.graphe.somme && (!six || VP.graphe.total === '12345600') && VP.graphe.courant === -1,
-          'G10 · choisir un autre mois : sa période, son graphique (123 456 € à six chiffres, aucun jour « en cours »), total = barres', VP && VP.graphe && `${VP.periode} · ${VP.graphe.ecrit} · ${VP.graphe.total}/${VP.graphe.somme}`);
-        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .n-v4a-gr-total, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), RACINE);
+        const QP = VP && VP.q4, sP = QP && QP.jours ? QP.jours.reduce((t, x) => t + x, 0) : null;
+        dit(VP && VP.periode === avantYm && QP && QP.vendu && Number(QP.vendu.c) === sP && (!six || QP.vendu.c === '12345600') && centsDe(QP.vendu.n) === Number(QP.vendu.c),
+          'G10 · choisir un autre mois : sa période, ses barres (123 456 € à six chiffres), le carré Vendu = ses barres', QP && QP.vendu && `${VP.periode} · ${QP.vendu.n} · ${QP.vendu.c}/${sP}`);
+        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .q4-n, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), RACINE);
         dit(coupe.length === 0, 'les montants à six chiffres ne sont pas coupés', coupe.join(' | '));
         if (CAP && six) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-mois-six-chiffres.png`));
         await pg.locator(RACINE + ' [data-arg-choix] select').selectOption(`${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`).catch(() => {});
         await pg.waitForTimeout(400);
+        // ── LE CÔTÉ (28 déc., Julien : « un côté Vinted, un côté eBay, un côté les deux ») ── la base : Vinted 269 € (exclu et annulée
+        // dehors), eBay 208,80 € (reçu = dû − frais), Leboncoin 47 € (compté aujourd'hui ⇒ « Tous les sites ») ; 524,80 € en tout.
+        {
+          const choix = await pg.evaluate(() => { const c = document.querySelector('[data-arg-cote]'); return c ? { v: c.getAttribute('data-arg-cote'), n: c.querySelectorAll('[data-arg-cote-choix]').length, tous: ((c.querySelector('[data-arg-cote-choix="tous"]') || {}).textContent || '').trim(), ar: (c.querySelector('[aria-checked="true"]') || { getAttribute: () => null }).getAttribute('data-arg-cote-choix') } : null; });
+          dit(choix && choix.v === 'tous' && choix.n === 3 && choix.ar === 'tous' && /Tous les sites/.test(choix.tous), 'C1 côté · Vinted · eBay · « Tous les sites » (Leboncoin compté), « tous » par défaut', JSON.stringify(choix));
+          const tous = V.q4, sitesT = Object.fromEntries((V.sites || []).map((x) => [x.site, Number(x.ca)]));
+          const lireCote = async (c) => { await pg.locator(`[data-arg-cote-choix="${c}"]`).first().click().catch(() => {}); await pg.waitForFunction((c) => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === c; }, c, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); return lireVue(pg); };
+          const VV = await lireCote('vinted'), QV = VV && VV.q4;
+          const sj = (L) => (L ? L.reduce((t, x) => t + x, 0) : null);
+          dit(QV && QV.vendu && Number(QV.vendu.c) === 26900 && sj(QV.jours) === 26900 && centsDe(QV.vendu.n) === 26900 && Number(QV.recu.c) === sj(QV.recus), 'C2 côté Vinted · Vendu 269 € = ses barres ; Reçu = ses barres', QV && `${QV.vendu.n} ${QV.vendu.c}/${sj(QV.jours)} · reçu ${QV.recu.c}/${sj(QV.recus)}`);
+          dit(VV && VV.sites.length === 0 && !VV.heros && QV && QV.coteBenef !== null && QV.attente && QV.attente.horsCote == null, 'C2 côté Vinted · ni « Par site » ni le bénéfice de tous : SON bénéfice ; le porte-monnaie reste', VV && JSON.stringify({ sites: VV.sites.length, heros: !!VV.heros, benef: QV && QV.coteBenef }));
+          const dV = VV ? doublons(VV.montants) : ['?'];
+          dit(VV && dV.length === 0 && !VV.ge, 'C2 côté Vinted · aucun montant écrit deux fois', dV.join(', '));
+          if (CAP) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-cote-vinted.png`));
+          const VE = await lireCote('ebay'), QE = VE && VE.q4;
+          dit(QE && QE.vendu && Number(QE.vendu.c) === 20880 && sj(QE.jours) === 20880 && Number(QE.recu.c) === sj(QE.recus), 'C3 côté eBay · Vendu 208,80 € (dû − frais) = ses barres ; Reçu = ses barres', QE && `${QE.vendu.n} ${QE.vendu.c} · reçu ${QE.recu.c}/${sj(QE.recus)}`);
+          dit(QE && QE.attente && QE.attente.n === '—' && QE.attente.horsCote === 'ebay' && QE.dispo && QE.dispo.n === '—' && !QE.attente.bouton, 'C3 côté eBay · En attente et Disponible : « — » (le porte-monnaie est celui de Vinted), jamais 0', QE && `${QE.attente.n} ${QE.attente.s} · ${QE.dispo.n}`);
+          dit(QV && QE && Number(QV.vendu.c) + Number(QE.vendu.c) + (sitesT.leboncoin || sitesT.Leboncoin || 0) === Number(tous.vendu.c) && Number(QV.vendu.c) === (sitesT.vinted || sitesT.Vinted) && Number(QE.vendu.c) === (sitesT.ebay || sitesT.eBay)
+            && QV.jours.every((v, k) => v + QE.jours[k] <= tous.jours[k]) && Number(QV.recu.c) + Number(QE.recu.c) <= Number(tous.recu.c), 'C4 · Vinted + eBay + Leboncoin = Tous les sites (Vendu, au centime) ; chaque côté = SA rangée de « Par site » ; jour par jour, les côtés tiennent dans le total', QV && QE && `${QV.vendu.c} + ${QE.vendu.c} + ${JSON.stringify(sitesT)} = ${tous.vendu.c}`);
+          const dE = VE ? doublons(VE.montants) : ['?'];
+          dit(VE && dE.length === 0, 'C3 côté eBay · aucun montant écrit deux fois', dE.join(', '));
+          if (CAP) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-cote-ebay.png`));
+          // C5 : le choix est retenu sur l'appareil (préférence d'affichage) — rechargé, l'écran rouvre sur eBay.
+          await aller(pg, 'compta'); await pg.waitForSelector('[data-arg-cote]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
+          const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote') }));
+          dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify(ret));
+          await lireCote('tous');
+        }
         // ── ANNÉE ──
         await pg.locator('[data-arg-pilules] [data-section="annee"]').first().click().catch(() => {});
-        await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-arg-graphe]'); }, RACINE, { timeout: 15000 }).catch(() => {});
+        await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-q4-jours] svg g.gx-groupe'); }, RACINE, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(600);
         const A = await lireVue(pg);
         console.log('   année', JSON.stringify({ ...A, tout: undefined }));
-        const GA = A && A.graphe;
-        dit(GA && GA.mode === 'annee' && GA.n === 12 && GA.courant === maintenant.getMonth(), 'G5 · Année : douze barres, le mois en cours marqué', GA && `${GA.n} · ${GA.courant}`);
-        dit(memeTotal(GA), 'G1 · Année : total écrit = somme des barres', GA && `${GA.ecrit} · ${GA.total}/${GA.somme}`);
-        dit(GA && GA.courbe && GA.courbe.split(',').length === 12 && /Bénéfice par mois/.test(GA.cles) && GA.meilleur === '814746', 'G5 · Année : le bénéfice de chaque mois dans SA bande (sa propre échelle), titrée, le meilleur mois écrit (8 147,46 €)', GA && `${GA.courbe} · ${GA.cles} · meilleur ${GA.meilleur}`);
+        const QA = A && A.q4, sA = QA && QA.jours ? QA.jours.reduce((t, x) => t + x, 0) : null, sAR = QA && QA.recus ? QA.recus.reduce((t, x) => t + x, 0) : null;
+        dit(QA && QA.jours && QA.jours.length === 12 && QA.groupes === 12 && QA.jours.every((v, k) => k <= maintenant.getMonth() || v === 0), 'G5 · Année : douze barres, les mois à venir à 0', QA && `${QA.groupes} · ${QA.jours}`);
+        dit(QA && QA.vendu && Number(QA.vendu.c) === sA && centsDe(QA.vendu.n) === sA && QA.recu && Number(QA.recu.c) === sAR, 'G1 · Année : le carré Vendu = ses barres, le carré Reçu = ses barres', QA && QA.vendu && `${QA.vendu.n} ${sA} · reçu ${QA.recu && QA.recu.c}/${sAR}`);
+        // (28 déc.) La courbe du bénéfice par mois n'existe plus (Julien : des barres simples) ; la règle qui reste : deux séries NOMMÉES.
+        dit(QA && /Vendu/.test(QA.leg) && /Reçu/.test(QA.leg), 'G5 · Année : deux séries, Vendu et Reçu, nommées dans la légende', QA && QA.leg);
         dit(A && !A.ge && !A.auMoins, 'G2 · Année : aucun « ≥ » ni « au moins »', A && `${A.ge} ${A.auMoins}`);
         dit(A && A.heros && A.heros.couv && /prix manquants?/.test(A.heros.couv) && A.heros.porte, 'G3 · Année : le manque nommé sous le bénéfice, touchable', A && A.heros && A.heros.texte);
         const dblA = A ? doublons(A.montants) : ['?'];
@@ -285,7 +353,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») G12 : à l'ordinateur, la vue du téléphone dans UNE colonne de lecture
         // de 880 px au plus : le graphique, « Par site », ce qui sort, l'un SOUS l'autre, alignés à gauche (plus de colonne à moitié vide).
         if (!tel) {
-          const lay = await pg.evaluate((R) => { const v = document.querySelector(R); const bl = ['.n-v4a-tete2', '.n-v4a-b-graphe', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0);
+          const lay = await pg.evaluate((R) => { const v = document.querySelector(R); const bl = ['.n-v4a-tete2', '[data-q4]', '[data-q4-jours]', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0);
             if (!v || bl.length < 3) return null; const r = bl.map((e) => e.getBoundingClientRect()); return { vue: Math.round(v.getBoundingClientRect().width), gauches: r.map((x) => Math.round(x.left)), hauts: r.map((x) => Math.round(x.top)), bas: r.map((x) => Math.round(x.bottom)) }; }, RACINE);
           const ord = lay ? lay.hauts.map((h, i) => [h, lay.bas[i]]).sort((x, y) => x[0] - y[0]) : [];
           const empiles = lay && ord.every((x, i) => i === 0 || x[0] >= ord[i - 1][1] - 1) && Math.max(...lay.gauches) - Math.min(...lay.gauches) <= 2;
@@ -319,7 +387,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         // « jamais publié » : l'appareil a pris le design (Ventes ouvert une fois), puis la publication est EFFACÉE (appareil et nuage).
         if (sansVentes) { await pg.evaluate(() => { try { localStorage.removeItem('vrm_benefice_jours'); } catch (_) {} }); if (o.main) delete o.main.vrm_benefice_jours; await pg.route('**/rest/v1/**', (r) => (r.request().method() !== 'GET' && /vrm_benefice_jours/.test(r.request().postData() || '') ? r.fulfill({ status: 201, body: '[]' }) : r.fallback())); }
         await aller(pg, 'compta');
-        await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForSelector(RACINE + ' [data-q4-cle="vendu"]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const V = await lireVue(pg);
         console.log('   vue', JSON.stringify({ ...V, tout: undefined, montants: undefined }));
@@ -335,16 +403,21 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); }
       rows.splice(0, rows.length, ...garde);
     };
+    // Le carré Vendu et ses barres : somme, nombre de barres dessinées (une barre de 2 px au moins).
+const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; const s = Q.jours ? Q.jours.reduce((t, x) => t + x, 0) : null;
+  return { c: Q.vendu.c, n: Q.vendu.n, s, sous: Q.vendu.s, jours: !!Q.jours, pleines: (Q.dessine || []).filter((g, k) => g.some((h) => h >= 2) && Q.jours && Q.jours[k] > 0).length, dessinees: (Q.dessine || []).filter((g) => g.some((h) => h >= 2)).length }; };
     const vider = () => { for (const r of rows) { if (/_orders_sold$/.test(r.id)) r.data = { ...r.data, payload: { my_orders: [] } }; if (r.id === 'ebay_orders') r.data = { ...r.data, orders: [], total: 0 }; if (r.id === 'lbc_ventes') r.data = { ventes: {} }; } };
     // 0 vente ce mois : l'état vide dit quoi (et non un graphique vide muet) ; le bénéfice « — » avec sa raison ; « 0 € » vendu est VRAI.
     await casExtreme('zero vente', MAIN0, vider, async (V) => {
-      dit(V && V.graphe && V.graphe.vide && /Aucune vente finalisée/.test(V.graphe.vide) && V.graphe.pleines === 0, '0 vente : le graphique dit « Aucune vente finalisée en … »', V && V.graphe && V.graphe.vide);
+      const z = q4Vendu(V);
+      dit(z && z.c === '0' && centsDe(z.n) === 0 && z.dessinees === 0, '0 vente : le carré Vendu dit 0 € (un VRAI zéro), aucune barre dessinée', JSON.stringify(z));
       dit(V && V.heros && V.heros.cents === '' && /aucune vente/i.test(V.heros.texte + ' ' + V.heros.raison), '0 vente : le bénéfice « — » avec sa raison (sous « Pourquoi ? » depuis le 14 déc.), jamais 0 inventé', V && V.heros && V.heros.texte);
     });
     // Une seule plateforme : pas de « Par site » (il redirait le total).
     await casExtreme('un site', MAIN0, () => { for (const r of rows) { if (r.id === 'ebay_orders') r.data = { ...r.data, orders: [], total: 0 }; if (r.id === 'lbc_ventes') r.data = { ventes: {} }; } }, async (V) => {
       dit(V && V.sites.length === 0, 'un site : pas de « Par site »', V && String(V.sites.length));
-      dit(V && V.graphe && V.graphe.total === '26900' && V.graphe.total === V.graphe.somme, 'un site : le graphique et son total (269 €)', V && V.graphe && V.graphe.total);
+      const z = q4Vendu(V);
+      dit(z && z.c === '26900' && z.s === 26900 && centsDe(z.n) === 26900, 'un site : le carré Vendu = ses barres (269 €)', JSON.stringify(z));
     });
     // 200 ventes ce mois, à six chiffres au total (1 200 € chacune ⇒ 240 000 €) : rien de coupé ni ne déborde.
     const deuxCents = () => {
@@ -354,12 +427,16 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       for (const v of L) rows.push({ id: `harvest_111_txn_${v.transaction_id}`, data: { capturedAt: iso(maintenant), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, status: 450, status_title: 'Commande finalisée', status_updated_at: v.date } } } });
     };
     const juger200 = async (V) => {
-      dit(V && V.graphe && V.graphe.total === '24000000' && memeTotal(V.graphe), '200 ventes : 240 000 € écrits = la somme des barres', V && V.graphe && `${V.graphe.ecrit} · ${V.graphe.total}/${V.graphe.somme}`);
-      dit(V && /200 ventes/.test(V.tout), '200 ventes : le nombre est écrit à côté du total', '');
+      const z = q4Vendu(V);
+      dit(z && z.c === '24000000' && z.s === 24000000 && centsDe(z.n) === 24000000, '200 ventes : 240 000 € écrits = la somme des barres', JSON.stringify(z));
+      dit(V && V.q4 && V.q4.vendu && /200 ventes/.test(V.q4.vendu.s), '200 ventes : le nombre est écrit sous le carré Vendu', V && V.q4 && V.q4.vendu && V.q4.vendu.s);
     };
     // Jamais publié (Ventes jamais ouvert sur cet appareil) : « — » et le geste qui le calcule, jamais un squelette sans fin.
     await casExtreme('jamais publie', MAIN0, () => {}, async (V) => {
-      dit(V && V.graphe && V.graphe.total === '' && /Ouvre Ventes une fois/.test(V.graphe.vide) && V.graphe.pleines === 0 && V.graphe.ecrit === '—', 'jamais publié : le graphique dit « — » et « Ouvre Ventes une fois », aucune barre inventée', V && V.graphe && JSON.stringify(V.graphe));
+      // (28 déc.) Les carrés lisent les LIGNES de ventes (pas la publication de Ventes) : Vendu est su sans elle, aucune barre inventée
+      // au-delà des ventes lues ; seul le bénéfice (publié par Ventes) reste « — ».
+      const z = q4Vendu(V);
+      dit(z && z.c === '52480' && z.s === 52480 && z.pleines === z.dessinees, 'jamais publié : le carré Vendu vient des ventes lues (524,80 €), une barre seulement où une vente a eu lieu', JSON.stringify(z));
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
       // (14 déc., décision du coordinateur) UNE seule phrase « Ouvre Ventes une fois » à l'écran (celle du graphique ; la raison du
       // bénéfice est sous « Pourquoi ? », repliée)
@@ -388,13 +465,14 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_annonce_numeros: plein.fiches, vinted_dark: !!T.sombre } });
         await publier(pg);
         await aller(pg, 'compta');
-        await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForSelector(RACINE + ' [data-q4-cle="vendu"]', { timeout: 30000 }).catch(() => {});
         await pg.waitForFunction((R) => { const e = document.querySelector(R + ' [data-arg-site], ' + R + ' [data-arg-heros]'); return e && getComputedStyle(e).visibility === 'visible'; }, RACINE, { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(1200);
         if (process.env.BANC_SONDE) console.log('   sonde règles', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); const rc = c && c.querySelector('.n-rangee-corps'); if (!c) return null; const out = []; const voir = (rs, couche) => { for (const r of rs) { if (r.cssRules && !r.selectorText) { voir(r.cssRules, couche + (r.name ? '/' + r.name : r.conditionText ? '@' + r.conditionText : '')); continue; } if (!r.selectorText) continue; try { if ((c.matches(r.selectorText) && /margin/.test(r.style.cssText)) || (rc && rc.matches(r.selectorText) && /background/.test(r.style.cssText))) out.push(couche + ' :: ' + r.selectorText.slice(0, 160) + ' { ' + r.style.cssText.slice(0, 160) + ' }'); } catch (_) {} } }; for (const sh of document.styleSheets) { try { voir(sh.cssRules, ''); } catch (_) {} } return out; })));
         if (process.env.BANC_SONDE) console.log('   sonde seuils', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); if (!c) return null; const out = []; for (let e = c; e && out.length < 14; e = e.querySelector(':scope > *:not(.n-carte-tete)') || e.firstElementChild) { const st = getComputedStyle(e); const r = e.getBoundingClientRect(); out.push([e.className, Math.round(r.left), Math.round(r.width), st.marginLeft, st.paddingLeft, st.backgroundColor].join(' | ')); } const p = c.parentElement; out.push('parent ' + p.className + ' ' + getComputedStyle(p).paddingLeft + ' ' + Math.round(p.getBoundingClientRect().left)); return out; })));
         const V = await lireVue(pg);
-        dit(V && memeTotal(V.graphe) && V.graphe.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, total écrit = barres, aucun « ≥ »`, V && V.graphe && `${V.graphe.pleines} jours · ${V.graphe.ecrit}`);
+        const z = q4Vendu(V);
+        dit(z && Number(z.c) === z.s && z.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, carré Vendu = barres, aucun « ≥ »`, JSON.stringify(z));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
         if (CAP) {
@@ -402,7 +480,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
           await pg.screenshot({ path: path.join(CAP, `${nomT}-plein-mois-haut.png`), fullPage: false }).catch(() => {});
           await captureEntiere(pg, T, path.join(CAP, `${nomT}-plein-mois-entier.png`));
           await pg.locator('[data-arg-pilules] [data-section="annee"]').first().click().catch(() => {});
-          await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-arg-graphe]'); }, RACINE, { timeout: 15000 }).catch(() => {});
+          await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-q4-jours]'); }, RACINE, { timeout: 15000 }).catch(() => {});
           await pg.waitForTimeout(800);
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(CAP, `${nomT}-plein-annee-haut.png`), fullPage: false }).catch(() => {});

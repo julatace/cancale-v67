@@ -10,6 +10,7 @@ const aH = (t, m) => { if (!(Number(t) > 0)) return ''; const d = new Date(Numbe
   return tr('favav.a_hj', { j: new Intl.DateTimeFormat(localeCourante(), Math.abs(m - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(d), h: h(t) }); };
 const dans = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
 const mot = (k, v) => tr('favav.' + k, v);   // une clé choisie par un code fermé (raison, arrêt)
+const VERDICTS = { oui_h: 'favav.v_oui_h', oui_0: 'favav.v_oui_0', tri: 'favav.tri', occupe: 'favav.occupe', veille: 'favav.v_veille', non: 'favav.v_non' };
 const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'];
 function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
@@ -23,18 +24,23 @@ export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   React.useEffect(() => { if (!at) return undefined; const t = setInterval(() => battre((n) => n + 1), 1000); return () => clearInterval(t); }, [at]);
   if (!a) return null;
   const m = Math.max(Number(maintenant) || 0, Date.now()), p = a.etat !== 'arret' && a.prochain ? a.prochain : null, x = p || a.etat === 'marche' ? null : motsArret(a, m);
+  // La réponse : oui (un message est prévu, avec son heure), le tri en cours, rien de nouveau, ton envoi d'abord, ou non (la raison suit).
+  const verdict = p ? (at > m ? 'oui_h' : 'oui_0') : a.etat === 'marche' ? (a.code === 'tri' ? 'tri' : a.code === 'occupe' ? 'occupe' : 'veille') : 'non';
   const geste = a.geste === 'reprendre' ? onReprendre : a.geste === 'reprendre_tout' ? () => reprendreTout(a.depuis) : null;
   const toucher = async () => { if (vol || !geste) return; setVol(true); try { await geste(); } finally { setVol(false); } };
   return (
     <section className="vav" data-vav={a.etat} data-vav-code={a.code} aria-label={tr('favav.titre')}>
       <h3 className="vav-h">{tr('favav.titre')}</h3>
+      {/* 28 déc. (Julien : « je sais pas si les messages favoris vont partir ») : LA réponse, en une ligne, avant tout le reste. */}
+      <p className="vav-oui" role="status" aria-live="polite" data-vav-verdict={verdict}>{tr(VERDICTS[verdict], { h: at > m ? aH(at, m) : '' })}</p>
       <div className="vav-n">
         {[['envoyes', a.envoyes], ['avenir', a.avenir], ['ecartes', a.ecartes]].map(([k, v]) => <div key={k}><b data-vav-n={k}>{v == null ? '—' : v}</b><small>{mot((k === 'ecartes' && v === 1 ? 'ecartes_1' : k))}</small></div>)}
       </div>
       <div className="vav-b" role="progressbar" aria-valuemin={0} aria-valuemax={a.total || 1} aria-valuenow={a.envoyes} aria-valuetext={tr('favav.barre', { f: a.envoyes, n: a.total })} aria-label={tr('favav.titre')}><i style={{ width: a.pct + '%' }}/></div>
       {p ? <div className="vav-p" data-vav-prochain=""><span><small>{tr(a.ia ? 'favav.ia_ecrit' : 'favav.prochain')}</small> <b>{p.nom || '—'}</b>{p.titre ? <em>{p.titre}</em> : null}</span><span className="vav-t">{at > m ? tr('favav.dans', { d: dans(at - m) }) : tr('favav.maintenant')}</span></div>
         : x ? <div className="vav-p" role="status" data-vav-arret={a.code}><span className="vav-a"><b>{x.t}</b>{x.g ? <small>{x.g}</small> : null}</span>{geste ? <button type="button" className="sb-touche" disabled={vol} data-vav-reprendre={a.geste} onClick={toucher}>{tr('favav.reprendre')}</button> : null}</div>
-          : <div className="vav-p" data-vav-attend=""><span><b>{tr(a.code === 'occupe' ? 'favav.occupe' : 'favav.veille')}</b></span></div>}
+          : a.code === 'tri' ? <div className="vav-p" data-vav-attend="tri"><span className="vav-a"><small>{tr('favav.g_tri')}</small></span></div> : null}
+      {a.derniers && a.derniers.length ? <div className="vav-d" data-vav-derniers={a.derniers.length}><small>{tr('favav.derniers')}</small><ul>{a.derniers.map((y) => <li key={y.at}><b>{y.nom || '—'}</b><span>{h(y.at)}</span></li>)}</ul></div> : null}
       {a.verifier ? <p className="vav-v">{tr('favav.verifier', { n: a.verifier })}</p> : null}
       {a.sautes && a.sautes.length ? <details className="vav-e"><summary>{tr('favav.pourquoi')}</summary><ul>{a.sautes.map((y) => <li key={y.r}><span>{mot('r_' + y.r)}</span><b>{y.n}</b></li>)}</ul></details> : null}
     </section>

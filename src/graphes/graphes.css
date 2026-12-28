@@ -80,6 +80,9 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 .gx-ligne { fill: none; stroke: var(--vrm-vif); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .gx-ligne-avant { fill: none; stroke: var(--gx-avant); stroke-width: 2; stroke-dasharray: 4 4; }
 .gx-point { fill: var(--vrm-vif); stroke: var(--gx-carte); stroke-width: 2; }
+.gx-point-avant { fill: var(--gx-carte); stroke: var(--gx-avant); stroke-width: 1.5; }
+.gx-point.is-choisi { stroke-width: 2.5; }
+.gx-point-avant.is-choisi { fill: var(--gx-avant); stroke: var(--gx-carte); stroke-width: 2; }
 .gx-viseur { stroke: var(--gx-second); stroke-width: 1; stroke-dasharray: 2 3; }
 .gx-lien { stroke: var(--gx-second); stroke-width: 1; stroke-dasharray: 3 3; }
 .gx-groupe, .gx-part, .gx-pile-barre > span, .gx-parts > li { transition: opacity .16s ease; }

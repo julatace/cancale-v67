@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Vendite da preferito: stesso articolo, stesso acquirente", "Non letto? «Da verificare», mai contato."],
     de: ["Verkäufe per Favorit: gleicher Artikel, gleicher Käufer", "Nicht gelesen? „Zu prüfen“, nie gezählt."],
   },
+  'courbes-points': {
+    en: ["Simpler charts: connected dots", "Sold and received as lines, brands as a pie."],
+    es: ["Gráficos más simples: puntos unidos", "Vendido y recibido en línea, las marcas en tarta."],
+    it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
+    de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
+  },
   'chiffres-compte': {
     en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
     es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],
@@ -23,6 +29,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ventas: «aún sin etiqueta», dicho claro', 'En la línea y en la ficha, sin botón que no hace nada.'],
     it: ['Vendite: «ancora nessuna etichetta», detto chiaro', 'Sulla riga e nella scheda, nessun pulsante inutile.'],
     de: ['Verkäufe: „noch kein Etikett“ klar gesagt', 'In der Zeile und im Verkauf, kein Knopf ohne Wirkung.'],
+  },
+  'argent-cote': {
+    en: ["Money: Vinted, eBay or both", "The same figures, for one site or both."],
+    es: ["Dinero: Vinted, eBay o ambas", "Las mismas cifras, para un sitio o ambos."],
+    it: ["Soldi: Vinted, eBay o entrambe", "Le stesse cifre, per un sito o entrambi."],
+    de: ["Geld: Vinted, eBay oder beide", "Dieselben Zahlen, für eine Seite oder beide."],
   },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
@@ -71,6 +83,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Responder a los mensajes: un solo botón', 'Cada comprador que espera recibe su respuesta, enviada y comprobada.'],
     it: ['Rispondi ai messaggi: un solo pulsante', 'Ogni acquirente in attesa riceve la risposta, inviata e verificata.'],
     de: ['Nachrichten beantworten: ein einziger Knopf', 'Jeder wartende Käufer bekommt eine Antwort, gesendet und geprüft.'],
+  },
+  'favoris-ca-part': {
+    en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],
+    es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],
+    it: ['Preferiti: sai se parte', 'Prossimo messaggio, riepilogo su iPhone, un messaggio per acquirente.'],
+    de: ['Favoriten: du weißt, ob es rausgeht', 'Nächste Nachricht, Bilanz am iPhone, eine Nachricht pro Käufer.'],
   },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],

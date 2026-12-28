@@ -1,7 +1,7 @@
 // es · la barre des favoris automatiques (27 déc.) — les mêmes mots dans le panneau de l'extension (vrm-ui.js, av17_*)
 export default {
   "favav.envoyes": "Enviados hoy",
-  "favav.avenir": "Por enviar",
+  "favav.avenir": "Por revisar",
   "favav.ecartes": "Descartados",
   "favav.ecartes_1": "Descartado",
   "favav.pourquoi": "Por qué se descartan algunos",
@@ -75,4 +75,11 @@ export default {
   "favav.r_filtre": "Excluido por tus ajustes",
   "favav.r_refus": "Rechazado por Vinted",
   "favav.r_autre": "Otro motivo",
+  "favav.tri": "Reviso los nuevos favoritos",
+  "favav.g_tri": "Ya en conversación: sin mensaje.",
+  "favav.v_oui_h": "Sí: los mensajes salen",
+  "favav.v_oui_0": "Sí: los mensajes salen",
+  "favav.v_non": "Nada sale por ahora",
+  "favav.v_veille": "Nada que enviar: ningún favorito nuevo",
+  "favav.derniers": "Últimos envíos",
 };

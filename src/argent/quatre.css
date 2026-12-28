@@ -45,3 +45,13 @@
 [data-q4-liste] :is(.q4-tete, .q4-l, .q4-dit) { padding-inline: 16px; }
 [data-q4-liste] .q4-dit { padding-bottom: 16px; }
 [data-q4-liste] .q4-suite { width: calc(100% - 32px); margin-inline: 16px; }
+.q4-sans-mois { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--gx-second, #55585E); font-variant-numeric: tabular-nums; }
+/* (28 déc.) Le côté Vinted · eBay · Les deux : une rangée de pilules au-dessus des carrés ; le bloc d'un côté sous les barres. */
+.n-v4a-cote { margin: 0 0 12px; } .n-v4a-cote .n-segmente { width: 100%; }
+.n-v4a-b-cote { display: grid; gap: 12px; margin: 12px 0 0; }
+/* (28 déc.) l'écart avec la période d'avant (vert = hausse seule, gris sinon) et la petite courbe du carré */
+.q4 .q4-mot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.q4 .q4-mini { flex: none; color: var(--n-encre-2); opacity: .8; }
+.q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.q4 .q4-ev[data-signe="+"] { color: var(--n-vert, #17744A); font-weight: 600; }
+.q4 .q4-ev i { font-style: normal; font-size: 10px; }
