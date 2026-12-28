@@ -329,12 +329,17 @@
   let file = Promise.resolve(), survol = false, reglage = 'tout';
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
+  // (28 déc., v18-boutons) <clic-garde-regle> Au DOIGT, le survol finit au relâché, AVANT le clic : la bulle ne change ni ne se tait
+  //    pendant l'appui, ni dans les 450 ms qui suivent (le clic d'un toucher arrive après le relâché) — sinon le bouton touché disparaît.
+  let appuiBulle = 0;
+  bulle.addEventListener('pointerdown', () => { appuiBulle = Infinity; }, true);
+  for (const t of ['pointerup', 'pointercancel']) bulle.addEventListener(t, () => { appuiBulle = Date.now(); }, true);
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // 5.656 : une question dont il a DÉROULÉ la liste reste tant qu'il n'a pas répondu (`e.tenir`).
   // 5.667 (`reconnurepub`) : une bulle qui reste longtemps (l'ancienne encore en ligne) porte « × » : son toucher la ferme tout de
   //   suite (la page redevient utilisable dessous) et coupe la suite de CETTE phrase ; la suivante parle normalement.
   let coupe = false;
-  async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
+  async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || Date.now() - appuiBulle < 450 || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
@@ -593,6 +598,8 @@
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater). 5.670 (`robotjournal`) : relié ⇒ SA FICHE
   //   (« Maintenant », « Pourquoi ? », ce qu'il a fait) ; pas relié ou pas su ⇒ il le dit, comme avant (le geste « Me connecter »).
   bot.addEventListener('click', async (ev) => {
+    // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
+    if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
     if (!ficheRj.hidden) { fermerFicheRj(); return; }

@@ -207,6 +207,15 @@ function vrmVerifVisible(sel) {
       }
     }
   }
+  // (28 déc., v18-boutons) <pourquoi-garde-regle> Un « Pourquoi ? » (une explication, un journal) ouvert par SON toucher restait ouvert
+  //    jusqu'au rendu suivant — 1,5 s plus tard, à la capture suivante de Vinted, il se refermait : « le bouton ne marche pas ».
+  //    Ces volets-là ne sont jamais refermés par le panneau lui-même : ouverts avant le rendu, ils le restent après (même classe,
+  //    mêmes attributs, même titre). Les menus et les volets que le panneau ouvre ou ferme selon SON état ne sont pas concernés.
+  const PQ16 = 'details:is(.pq5, .pq6, .pq7, .rr3-pq, .rq9-pq, .or9-p, .ag6-j, .prog6-j, .refus, .et10-sautes, .fav-haut-pq, .aide6-q, .mn6[data-fav6-plus])';
+  const clePq16 = (x) => { const s = x.querySelector(':scope > summary'); return x.className + '|' + Array.from(x.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value).sort().join(',') + '|' + (s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : ''); };
+  //    Le focus qui était dans un volet gardé y revient (un menu « … » se referme quand le focus le quitte : sans lui, il resterait ouvert).
+  function pqOuverts16(el) { const m = new Map(); try { const f = el.getRootNode && el.getRootNode().activeElement; for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); if (f && x.contains(f)) m.focus = k; } } catch (_) {} return m; }
+  function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; if (m.focus === k) { m.focus = null; const s = x.querySelector(':scope > summary'); if (s) s.focus({ preventScroll: true }); } } } catch (_) {} }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -219,7 +228,10 @@ function vrmVerifVisible(sel) {
       }
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
+    const ouverts = pqOuverts16(el);   // <pourquoi-garde-regle> (v18-boutons) : les volets ouverts par SON toucher
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
+    // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
+    pqRouvrir16(el, ouverts);
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];
@@ -3707,6 +3719,19 @@ function vrmVerifVisible(sel) {
   const carte = ombre.querySelector('.carte');
   const contenu = carte.querySelector('.contenu');
   const connexion = carte.querySelector('.connexion');
+  // (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste. Le premier clic agit (envoi, feuille, confirmation) et le
+  //    panneau se redessine : le second tombait sur le bouton NEUF au même endroit — la même demande partait deux fois, ou le
+  //    « Oui » de la confirmation à peine ouverte était touché sans être lu. Le second clic d'un double clic (`detail` ≥ 2) sur un
+  //    bouton du panneau est arrêté ici, avant tout gestionnaire ; les boutons faits pour être répétés (± d'un délai, « Voir
+  //    plus »), les cases et les champs gardent chaque clic.
+  const REPETE16 = '[data-repete], [data-rl-delai-plus], [data-rl-delai-moins], [data-gb-moins], [data-gb-plus], [data-ven-plus], [data-msg-plus], [data-ann-plus], [data-ret-plus], [data-ij-plus], input, select, textarea, label';
+  function vrmDoubleEnvoi16(ev) {
+    if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false;
+    // N'IMPORTE OÙ dans le panneau : le second clic qui retombe sur le voile d'une feuille à peine ouverte la refermait aussitôt.
+    const t = ev.target && ev.target.closest ? ev.target : null;
+    return !!(t && carte.contains(t) && !t.closest(REPETE16));
+  }
+  try { ombre.addEventListener('click', (ev) => { if (!vrmDoubleEnvoi16(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
   // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).
   contenu.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter]') : null;
@@ -5721,7 +5746,9 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-fav6-tri]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-fav6-tri'); favTri = favTri.col === c ? { col: c, sens: -favTri.sens } : { col: c, sens: c === 'titre' || c === 'acheteur' || c === 'etat' ? 1 : -1 }; rendre(); }));
     const ch = racine.querySelector('[data-fav6-cherche]'); if (ch) ch.addEventListener('input', () => { favCherche = ch.value; const pos = ch.selectionStart; vusFl = PAGE_FL; rendre(); const n = carte.querySelector('[data-fav6-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     const pe = racine.querySelector('[data-fav6-periode]'); if (pe) pe.addEventListener('change', () => { favPeriode = pe.value; vusFl = PAGE_FL; rendre(); });
-    racine.querySelectorAll('.mn6').forEach((d) => { d.addEventListener('focusout', (ev) => { if (!d.contains(ev.relatedTarget)) d.open = false; }); d.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && d.open) { ev.stopPropagation(); d.open = false; } }); });
+    // (28 déc.) <pourquoi-garde-regle> le menu « … » d'un favori reste ouvert d'un rendu à l'autre (PQ16) ; choisir une de ses lignes le
+    //    referme AVANT l'action, et le rendu qu'elle demande ne le rouvre pas.
+    racine.querySelectorAll('.mn6').forEach((d) => { d.addEventListener('focusout', (ev) => { if (!d.contains(ev.relatedTarget)) d.open = false; }); d.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && d.open) { ev.stopPropagation(); d.open = false; } }); d.addEventListener('click', (ev) => { const l = ev.target && ev.target.closest ? ev.target.closest('.mn6-l > :is(a, button)') : null; if (l && d.contains(l)) d.open = false; }, true); });
     brancherQuotaF6(uid);
     const at = racine.querySelector('[data-fav6-annonce-tout]'); if (at) at.addEventListener('click', () => { filtreAnnonce = ''; rendre(); });
     const su = racine.querySelector('[data-fav-suite]'); if (su) su.addEventListener('click', () => { vusFl += PAGE_FL; rendre(); });
@@ -13232,7 +13259,34 @@ function vrmVerifVisible(sel) {
     return panneauVol9;
   }
   const quandPanneau9 = (fn) => { if (panneauPret()) fn(); else chargerPanneau9().then(fn); };
+  // (28 déc., v18-boutons — Julien : « les boutons, quand on appuie dessus, ne marchent pas forcément ») <clic-garde-regle>
+  //    Un rendu réécrivait le contenu du panneau (`poserHtml`). S'il tombe entre l'appui et le relâché
+  //    (une capture de Vinted relue, une réponse du fond, l'horloge des favoris), le bouton relâché n'est plus le nœud appuyé (ou change sous le doigt) :
+  //    le navigateur ne fait AUCUN clic. Tant qu'un bouton du panneau est enfoncé, un rendu demandé ATTEND le relâché ; il
+  //    part juste après le clic (le clic, lui, rend tout de suite : à cet instant le bouton est relâché). 1,5 s au plus.
+  // (`var` : `rendre` peut tourner AVANT cette ligne — jamais une zone morte temporelle, §4.6.)
+  var appui16 = { on: false, differe: false, minut: null };
+  var relacher16 = () => {
+    if (!appui16.on) return;
+    appui16.on = false; clearTimeout(appui16.minut);
+    // Après le clic : `pointerup`, `mouseup` et `click` partent du même geste ; le rendu attendu vient juste derrière — 80 ms : le
+    //    `toggle` d'un menu (`<details>`) ouvert par ce clic est arrivé, et l'état qu'il range est celui que le rendu dessine.
+    if (appui16.differe) setTimeout(() => { if (appui16.differe && !appui16.on) { appui16.differe = false; try { rendre(); } catch (_) {} } }, 80);
+  };
+  try {
+    ombre.addEventListener('pointerdown', (ev) => {
+      if (ev.button != null && ev.button > 0) return;
+      const c = ev.target && ev.target.closest ? ev.target.closest('button, a[href], summary, label, [role=button], [role=tab], [role=switch], [role=checkbox], [role=menuitem], input[type=checkbox], input[type=radio]') : null;
+      if (!c || !carte.contains(c)) return;
+      appui16.on = true; clearTimeout(appui16.minut);
+      appui16.minut = setTimeout(relacher16, 1500);   // un appui long, un relâché perdu hors de la fenêtre : le panneau ne reste jamais figé
+    }, true);
+    for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, relacher16, true);
+    window.addEventListener('blur', relacher16);
+  } catch (_) {}
   function rendre() {
+    if (appui16 && appui16.on) { appui16.differe = true; return; }
+    if (appui16) appui16.differe = false;
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
