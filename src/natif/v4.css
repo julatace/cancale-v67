@@ -946,3 +946,10 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
   html:root:root:root body .vrm-main .n-v4-journee .n-groupe.n-v4-creer { margin-left: 0 !important; margin-right: 0 !important; }
   @media (min-width: 1024px) { html:root:root:root body .vrm-main .n-v4-journee .n-groupe.n-v4-creer { max-width: 380px !important; } }
 }
+/* (28 déc., lot v18-ebay — « la pastille “Envoi en cours” cache des cases du formulaire eBay ») La pastille ne cache plus rien
+   (src/natif/PastilleEtat.jsx) : la fin du défilement lui réserve sa place (sa hauteur mesurée + l'écart au-dessus de la barre),
+   un champ qui prend le focus défile au-dessus d'elle, et elle s'efface tant qu'il écrit dans un champ. Banc pastille-saisie. */
+html[data-pastille-flotte] .vrm-main::after { content: '' !important; display: block !important; height: calc(var(--vrm-pastille-h, 52px) + 24px) !important; pointer-events: none; }
+html[data-pastille-flotte][data-etat-flotte] .vrm-main::after { height: calc(var(--vrm-etat-flotte-h, 44px) + var(--vrm-pastille-h, 52px) + 50px) !important; }
+:root:root[data-pastille-flotte], :root:root:root[data-pastille-flotte] body .vrm-app-shell .vrm-main { scroll-padding-bottom: calc(var(--vrm-pastille-h, 52px) + 116px + env(safe-area-inset-bottom, 0px)); }
+:root:root body .n-v4-pastille[data-pastille-saisie] { opacity: 0 !important; visibility: hidden !important; transition: opacity .16s ease, visibility 0s linear .16s; }
