@@ -24489,6 +24489,15 @@ function photosDuBrouillonLu(it) {
   return l.map((p) => (p && typeof p === 'object' ? p : { id: p })).filter((p) => Number.isSafeInteger(Number(p.id)) && Number(p.id) > 0)
     .map((p) => ({ id: Number(p.id), orientation: Number(p.orientation) || 0 }));
 }
+// 28 déc. (`<lu-avant-d-agir-regle>`) : le titre et le prix d'un brouillon LU chez Vinted (sa page « Modifier ») gagnent sur la
+//    copie de VRM — seulement une valeur lisible (titre non vide, prix > 0) ; rien n'est inventé.
+function poserTitrePrixLus(d, it) {
+  if (!d || !it || typeof it !== 'object') return;
+  const t = String(it.title || '').replace(/\s+/g, ' ').trim();
+  if (t) d.title = t;
+  const p = Number(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+  if (Number.isFinite(p) && p > 0) d.price = String(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+}
 function appliquerBrouillonLu(d, rl, id) {
   const j = rl && rl.ok && rl.json && typeof rl.json === 'object' ? rl.json : null;
   const it = j && (j.item && typeof j.item === 'object' ? j.item : (j.draft && typeof j.draft === 'object' ? j.draft : null));
@@ -27320,8 +27329,34 @@ async function publierBrouillon(msg) {
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
   let rows; try { rows = await sbGet(`app_data?id=eq.vinted_brouillon_${id}&select=data`); } catch (_) { rows = null; }
   if (rows === null) return { accepte: false, code: 'lecture', raison: "je n'ai pas pu lire ce brouillon — on ne touche à rien" };
-  const b = (rows && rows[0] && rows[0].data) || null;
-  if (!b || !b.corps) return { accepte: false, code: 'brouillon-inconnu', raison: "VRM n'a pas encore le contenu de ce brouillon. Ouvre-le sur Vinted et enregistre-le une fois (« Enregistrer le brouillon ») : l'extension l'apprend. Rien n'a été touché." };
+  let b = (rows && rows[0] && rows[0].data) || null;
+  // 28 déc. (`<lu-avant-d-agir-regle>`, Julien : « des erreurs comme ça, c'est pas possible ») : le brouillon est LU chez Vinted
+  //    (une lecture, sur son clic, budget de lecture et onglet du compte), UNE fois, et sa lecture sert partout plus bas.
+  //    Ce que VRM n'a pas gardé (contenu, présence dans le dressing, titre, prix, description, photos) vient de CETTE lecture —
+  //    jamais un « ouvre-le sur Vinted et enregistre-le une fois » à un vendeur dont l'extension est connectée.
+  let gL, rlB, luB = false;
+  const gardeB = async () => (gL === undefined ? (gL = await gardeLecture(uid, acc, 'clic')) : gL);
+  const lireB = async () => { if (luB) return rlB; luB = true; rlB = (await gardeB()) ? null : await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 }); return rlB; };
+  const itemB = (rl) => { const j = rl && rl.ok && rl.json && typeof rl.json === 'object' ? rl.json : null; return j ? ((j.item && typeof j.item === 'object' && j.item) || (j.draft && typeof j.draft === 'object' && j.draft) || null) : null; };
+  // La raison d'une lecture qui n'a pas pu se faire : celle de VRM (sa garde) ou celle de Vinted (sa réponse), jamais confondues.
+  const raisonLectureB = (rl) => gL ? `VRM ne peut pas le lire chez Vinted maintenant : ${gL.error || 'lecture en pause'}` : rl && rl.sansPage ? raisonSansPage(rl) : `Vinted n'a pas répondu à sa lecture (${(rl && rl.status) || 'pas de réponse'})`;
+  if (!b || !b.corps) {
+    const rl = await lireB();
+    if (rl && rl.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(rl) };
+    if (rl && (rl.status === 404 || rl.status === 410)) return { accepte: false, code: 'pas-dans-dressing', raison: "Vinted dit que ce brouillon n'existe plus — rien n'a été touché." };
+    const it = itemB(rl);
+    if (!it) { noterDiag('brouillon_inconnu_illisible'); return { accepte: false, code: 'brouillon-inconnu', raison: `VRM n'a pas encore le contenu de ce brouillon et ${raisonLectureB(rl)}. Rien n'a été touché.` }; }
+    if (it.is_draft === false) return { accepte: false, code: 'deja', raison: "Vinted dit que cette annonce est déjà en ligne — rien n'a été touché." };
+    if (it.user_id != null && String(it.user_id) !== uid) return { accepte: false, code: 'autre-compte', raison: "ce brouillon n'est pas sur ce compte — rien n'a été touché" };
+    const prixL = it.price && typeof it.price === 'object' ? it.price.amount : it.price;
+    const d0 = { id: null, currency: String((it.price && it.price.currency_code) || it.currency || 'EUR'), title: String(it.title || ''), description: String(it.description || ''), price: prixL != null ? String(prixL) : '' };
+    appliquerBrouillonLu(d0, rl, id);
+    const corps0 = JSON.stringify({ draft: d0 });
+    const r0 = resumeBrouillon(corps0);
+    b = { ...(b || {}), id, uid, corps: corps0, etat: (b && b.etat) || 'brouillon', ...(it.is_draft === true ? { vuBrouillon: true } : {}) };
+    noterDiag('brouillon_inconnu_lu');
+    try { await rangerBrouillon(id, { uid, corps: corps0, titre: r0 ? r0.titre : '', prix: r0 ? r0.prix : null, nPhotos: r0 ? r0.nPhotos : 0, etat: b.etat }); } catch (_) {}
+  }
   if (String(b.uid || '') !== uid) return { accepte: false, code: 'autre-compte', raison: "ce brouillon n'est pas sur ce compte — rien n'a été touché" };
   if (b.etat === 'publie') return { accepte: false, code: 'deja', raison: 'ce brouillon a déjà été mis en ligne par VRM' };
   // (29 oct., revue) Sa mise en ligne est déjà PLANIFIÉE par Republier : jamais deux.
@@ -27340,7 +27375,17 @@ async function publierBrouillon(msg) {
     if (dr === null) return { accepte: false, code: 'lecture', raison: "je n'ai pas pu relire ton dressing — on ne touche à rien" };
     const items = (dr && dr[0] && Array.isArray(dr[0].items)) ? dr[0].items : [];
     const vu = items.find((x) => x && String(x.id) === id);
-    if (!vu || !vu.is_draft) return { accepte: false, code: 'pas-dans-dressing', raison: "ce brouillon n'est pas (ou plus) dans tes brouillons Vinted lus par VRM — rouvre ton dressing sur Vinted, puis réessaie. Rien n'a été touché." };
+    if ((!vu || !vu.is_draft) && !b.vuBrouillon) {
+      // 28 déc. : pas dans le dressing GARDÉ par VRM ⇒ on demande à Vinted (la lecture du brouillon), au lieu de « rouvre ton dressing ».
+      const rl = await lireB();
+      if (rl && rl.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(rl) };
+      if (rl && (rl.status === 404 || rl.status === 410)) return { accepte: false, code: 'pas-dans-dressing', raison: "Vinted dit que ce brouillon n'existe plus — rien n'a été touché." };
+      const it = itemB(rl);
+      if (it && it.is_draft === false) return { accepte: false, code: 'deja', raison: "Vinted dit que cette annonce est déjà en ligne — rien n'a été touché." };
+      if (it && it.user_id != null && String(it.user_id) !== uid) return { accepte: false, code: 'autre-compte', raison: "ce brouillon n'est pas sur ce compte — rien n'a été touché" };
+      if (!(it && it.is_draft === true)) { noterDiag('brouillon_dressing_pas_su'); return { accepte: false, code: 'pas-dans-dressing', raison: it ? "Vinted n'a pas dit que c'est un brouillon de ce compte — rien n'a été touché." : `VRM ne trouve pas ce brouillon dans ton dressing et ${raisonLectureB(rl)}. Rien n'a été touché.` }; }
+      noterDiag('brouillon_dressing_lu');
+    }
   }
   const r = resumeBrouillon(b.corps);
   if (!r) return { accepte: false, code: 'illisible', raison: "le contenu de ce brouillon est illisible — rien n'a été touché" };
@@ -27349,6 +27394,25 @@ async function publierBrouillon(msg) {
   if (!(r.prix > 0)) manque.push('un prix');
   if (!r.nPhotos) manque.push('des photos');
   if (!String(r.d.description || '').trim()) manque.push('une description');
+  // 28 déc. : ce qui MANQUE dans la copie de VRM se lit d'abord chez Vinted (le brouillon tel qu'il est) — refusé seulement si
+  //    Vinted ne l'a pas non plus (ou si la lecture n'a pas pu se faire : la raison est dite).
+  let manqueLu = false;
+  if (manque.length) {
+    const rl = await lireB();
+    if (rl && rl.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(rl) };
+    if (rl && (rl.status === 404 || rl.status === 410)) return { accepte: false, code: 'pas-dans-dressing', raison: "Vinted dit que ce brouillon n'existe plus — rien n'a été touché." };
+    if (itemB(rl)) {
+      manqueLu = true;
+      poserTitrePrixLus(r.d, itemB(rl)); appliquerBrouillonLu(r.d, rl, id);
+      const r2 = resumeBrouillon(JSON.stringify({ draft: r.d })); if (r2) { r.titre = r2.titre; r.prix = r2.prix; r.nPhotos = r2.nPhotos; }
+      manque.length = 0;
+      if (!r.titre) manque.push('un titre');
+      if (!(r.prix > 0)) manque.push('un prix');
+      if (!r.nPhotos) manque.push('des photos');
+      if (!String(r.d.description || '').trim()) manque.push('une description');
+      noterDiag(manque.length ? 'brouillon_manque_aussi_chez_vinted' : 'brouillon_manque_lu');
+    }
+  }
   // (2 nov., 5.310) La couleur et la catégorie manquantes viennent d'abord de
   // l'IDENTITÉ de la paire (l'ancienne annonce d'un brouillon VRM, le brouillon) ;
   // la catégorie qui manque encore devient la question (`reglerAvant`, plus bas).
@@ -27365,7 +27429,7 @@ async function publierBrouillon(msg) {
     else if (!manque.length) return { accepte: false, code: 'couleur-absente', couleurs, raison: "ce brouillon n'a pas de couleur, et Vinted refuse de le mettre en ligne sans. Choisis-la (dans VRM, ou sur Vinted → « Modifier »). Rien n'a été touché." };
     else manque.push('de couleur');
   }
-  if (manque.length) return { accepte: false, code: 'incomplet', raison: `ce brouillon n'a pas ${manque.join(', ')} — finis-le sur Vinted (« Modifier »), puis réessaie. Rien n'a été touché.` };
+  if (manque.length) return { accepte: false, code: 'incomplet', raison: manqueLu ? `ce brouillon n'a pas ${manque.join(', ')}, chez Vinted non plus — finis-le sur Vinted (« Modifier »), puis réessaie. Rien n'a été touché.` : `ce brouillon n'a pas ${manque.join(', ')} dans VRM, et ${raisonLectureB(rlB)}. Rien n'a été touché.` };
   // (29 oct.) Tout ce que Vinted exige est vérifié AVANT d'envoyer : la taille
   // fausse est corrigée au libellé exact de la paire ; le reste est nommé.
   // Le brouillon VIVANT d'abord (lecture) : la vérification porte sur ce que Vinted a.
@@ -27381,7 +27445,7 @@ async function publierBrouillon(msg) {
     ancienneOk = !!(vbAncienne && vbAncienne.supprime); dejaComptee = ancienneOk;
   }
   let vivantB = null;   // 5.414 : le brouillon tel que Vinted le montre (les champs que la page « Modifier » affichera)
-  { const gL = await gardeLecture(uid, acc, 'clic');
+  { await gardeB();
     if (!ancienneOk) {
       if (gL) return { accepte: false, code: 'ancienne-pas-sure', raison: `VRM n'est pas sûr que l'ancienne annonce ${motsExt().deCe} a été supprimée, et ne peut pas la relire maintenant — réessaie dans un moment. Rien n'a été touché.` };
       const ra = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${b.ancienId}`, null, { timeoutMs: 30000 });
@@ -27394,10 +27458,11 @@ async function publierBrouillon(msg) {
       { const av = await ancienneAbsenteVendue(uid, String(b.ancienId), vbAncienne, id); if (av) return av; }   // (27 déc.) absente sans suppression de VRM : vendue ?
     }
     if (!gL) {
-      const rl = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
+      const rl = await lireB();
       if (rl && rl.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(rl) };
       if (rl && (rl.status === 404 || rl.status === 410)) return { accepte: false, code: 'pas-dans-dressing', raison: "Vinted dit que ce brouillon n'existe plus — rien n'a été touché." };
       try { const jl = rl && rl.ok && rl.json && typeof rl.json === 'object' ? rl.json : null; vivantB = jl ? (jl.item || jl.draft || null) : null; if (vivantB) vivantB = JSON.parse(JSON.stringify(vivantB)); } catch (_) { vivantB = null; }
+      poserTitrePrixLus(r.d, vivantB);   // 28 déc. : le titre et le prix du brouillon tels que Vinted les a (jamais la copie de VRM par-dessus)
       const lu = appliquerBrouillonLu(r.d, rl, id);
       r.photosDe = lu.photos > 0 ? 'relu' : 'stocke';
       if (lu.photos === 0) return { accepte: false, code: 'incomplet', raison: "Vinted refuserait ce brouillon : il n'a plus aucune photo chez Vinted. Ouvre-le sur Vinted (Mes brouillons → « Modifier »), rajoute les photos, puis réessaie. Rien n'a été touché." };

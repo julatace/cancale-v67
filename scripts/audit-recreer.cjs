@@ -356,19 +356,38 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     const extra = { ...(opts.dressing === false ? {} : dressing(['10432342904'])), ...(opts.ligne === false ? {} : { vinted_brouillon_10432342904: { id: '10432342904', uid: opts.uid || '111', corps: opts.corps || CORPS_B(), etat: 'brouillon' } }) };
     const f = monter({ src: process.env.BG_SRC || undefined, extra, completion: opts.completion || 200, completionCorps: opts.completionCorps || null, couleursRep: opts.couleursRep || null });
     if (typeof f.ctx.publierBrouillon !== 'function') return { f, r: { absent: true } };
+    // 28 déc. (`<lu-avant-d-agir-regle>`) : `lu` = le brouillon tel que Vinted le rend à SA lecture (item_upload/items/{id}).
+    if (opts.lu !== undefined) { const vO = f.ctx.vintedPage; f.ctx.vintedPage = async (acc, m, ch, b, o) => { if (m === 'GET' && /item_upload\/items\/10432342904$/.test(ch)) { f.j.vinted.push({ methode: 'GET', chemin: ch, origine: 'page' }); if (completions(f.j).length && opts.lu.ok) return { ...opts.lu, json: { item: { ...opts.lu.json.item, is_draft: false } } }; return opts.lu; } return vO(acc, m, ch, b, o); }; }
     let r = {}; try { r = await f.ctx.publierBrouillon({ cmd: 'publierBrouillon', uid: '111', draftId: '10432342904', confirme: opts.confirme !== false, couleur: opts.couleur }); } catch (e) { r = { erreur: e.message }; }
     return { f, r };
   };
+  const ecrituresB = (j) => gestes(j).filter((v) => v.methode !== 'GET');
+  const lecturesB = (j) => { const g = gestes(j); const i = g.findIndex((v) => /completion$/.test(v.chemin)); return (i >= 0 ? g.slice(0, i) : g).filter((v) => v.methode === 'GET' && /item_upload\/items\/10432342904$/.test(v.chemin)); };   // avant la mise en ligne
+  const ITEM_LU = (o = {}) => ({ ok: true, status: 200, json: { item: Object.assign({ id: 10432342904, is_draft: true, user_id: 111, title: 'Nike Air Max 1 dark teal', description: 'très bon état, boîte', price: { amount: '65.0', currency_code: 'EUR' }, brand_id: 53, catalog_id: 1242, package_size_id: 1, color_ids: [12], item_attributes: [{ code: 'size', ids: [56] }, { code: 'status', ids: [2] }], photos: [{ id: 501 }, { id: 502 }] }, o) } });
   { const { f, r } = await pubB();
     let c = {}; try { c = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
     dit(gestes(f.j).length === 3 && relueApres(f.j) && gestes(f.j)[0].methode === 'GET' && /item_upload\/items\/10432342904$/.test(gestes(f.j)[0].chemin) && r.etape === 'fait' && c.draft && c.draft.id === 10432342904 && c.push_up === false && completions(f.j)[0].origine === 'page' && /drafts\/10432342904\/completion$/.test(completions(f.j)[0].chemin), "brouillon complet de son dressing : la page du brouillon lue (comme Vintex), puis UNE mise en ligne, avec SON corps tel quel", `n=${f.j.vinted.length} etape=${r.etape} ${r.raison || r.erreur || ''}`);
     dit(f.lignes.vinted_brouillon_10432342904.etat === 'publie' && f.lignes.vrm_vinted_modele && f.lignes.vrm_vinted_modele['10432342904'], "noté « publié », et sa recette gardée pour une prochaine republication"); }
+  // 28 déc. (`<lu-avant-d-agir-regle>`, Julien : « des erreurs comme ça, c'est pas possible ») : ce que la copie de VRM n'a pas
+  //    se LIT chez Vinted (une lecture du brouillon, aucune écriture) ; refusé seulement si Vinted ne l'a pas non plus, ou si la
+  //    lecture n'a pas pu se faire — et la raison est alors celle de VRM ou de Vinted, jamais « ouvre-le et enregistre-le ».
   { const { f, r } = await pubB({ corps: CORPS_B({ price: 0 }) });
-    dit(zero(f.j) && r.code === 'incomplet' && /prix/.test(r.raison || ''), "brouillon sans prix : refusé, aucune requête, il est nommé ce qui manque", `n=${f.j.vinted.length} ${r.raison || ''}`); }
+    dit(ecrituresB(f.j).length === 0 && lecturesB(f.j).length === 1 && r.code === 'incomplet' && /prix/.test(r.raison || '') && /chez Vinted non plus/.test(r.raison || ''), "brouillon sans prix, Vinted non plus : refusé après UNE lecture, aucune écriture, il est nommé ce qui manque", `n=${f.j.vinted.length} ${r.raison || ''}`); }
+  { const { f, r } = await pubB({ corps: CORPS_B({ price: 0 }), lu: ITEM_LU() });
+    dit(r.etape === 'fait' && lecturesB(f.j).length === 1 && completions(f.j).length === 1, "brouillon sans prix dans VRM, avec prix chez Vinted : lu UNE fois, puis mis en ligne (Vinted publie SON brouillon)", JSON.stringify({ e: r.etape, code: r.code, l: lecturesB(f.j).length, raison: r.raison })); }
   { const { f, r } = await pubB({ dressing: false });
-    dit(zero(f.j) && r.code === 'pas-dans-dressing', "un brouillon absent de son dressing lu : refusé, aucune requête", `code=${r.code}`); }
-  { const { f, r } = await pubB({ ligne: false });
-    dit(zero(f.j) && r.code === 'brouillon-inconnu' && /Enregistrer/.test(r.raison || ''), "contenu inconnu : refusé, aucune requête, et le geste qui l'apprend", `code=${r.code}`); }
+    dit(ecrituresB(f.j).length === 0 && r.code === 'pas-dans-dressing' && !/rouvre ton dressing/.test(r.raison || ''), "absent du dressing gardé, Vinted ne dit pas « brouillon » : refusé, aucune écriture, sans « rouvre ton dressing »", `code=${r.code} ${r.raison || ''}`); }
+  { const { f, r } = await pubB({ dressing: false, lu: ITEM_LU() });
+    dit(r.etape === 'fait' && lecturesB(f.j).length === 1, "absent du dressing gardé, Vinted le lit comme SON brouillon : il part (lu une fois)", JSON.stringify({ e: r.etape, code: r.code, l: lecturesB(f.j).length, raison: r.raison })); }
+  { const { f, r } = await pubB({ dressing: false, lu: ITEM_LU({ user_id: 222 }) });
+    dit(ecrituresB(f.j).length === 0 && r.code === 'autre-compte', "Vinted le lit sur un AUTRE compte : refusé, aucune écriture", `code=${r.code}`); }
+  { const { f, r } = await pubB({ ligne: false, lu: ITEM_LU() });
+    let c = {}; try { c = JSON.parse(f.lignes.vinted_brouillon_10432342904.corps); } catch (_) {}
+    dit(r.etape === 'fait' && lecturesB(f.j).length === 1 && completions(f.j).length === 1 && c.draft && c.draft.title === 'Nike Air Max 1 dark teal' && /boîte/.test(c.draft.description || '') && Array.isArray(c.draft.assigned_photos) && c.draft.assigned_photos.length === 2 && f.lignes.vinted_brouillon_10432342904 && f.lignes.vinted_brouillon_10432342904.uid === '111', "contenu inconnu de VRM : LU chez Vinted (une lecture), gardé, puis mis en ligne — jamais « enregistre-le une fois »", JSON.stringify({ e: r.etape, code: r.code, l: lecturesB(f.j).length, raison: r.raison })); }
+  { const { f, r } = await pubB({ ligne: false, lu: { ok: false, status: 403 } });
+    dit(ecrituresB(f.j).length === 0 && r.code === 'brouillon-inconnu' && /Vinted n'a pas répondu à sa lecture \(403\)/.test(r.raison || '') && !/Enregistrer|enregistre-le/.test(r.raison || ''), "contenu inconnu, lecture refusée par Vinted : refusé, aucune écriture, la raison de Vinted dite (pas un geste à la main)", `code=${r.code} ${r.raison || ''}`); }
+  { const { f, r } = await pubB({ ligne: false, lu: ITEM_LU({ is_draft: false }) });
+    dit(ecrituresB(f.j).length === 0 && r.code === 'deja', "contenu inconnu, Vinted le dit déjà en ligne : rien ne part", `code=${r.code}`); }
   { const { f, r } = await pubB({ uid: '222' });
     dit(zero(f.j) && r.code === 'autre-compte', "brouillon d'un autre compte : refusé", `code=${r.code}`); }
   { const { f, r } = await pubB({ confirme: false });
