@@ -36,6 +36,7 @@ export default {
   "fp.raison.toutArrete": "Everything is stopped",
   "fp.raison.verification": "Vinted check",
   "fp.raison.pauseVinted": "Vinted pause",
+  "fp.raison.rienEnCours": "No sending in progress",
   "fp.commande.attente": "Sending…",
   "fp.commande.pris": "Received",
   "fp.commande.refuse": "Refused",
