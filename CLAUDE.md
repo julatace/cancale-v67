@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Litige et état relu, une règle** : `ventesEtatRelu` partout (app, bilan, widget) ; conversations déjà rangées avec `/issue_details/` lues (côté prouvé, sinon « à vérifier ») ; achats relus 430/440 ; Reçu · `historique-colis-retraits.md` · geste : aucun.
 - **28 déc. · Chiffres d'activité, une règle** : vente par favori = même article, même acheteur, ≤ 14 j (pas lu ⇒ « à vérifier ») partout ; délais en médiane ; republiée = relue · `2026-12-28-attribution.md` · geste : aucun.
 - **28 déc. · Réponses envoyées** : par la page (le formulaire ne s'ouvrait plus) ; bouton « Répondre aux messages » · `audit-reponses-envoyees` · geste : installer.
 - **28 déc. · Favoris : « est-ce que ça part ? »** : une ligne (prochain message ou pourquoi rien, derniers partis), tri 30 s, fin de série en notification (« 15 messages envoyés sur 15 »), un acheteur = un message · `audit-favoris-tri-fond`, `-fin-push` · geste : aucun.
@@ -475,7 +476,6 @@ sans la fonction.
 - **28 déc. · Ventes et Messages, audits revérifiés un par un** : vente sans bordereau dite « Bordereau pas encore généré » (ligne, fiche, sans bouton) ; liste vide filtrée ; « Le plus proche » dit · `audit-v18-ventes-messages` V18-V20 · geste : aucun.
 - **28 déc. · Robot : chaque limite dite, au calme** : raison, nombre, heure de reprise ; une table de phrases app = extension (`recopier-robot-favoris-textes`) ; aucun défaut changé · `2026-12-28-robot-limites.md` · geste : aucun.
 - **28 déc. · Fluidité : Messages et Stock gardés entre deux visites** (`messages`, `garage` écrans gardés, `src/memoPartage.js`, `audit-memo-partage`) ; ventes : aucun 2e moteur, mesuré ~17 ms · `docs/passation/2026-12-28-fluidite.md` · geste : aucun.
-- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

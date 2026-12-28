@@ -4836,3 +4836,5 @@ Une ligne par chantier.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Brancher Claude (connecteur MCP, LECTURE seule)** : `/mcp` (OAuth 2.1 + PKCE, le vendeur = SON jeton), 8 outils aux règles de l'app, offre gardée ; Paramètres → Mon compte · `2026-12-28-brancher-claude.md`, `audit-claude-mcp` · geste : aucun.
+
+- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
