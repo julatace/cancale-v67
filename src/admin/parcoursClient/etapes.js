@@ -41,7 +41,9 @@ export function adresseEtape(e, { appareil = 'telephone', theme = 'sombre', n = 
   if (e.etape === 'inscription') q.set('inscription', '');
   if (e.sorte === 'scene') q.set('anim', e.anim);
   else if (e.sorte === 'app') q.set('anim', 'pc-' + e.id);
-  q.set('appareil', appareil === 'ordinateur' ? 'ordinateur' : 'iphone');
+  // Une étape d'un seul appareil se montre sur lui (mesuré au banc : la feuille « Nouveau » de l'ordinateur jouée en téléphone).
+  const sur = e.ordi ? 'ordinateur' : e.tel ? 'telephone' : appareil;
+  q.set('appareil', sur === 'ordinateur' ? 'ordinateur' : 'iphone');
   q.set('theme', theme); q.set('v', String(n));
   return '/apercu-nouveau?' + q.toString();
 }

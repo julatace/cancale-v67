@@ -59,11 +59,14 @@ export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adre
     const t = setTimeout(() => { if (i + 1 < liste.length) aller(i + 1); else { poserEnchaine(false); poserFinie(true); } }, finie ? 700 : (a.duree || 6) * 1000 + MARGE_MS);
     return () => clearTimeout(t);
   }, [enchaine, finie, i, n, a, aller, liste.length]);
-  const [W, H] = TAILLES[appareil];
+  // (28 déc.) Une étape du parcours client d'un seul appareil (`ordi` / `tel`, src/admin/parcoursClient/etapes.js) se joue sur lui :
+  // le cadre, l'adresse et le choix montré suivent ; les animations du catalogue n'en portent pas (rien ne change pour elles).
+  const appareilVu = a.ordi ? 'ordinateur' : a.tel ? 'telephone' : appareil;
+  const [W, H] = TAILLES[appareilVu];
   const k = Math.min(1, place.w / W, place.h / H);
-  const src = adresse ? adresse(a, { appareil, theme, n }) : adresseAnimation(a, { appareil, theme, n });
+  const src = adresse ? adresse(a, { appareil: appareilVu, theme, n }) : adresseAnimation(a, { appareil, theme, n });
   return createPortal(
-    <div className="an-lecteur" role="dialog" aria-modal="true" aria-labelledby="an-lecteur-nom" data-anim-lecteur={a.id} data-anim-appareil={appareil} data-anim-theme={theme} data-anim-suite={enchaine ? '1' : '0'} data-anim-finie={finie ? '1' : '0'} {...(attrs || {})}>
+    <div className="an-lecteur" role="dialog" aria-modal="true" aria-labelledby="an-lecteur-nom" data-anim-lecteur={a.id} data-anim-appareil={appareilVu} data-anim-theme={theme} data-anim-suite={enchaine ? '1' : '0'} data-anim-finie={finie ? '1' : '0'} {...(attrs || {})}>
       <header className="an-barre">
         <div className="an-barre-nom"><h2 id="an-lecteur-nom">{nommer(a)}</h2><p>{suite ? tr('anim.rang', { n: i + 1, total: liste.length }) + ' · ' : ''}{tr('anim.exemple')}</p></div>
         <button type="button" className="an-croix" ref={croix} onClick={onFermer} aria-label={tr('anim.fermer')} data-anim-fermer=""><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
@@ -77,7 +80,7 @@ export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adre
       </div>
       <footer className="an-pied">
         <div className="an-reglages">
-          <Choix nom="appareil" valeur={appareil} options={['telephone', 'ordinateur']} onChange={changer(poserAppareil)} libelle={tr('anim.appareil')}/>
+          <Choix nom="appareil" valeur={appareilVu} options={a.ordi ? ['ordinateur'] : a.tel ? ['telephone'] : ['telephone', 'ordinateur']} onChange={changer(poserAppareil)} libelle={tr('anim.appareil')}/>
           <Choix nom="theme" valeur={theme} options={['sombre', 'clair']} onChange={changer(poserTheme)} libelle={tr('anim.theme')}/>
         </div>
         <div className="an-gestes">

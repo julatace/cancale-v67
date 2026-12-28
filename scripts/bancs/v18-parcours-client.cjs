@@ -35,7 +35,7 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 
 // La liste de l'onglet, LUE dans sa source (jamais recopiée ici).
 const SRC_ETAPES = fs.readFileSync(path.join(RAC, 'src', 'admin', 'parcoursClient', 'etapes.js'), 'utf8');
-const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',([^\n]*)etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], tel: /\btel: true\b/.test(m[2]), ordi: /\bordi: true\b/.test(m[2]), etat: m[3] }));
+const ETAPES_ONGLET = [...SRC_ETAPES.matchAll(/^\s+\{ id: '([a-z0-9-]+)',([^\n]*)etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], tel: /\btel: true\b/.test(m[2]), ordi: /\bordi: true\b/.test(m[2]), voir: ((/\bvoir: '([^']+)'/.exec(m[2]) || [])[1]) || '', etat: m[3] }));
 
 let ko = 0, nOk = 0;
 const dit = (bon, quoi, det) => { if (bon) nOk++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(det).slice(0, 400) : ''}`); };
@@ -114,6 +114,7 @@ async function brancher(pg, base) {
     if (!/app_data/.test(u.pathname)) return json([]);
     if (m !== 'GET') {
       base.ecritures++;
+      try { const fr = req.frame(); (base.ecrites = base.ecrites || []).push({ cadre: /apercu-nouveau/.test(fr.url()), ou: fr.url().slice(0, 80), quoi: m + ' ' + decodeURIComponent(u.search).slice(0, 120), t: Date.now(), corps: (() => { try { const b = JSON.parse(req.postData() || 'null'); const r = Array.isArray(b) ? b : [b]; return r.map((x) => x && x.id + ':' + Object.keys((x && x.data) || {}).slice(0, 12).join(',')).join(' | '); } catch (_) { return ''; } })() }); } catch (_) {}
       try {
         const b = JSON.parse(req.postData() || 'null');
         const rows = Array.isArray(b) ? b : b && b.id ? [b] : [];
@@ -152,7 +153,7 @@ const PONT = ([email, uid, version]) => {
   });
 };
 
-async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee' }) {
+async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee', neuf = true }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 945 } }), userAgent: tel ? UA_IPHONE : UA_CHROME, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); await require('./_case-majeur.cjs').cocherMajeur(pg);
@@ -160,7 +161,7 @@ async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
   pg.on('request', (r) => { const u = r.url(); if (!u.startsWith(ORIGINE) && !/^(data|blob):/.test(u)) journal.horsMachine.push(r.method() + ' ' + u.slice(0, 120)); });
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => { const u = r.request().url(); if (/supabase\.co|\/api\//.test(u)) return r.fallback(); return r.fulfill({ status: 204, body: '' }); });
-  await pg.addInitScript(([s, sombre, connecte, ext]) => {
+  await pg.addInitScript(([s, sombre, connecte, ext, neuf]) => {
     try {
       if (window.top !== window) return;
       if (!sessionStorage.getItem('banc_init')) {
@@ -169,14 +170,14 @@ async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         if (ext) localStorage.setItem('banc_ext', ext);
         // Le parcours d'un VRAI nouveau : la bienvenue du robot et la visite ne sont pas marquées vues par la porte des bancs.
-        localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1');
+        if (neuf) { localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1'); }
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [{ access_token: jeton(UID), refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: UID, email: EMAIL, totp: [], created_at: new Date(Date.now() - 90000).toISOString() } }, sombre, connecte, ext]);
+  }, [{ access_token: jeton(UID), refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: UID, email: EMAIL, totp: [], created_at: new Date(Date.now() - 90000).toISOString() } }, sombre, connecte, ext, neuf]);
   // À CHAQUE chargement (l'app vide l'appareil à la connexion d'un autre vendeur, drapeaux compris) : ce banc juge la bienvenue
   // et la visite d'un vrai nouveau, la porte des bancs ne doit pas les marquer vues.
-  await pg.addInitScript(() => { try { if (window.top === window) { localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1');
+  if (neuf) await pg.addInitScript(() => { try { if (window.top === window) { localStorage.setItem('vrm_banc_bienvenue', '1'); localStorage.setItem('vrm_banc_visite', '1');
     for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) if (/"at":"banc"/.test(localStorage.getItem(k) || '')) localStorage.removeItem(k); } } catch (_) {} });
   await pg.addInitScript(PONT, [EMAIL, UID, VERSION_EXT]);
   await brancher(pg, base);
@@ -375,13 +376,17 @@ async function onglet(nav, vueNom) {
   const [w, theme] = vueNom.split('-'); const W = Number(w), sombre = theme === 'sombre';
   for (const proprio of [true, false]) {
     const base = nouvelleBase(); base.proprio = proprio;
-    const { ctx, pg, journal } = await ouvrir(nav, { W, sombre, base, connecte: true });
-    await pg.addInitScript(() => { try { localStorage.setItem('vrm_parcours_nouveau_banc', '1'); } catch (_) {} });
+    const { ctx, pg, journal } = await ouvrir(nav, { W, sombre, base, connecte: true, neuf: false });   // l'administrateur, pas un nouveau
+    // L'administrateur a déjà vu sa bienvenue et sa visite (ce banc les juge pour un nouveau, partie P).
+    await pg.addInitScript(() => { try { localStorage.setItem('vrm_parcours_nouveau_banc', '1');
+      for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue']) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ at: 'banc' })); } catch (_) {} });
     base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { fini: true, at: Date.now() }, vrm_premiers_pas_sites_vu: true } });
     await pg.goto(ORIGINE + '/?tab=administration&onglet=parcours-client', { waitUntil: 'domcontentloaded' });
     const T = `[A ${vueNom} ${proprio ? 'propriétaire' : 'vendeur'}]`;
     if (proprio) {
-      const la = await attendre(pg, () => visible(pg, '[data-parcours-client]'), 30000);
+      // L'adresse ?onglet= ouvre la section ; sinon, son entrée de la liste « Sections » (le geste de l'administrateur).
+      let la = await attendre(pg, () => visible(pg, '[data-parcours-client]'), 15000);
+      if (!la && await toucher(pg, '[data-admin-onglet="parcours-client"]')) la = await attendre(pg, () => visible(pg, '[data-parcours-client]'), 15000);
       dit(la, `${T} l'onglet « Parcours client » s'ouvre`);
       if (!la) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `onglet-${vueNom}-RATE.png`) }); await ctx.close(); continue; }
       const lignes = await pg.$$eval('[data-pc-etape]', (l) => l.map((x) => ({ id: x.getAttribute('data-pc-etape'), etat: x.getAttribute('data-pc-etat') })));
@@ -398,10 +403,21 @@ async function onglet(nav, vueNom) {
         dit(cadre && f, `${T} « Voir » ${id} : le vrai écran se rend dans le cadre`);
         await pg.waitForTimeout(1500);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `onglet-${vueNom}-voir-${id}.png`) });
-        await pg.keyboard.press('Escape');
-        await attendre(pg, async () => !(await visible(pg, '[data-pc-lecteur]')), 4000);
+        // L'écran attendu est DANS le cadre (pas seulement du texte) : l'étape de l'ordinateur s'y joue en ordinateur.
+        const e = ETAPES_ONGLET.find((x) => x.id === id) || {};
+        if (e.voir) {
+          const vu = await attendre(pg, async () => { const fr = pg.frames().find((x) => /apercu-nouveau/.test(x.url())); return !!fr && fr.evaluate((s) => !!document.querySelector(s), e.voir).catch(() => false); }, 15000);
+          dit(vu, `${T} « Voir » ${id} : le cadre montre ${e.voir}`);
+        }
+        // Fermer par la croix du lecteur (la touche Échap, le focus dans le cadre, va à l'écran montré).
+        await toucher(pg, '[data-pc-lecteur] [data-anim-fermer]');
+        dit(await attendre(pg, async () => !(await visible(pg, '[data-pc-lecteur]')), 4000), `${T} la croix ferme le lecteur`);
       }
-      dit(base.ecritures === avant, `${T} l'aperçu n'écrit rien dans la base`, base.ecritures - avant);
+      // Seules écritures permises pendant ce temps : le ménage de l'app de l'ADMINISTRATEUR (hors cadre), nommé ici — sa mesure de
+      // fiabilité et sa sauvegarde automatique. Tout le reste (le cadre, ou la ligne `main`) est une fuite de l'aperçu.
+      const MENAGE = /^(vrm_fiabilite|restore_\d+):/;
+      const fuites = (base.ecrites || []).slice(avant).filter((x) => x.cadre || !x.corps || x.corps.split(' | ').some((r) => !MENAGE.test(r)));
+      dit(!fuites.length, `${T} l'aperçu n'écrit rien dans la base (hors ménage de l'app : ${(base.ecrites || []).length - avant - fuites.length})`, JSON.stringify(fuites));
       dit(!journal.erreurs.length, `${T} aucune erreur de page`, journal.erreurs.join(' | '));
     } else {
       await attendre(pg, async () => (await pg.getAttribute('[data-admin-ecran]', 'data-admin-ecran').catch(() => null)) === 'non', 25000);
