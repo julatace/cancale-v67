@@ -60,12 +60,24 @@ const MEMO = (id) => 'vrm_tableau_' + id;
 const lireMemo = (id) => { try { const v = JSON.parse(localStorage.getItem(MEMO(id)) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 const ecrireMemo = (id, v) => { try { localStorage.setItem(MEMO(id), JSON.stringify(v)); } catch (_) { /* navigation privée : rien gardé */ } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// (28 déc., vitesse-listes) LE MÊME ORDRE que `a.localeCompare(b, 'fr', { numeric: true })`, sans refaire un comparateur à chaque
+// comparaison : trier 1 500 ventes par titre en appelait ~16 000 (chacun reconstruit les règles du français). Un seul, gardé.
+let _collateur = null;
+const comparerTexte = (a, b) => { if (!_collateur) { try { _collateur = new Intl.Collator('fr', { numeric: true }); } catch (_) { _collateur = { compare: (x, y) => x.localeCompare(y, 'fr', { numeric: true }) }; } } return _collateur.compare(a, b); };
 const saisie = (t) => { const g = t && t.tagName; return g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || !!(t && t.isContentEditable); };
 
 // Les statuts cochés sont-ils exactement ceux du départ (`statutsDefaut`) ?
 const memeStatuts = (sel, defaut) => { const d = new Set(defaut || []); if (!sel || sel.size !== d.size) return false; for (const x of sel) if (!d.has(x)) return false; return true; };
 
 // « Mis à jour il y a 3 min » — la phrase de la fraîcheur, recalculée toutes les 30 s.
+// (28 déc., vitesse-listes) L'horloge de 30 s vit DANS la phrase (`DepuisMaj`) : avant, elle re-rendait le tableau entier
+// (100 lignes, recherche, filtres, tri) toutes les 30 s pour changer trois mots.
+function DepuisMaj({ majLe }) {
+  const [maintenant, setMaintenant] = React.useState(() => Date.now());
+  React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 30000); return () => clearInterval(t); }, []);
+  React.useEffect(() => { setMaintenant(Date.now()); }, [majLe]);
+  return depuisMaj(majLe, maintenant);
+}
 export function depuisMaj(majLe, maintenant = Date.now()) {
   if (majLe === undefined) return tr('tableau.maj.lecture');
   if (majLe == null || !Number.isFinite(Number(majLe))) return tr('tableau.maj.passu');
@@ -255,11 +267,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const [action, setAction] = React.useState(null);
   const [menu, setMenu] = React.useState('');            // 'action' · 'statut' · 'colonnes' · 'filtre:<cle>' · 'ligne:<cle>'
   const [max, setMax] = React.useState(PAR_PAGE);
-  const [maintenant, setMaintenant] = React.useState(() => Date.now());
   const refRacine = React.useRef(null);
   const refChamp = React.useRef(null);
-  React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 30000); return () => clearInterval(t); }, []);
-  React.useEffect(() => { setMaintenant(Date.now()); }, [majLe]);
   // (21 nov., Julien à l'ordinateur : « on doit glisser de gauche à droite pour tout voir ») Les colonnes montrées sur SON choix
   // malgré le repli automatique (`forcees`, mémorisées comme les cachées).
   const [forcees, setForcees] = React.useState(() => new Set(Array.isArray(memo0.forcees) ? memo0.forcees.map(String) : []));
@@ -268,12 +277,20 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
 
   const liste = Array.isArray(lignes) ? lignes : [];
   // 1) la recherche ; 2) les compteurs ; 3) le filtre Statut ; 4) le tri.
-  const mots = sansAccent(q).split(/\s+/).filter(Boolean);
-  const cherchees = mots.length ? liste.filter((l) => { const t = sansAccent(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste;
+  // (28 déc., vitesse-listes) Recherche et filtre ne se refont que si la liste, le texte cherché ou les statuts changent (un menu
+  // ouvert, une case cochée ne relisent plus les 1 500 lignes). Mêmes règles, mêmes lignes.
+  const cherchees = React.useMemo(() => { const mots = sansAccent(q).split(/\s+/).filter(Boolean);
+    return mots.length ? liste.filter((l) => { const t = sansAccent(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste; }, [liste, q]);
   const comptes = React.useMemo(() => { const c = {}; for (const s of statuts) c[s.cle] = 0; for (const l of cherchees) if (l.statut in c) c[l.statut] += 1; return c; }, [cherchees, statuts]);
-  const filtrees = statutsSel.size ? cherchees.filter((l) => statutsSel.has(l.statut)) : cherchees;
+  const filtrees = React.useMemo(() => (statutsSel.size ? cherchees.filter((l) => statutsSel.has(l.statut)) : cherchees), [cherchees, statutsSel]);
   const colTri = tri ? colonnes.find((c) => c.cle === tri.cle) : null;
+  // (28 déc., vitesse-listes) L'écran refait ses `colonnes` à chaque rendu (un volet qui s'ouvre, une case cochée) : le tri de
+  // 1 500 lignes se refaisait à chaque fois. Il ne se refait que si la liste, la colonne, le sens OU le texte de sa règle de tri
+  // changent (la même comparaison que les écrans gardés, `egalRendu` : une fonction se juge à son texte).
+  const regleTri = colTri ? String(colTri.tri || '') : '';
+  const colTriRef = React.useRef(colTri); colTriRef.current = colTri;
   const affichees = React.useMemo(() => {
+    const colTri = colTriRef.current;
     if (!colTri) return filtrees;
     const val = colTri.tri || ((l) => l[colTri.cle]);
     const s = tri.sens === 'asc' ? 1 : -1;
@@ -281,10 +298,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       const av = a.v, bv = b.v;
       const an = av == null || av === '', bn = bv == null || bv === '';
       if (an || bn) return an && bn ? a.i - b.i : an ? 1 : -1;        // « pas su » toujours en bas, l'ordre reçu gardé
-      const r = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv), 'fr', { numeric: true });
+      const r = typeof av === 'number' && typeof bv === 'number' ? av - bv : comparerTexte(String(av), String(bv));
       return r ? r * s : a.i - b.i;
     }).map((x) => x.l);
-  }, [filtrees, colTri, tri]);
+  }, [filtrees, tri && tri.cle, tri && tri.sens, !!colTri, regleTri]);   // eslint-disable-line react-hooks/exhaustive-deps
   const visibles = affichees.slice(0, max);
   // (23 nov., revue UX P2) Le nombre d'un intertitre de groupe = ses lignes AFFICHÉES (après recherche et filtres), sur le même
   // compte que « N annonces » en tête : une seule règle de comptage. `g.titre` peut être une fonction (n, total) ⇒ nœud.
@@ -398,6 +415,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const nStatuts = statutsSel.size;
   const aucunSite = useAucunCompte() === true;
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
+  // (28 déc., vitesse-listes) Les colonnes d'une ligne, triées UNE fois par rendu (avant : refiltrées sur chacune des 100 lignes).
+  const colsLigneAvant = colsVues.filter((c) => c.cle !== 'statut' && !c.apresStatut);
+  const colsLigneApres = colsVues.filter((c) => c.apresStatut);
+  const statutLigne = colonnes.some((c) => c.cle === 'statut') && !cachees.has('statut');
   // (18 déc., rangees-articles) SOUS LE TITRE, comme Kops : le prix (à l'encre) puis le compte (silhouette + pseudo), puis le reste de
   // la ligne (`sous`, en gris). Le compte ne s'écrit que si les lignes reçues en portent PLUSIEURS : un seul compte sur chaque ligne
   // serait la même phrase répétée (CLAUDE.md §7). `prixArticle` / `compteArticle` : facultatifs (sans eux, la ligne d'avant).
@@ -437,7 +458,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
       {/* (17 déc., etats-erreur — audit F4) Base injoignable : rien n'est en lecture, « — » (le bloc de la coque dit pourquoi). */}
-      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : depuisMaj(majLe, maintenant)}</span>}
+      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : <DepuisMaj majLe={majLe}/>}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
       {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
@@ -637,9 +658,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                     </span>
                   </span>
                 </td>
-                {colsVues.filter((c) => c.cle !== 'statut' && !c.apresStatut).map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
-                {colonnes.some((c) => c.cle === 'statut') && !cachees.has('statut') ? <td className="n-tt-td" data-tt-col="statut"><Etiquette ton={st ? st.ton : 'neutre'} titre={l.statutTitre || ''}>{l.statutLibelle || (st ? st.libelle : '')}</Etiquette></td> : null}
-                {colsVues.filter((c) => c.apresStatut).map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
+                {colsLigneAvant.map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
+                {statutLigne ? <td className="n-tt-td" data-tt-col="statut"><Etiquette ton={st ? st.ton : 'neutre'} titre={l.statutTitre || ''}>{l.statutLibelle || (st ? st.libelle : '')}</Etiquette></td> : null}
+                {colsLigneApres.map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
                 {menuLigne ? <td className="n-tt-td n-tt-td-menu" onClick={(e) => e.stopPropagation()}>
                   {m.length ? <span className="n-tt-ancre" data-tt-ancre="">
                     <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'}
