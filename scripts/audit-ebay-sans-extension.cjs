@@ -61,7 +61,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   // 2. Les écrans eBay.
   const fichiers = [path.join(RACINE, 'src', 'ecrans', 'Ebay.jsx'), ...fs.readdirSync(path.join(RACINE, 'src', 'ebay')).filter((f) => /\.(jsx?|mjs)$/.test(f)).map((f) => path.join(RACINE, 'src', 'ebay', f))];
   const MARQUES = /\b(extSait|vmrExtPresent|connexionExtensionVrm|raisonExtGlobale|vmrCmd|usePeutAgir|extensionConnectee)\s*\(/g;
-  const permis = (ligne) => /vmrCmd\(\{\s*cmd:\s*'photos'/.test(ligne) || /extSait\('preuves'\)/.test(ligne) || /raisonExtGlobale\((false|sansSouris), \{ cap: '(preuves|commande)'/.test(ligne) || /connexionExtensionVrm\(\) === 'ok'/.test(ligne) || /vmrExtPresent\(\)\) \{$/.test(ligne.trim()) && /manque && p\.uid/.test(ligne);
+  const permis = (ligne) => /vmrCmd\(\{\s*cmd:\s*'photos'/.test(ligne) || /extSait\('preuves'\)/.test(ligne) || /raisonExtGlobale\((false|sansSouris), \{ cap: '(preuves|commande)'/.test(ligne) || /connexionExtensionVrm\(\) === 'ok'/.test(ligne) || /vmrExtPresent\(\)\) \{$/.test(ligne.trim()) && /(?:manque|\(p) && p\.uid && vmrExtPresent/.test(ligne);   // (28 déc.) la relecture des photos Vinted, sortie dans `chercherPhotosVinted(p)`
   const fautes = [];
   for (const f of fichiers) {
     const s = sansCommentaires(fs.readFileSync(f, 'utf8'));

@@ -172,7 +172,11 @@ function analyser(R, fr, textes, sources) {
   const ailleurs = [];
   for (const d of ['api', 'public', 'vinted-sync-extension']) listerFichiers(path.join(R, d), ailleurs, /\.(m?js|cjs|html|json)$/);
   for (const f of Object.keys(textes || {})) if (/[\\/](api|public|vinted-sync-extension)[\\/]/.test(path.relative(R, f).replace(/^/, '/')) && !ailleurs.includes(f)) ailleurs.push(f);
-  for (const f of ailleurs) { let s = ''; try { s = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (_) {} for (const w of s.match(/[A-Za-z0-9_.-]+/g) || []) exacts.add(w); }
+  // (28 déc., v18-rouges2) Un DICTIONNAIRE de l'app recopié tel quel dans l'extension (le paquet des gardes, esbuild : un bloc
+  // « // src/i18n/langues/xx/… » jusqu'au module suivant) ne LIT aucune clé : il les définit pour l'extension. Ses mots ne
+  // retiennent rien au démarrage de l'app (le 28 déc., robotFavoris15dec en 5 langues y retenait ~1,7 Ko gz de robotfav.*).
+  const sansDicosRecopies = (t) => t.replace(/^[ \t]*\/\/ src\/i18n\/langues\/[^\n]*\n[\s\S]*?(?=^[ \t]*\/\/ (?:src|api|vinted-sync-extension|node_modules)\/|(?![\s\S]))/gm, '');
+  for (const f of ailleurs) { let s = ''; try { s = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (_) {} for (const w of sansDicosRecopies(s).match(/[A-Za-z0-9_.-]+/g) || []) exacts.add(w); }
   const P = [...prefixes], S = [...suffixes], D = [...paires].map((w) => w.split('\u0000'));
   const lue = (k, ex, pr, su, pa = []) => ex.has(k) || pr.some((p) => k.startsWith(p)) || su.some((s) => k.endsWith(s))
     || pa.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z));
