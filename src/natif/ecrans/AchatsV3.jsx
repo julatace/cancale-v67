@@ -555,7 +555,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const plusieursSites = React.useMemo(() => { const k = new Set(); for (const x of [...(P.cours || []), ...(P.finalises || []), ...(P.annules || []), ...(P.retours || [])]) if (x && x.site && SITES_LOGO.has(x.site)) k.add(x.site); return k.size > 1; }, [P]);
   // (26 déc.) « À retirer » : son tri (dernier jour, plus proche, plus récent), le point qu'on regarde, et la place des points sur la carte.
   const [triR, setTriR0] = React.useState('limite'), [placesGeo, setPlacesGeo] = React.useState(() => new Map()), [actifGeo, setActifGeo] = React.useState('');
-  const setTriR = async (c) => { if (c === 'proche' && !(await maPosition())) return false; setTriR0(c); return true; };
+  // (28 déc., audit Safari) « Le plus proche » : la recherche se DIT (jusqu'à 7 s), et une position refusée ou muette aussi — avant, le tri
+  // passait au suivant en silence. L'île (`vrm:toast`), une phrase, le geste dedans.
+  const direTri = (t, ton) => { try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: t, ton } })); } catch (_) {} };
+  const setTriR = async (c) => { if (c === 'proche' && !positionConnue()) { direTri(tr('gt.trajetCherche'), 'info'); if (!(await maPosition())) { direTri(tr('gt.procheSansPosition'), 'err'); return false; } } setTriR0(c); return true; };
   // (28 déc., v18) « Le plus proche » choisi et position vieille de plus de 5 min : redemandée en revenant sur l'écran ; pendant ce temps la
   // dernière garde l'ordre ; introuvable ⇒ le tri revient à « Dernier jour », et le menu le dit (jamais un ordre qui n'est pas celui affiché).
   const [, tourPos] = React.useState(0);

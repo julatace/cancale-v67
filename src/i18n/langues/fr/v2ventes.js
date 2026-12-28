@@ -25,6 +25,7 @@ export default {
   "v2v.sansBordereau": "sans bordereau",
   "v2v.vide.lecture": "Je lis tes ventes…",
   "v2v.vide.recherche": "Aucun colis pour « {q} »",
+  "v2v.vide.filtre": "Aucun colis avec ce filtre",
   "v2v.vide.envoyer": "Rien à envoyer",
   "v2v.vide.route": "Aucun colis en route ces 45 derniers jours",
   "v2v.outils.titre": "Colis",
