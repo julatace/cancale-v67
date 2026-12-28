@@ -74,6 +74,32 @@ function sondes(mutation) {
 
 async function preparer(ctx) {
   await ctx.addInitScript(sondes, process.env.MUTATION === '1');
+  // (diagnostic) GARDE_DEBUG=1 : l'écart qui empêche un écran gardé de revenir tel quel (`__vrmGardeEcarts`) et la clé qui l'a périmé (`__vrmPerimes`).
+  if (process.env.GARDE_DEBUG) await ctx.addInitScript(() => { window.__vrmGardeDebug = true; });
+  // (diagnostic) SONDE_FORCE=1 : chaque lecture de mise en page qui FORCE le style et la mise en page (> 3 ms), avec qui l'a demandée.
+  if (process.env.SONDE_FORCE) await ctx.addInitScript(() => { const L = window.__fuForce = [];
+    const noter = (t0, nom) => { const d = performance.now() - t0; if (d > 3) { const pile = String(new Error().stack || '').split('\n').slice(3, 6).map((x) => x.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/assets\//, '')).join(' ← '); L.push({ t: Math.round(t0), d: Math.round(d), nom, pile: pile.slice(0, 300) }); if (L.length > 600) L.splice(0, 200); } };
+    for (const [proto, noms] of [[Element.prototype, ['getBoundingClientRect', 'getClientRects']]]) for (const n of noms) { const f = proto[n]; proto[n] = function (...a) { const t0 = performance.now(); try { return f.apply(this, a); } finally { noter(t0, n); } }; }
+    for (const [proto, noms] of [[Element.prototype, ['scrollWidth', 'scrollHeight', 'clientWidth', 'clientHeight', 'scrollTop']], [HTMLElement.prototype, ['offsetWidth', 'offsetHeight', 'offsetTop', 'offsetLeft']]]) for (const n of noms) { const d = Object.getOwnPropertyDescriptor(proto, n); if (!d || !d.get) continue; Object.defineProperty(proto, n, { ...d, get() { const t0 = performance.now(); try { return d.get.call(this); } finally { noter(t0, n); } } }); }
+    const gcs = window.getComputedStyle; window.getComputedStyle = function (...a) { const t0 = performance.now(); const r = gcs.apply(this, a); return r; };
+  });
+  // (diagnostic) SONDE_RACINE=1 : les attributs posés sur les ancêtres de l'écran (html, body, #root, la coque, .vrm-main, l'hôte des écrans gardés)
+  // — un attribut changé sur un ancêtre peut faire recalculer le style de TOUT l'écran.
+  if (process.env.SONDE_RACINE) await ctx.addInitScript(() => { const L = window.__fuRacine = [];
+    const mo = new MutationObserver((ms) => { const t = performance.now(); for (const m of ms) { const x = m.target; if (!x || x.nodeType !== 1) continue;
+      if (!(x === document.documentElement || x === document.body || x.id === 'root' || (x.matches && x.matches('.vrm-app-shell, .vrm-main, .vrm-ecrans-gardes, .vrm-ecran-vivant, #vrm-contenu')))) continue;
+      let de = String(m.oldValue), a2 = String(x.getAttribute(m.attributeName));
+      if (m.attributeName === 'style') { const d = (v) => new Map(String(v || '').split(';').map((z) => z.trim()).filter(Boolean).map((z) => [z.split(':')[0].trim(), z.slice(z.indexOf(':') + 1).trim()])); const A = d(de), B = d(a2); const ch = []; for (const k of new Set([...A.keys(), ...B.keys()])) if (A.get(k) !== B.get(k)) ch.push(k + ' ' + (A.get(k) ?? '∅') + '→' + (B.get(k) ?? '∅')); de = ch.join(', '); a2 = ''; }
+      L.push({ t: Math.round(t), qui: x === document.documentElement ? 'html' : x === document.body ? 'body' : (x.id ? '#' + x.id : '.' + String(x.className).split(' ')[0]), a: m.attributeName, de: de.slice(0, 120), a2: a2.slice(0, 40) }); if (L.length > 800) L.splice(0, 300); } })
+    const go = () => { if (!document.documentElement) return setTimeout(go, 5); mo.observe(document.documentElement, { attributes: true, subtree: true, attributeOldValue: true }); }; go(); });
+  // (diagnostic) SONDE_STYLE=1 : au changement d'écran (`data-ecran` de .vrm-main), juste après la validation de React, le coût du style et
+  // de la mise en page de la page (forcés une fois : l'image suivante ne les refait pas) et le nombre d'éléments de l'écran montré.
+  if (process.env.SONDE_STYLE) await ctx.addInitScript(() => { const L = window.__fuStyle = [];
+    const go = () => {
+      new MutationObserver((ms) => { const m = ms.map((x) => x.target).find((x) => x.matches && x.matches('#root .vrm-main')); if (!m) return; const t = performance.now(); void document.body.getBoundingClientRect(); const s = performance.now() - t;
+        const v = [...m.querySelectorAll(':scope .vrm-ecran-vivant')].find((x) => x.isConnected); const tous = document.getElementsByTagName('*').length;
+        L.push({ e: m.getAttribute('data-ecran'), styleEtPage: Math.round(s), elementsEcran: v ? v.getElementsByTagName('*').length : null, elementsPage: tous }); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-ecran'] }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
   // (essai) CSS_ESSAI=<règles> : une feuille posée par le banc, pour mesurer une piste sans reconstruire.
   if (process.env.CSS_ESSAI) await ctx.addInitScript((css) => { const f = () => { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }; if (document.head) f(); else document.addEventListener('DOMContentLoaded', f); }, process.env.CSS_ESSAI);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
@@ -200,6 +226,11 @@ async function gestesEcran(pg, id, rap) {
       const metr = async () => { try { await cdp.send('Performance.enable'); const { metrics } = await cdp.send('Performance.getMetrics'); const m = Object.fromEntries(metrics.map((x) => [x.name, x.value])); return { style: m.RecalcStyleDuration || 0, page: m.LayoutDuration || 0, script: m.ScriptDuration || 0, nl: m.LayoutCount || 0, ns: m.RecalcStyleCount || 0, noeuds: m.Nodes || 0 }; } catch (_) { return null; } };
       const m0 = await metr();
       const TR = process.env.TRACE_STYLE && tour === 1 && String(process.env.TRACE_STYLE).split(',').includes(o);
+      // (diagnostic) TRACE_ONGLET=<onglets> : la frise du fil principal au retour (tour 1) — chaque tâche > 4 ms, ce qu'elle a fait (script, style
+      // et son nombre d'éléments, mise en page, peinture), depuis le doigt posé.
+      const TL = process.env.TRACE_ONGLET && tour === 1 && String(process.env.TRACE_ONGLET).split(',').includes(o);
+      let evtsTL = null; const surTL = (e) => { if (evtsTL) evtsTL.push(...e.value); };
+      if (TL) { evtsTL = []; cdp.on('Tracing.dataCollected', surTL); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' }); }
       let evts = null; const surDonnees = (e) => { if (evts) evts.push(...e.value); };
       if (TR) { evts = []; cdp.on('Tracing.dataCollected', surDonnees); await cdp.send('Tracing.start', { categories: 'disabled-by-default-blink.debug,blink,devtools.timeline', transferMode: 'ReportEvents' }); }
       await profiler(cdp, async () => {
@@ -208,7 +239,9 @@ async function gestesEcran(pg, id, rap) {
       await pg.evaluate(([id, vise]) => { const F = window.__fu; F.allumeT = null; F.cadreT = null; F.tDoigt = null;
         const bouton = document.querySelector(`[data-n-onglet="${id}"]`); const main = document.querySelector('#root .vrm-main'); const re = new RegExp(vise);
         const once = () => { removeEventListener('pointerdown', once, true); F.tDoigt = performance.now();
-          const f = (t) => { if (F.allumeT == null && bouton && bouton.getAttribute('aria-current') === 'page') F.allumeT = t;
+          // (28 déc.) L'HEURE RÉELLE de l'image (`performance.now()` dans le rappel), jamais l'horodatage passé au rappel : c'est le début
+          // théorique de l'image, posé AVANT la tâche qui la retenait — une validation de 900 ms y était comptée 150 ms.
+          const f = () => { const t = performance.now(); if (F.allumeT == null && bouton && bouton.getAttribute('aria-current') === 'page') F.allumeT = t;
             const e = main && main.isConnected ? main.getAttribute('data-ecran') : ((document.querySelector('#root .vrm-main') || {}).getAttribute || (() => ''))('data-ecran');
             if (F.cadreT == null && e && re.test(e)) F.cadreT = t;
             if ((F.allumeT == null || F.cadreT == null) && performance.now() - F.tDoigt < 8000) requestAnimationFrame(f); };
@@ -223,6 +256,11 @@ async function gestesEcran(pg, id, rap) {
       tI = await pg.evaluate(() => { const F = window.__fu; return { allume: F.allumeT == null ? null : Math.round(F.allumeT - F.tDoigt), cadre: F.cadreT == null ? null : Math.round(F.cadreT - F.tDoigt), doigt: F.tDoigt }; }).catch(() => null);
       await calme(pg, 800, 8000);
       }, PO, 'onglet ' + o);
+      if (process.env.SONDE_RACINE) { const d = await pg.evaluate(() => { const F = window.__fu; return (window.__fuRacine || []).splice(0).filter((x) => x.t >= F.tDoigt - 2).map((x) => '+' + Math.round(x.t - F.tDoigt) + ' ' + x.qui + ' ' + x.a + ' : ' + x.de + ' → ' + x.a2); }).catch(() => null); if (d) console.log(`      racine ${o} (${d.length}) :\n        ` + d.slice(0, 40).join('\n        ')); }
+      if (process.env.SONDE_FORCE) { const d = await pg.evaluate(() => { const F = window.__fu; const L = (window.__fuForce || []).splice(0).filter((x) => x.t >= F.tDoigt - 2); return L.map((x) => '+' + Math.round(x.t - F.tDoigt) + ' ' + x.d + 'ms ' + x.nom + ' ← ' + x.pile); }).catch(() => null); if (d) console.log(`      forcé ${o} (${d.length}) :\n        ` + d.slice(0, 25).join('\n        ')); }
+      if (process.env.SONDE_STYLE) { const d = await pg.evaluate(() => (window.__fuStyle || []).splice(0)).catch(() => null); if (d) console.log(`      sonde ${o} : ${JSON.stringify(d)}`); }
+      if (process.env.GARDE_DEBUG) { const d = await pg.evaluate(() => { const r = { ecarts: (window.__vrmGardeEcarts || []).splice(0), perimes: (window.__vrmPerimes || []).splice(0), gardes: (document.querySelector('[data-ecrans-gardes]') || { getAttribute: () => '' }).getAttribute('data-ecrans-gardes') }; return r; }).catch(() => null);
+        if (d) console.log(`      garde ${o} : gardés « ${d.gardes} » · écarts ${JSON.stringify(d.ecarts).slice(0, 600)} · périmé par ${JSON.stringify(d.perimes).slice(0, 300)}`); }
       const g = await lireGeste(pg);
       const contenu = tU == null ? null : Math.round(tU - (tI && tI.doigt ? tI.doigt : t0));
       const m1 = await metr();
@@ -234,9 +272,39 @@ async function gestesEcran(pg, id, rap) {
         console.log(`      sélecteurs (${o}, ${n} relevés, ${Math.round(tot / 1000)} ms au total) :\n` + [...parSel.entries()].sort((a, b) => b[1].us - a[1].us).slice(0, +(process.env.TRACE_N || 40)).map(([k, v]) => `        ${Math.round(v.us / 1000)} ms · ${v.essais} essais · ${v.ok} ok · ${k.slice(0, 220)}`).join('\n'));
         if (process.env.TRACE_JSON) fs.writeFileSync(process.env.TRACE_JSON + '-' + o + '.json', JSON.stringify([...parSel.entries()].sort((a, b) => b[1].us - a[1].us)));
       }
+      if (TL) { const fin = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await fin; cdp.off('Tracing.dataCollected', surTL);
+        const main = evtsTL.filter((e) => e.name === 'RunTask' && e.ph === 'X' && e.dur > 4000);
+        const doigt = evtsTL.find((e) => e.name === 'EventDispatch' && e.args && e.args.data && e.args.data.type === 'pointerdown');
+        const tid = doigt ? doigt.tid : (main[0] && main[0].tid); const t0us = doigt ? doigt.ts : (main[0] ? main[0].ts : 0);
+        const dans = (t, e) => e.tid === t.tid && e.ts >= t.ts && e.ts < t.ts + t.dur;
+        const lignes = [];
+        for (const t of main.filter((x) => x.tid === tid && x.ts >= t0us - 2000 && x.ts < t0us + 6e6)) {
+          const sous = evtsTL.filter((e) => e.ph === 'X' && dans(t, e) && e !== t);
+          const som = (n) => Math.round(sous.filter((e) => e.name === n).reduce((a, e) => a + e.dur, 0) / 1000);
+          const el = sous.filter((e) => e.name === 'UpdateLayoutTree').reduce((a, e) => a + ((e.args && e.args.elementCount) || (e.args && e.args.data && e.args.data.elementCount) || 0), 0);
+          const fc = sous.filter((e) => e.name === 'FunctionCall' || e.name === 'TimerFire' || e.name === 'FireAnimationFrame' || e.name === 'EventDispatch' || e.name === 'FireIdleCallback').map((e) => e.name + (e.args && e.args.data ? ('(' + (e.args.data.type || e.args.data.functionName || '') + ' ' + String(e.args.data.url || '').split('/').pop() + ':' + (e.args.data.lineNumber ?? '') + ':' + (e.args.data.columnNumber ?? '') + ')') : '') + ' ' + Math.round(e.dur / 1000));
+          lignes.push(`        +${Math.round((t.ts - t0us) / 1000)} ${Math.round(t.dur / 1000)}ms · style ${som('UpdateLayoutTree')}ms/${el} él. · page ${som('Layout')}ms · peint ${som('Paint')}ms · ${fc.slice(0, 4).join(' | ').slice(0, 260)}`); }
+        console.log(`      frise ${o} :\n` + lignes.join('\n')); }
       if (m0 && m1) console.log(`      ${o} tour ${tour} : style ${Math.round((m1.style - m0.style) * 1000)} ms (${m1.ns - m0.ns}×) · mise en page ${Math.round((m1.page - m0.page) * 1000)} ms (${m1.nl - m0.nl}×) · script ${Math.round((m1.script - m0.script) * 1000)} ms · ${m1.noeuds} nœuds · allumé ${tI && tI.allume} · cadre ${tI && tI.cadre} · contenu ${contenu}`);
       (T[o] = T[o] || []).push({ tour, toucher: g.n ? g.max : null, allume: tI && tI.allume, cadre: tI && tI.cadre, contenu });
     }
+    // (diagnostic) SONDE_INVAL=1 : ce que coûte, sur l'écran montré, chaque attribut posé sur un ancêtre (le style et la mise en page forcés
+    // juste après, puis l'attribut remis) — ce qui, posé APRÈS l'écran, lui fait refaire tout son style.
+    if (process.env.SONDE_INVAL) { const r = await pg.evaluate(() => { const force = () => { const t = performance.now(); void document.body.getBoundingClientRect(); return Math.round(performance.now() - t); };
+        const m = document.getElementById('vrm-contenu'); const c = document.querySelector('.n-coque'); const h = document.documentElement; const out = [];
+        const essai = (nom, faire, defaire) => { force(); let a = 0, b = 0; for (let k = 0; k < 3; k++) { faire(); a += force(); defaire(); b += force(); } out.push(nom + ' ' + Math.round(a / 3) + '/' + Math.round(b / 3) + ' ms'); };
+        essai('rien', () => {}, () => {});
+        essai('html[data-etat-flotte]', () => h.toggleAttribute('data-etat-flotte'), () => h.toggleAttribute('data-etat-flotte'));
+        essai('html --vrm-etat-flotte-h', () => h.style.setProperty('--vrm-etat-flotte-h', '51px'), () => h.style.removeProperty('--vrm-etat-flotte-h'));
+        essai('html --vrm-x (inutilisée)', () => h.style.setProperty('--vrm-x-sonde', '1px'), () => h.style.removeProperty('--vrm-x-sonde'));
+        essai('html[data-vrm-preparations]', () => h.setAttribute('data-vrm-preparations', 'x'), () => h.removeAttribute('data-vrm-preparations'));
+        if (m) { essai('main[data-espace]', () => { m.__e = m.getAttribute('data-espace'); m.setAttribute('data-espace', 'autres'); }, () => m.setAttribute('data-espace', m.__e));
+          for (const n of [...m.attributes].map((x) => x.name).filter((x) => /^data-vrm-d\d+$/.test(x)).slice(0, 6)) essai('main[' + n + ']', () => m.removeAttribute(n), () => m.setAttribute(n, ''));
+          for (const n of ['data-vrm-d5', 'data-vrm-d10']) if (!m.hasAttribute(n)) essai('main[+' + n + ']', () => m.setAttribute(n, ''), () => m.removeAttribute(n)); }
+        if (c) { for (const n of [...c.attributes].map((x) => x.name).filter((x) => /^data-vrm-d\d+$/.test(x)).slice(0, 6)) essai('coque[' + n + ']', () => c.removeAttribute(n), () => c.setAttribute(n, ''));
+          for (const n of ['data-vrm-d6', 'data-vrm-d30']) if (!c.hasAttribute(n)) essai('coque[+' + n + ']', () => c.setAttribute(n, ''), () => c.removeAttribute(n)); }
+        return { ecran: m && m.getAttribute('data-ecran'), out }; }).catch((e) => ({ out: [String(e)] }));
+      console.log(`      invalidations (${r.ecran}) : ${r.out.join(' · ')}`); }
     const med = (L) => { const a = L.filter((x) => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
     for (const o of ONGLETS.filter(Boolean)) { const P = (T[o] || []).filter((x) => x.tour === 0)[0] || {}; const L = (T[o] || []).filter((x) => x.tour > 0);
       const mt = med(L.map((x) => x.toucher)), mc = med(L.map((x) => x.contenu)), ma = med(L.map((x) => x.allume)), mf = med(L.map((x) => x.cadre));
