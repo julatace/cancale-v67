@@ -112,8 +112,8 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
     if (site === 'leboncoin' && peutEtreDejaLbc(x, lbc)) { x.issue = 'probable'; x.peutEtreDeja = true; }
     // (28 déc., mail-ebay — Julien : « Erreur ») Une « vente » SANS montant, SANS article et SANS n° de commande n'est pas une vente
     // à expédier : un e-mail d'eBay « Cet objet n'a pas encore été vendu ? » était rangé « À expédier · Vente eBay · — ». Elle
-    // passe « à vérifier », HORS de tout total (ni VENDU, ni À expédier, ni le widget), avec le SUJET de son e-mail — jamais cachée.
-    if (!commande && !x.titre && x.affiche == null && x.eur == null && !x.montantsC.length) { x.issue = 'probable'; x.aVerifier = true; }
+    // passe « à vérifier » (un montant lu dans une autre devise compte comme lu), HORS de tout total (ni VENDU, ni À expédier, ni le widget), avec le SUJET de son e-mail — jamais cachée.
+    if (!commande && !x.titre && !['net', 'prix', 'total'].some((k) => mm[k] && typeof mm[k] === 'object' && mm[k].valeur != null && mm[k].valeur !== '' && Number.isFinite(Number(mm[k].valeur)))) { x.issue = 'probable'; x.aVerifier = true; }
     x.sujet = str(l.sujet).slice(0, 160);
     (x.issue === 'sure' ? out.sures : out.aConfirmer).push(x);
   }
