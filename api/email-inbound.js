@@ -4027,7 +4027,9 @@ export async function traiterEmail(req, res) {
     }
 
     // 3) VENTE ("Ton article s'est vendu") → facture.
-    if (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier)) {
+    // (28 déc., mail-ebay) « Cet objet n'a pas encore été vendu ? » (conseil d'eBay, `familleConnue`) n'est jamais une vente Vinted
+    // « illisible » : il va à sa famille plus bas, gardé, sans alerte.
+    if (!/^conseil eBay/.test(familleDuSujet || '') && (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier))) {
       const data = parseSaleEmail(mail);
       // ⚠️ §5 « ON NE JETTE AUCUN EMAIL ». Un email RECONNU dont l'analyse
       //    échoue tombait ici sans être conservé nulle part : le jour où Vinted
