@@ -22,6 +22,7 @@
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant (§6.1).
 //  `MUTATION=rendu` : une copie de l'extension SANS la garde du rendu pendant l'appui (<clic-garde-regle>) ⇒ B doit rougir.
 //  `MUTATION=double` : une copie où la garde du double envoi est retirée (<double-envoi-regle>) ⇒ C doit rougir.
+//  `MUTATION=pourquoi` : un « Pourquoi ? » ouvert n'est plus gardé d'un rendu à l'autre (<pourquoi-garde-regle>) ⇒ B rougit sur « Pourquoi ? ».
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -36,6 +37,7 @@ if (process.env.MUTATION) {
   const MUT = {
     rendu: ['vrm-badge.js', (t) => t.replace('if (appui16 && appui16.on) { appui16.differe = true; return; }', '')],
     double: ['vrm-badge.js', (t) => t.replace('if (!vrmDoubleEnvoi16(ev)) return;', 'return;')],
+    pourquoi: ['vrm-badge.js', (t) => t.replace('    pqRouvrir16(el, ouverts);\n', '')],
   }[process.env.MUTATION];
   if (!MUT) { console.error('MUTATION inconnue'); process.exit(2); }
   const avant = fs.readFileSync(path.join(SRC, MUT[0]), 'utf8'), apres = MUT[1](avant);

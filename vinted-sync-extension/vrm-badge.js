@@ -13006,8 +13006,9 @@ function vrmVerifVisible(sel) {
   var relacher16 = () => {
     if (!appui16.on) return;
     appui16.on = false; clearTimeout(appui16.minut);
-    // Après le clic : `pointerup`, `mouseup` et `click` partent du même geste ; le rendu attendu vient juste derrière.
-    if (appui16.differe) setTimeout(() => { if (appui16.differe && !appui16.on) { appui16.differe = false; try { rendre(); } catch (_) {} } }, 0);
+    // Après le clic : `pointerup`, `mouseup` et `click` partent du même geste ; le rendu attendu vient juste derrière — 80 ms : le
+    //    `toggle` d'un menu (`<details>`) ouvert par ce clic est arrivé, et l'état qu'il range est celui que le rendu dessine.
+    if (appui16.differe) setTimeout(() => { if (appui16.differe && !appui16.on) { appui16.differe = false; try { rendre(); } catch (_) {} } }, 80);
   };
   try {
     ombre.addEventListener('pointerdown', (ev) => {
