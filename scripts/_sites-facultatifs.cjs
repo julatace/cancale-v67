@@ -25,12 +25,40 @@ function lireScriptsSites(bg) {
   if (!m) return null;
   return JSON.parse('[' + m[1] + ']');
 }
+// (28 déc., `panneaudemande`) Les fichiers du panneau OUVERT (`FICHIERS_PANNEAU`, background.js <fichiers-panneau>) ne sont plus
+//  déclarés pour Chrome : vrm-panneau-charge.js les fait injecter au premier besoin. Orion (pas de `chrome.scripting`), Firefox et
+//  Safari les gardent DÉCLARÉS, chacun à SA place d'avant (le fichier qui le suivait) : leur manifeste reste celui d'avant.
+function lireFichiersPanneau(bg) {
+  const src = typeof bg === 'string' ? bg : fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
+  const m = /^const FICHIERS_PANNEAU = (\[[^\n]*?\]); *\/\/ <fichiers-panneau>/m.exec(src);
+  return m ? JSON.parse(m[1]) : null;
+}
+const PLACES_PANNEAU = { 'vrm-depot.js': 'vrm-publier.js', 'vrm-tuto.js': 'vrm-panneau-charge.js' };   // les autres : devant vrm-offres.js
+function avecPanneauDeclare(man, fichiers) {
+  const m = JSON.parse(JSON.stringify(man));
+  const l = Array.isArray(fichiers) ? fichiers : [];
+  for (const c of m.content_scripts || []) {
+    const js = c.js || [];
+    if (!js.includes('vrm-panneau-charge.js')) continue;
+    for (const f of l) {
+      if (js.includes(f)) continue;
+      const i = js.indexOf(PLACES_PANNEAU[f] || 'vrm-offres.js');
+      js.splice(i >= 0 ? i : js.indexOf('vrm-panneau-charge.js'), 0, f);
+    }
+  }
+  return m;
+}
 const cle = (c) => JSON.stringify([c.js, c.run_at || 'document_idle', c.world || null, !!c.all_frames]);
 // Le manifeste avec les blocs de ces sites déclarés et l'accès obligatoire, comme avant la 5.793 :
 //  · un bloc découpé (le panneau, mêmes fichiers que le bloc Vinted) rejoint le bloc Vinted, ses sites à la fin ;
 //  · les autres blocs reprennent leur place, juste après le retour OAuth (oauth-retour.js) ;
 //  · l'accès sort de `optional_host_permissions` et reprend sa place dans `host_permissions`.
-function manifesteAvecSites(man, defs) {
+function manifesteAvecSites(man, defs, panneau) {
+  // (28 déc.) les fichiers du panneau, déclarés à leur place (sans liste donnée : celle de background.js de l'extension).
+  const fp = panneau !== undefined ? panneau : (() => { try { return lireFichiersPanneau(); } catch (_) { return null; } })();
+  return avecPanneauDeclare(manifesteAvecSitesSeuls(man, defs), fp);
+}
+function manifesteAvecSitesSeuls(man, defs) {
   const m = JSON.parse(JSON.stringify(man));
   const l = Array.isArray(defs) ? defs : [];
   if (!l.length) return m;
@@ -61,9 +89,10 @@ function manifesteAvecSites(man, defs) {
 }
 function manifesteComplet(racineExt = EXT) {
   const man = JSON.parse(fs.readFileSync(path.join(racineExt, 'manifest.json'), 'utf8'));
-  return manifesteAvecSites(man, lireScriptsSites(fs.readFileSync(path.join(racineExt, 'background.js'), 'utf8')) || []);
+  const bg = fs.readFileSync(path.join(racineExt, 'background.js'), 'utf8');
+  return manifesteAvecSites(man, lireScriptsSites(bg) || [], lireFichiersPanneau(bg));
 }
-module.exports = { HOTES_SITES, lireScriptsSites, manifesteAvecSites, manifesteComplet };
+module.exports = { HOTES_SITES, lireScriptsSites, manifesteAvecSites, manifesteComplet, lireFichiersPanneau, avecPanneauDeclare, PLACES_PANNEAU };
 if (require.main === module && process.argv.includes('--manifeste-complet')) {
   const i = process.argv.indexOf('--ext');
   process.stdout.write(JSON.stringify(manifesteComplet(i > 0 ? path.resolve(process.argv[i + 1]) : EXT), null, 2) + '\n');

@@ -7515,6 +7515,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // 5.420 (`bordereauxunpdf`) : « Imprimer N bordereaux » en UN fichier (lecture seule, les PDF déjà rangés).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauRetour') { bordereauRetour(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.813
+    // 28 déc. (`panneaudemande`) : les fichiers du panneau, injectés dans CET onglet au premier besoin (FICHIERS_PANNEAU).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'chargerPanneau') { chargerPanneauOnglet(sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxUnPdf') {
       bordereauxUnPdf(msg, sender).then((r) => { sendResponse(r); if (r && r.ok) noterImprimes((r.pdfs || []).map((p) => p && p.tx)).catch(() => {}); }, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -47632,6 +47634,24 @@ async function bordereauCarte(msg, sender, opts = {}) {
 // vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
 // false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
 const FICHIERS_PDF = ['pdf-lib.min.js', 'vrm-pdf.js'];
+// ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
+//  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
+//  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau
+//  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
+//  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
+//  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
+const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
+async function chargerPanneauOnglet(sender) {
+  const tabId = sender && sender.tab && sender.tab.id;
+  if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
+  const cadre = Number(sender.frameId) || 0;
+  try {
+    if (chrome.scripting && typeof chrome.scripting.executeScript === 'function') await chrome.scripting.executeScript({ target: { tabId, frameIds: [cadre] }, files: FICHIERS_PANNEAU });
+    // Un navigateur sans `chrome.scripting` (manifeste v2) : les mêmes fichiers, un par un, dans le même ordre.
+    else for (const file of FICHIERS_PANNEAU) await new Promise((ok, ko) => chrome.tabs.executeScript(tabId, { file, frameId: cadre }, () => { const e = chrome.runtime.lastError; if (e) ko(e); else ok(); }));
+    return { ok: true };
+  } catch (_) { try { noterDiag('panneau_demande_refuse'); } catch (_) {} return { ok: false, code: 'refuse' }; }
+}
 // 5.813 : les bordereaux remis au panneau pour l'impression, sur CET ordinateur ({ n° de transaction: heure }, 500 au plus) : range la liste, ne cache rien.
 async function noterImprimes(txs) {
   const l = (txs || []).map(String).filter((t) => /^\d{1,20}$/.test(t)); if (!l.length) return;
@@ -89860,8 +89880,8 @@ const SCRIPTS_SITES = [   // <scripts-sites>  (JSON strict ; marqueurs en commen
   { "id": "vrm-vc-inject", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": false },
   { "id": "vrm-vc-relais", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vc.js"], "run_at": "document_start", "all_frames": false },
   { "id": "vrm-vc-page", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-action.js", "vc-depot.js", "vc-ecrire.js", "vrm-appris.js", "vc-offre-ui.js", "vc-suppr-ui.js", "vrm-depot-aussi.js", "vc-favoris-panneau.js", "vc-infos.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-offres.js", "vrm-accueil.js", "vrm-capte.js", "vrm-tuto.js", "vrm-badge.js", "vrm-taches.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
-  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-offres.js", "vrm-accueil.js", "vrm-capte.js", "vrm-tuto.js", "vrm-badge.js", "vrm-taches.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
+  { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-publier.js", "vrm-offres.js", "vrm-accueil.js", "vrm-capte.js", "vrm-panneau-charge.js", "vrm-badge.js", "vrm-taches.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
+  { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-publier.js", "vrm-offres.js", "vrm-accueil.js", "vrm-capte.js", "vrm-panneau-charge.js", "vrm-badge.js", "vrm-taches.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
 ];   // </scripts-sites>
 const SITES_CARTE_MAJ = 'vrmSitesCarteMaj';
 // Le manifeste de CE paquet déclare-t-il déjà les scripts de ces sites (Orion, Firefox, Safari) ? Alors rien à enregistrer.
