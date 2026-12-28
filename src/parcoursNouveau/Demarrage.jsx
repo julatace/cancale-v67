@@ -62,7 +62,8 @@ function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
         pied={vis.apres ? tr('dm.sommaire.apres', { n: vis.apres }) : ''}>
         {vis.faites.length ? <Rangee titre={tr('dm.sommaire.faites', { n: vis.faites.length })} sousTitre={vis.faites.map(court).join(' · ')} pastille={<Pastille ton="neutre">{tr('dm.etat.fait')}</Pastille>}
           attrs={{ 'data-dm-faites-ligne': vis.faites.join(',') }}/> : null}
-        {vis.montrees.map((e) => ({ e, i: aFaire.indexOf(e) })).map(({ e, i }) => (
+        {/* (28 déc., finitions) Numérotées À LA SUITE (1, 2, 3) : une étape faite (rangée « faites » au-dessus) ne laisse plus de trou (1, 3, 4). */}
+        {vis.montrees.map((e, i) => (
           <Rangee key={e} titre={court(e)} sousTitre={tr(e === 'comptes' && ebaySeul ? 'dm.sommaire.comptesEbay' : CLE_SOMMAIRE[e] || 'dm.sommaire.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin="chevron"
             icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>}
             onClick={() => onAller(e)} attrs={{ 'data-dm-etape': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>

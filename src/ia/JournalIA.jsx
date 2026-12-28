@@ -45,7 +45,7 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
         <div><small>{tr('favav.envoyes')}</small><b data-ij-n="envoyes">{nombre(envoyes)}</b></div>
         <div><small>{tr('iaC.v.prevus')}</small><b data-ia18-n="prevus">{nombre(R && R.prevues.length)}</b></div>
         <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
-        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi}>{nombre(x.reste)} <em>{tr('iaC.v.q.' + x.quoi, { t: nombre(x.t) })}</em></b>) : <b data-ia18-reste="">—</b>}</div>
+        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(x.reste <= 1 ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
       </div>
       {vide ? null : <div className="iav-2">
         <section className="iav-c" data-ia18-bloc="atoi"><header><h3>{tr('iaC.v.atoi')}</h3></header>{R.atoi.length ? <ul>{R.atoi.slice(0, 10).map((x) => <li key={x.uid + x.id} data-ia18-atoi={x.id}><span><b>{x.pseudo || tr('iaJ.s.reponse')}</b><small>{[x.titre, nomCompte(x), tr('iaC.r.' + raisonIa(x))].filter(Boolean).join(' · ')}</small><small>{tr('iaC.r.' + raisonIa(x) + '.f')}</small></span><Ouvrir a={'conv:' + x.conv} court/></li>)}</ul> : <p className="ij-v" style={{ border: 0 }}>{tr('iaC.v.rienatoi')}</p>}</section>

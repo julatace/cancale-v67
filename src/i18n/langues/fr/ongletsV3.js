@@ -27,7 +27,7 @@ export default {
   "av3.sourceVide.vinted": "Garde un onglet vinted.fr ouvert, avec l’extension.",
   "av3.sourceVide.kops": "Ouvre Kops avec l’extension VRM : ses achats arrivent seuls.",
   "av3.sourceVide.vtools": "Ouvre V-Tools avec l’extension VRM.",
-  "av3.viaVtools": "via V-Tools",
+  "av3.viaVtools": "via un autre outil",   // (28 déc.) aucun nom d’outil montré
   "av3.nouveau": "Nouveau",
   "av3.nouveauxN": {"one": "{n} nouvel achat", "other": "{n} nouveaux achats"},
   "av3.lecture.enCours": "Chargement en cours · {n} achats lus pour l’instant",

@@ -864,7 +864,9 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               en haut, deux gestes clairs — « Prendre des photos », « Importer de la galerie » — et, dès qu'il y a des photos,
               « Créer une nouvelle annonce » avec elles (la création, src/enAttente/EnAttente.jsx). */}
           <div className="stu-gestes" data-stu-gestes="">
-            {cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
+            {/* (28 déc., finitions) Au téléphone, studio vide : la grande case EST « Prendre les photos » (un vrai bouton, plus bas) ;
+                la pilule du haut n'est pas répétée — UNE entrée vers l'appareil (banc studio-qualite). */}
+            {!n && !ordinateur ? null : cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
               : <BoutonFichier appareil onFichiers={(l) => ajouter(l, { unArticle: true })} attrs={{ 'data-stu-geste': 'prendre' }}><Glyphe nom="camera" taille={16}/>{tr('na.src.prendre')}</BoutonFichier>}
             <BoutonFichier onFichiers={ajouter} attrs={{ 'data-stu-geste': 'importer' }}><Glyphe nom="image" taille={16}/>{tr('stu.importer')}</BoutonFichier>
             {n ? <Pilule onClick={creerAnnonce} icone={<Glyphe nom="plus" taille={16}/>} attrs={{ 'data-stu-geste': 'creer', 'data-na-creer': 'studio' }}>{tr('ea.nouveau')}</Pilule> : null}
@@ -883,12 +885,22 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           ) : (
             <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
               {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
-                /* (24 déc.) UNE entrée vers l'appareil : « Prendre des photos » en haut (`data-stu-geste="prendre"`) ; la grande case vide
-                   n'est plus qu'une image d'attente (aucun second bouton vers l'appareil) — banc studio-qualite. */
-                <div className="atv-grande-vide stu-grande-vide" data-atv-vide="">
-                  <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
-                  <b>{tr('stu.videTitre')}</b>
-                </div>)}
+                /* (28 déc., finitions — « Prendre les photos » ressemblait à un bouton et ne faisait rien) La grande case vide EST le geste
+                   « Prendre des photos » : elle ouvre l'appareil (le viseur du Studio), sinon le sélecteur de l'appareil photo. La pilule
+                   du haut n'est alors pas montrée : UNE entrée vers l'appareil (banc studio-qualite). */
+                cameraPossible() ? (
+                  <button type="button" className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre" onClick={ouvrirViseur}>
+                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                    <b>{tr('stu.videTitre')}</b>
+                  </button>
+                ) : (
+                  <label className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre">
+                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                    <b>{tr('stu.videTitre')}</b>
+                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('stu.videTitre')} data-atv-appareil-input=""
+                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) ajouter(l, { unArticle: true }); }}/>
+                  </label>
+                ))}
               {vue && vue.etat === 'erreur' ? (
                 <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
                   <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>

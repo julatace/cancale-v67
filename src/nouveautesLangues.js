@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
     de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
   },
+  'ia-reste-pareil': {
+    en: ["AI: what is left, said the same everywhere", "“22 of 25 left”, replies and listings."],
+    es: ["IA: lo que queda, igual en todas partes", "«Quedan 22 de 25», respuestas y anuncios."],
+    it: ["IA: quello che resta, detto ovunque uguale", "«22 su 25 rimaste», risposte e annunci."],
+    de: ["KI: was übrig ist, überall gleich gesagt", "„22 von 25 übrig“, Antworten und Anzeigen."],
+  },
   'brancher-claude': {
     en: ["Ask Claude about your figures", "Connect Claude to VRM, read-only."],
     es: ["Pregunta tus cifras a Claude", "Conecta Claude a VRM, solo lectura."],

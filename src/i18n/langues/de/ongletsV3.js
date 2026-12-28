@@ -27,7 +27,7 @@ export default {
   "av3.sourceVide.vinted": "Lass einen vinted.fr-Tab offen, mit der Erweiterung.",
   "av3.sourceVide.kops": "Öffne Kops mit der VRM-Erweiterung: die Käufe kommen von selbst.",
   "av3.sourceVide.vtools": "Öffne V-Tools mit der VRM-Erweiterung.",
-  "av3.viaVtools": "über V-Tools",
+  "av3.viaVtools": "über ein anderes Tool",   // (28 déc.) aucun nom d’outil montré
   "av3.nouveau": "Neu",
   "av3.nouveauxN": {"one": "{n} neuer Kauf", "other": "{n} neue Käufe"},
   "av3.lecture.enCours": "Wird geladen · bisher {n} Käufe gelesen",

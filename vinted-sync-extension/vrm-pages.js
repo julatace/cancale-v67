@@ -30,7 +30,9 @@
   const attente = () => `<p role="status">${esc(T('fo9_lecture'))}</p>`, pasLu = () => `<p role="status" data-pg9-pas-lu>— ${esc(T('pg9_pas_lu'))}</p>`;
   const mois = (ym) => { const d = new Date(ym + '-15T12:00:00Z'); const t = Number.isFinite(d.getTime()) ? d.toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : ym; return t.charAt(0).toUpperCase() + t.slice(1); };
 
-  // MON COMPTE : l'adresse, les comptes Vinted reliés, la langue et le mot de passe (sur vrm.center), les textes légaux, se déconnecter.
+  // MON COMPTE : l'adresse, les comptes Vinted reliés, le mot de passe (sur vrm.center), les textes légaux, se déconnecter.
+  // (28 déc., finitions) Plus de « Langue » : elle ouvrait les Paramètres de VRM où le choix de la langue est caché (français seul au
+  //    lancement, `choixLangueOuvert`) — un lien mort. Le panneau suit la langue du navigateur.
   function moncompte({ jamais, vrm, comptes, plafond, ici, vignette, sortir, enVol, version, offre, mails }) {
     const v = vrm || {}, L = Array.isArray(comptes) ? comptes.filter((c) => c && c.site === 'vinted') : null;
     const compte = carte(T('pg9_compte_vrm'), v.connecte ? `<ul class="pg9-l"><li><span><b data-pg9-email>${esc(v.email || '—')}</b><small>${esc(T('pg9_connecte'))}</small></span></li></ul>
@@ -43,12 +45,16 @@
     const m = mails, dernier = m && m.dernier && (typeof m.dernier === 'object' ? m.dernier.at || m.dernier.recuLe || m.dernier.quand : m.dernier), dD = dernier ? new Date(dernier) : null;
     const ext = carte(T('pg9_ext'), `<ul class="pg9-l">${r2('emails', T('pg9_emails'), !m ? '—' : dD && Number.isFinite(dD.getTime()) ? T('pg9_mail_dernier', { d: dD.toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) }) : 'dernier' in m ? T('pg9_mail_aucun') : m.adresse || '—', `<button type="button" class="pg9-b" data-onglet-b="emails">${esc(T('mz_voir'))}</button>`)}${r2('version', T('pg9_version'), '', `<b>${esc(version || '—')}</b>`)}</ul>`);
     const lien = (h, k) => `<a class="pg9-b" href="https://vrm.center/${h}" target="_blank" rel="noopener">${esc(T(k))}</a>`;
-    return page('moncompte', `<div class="pg9-2">${compte}${cps}${off}${ext}</div>` + carte(T('pg9_infos'), `<div class="pg9-o">${lien('?tab=settings', 'pg9_langue')}${lien('legal/cgv.html', 'pg9_cgv')}${lien('legal/confidentialite.html', 'pg9_confid')}${lien('legal/mentions-legales.html', 'pg9_mentions')}</div>`));
+    return page('moncompte', `<div class="pg9-2">${compte}${cps}${off}${ext}</div>` + carte(T('pg9_infos'), `<div class="pg9-o">${lien('legal/cgv.html', 'pg9_cgv')}${lien('legal/confidentialite.html', 'pg9_confid')}${lien('legal/mentions-legales.html', 'pg9_mentions')}</div>`));
   }
   // ABONNEMENT : l'offre LUE au serveur, ce qui reste, puis la gestion (échéance, résilier, factures, carte : le dessin de la feuille).
   function abonnement({ nom, prix, ia, comptes, gestion, passu, proprio }) {
     const jauge = (k, x, max) => `<li data-pg9-quota="${k}"><span><b>${esc(T(k))}</b>${x != null && max > 0 ? `<i class="pg9-j" aria-hidden="true"><i style="width:${Math.min(100, Math.round(x / max * 100))}%"></i></i>` : ''}</span><b>${x != null && max > 0 ? esc(T('pg9_n_sur', { n: nb(x), m: nb(max) })) : '—'}</b></li>`;
-    const q = [ia !== null ? jauge('pg9_q_ia', ia ? ia.total - ia.reste : null, ia ? ia.total : 0) : '', comptes ? jauge('pg9_q_comptes', comptes.utilises, comptes.plafond) : ''].filter(Boolean).join('');
+    // (28 déc., finitions) L'IA dite comme sur la page « L'IA » : CE QUI RESTE, « 22 sur 25 restantes », réponses ET annonces (même lecture,
+    //    `IC.reste`) ; pas lu ⇒ « — » ; sans compteur (illimitée) ⇒ rien. Les comptes : les places RESTANTES, comme « Mon compte ».
+    const resteIa = (x) => `<li data-pg9-quota="ia-${esc(x.quoi)}" data-pg9-reste="${x.reste}" data-pg9-total="${x.t}"><span><b>${esc(T('iac_v_q_' + x.quoi))}</b><i class="pg9-j" aria-hidden="true"><i style="width:${Math.min(100, Math.round(x.reste / x.t * 100))}%"></i></i></span><b>${esc(T(x.reste <= 1 ? 'iac_v_q_resteSur1' : 'iac_v_q_resteSur', { n: nb(x.reste), t: nb(x.t) }))}</b></li>`;
+    const lignesIa = ia === null ? '' : Array.isArray(ia) ? ia.map(resteIa).join('') : ['reponses', 'annonces'].map((k) => `<li data-pg9-quota="ia-${k}"><span><b>${esc(T('iac_v_q_' + k))}</b></span><b>—</b></li>`).join('');
+    const q = [lignesIa, comptes ? jauge('pg9_places', Number.isInteger(comptes.utilises) && Number.isInteger(comptes.plafond) ? Math.max(0, comptes.plafond - comptes.utilises) : null, comptes.plafond) : ''].filter(Boolean).join('');
     return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prix || '')}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
   }
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement });
