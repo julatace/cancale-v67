@@ -132,7 +132,7 @@ const reel = { actif: true, allumeAt: 1, tours: 4 };
   n1 = await nego('Je vous propose 30 € ?');
   dit(n1.o.length === 1 && n1.o[0].prix >= 45 && n1.o[0].prix < 60, 'N2 offre écrite à 30 € (sous le prix mini 45) : une contre-offre à 45 € ou plus, jamais dessous', JSON.stringify({ o: n1.o, j: n1.j }));
   n1 = await nego('Dernier prix ?', { vendue: true });
-  dit(!n1.o.length && !n1.mm.ecrits.length, 'N3 article vendu ailleurs (garde) : aucune offre, aucun message', JSON.stringify({ o: n1.o, s: n1.s }));
+  dit(!n1.o.length && !n1.mm.ecrits.length && n1.s && n1.s.total === 0 && (n1.s.rates || []).some((x) => x.raison === 'dispo_pas_prouvee'), 'N3 article vendu ailleurs (garde) : rien n’est préparé, aucune offre, aucun message, la raison dite', JSON.stringify({ o: n1.o, s: n1.s }));
   n1 = await nego('Dernier prix ?', {}, (mm) => { mm.L.main.vinted_annonce_numeros['7001'] = { min: '59' }; });
   dit(!n1.o.some((x) => x.prix < 59), 'N4 prix mini relevé à 59 € après la préparation : le plancher RELU au geste, aucune offre dessous', JSON.stringify({ o: n1.o, j: n1.j }));
 
