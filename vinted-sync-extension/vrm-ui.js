@@ -4988,6 +4988,8 @@
     tu_s_fin: { fr: "Un seul numéro, du début à la fin.", en: "One number, from start to finish.", es: "Un solo número, de principio a fin.", it: "Un solo numero, dall’inizio alla fine.", de: "Eine Nummer, von Anfang bis Ende." },
     mz_periode: { fr: "Période", en: "Period", es: "Período", it: "Periodo", de: "Zeitraum" },
     mz_jours: { fr: "{n} jours", en: "{n} days", es: "{n} días", it: "{n} giorni", de: "{n} Tage" },
+    mz_portee_compte: { fr: "Ce compte : {c}", en: "This account: {c}", es: "Esta cuenta: {c}", it: "Questo account: {c}", de: "Dieses Konto: {c}" },   // (28 déc., v18-stats) la portée des chiffres, dite
+    mz_portee_tous: { fr: "Tous tes comptes", en: "All your accounts", es: "Todas tus cuentas", it: "Tutti i tuoi account", de: "Alle deine Konten" },
     mz_au_moins: { fr: "au moins {n}", en: "at least {n}", es: "al menos {n}", it: "almeno {n}", de: "mindestens {n}" },
     mz_ventes_n: { fr: "ventes", en: "sales", es: "ventas", it: "vendite", de: "Verkäufe" },
     mz_ventes_1: { fr: "vente", en: "sale", es: "venta", it: "vendita", de: "Verkauf" },

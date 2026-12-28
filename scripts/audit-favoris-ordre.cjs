@@ -29,6 +29,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   const muter = (f, a, b) => { const p = path.join(base, 'api', '_lib', f), s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { ko++; console.log('  ❌ mutation introuvable'); } fs.writeFileSync(p, s.replace(a, b)); };
   if (mut === 'ancien-d-abord') muter('favoris-auto.js', '(Date.parse(y.date)||0)-(Date.parse(x.date)||0)', '(Date.parse(x.date)||0)-(Date.parse(y.date)||0)');
   if (mut === 'garde-la-tete') muter('favoris-auto.js', 'if(garde.length===g.jobs.length)return false;', 'return false;');
+  if (mut === 'nouveau-ne-retient-pas') muter('favoris-auto.js', '    if(plusRecentAttend)continue;', '');
   if (mut === 'ajout-derriere') muter('favoris-file.js', 'jobs:recentsDevant([...anciens,...nouveaux])', 'jobs:[...anciens,...nouveaux]');
   const A = await import(pathToFileURL(path.join(base, 'api', '_lib', 'favoris-auto.js')).href), G = await import(pathToFileURL(path.join(base, 'api', '_lib', 'favoris-file.js')).href);
   const T = Date.parse('2026-12-27T20:00:00Z'), MIN = 60000, O = 'proprio', iso = (m) => new Date(T - m * MIN).toISOString();
@@ -37,7 +38,14 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   const allume = () => A.reglerAuto(null, { owner: O, reglages: { ...FA.AUTO_DEFAUT, actif: true, heureDebut: 0, heureFin: 24, attenteMin: 10, attenteMax: 60 }, confirme: true, maintenant: T - 86400000 }).data;
   const l = (id, m) => ({ id, nom: id, date: iso(m) }), trier = (d, lignes, t = T) => A.trierFavorisAuto({ lignes, d, owner: O, maintenant: t, resoudre: cible }).prets.map((x) => x.l.id).join();
   dit(trier(allume(), [l('n1', 600), l('n2', 5), l('n3', 90)]) === 'n2,n3,n1', 'automatique : le dernier favori d’abord, puis on descend', trier(allume(), [l('n1', 600), l('n2', 5), l('n3', 90)]));
-  dit(trier(allume(), [l('n1', 600), l('n4', 0.1), l('n3', 90)]) === 'n3,n1', 'un favori d’il y a 6 s attend ses 20 à 60 s : les autres avancent, il passera devant ensuite');
+  // 5.818 (Julien, 28 déc. : « il y en a un qui vient d'arriver : tu donnes priorité à celui qui vient d'arriver ») : il fait ses 20 à 60 s,
+  //    les plus anciens l'ATTENDENT (avant : ils partaient pendant son attente) ; le robot le nomme, à l'heure où son attente finit.
+  { const tr6 = A.trierFavorisAuto({ lignes: [l('n1', 600), l('n4', 0.1), l('n3', 90)], d: allume(), owner: O, maintenant: T, resoudre: cible });
+    dit(tr6.prets.length === 0 && tr6.retenuPar === 'n4' && tr6.prochaineLigne.id === 'n4' && tr6.prochainFavori === T - 6000 + FA.attenteFavoriMs('n4') && tr6.prochainFavori - T <= 60000,
+      'un favori d’il y a 6 s fait ses 20 à 60 s : les plus anciens l’attendent, c’est lui le prochain', JSON.stringify([tr6.prets.map((x) => x.l.id), tr6.retenuPar, tr6.prochainFavori - T]));
+    dit(trier(allume(), [l('n1', 600), l('n4', 0.1), l('n3', 90)], T + 61000) === 'n4,n3,n1', 'son attente finie : lui d’abord, puis on redescend');
+    const dj = allume(); dj.groupes[O].traites = { [cible('n4').itemId + ':' + cible('n4').recipientId]: [T - MIN, 'e'] };
+    dit(trier(dj, [l('n1', 600), l('n4', 0.1), l('n3', 90)]) === 'n3,n1', 'un nouveau favori déjà traité (il ne partira pas) ne retient personne', trier(dj, [l('n1', 600), l('n4', 0.1), l('n3', 90)])); }
   { const d0 = allume(), r = A.ajouterAuto(d0, { owner: O, maintenant: T, choisi: { l: l('n1', 600), cible: cible('n1') }, message: 'x', offre: null }), d = r.data, j = d.groupes[O].jobs[0];
     dit(r.valeur.ajoute && j.le === T - 600 * MIN, 'le message posé garde l’heure de SON favori', JSON.stringify([r.valeur.etat, r.valeur.jusqua, j && j.le]));
     dit(!A.rendreAutoAncien(d, O, T + 2 * MIN) && d.groupes[O].jobs.length === 1, 'posé depuis 2 min : il part, on n’y touche pas');
@@ -53,7 +61,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     dit(o === 'n5,n8,n6,n9,n7', 'ajoutés à une série en cours : les plus récents passent devant, celui en train de partir ne bouge pas', o);
     d.groupes[O].jobs[3].offreFaite = true; d = lancer(d, [cb('n10', 0)]);
     dit(d.groupes[O].jobs.map((j) => j.notificationId).join() === 'n5,n9,n10,n8,n6,n7', 'une offre déjà faite garde la tête : son message d’abord', d.groupes[O].jobs.map((j) => j.notificationId)); }
-  if (process.argv.includes('--mutation')) for (const m of ['sans-tri', 'ancien-d-abord', 'garde-la-tete', 'ajout-derriere']) { const x = require('child_process').spawnSync(process.execPath, [__filename, '--mutation=' + m], { encoding: 'utf8' }); dit(x.status === 1 && !/introuvable/.test(x.stdout), `mutation « ${m} » ⇒ rouge`, x.stdout.slice(-200)); }
+  if (process.argv.includes('--mutation')) for (const m of ['sans-tri', 'ancien-d-abord', 'garde-la-tete', 'ajout-derriere', 'nouveau-ne-retient-pas']) { const x = require('child_process').spawnSync(process.execPath, [__filename, '--mutation=' + m], { encoding: 'utf8' }); dit(x.status === 1 && !/introuvable/.test(x.stdout), `mutation « ${m} » ⇒ rouge`, x.stdout.slice(-200)); }
   fs.rmSync(base, { recursive: true, force: true });
   console.log(ko ? `❌ audit-favoris-ordre : ${ko} rouge(s)` : `✅ audit-favoris-ordre : ${ok} vert(s), 0 rouge(s)`);
   process.exit(ko ? 1 : 0);

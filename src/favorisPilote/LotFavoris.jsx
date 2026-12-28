@@ -2,9 +2,11 @@
 // Julien : « on fait les 30 messages, et après on les affiche tous ». L'IA les écrit dans l'extension (ligne `vrm_favoris_lot_{uid}`) et ce sont eux
 // qui partent d'abord : l'app les montre, elle ne les écrit jamais (aucun geste de site ici). Rien d'écrit ⇒ rien ; lecture ratée ⇒ dite.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { AUTH, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { iaOuverte } from '../abonnement/porteIa.js';
+
+const euros = (n) => `${n.toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 
 export async function lireLotFavoris({ base, headers, owner, uid, fetcher = fetch }) {
   if (!owner || !/^\d{1,20}$/.test(String(uid || ''))) return undefined;
@@ -21,11 +23,21 @@ export default function LotFavoris({ uid = '', favori = null }) {
   if (!ouvert || !uid || textes === null) return null;
   if (textes === undefined) return <section className="vfm vfl" data-vfl="pas-su"><p className="vfl-n">{tr('fpm.lot.pasSu')}</p></section>;
   if (!textes.length) return null;
-  const f = favori || {}, clair = (t) => t.replace(/\{pseudo\}/g, f.pseudo || 'marie_35').replace(/\{article\}/g, f.titre || tr('fpm.lot.article')).replace(/\{prix_offre\}/g, '24 €');
+  // 5.818 (28 déc.) : l'aperçu prend les valeurs de SON favori le plus récent ; une valeur pas sue reste un repère « [pseudo] » (jamais un pseudo ou
+  //    un prix inventé qui aurait l'air vrai), et c'est dit sous la liste.
+  const f = favori || {}, vals = { pseudo: f.pseudo || '', article: f.titre || '', prix_offre: Number(f.offre) > 0 ? euros(Number(f.offre)) : '' };
+  let repere = false;
+  const clair = (t) => String(t).split(/(\{(?:pseudo|article|prix_offre)\})/g).map((x, k) => {
+    const m = /^\{(pseudo|article|prix_offre)\}$/.exec(x); if (!m) return x;
+    if (vals[m[1]]) return vals[m[1]];
+    repere = true; return <span key={k} className="vfl-var" data-vfl-var={m[1]}>[{tr('fpm.lot.var.' + m[1])}]</span>;
+  });
+  const lignes = textes.map((t) => clair(t));
   return (
     <section className="vfm vfl" data-vfl={textes.length} aria-label={tr('fpm.lot.titre', { n: textes.length })}>
       <details><summary><b>{tr('fpm.lot.titre', { n: textes.length })}</b><small>{tr('fpm.lot.note')}</small></summary>
-        <ol>{textes.map((t, i) => <li key={t}><i aria-hidden="true">{i + 1}</i><p>{clair(t)}</p></li>)}</ol>
+        <ol>{textes.map((t, i) => <li key={t}><i aria-hidden="true">{i + 1}</i><p>{lignes[i]}</p></li>)}</ol>
+        {repere ? <p className="vfl-n" data-vfl-exemple="">{tr('fpm.lot.repere')}</p> : null}
       </details>
     </section>
   );

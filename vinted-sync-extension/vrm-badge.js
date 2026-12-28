@@ -5959,7 +5959,7 @@ function vrmVerifVisible(sel) {
   }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-mz-calculer]') : null; if (!b) return; ev.stopPropagation(); calculer9(); }, true);
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-refus-changer]') : null; if (!b) return; ev.stopPropagation(); changerCompte = true; formulaireDemande = true; doigt = true; rendre(); focaliser(); }, true);
-  function bandeVentes9() { if (actif9() === 'bordereaux') return bande9([[TU('ve9_num_auto'), 'stock']]); if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, h = bande9([[TU('pg9_ca'), 'comptabilite', ko ? null : eur9(x.ca), x && x.dit ? x.dit : ''], [TU('pg9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : '']]);
+  function bandeVentes9() { if (actif9() === 'bordereaux') return bande9([[TU('ve9_num_auto'), 'stock']]); if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, tous = TU('mz_portee_tous'), h = bande9([[TU('pg9_ca'), 'comptabilite', ko ? null : eur9(x.ca), [tous, x && x.dit ? x.dit : ''].filter(Boolean).join(' · ')], [TU('pg9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, [tous, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : ''].filter(Boolean).join(' · ')]]);   // (28 déc., v18-stats) le CA et le bénéfice publiés par l'app : TOUS ses comptes comptés, dit
     return x && x.dit && enPro9() ? h.replace(/<\/div>$/, () => `<button type="button" class="ve9 ve9-c" data-mz-calculer${calcVol9 ? ' disabled' : ''}>${esc(TU(calcVol9 ? 'mz_calcul_vol' : 'mz_calculer'))}</button></div>`) : h; }
   function bandeAchats9(gs, colis) {   // 5.807 (27 déc., Julien : « ça met la somme des achats pas retirés en valeur du stock ») : ici, l'argent des ACHATS de la page ; le stock reste dans Stock
     const som = (l) => { const c = l.filter((x) => Number(x.prix) > 0); return [c.length ? eur9(c.reduce((s, x) => s + Number(x.prix), 0)) : null, TU(l.length === 1 ? 'ac9_colis_1' : 'ac9_colis', { n: l.length }) + (c.length < l.length && c.length ? ' · ' + TU('pg9_prix_connus', { n: c.length, m: l.length }) : '')]; };
@@ -10711,13 +10711,18 @@ function vrmVerifVisible(sel) {
     const site = (e && e.site) || {};
     const v = e && e.vrm;
     const auj = new Date(); auj.setHours(0, 0, 0, 0);
-    const ventesJour = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime() && x.etat !== 'annulee' && x.vendue !== false).length : null;
+    // (28 déc., v18-stats) VENDU du jour = la règle de l'app (`vf`, <vendu-compte-regle> du fond) sur CE compte ; une vente du jour sans argent
+    //   lisible (`vf` null) ⇒ « 3+ » (au moins), jamais tue ; sur Vinted, une ligne sans `vf` (règle pas jouée) ⇒ « — ».
+    const vjL = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime()) : null;
+    const vjSu = !!vjL && !(l.plateforme === 'vinted' && vjL.some((x) => x.vf === undefined));
+    const ventesJour = vjSu ? vjL.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false)).length : null;
+    const ventesJourAuMoins = vjSu && vjL.some((x) => x.vf === null);
     const aExpedier = l.ventes && l.ventes.comptes ? l.ventes.comptes.sans_bord + l.ventes.comptes.bord_pret : l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;   // 5.583 : tuile = filtres (règle partagée)
     const nonLus = l.messages && l.messages.nonlus != null ? l.messages.nonlus : l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter((x) => x.nonlu).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
     // ⚠️ 5.583 (revue du panneau, défaut 4) : un dressing lu il y a plus de 24 h (`aConfirmer`) ne dit PAS « 0 en vente » : « — ».
     const enVente = l.annonces && l.annonces.aConfirmer ? null : l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
     const j = e && e.plateforme === 'vinted' ? site.jauge : null;
-    const tuile = (k, n, page, ton) => `<button type="button" class="tu6" data-onglet-b="${page}" data-accueil="${k}"${ton ? ` data-ton="${ton}"` : ''}><span>${esc(TU(k))}</span><b>${n == null ? '—' : Number(n).toLocaleString('fr-FR')}</b></button>`;
+    const tuile = (k, n, page, ton) => `<button type="button" class="tu6" data-onglet-b="${page}" data-accueil="${k}"${ton ? ` data-ton="${ton}"` : ''}><span>${esc(TU(k))}</span><b>${n == null ? '—' : Number(n).toLocaleString('fr-FR') + (k === 'v6_ventes_jour' && ventesJourAuMoins ? '+' : '')}</b></button>`;
     // 5.473 : deux freins de Vinted dans la même minute (la pause et la prudence de 24 h qu'un MÊME refus pose) = UN événement.
     const capte = l.notifications && Array.isArray(l.notifications.liste) ? l.notifications.liste.filter((x) => !l.notifications.vu || Number(x.t) > Number(l.notifications.vu))
       .filter((x, i, t) => !(x.s === 'refus' && t.slice(0, i).some((y) => y.s === 'refus' && Math.abs(Number(y.t) - Number(x.t)) < 120000))).slice(0, 5) : null;
@@ -10756,8 +10761,8 @@ function vrmVerifVisible(sel) {
     if (autos) { const q = o && o.etat === 'lu' && o.plan === 'gratuit' && o.quotas ? o.quotas : {}, fv = l.automatisations.favoris, vide = (k) => !!(q[k] && q[k].reste === 0);
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; else if (x.id === 'favoris' && fv && !(fv.textes || []).length && !(enPro9() && !(fv.auto && fv.auto.ia === false))) x.retenu = 'mz_msg_a_ecrire'; } }
     const st = (e && e.site) || {};
-    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
-      nombres: { ventesJour, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
+    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: l.plateforme === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
+      nombres: { ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find((x) => x.nonlu); return m ? `${m.qui || ''} : ${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
       nouvelles: compte8('ventes'), jauge: j, semaine: st.semaine || null, automatisations: autos,
@@ -13149,6 +13154,14 @@ function vrmVerifVisible(sel) {
       poserHtml(contenu, squeletteHtml()); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
       return;
     }
+    // 28 déc. (Julien : « quand je clique sur VRM, le gros panneau s'ouvre pas ») LE CAS QUI RESTAIT : le fond a répondu, mais le lien au compte VRM
+    //   est « pas su » (`vrm: null` : jeton en renouvellement, base saturée) et rien n'était gardé ⇒ la PETITE carte. Maintenant : le GRAND panneau à
+    //   places fixes, la raison en tête et « Relancer » ; il est relu tout seul (`relirePasSu`). Jamais le formulaire de connexion (« pas su » ≠ « pas relié »).
+    if (e && !e.vrm && !lignePerime && !formulaireDemande && grandVide()) {
+      carte.classList.toggle('doigt', doigt); carte.setAttribute('data-grand', '');
+      poserHtml(contenu, squeletteHtml(TU('r_vrm_pas_su'))); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
+      return;
+    }
     if (!e) {
       carte.classList.toggle('doigt', doigt);
       poserHtml(contenu, `${doigt ? '<button class="fermer" data-fermer-carte title="Fermer" aria-label="Fermer">×</button>' : ''}<div class="tete"><b>VRM</b></div>
@@ -13583,7 +13596,7 @@ function vrmVerifVisible(sel) {
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -13601,22 +13614,26 @@ function vrmVerifVisible(sel) {
   }
   // Rien de su encore : le GRAND panneau, ses places fixes (barre, tête, blocs), jamais une petite carte à sa place.
   const grandVide = () => !CADRE && !LISTES && !tel10() && /(^|\.)vinted\.[a-z.]+$/i.test(String(location.hostname || ''));
-  function squeletteHtml() {
+  function squeletteHtml(raison = '') {
     const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
     return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
       <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-      <div class="corps6"><div class="sq-in">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
+      <div class="corps6"><div class="sq-in">${raison || muet || pasSu ? muetHtml(raison) : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
   }
   async function ouvrirGarde() {
     if (CADRE || LISTES || etat) return;
     const g = await new Promise((ok) => { const t = setTimeout(() => gardeDirecte().then(ok), 300); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauGarde' }, (x) => { void chrome.runtime.lastError; clearTimeout(t); ok(x); }); } catch (_) { ok(null); } });
-    if (!g || !g.ok || !g.etat || etat) return;   // l'état du moment est déjà là
+    if (!g || !g.ok || !g.etat) return;
+    // 28 déc. Un état gardé sans le compte Vinted de l'onglet (cookie pas encore lu) dirait « aucun compte Vinted » : le squelette attend la vraie réponse.
+    if (g.etat.plateforme === 'vinted' && !(g.etat.site && g.etat.site.id)) return;
+    // L'état du moment est déjà là. Seule exception : il dit le lien « pas su » pour CE compte ⇒ le lien gardé de CE compte VRM le complète (comme `garderConnu`).
+    if (etat) { if (etat.vrm == null && g.etat.vrm && g.etat.vrm.connecte === true && etat.plateforme === g.etat.plateforme && String((etat.site && etat.site.id) || '') === String((g.etat.site && g.etat.site.id) || '')) { etat.vrm = g.etat.vrm; if (!(etat.offre && etat.offre.etat === 'lu') && g.etat.offre) etat.offre = g.etat.offre; rendre(); } return; }
     etat = g.etat;
     if (g.listes && !listes) { listes = g.listes; listesAt = 0; }
     rendre();
   }
   // La bande du haut : VRM ne répond pas, et le geste.
-  const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pmu_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  const muetHtml = (raison = '') => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(raison || TU('pmu_titre'))}</b><small>${esc(TU(etat && etat.vrm && !raison ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
@@ -13651,6 +13668,8 @@ function vrmVerifVisible(sel) {
     if (justeConnecte && !mini10ConnecteDit && etat && etat.vrm && etat.vrm.connecte === true && miniVoulu(etat)) { mini10ConnecteDit = true; direConnecteMini10(etat.vrm.email); }
     rendre();
     direOuvert();
+    // 28 déc. Le lien « pas su », panneau ouvert : relu tout seul toutes les 10 s (une demande à la fois), jusqu'à ce qu'il soit su.
+    if (etat && etat.vrm == null && !relirePasSu && carte.classList.contains('on')) relirePasSu = setTimeout(() => { relirePasSu = null; if (etat && etat.vrm == null && carte.classList.contains('on')) rafraichir().catch(() => {}); }, 10000);
   }
 
   // ── LA CONNEXION, DESSINÉE DANS LA CARTE (5.329) ─────────────────────────

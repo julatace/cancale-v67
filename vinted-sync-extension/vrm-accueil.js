@@ -361,16 +361,20 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     if (!ventes || !Array.isArray(ventes.liste)) return null;
     const fin = minuit(maintenant), jours = [];
     for (let i = n - 1; i >= 0; i--) { const d = new Date(fin); d.setDate(d.getDate() - i); jours.push({ d, n: 0, eur: 0 }); }
-    const de = jours[0].d.getTime(); let plusVieille = Infinity;
+    const de = jours[0].d.getTime(); let plusVieille = Infinity, partiel = false;
     for (const x of ventes.liste) {
       const t = Number(x.date); if (!(t > 0)) continue; plusVieille = Math.min(plusVieille, t);
-      if (t < de || x.etat === 'annulee' || x.vendue === false) continue;   // ni annulée, ni rendue, ni suspendue (PAS_UNE_VENTE)
-      const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.prix) || 0; }
+      // (28 déc., v18-stats) Sur Vinted, VENDU est la règle de l'app (`vf`, <vendu-compte-regle> du fond) : comptée et ses euros, ou vendue
+      //   sans argent lisible (null ⇒ « au moins »), ou pas une vente. Leboncoin, Vestiaire : l'état de leur ligne (annulée, rendue).
+      const compte = x.vf !== undefined ? x.vf === true : !(x.etat === 'annulee' || x.vendue === false);
+      if (t >= de && x.vf === null) partiel = true;
+      if (t < de || !compte) continue;
+      const k = minuit(t).getTime(), j = jours.find((y) => y.d.getTime() === k); if (j) { j.n++; j.eur += Number(x.vf !== undefined ? x.vfEur : x.prix) || 0; }
     }
     // 5.813 : la liste lue s'arrête avant le début de la période ⇒ ces jours-là ne sont PAS à 0, ils ne sont pas lus (`n: null`).
     const auMoins = Number(ventes.total) > ventes.liste.length && plusVieille > de, n2 = jours.reduce((s, j) => s + j.n, 0);
     if (auMoins) { const lim = plusVieille < Infinity ? minuit(plusVieille).getTime() : Infinity; for (const j of jours) if (j.d.getTime() < lim) j.n = null; }
-    return { jours, n: n2, eur: jours.reduce((s, j) => s + j.eur, 0), auMoins };
+    return { jours, n: n2, eur: jours.reduce((s, j) => s + j.eur, 0), auMoins: auMoins || partiel, coupe: auMoins };
   }
 
   function page({ TU, esc, d, H }) {
@@ -383,8 +387,11 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // 1. LES SIX NOMBRES
     const K = d.nombres, B0 = (d.chiffres || {}).benefice;
     const VERS = { v6_ventes_jour: 'ventes:tous', v6_a_expedier: 'ventes:a_expedier', v6_non_lus: 'messages:nonlu', retirer: 'achats:retirer', v6_en_vente: 'annonces:en_vente' };   // (v18) le nombre ouvre SA liste, filtrée
-    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${k === 'v6_non_lus' && K.nonLusAuMoins && n != null ? nb(n) + '+' : nb(n)}</b></button>`;
-    const nombres = `<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
+    const nombre = (k, ico, n, page2) => `<button type="button" class="mz-k" data-onglet-b="${page2}"${VERS[k] && n ? ` data-vers12="${VERS[k]}"` : ''} data-accueil="${k}" data-n="${n == null ? '' : n}"><span>${ico}${esc(TU(k.startsWith('v6_') ? k : 'mz_' + k))}</span><b>${((k === 'v6_non_lus' && K.nonLusAuMoins) || (k === 'v6_ventes_jour' && K.ventesJourAuMoins)) && n != null ? nb(n) + '+' : nb(n)}</b>${k === 'retirer' && d.portee ? `<small class="mz-tous" data-mz-portee="tous">${T('portee_tous')}</small>` : ''}</button>`;
+    // (28 déc., v18-stats) LA PORTÉE, DITE : ce que montre le panneau est CE compte ; ce qui vient de l'app (colis à retirer, achats, bénéfice)
+    //   est le total de tous ses comptes comptés (les écartés et les personnels n'y sont pas) — écrit à côté, jamais deviné.
+    const portee = d.portee && d.portee.compte ? `<p class="mz-portee" data-mz-portee="compte">${T('portee_compte', { c: d.portee.compte })}</p>` : '';
+    const nombres = `${portee}<div class="mz-ks">${nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes')}${nombre('v6_a_expedier', I.colis, K.aExpedier, 'ventes')}${nombre('v6_non_lus', I.message, K.nonLus, 'messages')}${nombre('offres', I.offre, K.offres, globalThis.VRM_OFFRES ? 'offres' : 'messages')}${nombre('retirer', I.retirer, K.aRetirer, 'achats')}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
@@ -415,9 +422,9 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // Le bénéfice jour par jour (au-dessus de la ligne : gagné ; en dessous : perdu ; un jour sans prix d'achat connu : rien).
     const fil = (l) => { const h = Math.max(1, ...l.map((x) => Math.abs(x.net || 0))); return `<div class="mz-fil" role="img" aria-label="${T('g_benefice')}">${l.map((x) => `<span title="${esc(x.j)} : ${x.net == null ? '—' : esc(eur(x.net))}">${x.net ? `<i${x.net < 0 ? ' data-moins' : ''} style="height:${Math.max(4, Math.round(Math.abs(x.net) / h * 100))}%"></i>` : ''}</span>`).join('')}</div>`; };
     const parts = (l, lib) => { const t = Math.max(1, ...l.map((x) => x.n)); return `<ul class="mz-parts" aria-label="${lib}">${l.map((x) => `<li><span>${x.t}</span><i class="mz-j" aria-hidden="true"><i style="width:${Math.round(x.n / t * 100)}%"></i></i><b>${nb(x.n)}</b></li>`).join('')}</ul>`; };
-    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && !b.perime && b.nCout && b.net != null ? esc(eur(b.net)) : '—', b ? (!b.perime && b.nCout && b.net == null && b.fraisInconnus > 0 ? T('frais_pas_lus', { n: b.fraisInconnus }) : T('benefice_sur', { n: b.nCout, m: b.n })) : T('pas_lu'), (b && b.dit ? `<div class="mz-age" data-mz-age="${b.perime ? 'perime' : 'ancien'}"><span>${esc(b.dit)}</span><button type="button" class="mz-lien" data-mz-calculer${b.enVol ? ' disabled' : ''}>${T(b.enVol ? 'calcul_vol' : 'calculer')}</button></div>` : '') + (b && !b.perime && b.jours && b.jours.length ? fil(b.jours) : ''))
+    const pro = !d.pro ? '' : chiffre('benefice', I.benefice, T('benefice'), b && !b.perime && b.nCout && b.net != null ? esc(eur(b.net)) : '—', (d.portee ? T('portee_tous') + ' · ' : '') + (b ? (!b.perime && b.nCout && b.net == null && b.fraisInconnus > 0 ? T('frais_pas_lus', { n: b.fraisInconnus }) : T('benefice_sur', { n: b.nCout, m: b.n })) : T('pas_lu')), (b && b.dit ? `<div class="mz-age" data-mz-age="${b.perime ? 'perime' : 'ancien'}"><span>${esc(b.dit)}</span><button type="button" class="mz-lien" data-mz-calculer${b.enVol ? ' disabled' : ''}>${T(b.enVol ? 'calcul_vol' : 'calculer')}</button></div>` : '') + (b && !b.perime && b.jours && b.jours.length ? fil(b.jours) : ''))
       + chiffre('stock', I.annonce, T('stock'), s ? nb(s.num) : '—', s ? T('stock_sous', { m: nb(s.n) }) + (s.nCout ? ' · ' + T('stock_cout', { v: eur(s.cout), n: s.nCout }) : '') : T('pas_lu'), s ? parts(s.ages.map((n, i) => ({ n, t: ['&lt; ' + T('g_7j'), '&lt; ' + T('g_30j'), '&lt; ' + T('g_60j'), T('g_plus')][i] })), T('g_age')) : '')
-      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.paye + ac.expedie + ac.relais) : '—', ac ? T('achats_sous', { k: nb(ac.relies) }) : T('pas_lu'), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
+      + chiffre('achats', I.achats, T('achats'), ac ? nb(ac.paye + ac.expedie + ac.relais) : '—', (d.portee ? T('portee_tous') + ' · ' : '') + (ac ? T('achats_sous', { k: nb(ac.relies) }) : T('pas_lu')), ac ? parts([{ t: T('e_paye'), n: ac.paye }, { t: T('e_expedie'), n: ac.expedie }, { t: T('e_relais'), n: ac.relais }], T('achats')) : '')
       + `<section class="mz-c mz-3" data-mz-pro="acheteurs"><header><h3>${I.acheteurs}${T('acheteurs')}</h3></header>${cl && cl.length ? `<ul class="mz-a">${cl.slice(0, 5).map((x) => { const c = `${H.avatar(x)}<b>${esc(x.qui || '—')}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.nonlu ? '<i class="mz-pt"></i>' : ''}`; return `<li>${x.ici ? `<button type="button" data-mz-conv="${esc(x.conv)}">${c}</button>` : /^(?:[1-9]\d{0,19}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(String(x.conv || '')) ? `<a href="${esc((typeof location !== 'undefined' && /(^|\.)vinted\./.test(location.hostname) ? location.origin : 'https://www.vinted.fr') + '/inbox/' + x.conv)}" target="_blank" rel="noopener" data-mz-conv-vinted="${esc(x.conv)}">${c}</a>` : `<span>${c}</span>`}</li>`; }).join('')}</ul>` : cl ? `<p class="mz-vide">${T('ach_aucun')}</p>` : `<p class="mz-vide">— ${T('pas_lu')}</p>`}</section>`;
 
     // 5. LES DERNIÈRES VENTES
@@ -471,6 +478,8 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-k:first-child{border-left:0}
 .mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
 .mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
+.mz-portee{margin:0 0 -4px;color:var(--n-encre-2);font:400 12.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-ks .mz-k{position:relative}.mz-k small.mz-tous{position:absolute;left:0;right:0;padding-left:inherit;padding-right:inherit;bottom:6px;color:var(--n-encre-2);font:400 11.5px/16px var(--n-police,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mz-k:hover,.mz-o button:hover,.mz-a li>*:hover{background:var(--mz-f2)}
 .mz-k:active,.mz .vu-btn:active,.mz-ic:active,.mz-choix button:active{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important}
 .mz :is(button,a):focus-visible{outline:2px solid var(--mz-a);outline-offset:-2px}

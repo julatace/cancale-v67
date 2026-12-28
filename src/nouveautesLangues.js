@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'chiffres-compte': {
+    en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
+    es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],
+    it: ["L’estensione dice l’account di ogni cifra", "«Questo account» o «Tutti i tuoi account», come nell’app."],
+    de: ["Die Erweiterung nennt das Konto jeder Zahl", "„Dieses Konto“ oder „Alle deine Konten“, wie in der App."],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],
@@ -41,6 +47,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Administración: todas las animaciones', 'Las del principio, en orden, repetidas sin cambiar nada.'],
     it: ['Amministrazione: tutte le animazioni', 'Quelle dell’inizio, in ordine, riviste senza cambiare nulla.'],
     de: ['Verwaltung: alle Animationen', 'Die ersten, der Reihe nach, erneut ohne etwas zu ändern.'],
+  },
+  'favoris-dernier-d-abord': {
+    en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
+    es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],
+    it: ['Preferiti: l’ultimo arrivato parte per primo', 'Un nuovo preferito passa davanti ai più vecchi.'],
+    de: ['Favoriten: der neueste geht zuerst', 'Ein neuer Favorit kommt vor die älteren.'],
   },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],

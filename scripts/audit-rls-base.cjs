@@ -28,6 +28,8 @@
 //   B12 les tâches pg_cron n'appellent que `vrm_cron.appeler` ou la purge de leur historique ; `vrm_cron` n'est pas
 //       appelable par un client ;
 //   B13 les politiques de `realtime.messages` lisent `auth.uid()`.
+//   B14 (28 déc., revue sécurité v18) une table qui garderait un IBAN EN CLAIR (`parrainage_iban`, 049, remplacée par
+//       `affiliation_iban` chiffrée, 072) n'est inscriptible par AUCUN rôle client ni par la clé de service (084).
 // AUCUNE base réelle : rien n'est lu ni écrit ailleurs que dans le Postgres jetable, détruit à la fin.
 // --prouve : chaque mutation (une migration en plus qui rouvre une porte) doit rendre l'audit ROUGE.
 'use strict';
@@ -63,6 +65,7 @@ const MUTATIONS = [
   ['les droits par défaut rendus à anon', 'alter default privileges in schema public grant all on tables to anon;'],
   ['une tâche cron qui lit tout', "select cron.schedule('zz-fuite', '* * * * *', 'select * from public.app_data');"],
   ['une politique permissive sans auth.uid()', 'create policy zz_equipe on public.colis for select to authenticated using (owner is not null);'],
+  ['la table des IBAN en clair redevient inscriptible', 'grant insert, update on public.parrainage_iban to service_role;'],
 ];
 
 if (process.argv.includes('--prouve')) {
@@ -185,6 +188,13 @@ try {
   const rt = q(`select policyname, coalesce(qual, '') || ' ' || coalesce(with_check, ''), array_to_string(roles, ',') from pg_policies where schemaname = 'realtime'`)
     .filter(([, t, roles]) => clientRole(roles) && !/auth\.uid\(\)/.test(t));
   dit(rt.length === 0, 'B13 les politiques de realtime.messages lisent auth.uid()', rt.map((x) => x[0]).join(', '));
+  // B14
+  const IBAN_EN_CLAIR = ['parrainage_iban'];
+  const ibanEcrit = q(`select table_name || ':' || grantee || ':' || privilege_type from information_schema.role_table_grants
+    where table_schema = 'public' and table_name in (${IBAN_EN_CLAIR.map((t) => `'${t}'`).join(', ')})
+      and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC') and privilege_type in ('INSERT', 'UPDATE')`).map((x) => x[0]);
+  const ibanPresentes = Number(q(`select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in (${IBAN_EN_CLAIR.map((t) => `'${t}'`).join(', ')})`)[0][0]);
+  dit(ibanPresentes === IBAN_EN_CLAIR.length && ibanEcrit.length === 0, 'B14 aucun rôle ne peut écrire un IBAN en clair (parrainage_iban : lecture et effacement seulement)', ibanEcrit.join(', '));
 } catch (e) { if (String(e.message) !== 'stop') dit(false, 'lecture du catalogue', String(e.message || e)); }
 finally { arreter(); }
 console.log(`\n${ok} ✅ · ${ko} ❌`);

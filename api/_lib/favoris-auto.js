@@ -161,18 +161,29 @@ export function rendreAutoAncien(d,owner,maintenant){
 // `resoudre(notificationId)` rend la cible prouvée ou lève (jamais devinée).
 export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
   const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
-  const sauts=[],prets=[];let prochainFavori=null,prochaineLigne=null;
+  const sauts=[],prets=[];let prochainFavori=null,prochaineLigne=null,plusRecentAttend=null;
   for(const l of [...lignes].sort((x,y)=>(Date.parse(y.date)||0)-(Date.parse(x.date)||0))){   // 5.818 (Julien, 27 déc.) : le DERNIER favori d'abord, puis on descend
     const t=Date.parse(l.date||'');
     if(!Number.isFinite(t)||t<allumeLe)continue;                    // avant l'allumage, ou date inconnue : jamais repris
     if(maintenant-t>AUTO_FAVORI_MAX_MS){sauts.push({l,raison:'expire'});continue;}
     const quand=t+attenteFavoriMs(l.id,a.reglages);
-    if(quand>maintenant){if(prochainFavori==null||quand<prochainFavori){prochainFavori=quand;prochaineLigne=l;}continue;}
+    if(quand>maintenant){
+      if(prochainFavori==null||quand<prochainFavori){prochainFavori=quand;prochaineLigne=l;}
+      // 5.818 (Julien, 28 déc. : « il y en a un qui vient d'arriver : tu donnes priorité à celui qui vient d'arriver ») : un favori
+      //    qui fait encore SES 20 à 60 s d'attente et qui POURRA partir (identité prouvée, couple jamais traité, pas écarté, personne
+      //    pas contactée) RETIENT les plus anciens : il part le premier, à la fin de son attente (60 s au plus). Rien n'est sauté.
+      if(!plusRecentAttend){let c=null;try{c=resoudre(l.id);}catch{c=null;}
+        if(c&&!coupleDejaTraite(d,c.itemId,c.recipientId)&&!ecarteAuto(d,c.itemId,c.recipientId,maintenant)&&!contacteRecemment(d,c.recipientId,maintenant))plusRecentAttend={l,quand};}
+      continue;
+    }
     let cible;try{cible=resoudre(l.id);}catch{sauts.push({l,raison:'destinataire_non_prouve'});continue;}
     if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;   // déjà fait, ou écarté (14 déc.) : rien à dire de neuf
     if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}
+    if(plusRecentAttend)continue;                                    // plus ancien qu'un favori qui finit son attente : il attend son tour
     prets.push({l,cible});
   }
+  // Retenus pour lui : c'est LUI le prochain (le robot le nomme), à l'heure où son attente finit.
+  if(plusRecentAttend&&!prets.length)return {sauts,prets,prochainFavori:plusRecentAttend.quand,prochaineLigne:plusRecentAttend.l,retenuPar:plusRecentAttend.l.id};
   return {sauts,prets,prochainFavori,prochaineLigne};
 }
 // Dans le comparer-et-échanger : revérifie sur l'état RELU et pose au plus un
@@ -229,7 +240,9 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   //    que l'écart entre deux messages le permet ; sinon l'heure où l'attente du prochain favori finit (`attenteFavoriMs`, la
   //    même graine que le tri), ou la fin de l'écart en cours. Rien de daté ⇒ absent (« — » chez le robot), jamais deviné.
   const premierA=ajoute?Math.max(maintenant,Number(g.prochain)||0):Number.isSafeInteger(prochain)&&prochain>0?Math.max(prochain,maintenant):null;
-  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+  // 5.818 (28 déc.) : l'heure où le favori retenu finit son attente est RENDUE (`jusqua`) : l'agent se réveille à cette heure-là
+  //    (avant : rien n'était rendu, il dormait 2 à 5 min et le nouveau favori partait bien après ses 20 à 60 s).
+  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(!ajoute&&Number.isSafeInteger(prochain)&&prochain>maintenant?{jusqua:prochain}:{}),...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
 }
 // Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
 export function compterAVenir(d,owner,cibles,sauts,maintenant){

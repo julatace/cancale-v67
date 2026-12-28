@@ -174,12 +174,12 @@ async function juger(nav, EXT, seules = null) {
     q = await cas({}); await ouvre(q); await q.clic('[data-vx-maj]'); await att(700); const m = (await q.txt('[data-vx-maj]')) || ''; dit(/\d\d:\d\d/.test(m) && /Messages relus/.test(m), 'I3 « Mis à jour » au plafond : ce qui est lu, et l’heure de la suite', m);
     dit(!q.errs.length, 'I aucune erreur de page', q.errs); await q.close();
   }
-  if (veut('J')) {   // 27 déc. (photo de Julien) : la base saturée ⇒ le panneau s'ouvre quand même, et le dit en 3 s
+  if (veut('J') || veut('L')) {   // 27 déc. (photo de Julien) : la base saturée ⇒ le panneau s'ouvre quand même, et le dit en 3 s
     const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')); const js = man.content_scripts.find((c) => (c.js || []).includes('vrm-badge.js') && c.matches.some((m) => /vinted\.fr/.test(m))).js.filter((x) => !/taches|offre-site/.test(x));
     const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; const E = { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, flux: { okAt: T0 - 9e5 }, liens: [] };
       const L = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: ((l) => ({ lu: T0 - 3e6, total: l.length, liste: l, toutes: l, nTous: l.length, statuts: { en_vente: l.length } }))(['Baskets blanches 42', 'Veste en jean M', 'Sac bandoulière', 'Pull en laine S', 'Robe noire 38'].map((titre, i) => ({ id: String(7000 + i), titre, prix: 20 + i * 9, num: String(12 + i), statut: 'en_vente', jours: 3 + i * 6, vues: 40 + i, favoris: i }))), ventes: { lu: T0 - 3e6, total: 4, liste: ['Bottines 39', 'Manteau gris', 'Jean brut 40', 'Écharpe'].map((titre, i) => ({ tx: String(900 + i), titre, prix: 25 + i * 11, date: T0 - i * 864e5, etat: i ? 'en_route' : 'a_expedier', vendue: true })) }, messages: { lu: T0 - 3e6, liste: ['marie_35', 'lea_b', 'tom_44'].map((qui, i) => ({ conv: String(5001 + i), qui, texte: 'Bonjour, toujours disponible ?', at: T0 - i * 36e5, nonlu: !i, photo: '' })) }, offres: [], autres: null };
-      if (m.action === 'panneauGarde') return S.garde ? { ok: true, etat: E, etatAt: T0 - 6e4, listes: L, listesAt: T0 - 6e4 } : { ok: false };
-      if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, E, S.sansOffre ? { offre: { etat: 'pas-su', plan: null }, vrm: null } : {}, { site: Object.assign({}, E.site, { nom: 'shop_frais' }) }) };
+      if (m.action === 'panneauGarde') return S.gardeSansCompte ? { ok: true, minimal: true, etat: Object.assign({}, E, { site: { id: null, nom: '' }, offre: { etat: 'pas-su', plan: null } }), etatAt: 0, listes: null, listesAt: 0 } : S.garde ? { ok: true, etat: E, etatAt: T0 - 6e4, listes: L, listesAt: T0 - 6e4 } : { ok: false };
+      if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, E, S.sansOffre || S.vrmPasSu ? { offre: { etat: 'pas-su', plan: null }, vrm: null } : {}, { site: Object.assign({}, E.site, { nom: 'shop_frais' }) }) };
       if (m.action === 'carteListes') return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, L, { compte: { id: '111', nom: 'shop_frais' } }) };
       return S.muet ? { __muet: true } : null; };
     const lancer = async (cas) => { const q = await ouvrir(nav, EXT, { url: 'https://www.vinted.fr/inbox/1', html: 'x', scripts: [], rep }); await q.evaluate((c) => { window.__cas = c; }, cas); for (const s of js) await q.addScriptTag({ content: fs.readFileSync(path.join(EXT, s), 'utf8') }); await att(300);
@@ -188,7 +188,9 @@ async function juger(nav, EXT, seules = null) {
       q.lu = () => q.evaluate(() => { const c = window.__racines['vrm-badge'].querySelector('.carte'); return { ouvert: c.classList.contains('on'), menu: c.querySelectorAll('.side6 button, .side6 a').length, muet: !!c.querySelector('[data-panneau-muet]'), reessayer: !!c.querySelector('[data-panneau-reessayer]'), texte: c.textContent.replace(/\s+/g, ' '), etats: window.__msgs.filter((m) => m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)).length, grand: c.hasAttribute('data-grand'), ms: window.__ouvertMs }; }); return q; };
     // On ATTEND l'état voulu (bornes larges : la machine peut être chargée), jamais un délai fixe.
     const jusqua = async (q, ok, ms) => { const t = Date.now(); let a = await q.lu(); while (!ok(a) && Date.now() - t < ms) { await att(150); a = await q.lu(); } return a; };
-    let q = await lancer({ garde: true, muet: true }), a = await q.lu();
+    let q = null, a = null;
+    if (veut('J')) {
+    q = await lancer({ garde: true, muet: true }); a = await q.lu();
     dit(a.ouvert && a.menu >= 6 && /shop_banc/.test(a.texte) && !/Vérification…/.test(a.texte), 'J1 serveur muet : le panneau entier s’ouvre tout de suite, avec ce que l’appareil a gardé', { menu: a.menu, ouvert: a.ouvert });
     const photo = (n) => (process.env.SHOTS ? q.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }) : null); await photo('panneau-garde-des-le-clic');
     a = await jusqua(q, (x) => x.muet, 9000); dit(a.muet && a.reessayer && /dernières données/.test(a.texte), 'J2 … 3 s sans réponse : « VRM ne répond pas, tes dernières données sont là », « Réessayer »', a.texte.slice(0, 200));
@@ -204,9 +206,24 @@ async function juger(nav, EXT, seules = null) {
       dit(!!g && g.ok === true && g.etat.site.id === '111' && g.etat.vrm.connecte === true, `J9 base ${reseau} : le vrai fond rend le panneau depuis l’appareil`, g); dit(!!e && e !== 'RIEN' && e.ok === true && e.site && e.site.id === '111', `J9 base ${reseau} : la vraie réponse « etat » arrive quand même`, e === 'RIEN' ? e : e && { ok: e.ok, site: e.site });
     }
     q = await lancer({ garde: true, sansOffre: true }); await att(600); a = await q.lu(); const plan = await q.evaluate(() => !!window.__racines['vrm-badge'].querySelector('[data-plan9="pro"]')); dit(plan && a.menu >= 6, 'J6 l’offre et le lien pas relus : la dernière réponse connue reste affichée', { plan, menu: a.menu }); dit(!q.errs.length, 'J aucune erreur de page', q.errs); await q.close();
+    }
+    if (veut('L')) {
+    // 28 déc. (Julien : « quand je clique sur VRM, le gros panneau s'ouvre pas ») LE CAS QUI RESTAIT : rien de gardé et la réponse dit « lien pas su »
+    //   (`vrm: null` : jeton en renouvellement, base saturée), ou l'état minimal arrivé avant que le cookie du compte soit lu (`site.id` vide) ⇒
+    //   la PETITE carte s'ouvrait (« pas su », « aucun compte Vinted »). Il faut le grand panneau, tout de suite, et la vraie raison dite.
+    q = await lancer({ garde: false, vrmPasSu: true }); a = await jusqua(q, (x) => x.etats >= 1 && x.ouvert, 6000); await att(400); a = await q.lu();
+    dit(a.ouvert && a.grand && /Ventes/.test(a.texte) && /Achats/.test(a.texte) && !/Vérification…|Détails/.test(a.texte), 'L1 rien de gardé, lien « pas su » : le GRAND panneau, jamais la petite carte', { grand: a.grand, menu: a.menu, texte: a.texte.slice(0, 160) });
+    a = await jusqua(q, (x) => x.reessayer, 9000); dit(a.grand && a.reessayer, 'L1 … et « Réessayer » est là, la raison dite', a.texte.slice(0, 200));
+    if (process.env.SHOTS) for (const w of [1512, 390]) { await q.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await att(500); await q.screenshot({ path: path.join(process.env.SHOTS, 'panneau-lien-pas-su-' + w + '.png') }); }
+    await q.close();
+    q = await lancer({ gardeSansCompte: true, delai: 20000 }); await att(400); a = await q.lu();
+    dit(a.ouvert && a.grand && /Ventes/.test(a.texte) && !/aucun compte Vinted/i.test(a.texte), 'L2 état minimal sans le compte encore lu : le GRAND panneau, jamais « aucun compte Vinted »', { grand: a.grand, texte: a.texte.slice(0, 160) }); await q.close();
+    }
+    if (veut('J')) {
     const src = path.join(EXT, 'background.js'), g = (uid, owner) => ({ v: 1, owner, c: { ['vinted:' + uid]: { etat: { at: Date.now(), v: { ok: true, gardee: true, site: { id: uid } } } } } }), S = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox' };
     const garde = async (uid, owner) => { const f = faireFond({ src, store: { vrmPanneauGarde: g(uid, owner) }, connecte: '111' }); let n = 0; f.ctx.sbGet = async () => { n++; return null; }; f.ctx.fetch = async () => { n++; throw new Error('réseau'); }; const r = typeof f.ctx.panneauGarde === 'function' ? await f.ctx.panneauGarde(S) : {}; return { ok: r.ok, n, etat: r.etat }; };
     const b = await garde('111', 'owner-banc'); dit(b.ok === true && b.n === 0, 'J7 l’état gardé se rend sans aucune requête', b); const vu = (x) => (x.etat && x.etat.gardee) === true; dit(!vu(await garde('222', 'owner-banc')) && !vu(await garde('111', 'owner-autre')) && vu(await garde('111', 'owner-banc')), 'J7 … jamais celui d’un autre compte Vinted, ni d’un autre compte VRM');
+    }
   }
   if (veut('K')) {   // 27 déc. (photos de Julien) : « À regarder » ne cache aucun bouton du site ; « pas parti · Réessayer · Ouvrir »
     const tache = { id: 'file:f1', type: 'message', ronds: ['echec'], src: 'file', fid: 'f1', site: 'vinted', conv: '5001', relance: true, statut: 'echec', titre: 'marie_35', raison: 'La page n’était pas la bonne', geste: '', at: 1, etape: { c: 'rien_parti' } };
@@ -241,6 +258,8 @@ const MUTATIONS = {
   'attend-le-serveur': ['J', 'vrm-badge.js', '\n  ouvrirGarde();\n  rafraichir();', '\n  rafraichir();'],
   'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', 'void 0;'],
   'petite-carte': ['J', 'vrm-badge.js', 'if (!e && !lignePerime && grandVide())', 'if (false)'],
+  'petite-carte-pas-su': ['L', 'vrm-badge.js', 'if (e && !e.vrm && !lignePerime && !formulaireDemande && grandVide())', 'if (false)'],
+  'garde-sans-compte': ['L', 'vrm-badge.js', "if (g.etat.plateforme === 'vinted' && !(g.etat.site && g.etat.site.id)) return;", ''],
   'garde-autre-compte': ['J', 'background.js', "g.owner === String(s.user_id) ? g.c['vinted:' + uid] : null", 'true ? Object.values(g.c)[0] : null'],
   'raison-perdue': ['H', 'background.js', "runActive({ demandee: true })", "runActive()"],
   'pilotage-ignore': ['H', 'background.js', '    if (g && g.dep) {', '    if (false) {'],
@@ -264,7 +283,7 @@ const MUTATIONS = {
   'action-sans-pause': ['G', 'vrm-action.js', 'rendre(); } }, 200);', 'rendre(); } }, 0);'],
 };
 // Une zone = SON navigateur, et au plus 4 min : un onglet qui plante ne fige plus l'audit. Sans réponse ⇒ une seconde fois, puis rouge (« non conclu »).
-const ZONES = 'ABCDEFGHIJK'.split('');
+const ZONES = 'ABCDEFGHIJKL'.split('');
 async function zone(z, EXT) {
   for (let essai = 0; essai < 2; essai++) {
     const o0 = ok, k0 = ko; const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] }); let m = null;
