@@ -1,6 +1,6 @@
 /* ── src/ebay/controle-ebay.css — LE CONTRÔLE eBAY (28 déc. 2026, lot v18-ebay2 ; src/ebay/ControleEbay.jsx) ─────────────────
    Julien : « sur eBay, j'aime pas trop le design ». Sobre : noir (jetons `--ro-*` de src/navigation/espaces.css), coins CARRÉS
-   (rayon 4), cadres d'un filet, l'accent teal (`--vrm-vif`) RARE (le seul plein, le point d'un geste), rien ne bouge au chargement
+   (rayon 4), cadres d'un filet, le seul plein à l'encre (`--ro-t`, comme le reste de l'app), l'accent teal (`--vrm-vif`) RARE (le point d'un geste, la jauge d'un brouillon prêt), rien ne bouge au chargement
    (aucune animation, aucune transition d'entrée). Cibles au doigt 44 px. Couche `vrm-ordi` : elle passe les règles d'avant. */
 @layer vrm-ordi {
   .ebc-cadre { box-sizing: border-box; margin: 0 0 12px; padding: 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); animation: none; transition: none; min-width: 0; }
@@ -24,8 +24,8 @@
   .ebc-touche:hover:not(:disabled) { background: var(--ro-2, transparent); }
   .ebc-touche:focus-visible { outline: 2px solid var(--vrm-vif, #0A6A71); outline-offset: 2px; }
   .ebc-touche:disabled { opacity: .5; cursor: default; }
-  .ebc-touche.est-plein { border-color: var(--vrm-vif, #0A6A71); background: var(--vrm-vif, #0A6A71); color: var(--vrm-sur-vif, #fff); }
-  .ebc-touche.est-plein:hover:not(:disabled) { background: var(--vrm-vif, #0A6A71); filter: brightness(1.08); }
+  .ebc-touche.est-plein { border-color: var(--ro-t, #131316); background: var(--ro-t, #131316); color: var(--ro-sur, #fff); }
+  .ebc-touche.est-plein:hover:not(:disabled) { background: var(--ro-t, #131316); opacity: .9; }
   .ebc-touche.est-discret { border-color: transparent; color: var(--ro-t2, inherit); }
   .ebc-large { width: 100%; margin: 10px 0 0; }
   @media (min-width: 744px) { .ebc-large { width: auto; min-width: 240px; } }
