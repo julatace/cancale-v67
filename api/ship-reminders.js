@@ -142,8 +142,7 @@ import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
 // (28 déc., lot v18-mcp) « Brancher Claude » : le serveur MCP en LECTURE SEULE (api/_lib/claude-mcp.js), servi ici parce que les
 // lectures du bilan (`lireDonneesBilan`) vivent ici — aucune fonction `api/` de plus (12 au plus). L'accès : api/_lib/claude-acces.js.
 import { verifierAcces, enteteNonAutorise } from './_lib/claude-acces.js';
-import { traiterMcp } from './_lib/claude-mcp.js';
-import { calculsOuverts, porteeApp, routeAppOuverte, OFFRE_CIBLE_CALCULS } from './_lib/plan-regle.js';
+import { traiterMcp, droitsDeRegle } from './_lib/claude-mcp.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
@@ -2451,9 +2450,7 @@ async function routeClaudeMcp(req, res) {
   // L'offre : abonnement coupé ⇒ rien ; 9,99 € Vinted ⇒ rien (l'app est fermée) ; sans les calculs ⇒ pas d'argent ni de ventes.
   // « Pas su » (null) ne coupe pas, comme le widget.
   const [acces, regle] = await Promise.all([accesVendeur(v.owner).catch(() => null), regleDuVendeur(v.owner).catch(() => null)]);
-  const plan = regle ? regle.plan : null;
-  const droits = { acces, extensionSeule: !!(regle && !routeAppOuverte(porteeApp(regle.plan, regle.plateforme), 'widget')),
-    calculs: plan == null ? null : calculsOuverts(plan), offreCalculs: OFFRE_CIBLE_CALCULS };
+  const droits = droitsDeRegle(acces, regle);
   return contexteVendeur.run({ owner: v.owner }, async () => {
     const r = await traiterMcp({ methode: req.method, entetes: req.headers || {}, corps, lecteurs: lecteursClaude(v.owner), droits, maintenant: Date.now() });
     return repondreMcp(r);

@@ -29,6 +29,17 @@ import { enLigneWidget } from './enligne-widget.js';
 import { minuitParis, dateParis, plusJours } from './semaine-paris.js';
 import { attribuerVentesFavoris } from '../../src/favorisVentes.js';
 import { ecartPct } from '../../src/statsVentes.js';
+import { calculsOuverts, porteeApp, routeAppOuverte, OFFRE_CIBLE_CALCULS } from './plan-regle.js';
+
+// LES DROITS D'UN APPEL, la règle du widget (api/widget.js) : `acces` = `accesVendeur` (false ⇒ rien) ; `regle` = `regleDuVendeur`
+// (null = pas su ⇒ rien de bridé). 9,99 € Vinted (l'app fermée, `routeAppOuverte(…, 'widget')`) ⇒ rien ; sans les calculs
+// (`calculsOuverts`) ⇒ ni argent ni ventes.
+export function droitsDeRegle(acces, regle) {
+  const plan = regle ? regle.plan : null;
+  return { acces: acces === false ? false : acces === true ? true : null,
+    extensionSeule: !!(regle && !routeAppOuverte(porteeApp(regle.plan, regle.plateforme), 'widget')),
+    calculs: plan == null ? null : calculsOuverts(plan), offreCalculs: OFFRE_CIBLE_CALCULS };
+}
 
 export const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const NOM_SERVEUR = { name: 'vrm', title: 'VRM', version: '1.0.0' };
