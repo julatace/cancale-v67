@@ -78,7 +78,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted, Leboncoin, eBay,
 
 | autorisation | justification à coller |
 |---|---|
-| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons sont rangés dans l'espace VRM de l'utilisateur pour exécuter les actions qu'il commande. |
+| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons ne sont rangés dans l'espace VRM de l'utilisateur que s'il l'accepte (« Autoriser » dans l'extension ; sinon ils ne quittent pas le navigateur), pour exécuter les actions qu'il commande. |
 | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond de 50 actions par heure, commandes en attente, dates des tâches. |
 | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein (plafonds, pauses, files d'attente) : sans ce droit, une écriture refusée ferait oublier une pause ou un plafond. Rien n'est envoyé ailleurs ; les mémos de l'extension restent bornés. |
 | `offscreen` | Ouvrir un document invisible de l'extension pour utiliser le modèle de langue intégré à Chrome (sur l'appareil) quand le service worker ne l'expose pas : rédiger une réponse à un acheteur, si le vendeur l'a activé et que son offre la comprend. Aucune page web chargée, rien d'envoyé ailleurs. |

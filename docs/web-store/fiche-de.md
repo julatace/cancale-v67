@@ -65,7 +65,7 @@ Die eigenen Verkäuferkonten des Nutzers (Vinted und eBay; Leboncoin und Vestiai
 
 | Berechtigung | Begründung |
 |---|---|
-| `cookies` | Die Sitzungs-Cookies von Vinted lesen (access_token_web, refresh_token_web, anon_id), um zu wissen, welches Vinted-Konto angemeldet ist, und nur in seinem Namen zu handeln; diese Tokens werden im VRM-Bereich des Nutzers abgelegt, um die von ihm angestoßenen Aktionen auszuführen. Kein anderes Cookie wird gelesen. |
+| `cookies` | Die Sitzungs-Cookies von Vinted lesen (access_token_web, refresh_token_web, anon_id), um zu wissen, welches Vinted-Konto angemeldet ist, und nur in seinem Namen zu handeln; diese Tokens werden nur dann im VRM-Bereich des Nutzers abgelegt, wenn er zustimmt („Erlauben“ in der Erweiterung; sonst verlassen sie den Browser nicht), um die von ihm angestoßenen Aktionen auszuführen. Kein anderes Cookie wird gelesen. |
 | `storage` | Den Zustand der Erweiterung zwischen zwei Weckvorgängen des Service Workers behalten: VRM-Sitzung, Zähler des stündlichen Aktionslimits, wartende Befehle, Termine der Aufgaben. |
 | `unlimitedStorage` | Diesen Zustand nie verlieren, weil der lokale 10-MB-Speicher voll ist: ein abgelehnter Schreibvorgang würde eine Sicherheitspause oder ein Limit vergessen. Deshalb wird nichts anderswohin gesendet. |
 | `alarms` | Wiederkehrende Aufgaben neu starten: Lesen der Konten (alle 10 bis 20 Minuten), wartende Fotos, Erneuerung der VRM-Sitzung. |

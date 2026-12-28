@@ -65,7 +65,7 @@ Collegare gli account di rivendita dell'utente (Vinted ed eBay; Leboncoin e Vest
 
 | autorizzazione | giustificazione |
 |---|---|
-| `cookies` | Leggere i cookie di sessione di Vinted (access_token_web, refresh_token_web, anon_id) per sapere quale account Vinted è collegato e agire solo per suo conto; questi token sono salvati nello spazio VRM dell'utente per eseguire le azioni che richiede. Nessun altro cookie viene letto. |
+| `cookies` | Leggere i cookie di sessione di Vinted (access_token_web, refresh_token_web, anon_id) per sapere quale account Vinted è collegato e agire solo per suo conto; questi token sono salvati nello spazio VRM dell'utente solo se lo accetta (« Autorizza » nell'estensione; altrimenti non lasciano il browser), per eseguire le azioni che richiede. Nessun altro cookie viene letto. |
 | `storage` | Conservare lo stato dell'estensione tra due risvegli del service worker: sessione VRM, contatori del limite di azioni orario, comandi in attesa, date delle attività. |
 | `unlimitedStorage` | Non perdere mai questo stato perché la memoria locale da 10 MB è piena: una scrittura rifiutata dimenticherebbe una pausa o un limite di sicurezza. Nulla viene inviato altrove per questo. |
 | `alarms` | Rilanciare le attività periodiche: lettura degli account (ogni 10–20 minuti), foto in attesa, rinnovo della sessione VRM. |

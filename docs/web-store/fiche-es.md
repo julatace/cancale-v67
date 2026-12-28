@@ -65,7 +65,7 @@ Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y 
 
 | permiso | justificación |
 |---|---|
-| `cookies` | Leer las cookies de sesión de Vinted (access_token_web, refresh_token_web, anon_id) para saber qué cuenta de Vinted está conectada y actuar solo en su nombre; estos tokens se guardan en el espacio VRM del usuario para ejecutar las acciones que pide. No se lee ninguna otra cookie. |
+| `cookies` | Leer las cookies de sesión de Vinted (access_token_web, refresh_token_web, anon_id) para saber qué cuenta de Vinted está conectada y actuar solo en su nombre; estos tokens solo se guardan en el espacio VRM del usuario si lo acepta (« Autorizar » en la extensión; si no, no salen del navegador), para ejecutar las acciones que pide. No se lee ninguna otra cookie. |
 | `storage` | Conservar el estado de la extensión entre dos despertares del service worker: sesión VRM, contadores del límite de acciones por hora, órdenes pendientes, fechas de las tareas. |
 | `unlimitedStorage` | No perder nunca ese estado porque el almacenamiento local de 10 MB esté lleno: una escritura rechazada olvidaría una pausa o un límite de seguridad. No se envía nada a otro sitio por ello. |
 | `alarms` | Relanzar las tareas periódicas: lectura de las cuentas (cada 10 a 20 minutos), fotos pendientes, renovación de la sesión VRM. |
