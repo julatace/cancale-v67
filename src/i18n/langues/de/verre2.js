@@ -26,6 +26,8 @@ export default {
   "verre2.msg.aucuneOffre": "Hier wartet kein Angebot.",
   "verre2.msg.litiges": "Streitfälle",
   "verre2.msg.aucunLitige": "Hier gibt es keinen offenen Streitfall.",
+  "vente.litige.renvoie": "Streitfall · der Käufer schickt den Artikel zurück",
+  "vente.litige.renvoieAide": "Streitfall auf Vinted offen: Der Käufer schickt den Artikel mit SEINEM Etikett zurück. Nichts zu drucken oder abzugeben.",
   "ms.msg.anciennes": "Auch ältere als 7 Tage zeigen · {n}",
   "ms.msg.masquee": "Gespräch ausgeblendet",
   "ms.msg.remettre": "Wieder in die Liste",

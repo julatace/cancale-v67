@@ -12530,6 +12530,9 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   if (annuleeTxn) return { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus." };
   // Litige : la liste montre le statut du colis de RETOUR (« déposé en point
   // relais ») — la transaction dit ce qui se passe vraiment (17 oct.).
+  // (28 déc., Julien : « nous, on ne reçoit pas le bordereau, c'est l'acheteur qui le reçoit ») Une VENTE en litige lu dans sa
+  // conversation (src/litigeFil.js) : l'acheteur renvoie l'article — aucun bordereau pour lui, rien à imprimer ni à déposer.
+  if (o._litige === 'conversation') return { label: tr('vente.litige.renvoie'), color: C.warn, step: 0, aide: tr('vente.litige.renvoieAide') };
   const et = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
   if (et && et.s === 440) return { label: 'Retour en cours', color: C.warn, step: 0, aide: "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive." };
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };

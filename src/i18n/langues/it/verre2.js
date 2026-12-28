@@ -26,6 +26,8 @@ export default {
   "verre2.msg.aucuneOffre": "Nessuna offerta in attesa qui.",
   "verre2.msg.litiges": "Contestazioni",
   "verre2.msg.aucunLitige": "Nessuna contestazione aperta qui.",
+  "vente.litige.renvoie": "Contestazione · l'acquirente rispedisce l'articolo",
+  "vente.litige.renvoieAide": "Contestazione aperta su Vinted: l'acquirente rispedisce l'articolo con la SUA etichetta. Niente da stampare né da consegnare.",
   "ms.msg.anciennes": "Mostra anche quelle di oltre 7 giorni · {n}",
   "ms.msg.masquee": "Conversazione nascosta",
   "ms.msg.remettre": "Rimetti nell'elenco",

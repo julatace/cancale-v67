@@ -18953,7 +18953,7 @@ async function capterConfirmations(uid) {
 //    posé pour le widget et les rappels les exclut. Lecture ratée ⇒ `null` :
 //    on n'exclut RIEN (sur-exclure cacherait un vrai colis à poster).
 function TXN_NE_S_EXPEDIE_PLUS(st) { const n = parseInt(String(st == null ? '' : st), 10); return Number.isFinite(n) && (n === 220 || n >= 430); }
-const SELECT_LITIGES_EXT = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id';   // = src/litigeFil.js SELECT_LITIGES
+const SELECT_LITIGES_EXT = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id,cote:data->payload->>cote';   // = src/litigeFil.js SELECT_LITIGES
 async function transactionsQuiNeSExpedientPlus(uid) {
   if (!uid) return null;
   const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,st:meta->>status,su:meta->>status_updated_at`);
@@ -56643,14 +56643,18 @@ function litigeDuFil(json) {
   }
   if (!tx || (txConv && txConv !== tx)) return null;
   const cid = c.id != null && /^\d{1,20}$/.test(String(c.id)) ? String(c.id) : '';
-  return { tx, at: Number.isFinite(at) ? new Date(at).toISOString() : null, cid };
+  // `cote` : 'seller' seulement si la transaction de la conversation le DIT ; sinon '' (à prouver par l'appelant, par identité).
+  return { tx, at: Number.isFinite(at) ? new Date(at).toISOString() : null, cid, cote: cote === 'seller' ? 'seller' : '' };
 }
-// Les lignes `harvest_{uid}_litige_*` lues (projection `id, tx, tx2, at, at2, cid`) ⇒ Map n° de transaction → { at (ms|NaN), cid }.
-// Une ligne sans n° lisible ne compte pas ; deux lignes du même n° : le signalement le plus ANCIEN.
+// Les lignes `harvest_{uid}_litige_*` lues (projection `id, tx, tx2, at, at2, cid, cote`) ⇒ Map n° de transaction → { at (ms|NaN), cid }.
+// (28 déc., Julien : « on reçoit un bordereau seulement si c'est un litige sur un ACHAT ») Seules les lignes d'une VENTE PROUVÉE
+// (`cote: 'seller'`, établi par la transaction elle-même) comptent : un litige d'achat (son bordereau à lui, Achats → Retours et
+// litiges) n'est jamais posé sur une vente, et une ligne au côté pas su ne compte pas. Une ligne sans n° lisible ne compte pas ;
+// deux lignes du même n° : le signalement le plus ANCIEN.
 function litigesParTransaction(lignes) {
   const out = new Map();
   for (const r of Array.isArray(lignes) ? lignes : []) {
-    if (!r) continue;
+    if (!r || String(r.cote || '') !== 'seller') continue;
     const suffixe = (/_litige_(\d{1,20})$/.exec(String(r.id || '')) || [])[1] || '';
     const tx = [r.tx, r.tx2, suffixe].map((x) => String(x == null ? '' : x).trim()).find((x) => /^\d{1,20}$/.test(x));
     if (!tx) continue;
@@ -56686,15 +56690,32 @@ function venteAvecLitige(o, litiges, etats) {
   const tx = String(o.transaction_id), lit = litiges.get(tx);
   if (!lit) return o;
   const e = litigeFilEtat(lit, typeof etats === 'function' ? etats(tx) : null);
-  if (e === 'litige') return Object.assign({}, o, { status: LITIGE_FIL_STATUT, _litige: 'conversation' });
-  if (e === 'retour') return Object.assign({}, o, { status: 'Retour initié', _litige: 'retour' });
-  return o;
+  if (!e) return o;
+  // une COPIE qui garde tout, champs cachés compris (`_acc`, le compte de la vente, est posé non énumérable par ses lecteurs)
+  const c = Object.defineProperties({}, Object.getOwnPropertyDescriptors(o));
+  Object.defineProperty(c, 'status', { value: e === 'retour' ? 'Retour initié' : LITIGE_FIL_STATUT, enumerable: true, writable: true, configurable: true });
+  Object.defineProperty(c, '_litige', { value: e === 'retour' ? 'retour' : 'conversation', enumerable: true, writable: true, configurable: true });
+  return c;
 }
 // </litige-fil-regle>
 // La ligne légère `harvest_{uid}_litige_{tx}` : `true` rangée · `null` notre base a refusé · `false` rien à ranger. Le PREMIER
 // signalement lu est gardé (une ligne déjà là n'est pas réécrite : `signale_le` ne recule jamais vers une date plus récente).
+// (28 déc., Julien : « c'est l'ACHETEUR qui reçoit le bordereau ; nous, seulement si c'est un litige sur un ACHAT ») Le CÔTÉ vient
+// de la transaction elle-même, jamais d'un mot : la conversation qui le dit, sinon SA transaction relue (`user_side`), sinon SA
+// présence dans les ventes lues de CE compte. Pas prouvé VENDEUR ⇒ rien n'est rangé (un litige d'achat reste aux Achats).
+async function coteLitigeVendeur(uid, tx) {
+  const t = await sbGet(`app_data?id=eq.harvest_${uid}_txn_${tx}&select=cote:data->payload->transaction->>user_side`).catch(() => null);
+  if (t === null) return null;
+  const c = Array.isArray(t) && t[0] ? String(t[0].cote || '') : '';
+  if (c) return c === 'seller';
+  const v = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(tx) }]))}&select=id`).catch(() => null);
+  if (v === null) return null;
+  return Array.isArray(v) && v.length > 0;
+}
 async function rangerLitigeConversation(uid, v, domain) {
   if (!uid || !v || !/^\d{1,20}$/.test(String(v.tx || ''))) return false;
+  const vendeur = v.cote === 'seller' ? true : await coteLitigeVendeur(uid, String(v.tx));
+  if (vendeur !== true) { noterDiag(vendeur === null ? 'litige_conv_cote_pas_su' : 'litige_conv_achat'); return vendeur === null ? null : false; }
   const id = `harvest_${uid}_litige_${v.tx}`;
   const deja = await sbGet(`app_data?id=eq.${id}&select=at:data->payload->>signale_le`).catch(() => null);
   if (deja === null) return null;
@@ -56702,7 +56723,7 @@ async function rangerLitigeConversation(uid, v, domain) {
   if (Array.isArray(deja) && deja[0] && (!v.at || (Number.isFinite(avant) && avant <= litigeFilMs(v.at)))) return true;
   const ok = await supabaseUpsert('app_data', [{ id, data: {
     type: 'litige', uid: String(uid), domain: domain || 'www.vinted.fr', capturedAt: new Date().toISOString(),
-    payload: { transaction_id: String(v.tx), signale_le: v.at || null, source: 'conversation', ...(v.cid ? { conversation_id: v.cid } : {}) } } }], 'id');
+    payload: { transaction_id: String(v.tx), signale_le: v.at || null, source: 'conversation', cote: 'seller', ...(v.cid ? { conversation_id: v.cid } : {}) } } }], 'id');
   noterDiag(ok === false ? 'litige_conv_ecriture_ratee' : 'litige_conv_ecrit');
   return ok === false ? null : true;
 }

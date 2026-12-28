@@ -66,14 +66,18 @@ function litigeDuFil(json) {
   }
   if (!tx || (txConv && txConv !== tx)) return null;
   const cid = c.id != null && /^\d{1,20}$/.test(String(c.id)) ? String(c.id) : '';
-  return { tx, at: Number.isFinite(at) ? new Date(at).toISOString() : null, cid };
+  // `cote` : 'seller' seulement si la transaction de la conversation le DIT ; sinon '' (à prouver par l'appelant, par identité).
+  return { tx, at: Number.isFinite(at) ? new Date(at).toISOString() : null, cid, cote: cote === 'seller' ? 'seller' : '' };
 }
-// Les lignes `harvest_{uid}_litige_*` lues (projection `id, tx, tx2, at, at2, cid`) ⇒ Map n° de transaction → { at (ms|NaN), cid }.
-// Une ligne sans n° lisible ne compte pas ; deux lignes du même n° : le signalement le plus ANCIEN.
+// Les lignes `harvest_{uid}_litige_*` lues (projection `id, tx, tx2, at, at2, cid, cote`) ⇒ Map n° de transaction → { at (ms|NaN), cid }.
+// (28 déc., Julien : « on reçoit un bordereau seulement si c'est un litige sur un ACHAT ») Seules les lignes d'une VENTE PROUVÉE
+// (`cote: 'seller'`, établi par la transaction elle-même) comptent : un litige d'achat (son bordereau à lui, Achats → Retours et
+// litiges) n'est jamais posé sur une vente, et une ligne au côté pas su ne compte pas. Une ligne sans n° lisible ne compte pas ;
+// deux lignes du même n° : le signalement le plus ANCIEN.
 function litigesParTransaction(lignes) {
   const out = new Map();
   for (const r of Array.isArray(lignes) ? lignes : []) {
-    if (!r) continue;
+    if (!r || String(r.cote || '') !== 'seller') continue;
     const suffixe = (/_litige_(\d{1,20})$/.exec(String(r.id || '')) || [])[1] || '';
     const tx = [r.tx, r.tx2, suffixe].map((x) => String(x == null ? '' : x).trim()).find((x) => /^\d{1,20}$/.test(x));
     if (!tx) continue;
@@ -109,15 +113,18 @@ function venteAvecLitige(o, litiges, etats) {
   const tx = String(o.transaction_id), lit = litiges.get(tx);
   if (!lit) return o;
   const e = litigeFilEtat(lit, typeof etats === 'function' ? etats(tx) : null);
-  if (e === 'litige') return Object.assign({}, o, { status: LITIGE_FIL_STATUT, _litige: 'conversation' });
-  if (e === 'retour') return Object.assign({}, o, { status: 'Retour initié', _litige: 'retour' });
-  return o;
+  if (!e) return o;
+  // une COPIE qui garde tout, champs cachés compris (`_acc`, le compte de la vente, est posé non énumérable par ses lecteurs)
+  const c = Object.defineProperties({}, Object.getOwnPropertyDescriptors(o));
+  Object.defineProperty(c, 'status', { value: e === 'retour' ? 'Retour initié' : LITIGE_FIL_STATUT, enumerable: true, writable: true, configurable: true });
+  Object.defineProperty(c, '_litige', { value: e === 'retour' ? 'retour' : 'conversation', enumerable: true, writable: true, configurable: true });
+  return c;
 }
 // </litige-fil-regle>
 
 export { LITIGE_FIL_LIEN, LITIGE_FIL_STATUT, LITIGE_FIL_CODE, litigeFilMs, litigeDuFil, litigesParTransaction, litigeFilEtat, txnAvecLitige, venteAvecLitige };
 // La lecture des lignes de litige (légère : des scalaires, jamais `data`).
-export const SELECT_LITIGES = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id';
+export const SELECT_LITIGES = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id,cote:data->payload->>cote';
 // MESSAGES · « Litiges » : les conversations Vinted d'une vente en litige ouvert (ou en retour), par IDENTITÉ — le n° de
 // conversation rangé avec le litige, ou le n° de transaction de la paire reliée au fil ; jamais un mot du message.
 // `litiges` : Map (litigesParTransaction) ; `etats(tx)` : { s, su } relu ou null. Rend un Set des n° de conversation ET de
@@ -135,3 +142,14 @@ export function identitesEnLitige(litiges, etats) {
 // Un fil (src/filUnique.js : `convs` = [{ plateforme, conv, tx: 'vinted:{n°}' }]) est-il en litige ?
 export const filEnLitige = (f, ids) => !!(ids && ids.size && f && Array.isArray(f.convs) && f.convs.some((c) => c && c.plateforme === 'vinted'
   && ((c.conv != null && ids.has('conv:' + String(c.conv))) || (c.tx != null && String(c.tx) !== '' && ids.has('tx:' + String(c.tx).replace(/^vinted:/, ''))))));
+// LES VENTES LUES AVEC LEURS LITIGES — la même pose pour l'app (`ventesAvecLitiges`, src/App.jsx) et le serveur (bilan de la
+// semaine et du mois, contrôle de nuit, widget : `ventesFaites` / `ventesDeclarables` reçoivent les ventes ainsi posées, la même
+// suite ⇒ le même CA partout). `lignesLitiges` : les lignes `harvest_*_litige_*` (projection SELECT_LITIGES) ; `txns` : les états
+// relus ({ tx, s, su }). L'une ou l'autre pas lue ⇒ `null` (pas su : jamais une vente en litige comptée vendue).
+export function ventesAvecLitigesLues(orders, lignesLitiges, txns) {
+  if (!Array.isArray(lignesLitiges) || !Array.isArray(txns)) return null;
+  const lit = litigesParTransaction(lignesLitiges);
+  if (!lit.size || !Array.isArray(orders)) return orders;
+  const par = new Map(txns.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
+  return orders.map((o) => venteAvecLitige(o, lit, (tx) => par.get(tx) || null));
+}

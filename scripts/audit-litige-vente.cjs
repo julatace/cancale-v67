@@ -34,6 +34,8 @@ const MUTATIONS = {
   'sans-retour': ["if (s === 440) return 'retour';", ''],
   'statut-vendu': ["const LITIGE_FIL_STATUT = 'Litige en cours - transaction suspendue';", "const LITIGE_FIL_STATUT = 'Litige en cours';"],
   'achat-aussi': ["if (cote && cote !== 'seller') return null;", ''],
+  'cote-ignore': ["if (!r || String(r.cote || '') !== 'seller') continue;", 'if (!r) continue;'],
+  'achat-range': ["if (vendeur !== true) { noterDiag(", "if (false) { noterDiag("],
   'resume-sans-litige': ["|| litigeFilEtat(litiges.get(tx), { s: r.st, su: r.su })) out.add(tx);", ") out.add(tx);"],
   'panneau-sans-litige': ["          if (e0) x._lect.push({ source: 'litige'", "          if (false) x._lect.push({ source: 'litige'"],
 };
@@ -92,16 +94,16 @@ const ms = (n) => Number(S(n)) * 1000;
 
   console.log('L1. La conversation ⇒ le litige (app = serveur = extension)');
   const CAS = [
-    ['la suite réelle (Problème après la livraison, lien /issue_details)', conv(SUITE), { tx: TX, at: AT, cid: CID }],
-    ['« Problème signalé » (forme du 28 déc.)', conv([sys(3, 'Problème signalé', LIEN(TX))]), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID }],
-    ['un autre libellé, la même identité (le titre ne compte pas)', conv([sys(3, 'Problem reported', LIEN(TX))]), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID }],
+    ['la suite réelle (Problème après la livraison, lien /issue_details)', conv(SUITE), { tx: TX, at: AT, cid: CID, cote: '' }],
+    ['« Problème signalé » (forme du 28 déc.)', conv([sys(3, 'Problème signalé', LIEN(TX))]), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID, cote: '' }],
+    ['un autre libellé, la même identité (le titre ne compte pas)', conv([sys(3, 'Problem reported', LIEN(TX))]), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID, cote: '' }],
     ['le lien dans le message d’une PERSONNE ⇒ rien', conv([msg(3, 'regarde ' + LIEN(TX))]), null],
     ['aucun lien (vente normale livrée) ⇒ rien', conv(SUITE.slice(0, 5)), null],
     ['deux n° différents ⇒ rien (doute)', conv([sys(3, 'Problème signalé', LIEN(TX)), sys(4, 'Problème signalé', LIEN('24000000002'))]), null],
     ['n° qui contredit la transaction de la conversation ⇒ rien', conv([sys(3, 'Problème signalé', LIEN(TX))], { transaction: { id: 24000000009, current_user_side: 'seller' } }), null],
     ['vu côté ACHETEUR (un de ses achats) ⇒ rien', conv([sys(3, 'Problème signalé', LIEN(TX))], { transaction: { id: Number(TX), current_user_side: 'buyer' } }), null],
-    ['vu côté vendeur, transaction concordante', conv([sys(3, 'Problème signalé', LIEN(TX))], { transaction: { id: Number(TX), current_user_side: 'seller' } }), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID }],
-    ['date ISO (autre forme de created_at_ts)', conv([{ entity_type: 'status_message', created_at_ts: '2026-12-25T10:00:00+01:00', entity: { title: 'x', subtitle: LIEN(TX) } }]), { tx: TX, at: '2026-12-25T09:00:00.000Z', cid: CID }],
+    ['vu côté vendeur, transaction concordante', conv([sys(3, 'Problème signalé', LIEN(TX))], { transaction: { id: Number(TX), current_user_side: 'seller' } }), { tx: TX, at: new Date(ms(3)).toISOString(), cid: CID, cote: 'seller' }],
+    ['date ISO (autre forme de created_at_ts)', conv([{ entity_type: 'status_message', created_at_ts: '2026-12-25T10:00:00+01:00', entity: { title: 'x', subtitle: LIEN(TX) } }]), { tx: TX, at: '2026-12-25T09:00:00.000Z', cid: CID, cote: '' }],
   ];
   for (const [nom, j, att] of CAS) {
     const r = trois.map(([, M]) => JSON.stringify(M.litigeDuFil(JSON.parse(JSON.stringify(j)))));
@@ -109,7 +111,7 @@ const ms = (n) => Number(S(n)) * 1000;
   }
 
   console.log('L2. La suite réelle, état par état');
-  const lit = A.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT, cid: CID }]);
+  const lit = A.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT, cid: CID, cote: 'seller' }]);
   const l = lit.get(TX);
   const ETAPES = [
     ['livrée (230), puis le litige signalé', { s: '230', su: new Date(ms(2)).toISOString() }, 'litige'],
@@ -121,11 +123,12 @@ const ms = (n) => Number(S(n)) * 1000;
     ['finalisée AVANT le signalement (450 plus ancien) ⇒ le litige tient', { s: '450', su: new Date(ms(20)).toISOString() }, 'litige'],
   ];
   for (const [nom, e, att] of ETAPES) {
-    const r = trois.map(([, M]) => String(M.litigeFilEtat(M === X ? X.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT }]).get(TX) : l, e)));
+    const r = trois.map(([, M]) => String(M.litigeFilEtat(M === X ? X.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT, cote: 'seller' }]).get(TX) : l, e)));
     dit(r.every((x) => x === String(att)), 'L2 ' + nom + ' ⇒ ' + att, r.join(' | '));
   }
-  dit(A.litigesParTransaction([{ id: 'harvest_9_litige_' + TX, at: '2026-12-25T10:00:00Z' }, { id: 'x', tx: TX, at: '2026-12-20T10:00:00Z' }]).get(TX).at === Date.parse('2026-12-20T10:00:00Z'), 'L2 deux lignes du même n° : le signalement le plus ANCIEN');
-  dit(A.litigesParTransaction([{ id: 'harvest_9_litige_abc', tx: 'abc' }]).size === 0, 'L2 une ligne sans n° lisible ne compte pas');
+  dit(A.litigesParTransaction([{ id: 'harvest_9_litige_' + TX, at: '2026-12-25T10:00:00Z', cote: 'seller' }, { id: 'x', tx: TX, at: '2026-12-20T10:00:00Z', cote: 'seller' }]).get(TX).at === Date.parse('2026-12-20T10:00:00Z'), 'L2 deux lignes du même n° : le signalement le plus ANCIEN');
+  dit(A.litigesParTransaction([{ id: 'harvest_9_litige_abc', tx: 'abc', cote: 'seller' }]).size === 0, 'L2 une ligne sans n° lisible ne compte pas');
+  dit(A.litigesParTransaction([{ id: 'harvest_9_litige_' + TX, tx: TX, at: AT }, { id: 'harvest_9_litige_77', tx: '24000000077', at: AT, cote: 'buyer' }]).size === 0, 'L2 un litige d’ACHAT, ou au côté pas prouvé, n’est jamais posé sur une vente');
 
   console.log('L3. Ce qui en découle (les règles de l’app, exécutées)');
   const app = fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8');
@@ -136,7 +139,7 @@ const ms = (n) => Number(S(n)) * 1000;
   const vente = { transaction_id: Number(TX), status: 'Bordereau envoyé au vendeur', transaction_user_status: 'waiting', date: '2026-12-18T08:00:00Z' };
   const etat230 = () => ({ s: '230', su: new Date(ms(2)).toISOString() });
   const v = A.venteAvecLitige(vente, lit, etat230);
-  const vX = X.venteAvecLitige(vente, X.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT }]), etat230);
+  const vX = X.venteAvecLitige(vente, X.litigesParTransaction([{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT, cote: 'seller' }]), etat230);
   dit(JSON.stringify(v) === JSON.stringify(vX), 'L3 la vente transformée : app = extension', JSON.stringify([v, vX]));
   dit(!!PAS_UN_ENVOI && PAS_UN_ENVOI.test(v.status), 'L3 hors « À expédier » (PAS_UN_ENVOI de l’app)', v.status);
   dit(!!PAS_UNE_VENTE && PAS_UNE_VENTE.test(v.status), 'L3 hors du Vendu / du Reçu (PAS_UNE_VENTE de l’app)', v.status);
@@ -164,18 +167,25 @@ const ms = (n) => Number(S(n)) * 1000;
 
   console.log('L4. L’extension (vrai background.js, fausse base)');
   const uid = '111';
+  f.lignes[`harvest_${uid}_txn_${TX}`] = { payload: { transaction: { id: Number(TX), user_side: 'seller', status: 230, status_updated_at: new Date(ms(2)).toISOString(), status_title: 'Le paiement a été validé', shipment: { status_title: 'Commande livrée ! ' } } } };
+  // un ACHAT en litige (Julien acheteur : le bordereau de retour est le sien, Achats → Retours et litiges) : jamais une ligne de vente
+  const TXA = '24000000055';
+  f.lignes[`harvest_${uid}_txn_${TXA}`] = { payload: { transaction: { id: Number(TXA), user_side: 'buyer', status: 230, status_updated_at: new Date(ms(2)).toISOString() } } };
+  const rA = await X.rangerLitigeConversation(uid, X.litigeDuFil(conv([sys(3, 'Problème signalé', LIEN(TXA))])), 'www.vinted.fr');
+  dit(rA === false && !f.lignes[`harvest_${uid}_litige_${TXA}`], 'L4 un litige sur un ACHAT (côté lu dans SA transaction) : aucune ligne de vente rangée', String(rA));
+  const exA = await X.transactionsQuiNeSExpedientPlus(uid);
+  dit(exA && !exA.has(TXA), 'L4 l’achat en litige n’est pas touché par la règle des ventes');
   const r1 = await X.rangerLitigeConversation(uid, X.litigeDuFil(conv(SUITE)), 'www.vinted.fr');
   const ligne = f.lignes[`harvest_${uid}_litige_${TX}`];
-  dit(r1 === true && ligne && ligne.payload && ligne.payload.transaction_id === TX && ligne.payload.signale_le === AT && ligne.payload.conversation_id === CID, 'L4 la ligne légère harvest_{uid}_litige_{tx} est rangée', JSON.stringify(ligne));
+  dit(r1 === true && ligne && ligne.payload && ligne.payload.transaction_id === TX && ligne.payload.signale_le === AT && ligne.payload.conversation_id === CID && ligne.payload.cote === 'seller', 'L4 la ligne légère harvest_{uid}_litige_{tx} est rangée', JSON.stringify(ligne));
   await X.rangerLitigeConversation(uid, { tx: TX, at: new Date(ms(90)).toISOString(), cid: CID }, 'www.vinted.fr');
   dit(f.lignes[`harvest_${uid}_litige_${TX}`].payload.signale_le === AT, 'L4 relue plus tard : le PREMIER signalement est gardé');
-  f.lignes[`harvest_${uid}_txn_${TX}`] = { payload: { transaction: { id: Number(TX), status: 230, status_updated_at: new Date(ms(2)).toISOString(), status_title: 'Le paiement a été validé', shipment: { status_title: 'Commande livrée ! ' } } } };
   f.lignes[`harvest_${uid}_txn_24000000003`] = { payload: { transaction: { id: 24000000003, status: 230, status_updated_at: new Date(ms(2)).toISOString() } } };
   const ex = await X.transactionsQuiNeSExpedientPlus(uid);
   dit(ex && ex.has(TX) && !ex.has('24000000003'), 'L4 le résumé « à expédier » (widget, rappels) exclut la vente en litige, pas sa voisine', ex ? JSON.stringify([...ex]) : String(ex));
   const res = X.retirerDuResume({ txns: [TX, '24000000003'] }, ex || new Set());
   dit(JSON.stringify(res.txns) === JSON.stringify(['24000000003']), 'L4 retirerDuResume : seule la voisine reste', JSON.stringify(res));
-  f.lignes[`harvest_${uid}_txn_${TX}`].payload.transaction = { id: Number(TX), status: 450, status_updated_at: new Date(ms(70)).toISOString() };
+  f.lignes[`harvest_${uid}_txn_${TX}`].payload.transaction = { id: Number(TX), user_side: 'seller', status: 450, status_updated_at: new Date(ms(70)).toISOString() };
   const ex2 = await X.transactionsQuiNeSExpedientPlus(uid);
   dit(ex2 && ex2.has(TX), 'L4 finalisée après le litige : exclue quand même (une vente finalisée ne s’expédie plus)');
 
@@ -194,6 +204,30 @@ const ms = (n) => Number(S(n)) * 1000;
     const filC = { convs: [{ plateforme: 'vinted', conv: CID, tx: null }] }, filT = { convs: [{ plateforme: 'vinted', conv: '1', tx: 'vinted:' + TX }] }, autre = { convs: [{ plateforme: 'vinted', conv: '2', tx: 'vinted:24000000003' }] };
     dit(A.filEnLitige(filC, ids) && A.filEnLitige(filT, ids) && !A.filEnLitige(autre, ids) && !A.filEnLitige({ convs: [{ plateforme: 'leboncoin', conv: CID }] }, ids), 'L5 Messages : un fil en litige par SA conversation ou SA transaction, jamais un autre');
     dit(A.identitesEnLitige(null, etat230) === null && A.identitesEnLitige(lit, () => ({ s: '450', su: new Date(ms(70)).toISOString() })).size === 0, 'L5 Messages : pas lus ⇒ null ; clos ⇒ plus dans « Litiges »');
+  }
+
+  console.log('L7. Le chiffre d’affaires : la même suite ⇒ le même CA (app, serveur)');
+  {
+    const VR = await import(pathToFileURL(path.join(R, 'api', '_lib', 'ventes-regle.js')).href);
+    const ligneL = [{ id: `harvest_9_litige_${TX}`, tx: TX, at: AT, cid: CID, cote: 'seller' }];
+    const liste = () => [
+      { transaction_id: Number(TX), status: 'Bordereau envoyé au vendeur', transaction_user_status: 'waiting', date: '2026-12-18T08:00:00Z', price: { amount: '42.0', currency_code: 'EUR' }, title: 'Manteau' },
+      { transaction_id: 24000000003, status: 'Commande finalisée', transaction_user_status: 'completed', date: '2026-12-17T08:00:00Z', price: { amount: '30.0', currency_code: 'EUR' }, title: 'Voisine' },
+    ];
+    const ca = (l) => { const r = VR.ventesFaites({ vinted: l }); const ls = (r && (r.lignes || r.ventes || r)) || []; return Array.isArray(ls) ? ls.length : -1; };
+    const ouvert = [{ tx: TX, s: '230', su: new Date(ms(2)).toISOString() }], clos = [{ tx: TX, s: '450', su: new Date(ms(70)).toISOString() }];
+    const nApp = ca(A.ventesAvecLitigesLues(liste(), ligneL, ouvert)), nSrv = ca(P.ventesAvecLitigesLues(liste(), ligneL, ouvert));
+    dit(ca(liste()) === 2 && nApp === 1 && nSrv === 1, `L7 litige ouvert : la vente sort du Vendu (avant ${ca(liste())}, app ${nApp}, serveur ${nSrv})`);
+    dit(ca(P.ventesAvecLitigesLues(liste(), ligneL, clos)) === 2, 'L7 litige clos côté vendeur (450 après lui) : la vente revient dans le Vendu');
+    dit(P.ventesAvecLitigesLues(liste(), null, ouvert) === null && P.ventesAvecLitigesLues(liste(), ligneL, null) === null, 'L7 litiges ou transactions pas lus ⇒ pas su (null), jamais compté vendu');
+    const vA = A.ventesAvecLitigesLues(liste(), ligneL, ouvert)[0];
+    dit(vA._litige === 'conversation', 'L7 la vente le dit (« Litige · l’acheteur renvoie l’article »), aucun bordereau pour lui');
+    { const o = liste()[0]; Object.defineProperty(o, '_acc', { value: { vinted_user_id: '9' }, enumerable: false }); const c = P.ventesAvecLitigesLues([o], ligneL, ouvert)[0];
+      dit(c._acc && c._acc.vinted_user_id === '9', 'L7 la copie garde le compte de la vente (`_acc`, non énumérable)'); }
+    const sr = lire('api/ship-reminders.js'), wg = lire('api/widget.js');
+    dit(/ventesAvecLitigesLues\(c\.orders, litL, txn\)/.test(sr) && /commandes = null; break;/.test(sr), 'L7 serveur : le bilan (semaine, mois, contrôle de nuit, rappel URSSAF) pose les litiges avant `ventesFaites` / `ventesDeclarables`');
+    dit(/ventesAvecLitigesLues\(vus, lit, et\)/.test(wg), 'L7 widget : les ventes lues (CA, reçu du mois) portent les litiges');
+    dit(/if \(o\._litige === 'conversation'\) return \{ label: tr\('vente\.litige\.renvoie'\)/.test(appS), 'L7 app : la vente en litige dit « l’acheteur renvoie l’article » (aucun geste de bordereau)');
   }
 
   console.log('L6. Les copies');

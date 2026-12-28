@@ -26,6 +26,8 @@ export default {
   "verre2.msg.aucuneOffre": "Ninguna oferta pendiente aquí.",
   "verre2.msg.litiges": "Disputas",
   "verre2.msg.aucunLitige": "No hay ninguna disputa abierta aquí.",
+  "vente.litige.renvoie": "Disputa · el comprador devuelve el artículo",
+  "vente.litige.renvoieAide": "Disputa abierta en Vinted: el comprador devuelve el artículo con SU etiqueta. Nada que imprimir ni entregar.",
   "ms.msg.anciennes": "Ver también las de más de 7 días · {n}",
   "ms.msg.masquee": "Conversación oculta",
   "ms.msg.remettre": "Volver a la lista",

@@ -26,6 +26,8 @@ export default {
   "verre2.msg.aucuneOffre": "No pending offer here.",
   "verre2.msg.litiges": "Disputes",
   "verre2.msg.aucunLitige": "No open dispute here.",
+  "vente.litige.renvoie": "Dispute · the buyer is sending the item back",
+  "vente.litige.renvoieAide": "Dispute open on Vinted: the buyer sends the item back with THEIR label. Nothing to print or drop off.",
   "ms.msg.anciennes": "Also show those over 7 days old · {n}",
   "ms.msg.masquee": "Conversation hidden",
   "ms.msg.remettre": "Put back in the list",

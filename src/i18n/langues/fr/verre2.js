@@ -26,6 +26,8 @@ export default {
   "verre2.msg.aucuneOffre": "Aucune offre en attente ici.",
   "verre2.msg.litiges": "Litiges",
   "verre2.msg.aucunLitige": "Aucun litige en cours ici.",
+  "vente.litige.renvoie": "Litige · l'acheteur renvoie l'article",
+  "vente.litige.renvoieAide": "Litige ouvert sur Vinted : l'acheteur renvoie l'article avec SON bordereau. Rien à imprimer ni à déposer.",
   "ms.msg.anciennes": "Voir aussi celles de plus de 7 jours · {n}",
   "ms.msg.masquee": "Conversation masquée",
   "ms.msg.remettre": "Remettre dans la liste",

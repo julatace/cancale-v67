@@ -1,6 +1,6 @@
 import './_lib/sans-bruit.js';
 import { sbCle } from './_lib/cle.js';
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { comptesActifs, normaliserRegistre } from './_lib/ebay.js';
@@ -392,7 +392,21 @@ async function harvestOrders(kind, vivants) {
       const uidL = uidDeLigne(row.id);
       for (const o of items) if (o && o.transaction_id != null) { if (uidL && !o._acc) Object.defineProperty(o, '_acc', { value: { vinted_user_id: uidL } }); out[o.transaction_id] = o; if (Number.isFinite(c)) capDe[String(o.transaction_id)] = c; } // dédoublonne par transaction
     }
-    const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
+    let vus = Object.values(out);
+    // (28 déc.) Les ventes en LITIGE (lu dans la conversation, api/_lib/litige-fil.js — la règle de l'app) : hors du Vendu et
+    // du Reçu, comme dans l'app. Seules les transactions en litige sont relues (quelques lignes). Pas lu ⇒ pas su (`null`).
+    if (kind === 'sold') {
+      const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+      if (!Array.isArray(lit)) return null;
+      const txs = [...litigesParTransaction(lit).keys()];
+      if (txs.length) {
+        const et = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(0, 200).join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at`));
+        const v2 = ventesAvecLitigesLues(vus, lit, et);
+        if (v2 === null) return null;
+        vus = v2;
+      }
+    }
+    const liste = vus; Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
   } catch (_) { return null; }
 }
 // (8 nov.) LES VENTES VUES PAR E-MAIL DONT LE BORDEREAU EST LÀ — la règle de Ma journée et de

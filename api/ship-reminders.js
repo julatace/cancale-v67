@@ -20,6 +20,7 @@
 //   Supabase et envoie une notification. Déclenché par le cron Vercel (vercel.json).
 // ────────────────────────────────────────────────────────────────────────────
 
+import { SELECT_LITIGES, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import './_lib/sans-bruit.js';
 import { SELECT_PROFILS } from '../src/lectureProfils.js';   // (22 déc.) précompte : les comptes Vinted PRO (type LU)
 import crypto from 'node:crypto';
@@ -459,6 +460,13 @@ async function lireDonneesBilan() {
   const mm = m === undefined ? null : objet(m);
   // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » est « Commande annulée » pour le bilan, comme dans l'app.
   if (commandes && mm) { const idx = indexDecisions(mm[CLE_ANNULEES_LUI]); if (idx.size) for (const [u, c] of Object.entries(commandes)) c.orders = appliquerDecisions(c.orders, idx, u, c.cap); }
+  // (28 déc., Julien : « le manteau est un litige […] ne doit pas être considéré comme une vente ») Les LITIGES lus dans les
+  // conversations (api/_lib/litige-fil.js, la règle de l'app) posés sur les ventes AVANT le bilan : ouvert ⇒ hors du Vendu et du
+  // Reçu, comme dans l'app. Litiges ou transactions pas lus ⇒ ventes « pas su » (`commandes` null), jamais un litige compté vendu.
+  if (commandes) {
+    const litL = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`)).catch(() => null);
+    for (const c of Object.values(commandes)) { const o = ventesAvecLitigesLues(c.orders, litL, txn); if (o === null) { commandes = null; break; } c.orders = o; }
+  }
   return {
     comptes, commandes,
     masquesTx: mm ? new Set() : null,   // (29 oct.) une vente ne se masque plus
