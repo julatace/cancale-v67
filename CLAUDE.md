@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Écrans fixes à l'ouverture (v18-visuel3)** : 8 écrans attendent leurs lectures en une forme ; Messages ordi sans chevauchement · `2026-12-28-v18-visuel3.md` · geste : aucun.
 - **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.
 - **28 déc. · Finitions v18** : IA « 22 sur 25 restantes » partout ; Langue morte retirée · `audit-v18-finitions` · geste : aucun.
 - **28 déc. · Litige et état relu, une règle** : `ventesEtatRelu` partout (app, bilan, widget) ; conversations déjà rangées avec `/issue_details/` lues (côté prouvé, sinon « à vérifier ») ; achats relus 430/440 ; Reçu · `historique-colis-retraits.md` · geste : aucun.
@@ -477,7 +478,6 @@ sans la fonction.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
-- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

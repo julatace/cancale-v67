@@ -9072,9 +9072,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // partaient sous la liste (Chromium : CLS 0,41 sur Achats à froid).
   const [vitrineArrivee, setVitrineArrivee] = useState(false);
   // (28 déc., visuel3) À l'ordinateur, tant que les achats ne sont pas lus, Achats montrait le TABLEAU puis la vitrine le remplaçait
-  // (« Relier achats et ventes » de 747 à 243 px, la carte du mois poussée) : la forme d'attente seule, comme au téléphone, au plus 12 s.
+  // (« Relier achats et ventes » de 747 à 243 px, la carte du mois poussée) : la forme d'attente seule, comme au téléphone, au plus 15 s (le plafond de la vitrine).
   const [attenteOrdiFinie, poserAttenteOrdiFinie] = useState(false);
-  useEffect(() => { const t = setTimeout(() => poserAttenteOrdiFinie(true), 12000); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (curSub !== 'achats') return undefined; const t = setTimeout(() => poserAttenteOrdiFinie(true), 15000); return () => clearTimeout(t); }, [curSub]);
   // (8 déc., cases-fixes-2) La vitrine attend les colis à retirer avant de peindre sa grille (src/natif/ecrans/AchatsVitrine.jsx
   // `retAttend`) : ce qui est SOUS elle attend aussi, sinon la grille arrivait au-dessus de lui et le poussait. 8 s au plus.
   const [retraitsVitrineLus, setRetraitsVitrineLus] = useState(() => !!(lireRetraitsVitrine() || {}).lu);
