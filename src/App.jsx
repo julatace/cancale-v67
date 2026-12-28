@@ -11924,10 +11924,11 @@ const finaliseeAuVersement = (o, versement) => {
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
-  // (28 déc., matrice des états) Une vente en LITIGE ou en RETOUR (la liste, ou l'état relu, src/litigeFil.js `ventesEtatRelu`) n'est
-  // pas « finalisée » par une date de versement : c'est l'état RELU de SA transaction qui tranche (une finalisée relue après elle la
-  // rend finalisée, avant elle ne la défait pas) — jamais une date seule.
-  if (o._litige || /suspend|retour\s+initi|return\s+initi/i.test(String(o.status || ''))) return false;
+  // (28 déc., matrice des états) Un litige ENCORE OUVERT lu dans la conversation (`_litige`, src/litigeFil.js : posé seulement si
+  // aucune transaction relue après le signalement ne l'a clos) n'est pas « finalisé » par une date de versement. Un « retour
+  // initié » ou une « suspension » lus sur la LISTE le sont, eux : c'est la décision de Julien du 11 déc. (litige clos sans
+  // retour, l'argent versé ⇒ la vente compte au mois du versement ; audit-litige-sans-retour, audit-retours-litiges C2).
+  if (o._litige) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {

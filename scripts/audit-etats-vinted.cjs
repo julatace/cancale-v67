@@ -54,8 +54,10 @@ const MUTATIONS = {
   'achat-relu-ignore': ['src/litigeFil.js', '    ? venteEtatRelu(o, etats(String(o.transaction_id)), listeMs) : o));', '    ? o : o));'],
   // (réunion) un paiement échoué relu sur un achat n'est plus « Annulé »
   'achat-paiement-echoue': ['src/App.jsx', '|paiement\\s+a\\s+[ée]chou|[ée]chec\\s+du\\s+paiement|payment\\s+failed/i.test(s) || tusDe(o)', '/i.test(s) || tusDe(o)'],
-  // (réunion) une date de versement « finalise » une vente en retour ou en litige (le Reçu la compte)
-  'recu-versement-litige': ['api/_lib/ventes-regle.js', "  if (o._litige || /suspend|retour\\s+initi|return\\s+initi/i.test(String(o.status || ''))) return false;", ''],
+  // (réunion) une date de versement « finalise » une vente dont le litige de la conversation est encore OUVERT (le Reçu la compte)
+  'recu-versement-litige': ['api/_lib/ventes-regle.js', "  if (o._litige) return false;", ''],
+  // (11 déc., Julien : litige clos sans retour) la liste « retour initié » / « suspendue » l'emporte sur l'argent VERSÉ (le Reçu l'oublie)
+  'recu-versement-ignore': ['api/_lib/ventes-regle.js', "  if (o._litige) return false;", "  if (o._litige || /suspend|retour\\s+initi|return\\s+initi/i.test(String(o.status || ''))) return false;"],
   // (réunion) le serveur pose le litige sans l'état relu (l'ancienne pose à part)
   'serveur-pose-a-part': ['src/litigeFil.js', '  if (typeof listeMs !== \'function\') return ventesEtatRelu(orders, lit, etats, listeMs);', '  if (typeof listeMs !== \'function\') return orders.map((o) => venteAvecLitige(o, lit, etats));'],
   'litige-heure-lecture': ['src/litigeFil.js', "  const lu = etat.litige === 'conversation' ? Number(etat.litigeAt) : litigeFilMs(etat.cap), liste = Number(listeMs);", "  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);"],
@@ -281,6 +283,8 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
     if (e0) lect.push({ source: 'litige', at: Lit.at, titre: e0 === 'retour' ? 'Retour initié' : 'Litige en cours - transaction suspendue', code: e0 === 'retour' ? 440 : 430 });
     const f = CE.cmdFusion(lect, { bordereau: true });
     r.panneau = CE.cmdFiltre(f.etat); r.imprimable = !!CE.cmdActions(f.etat).imprimer;
+    r.litigeOuvert = !!e0;   // le litige de la conversation, encore ouvert (aucune transaction relue après lui ne l'a clos)
+    r.verse = !!vers[TX];
     return r;
   };
 
@@ -297,8 +301,12 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
     const nom = `[${L[0]} « ${L[1].trim().slice(0, 34)} »] × [txn ${T ? `${T.s}${T.ss ? ' · ' + T.ss.trim().slice(0, 18) : ''} relue ${cap === APRES ? 'après' : 'avant'}` : 'aucune'}] × [litige ${Lit ? Lit.nom : 'aucun'}] ⇒ ${e}`;
     if (r.vendu !== VENDU(e)) note('Vendu / CA (app, ventesFaites)', `${nom} — compté ${r.vendu}`);
     if (r.venduServeur !== VENDU(e)) note('Vendu du bilan (serveur)', `${nom} — compté ${r.venduServeur}`);
-    if (r.recu !== (e === 'terminee')) note('Reçu / CA déclaré (app, ventesDeclarables)', `${nom} — compté ${r.recu}`);
-    if (r.recuServeur !== (e === 'terminee')) note('Reçu du bilan (serveur)', `${nom} — compté ${r.recuServeur}`);
+    // Le Reçu : la vente finalisée, ET (décision de Julien du 11 déc., litige clos sans retour : audit-litige-sans-retour) une vente que
+    // la LISTE dit encore en retour ou suspendue mais dont l'argent est VERSÉ (par SON n°) — sauf un litige de conversation encore ouvert et un état DÉFINITIF (retourné,
+    // remboursé, annulé : un retour constaté, jamais levé).
+    const RECU = e === 'terminee' || (r.verse && (e === 'retour' || e === 'litige') && !r.litigeOuvert && !/rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i.test(L[1]));
+    if (r.recu !== RECU) note('Reçu / CA déclaré (app, ventesDeclarables)', `${nom} — compté ${r.recu}`);
+    if (r.recuServeur !== RECU) note('Reçu du bilan (serveur)', `${nom} — compté ${r.recuServeur}`);
     if (r.aExpApp !== (e === 'a_expedier')) note('À expédier (app : Colis, Ma journée, cloche)', `${nom} — ${r.aExpApp}`);
     if (r.aExpServeur !== (e === 'a_expedier')) note('À expédier (widget, rappels)', `${nom} — ${r.aExpServeur}`);
     if (r.aExpExt !== (e === 'a_expedier')) note('À expédier (extension, résumé du widget)', `${nom} — ${r.aExpExt}`);
