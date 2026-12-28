@@ -9618,7 +9618,10 @@ function vrmVerifVisible(sel) {
     const att = Object.entries(R.attente || {}).filter(([, n]) => n > 0).map(([site, n]) => `<p class="note5 rp6-att" data-rp-attente="${esc(site)}" data-n="${Number(n)}" data-ton="ambre">${esc(TU('rp_attente', { n, site: NOM_SITE[site] || site }))}</p>`).join('');
     const tard = R.enRetard ? `<p class="note5" data-rp-retard="${Number(R.enRetard)}" data-ton="ambre" role="alert">${esc(TU('rp_retard', { n: R.enRetard }))}</p>` : '';
     // (23 déc., Julien : « l'extension ne va pas dans eBay, c'est l'application ») : eBay ne se montre jamais ici (VRM l'y retire).
-    const lignes = (R.lignes || []).map((l) => Object.assign({}, l, { sites: (l.sites || []).filter((x) => x.site !== 'ebay' && x.etat !== 'ebay'), venduSur: /^ebay$/i.test(String(l.venduSur || '').trim()) ? '' : l.venduSur })).filter((l) => l.sites.length).slice(0, max || 60);
+    // 5.818 (28 déc., Julien : « pourquoi j'ai pas eBay ? C'est débile ») : eBay se MONTRE (son état lu, la route de VRM l'y retire —
+    //    l'extension n'y fait toujours rien) ; seuls les sites ouverts (`R.sites`, la liste unique du fond) restent.
+    const ouverts = Array.isArray(R.sites) ? R.sites : null;
+    const lignes = (R.lignes || []).map((l) => Object.assign({}, l, { sites: (l.sites || []).filter((x) => (ouverts ? ouverts.includes(x.site) : x.site !== 'ebay' && x.etat !== 'ebay')) })).filter((l) => l.sites.length).slice(0, max || 60);
     if (!lignes.length) return att + tard + `<p class="note5" data-rp-vide>${esc(TU('rp_rien'))}</p>`;
     return att + tard + `<ul class="rangs rp6" data-rp-tableau="${lignes.length}">${lignes.map((l) => {
       const reste = l.sites.filter((x) => !RP_FAITS.includes(x.etat)).length;
@@ -9633,10 +9636,14 @@ function vrmVerifVisible(sel) {
     const etat = rpEtat ? `<p class="note5" role="status" data-rp-etat-envoi="${rpEtat.ok ? 'ok' : 'ko'}">${esc(rpEtat.texte)}</p>` : '';
     const ligneSite = (site, note, droite) => `<div class="rg6" data-rp-reglage="${site}"><span><b>${esc(NOM_SITE[site])}</b><small>${esc(TU(note))}</small></span>${droite}</div>`;
     const bascule = (site) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${rg[site] === true}" data-rp-bascule="${site}" aria-pressed="${rg[site] === true}" aria-label="${esc(NOM_SITE[site])}"${rpEnVol ? ' aria-busy="true"' : ''}></button>`;
-    return conf + etat + `<section class="sec6" data-rp-reglages>`
-      + ligneSite('vinted', 'rp_vinted_note', pastilleEtat(true))
-      + ligneSite('leboncoin', 'rp_lbc_note', bascule('leboncoin'))
-      + ligneSite('vestiaire', 'rp_vc_note', bascule('vestiaire'))
+    // 5.818 (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective », « pourquoi j'ai pas eBay ? ») : une rangée par site OUVERT
+    //    (`R.sites`, la liste unique du fond ; pas lue ⇒ les rangées d'avant, rien de nouveau promis). eBay : SON réglage lu
+    //    (`vrm_ebay_retrait_auto`, absent = allumé), dit, sans interrupteur ici — il se règle dans VRM → eBay.
+    const ouverts = Array.isArray(R.sites) ? R.sites : ['vinted', 'leboncoin', 'vestiaire'];
+    const RANGEE = { vinted: () => ligneSite('vinted', 'rp_vinted_note', pastilleEtat(true)), leboncoin: () => ligneSite('leboncoin', 'rp_lbc_note', bascule('leboncoin')),
+      vestiaire: () => ligneSite('vestiaire', 'rp_vc_note', bascule('vestiaire')), ebay: () => ligneSite('ebay', 'rp_ebay_note', pastilleEtat(rg.ebay === true ? true : rg.ebay === false ? false : null)) };
+    return conf + etat + `<section class="sec6" data-rp-reglages="${esc(ouverts.join(','))}">`
+      + ['vinted', 'ebay', 'leboncoin', 'vestiaire'].filter((x) => ouverts.includes(x)).map((x) => RANGEE[x]()).join('')
       + `</section><section class="sec6"><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(R)}</section>`;
   }
   function rpEnvoyer(site, actif, confirme) {
