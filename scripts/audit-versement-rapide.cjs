@@ -66,27 +66,34 @@ async function controles(SRC, dit) {
     dit(f.j.vinted.every((x) => x.methode === 'GET'), '1. rien n’est écrit chez Vinted (des GET seulement)');
   });
 
+  // v18 (28 déc., Julien : « je te laisse gérer ») : les dates ont SON compte de lectures (40/h, 'dat'), EN PLUS du commun (20/h) :
+  //  elles n'y prennent plus rien, et le commun plein ne les arrête plus. Le plafond (40) tient, tous passages confondus.
+  const V60 = Array.from({ length: 60 }, (_, i) => ({ transaction_id: 7000 + i, title: 'Paire ' + i, status: FINALISEE, date: '2026-03-01T10:00:00+01:00' }));
+  const lignes60 = () => ({ [`harvest_${UID}_orders_sold`]: { capturedAt: new Date().toISOString(), payload: { my_orders: V60 } } });
+  const dat = (store) => ((store.vrmLectures || {})['dat' + UID] || []).length;
   await essaie('2. budget horaire', async () => {
-    const f = fond({ store: autresRien() });
+    const f = fond({ store: autresRien(), lignes: lignes60() });
     for (let i = 0; i < 4; i++) { Object.assign(f.store, autresRien()); await f.ctx.capterDatesVersement(UID); }
     const n = txLus(f.j).length;
-    dit(n === 20, '2. quatre visites dans l’heure : 20 lectures d’argent (tout le budget de lecture), pas une de plus', `${n} lue(s)`);
-    dit(lect(f.store) <= 20 && lect(f.store) === n, '2. comptées sur le budget de LECTURE (20/h), jamais au-dessus', `lectures=${lect(f.store)}`);
-    const g = fond({ store: Object.assign(autresRien(), { vrmLectures: { [UID]: Array.from({ length: 12 }, () => Date.now()) } }) });
+    dit(n === 40, '2. quatre visites dans l’heure : 40 lectures de dates (SON compte), pas une de plus', `${n} lue(s)`);
+    dit(dat(f.store) === n && lect(f.store) === 0, '2. comptées sur SON compte (40/h), rien pris au commun', `dat=${dat(f.store)}, commun=${lect(f.store)}`);
+    const g = fond({ store: Object.assign(autresRien(), { vrmLectures: { [UID]: Array.from({ length: 20 }, () => Date.now()) } }), lignes: lignes60() });
     await g.ctx.capterDatesVersement(UID);
-    dit(lect(g.store) <= 20 && txLus(g.j).length === 8, '2. 12 lectures déjà faites : 8 de plus, le total reste 20', `${txLus(g.j).length} lue(s), total ${lect(g.store)}`);
+    dit(txLus(g.j).length === 20 && lect(g.store) === 20, '2. le commun plein (20/20) : une visite lit encore ses 20, le commun reste à 20', `${txLus(g.j).length} lue(s), commun ${lect(g.store)}`);
+    const h = fond({ store: Object.assign(autresRien(), { vrmLectures: { [UID]: Array.from({ length: 20 }, () => Date.now()), ['dat' + UID]: Array.from({ length: 30 }, () => Date.now()) } }), lignes: lignes60() });
+    await h.ctx.capterDatesVersement(UID);
+    dit(txLus(h.j).length === 10 && dat(h.store) === 40, '2. 30 déjà lues dans l’heure : 10 de plus, SON total reste 40', `${txLus(h.j).length} lue(s), dat ${dat(h.store)}`);
   });
 
   await essaie('3. la place des autres', async () => {
-    const f = fond({ store: {} });                  // autres lecteurs : pas su ⇒ réserve entière (3 + 3 + 2)
+    const f = fond({ store: {} });                  // autres lecteurs : pas su ⇒ leur réserve du commun reste ENTIÈRE (rien n'y est pris)
     await f.ctx.tickVersements();
     await f.ctx.tickVersements();
     const n = txLus(f.j).length;
-    dit(n === 12, '3. autres lecteurs « pas su » : le fond s’arrête à 12 (20 − 8 réservées aux codes, preuves, relevés)', `${n} lue(s)`);
-    dit(f.j.diags.includes('versement_laisse_la_place'), '3. et il le note (`versement_laisse_la_place`)');
+    dit(n === 40 && lect(f.store) === 0, '3. autres lecteurs « pas su » : les dates lisent sur SON compte (40), le commun (codes, preuves, relevés) intact', `${n} lue(s), commun ${lect(f.store)}`);
     const g = fond({ store: { vrmLectures: { [UID]: Array.from({ length: 12 }, () => Date.now()) } } });
     await g.ctx.capterDatesVersement(UID);
-    dit(txLus(g.j).length === 5, '3. une visite garde sa part ordinaire (5), pas le rattrapage, quand les autres attendent', `${txLus(g.j).length} lue(s)`);
+    dit(txLus(g.j).length === 20 && lect(g.store) === 12, '3. une visite, le commun à 12 : ses 20, et le commun ne bouge pas', `${txLus(g.j).length} lue(s), commun ${lect(g.store)}`);
   });
 
   await essaie('4. 429', async () => {
@@ -149,12 +156,12 @@ async function lancer(SRC) {
 
 const MUTATIONS = [
   ['20 par visite → 40', 'const VERSEMENT_MAX_PAR_VISITE = 20;', 'const VERSEMENT_MAX_PAR_VISITE = 40;'],
-  ['plafond horaire retiré', 'const VERSEMENT_MAX_HEURE = 20;', 'const VERSEMENT_MAX_HEURE = 99;'],
-  ['réserve des autres ignorée', "const plafond = rattrapage ? LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid)) : LECTURES_MAX_HEURE;", 'const plafond = LECTURES_MAX_HEURE;'],
+  ['plafond horaire retiré', 'const LECTURES_DATES_MAX_HEURE = 40;', 'const LECTURES_DATES_MAX_HEURE = 99;'],
+  ['dates remises sur le commun', "const refus = await gardeLecture(uid, acc, 'dates');", "const refus = await gardeLecture(uid, acc, 'argent');"],
   ['pause retirée', 'if (n > 0) await pauseLectureArgent();', ''],
   ['ordre retiré', 'const finalisees = ordrePlusRecentes(ventes.filter(', 'const finalisees = (ventes.filter('],
   ['verrou retiré', "if (_versementEnCours) { try { noterDiag('versement_deja_en_cours'); } catch (_) {} return 0; }", ''],
-  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'argent', plafond);", 'const refus = null;'],
+  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'dates');", 'const refus = null;'],
   ['fond sans onglet', 'if (!tabs || !tabs.length) return 0;', ''],
 ];
 

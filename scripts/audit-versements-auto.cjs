@@ -10,10 +10,9 @@
 // qui part chez Vinted :
 //   E1. une visite lit 20 détails (la 5.389 : 10), la vente la plus RÉCENTE d'abord
 //       (le mois en cours et le précédent en tête), des GET, une pause aléatoire ;
-//   E2. le budget de LECTURE (20/h, tous lecteurs) n'est jamais dépassé : deux
-//       visites dans l'heure = 20 lectures, pas une de plus ; 12 déjà faites ⇒ 8 ;
-//   E3. la réserve des codes, preuves et relevés reste entière (« pas su » ⇒ 8 places
-//       gardées : le passage de fond s'arrête à 12) ;
+//   E2. (v18, 28 déc.) les dates ont SON budget (40/h) en plus du commun (20/h) : trois
+//       visites dans l'heure = 40 lectures, pas une de plus ; le commun plein ne les arrête pas ;
+//   E3. le commun (codes, preuves, relevés) n'est pas touché par les dates ;
 //   E4. un 429 : la série s'arrête net, la pause est posée, plus rien ne part ;
 //   E5. un autre compte connecté dans l'onglet : rien ;
 //   E6. « pas su » ⇒ rien : la liste des ventes ou les détails rangés illisibles
@@ -107,24 +106,26 @@ async function controles(SRC, dit) {
     dit(f.j.vinted.every((x) => x.methode === 'GET') && f.j.maxEnVol === 1, 'E1 des GET, une requête à la fois');
   });
 
+  // v18 (28 déc., Julien : « je te laisse gérer ») : les dates ont SON compte (40/h, 'dat'), EN PLUS du commun (20/h, inchangé).
+  const dat = (store) => ((store.vrmLectures || {})['dat' + UID] || []).length;
   await essaie('E2', async () => {
     const f = fond({ store: autresRien() });
     for (let i = 0; i < 3; i++) { Object.assign(f.store, autresRien()); await f.ctx.capterDatesVersement(UID); }
     const n = txLus(f.j).length;
-    dit(n === 20 && lect(f.store) === 20, 'E2 trois visites dans l’heure : 20 lectures en tout, le budget de LECTURE (20/h) jamais dépassé', `${n} lue(s), budget ${lect(f.store)}`);
-    const g = fond({ store: Object.assign(autresRien(), { vrmLectures: { [UID]: Array.from({ length: 12 }, () => Date.now()) } }) });
+    dit(n === 40 && dat(f.store) === 40 && lect(f.store) === 0, 'E2 trois visites dans l’heure : 40 lectures, SON budget (40/h) jamais dépassé, rien pris au commun', `${n} lue(s), dat ${dat(f.store)}, commun ${lect(f.store)}`);
+    const g = fond({ store: Object.assign(autresRien(), { vrmLectures: { [UID]: Array.from({ length: 20 }, () => Date.now()) } }) });
     await g.ctx.capterDatesVersement(UID);
-    dit(txLus(g.j).length === 8 && lect(g.store) === 20, 'E2 12 lectures déjà faites (photos, relecture…) : 8 de plus, le total reste 20', `${txLus(g.j).length} lue(s), total ${lect(g.store)}`);
+    dit(txLus(g.j).length === 20 && lect(g.store) === 20, 'E2 le commun plein (photos, relecture… 20/20) : les dates lisent encore (20), le commun reste à 20', `${txLus(g.j).length} lue(s), commun ${lect(g.store)}`);
   });
 
   await essaie('E3', async () => {
-    const f = fond({ store: {} });                  // autres lecteurs : pas su ⇒ réserve entière
+    const f = fond({ store: {} });                  // autres lecteurs : pas su ⇒ leur réserve du commun reste entière
     await f.ctx.tickVersements();
     await f.ctx.tickVersements();
-    dit(txLus(f.j).length === 12, 'E3 codes, preuves, relevés « pas su » : le fond s’arrête à 12 (20 − 8 gardées pour eux)', `${txLus(f.j).length} lue(s)`);
+    dit(txLus(f.j).length === 40 && lect(f.store) === 0, 'E3 codes, preuves, relevés « pas su » : les dates lisent sur SON compte (40), le commun intact', `${txLus(f.j).length} lue(s), commun ${lect(f.store)}`);
     const g = fond({ store: {} });
     await g.ctx.capterDatesVersement(UID);
-    dit(txLus(g.j).length === 12, 'E3 une visite aussi : au-delà de sa part ordinaire, jamais la place des autres (12 : 20 − 8 ; le suivi des achats a son compte à part depuis la 5.806)', `${txLus(g.j).length} lue(s)`);
+    dit(txLus(g.j).length === 20 && lect(g.store) === 0, 'E3 une visite aussi : ses 20, rien pris aux autres (le suivi des achats a son compte à part depuis la 5.806)', `${txLus(g.j).length} lue(s)`);
   });
 
   await essaie('E4', async () => {
@@ -259,10 +260,10 @@ async function lancer(SRC) {
 // sur une copie de `src/` (la règle réaffaiblie ⇒ rouge).
 const MUTATIONS = [
   ['20 par visite → 10', 'const VERSEMENT_MAX_PAR_VISITE = 20;', 'const VERSEMENT_MAX_PAR_VISITE = 10;'],
-  ['budget de lecture 20 → 40 (tous lecteurs)', 'const LECTURES_MAX_HEURE = 20;', 'const LECTURES_MAX_HEURE = 40;'],
+  ['budget des dates 40 → 60', 'const LECTURES_DATES_MAX_HEURE = 40;', 'const LECTURES_DATES_MAX_HEURE = 60;'],
   ['la plus ancienne d’abord', 'return (b[2] - a[2]) || (a[1] - b[1]);', 'return (a[2] - b[2]) || (a[1] - b[1]);'],
-  ['réserve des autres ignorée', "const plafond = rattrapage ? LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid)) : LECTURES_MAX_HEURE;", 'const plafond = LECTURES_MAX_HEURE;'],
-  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'argent', plafond);", 'const refus = null;'],
+  ['dates remises sur le commun', "const refus = await gardeLecture(uid, acc, 'dates');", "const refus = await gardeLecture(uid, acc, 'argent');"],
+  ['garde du compte retirée', "const refus = await gardeLecture(uid, acc, 'dates');", 'const refus = null;'],
   ['« pas su » ⇒ on lit quand même', 'const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at`);', 'const det = (await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at`)) || [];'],
   ['230 daté', "if (String(t.status) === '450' && t.status_updated_at) { ecrites++;", "if (t.status_updated_at) { ecrites++;"],
   ['rythme de la carte ≠ app', 'const VERSEMENT_PAR_HEURE_ESTIME = 18;', 'const VERSEMENT_PAR_HEURE_ESTIME = 12;'],
