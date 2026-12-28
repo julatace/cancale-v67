@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Chrome Web Store prêt** : images 5 langues refaites (sombre, exemple seul, extension connectée), fiches relues · `docs/web-store/SOUMETTRE.md` · geste : soumettre.
 - **28 déc. · Finitions v18** : IA « 22 sur 25 restantes » partout ; Langue morte retirée · `audit-v18-finitions` · geste : aucun.
 - **28 déc. · Litige et état relu, une règle** : `ventesEtatRelu` partout (app, bilan, widget) ; conversations déjà rangées avec `/issue_details/` lues (côté prouvé, sinon « à vérifier ») ; achats relus 430/440 ; Reçu · `historique-colis-retraits.md` · geste : aucun.
 - **28 déc. · Chiffres d'activité, une règle** : vente par favori = même article, même acheteur, ≤ 14 j (pas lu ⇒ « à vérifier ») partout ; délais en médiane ; republiée = relue · `2026-12-28-attribution.md` · geste : aucun.
@@ -474,7 +475,6 @@ sans la fonction.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
-- **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 - 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
 

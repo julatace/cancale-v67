@@ -133,10 +133,15 @@ const servir = () => http.createServer((q, r) => {
 const CSS_CAPTURE = `
   [data-exemple-bandeau],.vrm-exemple-bandeau,[data-exemple-cadre],.vrm-exemple-cadre{display:none!important}
   [data-transporteur-logo]:not([data-marque="inconnu"]){visibility:hidden!important}
+  .n-ile-zone{display:none!important}
   *{caret-color:transparent!important}
   *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
 `;
 const LIGNES_ETAT_EXEMPLE = ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire', '^Achats en cours de lecture', '^Ventes en cours de lecture'];
+
+// Le temps d'arriver (Stock lit ses meubles et ses articles après le reste) et le geste qui montre l'écran rempli.
+const ATTENTE = { garage: 14000 };
+const GESTE = { ventes: /^Toutes\s*\d/ };
 
 async function capturesApp(nav, langue, externes) {
   // (28 déc.) L'apparence PAR DÉFAUT de VRM (sombre, src/apparence.js) : la vitrine montre l'app telle qu'un nouveau l'ouvre.
@@ -156,7 +161,12 @@ async function capturesApp(nav, langue, externes) {
     if (!exemple) throw new Error(`${e.tab} : le mode exemple n'est pas actif — capture refusée`);
     await pg.addStyleTag({ content: CSS_CAPTURE });
     await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-exemple'));
-    await pg.waitForTimeout(4000);
+    await pg.waitForTimeout(ATTENTE[e.tab] || 5000);
+    // Le geste RÉEL qui montre l'écran le plus parlant (Ventes : l'onglet « Toutes »), par son texte (l'app est en français).
+    if (GESTE[e.tab]) {
+      const b = pg.locator('button, [role="tab"], a').filter({ hasText: GESTE[e.tab] }).first();
+      if (await b.count()) { await b.click().catch(() => {}); await pg.waitForTimeout(1500); } else console.log(`  (geste ${GESTE[e.tab]} introuvable sur ${e.tab})`);
+    }
     await pg.evaluate((motifs) => {
       const res = motifs.map((m) => new RegExp(m, 'i'));
       for (const el of [...document.querySelectorAll('body *')]) {
@@ -246,10 +256,22 @@ async function captureCarte(nav, langue) {
   await pg.waitForTimeout(500);
   await pg.evaluate(() => { const q = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="ventes"]'); if (q) q.click(); });
   await pg.waitForTimeout(500);
-  const png = await pg.screenshot({ type: 'png', timeout: 180000 });
+  // (28 déc.) L'image s'arrête AU BORD du panneau : la page inventée ne déborde plus en dessous (elle laissait voir des titres coupés).
+  const cadre = await pg.evaluate(() => {
+    const r = document.getElementById('vrm-badge').shadowRoot;
+    let best = null;
+    for (const el of r.querySelectorAll('*')) {
+      const b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      if (b.width < 300 || b.height < 300 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+      if (b.width >= innerWidth - 2 && b.height >= innerHeight - 2) continue;   // un voile plein écran n'est pas le panneau
+      if (!best || b.width * b.height > best.width * best.height) best = { x: b.left, y: b.top, width: b.width, height: b.height };
+    }
+    return best;
+  });
+  const png = await pg.screenshot({ type: 'png', timeout: 180000, ...(cadre ? { clip: cadre } : {}) });
   if (erreurs.length) console.log('  erreurs de page (carte) :', erreurs);
   await ctx.close();
-  return png;
+  return { png, l: cadre ? cadre.width : 860, h: cadre ? cadre.height : 740 };
 }
 
 async function composer(nav, largeur, hauteur, corps, fichier) {
@@ -274,12 +296,12 @@ const cadreEcran = (e, t) => `${legende(t)}
     <div style="margin-top:10px;font-size:19px;color:${ENCRE2}">${e.sous}</div>
   </div>
   <img src="${b64(e.png)}" style="position:absolute;left:120px;top:164px;width:1040px;height:650px;border-radius:14px 14px 0 0;box-shadow:${FILET}">`;
-const cadreCarte = (t, png) => `${legende(t)}
+const cadreCarte = (t, c) => `${legende(t)}
   <div style="position:absolute;left:72px;top:0;bottom:0;width:410px;display:flex;flex-direction:column;justify-content:center">
     <div style="font-size:36px;font-weight:600;letter-spacing:-0.02em;line-height:1.15">${t.carteTitre}</div>
     <div style="margin-top:18px;font-size:18px;line-height:1.55;color:${ENCRE2}">${t.carteSous}</div>
   </div>
-  <img src="${b64(png)}" style="position:absolute;right:56px;top:${(800 - 620) / 2}px;width:${Math.round(620 * 860 / 740)}px;height:620px;border-radius:12px;box-shadow:${FILET};background:#fff">`;
+  <img src="${b64(c.png)}" style="position:absolute;right:56px;top:${(800 - 620) / 2}px;width:${Math.min(700, Math.round(620 * c.l / c.h))}px;height:${Math.round(Math.min(700, Math.round(620 * c.l / c.h)) * c.h / c.l)}px;border-radius:12px;box-shadow:${FILET}">`;
 const ICONE512 = path.join(RACINE, 'public', 'vrm-icon-v4-512.png');
 const tuile = (t, l, h, ic, ti, st) => `
   <div style="width:${l}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${Math.round(ic * 0.25)}px">

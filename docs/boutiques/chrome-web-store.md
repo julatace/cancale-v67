@@ -2,6 +2,8 @@
 
 > ⚠️ **15 déc. 2026 : les textes à jour (5.655.0, 10 autorisations, sites facultatifs kops.gg compris) sont dans
 > `docs/web-store/fiche-fr.md`** — c'est eux qu'`audit-web-store.cjs` vérifie. Ce fichier reste pour Edge (même paquet).
+> ⚠️ **28 déc. : pour le Chrome Web Store, ne colle RIEN d'ici** (textes d'avant : Leboncoin et Vestiaire y sont
+> présentés comme ouverts) — suis `docs/web-store/SOUMETTRE.md`.
 
 > Sert aussi Brave, Vivaldi, Arc et Yandex (ils installent depuis cette boutique).
 > Tableau de bord : https://chrome.google.com/webstore/devconsole
