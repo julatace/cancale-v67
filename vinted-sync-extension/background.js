@@ -24585,7 +24585,7 @@ async function couleursConnues(uid, acc, etat) {
   }
   return { ...(liste || {}), ...COULEURS_VINTED_SURES };
 }
-// 28 déc. : l'ÉTAT RÉEL quand la liste des couleurs manque (plus de « réessaie demain, ou ouvre Vendre »).
+// 28 déc. : l'ÉTAT RÉEL quand la liste des couleurs manque (plus de l'ancienne phrase « réessaie demain » + « ouvre Vendre »).
 function raisonCouleursPasLues(e) {
   const x = e && typeof e === 'object' ? e : {};
   const hh = (t) => { const d = new Date(t); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -28696,7 +28696,8 @@ async function recreerVinted(msg) {
     const rg = await reglerAvant(uid, acc, it0, [id], msg.reponses, { id, num: msg.num });
     if (rg.manque.length) {
       noterDiag('recreer_avant_bloque');
-      const q = rg.question ? { ...rg.question, num: msg.num ? String(msg.num) : '' } : null;
+      // (28 déc.) Sans choix à proposer, le geste de la question est celui de VRM (« Modifier les articles »), jamais « Sur Vinted → Modifier ».
+      const q = rg.question ? { ...rg.question, num: msg.num ? String(msg.num) : '', ...(rg.question.options ? {} : { geste: raisonVintedSansChamp(rg.manque) }) } : null;
       // 28 déc. (<lu-tel-quel-regle>) : la couleur et le reste viennent de la relecture FRAÎCHE de l'annonce (juste au-dessus). Ils
       //    manquent encore ⇒ ou la relecture n'a pas abouti (SA raison), ou Vinted lui-même ne les a pas (dit, avec le geste dans
       //    « Modifier les articles »). Jamais « ouvre-la sur Vinted et enregistre une fois » : l'extension est connectée, elle a lu.

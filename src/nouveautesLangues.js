@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'lire-annonce-extension': {
+    en: ["Photos and description re-read by the extension", "No need to open the listing on Vinted any more."],
+    es: ["Fotos y descripción releídas por la extensión", "Ya no hace falta abrir el anuncio en Vinted."],
+    it: ["Foto e descrizione rilette dall’estensione", "Non serve più aprire l’annuncio su Vinted."],
+    de: ["Fotos und Beschreibung von der Erweiterung neu gelesen", "Die Anzeige muss nicht mehr auf Vinted geöffnet werden."],
+  },
   'favoris-auto-continu': {
     en: ["Automatic favourites: it keeps going without you", "Blocked? The reason and “queued”, never “done”."],
     es: ["Favoritos automáticos: sigue sin ti", "¿Bloqueado? El motivo y «en cola», nunca «hecho»."],
