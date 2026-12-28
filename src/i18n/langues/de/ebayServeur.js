@@ -447,6 +447,7 @@ export default {
   "ebs.renduAdressePhotoAjoutee": "eBay hat die Adresse des Fotos nicht geliefert – es wird nicht hinzugefügt.",
   "ebs.renduAnnonceEnvoye": "eBay hat das Angebot nicht geliefert – nichts wurde gesendet.",
   "ebs.renduAnnonceEnvoye2": "eBay hat das Angebot nicht geliefert – nichts wurde gesendet.",
+  "ebs.renduAnnonceNombrePhotos": "eBay hat das Angebot nicht geliefert – die Zahl der Fotos ist nicht bekannt.",
   "ebs.renduAnnonceRemis": "eBay hat das Angebot nicht geliefert – nichts wurde wieder eingestellt.",
   "ebs.renduAnnonceVerifierPrix": "eBay hat das Angebot zum Prüfen des aktuellen Preises nicht geliefert – nichts wurde geändert.",
   "ebs.renduAnnonces": "eBay hat deine Angebote nicht geliefert.",

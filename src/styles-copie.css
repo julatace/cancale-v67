@@ -1,7 +1,9 @@
 /* ── « Vu à 14:32 · pas relu » (10 nov., lot K, src/MentionCopie.jsx) ──────────
    Des listes gardées sur l'appareil n'ont pas pu être relues. Discret et neutre :
    gris, point creux (« pas su », comme la ligne de fraîcheur), jamais ambre. */
-.vrm-copie-hote { margin: 6px var(--d-e-4, 16px) 0; display: flex; }
+/* (28 déc., bancs v18 — reperes-fixes : la pastille arrivait AU-DESSUS de la recherche d'Annonces et de la liste de Ventes, tout
+   descendait de 34 px ; Julien, 10 déc. : « ça ne bouge pas ») Elle flotte au-dessus de la barre du bas : elle ne prend aucune place. */
+.vrm-copie-hote { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 40; margin: 0; display: flex; pointer-events: none; }
 .vrm-copie { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 999px;
   background: var(--d-remplir, rgba(120,120,128,.12)); color: var(--d-gris, var(--vrm-muted));
   font-size: var(--d-t-12, 12px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

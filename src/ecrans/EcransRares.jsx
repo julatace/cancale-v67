@@ -47,8 +47,14 @@ const StatsPilotageV2 = function StatsPilotageV2(props) {
 // (23 déc., navigation « comme Boursorama ») « Modifier les onglets » ouvre « Modifier la barre » du NIVEAU 1 (SA barre, `vrm_barres`).
 const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } })); } catch (_) {} };
 // ⟦← App.jsx #7⟧   // (24 déc.) le Menu n'est jamais une place de la barre (plus de « Plus ») : pas de barre sous lui
-function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
+function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null, attenteSites = false }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
+  // (28 déc., visuel3 — « tout doit être fixe ») Les grilles d'écrans dépendent des sites lus (le groupe « Sites » arrive avec eux) :
+  // elles attendent ces sites, comme la barre du bas (au plus 12 s), puis se posent en une fois SOUS ce qui est déjà là. Avant, le
+  // groupe s'insérait en tête des grilles et poussait le reste de 98 px au téléphone.
+  const [attenteMenuFinie, poserAttenteMenuFinie] = React.useState(false);
+  React.useEffect(() => { if (!attenteSites) return undefined; const t = setTimeout(() => poserAttenteMenuFinie(true), 12000); return () => clearTimeout(t); }, [attenteSites]);
+  const menuEnAttente = !!attenteSites && !attenteMenuFinie;
   const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
   const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
   const montants = useMontantsCaches();
@@ -99,7 +105,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
       {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
           Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
-      <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
+      {menuEnAttente ? null : <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
         {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
         {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
         {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
@@ -110,11 +116,11 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
             (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
         {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
-      </Natif.Groupe>
+      </Natif.Groupe>}
       </div>
-      <div className="ro-menu-ecrans">
-      {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
-      {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
+      <div className="ro-menu-ecrans" data-n-menu-attente={menuEnAttente ? '' : undefined}>
+      {menuEnAttente ? null : groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
+      {menuEnAttente ? null : groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
       </div>
     </div>
   );

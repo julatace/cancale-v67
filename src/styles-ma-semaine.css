@@ -56,6 +56,14 @@
 :root:root body .vrm-ms .vrm-ms-ecart { display: inline-flex !important; align-items: center !important; gap: 5px !important; margin-top: 2px !important; font: 600 13px/1.3 var(--ms-police) !important; color: var(--ms-gris) !important; font-variant-numeric: tabular-nums !important; }
 :root:root body .vrm-ms .vrm-ms-ecart.is-vide { display: none !important; }
 :root:root body .vrm-ms .vrm-ms-fleche { flex: none; }
+/* (28 déc., visuel3 — « tout doit être fixe ») Au téléphone, la comparaison arrive après les chiffres et tient sur deux lignes dans une
+   petite tuile : sa place (deux lignes) est tenue dès le premier rendu, vide ou non — la tuile ne grandit plus de 105 à 124 px. */
+@media (max-width: 1023px) {
+  :root:root body .vrm-ms .vrm-ms-ecart { margin-top: 0 !important; }
+  :root:root body .vrm-ms .vrm-ms-grille > .vrm-ms-w:not(.is-large) .vrm-ms-ecart { display: flex !important; align-items: flex-start !important; min-height: 2.6em !important; }
+  :root:root body .vrm-ms .vrm-ms-grille > .vrm-ms-w:not(.is-large) .vrm-ms-ecart .vrm-ms-fleche { margin-top: .15em; }
+  :root:root body .vrm-ms .vrm-ms-grille > .vrm-ms-w:not(.is-large) .vrm-ms-ecart.is-vide { display: block !important; visibility: hidden !important; }
+}
 
 /* Le grand widget : le vendu, et la barre de chaque jour. */
 :root:root body .vrm-ms .vrm-ms-hero { padding: 18px 18px 14px !important; }

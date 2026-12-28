@@ -28,6 +28,8 @@ const centimesDe = (v) => {
 // Rend undefined (en cours) · null (pas su) · { ym, rembourse, remis, nonRevenus, enCours, frais, perte, auMoins, sansDate }.
 export function coutRetoursMois(retours, { ym, prixAchatDe = () => null, montantVente = () => null, fraisRetour = () => null } = {}) {
   if (retours === undefined) return undefined;
+  // (28 déc., visuel3) Une lecture EN COURS n'est pas un « pas su » : la carte disait « Retours pas lus : — » puis disparaissait.
+  if (retours && retours.etat === 'encours') return undefined;
   if (!retours || retours.etat !== 'lu') return null;
   const R = { ym, rembourse: { n: 0, centimes: 0, illisibles: 0 }, remis: { n: 0 }, nonRevenus: { n: 0, centimes: 0, sansPrix: 0 }, enCours: { n: 0 },
     frais: { n: 0, centimes: 0 }, perte: 0, auMoins: false, sansDate: 0 };
