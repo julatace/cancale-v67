@@ -49,3 +49,30 @@ cibles < 44 px, les boutons grisés sans raison, les demandes parties sans rien 
 - `--seul=<expression>` : une preuve ciblée quand la machine est chargée (un contrôle = 20 à 40 s sur une machine libre).
 
 Résultats de la session : voir la fin de ce fichier.
+
+## Résultats (28 déc., machine partagée très chargée)
+
+Banc complet, 8 pages du panneau (1512) + 2 états de la fenêtre, **396 contrôles** cliqués à la vraie souris :
+
+| page | contrôles | avant : clics perdus | avant : double clic compté deux fois | après |
+|---|---|---|---|---|
+| Accueil | 44 | 42 | 37 | 0 · 0 |
+| Annonces | 72 | 70 | 66 | 0 · 0 |
+| Ventes | 51 | 49 | 40 | 0 · 0 |
+| Achats | 26 | 24 | 20 | 0 · 0 |
+| Messages | 32 | 29 | 21 | 0 · 0 |
+| Favoris | 54 | 52 | 40 | 0 · 0 (menu « … » corrigé ensuite, relancé seul : vert) |
+| Automatisations | 64 | 62 | 60 | 0 · 0 |
+| Paramètres | 37 | 35 | 35 | 0 · 0 |
+| Fenêtre reliée | 9 | 0 | 11 | 0 · 0 |
+| Fenêtre « état de l'onglet » | 7 | 0 | 8 | 0 · 0 |
+
+Avant comme après : aucun contrôle couvert, aucun mort, aucune erreur de console, le fond répond toujours.
+Trouvés en route et corrigés : « Pourquoi ? » refermé au rendu suivant ; « Choisir une action », « Statut » refermés
+(rendu parti avant leur `toggle`) ; menu « … » de chaque favori refermé ; second clic qui refermait la feuille ouverte.
+
+Mutations, chacune rouge : `rendu` (5 clics perdus sur 5), `double` (5 doubles), `pourquoi` (2 perdus).
+
+Pas jugé ici (rapporté) : **135 cibles sous 44 px** à 1512 (lignes de la barre latérale 211×32, segments 64×30, boutons
+36 px, menus « … » 32×32) — la mise en page appartient au lot stabilité/design. Le robot et les calques posés sur les
+pages Vinted ne sont pas cliqués par ce banc (garde du robot posée et relue, non mesurée à la souris).
