@@ -463,7 +463,7 @@ function RapidesConv({ liste, onChoisir, desactive = false, style, onModifier = 
   return (
     <div className="vrm-chat-rapides" data-rapides-rangee="" role="group" aria-label={tr('rr.app.titre')} style={style}>
       {liste.map((q,i)=>(
-        <button key={i} type="button" className="vrm-chat-rapide" data-reponse-rapide={i} disabled={desactive} onClick={()=>onChoisir(q.t)} title={q.t}>
+        <button key={`${i}·${q.t}`} type="button" className="vrm-chat-rapide" data-reponse-rapide={i} disabled={desactive} onClick={()=>onChoisir(q.t)} title={q.t}>
           {q.t.length>60?q.t.slice(0,60)+'…':q.t}
         </button>
       ))}
