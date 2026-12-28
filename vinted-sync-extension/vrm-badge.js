@@ -11528,7 +11528,9 @@ function vrmVerifVisible(sel) {
     const ouvert = of8An ? !!(g.annuel && g.annuel.ouvert) : !!g.ouvert;
     const choisie = of8Choix === id, nom = TU(NOMS_OFFRE8[id]);
     // Le montant seul en grand : « 9,99 € » ; « / mois » vient de nos mots (le texte de Stripe dit déjà « par mois »).
-    const montant = prix ? (/^[^\d]*[\d.,\s\u00a0\u202f]+\s?€?/.exec(prix) || [prix])[0].trim() : '';
+    const montant0 = prix ? (/^[^\d]*[\d.,\s\u00a0\u202f]+\s?€?/.exec(prix) || [prix])[0].trim() : '';
+    // (28 déc., langues) le montant du serveur (« 9,99 € ») écrit dans la langue du panneau (« €9.99 » en anglais) ; illisible ⇒ tel quel.
+    const montantN = Number(String(montant0).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')), montant = montantN > 0 ? eurCentimes(montantN) : montant0;
     let geste = '';
     if (actuel) geste = `<span class="of8-b of8-lui" data-of8-actuelle>${esc(TU('of8_ton_offre'))}</span>`;
     else if (!ouvert || (!o.actif && !o.paiementOuvert)) geste = `<span class="of8-b of8-bientot" data-of8-bientot>${esc(TU('of8_bientot'))}</span>`;
@@ -11537,7 +11539,7 @@ function vrmVerifVisible(sel) {
     const site = id === 'illimite' ? `<b>Vinted</b> + <b>eBay</b>` : `<b data-version-offre="${id}:vinted">${esc(TU('of8_version_vinted'))}</b>`;   // 24 déc. : ce panneau vend la version VINTED de 9,99 € et 19,99 €
     return `<li class="of8-o${actuel ? ' of8-actuelle' : ''}${choisie ? ' of8-choisie' : ''}" data-of8-offre="${id}" data-of8-ouvert="${ouvert ? 'oui' : 'non'}">
       ${id === 'pro' ? `<span class="of8-mention">${esc(TU('of8_notre_choix'))}</span>` : ''}
-      <div class="of8-oh"><b class="of8-nom">${esc(nom)}</b><button type="button" class="of8-rond" role="radio" aria-checked="${choisie}" data-of8-rond="${id}" aria-label="${esc(nom + (prix ? ', ' + prix : ''))}"></button></div>
+      <div class="of8-oh"><b class="of8-nom">${esc(nom)}</b><button type="button" class="of8-rond" role="radio" aria-checked="${choisie}" data-of8-rond="${id}" aria-label="${esc(nom + (montant ? ', ' + montant + ' ' + TU(of8An ? 'of8_par_an' : 'of8_par_mois') : ''))}"></button></div>
       <p class="of8-pour">${esc(TU('of8_pour_' + id))}</p>
       <p class="of8-px" data-of8-prix>${ouvert && montant ? `<b>${esc(montant)}</b> <span>${esc(TU(of8An ? 'of8_par_an' : 'of8_par_mois'))}</span>` : esc(ouvert ? '—' : TU('of8_bientot'))}</p>
       <p class="of8-ve">${site}</p>

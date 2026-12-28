@@ -23,6 +23,8 @@
   @media (max-width: 760px) { .pg9-2 { grid-template-columns: minmax(0, 1fr); } .pg9-n { grid-template-columns: 1fr 1fr; } .pg9 .pg9-b { flex: 1 1 100%; } }`;
   const nb = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(loc()));
   const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(loc(), { style: 'currency', currency: 'EUR' }));
+  // (28 déc., langues) le prix tel que le serveur l'écrit (« 19,99 € par mois ») dit dans la langue du panneau (« €19.99 / month ») ; illisible ⇒ tel quel.
+  const prixLangue = (p) => { const t = String(p || ''); if (!t || /^fr/.test(loc())) return t; const m = /(\d[\d\s\u00a0\u202f.]*(?:,\d{1,2})?)\s?€/.exec(t); const n = m ? Number(m[1].replace(/[\s\u00a0\u202f.]/g, '').replace(',', '.')) : NaN; return n > 0 ? eur(n) + ' ' + T(/\ban\b/.test(t) ? 'of8_par_an' : 'of8_par_mois') : t; };
   const page = (k, corps) => `<style data-vrm-pages-css>${CSS}</style><section class="pg9" data-pg9="${k}">${corps}</section>`;
   const carte = (titre, corps, attrs = '') => `<section class="pg9-c" ${attrs}><h2>${esc(titre)}</h2>${corps}</section>`;
   const nombres = (l) => `<div class="pg9-n">${l.map(([k, v, s]) => `<div data-pg9-n="${k}"><span>${esc(T(k))}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('')}</div>`;
@@ -55,7 +57,7 @@
     const resteIa = (x) => `<li data-pg9-quota="ia-${esc(x.quoi)}" data-pg9-reste="${x.reste}" data-pg9-total="${x.t}"><span><b>${esc(T('iac_v_q_' + x.quoi))}</b><i class="pg9-j" aria-hidden="true"><i style="width:${Math.min(100, Math.round(x.reste / x.t * 100))}%"></i></i></span><b>${esc(T(x.reste <= 1 ? 'iac_v_q_resteSur1' : 'iac_v_q_resteSur', { n: nb(x.reste), t: nb(x.t) }))}</b></li>`;
     const lignesIa = ia === null ? '' : Array.isArray(ia) ? ia.map(resteIa).join('') : ['reponses', 'annonces'].map((k) => `<li data-pg9-quota="ia-${k}"><span><b>${esc(T('iac_v_q_' + k))}</b></span><b>—</b></li>`).join('');
     const q = [lignesIa, comptes ? jauge('pg9_places', Number.isInteger(comptes.utilises) && Number.isInteger(comptes.plafond) ? Math.max(0, comptes.plafond - comptes.utilises) : null, comptes.plafond) : ''].filter(Boolean).join('');
-    return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prix || '')}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
+    return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prixLangue(prix))}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
   }
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement });
 })();
