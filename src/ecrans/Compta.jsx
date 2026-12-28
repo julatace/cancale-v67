@@ -14,8 +14,8 @@ import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller)
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
 import { CaParAnnee } from '../composants/CaParAnnee.jsx';
+import { lirePubStatsAchats, achatsFenetre, EVT_STATS_ACHATS } from '../achats/statsAchats.js';   // (28 déc.) les achats PAYÉS de l'année (Déclarer, « Ce qu'il te reste »)
 import { estimeSurMois } from '../estimationVersement.js';   // (13 déc.) l'estimation de la période, À CÔTÉ du montant à déclarer   // (13 déc.) ventes par année, estimation au mois de la vente
-import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de réception : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
 import { motsVendeur } from '../profilVendeur.js';
@@ -4902,8 +4902,6 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
   const act = (pf && pf.activite === 'services') || activite === 'services' ? 'services' : 'vente';
   const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: act, debut: load('vrm_debut_activite', null) }) : null), [ligne, act]);
-  // (12 déc., ext. 5.624 `datesetat`) l'extension relit les dates de ces ventes : « Lecture en cours » sur la ligne à dater.
-  const etatDates = useEtatDates(extSait('datesetat') === 'ok');
   const loc = localeCourante();
   const maj = (t) => (t ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t);
   const nomMois = (ym, an = false) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, an ? { month: 'long', year: 'numeric' } : { month: 'long' }); } catch (_) { return String(ym || ''); } };
@@ -4924,11 +4922,18 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const [pubB] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const [comptaB] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const recuAn = (an) => { const ymC = ymCourant(), AD = ligne && ligne.aDater && ligne.aDater.parMois ? ligne.aDater.parMois : {}; return Array.from({ length: 12 }, (_, i) => { const ym = `${an}-${String(i + 1).padStart(2, '0')}`, futur = ym > ymC, R = futur || !ligne ? { valeur: null } : recuPublieEntre(ligne, { ym, complet: true });
-    return { ym, c: R.valeur == null ? null : Math.round(R.valeur * 100), futur, courant: ym === ymC, partiel: !!R.partiel || Number(AD[ym]) > 0, declare: !!(regPret && moisDeclare(regLu, ym)) }; }); };
+    return { ym, c: R.valeur == null ? null : Math.round(R.valeur * 100), futur, courant: ym === ymC, partiel: !!R.partiel || Number(AD[ym]) > 0, lecture: Number(AD[ym]) > 0 ? Number(AD[ym]) : 0, declare: !!(regPret && moisDeclare(regLu, ym)) }; }); };
+  // (28 déc., Julien : « Achats 4 200 €, j'ai dépensé bien plus ») Ce qu'il a PAYÉ en achats cette année : la publication des achats
+  // (`vrm_achats_stats`, la règle de « Dépensé » : tous ses comptes et sites, un lot une fois, annulés écartés), du 1er janvier à maintenant.
+  const owner = (AUTH.user && AUTH.user.id) || '';
+  const [pubAchats, setPubAchats] = React.useState(() => lirePubStatsAchats(owner));
+  React.useEffect(() => { const lire = () => setPubAchats(lirePubStatsAchats(owner)); lire(); window.addEventListener(EVT_STATS_ACHATS, lire); window.addEventListener('storage', lire);
+    return () => { window.removeEventListener(EVT_STATS_ACHATS, lire); window.removeEventListener('storage', lire); }; }, [owner]);
+  const achatsAn = React.useMemo(() => { if (!pubAchats) return null; const d = new Date(new Date().getFullYear(), 0, 1).getTime(); return achatsFenetre(pubAchats, d, Date.now() + 60000); }, [pubAchats]);
   const yG = new Date().getFullYear(), BAn = React.useMemo(() => (pubB && comptaB !== undefined ? beneficeAnneePub({ pub: pubB, compta: comptaB, ligneUrssaf: ligne, regime }) : null), [pubB, comptaB, ligne, regime]);
   const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), totaux: { [yG]: caAnneeLigne(ligne, yG), [yG - 1]: caAnneeLigne(ligne, yG - 1) },
     // (27 déc.) UNE base : l'année de `caAnnee` (la même qu'aux seuils), les cotisations sur elle, le reste par la règle de l'extension (src/argent/reste.js).
-    reste: (() => { const A = caAnneeLigne(ligne, yG), k = regime === 'micro' ? cotisationsAnnee({ ligne, annee: yG, taux: tauxUrssaf, payer: aPayerUrssaf }) : null; return cascadeDe(BAn, A ? { ca: A.ca, n: A.n, cotis: k ? k.total : null } : null); })(), onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
+    achatsAn, reste: (() => { const A = caAnneeLigne(ligne, yG), k = regime === 'micro' ? cotisationsAnnee({ ligne, annee: yG, taux: tauxUrssaf, payer: aPayerUrssaf }) : null; return cascadeDe(BAn, A ? { ca: A.ca, n: A.n, cotis: k ? k.total : null } : null); })(), onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
     seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.annuel }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au
@@ -4962,11 +4967,14 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       const par = ad.par && typeof ad.par === 'object' ? Object.entries(ad.par).filter(([, v]) => v && Number(v.n) > 0) : [['Vinted', { n: ad.n }]];
       for (const [site, v] of par) {
         const n = Number(v.n) || 0;
-        const geste = site === 'Vinted' ? { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr/my_orders/sold' } : { libelle: site === 'Leboncoin' ? tr('dg.g.dater') : tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) };
-        const enLecture = site === 'Vinted' && lectureDatesEnCours(etatDates, comptesADater(ad));
-        const sous = enLecture ? tr('v4a.dec.aDaterEnCours') : site === 'Vinted' && est && est.c > 0 ? tr('cest.plusEstimes', { m: montant(est.c / 100) }) : site === 'Vinted' ? tr('dg.m.aDaterVinted') : site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
+        // (28 déc., Julien : « enlève les ventes sans date de versement ») Vinted : la date de réception EST la transaction « Commande
+        // finalisée » de la vente, et l'extension va la lire seule (une requête à la fois, dans le budget de lecture). Plus de rangée ni de
+        // geste : le montant dit seulement combien de ventes de la période sont en lecture (`enLectureV`, ci-dessous).
+        if (site === 'Vinted') continue;
+        const geste = { libelle: site === 'Leboncoin' ? tr('dg.g.dater') : tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) };
+        const sous = site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
         manque.push({ cle: 'adater-' + site, titre: tr('dg.m.aDater', { n, site: NOM_SITE_DG[site] || site }), sous, geste,
-          attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site, ...(enLecture ? { 'data-arg-v4-adater-encours': '' } : {}), ...(site === 'Vinted' && est && est.c > 0 ? { 'data-arg-v4-estime-c': String(est.c), 'data-arg-v4-estime-n': String(est.n), 'data-urssaf-estime-c': String(est.c), 'data-urssaf-estime-n': String(est.n) } : {}) } });
+          attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site } });
       }
     }
     const nc = ligne && ligne.nonComptees ? groupesNonComptees({ par: ligne.nonComptees.par, parC: ligne.nonComptees.parC }) : [];
@@ -4991,7 +4999,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
     // (27 déc., audit « chiffres ») Les ventes Pro au détail pas encore lu sont DANS le montant, au prix de la liste : leur nombre, dit à côté.
     const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && mois.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : tr('v4ns.partiel'))
+    // (28 déc.) Les ventes Vinted de la période dont la date de réception est en lecture : leur nombre, à côté du montant (sans lien ni geste).
+    // `estimeSurMois` (src/estimationVersement.js) : les ventes VINTED sans date de réception que l'estimation place dans ces mois — un compte, jamais ajouté au montant.
+    const enLectureV = ad && est && Number(est.n) > 0 ? Number(est.n) : 0;
+    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? '' : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
@@ -5011,7 +5022,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       joursRestants: P.daysLeft == null ? null : P.daysLeft, limiteTexte: P.dueDate ? jourLong(P.dueDate) : '', limiteIso: P.dueDate ? isoJour(P.dueDate) : '',
       ouvreLe: P.enCours && P.periodEnd ? jourLong(new Date(P.periodEnd).getTime() + 86400000) : '',
       caseNom: tr(act === 'services' ? 'dg.case.services' : 'dg.case.vente'),
-      ca, partiel: !!P.partiel, couverture: [couverture, nVerif ? tr('nc.verif', { n: nVerif }) : ''].filter(Boolean).join(' · '), couvertureVers: ca != null && P.partiel && manque.length ? 'manque' : null,
+      ca, partiel: !!P.partiel, estime: enLectureV ? { c: Number(est.c) || 0, n: enLectureV } : null, couverture: [couverture, enLectureV ? tr('dg.e1.enLecture', { n: enLectureV, v: nombreLoc(enLectureV) }) + (est.c > 0 ? ' · ' + tr('cest.plusEstimes', { m: montant(est.c / 100) }) : '') : '', nVerif ? tr('nc.verif', { n: nVerif }) : ''].filter(Boolean).join(' · '), couvertureVers: ca != null && P.partiel && manque.length ? 'manque' : null,
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,

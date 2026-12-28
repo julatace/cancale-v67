@@ -126,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rispondi ai messaggi: un solo pulsante', 'Ogni acquirente in attesa riceve la risposta, inviata e verificata.'],
     de: ['Nachrichten beantworten: ein einziger Knopf', 'Jeder wartende Käufer bekommt eine Antwort, gesendet und geprüft.'],
   },
+  'compta-recu-achats': {
+    en: ['Accounting: more accurate figures', 'Payment dates read on their own, purchases paid this year.'],
+    es: ['Contabilidad: cifras más justas', 'Fechas de cobro leídas solas, compras pagadas del año.'],
+    it: ['Contabilità: cifre più giuste', 'Date di incasso lette da sole, acquisti pagati dell’anno.'],
+    de: ['Buchhaltung: genauere Zahlen', 'Zahlungsdaten selbst gelesen, im Jahr bezahlte Einkäufe.'],
+  },
   'favoris-ca-part': {
     en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],
     es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],

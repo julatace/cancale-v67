@@ -180,5 +180,23 @@ async function controles(A, G) {
   // L'Année et Déclarer disent « au moins » par LE MÊME verdict : un mois sans vente n'est pas un manque.
   dit(/const partiel = CA && CA\.ca > 0 \? CA\.partiel :/.test(lire('src/ecrans/Compta.jsx')), 'l’Année d’Argent est « au moins » comme Déclarer (caAnnee.partiel)');
   for (const [f, re] of [['src/graphes/pieces.jsx', /export function (Grille|Calendrier|Mosaique)\b/], ['src/graphes/Graphes.jsx', /<(Grille|Calendrier|Mosaique)\b/], ['vinted-sync-extension/vrm-gestion.js', /ge-cg|ge-he\b/], ['src/ebay/stats/StatsEbay.jsx', /ebst-ch-case/]]) dit(!re.test(lire(f)), `plus de cases plus ou moins foncées : ${f}`);
+  // ── (28 déc., Julien sur la Comptabilité : « ces chiffres-là ne sont pas bons ») ──
+  { const co = lire('src/ecrans/Compta.jsx'), dg = lire('src/natif/ecrans/DeclarerGuide.jsx');
+    const boucle = (/for \(const \[site, v\] of par\) \{[\s\S]*?manque\.push\(/.exec(co) || [''])[0];
+    dit(/if \(site === 'Vinted'\) continue;/.test(boucle) && !/my_orders\/sold/.test(boucle) && !/q4\.aDater|q4\.moisConnu|data-dg-sans-mois/.test(dg),
+      'D1 Comptabilité : plus de carte « ventes sans date de versement » (ni rangée Vinted à dater, ni carrés « Mois connu / À dater ») — l’extension lit la date');
+    dit(/const enLectureV = ad && est && Number\(est\.n\) > 0 \? Number\(est\.n\) : 0;/.test(co) && /tr\('dg\.e1\.enLecture'/.test(co) && /'data-dg-en-lecture': String\(D\.estime\.n\)/.test(dg),
+      'D2 le manque reste NOMMÉ sous le montant (« N ventes reçues, date en lecture »), sans geste, jamais additionné');
+    dit(/lecture: Number\(AD\[ym\]\) > 0 \? Number\(AD\[ym\]\) : 0/.test(co) && /g\.m\.lecture > 0 \? tr\('dg\.t\.enLecture'/.test(dg),
+      'D3 un mois qui attend des dates dit combien de ses ventes sont en lecture (jamais un petit montant présenté complet)');
+    dit(!/data-dg-prix|T\.onPrix|dg\.t\.prix/.test(dg), 'D4 plus de bouton « k / n prix connus » qui réclame des prix d’achat (§2.10) ; le bénéfice garde « k / n »');
+    dit(/achatsFenetre\(pubAchats, d, Date\.now\(\) \+ 60000\)/.test(co) && /new Date\(new Date\(\)\.getFullYear\(\), 0, 1\)/.test(co) && /achatsAn, reste:/.test(co)
+      && /const AA = T\.achatsAn/.test(dg) && !/\[tr\('dg\.t\.achats'\), R\.achats/.test(dg), 'D5 « Achats {an} » = ce qu’il a PAYÉ cette année (la publication des achats, tous comptes et sites), et non plus le coût des seules ventes reliées');
+    // D6 la règle qui le compte (src/achats/statsAchats.js), sur un jeu INVENTÉ compté à la main : deux sites, deux comptes, un annulé, un sans prix.
+    const { achatsFenetre } = await import(path.join(RACINE, 'src/achats/statsAchats.js'));
+    const t0 = Date.parse('2026-01-01T00:00:00'), L = [[t0 + 5 * J, 'vinted', 'a', 2500, 'EUR', '', 0], [t0 + 40 * J, 'vinted', 'b', 1200, 'EUR', '', 0], [t0 + 90 * J, 'leboncoin', 'c', 3000, 'EUR', '', 0],
+      [t0 + 100 * J, 'vinted', 'a', 900, 'EUR', '', 1], [t0 + 120 * J, 'vinted', 'b', null, 'EUR', '', 0], [t0 - 3 * J, 'vinted', 'a', 7000, 'EUR', '', 0]];
+    const X = achatsFenetre({ v: 1, owner: 'o', depuis: t0 - 400 * J, L }, t0, NOW);
+    dit(X && Math.round(X.total * 100) === 2500 + 1200 + 3000 && X.n === 4 && X.sansPrix === 1, 'D6 achats de l’année : 67 € sur 4 achats (un annulé écarté, l’an d’avant hors fenêtre, 1 sans prix NOMMÉ)', X); }
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ vendu, reçu, en attente, disponible : un seul nombre partout'); process.exit(ko ? 1 : 0);
 })();

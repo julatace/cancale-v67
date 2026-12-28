@@ -15,6 +15,7 @@ export default {
   "dg.e1.couvManque": "{quoi} ancora fuori dal totale · vedi {e}",
   "dg.e1.uneVente": "1 vendita",
   "dg.e1.nVentes": "{n} vendite",
+  "dg.e1.enLecture": {"one": "{v} vendita incassata, data in lettura", "other": "{v} vendite incassate, data in lettura"},
   "dg.e1.unSite": "1 sito",
   "dg.e1.nSites": "{n} siti",
   "dg.e1.et": " e ",

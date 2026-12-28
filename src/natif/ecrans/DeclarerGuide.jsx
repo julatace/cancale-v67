@@ -91,15 +91,17 @@ function CadreT({ titre, droite = null, classe = '', attrs = null, children }) {
 }
 function AnneeRecue({ T, montant }) {
   const [an, setAn] = React.useState(T.an), [lu, setLu] = React.useState('');
-  const M = T.annees[an] || [], P = T.annees[an - 1] || null, som = (L) => (L ? L.reduce((s, m) => s + (m.c || 0), 0) : 0), A = (T.totaux || {})[an] || null, AV = (T.totaux || {})[an - 1] || null, sans = A && A.aDaterSur ? A.aDaterSur : null, tot = A ? Math.round(A.ca * 100) : som(M), part = A ? A.partiel : M.some((m) => m.partiel), eur = (c) => montant(c / 100), nomM = (m) => dateLoc(new Date(m.ym + '-15T12:00'), { month: 'long', year: 'numeric' });
+  const M = T.annees[an] || [], P = T.annees[an - 1] || null, som = (L) => (L ? L.reduce((s, m) => s + (m.c || 0), 0) : 0), A = (T.totaux || {})[an] || null, AV = (T.totaux || {})[an - 1] || null, tot = A ? Math.round(A.ca * 100) : som(M), part = A ? A.partiel : M.some((m) => m.partiel), eur = (c) => montant(c / 100), nomM = (m) => dateLoc(new Date(m.ym + '-15T12:00'), { month: 'long', year: 'numeric' });
   const connu = !!A || M.some((m) => m.c != null), prec = P && som(P) > 0;
   return <CadreT titre={tr('dg.t.recu', { a: String(an) })} classe="is-large" attrs={{ 'data-dg-annee-recue': connu ? String(tot) : '' }}
     droite={<span className="gx-seg">{[T.an, T.an - 1].map((a) => <button key={a} type="button" className="gx-choix" aria-pressed={a === an ? 'true' : 'false'} onClick={() => { setAn(a); setLu(''); }}>{a}</button>)}</span>}>
     <p className="gx-val" aria-live="polite">{lu ? <span className="gx-lu">{lu}</span> : <><b>{connu && tot > 0 ? eur(tot) : '—'}</b>{part ? <span className="gx-couv">{tr('gx.partielC')}</span> : null}</>}</p>
-    {sans ? <Carres attrs={{ 'data-dg-sans-mois': String(Math.round(sans.ca * 100)) }} L={[[tr('q4.moisConnu'), eur(Math.round(A.date.ca * 100)), tr('q4.nVentes', { n: A.date.n })], [tr('q4.aDater'), eur(Math.round(sans.ca * 100)), tr('q4.nVentes', { n: sans.n })]]}/> : null}
+    {/* (28 déc., Julien : « ça part du moment où tu captes bien la vente ») Plus de carrés « Mois connu / À dater » : la date de réception
+        est la transaction « Commande finalisée » de la vente, que l'extension va lire seule. Un mois qui attend encore des dates est hachuré
+        et sa bulle dit combien de ventes de ce mois sont en lecture (`lecture`) — le manque NOMMÉ, sans carte ni geste. */}
     <LectureCtx.Provider value={setLu}><Colonnes h={250} aria={tr('dg.t.recu', { a: String(an) })} court={court} groupes={M.map((m, i) => ({ k: m.ym, m, p: prec ? P[i] : null, lib: dateLoc(new Date(2024, i, 1), { month: 'short' }).replace(/\.$/, ''), fort: m.courant, sous: m.declare ? '✓' : '',
       barres: [...(prec ? [{ k: 'p', v: (P[i].c || 0) / 100, couleur: 'var(--gx-avant)' }] : []), { k: 'c', v: (m.c || 0) / 100, couleur: m.courant ? 'var(--vrm-vif)' : 'var(--gx-doux)', hachure: m.partiel }] }))}
-      lire={(g) => [nomM(g.m), g.m.c == null ? '—' : eur(g.m.c), g.m.declare ? tr('dg.t.declare') : '', g.m.partiel ? tr('gx.partielC') : ''].filter(Boolean).join(' · ')}/></LectureCtx.Provider>
+      lire={(g) => [nomM(g.m), g.m.c == null ? '—' : eur(g.m.c), g.m.declare ? tr('dg.t.declare') : '', g.m.lecture > 0 ? tr('dg.t.enLecture', { n: g.m.lecture, v: nombre(g.m.lecture) }) : g.m.partiel ? tr('gx.partielC') : ''].filter(Boolean).join(' · ')}/></LectureCtx.Provider>
     <Legende L={[{ k: 'c', nom: String(an), couleur: 'var(--gx-doux)' }, ...(prec ? [{ k: 'p', nom: `${an - 1} · ${eur(AV ? Math.round(AV.ca * 100) : som(P))}`, couleur: 'var(--gx-avant)' }] : []), ...(part ? [{ k: 'h', nom: tr('dg.t.partiel'), couleur: 'repeating-linear-gradient(135deg, var(--gx-doux) 0 2px, transparent 2px 4px)' }] : [])]}/>
   </CadreT>;
 }
@@ -107,15 +109,23 @@ function AnneeRecue({ T, montant }) {
 const Carres = ({ L, attrs = null }) => <div className="n-dg-carres" {...(attrs || {})}>{L.map(([t, v, x]) => <div key={t}><span>{t}</span><b>{v}</b><small>{x || '\u00a0'}</small></div>)}</div>;
 function Reste({ T, montant }) {
   const R = T.reste, C = (v) => Math.round(Number(v || 0) * 100), eur = (c) => `${c < 0 ? '−' : ''}${montant(Math.abs(c) / 100)}`, titre = tr('dg.t.reste', { a: String(T.an) });
-  const prix = R && R.manque ? <button type="button" className="gx-choix" onClick={T.onPrix} data-dg-prix="">{tr('dg.t.prix', { k: nombre(R.connus), n: nombre(R.n) })}</button> : null;
-  if (!R) return <CadreT titre={titre} classe="is-reste" droite={prix}><p className="gx-val"><b>—</b></p></CadreT>;
+  // (28 déc., Julien — CLAUDE.md §2.10 « pas de carte de reproche ») Plus de bouton « k / n prix connus » qui renvoie à la saisie : le bénéfice
+  // reste honnête par SA couverture (« Bénéfice connu · k / n »), sans rien réclamer.
+  const prix = null;
+  // (28 déc., Julien : « Achats 4 200 €, j'ai dépensé bien plus ») « Achats » disait le prix d'achat des seules ventes RELIÉES à leur achat
+  // (le coût des ventes au prix connu, k sur n) : lu comme une dépense, il paraissait faux. Le carré dit maintenant ce qu'il a PAYÉ en achats
+  // cette année — la publication `vrm_achats_stats` (la règle de « Dépensé » : tous ses comptes et sites, un lot une fois, annulés écartés),
+  // les achats sans prix NOMMÉS sous le montant quand il en manque (jamais « au moins ») ; pas publiée ⇒ « — ». Le bénéfice garde SA règle (coût des ventes).
+  const AA = T.achatsAn, achatsCarre = AA === undefined ? [tr('dg.t.achatsAn', { a: String(T.an) }), '…', ''] : !AA || AA.total == null ? [tr('dg.t.achatsAn', { a: String(T.an) }), '—', '']
+    : [tr('dg.t.achatsAn', { a: String(T.an) }), eur(Math.round(AA.total * 100)), AA.sansPrix > 0 ? tr('dg.t.achatsSansPrix', { n: AA.sansPrix, v: nombre(AA.sansPrix) }) : tr('dg.t.nAchats', { n: AA.n, v: nombre(AA.n) })];
+  if (!R) return <CadreT titre={titre} classe="is-reste" droite={prix}><p className="gx-val"><b>—</b></p>{AA ? <Carres attrs={{ 'data-dg-achats-an': AA.total == null ? '' : String(Math.round(AA.total * 100)) }} L={[achatsCarre]}/> : null}</CadreT>;
   // (27 déc., Julien : « aucune rigueur ») Un prix d'achat qui manque n'est pas une dépense : le reste attend, ce qui est sûr tient dans des carrés.
   if (!R.complet) return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': '', 'data-dg-recu': String(C(R.recu)) }}><p className="gx-val"><b>—</b><span className="gx-couv">{tr('q4.pasCalculable')}</span></p>
-    <Carres L={[[tr('dg.t.recuC'), eur(C(R.recu)), tr('q4.nVentes', { n: R.n })], ...(R.sansCotis ? [] : [[tr('dg.t.cotis'), R.cotisations == null ? '—' : '≈ ' + eur(C(R.cotisations)), '']]), [tr('dg.t.achats'), R.achats == null ? '—' : eur(C(R.achats)), tr('q4.nVentes', { n: R.connus })],
+    <Carres attrs={{ 'data-dg-achats-an': AA && AA.total != null ? String(Math.round(AA.total * 100)) : '' }} L={[[tr('dg.t.recuC'), eur(C(R.recu)), tr('q4.nVentes', { n: R.n })], ...(R.sansCotis ? [] : [[tr('dg.t.cotis'), R.cotisations == null ? '—' : '≈ ' + eur(C(R.cotisations)), '']]), achatsCarre,
       ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.n)}` : '']]}/></CadreT>;
   const ca = C(R.recu), fin = C(R.reste), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('q4.nVentes', { n: R.n }), a: 0, b: ca }];
   let x = ca; const moins = (k, t, v) => { if (!(v > 0)) return; L.push({ k, t, v: -v, a: x - v, b: x }); x -= v; };
-  moins('achats', tr('dg.t.achats'), C(R.achats)); moins('frais', tr('dg.t.frais'), C(R.frais)); moins('depenses', tr('dg.t.depenses'), C(R.charges)); if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
+  moins('achats', tr('dg.t.achatsVendus'), C(R.achats));   // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel moins('frais', tr('dg.t.frais'), C(R.frais)); moins('depenses', tr('dg.t.depenses'), C(R.charges)); if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
   L.push({ k: 'reste', t: tr('dg.t.resteC'), v: fin, a: Math.min(0, fin), b: Math.max(0, fin) });
   const mx = Math.max(1, ca), p = (c) => `${Math.max(0, Math.min(100, (c / mx) * 100))}%`;
   return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin), 'data-dg-recu': String(ca) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
@@ -182,7 +192,7 @@ export default function DeclarerGuide({ D, montant }) {
             </button>
           ) : null}
         </div>
-        {D.couverture ? <p className="n-dg-couv" data-arg-couverture={D.couverture}>{D.couvertureVers
+        {D.couverture ? <p className="n-dg-couv" data-arg-couverture={D.couverture} {...(D.estime ? { 'data-urssaf-estime-c': String(D.estime.c), 'data-urssaf-estime-n': String(D.estime.n), 'data-dg-en-lecture': String(D.estime.n) } : {})}>{D.couvertureVers
           ? <a href={`#dg-t-${D.couvertureVers}`} className="n-dg-couv-lien" data-dg-couv-vers={D.couvertureVers}
             onClick={(e) => { const t = document.getElementById(`dg-t-${D.couvertureVers}`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}>{D.couverture}</a>
           : D.couverture}</p> : null}

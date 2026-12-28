@@ -15,6 +15,7 @@ export default {
   "dg.e1.couvManque": "{quoi} not in yet · see {e}",
   "dg.e1.uneVente": "1 sale",
   "dg.e1.nVentes": "{n} sales",
+  "dg.e1.enLecture": {"one": "{v} sale paid, date being read", "other": "{v} sales paid, date being read"},
   "dg.e1.unSite": "1 site",
   "dg.e1.nSites": "{n} sites",
   "dg.e1.et": " and ",
