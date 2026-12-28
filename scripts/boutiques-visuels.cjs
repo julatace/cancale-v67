@@ -41,13 +41,16 @@ const INTER = fs.readdirSync(path.join(DIST, 'assets')).filter((f) => /^inter-la
 const INTER_B64 = INTER ? fs.readFileSync(path.join(DIST, 'assets', INTER)).toString('base64') : '';
 const FONTE = INTER_B64 ? `@font-face{font-family:InterV;src:url(data:font/woff2;base64,${INTER_B64}) format('woff2');font-weight:100 900}` : '';
 const POLICE = `InterV, Inter, -apple-system, system-ui, sans-serif`;
-const ENCRE = '#111114', ENCRE2 = '#6C6C70', DIODE = '#0068D6';
-const CIEL = '#F2F2F7';   // (20 nov.) le fond des Réglages, « VRM natif » (src/natif/jetons.css --n-fond)
-const FILET = '0 0 0 .5px rgba(0,0,0,.14)';   // aucune ombre : un filet (NATIF.md §1 bis)
+// (28 déc.) Le SOMBRE de VRM, son apparence par défaut (src/natif/v4-ordinateur.css : page #0B0B0D, cartes #17171A ;
+// texte #F4F4F5, gris faible #A1A1AA) : la vitrine a la couleur de l'app qu'elle montre. Aucun accent, aucun orange.
+const ENCRE = '#F4F4F5', ENCRE2 = '#A1A1AA';
+const CIEL = '#0B0B0D';
+const FILET = '0 0 0 1px rgba(255,255,255,.10)';   // aucune ombre : un filet (NATIF.md §1 bis)
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
 
 const TEXTES = {
   fr: {
+    legende: 'Données d’exemple, inventées',
     ecrans: [
       { tab: 'journee', titre: 'Ta journée de revendeur, en un coup d’œil.', sous: 'Ventes, colis, messages : ce que l’extension relève sur tes comptes arrive ici.' },
       { tab: 'ventes', titre: 'Toutes tes ventes, de tous tes comptes.', sous: 'Vinted et eBay au même endroit. Leboncoin et Vestiaire Collective : bientôt.' },
@@ -60,6 +63,7 @@ const TEXTES = {
     tuile: 'L’outil du revendeur.<br>Vinted et eBay.',
   },
   en: {
+    legende: 'Sample data, invented',
     ecrans: [
       { tab: 'journee', titre: 'Your reseller day, at a glance.', sous: 'Sales, parcels, messages: what the extension reads on your accounts lands here.' },
       { tab: 'ventes', titre: 'All your sales, from all your accounts.', sous: 'Vinted and eBay in one place. Leboncoin and Vestiaire Collective: coming soon.' },
@@ -74,6 +78,7 @@ const TEXTES = {
   // (23 déc.) Fiches es, it, de : les légendes sont traduites ; l'app reste en FRANÇAIS dans l'image (au lancement le choix de
   // la langue est caché, `CHOIX_LANGUE_OUVERT = false` : montrer l'app dans une autre langue tromperait), comme pour `en`.
   es: {
+    legende: 'Datos de ejemplo, inventados',
     ecrans: [
       { tab: 'journee', titre: 'Tu día de revendedor, de un vistazo.', sous: 'Ventas, paquetes, mensajes: lo que la extensión lee en tus cuentas llega aquí.' },
       { tab: 'ventes', titre: 'Todas tus ventas, de todas tus cuentas.', sous: 'Vinted y eBay en un mismo lugar. Leboncoin y Vestiaire Collective: muy pronto.' },
@@ -86,6 +91,7 @@ const TEXTES = {
     tuile: 'La herramienta del revendedor.<br>Vinted y eBay.',
   },
   it: {
+    legende: 'Dati di esempio, inventati',
     ecrans: [
       { tab: 'journee', titre: 'La tua giornata da rivenditore, a colpo d’occhio.', sous: 'Vendite, pacchi, messaggi: ciò che l’estensione legge sui tuoi account arriva qui.' },
       { tab: 'ventes', titre: 'Tutte le tue vendite, da tutti i tuoi account.', sous: 'Vinted ed eBay in un unico posto. Leboncoin e Vestiaire Collective: in arrivo.' },
@@ -98,6 +104,7 @@ const TEXTES = {
     tuile: 'Lo strumento del rivenditore.<br>Vinted ed eBay.',
   },
   de: {
+    legende: 'Beispieldaten, erfunden',
     ecrans: [
       { tab: 'journee', titre: 'Dein Tag als Wiederverkäufer, auf einen Blick.', sous: 'Verkäufe, Pakete, Nachrichten: was die Erweiterung auf deinen Konten liest, landet hier.' },
       { tab: 'ventes', titre: 'Alle deine Verkäufe, aus allen Konten.', sous: 'Vinted und eBay an einem Ort. Leboncoin und Vestiaire Collective: bald verfügbar.' },
@@ -119,19 +126,67 @@ const servir = () => http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
+// (28 déc., fiche du Chrome Web Store) Ce que la CAPTURE retire, comme scripts/accueil-captures.cjs : le bandeau et le cadre
+// « Exemple » (la légende de l'image dit « données inventées »), les tuiles de marque des transporteurs (une boutique refuse
+// une image qui porte la marque d'un tiers) et les lignes d'état qui disent qu'en mode exemple aucune extension ne lit.
+// Rien n'est ajouté ni retouché : les données montrées restent celles du mode exemple (src/exempleDonnees.js).
+const CSS_CAPTURE = `
+  [data-exemple-bandeau],.vrm-exemple-bandeau,[data-exemple-cadre],.vrm-exemple-cadre{display:none!important}
+  [data-transporteur-logo]:not([data-marque="inconnu"]){visibility:hidden!important}
+  .n-ile-zone{display:none!important}
+  *{caret-color:transparent!important}
+  *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+`;
+const LIGNES_ETAT_EXEMPLE = ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire', '^Achats en cours de lecture', '^Ventes en cours de lecture'];
+
+// Le temps d'arriver (Stock lit ses meubles et ses articles après le reste) et le geste qui montre l'écran rempli.
+const ATTENTE = { garage: 14000 };
+const GESTE = { ventes: /^Toutes\s*\d/ };
+
 async function capturesApp(nav, langue, externes) {
-  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: ({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'light' });
+  // (28 déc.) L'apparence PAR DÉFAUT de VRM (sombre, src/apparence.js) : la vitrine montre l'app telle qu'un nouveau l'ouvre.
+  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: ({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'dark', reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await ctx.route(/^https?:\/\/(?!localhost)/i, (r) => { externes.push(r.request().url().replace(/^https?:\/\//, '').slice(0, 90)); return r.abort(); });
   const pg = await ctx.newPage();
+  const erreurs = [];
+  pg.on('pageerror', (x) => erreurs.push(String(x.message || x).slice(0, 200)));
   await pg.addInitScript((l) => { try { sessionStorage.setItem('vrm_mode_exemple', '1'); localStorage.setItem('vrm_langue', l); } catch (_) {} }, langue);
-  await pg.route(/^https?:\/\/(?!localhost)/i, (r) => { externes.push(r.request().url().replace(/^https?:\/\//, '').slice(0, 90)); return r.abort(); });
   const brutes = [];
   for (const e of TEXTES[langue].ecrans) {
     await pg.goto(`http://localhost:${PORT}/?tab=${e.tab}`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-exemple-bandeau]', { timeout: 120000 });
-    await pg.waitForTimeout(3500);
+    // (28 déc.) Le bandeau « Exemple » est la PREUVE que l'écran vient du mode exemple : sans lui, aucune capture (une vraie base
+    // n'apparaît jamais sur une image publique). Il est retiré de l'image APRÈS cette preuve.
+    await pg.waitForSelector('[data-exemple-bandeau]', { state: 'attached', timeout: 120000 });
+    const exemple = await pg.evaluate(() => { try { return sessionStorage.getItem('vrm_mode_exemple') === '1'; } catch (_) { return false; } });
+    if (!exemple) throw new Error(`${e.tab} : le mode exemple n'est pas actif — capture refusée`);
+    await pg.addStyleTag({ content: CSS_CAPTURE });
+    await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-exemple'));
+    await pg.waitForTimeout(ATTENTE[e.tab] || 5000);
+    // Le geste RÉEL qui montre l'écran le plus parlant (Ventes : l'onglet « Toutes »), par son texte (l'app est en français).
+    if (GESTE[e.tab]) {
+      const b = pg.locator('button, [role="tab"], a').filter({ hasText: GESTE[e.tab] }).first();
+      if (await b.count()) { await b.click().catch(() => {}); await pg.waitForTimeout(1500); } else console.log(`  (geste ${GESTE[e.tab]} introuvable sur ${e.tab})`);
+    }
+    await pg.evaluate((motifs) => {
+      const res = motifs.map((m) => new RegExp(m, 'i'));
+      for (const el of [...document.querySelectorAll('body *')]) {
+        if (!el.isConnected || el.children.length > 6) continue;
+        const s = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!s || s.length > 160 || !res.some((r) => r.test(s))) continue;
+        let x = el;
+        while (x.parentElement && x.parentElement !== document.body && (x.parentElement.textContent || '').replace(/\s+/g, ' ').trim() === s) x = x.parentElement;
+        x.style.setProperty('display', 'none', 'important');
+      }
+    }, LIGNES_ETAT_EXEMPLE);
+    await pg.waitForTimeout(400);
+    // Aucun nom d'un autre outil, aucun site « bientôt » présenté comme ouvert : la capture rougit plutôt que de mentir.
+    const texte = await pg.evaluate(() => document.body.innerText);
+    const interdit = (texte.match(/Leboncoin|Vestiaire|Kops|V-?Tools|Souk|Vintex|Bleam/gi) || []);
+    if (interdit.length) console.log(`  ⚠️ ${e.tab} : l'écran nomme ${[...new Set(interdit)].join(', ')}`);
     const png = await pg.screenshot({ type: 'png', timeout: 180000 });
-    brutes.push({ ...e, png });
+    brutes.push({ ...e, png, interdit });
   }
+  if (erreurs.length) console.log('  erreurs de page (app) :', erreurs.slice(0, 5));
   await ctx.close();
   return brutes;
 }
@@ -201,10 +256,22 @@ async function captureCarte(nav, langue) {
   await pg.waitForTimeout(500);
   await pg.evaluate(() => { const q = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="ventes"]'); if (q) q.click(); });
   await pg.waitForTimeout(500);
-  const png = await pg.screenshot({ type: 'png', timeout: 180000 });
+  // (28 déc.) L'image s'arrête AU BORD du panneau : la page inventée ne déborde plus en dessous (elle laissait voir des titres coupés).
+  const cadre = await pg.evaluate(() => {
+    const r = document.getElementById('vrm-badge').shadowRoot;
+    let best = null;
+    for (const el of r.querySelectorAll('*')) {
+      const b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      if (b.width < 300 || b.height < 300 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+      if (b.width >= innerWidth - 2 && b.height >= innerHeight - 2) continue;   // un voile plein écran n'est pas le panneau
+      if (!best || b.width * b.height > best.width * best.height) best = { x: b.left, y: b.top, width: b.width, height: b.height };
+    }
+    return best;
+  });
+  const png = await pg.screenshot({ type: 'png', timeout: 180000, ...(cadre ? { clip: cadre } : {}) });
   if (erreurs.length) console.log('  erreurs de page (carte) :', erreurs);
   await ctx.close();
-  return png;
+  return { png, l: cadre ? cadre.width : 860, h: cadre ? cadre.height : 740 };
 }
 
 async function composer(nav, largeur, hauteur, corps, fichier) {
@@ -222,18 +289,19 @@ async function composer(nav, largeur, hauteur, corps, fichier) {
   console.log('✓ ' + fichier);
 }
 const b64 = (png) => 'data:image/png;base64,' + png.toString('base64');
-const cadreEcran = (e) => `
+const legende = (t) => `<div style="position:absolute;right:28px;top:18px;font-size:13px;color:${ENCRE2};letter-spacing:.01em">${t.legende}</div>`;
+const cadreEcran = (e, t) => `${legende(t)}
   <div style="position:absolute;left:0;right:0;top:44px;text-align:center">
     <div style="font-size:38px;font-weight:600;letter-spacing:-0.02em">${e.titre}</div>
     <div style="margin-top:10px;font-size:19px;color:${ENCRE2}">${e.sous}</div>
   </div>
   <img src="${b64(e.png)}" style="position:absolute;left:120px;top:164px;width:1040px;height:650px;border-radius:14px 14px 0 0;box-shadow:${FILET}">`;
-const cadreCarte = (t, png) => `
+const cadreCarte = (t, c) => `${legende(t)}
   <div style="position:absolute;left:72px;top:0;bottom:0;width:410px;display:flex;flex-direction:column;justify-content:center">
     <div style="font-size:36px;font-weight:600;letter-spacing:-0.02em;line-height:1.15">${t.carteTitre}</div>
     <div style="margin-top:18px;font-size:18px;line-height:1.55;color:${ENCRE2}">${t.carteSous}</div>
   </div>
-  <img src="${b64(png)}" style="position:absolute;right:56px;top:${(800 - 620) / 2}px;width:${Math.round(620 * 860 / 740)}px;height:620px;border-radius:12px;box-shadow:${FILET};background:#fff">`;
+  <img src="${b64(c.png)}" style="position:absolute;right:56px;top:${(800 - 620) / 2}px;width:${Math.min(700, Math.round(620 * c.l / c.h))}px;height:${Math.round(Math.min(700, Math.round(620 * c.l / c.h)) * c.h / c.l)}px;border-radius:12px;box-shadow:${FILET}">`;
 const ICONE512 = path.join(RACINE, 'public', 'vrm-icon-v4-512.png');
 const tuile = (t, l, h, ic, ti, st) => `
   <div style="width:${l}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${Math.round(ic * 0.25)}px">
@@ -254,7 +322,7 @@ const tuile = (t, l, h, ic, ti, st) => `
       const brutes = process.argv.includes('--sans-app') ? [] : await capturesApp(nav, l, externes);
       const interdits = externes.filter((u) => /supabase\.co|vrm\.center|vercel\.app/.test(u));
       if (interdits.length) { console.error('✗ le mode exemple a tenté de joindre VRM :', interdits); process.exitCode = 1; return; }
-      for (let i = 0; i < brutes.length; i++) await composer(nav, 1280, 800, cadreEcran(brutes[i]), `${PREFIXE}capture-${i + 1}-${brutes[i].tab}.png`);
+      for (let i = 0; i < brutes.length; i++) await composer(nav, 1280, 800, cadreEcran(brutes[i], t), `${PREFIXE}capture-${i + 1}-${brutes[i].tab}.png`);
       await composer(nav, 1280, 800, cadreCarte(t, await captureCarte(nav, l)), `${PREFIXE}capture-5-extension.png`);
       await composer(nav, 440, 280, tuile(t, 440, 280, 104, 36, 14), `${PREFIXE}tuile-440x280.png`);
       await composer(nav, 1400, 560, tuile(t, 1400, 560, 240, 80, 28), `${PREFIXE}tuile-1400x560.png`);

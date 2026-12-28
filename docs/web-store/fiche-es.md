@@ -38,11 +38,11 @@ Sus salvaguardas
 • Nunca lee la contraseña de tus cuentas de reventa ni tu historial de navegación.
 • Lo que lee va a TU cuenta VRM; la IA en línea, solo si la usas, envía a Google el extracto útil. Nada se vende, nada se usa para publicidad.
 
-Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
+Vinted y eBay están abiertos a todos; Leboncoin y Vestiaire Collective llegarán pronto. Se necesita una cuenta VRM (vrm.center); un plan gratuito permite usar la extensión en una cuenta de Vinted, y los planes de pago, lo que incluyen y sus precios están en https://vrm.center/tarifs; por ahora la app VRM está en francés. Lo que la extensión lee y envía: https://vrm.center/legal/extension.html
 
 Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: Vinted puede limitar o suspender una cuenta. Activas los automatismos tú y aceptas este riesgo.
 
-VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, Leboncoin o Vestiaire Collective.
+VRM es una herramienta independiente, ni afiliada ni respaldada por Vinted, eBay, Leboncoin o Vestiaire Collective.
 <!-- /description -->
 
 **Categoría**: Productividad → **Herramientas** (o *Flujo de trabajo y planificación*). Nunca « Compras ».
@@ -65,7 +65,7 @@ Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y 
 
 | permiso | justificación |
 |---|---|
-| `cookies` | Leer las cookies de sesión de Vinted (access_token_web, refresh_token_web, anon_id) para saber qué cuenta de Vinted está conectada y actuar solo en su nombre; estos tokens se guardan en el espacio VRM del usuario para ejecutar las acciones que pide. No se lee ninguna otra cookie. |
+| `cookies` | Leer las cookies de sesión de Vinted (access_token_web, refresh_token_web, anon_id) para saber qué cuenta de Vinted está conectada y actuar solo en su nombre; estos tokens solo se guardan en el espacio VRM del usuario si lo acepta (« Autorizar » en la extensión; si no, no salen del navegador), para ejecutar las acciones que pide. No se lee ninguna otra cookie. |
 | `storage` | Conservar el estado de la extensión entre dos despertares del service worker: sesión VRM, contadores del límite de acciones por hora, órdenes pendientes, fechas de las tareas. |
 | `unlimitedStorage` | No perder nunca ese estado porque el almacenamiento local de 10 MB esté lleno: una escritura rechazada olvidaría una pausa o un límite de seguridad. No se envía nada a otro sitio por ello. |
 | `alarms` | Relanzar las tareas periódicas: lectura de las cuentas (cada 10 a 20 minutos), fotos pendientes, renovación de la sesión VRM. |

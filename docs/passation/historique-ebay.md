@@ -2106,3 +2106,8 @@ Julien : « sur eBay, essaye d'améliorer tout ça, parce que j'aime pas trop le
 - Preuve : `scripts/audit-v18-ebay-qualite.cjs` (50 contrôles ; 16/16 mutations rougies ; `--avant` rouge). Vraie route api/ebay.js contre un faux eBay (GetItem, ReviseItem).
 - **Revue du même jour** : un seul compte de photos dans le formulaire (« 3 sur 14 photos de Vinted » ; le plafond de 24 sous « Pourquoi ? »), une seule rangée de vignettes (celle qu'il modifie, numérotée), « Relire Vinted » puis « Publier avec 3 » en vraies touches ; brouillons : « ⋯ » à gauche de « Publier » sur la même ligne, « Pourquoi ? » dans la tête des prêts, le manque dit une fois ; la pastille « À faire » de l'espace eBay devient « Conseils » (elle compte des conseils, pas des brouillons) ; « Je n'ai pas pu lire… » (≈ 30 mots) devient « Vinted pas lu · réessaie plus tard » + « Pourquoi ? » (la phrase entière, rien retiré). Extension (5.818.0, zips refaits) : l'assistant de mise en vente sur ebay.fr et le bandeau de l'étiquette déjà payée, carrés et encadrés, une ligne courte, le reste sous « Pourquoi ? ».
 - Banc `scripts/bancs/ebay-annonces.cjs` : 26 rouges identiques avant (bb85a2c701) et après — il clique des chemins d'écran qui n'existent plus sur la base ; pas lié à ce lot.
+
+
+## Déplacé de CLAUDE.md §9 le 28 déc. (place pour la ligne « Chrome Web Store »)
+
+- **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.

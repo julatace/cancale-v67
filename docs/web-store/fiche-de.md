@@ -38,11 +38,11 @@ Ihre Schutzmechanismen
 • Sie liest nie das Passwort deiner Verkäuferkonten und nie deinen Browserverlauf.
 • Was sie liest, geht in DEIN VRM-Konto; die Online-KI sendet, nur wenn du sie nutzt, den nötigen Auszug an Google. Nichts wird verkauft, nichts dient der Werbung.
 
-Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
+Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); mit einem kostenlosen Tarif nutzt du die Erweiterung auf einem Vinted-Konto, die kostenpflichtigen Tarife, ihr Umfang und ihre Preise stehen auf https://vrm.center/tarifs; die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
 
 Die Bedingungen von Vinted erlauben externe Werkzeuge nicht ohne Zustimmung: Vinted kann ein Konto einschränken oder sperren. Du schaltest die Automatisierungen selbst ein und nimmst dieses Risiko in Kauf.
 
-VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, Leboncoin oder Vestiaire Collective.
+VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, eBay, Leboncoin oder Vestiaire Collective.
 <!-- /description -->
 
 **Kategorie**: Produktivität → **Tools** (oder *Workflow & Planung*). Nie « Shopping ».
@@ -65,7 +65,7 @@ Die eigenen Verkäuferkonten des Nutzers (Vinted und eBay; Leboncoin und Vestiai
 
 | Berechtigung | Begründung |
 |---|---|
-| `cookies` | Die Sitzungs-Cookies von Vinted lesen (access_token_web, refresh_token_web, anon_id), um zu wissen, welches Vinted-Konto angemeldet ist, und nur in seinem Namen zu handeln; diese Tokens werden im VRM-Bereich des Nutzers abgelegt, um die von ihm angestoßenen Aktionen auszuführen. Kein anderes Cookie wird gelesen. |
+| `cookies` | Die Sitzungs-Cookies von Vinted lesen (access_token_web, refresh_token_web, anon_id), um zu wissen, welches Vinted-Konto angemeldet ist, und nur in seinem Namen zu handeln; diese Tokens werden nur dann im VRM-Bereich des Nutzers abgelegt, wenn er zustimmt („Erlauben“ in der Erweiterung; sonst verlassen sie den Browser nicht), um die von ihm angestoßenen Aktionen auszuführen. Kein anderes Cookie wird gelesen. |
 | `storage` | Den Zustand der Erweiterung zwischen zwei Weckvorgängen des Service Workers behalten: VRM-Sitzung, Zähler des stündlichen Aktionslimits, wartende Befehle, Termine der Aufgaben. |
 | `unlimitedStorage` | Diesen Zustand nie verlieren, weil der lokale 10-MB-Speicher voll ist: ein abgelehnter Schreibvorgang würde eine Sicherheitspause oder ein Limit vergessen. Deshalb wird nichts anderswohin gesendet. |
 | `alarms` | Wiederkehrende Aufgaben neu starten: Lesen der Konten (alle 10 bis 20 Minuten), wartende Fotos, Erneuerung der VRM-Sitzung. |
