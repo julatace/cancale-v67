@@ -41,6 +41,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'colis-mail-preuve', date: '2026-12-28', titre: 'Colis à retirer : l’e-mail de chaque preuve', phrase: 'Dans le détail, « Voir l’e-mail » ouvre celui qui le prouve.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'risque-plateformes', date: '2026-12-27', titre: 'Conditions de vente et confidentialité mises à jour', phrase: 'Le risque avec Vinted est dit, et accepté une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'marque-invisible', date: '2026-12-27', titre: 'La marque invisible, montrée sur ta photo', phrase: 'Avant, après, et la preuve qu’elle est relue.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

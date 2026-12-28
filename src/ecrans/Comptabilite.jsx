@@ -50,6 +50,7 @@ import { SegmentMessages } from '../messages/SegmentMessages.jsx';   // (21 déc
 // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
 // ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
+const LectureEmailPreuveParesseuse = lazySur(() => import('../BoiteEmails.jsx').then((m) => ({ default: m.LectureEmailPreuve })));   // (28 déc., mailpreuve) l'e-mail d'une preuve de colis
 const FeuilleCloudParesseuse = lazySur(() => import('../cloud/FeuilleCloud.jsx'));   // (22 déc., cloud-annonces) « Cloud » : les annonces gardées, « Remettre en vente »
 const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
 const ReponseProposeeParesseuse = lazySur(() => import('../messages/ReponseProposee.jsx'));
@@ -486,6 +487,7 @@ import {appelerEbay} from "../ebayRequetes.js";
 import { retoursEnCours, retoursPourSite, remiseEnStock, retourAReceptionner, numsRemisEnStock, retoursPourStock, LIBELLE_ETAPE, ETAPES_RETOUR, numeroDuRetourVinted, etapeRetourVinted } from "../retoursStock.js";
 // ⟦← App.jsx #65⟧
 import VoirEmailColis from "../VoirEmailColis.jsx";
+import { preuvesDuRetrait } from '../preuvesEmailRetrait.js';   // (28 déc., mailpreuve)
 import { litigesEnCours, litigeDeVente, lireEmailsLitigesPartage, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE, raisonSansDelai } from "../litiges.js";
 import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
 import { trouverParScan, candidatsRetrait, lireCodeColis } from "../scanColis.js";
@@ -6040,6 +6042,8 @@ const fusionLignesMemeSuivi = (m, s, { ici = null } = {}) => {
   const artTitle = m.artTitle || s.artTitle || null;
   const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi ? s.suivi : ''].filter(Boolean))];
   return { ...m, lieu: lieuF || null, codesLus,
+    // (28 déc., mailpreuve) L'e-mail du code suit le code : celui de la moitié qui le donne (jamais l'e-mail d'un autre code).
+    emailCode: codeRetrait(src.code) ? (src.emailCode || null) : null,
     code: src.code || null, ...(artTitle ? { artTitle } : {}), ...(suivisAutres.length ? { suivisAutres } : {}), code2: src.code2 || (memeCode ? autre.code2 : null) || null,
     qrB64: qrSrc.qrB64 || null, qrType: qrSrc.qrType || null, qrUrl: qrSrc.qrUrl || null, consigne: !!(m.consigne || s.consigne),
     limite: p.limite || q.limite || null, limiteAt: p.limiteAt || q.limiteAt || null, ...(clesMoities.length > 1 ? { clesMoities } : {}),
@@ -8142,6 +8146,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [relierColis, setRelierColis] = useState(null);
   const [relierEtat, setRelierEtat] = useState({ q: '', envoi: '', msg: '' });
   const [qrView, setQrView] = useState(null); // colis affiché en grand pour le scan { title, code, suivi, carrier, img }
+  const [mailPreuve, setMailPreuve] = useState(null); // (28 déc., mailpreuve) l'id `email_reception_*` de la preuve ouverte, ou null
   // ⚠️ QUAND le colis a été coché — le Set seul ne le dit pas, et sans la date on
   //    ne peut pas le garder EN GRIS « le temps que ce soit confirmé ». Clé à
   //    part pour ne rien casser : un colis coché avant ce changement n'a pas de
@@ -8243,6 +8248,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (5 nov.) Le QR d'un compte Mondial Relay n'existe pas (« c'est que dans l'app ») : un QR Mondial
       // Relay vient de SA capture de l'app (`qrSource: 'capture'`, src/qrCapture.js).
       source: t.qrSource === 'capture' && t.qrB64 ? 'capture' : (t._o ? 'conversation' : 'email'),
+      // (28 déc., Julien : « le lien du mail qui a permis de voir que c'était bien ça ») L'e-mail de chaque preuve, par SON identité.
+      preuves: preuvesDuRetrait(t),
     };
     // ⚠️ (5 nov.) UN VRAI QR SE MONTRE TOUJOURS, quel que soit le mode préféré du transporteur :
     // Mondial Relay (« au code ») a désormais un QR quand il vient de son compte. Code ET QR, ensemble.
@@ -34300,11 +34307,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           return { lien: compteConnecteIci('vinted', o._acc && o._acc.vinted_user_id) ? lienConv(o) || '' : '', /* (27 déc., Julien) « Tout est bon », « Un problème » : seulement si l'extension est connectée à CE compte */ vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
                         annuler: (id, x) => { try { return _gestes.annuler(id) || remettreRelais(x); } catch (_) { return false; } },   // passé le délai : l'inverse est écrit
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;
-                          return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); },
+                          return () => openQrView(t ? (x.code && codeRetrait(t.code) !== x.code ? { ...t, code: x.code, codeExtension: true } : t) : ligneRetraitVinted(o)); },
                         pointsVinted, entetes: sbAuth,   // (26 déc.) « Voir l'e-mail » d'un colis sans code lu (src/VoirEmailColis.jsx)
                         qrSrc: (x) => { const t = (x.src && x.src.t) || null; return t ? qrVivant(t) : ''; },
                         enGrand: (x) => { const f = qrRetrait(x); if (f) return f; const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null;
-                          if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); } };
+                          if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code, codeExtension: true } : t) : ligneRetraitVinted(o)); } };
                   const vitrineIci = colisDans === 'achats' && vitrineAchats;
                   if (vitrineIci) poserRetraitsVitrine({ points: parPoint.points || [], aides: aidesRetraitV2, Photo: photoCarte, Logo: LogoTransporteur,
                     // (18 déc., banc onglets-v3 V1 — Achats 390) « lu » = les SOURCES lues (e-mails de suivi et achats), plus « des colis
@@ -37587,7 +37594,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           : '';
         const accordTxt = qrView.accord ? (qrView.accord === 'confirme' ? 'Code confirmé par ton compte Mondial Relay' : (qrView.code && qrView.code===qrView.codeMr) ? 'Code de ton compte Mondial Relay (plus récent que l’e-mail)' : 'Code de l’e-mail (reçu après la lecture de ton compte Mondial Relay)') : '';
         return (
-        <SheetShell lumineuse onClose={() => setQrView(null)} titre={qrView.title} sousTitre={qrView.lieu || null} maxWidth={440} z={Z_CONFIRMATION - 3}
+        <SheetShell lumineuse onClose={() => { setMailPreuve(null); setQrView(null); }} titre={qrView.title} sousTitre={qrView.lieu || null} maxWidth={440} z={Z_CONFIRMATION - 3}
           className="vrm-eg" aria-label={tr('td.codeQrRetrait')} data-qr-plein="" data-qr-plein-code={qrView.code || ''} data-qr-plein-img={qrView.img ? '1' : '0'} data-qr-plein-source={qrView.source || ''}>
           <GardeEcranAllume/>
           <div className="vrm-eg-corps">
@@ -37625,11 +37632,25 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {qrView.img ? <p className="vrm-eg-note" data-qr-plein-luminosite="">Luminosité au maximum : le lecteur lit mal un écran sombre.</p> : null}
             {/* Le suivi du transporteur (le site de Mondial Relay ne montre PAS le QR : le lien suit le colis, rien de plus). */}
             {qrView.suivi ? <Bouton variante="secondaire" icone="truck" plein href={trackUrl(qrView.carrier, qrView.suivi)} target="_blank" rel="noreferrer" data-qr-plein-suivre="">Suivre le colis</Bouton> : null}
+            {/* (28 déc., Julien : « mettre le lien du mail qui a permis de voir que c'était bien ça […] si on a un doute, on vérifie ») LES
+                PREUVES de ce colis : l'e-mail de chacune (arrivée, code, fin), par SON identité (src/preuvesEmailRetrait.js) ; « Voir
+                l'e-mail » ouvre CET e-mail (la lecture de la boîte, filtrée par SON compte) ; pas gardé ou lu sur Vinted : dit tel quel. */}
+            {Array.isArray(qrView.preuves) && qrView.preuves.length ? <section className="vrm-eg-preuves" aria-label={tr('mailpreuve.titre')} data-qr-preuves={qrView.preuves.length}>
+              <p className="vrm-eg-preuves-titre">{tr('mailpreuve.titre')}</p>
+              <ul className="vrm-eg-preuves-liste">
+                {qrView.preuves.map((p, i) => <li key={(p.id || p.source) + i} className="vrm-eg-preuve" data-qr-preuve={p.roles.join(' ')} data-qr-preuve-source={p.source} data-qr-preuve-email={p.id || undefined}>
+                  <span className="vrm-eg-preuve-txt"><b>{p.roles.map((r) => tr(r === 'fin' && qrView._t && qrView._t.status === 'retour' ? 'mailpreuve.role.renvoye' : 'mailpreuve.role.' + r)).join(' · ')}</b>
+                    <small>{tr(p.source === 'extension' ? 'mailpreuve.source.extension' : p.source === 'sms' ? 'mailpreuve.source.sms' : p.id ? 'mailpreuve.source.email' : 'mailpreuve.source.pasGarde')}</small></span>
+                  {p.id ? <Bouton variante="secondaire" icone="mail" taille="petit" data-qr-voir-email={p.id} aria-label={tr('mailpreuve.voir') + ' · ' + p.roles.map((r) => tr('mailpreuve.role.' + r)).join(' · ')} onClick={() => setMailPreuve(p.id)}>{tr('mailpreuve.voir')}</Bouton> : null}
+                </li>)}
+              </ul>
+            </section> : null}
           </div>
         </SheetShell>
         );
       })()}
 
+      {qrView && mailPreuve ? <Suspense fallback={null}><LectureEmailPreuveParesseuse id={mailPreuve} entetes={sbAuth} onFermer={() => setMailPreuve(null)} FermeAuRetour={FermeAuRetour}/></Suspense> : null}
       {/* ── Bandeau « Annuler » après « J'ai retiré » : remplacé le 6 nov. (v36) par la pilule commune
           (src/PiluleAnnuler.jsx, montée dans la coque) — `markCollected` est un geste annulable. ── */}
     </div>

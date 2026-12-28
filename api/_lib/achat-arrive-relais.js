@@ -1,3 +1,4 @@
+import { preuvesEmailLigne, ID_RECEPTION_RE } from './preuves-email-colis.js';   // (28 déc., mailpreuve)
 // api/_lib/achat-arrive-relais.js
 // ────────────────────────────────────────────────────────────────────────────
 // (3 nov.) « COMMANDE MISE À JOUR POUR <titre> » — L'ACHAT QUI T'ATTEND.
@@ -313,8 +314,15 @@ export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion =
 // reste l'arrivée ; un « retiré » rangé n'est jamais redescendu ; ce qui est déjà
 // su (code, QR, limite, n° de suivi) n'est jamais effacé.
 const dateOk = (x) => Number.isFinite(Date.parse(x || ''));
-export function ligneArrivee(lu, { cleLigne, subject, emailAt, recuLe, prev = null, account = '', recuSur = null } = {}) {
+export function ligneArrivee(lu, { cleLigne, subject, emailAt, recuLe, prev = null, account = '', recuSur = null, emailId = null } = {}) {
   const p = prev || {};
+  // (28 déc., mailpreuve) L'e-mail de CHAQUE preuve, par SON identité (api/_lib/preuves-email-colis.js) : la ligne d'une conversation
+  // Vinted est « disponible » dès son premier e-mail ; le code, celui de l'e-mail qui l'écrit. Pas d'identité ⇒ rien de posé.
+  const statutLigne = p.status === 'delivered' ? 'delivered' : 'available';
+  // Un e-mail PLUS ANCIEN que l'arrivée rangée devient l'arrivée (`arriveLe` ci-dessous prend la plus tôt) : SA preuve aussi.
+  const plusTot = dateOk(emailAt) && dateOk(p.arriveLe) && Date.parse(emailAt) < Date.parse(p.arriveLe) && ID_RECEPTION_RE.test(String(emailId || ''));
+  const preuves = preuvesEmailLigne({ id: emailId, prev: plusTot ? { ...p, emailArrivee: null } : p, statutEmail: 'available', statut: statutLigne, codeEmail: lu.code || null, code: lu.code || p.code || null });
+  const recu = ID_RECEPTION_RE.test(String(emailId || '')) ? { emailRecu: emailId } : {};
   const arriveLe = [emailAt, p.arriveLe].filter(dateOk).sort()[0] || emailAt || recuLe || null;
   const emailAtLigne = [emailAt, p.emailAt].filter(dateOk).sort().pop() || emailAt || null;
   const retire = p.status === 'delivered';
@@ -331,6 +339,7 @@ export function ligneArrivee(lu, { cleLigne, subject, emailAt, recuLe, prev = nu
     conv: lu.conv || p.conv || '', source: 'vinted-commande', forme: lu.forme, cleLigne,
     qrB64: p.qrB64 || null, qrType: p.qrType || null, qrUrl: p.qrUrl || null,
     account: account || p.account || '',
+    ...preuves, ...recu,
     ...(!account && Array.isArray(recuSur) && recuSur.length ? { recuSur: recuSur.map((x) => String(x).toLowerCase().trim()).filter(Boolean).slice(0, 3) } : {}),
   };
 }

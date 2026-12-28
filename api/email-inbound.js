@@ -3,6 +3,7 @@ import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,c
 import { urlQrPropre } from './_lib/qr-retrait.js';
 import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
+import { preuvesEmailLigne } from "./_lib/preuves-email-colis.js";   // (28 déc., mailpreuve)
 import { resumeClassement, texteBorne } from "./_lib/resume-email.js";
 import { listePieces } from "./_lib/boite-email.js";
 import { ligneHtml, idHtml } from "./_lib/email-html.js";
@@ -3500,7 +3501,7 @@ export async function traiterEmail(req, res) {
         const retire = !!(prev && prev.status === 'delivered');
         const st = contexteVendeur.getStore();
         const recu = (st && st.reception && Array.isArray(st.reception.adresses) && st.reception.adresses.length) ? st.reception.adresses : adresses;
-        const ok = await supabaseUpsert([{ id: rowId, data: ligneArrivee(arr, { cleLigne: rowId, subject, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, prev, account: acc.login || '', recuSur: recu }) }]);
+        const ok = await supabaseUpsert([{ id: rowId, data: ligneArrivee(arr, { cleLigne: rowId, subject, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, prev, account: acc.login || '', recuSur: recu, emailId: idReceptionDeLigne(st, proprietaireCourant()) }) }]);
         if (!ok) { await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
         // (3 nov.) Sonne SEULEMENT la consigne qui porte son CODE (« t'attend ici …
         // Utilise le code X ») — partagé avec l'e-mail du transporteur par la clé du
@@ -3569,6 +3570,8 @@ export async function traiterEmail(req, res) {
       // (22 déc., lot emails-ia) Le code tel que CET e-mail l'écrit (lu par les règles), avant que la ligne d'avant ne
       // complète quoi que ce soit : la vérification de cohérence le compare à celui déjà rangé pour le même colis.
       const codeDeCetEmail = track.code || null;
+      // (28 déc., mailpreuve) L'état que CET e-mail dit, avant que la ligne d'avant ne le complète : il pose (ou non) sa preuve.
+      const statutDeCetEmail = track.status;
       const rowId = `email_track_${carrier}_${track.suivi || (txLu && !(track.sansSuivi && track.code) ? `tx${txLu}` : shortHash(track.sansSuivi && track.code ? `${subject}|${track.code}` : subject))}`;
       // Le même colis passe par plusieurs emails (transit → à retirer → livré).
       // Le QR/code/lieu n'arrivent qu'à l'étape « à retirer » : on les GARDE si un
@@ -3688,6 +3691,9 @@ export async function traiterEmail(req, res) {
         ...((() => { const id = idReceptionDeLigne(contexteVendeur.getStore(), proprietaireCourant());
           if (id) return { emailRecu: id };
           return (prevLigne && ID_RECEPTION_RE.test(String(prevLigne.emailRecu || ''))) ? { emailRecu: prevLigne.emailRecu } : {}; })()),
+        // (28 déc., Julien : « le lien du mail qui a permis de voir que c'était bien ça ») L'e-mail de CHAQUE preuve — arrivée, code,
+        // fin — par SON identité (api/_lib/preuves-email-colis.js) ; « Voir l'e-mail » dans le détail du colis à retirer.
+        ...preuvesEmailLigne({ id: idReceptionDeLigne(contexteVendeur.getStore(), proprietaireCourant()), prev: prevLigne, statutEmail: statutDeCetEmail, statut: track.status, codeEmail: codeDeCetEmail, code: track.code || null }),
         account: acc.login || '',
         // (23 oct.) L'ADRESSE DE RÉCEPTION quand aucun compte n'est reconnu :
         // mesuré, le Mondial Relay du 21 octobre est arrivé le 21 sur une adresse

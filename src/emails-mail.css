@@ -281,6 +281,8 @@
   /* Au téléphone : la lecture est une feuille plein écran, OPAQUE dès la première image. */
   .n-mail-feuille { position: fixed; inset: 0; z-index: 20000; overflow: auto; overscroll-behavior: contain; isolation: isolate; background: var(--n-carte); color: var(--n-encre); font: var(--n-t-corps); padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
   .n-mail-feuille .n-mail-lecture { padding: 0 var(--n-marge) 24px; }
+  /* (28 déc., lot mailpreuve) L'e-mail d'une preuve de colis, à l'ordinateur : une colonne de lecture centrée (jamais 1 500 px de large). */
+  @media (min-width: 900px) { .n-mail-feuille.est-preuve .n-mail-lecture { max-width: 760px; margin: 0 auto; } }
   .n-mail-feuille .n-mail-lecture-barre { margin: 0 calc(-1 * var(--n-marge)) 4px; }
 
   .n-mail-avis { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 21000; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: 12px; background: var(--n-inverse); color: var(--n-sur-inverse); font: var(--n-t-second); }
