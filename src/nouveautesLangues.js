@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ventes-favoris-meme-acheteur': {
+    en: ["Favourite sales: same item, same buyer", "Not read? “To check”, never counted."],
+    es: ["Ventas por favorito: mismo artículo, mismo comprador", "¿No leído? «Por verificar», nunca contado."],
+    it: ["Vendite da preferito: stesso articolo, stesso acquirente", "Non letto? «Da verificare», mai contato."],
+    de: ["Verkäufe per Favorit: gleicher Artikel, gleicher Käufer", "Nicht gelesen? „Zu prüfen“, nie gezählt."],
+  },
   'chiffres-compte': {
     en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
     es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],
