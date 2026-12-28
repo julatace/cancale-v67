@@ -4693,7 +4693,12 @@ async function lireFilsNonLus(uid) {
     const f = ((await chrome.storage.local.get(FILS_VINTED))[FILS_VINTED] || {})[String(uid)] || {};
     // 5.807 : aussi les plus récentes dont la boîte ne donne pas le texte (nouvelle messagerie) — la liste montre alors leur dernier message.
     const sansTexte = new Set(Object.keys(f).filter((k) => !f[k].t));   // 5.810 : toutes, plus seulement les 20 premières
-    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a)) && !(Number(f[k].re) > Date.now() && Number(f[k].ra) === Number(f[k].a))).sort((a, b) => (f[b].n === 1 ? 1 : 0) - (f[a].n === 1 ? 1 : 0) || f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);   // les non lues d'abord, puis les plus récentes
+    // v18 (28 déc., Julien : « qu'elle réponde aussi dans une conversation déjà commencée ») : « Répondre aux acheteurs » allumé (ou SA série) ⇒
+    //  aussi une conversation déjà LUE sur Vinted qui a bougé depuis notre dernière lecture (48 h, l'âge où une réponse part encore) : sans ça,
+    //  le fil rangé finit sur SON message et la réponse de l'acheteur n'est jamais vue. Même budget de lecture, même ordre (non lues d'abord).
+    const B0 = await bleamCompte(uid).catch(() => null), repond = !!(B0 && ((B0.repondreAcheteurs && B0.repondreAcheteurs.actif === true) || (await raSerieLue(uid))));
+    const bouge = (k) => repond && Number(f[k].a) > Date.now() - RA_AGE_MAX_MS;
+    const l = Object.keys(f).filter((k) => (f[k].n === 1 || sansTexte.has(k) || bouge(k)) && Number(f[k].a) > Date.now() - 30 * 864e5 && !(Number(f[k].l) >= Number(f[k].a)) && !(Number(f[k].re) > Date.now() && Number(f[k].ra) === Number(f[k].a))).sort((a, b) => (f[b].n === 1 ? 1 : 0) - (f[a].n === 1 ? 1 : 0) || f[b].a - f[a].a).slice(0, FILS_AUTO_PAR_VISITE);   // les non lues d'abord, puis les plus récentes
     for (const k of l) {
       if (n) await wait(pauseLecture(1200, 6000));
       const r = await lireFilVinted(uid, k, 'fil', LECTURES_FILS_FOND_MAX);   // v18 : le fond laisse une part aux réponses et aux offres
@@ -61154,6 +61159,16 @@ function raSait(type, f, ctx) {
 //        montantIaC (le montant lu par l'IA, s'il a été demandé), repondues (Set de clés), langueUi }
 //  → { geste: 'repondre' | 'negocier' | 'au_vendeur' | 'rien', type, cle, question, langue, action?, sansIA, raison }
 //  `sansIA` : un texte du REPLI peut partir en automatique (seulement « dispo » prouvée et la négociation).
+// <ra-role-regle> (28 déc., Julien : « l'IA répond seulement aux acheteurs de MES annonces, jamais quand c'est moi qui achète ») —
+//    PAR IDENTITÉ, jamais le texte : le côté que Vinted donne dans la transaction (`current_user_side`), sinon l'annonce du fil est
+//    EXACTEMENT une annonce de SON dressing lu (`parId`, son n°). Ni l'un ni l'autre ⇒ 'pas_su' : aucune réponse, et c'est DIT.
+function raRoleConv(f, parId) {
+  if (!f) return 'pas_su';
+  if (f.achat === true) return 'achat';
+  if (f.vend === true) return 'vend';
+  return f.item && parId && typeof parId === 'object' && parId[f.item] ? 'vend' : 'pas_su';
+}
+// </ra-role-regle>
 function raDecider(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
   const auto = c.mode === 'auto';
@@ -63429,7 +63444,7 @@ async function raSeriePreparer(uid, at) {
     for (const conv of lm.convs) {
       if (s.ids.length + s.pas.length >= RA_SERIE_MAX) break;
       const f = await filVintedRange(String(uid), conv).catch(() => null);
-      if (!f || !f.item || f.achat || !f.messages.length) continue;
+      if (!f || !f.item || raRoleConv(f, null) === 'achat' || !f.messages.length) continue;   // 'pas_su' : raProposer le juge sur SON dressing (« pas_sa_vente »)
       const der = f.messages[f.messages.length - 1], tq = Number(der && der.at) || Date.parse(f.cap || '') || 0;
       if (!der || der.deMoi !== false || maintenant - tq > RA_SERIE_AGE_MS) continue;   // rien n'attend sa réponse
       const ref = { conv: String(conv), titre: String(f.titre || '').slice(0, 120), pseudo: String(f.login || '').slice(0, 40) };
@@ -63519,7 +63534,7 @@ async function raTick(uid) {
     //    (jamais une réponse qui pourrait contredire une réponse notée).
     const notesLg = ids.length ? await rartLigneLue(false) : {};
     if (notesLg === null) return 0;
-    const nouvelles = []; const aJulien = [], attentes = [], finies = []; let traitees = 0;
+    const nouvelles = []; const aJulien = [], attentes = [], finies = [], roles = []; let traitees = 0;
     // (27 déc., audit) Son dressing, l'état de ses annonces ou ses réglages PAS LUS ⇒ rien n'est décidé ce passage (une décision serait définitive).
     const lus = !!(d && etats && reg);
     if (ids.length && !lus) noterDiag('ra_donnees_pas_lues');
@@ -63529,7 +63544,15 @@ async function raTick(uid) {
       const f = await filVintedRange(String(uid), conv);
       if (!f || !f.item) continue;
       // (27 déc., audit) ICI IL ACHÈTE : jamais une réponse à SON vendeur. Côté pas lu ⇒ seulement une annonce de SON dressing.
-      if (f.achat || (!f.vend && !(d.parId && d.parId[f.item]))) continue;
+      // v18 (28 déc., Julien) <ra-role-regle> : 'pas_su' ⇒ aucune réponse, DITE une fois par question (Activité : « pas envoyée · pourquoi »).
+      const role = raRoleConv(f, d.parId);
+      if (role === 'achat') continue;
+      if (role !== 'vend') {
+        const dm = f.messages[f.messages.length - 1], qR = dm && dm.deMoi === false ? rrQuestionEnAttente(f.messages) : '', tR = Number(dm && dm.at) || Date.parse(f.cap || '') || 0;
+        const idR = qR ? 'p:' + conv + ':' + agEmpreinte(qR) : '';
+        if (tout && idR && maintenant - tR <= RA_AGE_MAX_MS && !connus.has(idR)) { connus.add(idR); roles.push({ id: idR, nouveau: true, at: maintenant, sorte: 'message', conv, item: f.item, tx: f.tx, geste: 'rien', etat: 'saute', raison: 'role_pas_su', essai, pseudo: f.login, titre: f.titre, photo: f.photo, langueVendeur: langueV }); }
+        continue;
+      }
       const nIA = f.tx && negosIA[f.tx] && (negosIA[f.tx].i || []).length ? negosIA[f.tx] : null;
       if (!tout && !nIA) continue;
       const noms = nomsConv(conv, f.alias);
@@ -63572,7 +63595,7 @@ async function raTick(uid) {
       const dNote = qNote && ctx.enLigne && !ctx.vendue ? rartDecision(rartNotesDe(notesLg, f.item) || [], rartSujetsQuestion(qNote, catsN), catsN.filter((c) => !RART_DE_CATEGORIE[c])) : null;
       if (dNote) {
         traitees++;
-        const eN = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: 'note', raison: dNote.texte ? 'reponse_notee' : 'reponse_notee_partielle', essai, langue: plan.langue, langueVendeur: langueV };
+        const eN = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: 'note', raison: dNote.texte ? 'reponse_notee' : 'reponse_notee_partielle', essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo };
         if (dNote.aLui) { aJulien.push([Object.assign(eN, { manque: dNote.manque.join(',').slice(0, 60) }), { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV }]); continue; }
         if (MESSAGE_SUR.risquesMessage(dNote.texte, 'vinted').length) { aJulien.push([Object.assign(eN, { raison: 'texte_interdit' }), { offresC: dejaC, dernierC: null, langue: langueV }]); continue; }
         nouvelles.push(Object.assign(eN, { geste: 'message', texte: dNote.texte, source: 'note', offre: null, etat: essai ? 'essai' : 'prevu', du: raEcheance(f, maintenant, delaiOffreMs() * (await facteurPrudence(uid))) }));
@@ -63587,7 +63610,7 @@ async function raTick(uid) {
         const iaC = raMontantIA(lu);
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
-      const e = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV };
+      const e = { id: 'r:' + plan.cle, ...(att ? { attente: att.id } : {}), at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV, pseudo: f.login, titre: f.titre || faits.titre || '', photo: f.photo };
       const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV };
       if (plan.raison === 'proposition_pas_confirmee' && ditIA.panne && patienter(e, 'ia_injoignable')) continue;
       if (etatA === 'pas_su' && (plan.raison === 'dispo_pas_prouvee' || plan.geste === 'negocier') && patienter(e, 'annonce_pas_lue')) continue;
@@ -63621,6 +63644,7 @@ async function raTick(uid) {
     const attenteDe = (e) => enAttente.find((a) => a.id === e.id || a.cle === e.cle || (e.attente && a.id === e.attente)) || null;
     const poser = (e, plus = {}) => { const a = attenteDe(e); return a ? raNoter(uid, Object.assign({}, a.avantTexte && !e.texte ? { texte: a.avantTexte } : {}, e, { essais: 0 }, plus, { id: a.id }), 'attente') : raNoter(uid, Object.assign({ nouveau: true }, e, plus)); };
     for (const a of finies) await raNoter(uid, { id: a.id, etat: 'saute', fin: 'fil_change' }, 'attente');
+    for (const e of roles) { const ok = await raNoter(uid, e); if (ok === null) return 0; }   // v18 : « pas su si c'est ta vente » — dit, rien ne part
     for (const [e, a] of attentes) { const ok = a ? await raNoter(uid, { id: a.id, raison: e.raison, essais: e.essais, du: e.du }, 'attente') : await raNoter(uid, Object.assign({ nouveau: true }, e)); if (ok === null) return 0; }
     for (const e of nouvelles) { const ok = await poser(e); if (ok === null) return 0; }
     for (const [e, res] of aJulien) {

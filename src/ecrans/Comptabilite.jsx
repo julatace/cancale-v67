@@ -94,7 +94,7 @@ import { nCachees as nCartesCachees } from '../JourneePerso.jsx';
 import { siteMontre, motsArticle, champsFacultatifs, motsVendeur, motArticle } from '../profilVendeur.js';
 import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
-import { conversationNonLue, conversationNonLueAncienne } from '../messagesNonLus.js';
+import { conversationNonLue, conversationNonLueAncienne, conversationALire, dernierDeMoiProuve } from '../messagesNonLus.js';
 import { attendVinted } from '../messages/aRepondre.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
 import { noterGesteFait } from '../suiviTravail.js';
@@ -17923,6 +17923,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const titre = pick(t && t.item_title, r && r.titre) || (ann && ann.title) || '';
     return { tx, item, etat, prix: prixV, devise, prixDe: vente && prixV != null ? 'vente' : prixV != null ? 'annonce' : null, num, photo, titre, url: (t && t.item_url) || (ann && ann.url) || null, r };
   };
+  // (28 déc., Julien : « pas de surlignage quand le dernier message est le nôtre ») Le dernier message de CETTE conversation, PROUVÉ (fil capté,
+  // auteur lu par identité) : notre message ou notre offre ⇒ rien à lire. Une règle (src/messagesNonLus.js), Messages et chaque compteur.
+  const extraitDe = (c) => { const p = paireDeConv(String((c && c._acc && c._acc.vinted_user_id) || ''), c && c.id, null); return extraitConversation(c, p && p.r, p && p.titre, normTitle); };
+  const aLireConv = (c) => conversationALire(c, extraitDe(c));
   // Qui a écrit le dernier message — seulement si le résumé capté porte BIEN le
   // dernier message de la boîte (même instant, à une seconde près) : un résumé plus
   // ancien dirait l'auteur d'un AUTRE message. Sinon `null` (rien n'est écrit).
@@ -26557,7 +26561,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // point de l'onglet lisent la même (§11).
         // (29 oct.) Une conversation qu'il a retirée de la liste ne compte plus ici
         // non plus (la même règle que la liste, §11) — jusqu'au message suivant.
-        const unread = (convs.items||[]).filter(c=>!acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc&&c._acc.vinted_user_id)||''), c)).length;
+        const unread = (convs.items||[]).filter(c=>!acctOffOf(c) && aLireConv(c) && !conversationRetiree(convRetirees, String((c._acc&&c._acc.vinted_user_id)||''), c)).length;
         // « en retard » = une limite LUE (email du bordereau) et dépassée ; une
         // date ESTIMÉE dépassée n'en est pas une (revue du 22 oct., `retard`
         // de api/_lib/limite-envoi.js) — la ligne « colis-limite » la dit.
@@ -27295,7 +27299,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               ...(pickupUnion.emailList || []).map((t) => { const o = commandeRetrait(t); return o ? orderPhoto(o) : null; }),
               ...(pickupUnion.extra || []).map((o) => orderPhoto(o)),
             ];
-            out.messages = (convs.items || []).filter(c => !acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc&&c._acc.vinted_user_id)||''), c))
+            out.messages = (convs.items || []).filter(c => !acctOffOf(c) && aLireConv(c) && !conversationRetiree(convRetirees, String((c._acc&&c._acc.vinted_user_id)||''), c))
               .map((c) => (c.item_photos && c.item_photos[0] && c.item_photos[0].url) || photoArticle({ photos: c.item_photos }) || (c.opposite_user && c.opposite_user.photo && c.opposite_user.photo.url) || null);
             out.prix = repriceList.map((x) => photoArticle(x.it));
           } catch (_) {}
@@ -28751,7 +28755,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               if (xM && visT('messages').montree) {
                 // (9 déc., ebay-seul) Le nombre de la case compte DÉJÀ les messages eBay (`tuiles.messages.ebay`) : « + N ailleurs » ne les recompte pas.
                 const n = nDe(xM), ailleurs = Math.max(0, sommeN(jobsM) - (xM.t && Number(xM.t.ebay) > 0 ? Number(xM.t.ebay) : 0) - (xM.t && Number(xM.t.vestiaire) > 0 ? Number(xM.t.vestiaire) : 0));
-                const nonLues = (convs.items || []).filter((c) => !acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc && c._acc.vinted_user_id) || ''), c));
+                const nonLues = (convs.items || []).filter((c) => !acctOffOf(c) && aLireConv(c) && !conversationRetiree(convRetirees, String((c._acc && c._acc.vinted_user_id) || ''), c));
                 const estOffre = (c) => /\boffre\b|\d\s?€/i.test(String(c.description || ''));
                 out.simples.push({ id: 'messages', lib: xM.pasSu ? tr('sj.l.messages') : tr('sj.v.messagesN', { n }), aria: tr('sj.aria.messages', { n: xM.pasSu ? '—' : n }), attrs: attrsCase(xM), vide: !xM.pasSu && n === 0 && !ailleurs,
                   tasse: { n: xM.pasSu ? '—' : String(n), l: tr('sj.t.messages') },
@@ -33091,7 +33095,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')} site={siteDeLEspace()}
-        vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; const attend = attendVinted({ cote: (c.transaction && c.transaction.current_user_side) || (paire && paire.r && paire.r.side) || null, etat: paire && paire.etat ? paire.etat.k : null, offreClose: !!(o && annonceOffreEnVente(o, u, lectureOffres)==='non' && o.ts!=null && Math.abs((Date.parse(c.updated_at)||0)-o.ts)<=120000) }); /* (28 déc., v18) son achat, une vente terminée, une offre close n'attendent plus de réponse */ return { c, paire, compte: accName(c._acc), offre: oo, dernier, attend }; })}
+        vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; const attend = attendVinted({ cote: (c.transaction && c.transaction.current_user_side) || (paire && paire.r && paire.r.side) || null, etat: paire && paire.etat ? paire.etat.k : null, offreClose: !!(o && annonceOffreEnVente(o, u, lectureOffres)==='non' && o.ts!=null && Math.abs((Date.parse(c.updated_at)||0)-o.ts)<=120000) }); /* (28 déc., v18) son achat, une vente terminée, une offre close n'attendent plus de réponse */ return { c, paire, compte: accName(c._acc), offre: oo, dernier, attend, deMoi: dernierDeMoiProuve(ex) }; })}
         compteOnglet={compteConnecte} ligneOffre={ligneOffreVinted}
         masquees={masqueesIci.length} vientDeMasquer={!!masqueeIci} onAnnulerMasquer={()=>remettreConvs([masqueeIci])} onRemettre={()=>remettreConvs(masqueesIci)}
         vintedOuvert={openConv ? String(openConv.acc?.vinted_user_id||'')+':'+String(openConv.convId) : ''}
@@ -33205,7 +33209,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (31 oct.) « Non lue » = la règle de Ma journée (src/messagesNonLus.js,
           //    §11) : non lue ET bougée ces 7 derniers jours. Les vieux drapeaux
           //    sont comptés à part et dits (`nonLusAnciens`), jamais cachés.
-          const nonLus = liste.filter(c=>conversationNonLue(c)).length;
+          const nonLus = liste.filter(c=>aLireConv(c)).length;
           const nonLusAnciens = liste.filter(c=>conversationNonLueAncienne(c)).length;
           // (19 oct.) L'offre en attente d'une conversation : LA règle du fil
           // (`offreEnAttenteDe`, §11), sur le fil ouvert s'il est chargé (plus
@@ -33252,7 +33256,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           //    lu » au-dessus de non-lus cachés — le défaut du 8 octobre, revenu
           //    par le filtre. On compte donc sur les conversations AVANT le
           //    filtre de compte (comptes écartés exclus) : cachés, ils sont dits.
-          const nonLusAilleurs = filtreMsg ? (convs.items||[]).filter(c=>!acctOffOf(c) && conversationNonLue(c) && uidC(c)!==filtreMsg && !conversationRetiree(convRetirees,uidC(c),c)).length : 0;
+          const nonLusAilleurs = filtreMsg ? (convs.items||[]).filter(c=>!acctOffOf(c) && aLireConv(c) && uidC(c)!==filtreMsg && !conversationRetiree(convRetirees,uidC(c),c)).length : 0;
           // Les boîtes qui n'ont pas pu être lues (comptes qu'il n'a pas
           // écartés) : tant qu'il y en a une, « Tout est lu » serait un total
           // partiel présenté comme complet (§5).
@@ -33264,10 +33268,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // ne passe devant à l'intérieur d'un groupe : ni « à répondre », ni une offre
           // (« À répondre » et « Offres reçues » sont des FILTRES). Le plus récent en haut,
           // par horodatage ; sans date lue, en bas (dit sous la liste).
-          const tri=trierRecents(liste.filter(c=>messageFilter==='all'||(messageFilter.startsWith('repondre')?reponseAttendue(c)&&(messageFilter==='repondre'||(messageFilter==='repondre-offres'?!!offreDeConv(c):!offreDeConv(c))):messageFilter==='offres'?!!offreDeConv(c):conversationNonLue(c))),c=>c.updated_at,prioMsg?(c=>uidC(c)===prioMsg?0:1):null);
+          const tri=trierRecents(liste.filter(c=>messageFilter==='all'||(messageFilter.startsWith('repondre')?reponseAttendue(c)&&(messageFilter==='repondre'||(messageFilter==='repondre-offres'?!!offreDeConv(c):!offreDeConv(c))):messageFilter==='offres'?!!offreDeConv(c):aLireConv(c))),c=>c.updated_at,prioMsg?(c=>uidC(c)===prioMsg?0:1):null);
           const nSansDate=convsSansDate(tri,c=>c.updated_at);
           const roListe = prioMsg ? liste.filter(c=>uidC(c)!==prioMsg) : [];
-          const nonLusRo = roListe.filter(c=>conversationNonLue(c)).length;
+          const nonLusRo = roListe.filter(c=>aLireConv(c)).length;
           const nomActif = prioMsg ? msgNomActif() : '';
           const plusieurs = new Set(liste.map(c=>uidC(c))).size > 1;
           const affiches = tri.slice(0, convMax);
