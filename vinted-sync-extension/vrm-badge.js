@@ -7596,7 +7596,7 @@ function vrmVerifVisible(sel) {
   //    sélection (`gesteAnn6`, leurs confirmations). Rien de coché ⇒ il demande de cocher ; rien ne part d'un menu.
   function menuActions9(gestes, nSel, site, vcApprisOk, toutes) {
     const sel = toutes.filter((x) => annSel.has(x.id)), masques = sel.length > 0 && sel.every((x) => x.statut === 'masque');
-    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'modifier' ? 'ann6_modifier' : k === 'baisser' ? 'ann9_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'a_cloud9' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : 'ac_' + k);
+    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'modifier' ? 'ann6_modifier' : k === 'baisser' ? 'ann9_prix' : k === 'plancher' ? 'ann9_plancher' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'a_cloud9' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : 'ac_' + k);
     const l = gestes.filter((k) => k !== (nSel ? (masques ? 'masquer' : 'afficher') : ''));
     return `<details class="act9" data-act9${annMenu9 ? ' open' : ''}><summary>${esc(TU('a_choisir'))}</summary><div class="act9-l" role="menu">${l.map((k) => { const pas = nSel ? pasAnn6(k, nSel, site, vcApprisOk) : null; return `<button type="button" role="menuitem" data-act9-k="${k}"${pas ? ' disabled' : ''}${k === 'supprimer' ? ' data-danger' : ''}>${icoAnn6(k === 'republier_lbc' ? 'republier' : k)}<span>${esc(lib(k))}${pas ? `<small>${esc(pas)}</small>` : ''}</span></button>`; }).join('')}</div></details>`;
   }
