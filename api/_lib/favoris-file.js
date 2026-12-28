@@ -4,6 +4,7 @@
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {favoriRejouable,RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
 import {avanceJour} from '../../src/favorisAvance.js';
+import {pseudoVinted} from './ebay-crm-regle.js';   // (28 déc., lot exclus) un pseudo exclu, la même règle que la liste
 import {AUTO_SAUTS_PASSAGERS,AUTO_SAUT_PASSAGER_MS,parHeureAuto,AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
@@ -239,14 +240,16 @@ export function prolongerFile(d,{owner,jeton,maintenant}){
 // (api/_lib/ebay-crm-regle.js, toutes plateformes). `null` = liste pas lue ⇒ RIEN ne part (pas su ≠ personne).
 // Un favori d'un membre exclu n'est jamais réservé : il est annulé (« exclu »), rien n'est parti.
 // (27 déc., ext. 5.817) `plageAuto` : SA pause entre deux favoris automatiques (20 s à 4 min, `plageValide`), tirée ICI au hasard ; absente ou hors bornes ⇒ 1 à 2 min.
-export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set(),plageAuto=null}){
+// (28 déc., lot exclus) `pseudosExclus` : les PSEUDOS exclus (tapés par lui, comparés sans casse) — un favori dont le pseudo
+//    noté au lancement (`nom`) en fait partie est annulé « exclu » comme par son numéro.
+export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set(),pseudosExclus=new Set(),plageAuto=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g?.active)return {valeur:{vue:vueFile(d,owner)}};
   // 5.459.1 (revue 2, défaut 1) : la liste pas lue ⇒ le favori ATTEND (jamais annulé), la raison est DITE sur la file, et l'agent
   //    redemande au tour suivant (`etatAuto` rend « a_reserver » : une file qui ne fait qu'attendre n'est jamais « occupée »).
   if(exclus===null){const m='Ta liste d’exclusion n’a pas pu être relue : rien n’est envoyé pour l’instant. VRM réessaie dans un instant.';if(g.raison===m)return {valeur:{vue:vueFile(d,owner)}};g.raison=m;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   let exclusAnnules=0;
-  for(const x of g.jobs)if(x.etat==='attente'&&exclus.has(String(x.recipientId))){x.etat='annule';x.raison='exclu';x.traiteLe=maintenant;exclusAnnules++;}
+  for(const x of g.jobs)if(x.etat==='attente'&&(exclus.has(String(x.recipientId))||pseudosExclus instanceof Set&&pseudosExclus.size&&pseudosExclus.has(pseudoVinted(x.nom)))){x.etat='annule';x.raison='exclu';x.traiteLe=maintenant;exclusAnnules++;}
   if(exclusAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   // 5.459.1 : un envoi « à vérifier » n'arrête plus toute la file (il bloquait chaque favori suivant, sans fin) : il reste écarté
   //    pour SON favori seulement (jamais renvoyé, `connus` au lancement), les autres partent.
@@ -418,7 +421,7 @@ export function consommerFile(d,{owner,jeton,maintenant,version5281=true,version
   // (20 nov., ext. 5.410.3 `favorisbleam`) `aimes` : combien d'articles de CE compte la personne a mis en favori dans la file
   // (le message « lot » part à partir de 2, une fois par personne, côté extension).
   e.autorise=true;
-  return {data:d,valeur:{suivi:e.suivi,travail:{...(j.auto?{auto:true}:{}),...(j.auto&&j.lotAuto?{lotAuto:true}:{}),...(j.auto&&j.sansIa?{sansIa:true}:{}),...(j.notificationId?{notificationId:String(j.notificationId)}:{}),itemId:j.itemId,recipientId:j.recipientId,initiator:j.initiator,aimes:new Set(g.jobs.filter(x=>x&&x.recipientId===j.recipientId).map(x=>x.itemId)).size,message:j.message,...(variantesValides(j.variantes)?{variantes:j.variantes}:{}),...(Number.isInteger(j.pourcentage)?{pourcentage:j.pourcentage}:{}),...(j.offre?{offre:j.offre}:{})}}};
+  return {data:d,valeur:{suivi:e.suivi,travail:{...(j.auto?{auto:true}:{}),...(j.auto&&j.lotAuto?{lotAuto:true}:{}),...(j.auto&&j.sansIa?{sansIa:true}:{}),...(j.notificationId?{notificationId:String(j.notificationId)}:{}),itemId:j.itemId,recipientId:j.recipientId,...(j.nom?{nom:String(j.nom).slice(0,80)}:{}),initiator:j.initiator,aimes:new Set(g.jobs.filter(x=>x&&x.recipientId===j.recipientId).map(x=>x.itemId)).size,message:j.message,...(variantesValides(j.variantes)?{variantes:j.variantes}:{}),...(Number.isInteger(j.pourcentage)?{pourcentage:j.pourcentage}:{}),...(j.offre?{offre:j.offre}:{})}}};
 }
 export function verifierReservation(d,{owner,jeton,maintenant}){
   d=initialiserFile(d);const e=d.enCours;

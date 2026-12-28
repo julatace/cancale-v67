@@ -58,7 +58,8 @@ export async function lireConversationsCompte(uid) {
   } catch (_) { return null; }
 }
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
-const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
+const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));
+const ExclusFavoris = lazySur(() => import('../exclusion/ExclureMembre.jsx').then((m) => ({ default: m.ExclusFavoris })));   // (28 déc., lot exclus) exclure par pseudo   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
 const IcStop = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>;
@@ -203,6 +204,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const actif = p.actif;
   React.useEffect(() => relireSiVisible(relireFile, actif ? 8000 : 60000), [relireFile, actif]);
   React.useEffect(() => relireSiVisible(relireApercu, 120000), [relireApercu]);
+  // (28 déc., lot exclus) une personne exclue ou réintégrée : l'aperçu est relu tout de suite (« Exclu » à la place de « En file »).
+  React.useEffect(() => { const f = () => { relireApercu(); }; window.addEventListener('vrm:exclus-change', f); return () => window.removeEventListener('vrm:exclus-change', f); }, [relireApercu]);
   const sigLive = p.live ? [p.live.maj, p.live.fait, p.live.cours, p.live.pause, p.live.actif, p.live.vintedJusqua].join('|') : '';
   React.useEffect(() => { if (sigLive) relireFile(); }, [sigLive, relireFile]);
   const avantActif = React.useRef(actif);
@@ -290,9 +293,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const gestesNoeud = <Actions elements={[...actions.filter((a) => a && a.cle !== 'envoyer'), { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
     attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } }]} className="vfp-actions" attrs={{ 'data-fp-gestes': '' }}/>;
   const refusNoeud = refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))}{issueTexte(refus) ? ' · ' + issueTexte(refus) : ''}</span></p> : null;
+  // (28 déc., lot exclus) « Personnes exclues » : taper un pseudo, l'exclure (tous les comptes ou celui-ci), voir la liste, réintégrer.
+  const exclusNoeud = <ExclusFavoris uid={uid} nomCompte={nomCompte} resoudre={apercu && Array.isArray(apercu.resoudre) ? apercu.resoudre : null} headers={() => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; }}/>;
   const modelesNoeud = modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
     <LotFavoris uid={uid} favori={premierFavori(apercu)}/>
     <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
+    {exclusNoeud}
   </React.Suspense> : null;
   // (27 déc.) Allumés : la barre (envoyés, à venir, écartés, le prochain ou la raison de l'arrêt) remplace la phrase du robot.
   const avance = avanceApp({ auto: vue && vue.auto, presences, uid, maintenant: Date.now(), apercu });
@@ -386,7 +392,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
           <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
             <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
           </button>
-          {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}><LotFavoris uid={uid} favori={premierFavori(apercu)}/><ModelesFavoris uid={uid} favori={premierFavori(apercu)}/></React.Suspense> : null}
+          {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}><LotFavoris uid={uid} favori={premierFavori(apercu)}/><ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>{exclusNoeud}</React.Suspense> : null}
           {piedFeuille}
           <GroupeNatif>
             <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { if (fermerFeuilleV4) fermerFeuilleV4(); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-fp-v4-menu': '' }}/>

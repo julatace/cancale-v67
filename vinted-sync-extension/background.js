@@ -36492,7 +36492,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const nA=offre?3:2;
   // 5.779 (`exclumembre`) : la file serveur retire déjà les membres exclus à la réservation ; AU GESTE aussi (exclu entre-temps,
   //    ou « sur ce compte ») — jamais un message à un membre exclu ; liste pas lue ⇒ rien n'est parti (« ignore »).
-  {const ex=await membreExclu(uid,body.recipientId,'favori');if(ex===null)return rep('refuse',0,'vrm_muet','garde:base');if(ex!==false)return rep('ignore',0,'exclu');}   // 27 déc. : liste pas lue ⇒ il attend (avant : perdu)
+  {const ex=await membreExclu(uid,body.recipientId,'favori',body&&body.nom);if(ex===null)return rep('refuse',0,'vrm_muet','garde:base');if(ex!==false)return rep('ignore',0,'exclu');}   // 27 déc. : liste pas lue ⇒ il attend (avant : perdu)
   // 5.410.4 : SES filtres des favoris (par article, même acheteur réécrit trop tôt) tenus aussi AU GESTE (mode auto compris).
   {const RBf=await bleamCompte(uid).catch(()=>null);if(RBf&&RBf.favoris&&RBf.favoris.actif){const rf=favoriFiltre({item:body.itemId,acheteur:body.recipientId},Object.assign({},RBf.favoris,{noteMin:0,apresMin:0,periodeJours:0}),await contactsFavoris(String(uid)),Date.now());if(rf){noterDiag('favori_filtre_'+rf);return rep('ignore',0,'filtre_'+rf);}}}
   // 14 déc. (constat 2) : `depuis` = l'heure juste avant la garde, pour retirer la « favori » notée (15 / h) si rien ne part.
@@ -60345,12 +60345,51 @@ function exclusPourCompte(liste, site, compte) {
   }
   return out;
 }
+// (28 déc., lot exclus — Julien : « exclure des personnes aux favoris, en mettant le pseudo de la personne ») UN PSEUDO TAPÉ.
+// Une entrée Vinted peut porter `pseudo` (son login Vinted, comparé sans casse ni espaces, « @ » de tête retiré) : tant que
+// son numéro de membre n'est pas connu (`id` vide), c'est le pseudo qui le désigne ; dès qu'un favori montre ce pseudo AVEC
+// son numéro, le numéro est posé sur l'entrée (`resoudrePseudoExclu`) et il reste la vraie identité — un pseudo change, le
+// numéro jamais. Les deux désignent : un pseudo exclu n'est jamais « réintégré » parce qu'il a changé de numéro.
+function pseudoVinted(v) { const s = String(v == null ? '' : v).trim().replace(/^@+/, ''); return /^[A-Za-z0-9._-]{1,64}$/.test(s) ? s.toLowerCase() : ''; }
+// Les pseudos exclus pour UN compte ; `liste` illisible ⇒ null.
+function pseudosExclusPourCompte(liste, compte) {
+  if (!Array.isArray(liste)) return null;
+  const c = exclusionCompte('vinted', compte), out = new Set();
+  for (const e of liste) {
+    if (!e || e.site !== 'vinted') continue;
+    const p = pseudoVinted(e.pseudo);
+    if (!p) continue;
+    const ec = exclusionCompte('vinted', e.compte);
+    if (!ec || (c && ec === c)) out.add(p);
+  }
+  return out;
+}
+// Les pseudos dont le numéro n'est PAS encore connu (aucune entrée de ce pseudo n'a d'`id`) : ceux qu'un favori doit résoudre.
+function pseudosSansNumero(liste) {
+  if (!Array.isArray(liste)) return new Set();
+  const out = new Set();
+  for (const e of liste) { if (!e || e.site !== 'vinted') continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
+  return out;
+}
 // Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
-function membreVintedExclu(liste, compte, membre) {
-  const m = String(membre == null ? '' : membre).trim();
-  if (!/^\d{1,20}$/.test(m)) return null;
+// `pseudo` (facultatif) : le pseudo LU avec ce membre (le favori, la conversation) — un pseudo exclu le désigne aussi.
+function membreVintedExclu(liste, compte, membre, pseudo = '') {
+  const m = String(membre == null ? '' : membre).trim(), p = pseudoVinted(pseudo);
   const s = exclusPourCompte(liste, 'vinted', compte);
-  return s === null ? null : s.has(m);
+  if (s === null) return null;
+  const idLu = /^\d{1,20}$/.test(m);
+  if (idLu && s.has(m)) return true;
+  if (p && pseudosExclusPourCompte(liste, compte).has(p)) return true;
+  return idLu ? false : null;
+}
+// Le numéro de membre vu AVEC un pseudo exclu (un favori qui porte les deux) : posé sur chaque entrée de ce pseudo qui n'en a
+// pas. Rend la liste neuve, ou null si rien ne change (jamais un numéro remplacé : la première identité vue reste).
+function resoudrePseudoExclu(liste, pseudo, membre) {
+  const p = pseudoVinted(pseudo), m = String(membre == null ? '' : membre).trim();
+  if (!Array.isArray(liste) || !p || !/^\d{1,20}$/.test(m)) return null;
+  let change = false;
+  const l = liste.map((e) => { if (e && e.site === 'vinted' && pseudoVinted(e.pseudo) === p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) { change = true; return { ...e, id: m }; } return e; });
+  return change ? l : null;
 }
 // </exclusion-membre-regle>
 const EXCLUS_CACHE = 'vrmExclusMembres';
@@ -60369,8 +60408,9 @@ async function listeExclusMembres() {
   return c && Array.isArray(c.l) && Number(c.at) > t - EXCLUS_SECOURS_MS && Number(c.at) <= t + 60000 ? c.l : null;
 }
 // true · false · null. `sorte` : le code dit au journal du diagnostic (jamais un pseudo).
-async function membreExclu(uid, membre, sorte) {
-  const r = membreVintedExclu(await listeExclusMembres(), uid, membre);
+// (28 déc., lot exclus) `pseudo` : le pseudo LU avec ce membre (favori, lot) — un pseudo exclu, tapé par lui, le désigne aussi.
+async function membreExclu(uid, membre, sorte, pseudo = '') {
+  const r = membreVintedExclu(await listeExclusMembres(), uid, membre, pseudo);
   if (r !== false) noterDiag('exclu_' + (r === null ? 'pas_su' : 'oui') + '_' + String(sorte || 'geste').replace(/[^a-z_]/g, '').slice(0, 24));
   return r;
 }
@@ -61862,7 +61902,9 @@ async function lotsFavorisDe(uid) {
   //    ⇒ AUCUN lot (jamais un lot proposé à quelqu'un qu'il a peut-être exclu).
   const exclus = new Set();
   for (const rcv of [...new Set(favs.map((v) => v.receiver))]) {
-    const ex = await membreExclu(uid, rcv, 'lot');
+    // (28 déc., lot exclus) les pseudos LUS avec ce membre : un pseudo exclu (tapé par lui) l'écarte aussi.
+    let ex = await membreExclu(uid, rcv, 'lot');
+    for (const ps of [...new Set(favs.filter((v) => v.receiver === rcv).map((v) => String(v.pseudo || '')).filter(Boolean))]) { if (ex !== false) break; ex = await membreExclu(uid, rcv, 'lot', ps); }
     if (ex === null) return { ok: false, code: 'exclusion', raison: 'Ta liste de membres exclus n’a pas pu être relue : aucun lot proposé.' };
     if (ex === true) exclus.add(rcv);
   }

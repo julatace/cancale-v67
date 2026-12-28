@@ -67,4 +67,5 @@ export default {
   "mo.prixAccepte": "Prix accepté",
   "mo.pasPaye": "Pas encore payé",
   "mo.etat.averifier": "À vérifier",
+  "mf.etat.exclu": "Exclu"
 };

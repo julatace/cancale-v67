@@ -25,7 +25,7 @@ export const PILOTE_FRAIS_MS = 3 * 60000;        // une présence plus vieille n
 // Un favori sauté parce que la conversation avec CET acheteur existait déjà : « Déjà contacté » (la règle de la 5.554).
 export const RAISONS_DEJA = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
 // Les états d'une rangée (data-fp-etat) — une pastille chacun, aucune phrase.
-export const ETATS_RANGEE = Object.freeze(['choisir', 'envoye', 'cours', 'attente', 'deja', 'pas', 'verifier', 'indispo']);
+export const ETATS_RANGEE = Object.freeze(['choisir', 'envoye', 'cours', 'attente', 'deja', 'pas', 'verifier', 'indispo', 'exclu']);   // (28 déc.) « exclu » : SA liste d'exclusion
 
 const str = (v) => String(v == null ? '' : v);
 
@@ -51,10 +51,12 @@ function etatJob(j) {
   if (e === 'attente') return 'attente';
   if (e === 'incertain') return 'verifier';
   if ((e === 'ignore' || e === 'refuse') && RAISONS_DEJA.includes(str(j.raison))) return 'deja';
+  if ((e === 'annule' || e === 'ignore') && str(j.raison) === 'exclu') return 'exclu';   // (28 déc.) retiré de la file : membre exclu
   return 'pas';                                   // refusé, sauté, annulé (« Tout arrêter »), vérifié : rien n'est parti
 }
 // L'état d'un favori HORS du lot en cours, d'après l'aperçu (la règle de l'écran Favoris, `etatFavori`).
 function etatApercu(x) {
+  if (x.exclu === true) return 'exclu';   // (28 déc., lot exclus) SA liste d'exclusion (le serveur l'a jugé : numéro ou pseudo)
   if (x.deja) return 'deja';
   if (x.cochable === true && x.envoi === 'a_envoyer') return 'choisir';
   if (x.envoi === 'envoye') return 'deja';
@@ -105,6 +107,8 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     const id = str(x.id); vus.add(id);
     const j = parNotif.get(id);
     let etat = j ? etatJob(j) : etatApercu(x);
+    // (28 déc., lot exclus) Exclu APRÈS son entrée dans la file : « Exclu », plus « En file » — la file le retire à la réservation.
+    if (x.exclu === true && (etat === 'attente' || etat === 'choisir' || etat === 'pas')) etat = 'exclu';
     if (etat === 'attente' && live && live.actif && live.cours && live.cours === id) etat = 'cours';
     const heure = j && etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null;
     // (7 déc., tableaux-de-bord) `recu` : la date du favori LUE dans l'aperçu (`date`), sinon null — jamais devinée.

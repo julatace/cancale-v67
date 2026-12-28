@@ -39,7 +39,7 @@ export function coupleDejaTraite(d,itemId,recipientId){
 // définitif pour vendue / fermee / conversation_existante, 45 min pour un état qui peut changer (en pause, réservée, absente
 // d'un dressing lu). Borné à 500, purgé après 72 h (le favori a expiré de toute façon). Rien n'est envoyé de plus : un écarté
 // est seulement sauté sans être relu.
-export const ECARTS_DEFINITIFS=['vendue','fermee','conversation_existante'],ECARTS_PASSAGERS=['en_pause','reservee','annonce_absente'];
+export const ECARTS_DEFINITIFS=['vendue','fermee','conversation_existante'],ECARTS_PASSAGERS=['en_pause','reservee','annonce_absente','exclu'];   // (28 déc.) « exclu » : 45 min, il peut être réintégré
 export const ECART_PASSAGER_MS=45*60000,ECARTS_MAX=500;
 export function ecarteAuto(d,itemId,recipientId,maintenant){
   const id=itemId+':'+recipientId;
@@ -259,7 +259,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
 // La série automatique depuis le dernier bilan dit (sinon depuis 3 h, jamais avant l'allumage) : { lot, total, envoyes, bilan } au
 // format de `bilanFavoris`, ou null (aucun message parti ⇒ rien à dire). Un favori compte une fois (son dernier état) ; une reprise
 // (rien de parti, il repassera) n'est ni envoyée ni laissée.
-const RAISONS_SAUT_AUTO={conversation_existante:'conversation_deja_contactee',contacte_30j:'contacte_30j',vendue:'annonce_indisponible',fermee:'annonce_indisponible',en_pause:'annonce_indisponible',reservee:'annonce_indisponible',annonce_absente:'annonce_indisponible',expire:'favori_trop_ancien'};
+const RAISONS_SAUT_AUTO={exclu:'exclu',conversation_existante:'conversation_deja_contactee',contacte_30j:'contacte_30j',vendue:'annonce_indisponible',fermee:'annonce_indisponible',en_pause:'annonce_indisponible',reservee:'annonce_indisponible',annonce_absente:'annonce_indisponible',expire:'favori_trop_ancien'};
 export function finSerieAuto(g,maintenant,{force=false}={}){
   const a=g?.auto;if(!a)return null;
   const depuis=Math.max(Number(a.finDite)||0,Number(a.allumeLe)||0,Number(a.finDite)>0?0:maintenant-3*AUTO_HEURE_MS);

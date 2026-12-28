@@ -1,12 +1,13 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {redigerFinFavoris,redigerFavoriEnvoye,nombresFinFavoris} from './fin-lot-textes.js';
 import {vendeurExige,lireCommeVendeur} from './session.js';
-import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
+import {exclusDuSite,pseudosExclusPourCompte,pseudosSansNumero,membreVintedExclu,normaliserExclus,pseudoVinted} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
 // (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
 import {decisionServeur,accesDeRequete,rendreQuota,ownerCompteVinted} from './offres-serveur.js';
 import {iaPermise,avecPlanPaye} from './plan-regle.js';   // (24 déc., favoris-ia) 19,99 € et plus : le message est écrit par l'IA (src/favorisIa.js)   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
-import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
+import {resoudreCiblesFavoris,raisonSansPreuveFavori,identiteDirecteFavori} from './favoris-cibles.js';
+import {pseudoFavori} from '../../src/favorisEcran.js';   // (28 déc., lot exclus) le pseudo d'un favori, la règle de l'écran
 import {defautsFavorisUniques,defautsFavorisSansOffre} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
 // 5.455.7 : un réglage qui porte le texte par défaut PARTAGÉ d'avant, sans autre version : SON jeu unique à la place (rien de
@@ -230,7 +231,7 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
       const garde=m[0]?.g||null;
       // (14 déc., famine) La borne de 5 ne compte que les LECTURES réellement faites (boîte, fils) : un favori écarté sur ce
       //    qui est déjà lu (paire vendue, en pause…) ou à l'identifiant illisible ne prend plus une des 5 places.
-      let lus=0;
+      let lus=0,exAuto;
       for(const pr of tri.prets){
         // 28 déc. (Julien : « je sais pas pourquoi ça part pas ») : la borne de 5 lectures ATTEINTE avec des favoris pas encore vus
         //    ⇒ `tri` : le tour suivant revient dans 30 s (`AUTO_TRI_MS`) au lieu de 2 à 5 min. Mesuré le 27 déc. : 88 favoris déjà en
@@ -238,6 +239,10 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
         const g0=gardeRefuse(garde,pr.cible.itemId,maintenant),ea0=dr&&Array.isArray(dr.items)?etatAnnonceAuto(pr.cible.itemId,dr,g0):(g0==='vendue-ailleurs'?'vendue':null);
         const ea=ea0==='annonce_absente'&&!drSur?null:ea0;
         if(ea){sauts.push({...pr,raison:ea});continue;}
+        // (28 déc., lot exclus) SA liste d'exclusion (numéro OU pseudo tapé par lui) : un exclu n'est jamais choisi, il est noté
+        //    « exclu » ; la liste pas relue ⇒ `lecture` arrête le tour (rien n'est ajouté, pas su ≠ personne).
+        if(exAuto===undefined){const rx=await lecture(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);exAuto=normaliserExclus({liste:rx[0]?.l||[]}).liste;}
+        if(membreVintedExclu(exAuto,uid,pr.cible.recipientId,pseudoFavori(pr.l))===true){sauts.push({...pr,raison:'exclu'});continue;}
         // Une conversation avec cette personne (n'importe quel article) : jamais.
         const n=Number(pr.cible.recipientId);if(!Number.isSafeInteger(n))continue;
         if(lus>=5){encoreATrier=true;break;}lus++;
@@ -269,6 +274,20 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
 // (api/_lib/favoris-carte.js). Le destinataire est PROUVÉ par la même résolution
 // que `lancer` ; les preuves plus lourdes (conversations, autres comptes) ne sont
 // lues que si la première passe en laisse sans preuve.
+// (28 déc., lot exclus) Les numéros de membre que les favoris LUS de CE compte montrent avec un de ces pseudos (la personne
+//    portée par la notification, `identiteDirecteFavori` — jamais deviné). Lecture ratée ⇒ null (pas su).
+async function numerosDesPseudos(req,{owner,uid,pseudos}){
+  const r=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_notifications&select=dom:data->>domain,n:data->payload->notifications`);
+  if(!Array.isArray(r))return null;
+  const out=new Set();if(!r[0]||!Array.isArray(r[0].n))return out;
+  const brutes=new Map(r[0].n.filter(n=>n&&typeof n.id==='string').map(n=>[n.id,n]));
+  for(const l of favorisDepuisNotifications({notifications:r[0].n},r[0].dom).lignes){
+    if(!pseudos.has(pseudoVinted(pseudoFavori(l))))continue;
+    const b=brutes.get(String(l.id)),idt=b?identiteDirecteFavori(b,uid,r[0].dom):null;
+    if(idt&&/^\d{1,20}$/.test(String(idt.recipientId)))out.add(String(idt.recipientId));
+  }
+  return out;
+}
 async function apercuPourCarte(req,{owner,uid,cle,maintenant,plan=null}){
   const lu=await modifierNeutre(cle,d=>({valeur:vueFile(initialiserFile(d),owner)}));
   if(!lu)throw new RefusFavoris('L’état des envois n’a pas pu être relu. Réessaie dans un instant.',503);
@@ -299,11 +318,15 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant,plan=null}){
   // dans l'aperçu (comme « Accepter » à la main) — c'est son clic qui décide.
   const gardeDe=item=>Array.isArray(garde?.items)&&garde.items.includes(String(item))?'vendue-ailleurs':null;
   const ventesAilleurs=gardeRefuse(garde,'0',maintenant)&&gardeRefuse(garde,'0',maintenant)!=='vendue-ailleurs'?'pas_su':'ok';
+  // (28 déc., lot exclus) SA liste d'exclusion : un exclu (numéro, ou pseudo tapé par lui) est montré « Exclu », jamais cochable ;
+  //    pas relue ⇒ `null` : personne n'est cochable (pas su ≠ personne).
+  const lx=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);
+  const exclus=Array.isArray(lx)?normaliserExclus({liste:lx[0]?.l||[]}).liste:null;
   const opts={uid,capture,trace,traces:archive?.creations||[],lectures:archive?.lecturesLiees||[]};
   const passe=extra=>{
     // 5.455.6 : une notification qui porte SES deux identités est prouvée sans trace ; sinon la raison précise (`sans_acheteur`).
     const prouve=id=>{try{const t=resoudreCiblesFavoris({...opts,...extra,selection:[id]});if(t.length===1&&String(t[0].notificationId)===String(id))return true;}catch{}return raisonSansPreuveFavori(capture,String(id),uid);};
-    return apercuCarte({vue,prefs,capture,dressing:dr[0]||null,garde:gardeDe,prouve,maintenant});
+    return apercuCarte({vue,prefs,capture,dressing:dr[0]||null,garde:gardeDe,prouve,exclus,maintenant});
   };
   let a=passe({});
   if(a.nonProuves>0&&trace){
@@ -387,6 +410,9 @@ export async function routeFavoris(req,res){
           }
         }
         targets=ordreRecents(targets,t=>{const n=parId.get(t.notificationId);return n&&(n.updated_at||n.created_at);}).map(t=>{const n=parId.get(t.notificationId),le=Date.parse(String(n&&(n.updated_at||n.created_at)||''));return Number.isFinite(le)?{...t,le}:t;});
+        // (28 déc., lot exclus) le PSEUDO du favori (la règle de l'écran, `pseudoFavori`) noté sur sa tâche : un pseudo exclu
+        //    (tapé par lui, numéro pas encore connu) la retire de la file à la réservation, comme un numéro exclu.
+        {const pseudos=new Map(favorisDepuisNotifications(complete.payload,complete.domain).lignes.map(l=>[String(l.id),pseudoFavori(l)]));targets=targets.map(t=>{const ps=pseudos.get(String(t.notificationId));return ps?{...t,nom:String(ps).slice(0,80)}:t;});}
         // 5.455.7 : le message par défaut PARTAGÉ d'avant (jamais écrit par lui) ⇒ SON jeu unique (graine = son compte VRM).
         {const u=defautUniqueSiPartage(p,owner);if(u){p.message=u.message;p.variantes=u.variantes;}}
         // (27 déc., audit) L'offre de CE lot (un prix choisi dans la feuille) : elle ne touche jamais le réglage du compte, que le mode auto lit.
@@ -432,8 +458,13 @@ export async function routeFavoris(req,res){
       }else if(c.action==='suivant'){
         // (28 nov., lot ebay-crm, C6) SA liste d'exclusion (toutes plateformes) : un membre Vinted exclu ne reçoit plus rien.
         const ex=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);
-        const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted',uid):null;   // (23 déc., ext-mesure) « sur ce compte » : CE compte de la file
-        const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus,plageAuto:c.plageAuto&&typeof c.plageAuto==='object'?{min:c.plageAuto.min,max:c.plageAuto.max}:null});
+        let exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted',uid):null;   // (23 déc., ext-mesure) « sur ce compte » : CE compte de la file
+        // (28 déc., lot exclus) les PSEUDOS exclus : par le pseudo noté sur la tâche ; et, tant qu'un pseudo n'a pas encore son numéro,
+        //    les numéros que les favoris de CE compte montrent avec lui (une tâche d'avant, sans pseudo noté) — lecture ratée ⇒ rien ne part.
+        const listeEx=Array.isArray(ex)?normaliserExclus({liste:ex[0]?.l||[]}).liste:null;
+        const pseudosExclus=listeEx?pseudosExclusPourCompte(listeEx,uid):new Set();
+        if(exclus&&[...pseudosSansNumero(listeEx)].some(p=>pseudosExclus.has(p))){const n=await numerosDesPseudos(req,{owner,uid,pseudos:pseudosExclus});if(n===null)exclus=null;else for(const m of n)exclus.add(m);}
+        const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus,pseudosExclus,plageAuto:c.plageAuto&&typeof c.plageAuto==='object'?{min:c.plageAuto.min,max:c.plageAuto.max}:null});
       }else if(c.action==='terminer'){
         if(typeof c.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(c.jeton))throw new RefusFavoris('Tentative invalide.',400);
         // (5.376) La carte du logo rend la réponse BRUTE de l'extension : la traduction est

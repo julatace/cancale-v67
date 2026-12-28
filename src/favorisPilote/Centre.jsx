@@ -42,6 +42,7 @@ export function etatMessage(x, maintenant) {
   if (x.etat === 'deja') return { texte: tr('fc.msg.deja'), ton: 'neutre' };
   if (x.etat === 'verifier') return { texte: tr('fc.msg.verifier'), ton: 'neutre' };
   if (x.etat === 'indispo') return { texte: tr('fc.msg.indispo'), ton: 'neutre' };
+  if (x.etat === 'exclu') return { texte: tr('fc.msg.exclu'), ton: 'neutre' };   // (28 déc., lot exclus)
   return { texte: tr('fc.msg.jamais'), ton: 'neutre' };
 }
 const raisonTexte = (r) => { if (!r) return ''; const k = 'fav.bilan.r.' + r, s = 'fav.bilan.s.' + r; const a = tr(k); if (a !== k) return a; const b = tr(s); return b !== s ? b : tr('fav.bilan.r.autre'); };

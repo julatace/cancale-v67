@@ -146,12 +146,51 @@ function exclusPourCompte(liste, site, compte) {
   }
   return out;
 }
+// (28 déc., lot exclus — Julien : « exclure des personnes aux favoris, en mettant le pseudo de la personne ») UN PSEUDO TAPÉ.
+// Une entrée Vinted peut porter `pseudo` (son login Vinted, comparé sans casse ni espaces, « @ » de tête retiré) : tant que
+// son numéro de membre n'est pas connu (`id` vide), c'est le pseudo qui le désigne ; dès qu'un favori montre ce pseudo AVEC
+// son numéro, le numéro est posé sur l'entrée (`resoudrePseudoExclu`) et il reste la vraie identité — un pseudo change, le
+// numéro jamais. Les deux désignent : un pseudo exclu n'est jamais « réintégré » parce qu'il a changé de numéro.
+function pseudoVinted(v) { const s = String(v == null ? '' : v).trim().replace(/^@+/, ''); return /^[A-Za-z0-9._-]{1,64}$/.test(s) ? s.toLowerCase() : ''; }
+// Les pseudos exclus pour UN compte ; `liste` illisible ⇒ null.
+function pseudosExclusPourCompte(liste, compte) {
+  if (!Array.isArray(liste)) return null;
+  const c = exclusionCompte('vinted', compte), out = new Set();
+  for (const e of liste) {
+    if (!e || e.site !== 'vinted') continue;
+    const p = pseudoVinted(e.pseudo);
+    if (!p) continue;
+    const ec = exclusionCompte('vinted', e.compte);
+    if (!ec || (c && ec === c)) out.add(p);
+  }
+  return out;
+}
+// Les pseudos dont le numéro n'est PAS encore connu (aucune entrée de ce pseudo n'a d'`id`) : ceux qu'un favori doit résoudre.
+function pseudosSansNumero(liste) {
+  if (!Array.isArray(liste)) return new Set();
+  const out = new Set();
+  for (const e of liste) { if (!e || e.site !== 'vinted') continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
+  return out;
+}
 // Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
-function membreVintedExclu(liste, compte, membre) {
-  const m = String(membre == null ? '' : membre).trim();
-  if (!/^\d{1,20}$/.test(m)) return null;
+// `pseudo` (facultatif) : le pseudo LU avec ce membre (le favori, la conversation) — un pseudo exclu le désigne aussi.
+function membreVintedExclu(liste, compte, membre, pseudo = '') {
+  const m = String(membre == null ? '' : membre).trim(), p = pseudoVinted(pseudo);
   const s = exclusPourCompte(liste, 'vinted', compte);
-  return s === null ? null : s.has(m);
+  if (s === null) return null;
+  const idLu = /^\d{1,20}$/.test(m);
+  if (idLu && s.has(m)) return true;
+  if (p && pseudosExclusPourCompte(liste, compte).has(p)) return true;
+  return idLu ? false : null;
+}
+// Le numéro de membre vu AVEC un pseudo exclu (un favori qui porte les deux) : posé sur chaque entrée de ce pseudo qui n'en a
+// pas. Rend la liste neuve, ou null si rien ne change (jamais un numéro remplacé : la première identité vue reste).
+function resoudrePseudoExclu(liste, pseudo, membre) {
+  const p = pseudoVinted(pseudo), m = String(membre == null ? '' : membre).trim();
+  if (!Array.isArray(liste) || !p || !/^\d{1,20}$/.test(m)) return null;
+  let change = false;
+  const l = liste.map((e) => { if (e && e.site === 'vinted' && pseudoVinted(e.pseudo) === p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) { change = true; return { ...e, id: m }; } return e; });
+  return change ? l : null;
 }
 // </exclusion-membre-regle>
 export function normaliserExclus(d) {
@@ -159,10 +198,12 @@ export function normaliserExclus(d) {
   for (const e of (Array.isArray(d && d.liste) ? d.liste : [])) {
     const id = cleExclusion(e && e.site, e && e.id);
     const compte = exclusionCompte(e && e.site, e && e.compte);
-    const k = e && e.site + ':' + id + ':' + compte;
-    if (!id || vus.has(k)) continue;
+    // (28 déc., lot exclus) Vinted : un PSEUDO tapé, avec ou sans numéro connu. Le numéro, s'il est là, reste la clé.
+    const pseudo = e && e.site === 'vinted' ? pseudoVinted(e.pseudo) : '';
+    const k = e && e.site + ':' + (id || '@' + pseudo) + ':' + compte;
+    if ((!id && !pseudo) || vus.has(k)) continue;
     vus.add(k);
-    liste.push({ site: e.site, id, ...(compte ? { compte } : {}), note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
+    liste.push({ site: e.site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
   }
   return { version: 1, liste: liste.slice(0, 5000) };
 }
@@ -175,7 +216,7 @@ export function estExclu(exclus, site, id, compte = '') {
   return exclusPourCompte(normaliserExclus(exclus).liste, site, compte).has(c);
 }
 export const exclusDuSite = (exclus, site, compte = '') => exclusPourCompte(normaliserExclus(exclus).liste, site, compte);
-export { exclusionCompte, exclusPourCompte, membreVintedExclu };
+export { exclusionCompte, exclusPourCompte, membreVintedExclu, pseudoVinted, pseudosExclusPourCompte, pseudosSansNumero, resoudrePseudoExclu };
 
 // ── Ce qui interdit tout automatisme sur une commande ────────────────────────
 // `blocages` : { commandes:Set(orderId), annonces:Set(itemId) } — retours,

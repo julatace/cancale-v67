@@ -316,9 +316,9 @@ function prouver() {
     ['relance des offres', "if ((await membreExclu(uid, x.l.acheteur, 'relance_offre')) !== false) continue;"],
     ['relances acheteurs', "if (mode !== 'clic') {\n    const fx"],
     ['réponses (décision)', "if ((await membreExclu(uid, f.opp, 'reponse_auto')) !== false) continue;"],
-    ['réponses (geste)', "{ const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex !== false)"],
+    ['réponses (geste)', "{ const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex === null)"],   // (28 déc.) le motif suit le code d'aujourd'hui (pas su ⇒ plus tard)
     ['après-vente', "{ const ex = await membreExclu(uid, c0 && c0.opp, 'apres_vente');"],
-    ['favori au geste', "{const ex=await membreExclu(uid,body.recipientId,'favori');if(ex!==false)"],
+    ['favori au geste', "{const ex=await membreExclu(uid,body.recipientId,'favori',body&&body.nom);if(ex===null)"],   // (28 déc., lot exclus) + le pseudo de la tâche
     // E12 : le membre pris dans le panneau, ou un lien d'un autre article ⇒ rouge.
     ['panneau : acheteur de l’offre', "membre = /^\\d{1,20}$/.test(String(off.acheteur || '')) ? String(off.acheteur) : '';", "membre = String(msg.membre || off.acheteur || '');"],
     ['panneau : lien du favori', "const r = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '')", "const r = prof ? prof.userId"],

@@ -21,7 +21,17 @@ export default {
   "excl.portee.compte": "Account {nom}",
   "excl.erreur": "Not saved: try again.",
   "excl.membre": "Member no. {id}",
-  "excl.pq": "Your choice, reversible. Recognised by their Vinted member number, never by their username.",
+  "excl.pq": "Your choice, reversible. Recognised by their Vinted member number; a typed username is linked to its number as soon as a favourite shows it.",
   "excl.reglages.desc": "They no longer get anything automatic.",
-  "excl.dejaExclu": "Already excluded"
+  "excl.dejaExclu": "Already excluded",
+  // (28 déc., lot exclus) exclure par pseudo, dans Messages → Favoris
+  "excl.fav.titre": "Excluded people",
+  "excl.fav.champ": "Vinted username",
+  "excl.fav.indice": "Username or profile link",
+  "excl.fav.ajouter": "Exclude",
+  "excl.fav.attente": "Number not seen yet",
+  "excl.fav.illisible": "Unreadable username: letters, digits, . _ -",
+  "excl.fav.pq": "No more messages or offers to favourites: not by hand, not in auto mode, not in a bundle. Recognised by username, then by member number as soon as a favourite shows it.",
+  "excl.fav.portee": "Scope",
+  "excl.fav.n": {"one": "{n} excluded", "other": "{n} excluded"}
 };

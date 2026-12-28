@@ -23,7 +23,7 @@
 //  Exécutée par scripts/audit-favoris-programme.cjs (rouge par mutation sans la règle).
 // ═════════════════════════════════════════════════════════════════════════════
 
-export const ETATS_NOUVEAUX = Object.freeze(['choisir', 'attente', 'cours', 'pas']);
+export const ETATS_NOUVEAUX = Object.freeze(['choisir', 'attente', 'cours', 'pas', 'exclu']);   // (28 déc.) « Exclu » : vu, jamais cochable
 export const ETATS_ENVOYES = Object.freeze(['envoye', 'deja', 'verifier']);
 export const PROGRAMME_MAX = 15;                 // la borne d'un envoi (PILOTE_MAX, jamais relevée ici)
 export const PROGRAMME_VIE_MS = 7 * 864e5;       // un programme plus vieux ne part plus (dit, à refaire)

@@ -21,7 +21,17 @@ export default {
   "excl.portee.compte": "Compte {nom}",
   "excl.erreur": "Pas enregistré : réessaie.",
   "excl.membre": "Membre n° {id}",
-  "excl.pq": "Choisi par toi, réversible. Reconnu par son numéro de membre Vinted, jamais par son pseudo.",
+  "excl.pq": "Choisi par toi, réversible. Reconnu par son numéro de membre Vinted ; un pseudo tapé est relié à son numéro dès qu’un favori le montre.",
   "excl.reglages.desc": "Ils ne reçoivent plus rien d’automatique.",
-  "excl.dejaExclu": "Déjà exclu"
+  "excl.dejaExclu": "Déjà exclu",
+  // (28 déc., lot exclus) exclure par pseudo, dans Messages → Favoris
+  "excl.fav.titre": "Personnes exclues",
+  "excl.fav.champ": "Pseudo Vinted",
+  "excl.fav.indice": "Pseudo ou lien du profil",
+  "excl.fav.ajouter": "Exclure",
+  "excl.fav.attente": "Numéro pas encore vu",
+  "excl.fav.illisible": "Pseudo illisible : lettres, chiffres, . _ -",
+  "excl.fav.pq": "Plus aucun message ni offre aux favoris : ni à la main, ni en mode auto, ni en lot. Reconnu par son pseudo, puis par son numéro de membre dès qu’un favori le montre.",
+  "excl.fav.portee": "Portée",
+  "excl.fav.n": {"one": "{n} exclu", "other": "{n} exclus"}
 };
