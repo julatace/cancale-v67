@@ -2603,3 +2603,28 @@ Preuves : `scripts/audit-parrainage-20-seulement.cjs` (22 verts ; 9 rouges sur l
 attrapées : hausse seule, une notification par facture, cumul, disponible, gain sur le payé, comparer-et-échanger,
 fenêtre de 3 jours, résilié) ; `scripts/bancs/parrainage-20-serveur.cjs` (102 verts) ;
 `scripts/bancs/parrainage-ecran.cjs` E12 (390 et 1512 px, clair et sombre) et le classement (E8).
+
+## 28 déc. 2026 — « Ces chiffres-là ne sont pas bons » (lot v18-compta)
+
+Plainte : des mois minuscules dans « Reçu en {année} », la carte « ventes sans date de versement », la carte « sans prix
+d'achat », et « Achats » bien en dessous de ce qui a été dépensé. Aucune valeur réelle ici (dépôt public) : la forme seule.
+
+**Causes (mesurées en lecture seule, projections `meta->>` groupées par mois) :**
+- Le reçu se date au détail de la transaction 450 (`status_updated_at`). Les autres sources ne datent presque rien sur cette
+  base (relevé absent, conversations sans date rangée, e-mails « Transaction finalisée » sans n° avant novembre). La plupart
+  des ventes finalisées de l'année n'ont jamais eu leur détail lu, surtout en début d'année : ces mois n'ont que quelques ventes
+  datées, le reste attend « à dater ».
+- Le lecteur des dates (`capterDatesVersement`) est affamé : son état publié (`ext_dates_{uid}`) dit `arret: trop-de-lectures`,
+  aucune lecture au dernier passage. Il partage le compte commun de lectures/h et, en fond, s'arrête avant la réserve des
+  autres lecteurs.
+- « Achats » (carré de « Ce qu'il te reste ») était le coût des seules ventes au prix d'achat connu (relié par identité), pas
+  l'argent dépensé en achats.
+
+**Fait (app) :** Déclarer n'a plus de rangée Vinted « à dater » ni de carrés « Mois connu / À dater » ; sous le montant,
+« N ventes reçues, date en lecture · + X € estimés » (jamais additionné). Un mois qui attend des dates le dit dans sa bulle.
+Plus de bouton « k / n prix connus » (§2.10). « Achats {an} » = la publication `vrm_achats_stats` (règle de « Dépensé » : tous
+comptes et sites, lot une fois, annulés écartés, sans prix nommés). Le coût des articles vendus garde son nom dans la cascade
+complète. Contrôles : audit-v18-chiffres D1–D6.
+
+**Pas fait (décision à prendre) :** donner au rattrapage des dates SON compte de lectures (comme l'essentiel en 5.806) — un
+changement de budget de lecture, pas fait sans son accord.

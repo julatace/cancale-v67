@@ -41,6 +41,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'compta-recu-achats', date: '2026-12-28', titre: 'Comptabilité : des chiffres plus justes', phrase: 'Dates de réception lues seules, achats payés de l’année.', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'favoris-auto-continu', date: '2026-12-28', titre: 'Favoris automatiques : ça continue sans toi', phrase: 'Bloqué ? La raison et « en file », jamais « fait ».', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ia-reste-pareil', date: '2026-12-28', titre: 'L’IA : ce qui reste, dit pareil partout', phrase: '« 22 sur 25 restantes », réponses et annonces.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ventes-favoris-meme-acheteur', date: '2026-12-28', titre: 'Ventes par favori : même article, même acheteur', phrase: 'Pas lu ? « À vérifier », jamais compté.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
@@ -1086,7 +1087,7 @@ export const NOUVEAUTES = Object.freeze([
   // (12 déc., vc-favoris-comme-vinted) docs/passation/2026-12-12-vc-favoris-comme-vinted.md : Vestiaire comme Vinted, brouillon qui attend.
   { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
-  { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-dg-en-lecture]' },
   // (12 déc., parametres-propres) docs/passation/2026-12-12-parametres-propres.md : un réglage, une place ; l'aide en une entrée.
   { id: 'parametres-propres', date: '2026-12-12', titre: 'Paramètres : chaque réglage à une place', phrase: 'Un seul format d’impression, un seul « Qui numérote ? », l’aide en une entrée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
