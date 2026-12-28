@@ -120,10 +120,11 @@ function vrmVerifVisible(sel) {
   //    jusqu'au rendu suivant — 1,5 s plus tard, à la capture suivante de Vinted, il se refermait : « le bouton ne marche pas ».
   //    Ces volets-là ne sont jamais refermés par le panneau lui-même : ouverts avant le rendu, ils le restent après (même classe,
   //    mêmes attributs, même titre). Les menus et les volets que le panneau ouvre ou ferme selon SON état ne sont pas concernés.
-  const PQ16 = 'details:is(.pq5, .pq6, .pq7, .rr3-pq, .rq9-pq, .or9-p, .ag6-j, .prog6-j, .refus, .et10-sautes, .fav-haut-pq, .aide6-q)';
+  const PQ16 = 'details:is(.pq5, .pq6, .pq7, .rr3-pq, .rq9-pq, .or9-p, .ag6-j, .prog6-j, .refus, .et10-sautes, .fav-haut-pq, .aide6-q, .mn6[data-fav6-plus])';
   const clePq16 = (x) => { const s = x.querySelector(':scope > summary'); return x.className + '|' + Array.from(x.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value).sort().join(',') + '|' + (s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : ''); };
-  function pqOuverts16(el) { const m = new Map(); try { for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); } } catch (_) {} return m; }
-  function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; } } catch (_) {} }
+  //    Le focus qui était dans un volet gardé y revient (un menu « … » se referme quand le focus le quitte : sans lui, il resterait ouvert).
+  function pqOuverts16(el) { const m = new Map(); try { const f = el.getRootNode && el.getRootNode().activeElement; for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); if (f && x.contains(f)) m.focus = k; } } catch (_) {} return m; }
+  function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; if (m.focus === k) { m.focus = null; const s = x.querySelector(':scope > summary'); if (s) s.focus({ preventScroll: true }); } } } catch (_) {} }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -5617,7 +5618,9 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-fav6-tri]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-fav6-tri'); favTri = favTri.col === c ? { col: c, sens: -favTri.sens } : { col: c, sens: c === 'titre' || c === 'acheteur' || c === 'etat' ? 1 : -1 }; rendre(); }));
     const ch = racine.querySelector('[data-fav6-cherche]'); if (ch) ch.addEventListener('input', () => { favCherche = ch.value; const pos = ch.selectionStart; vusFl = PAGE_FL; rendre(); const n = carte.querySelector('[data-fav6-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     const pe = racine.querySelector('[data-fav6-periode]'); if (pe) pe.addEventListener('change', () => { favPeriode = pe.value; vusFl = PAGE_FL; rendre(); });
-    racine.querySelectorAll('.mn6').forEach((d) => { d.addEventListener('focusout', (ev) => { if (!d.contains(ev.relatedTarget)) d.open = false; }); d.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && d.open) { ev.stopPropagation(); d.open = false; } }); });
+    // (28 déc.) <pourquoi-garde-regle> le menu « … » d'un favori reste ouvert d'un rendu à l'autre (PQ16) ; choisir une de ses lignes le
+    //    referme AVANT l'action, et le rendu qu'elle demande ne le rouvre pas.
+    racine.querySelectorAll('.mn6').forEach((d) => { d.addEventListener('focusout', (ev) => { if (!d.contains(ev.relatedTarget)) d.open = false; }); d.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && d.open) { ev.stopPropagation(); d.open = false; } }); d.addEventListener('click', (ev) => { const l = ev.target && ev.target.closest ? ev.target.closest('.mn6-l > :is(a, button)') : null; if (l && d.contains(l)) d.open = false; }, true); });
     brancherQuotaF6(uid);
     const at = racine.querySelector('[data-fav6-annonce-tout]'); if (at) at.addEventListener('click', () => { filtreAnnonce = ''; rendre(); });
     const su = racine.querySelector('[data-fav-suite]'); if (su) su.addEventListener('click', () => { vusFl += PAGE_FL; rendre(); });

@@ -253,7 +253,8 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
           ligne.A = { ecran: A.ecran, ecritures: A.ecritures, ouvert: A.ouvert, adresse: A.adresse, ecriture: A.ecriture };
           // Un clic dont le SEUL effet est d'écrire le stockage (le choix déjà courant rangé à nouveau) : B l'a écrit aussi ⇒ il a porté.
           const seulStockage = A.ecriture && !A.ecran && !A.ecritures.length && !A.ouvert && !A.adresse;
-          if (effet(A, false) && !(seulStockage && B.ecriture)) R.perdus.push(`${nom} — clic perdu quand le panneau se redessine pendant l'appui${B.rerendu ? '' : ' (rendu pas tombé)'}`);
+          // Le choix DÉJÀ courant (filtre choisi, onglet de la page) ne fait rien, c'est voulu : un stockage écrit pendant A n'y change rien.
+          if (effet(A, false) && !(seulStockage && (B.ecriture || c.courant))) R.perdus.push(`${nom} — clic perdu quand le panneau se redessine pendant l'appui${B.rerendu ? '' : ' (rendu pas tombé)'}`);
           else if (!c.courant) R.morts.push(`${nom} [${c.s}]`);
         }
         const X = A && effet(A, false) ? A : B;
@@ -273,7 +274,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
             if (C.clics > 1) R.doubles.push(`${nom} ⇒ le second clic du double clic arrive aux gestionnaires (${C.clics} clics)`);
           }
         }
-        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && effet(A, false) ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.clics + ' clic(s) ' + ligne.C.ecritures.join('+') : ''} (${Math.round((Date.now() - tc0) / 1000)} s)`);
+        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && R.perdus.length && R.perdus[R.perdus.length - 1].startsWith(nom + ' —') ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.clics + ' clic(s) ' + ligne.C.ecritures.join('+') : ''} (${Math.round((Date.now() - tc0) / 1000)} s)`);
       }
       if (GARDEE) { await GARDEE.t.fermer(); GARDEE = null; }
       console.log(`  · ${page} : ${Math.min(ctl.length, MAX)} contrôle(s)`);
