@@ -240,7 +240,9 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   //    que l'écart entre deux messages le permet ; sinon l'heure où l'attente du prochain favori finit (`attenteFavoriMs`, la
   //    même graine que le tri), ou la fin de l'écart en cours. Rien de daté ⇒ absent (« — » chez le robot), jamais deviné.
   const premierA=ajoute?Math.max(maintenant,Number(g.prochain)||0):Number.isSafeInteger(prochain)&&prochain>0?Math.max(prochain,maintenant):null;
-  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+  // 5.818 (28 déc.) : l'heure où le favori retenu finit son attente est RENDUE (`jusqua`) : l'agent se réveille à cette heure-là
+  //    (avant : rien n'était rendu, il dormait 2 à 5 min et le nouveau favori partait bien après ses 20 à 60 s).
+  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(!ajoute&&Number.isSafeInteger(prochain)&&prochain>maintenant?{jusqua:prochain}:{}),...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
 }
 // Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
 export function compterAVenir(d,owner,cibles,sauts,maintenant){
