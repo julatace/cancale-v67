@@ -45,6 +45,7 @@ export function raisonIa(x) {
   if (/^risque_/.test(r)) return 'risque'; if (/^filtre_|texte_interdit|ia_forme/.test(r)) return 'passur'; if (/^(sans_plancher|prix_inconnu|plancher_inconnu)$/.test(r)) return 'sansmini';
   if (/^(paliers_epuises|dernier_prix_dit|sous_plancher|deux_refus|tours|sous_bas|proposition_pas_confirmee)$/.test(r)) return 'prix'; if (/^(ia_absente|ia_injoignable)$/.test(r)) return 'iaabsente'; if (r === 'ia_quota') return 'quota';
   if (/^(fil_pas_relu|garde|trop_vieux|plafond|jour|type|rodage)$/.test(r)) return 'troptard'; if (/^eviter_/.test(r)) return 'eviter'; if (r === 'dispo_pas_prouvee' || r === 'annonce_pas_lue') return 'dispo';
+  if (r === 'role_pas_su') return 'role';   // v18 (28 déc.) pas su si la conversation est SA vente (<ra-role-regle>) : aucune réponse
   if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
 }
 // </ia-clair-regle>

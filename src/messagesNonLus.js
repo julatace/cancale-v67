@@ -26,3 +26,13 @@ export function conversationNonLue(c, now = Date.now()) {
 export function conversationNonLueAncienne(c, now = Date.now()) {
   return !!(c && c.unread) && !messageRecent(c.updated_at, now);
 }
+
+// (28 déc., Julien : « pas de surlignage quand le dernier message est le NÔTRE ») Le dernier message PROUVÉ de nous — l'extrait du fil
+// capté (`extraitConversation`, source « fil », auteur lu par identité) : notre message, ou notre offre. Pas su ⇒ false (on ne cache rien).
+export function dernierDeMoiProuve(ex) {
+  return !!ex && ex.source === 'fil' && !ex.vinted && ((ex.kind === 'message' && ex.de === 'toi') || (ex.kind === 'offer' && !!ex.offre && ex.offre.sens === 'envoyee'));
+}
+// Une conversation à LIRE : non lue, récente, et son dernier message n'est pas prouvé le nôtre (un acheteur attend).
+export function conversationALire(c, ex, now = Date.now()) {
+  return conversationNonLue(c, now) && !dernierDeMoiProuve(ex);
+}
