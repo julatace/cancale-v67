@@ -349,6 +349,20 @@ async function parcours(nav, vueNom) {
       await entree.setInputFiles({ name: 'photo-exemple.jpg', mimeType: 'image/jpeg', buffer: await PHOTO_INVENTEE(pg) }).catch((e) => dit(false, `[${vueNom}] la photo se donne`, e.message));
       await pg.waitForTimeout(2500);
       await E('premiere-annonce-photo', { attendu: 'img[src^="blob:"], img[src^="data:"]' });
+      // « Reste à remplir » (l'aperçu de l'ordinateur) : des rangées pleine largeur, sans cadre de bouton du navigateur.
+      if (!tel) {
+        const mal = await pg.evaluate(() => [...document.querySelectorAll('[data-na-reste-champ]')].filter((b) => {
+          const st = getComputedStyle(b), li = b.parentElement.getBoundingClientRect(), r = b.getBoundingClientRect();
+          return parseFloat(st.borderTopWidth) > 0 || r.width < li.width - 2; }).map((b) => b.getAttribute('data-na-reste-champ')));
+        dit(!mal.length, `[${vueNom}] « Reste à remplir » : des rangées pleine largeur, sans cadre`, mal.join(', '));
+        if (mal.length && process.env.DIAG) {
+          const cdp = await pg.context().newCDPSession(pg); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+          const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+          const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-na-reste-champ]' });
+          const m = await cdp.send('CSS.getMatchedStylesForNode', { nodeId });
+          for (const r of m.matchedCSSRules || []) console.log('DIAG règle', r.rule.origin, r.rule.selectorList.text.slice(0, 200), '·', (r.rule.layers || []).map((l) => l.text).join('>'), '·', String(r.rule.style.cssText || (r.rule.style.cssProperties || []).filter((p) => p.value).map((p) => p.name + ':' + p.value).join(';')).slice(0, 200));
+        }
+      }
     } else dit(false, `[${vueNom}] « Préparer une annonce » propose de choisir une photo`);
   } finally {
     dit(journal.horsMachine.filter((x) => !/supabase\.co|\/api\//.test(x)).every((x) => /^GET /.test(x)), `[${vueNom}] rien n'est ENVOYÉ hors de la machine`, journal.horsMachine.slice(0, 3).join(' | '));
