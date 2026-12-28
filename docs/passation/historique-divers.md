@@ -4776,3 +4776,6 @@ Une ligne par chantier.
 
 ## Déplacé de CLAUDE.md §9 le 27 déc.
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.
+
+## Déplacé de CLAUDE.md §9 le 28 déc.
+- **26 déc. · Promesses rendues vraies** (« corrige tout alors ») : abonné jamais moins que sans abonnement, masquage Vinted sans geste appris, avis annuel, « Renoncer au contrat ici » (jamais de remboursement automatique) · `2026-12-26-promesses-tenues.md` · geste : `AFFILIATION_IBAN_CLE`.
