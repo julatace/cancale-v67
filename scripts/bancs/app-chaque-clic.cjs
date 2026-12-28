@@ -210,7 +210,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   // sinon ses résultats restent posés sur l'écran et prennent le doigt des contrôles d'après (lu « petit », « couvert »).
   const fermerRecherche = async () => {
     for (let i = 0; i < 3; i++) {
-      const ouverte = await P(() => !!document.querySelector('[data-recherche-ouverte="1"]'));
+      const ouverte = await P(() => !!document.querySelector('[data-recherche-ouverte="1"], [data-n-recherche-ouverte]'));   // ordinateur · téléphone
       if (!ouverte) return;
       const f = await P(() => { const z = document.querySelector('[data-n-recherche-ouverte]') || document.querySelector('[data-recherche-ouverte="1"]'); const b = z && [...z.querySelectorAll('button')].reverse().find((x) => /^(Fermer|Annuler)$/i.test((x.textContent || x.getAttribute('aria-label') || '').trim())); if (!b) return null; const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
       if (f) await toucher(f.x, f.y); else await pg.keyboard.press('Escape').catch(() => {});
