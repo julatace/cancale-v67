@@ -2066,7 +2066,7 @@
     iac_ecrit_rien: { fr: "L’IA n’a rien rempli.", en: "The AI filled in nothing.", es: "La IA no rellenó nada.", it: "L’IA non ha compilato nulla.", de: "Die KI hat nichts ausgefüllt." },
     iac_ecrit_relis: { fr: "Relis, rien n’est publié.", en: "Read it over, nothing is published.", es: "Relee, no se ha publicado nada.", it: "Rileggi, nulla è pubblicato.", de: "Lies nach, nichts ist veröffentlicht." },
     iac_pose: { fr: "Écrit par l’IA. Rien n’est parti.", en: "Written by the AI. Nothing was sent.", es: "Escrito por la IA. No se envió nada.", it: "Scritto dall’IA. Nulla è partito.", de: "Von der KI geschrieben. Nichts wurde gesendet." },
-    iac_a_titre: { fr: "Réponses aux acheteurs", en: "Replies to buyers", es: "Respuestas a compradores", it: "Risposte agli acquirenti", de: "Antworten an Käufer" },
+    iac_a_titre: { fr: "Avant d’allumer", en: "Before you turn it on", es: "Antes de encender", it: "Prima di accendere", de: "Vor dem Einschalten" },
     iac_a_etape: { fr: "Étape {n} sur 3", en: "Step {n} of 3", es: "Paso {n} de 3", it: "Passo {n} di 3", de: "Schritt {n} von 3" },
     iac_a_1: { fr: "Voici ce qu’elle dirait", en: "Here is what it would say", es: "Esto es lo que diría", it: "Ecco cosa direbbe", de: "Das würde sie sagen" },
     iac_a_2: { fr: "Ce qu’elle ne fera jamais", en: "What it will never do", es: "Lo que nunca hará", it: "Cosa non farà mai", de: "Was sie nie tun wird" },
@@ -2121,18 +2121,19 @@
     iac_r_rate_f: { fr: "Rien n’est parti. Réessaie plus tard.", en: "Nothing was sent. Try again later.", es: "No se envió nada. Reintenta más tarde.", it: "Nulla è partito. Riprova più tardi.", de: "Nichts wurde gesendet. Später erneut versuchen." },
     iac_r_role: { fr: "Pas sûr que ce soit ton annonce.", en: "Not sure it’s your listing.", es: "No es seguro que sea tu anuncio.", it: "Non è sicuro che sia il tuo annuncio.", de: "Nicht sicher, ob es deine Anzeige ist." },
     iac_r_role_f: { fr: "Si c’est ta vente, réponds toi-même.", en: "If it’s your sale, reply yourself.", es: "Si es tu venta, responde tú.", it: "Se è una tua vendita, rispondi tu.", de: "Wenn es dein Verkauf ist, antworte selbst." },
-    iac_a_g_avenir: { fr: "Va partir", en: "About to go", es: "Va a salir", it: "Sta per partire", de: "Geht gleich raus" },
-    iac_a_g_envoyee: { fr: "Envoyées", en: "Sent", es: "Enviadas", it: "Inviate", de: "Gesendet" },
-    iac_a_g_pasenvoyee: { fr: "Pas envoyées", en: "Not sent", es: "No enviadas", it: "Non inviate", de: "Nicht gesendet" },
-    iac_a_envoyee: { fr: "Envoyée", en: "Sent", es: "Enviada", it: "Inviata", de: "Gesendet" },
-    iac_a_part: { fr: "Part à {h}", en: "Goes at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht um {h} raus" },
-    iac_a_reprend: { fr: "Reprend à {h}", en: "Resumes at {h}", es: "Sigue a las {h}", it: "Riprende alle {h}", de: "Weiter um {h}" },
-    iac_a_vite: { fr: "Part bientôt", en: "Going soon", es: "Sale pronto", it: "Parte a breve", de: "Geht bald raus" },
-    iac_a_pasenvoyee: { fr: "Pas envoyée", en: "Not sent", es: "No enviada", it: "Non inviata", de: "Nicht gesendet" },
-    iac_a_essai: { fr: "Essai : rien n’est parti", en: "Trial: nothing was sent", es: "Prueba: no se envió nada", it: "Prova: non è partito nulla", de: "Test: nichts wurde gesendet" },
-    iac_a_vide: { fr: "Aucune réponse ces {n} derniers jours.", en: "No replies in the last {n} days.", es: "Ninguna respuesta en los últimos {n} días.", it: "Nessuna risposta negli ultimi {n} giorni.", de: "Keine Antworten in den letzten {n} Tagen." },
-    iac_a_acheteur: { fr: "Acheteur", en: "Buyer", es: "Comprador", it: "Acquirente", de: "Käufer" },
-    iac_a_plus: { fr: "Voir plus", en: "See more", es: "Ver más", it: "Mostra altro", de: "Mehr anzeigen" },
+    iac_act_titre: { fr: "Réponses aux acheteurs", en: "Replies to buyers", es: "Respuestas a compradores", it: "Risposte agli acquirenti", de: "Antworten an Käufer" },
+    iac_act_g_avenir: { fr: "Va partir", en: "About to go", es: "Va a salir", it: "Sta per partire", de: "Geht gleich raus" },
+    iac_act_g_envoyee: { fr: "Envoyées", en: "Sent", es: "Enviadas", it: "Inviate", de: "Gesendet" },
+    iac_act_g_pasenvoyee: { fr: "Pas envoyées", en: "Not sent", es: "No enviadas", it: "Non inviate", de: "Nicht gesendet" },
+    iac_act_envoyee: { fr: "Envoyée", en: "Sent", es: "Enviada", it: "Inviata", de: "Gesendet" },
+    iac_act_part: { fr: "Part à {h}", en: "Goes at {h}", es: "Sale a las {h}", it: "Parte alle {h}", de: "Geht um {h} raus" },
+    iac_act_reprend: { fr: "Reprend à {h}", en: "Resumes at {h}", es: "Sigue a las {h}", it: "Riprende alle {h}", de: "Weiter um {h}" },
+    iac_act_vite: { fr: "Part bientôt", en: "Going soon", es: "Sale pronto", it: "Parte a breve", de: "Geht bald raus" },
+    iac_act_pasenvoyee: { fr: "Pas envoyée", en: "Not sent", es: "No enviada", it: "Non inviata", de: "Nicht gesendet" },
+    iac_act_essai: { fr: "Essai : rien n’est parti", en: "Trial: nothing was sent", es: "Prueba: no se envió nada", it: "Prova: non è partito nulla", de: "Test: nichts wurde gesendet" },
+    iac_act_vide: { fr: "Aucune réponse ces {n} derniers jours.", en: "No replies in the last {n} days.", es: "Ninguna respuesta en los últimos {n} días.", it: "Nessuna risposta negli ultimi {n} giorni.", de: "Keine Antworten in den letzten {n} Tagen." },
+    iac_act_acheteur: { fr: "Acheteur", en: "Buyer", es: "Comprador", it: "Acquirente", de: "Käufer" },
+    iac_act_plus: { fr: "Voir plus", en: "See more", es: "Ver más", it: "Mostra altro", de: "Mehr anzeigen" },
     // </ia-clair-mots>
     // 5.808 (`iajournal`) — le journal de l'IA (les mêmes mots que l'app, src/i18n/langues/*/iaJournal.js)
     ij_titre: { fr: "Ce que l’IA a fait", en: "What the AI did", es: "Lo que hizo la IA", it: "Cosa ha fatto l’IA", de: "Was die KI getan hat" },
@@ -6648,6 +6649,7 @@
     if (r === 'lot') return 'lot'; if (r === 'vinted_refuse' || (x && x.etat === 'refuse')) return 'refus'; return 'autre';
   }
   // </ia-clair-regle>
+
 
 
 

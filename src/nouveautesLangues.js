@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
     de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
   },
+  'ia-activite-reponses': {
+    en: ['AI: every reply to buyers, clearly', 'The buyer, the item, sent or not, and why.'],
+    es: ['IA: cada respuesta a compradores, clara', 'El comprador, el artículo, enviada o no, y por qué.'],
+    it: ['IA: ogni risposta agli acquirenti, chiara', 'L’acquirente, l’articolo, inviata o no, e perché.'],
+    de: ['KI: jede Antwort an Käufer, klar', 'Der Käufer, der Artikel, gesendet oder nicht, und warum.'],
+  },
   'ia-reste-pareil': {
     en: ["AI: what is left, said the same everywhere", "“22 of 25 left”, replies and listings."],
     es: ["IA: lo que queda, igual en todas partes", "«Quedan 22 de 25», respuestas y anuncios."],

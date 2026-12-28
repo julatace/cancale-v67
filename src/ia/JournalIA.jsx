@@ -49,11 +49,11 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
 }
 // ACTIVITÉ (28 déc., Julien : « clair et visuel ») : chaque réponse aux acheteurs — l'acheteur, la photo de l'article, ce que VRM a fait
 // (envoyée · va partir · pas envoyée, et pourquoi), quand. Trois groupes ; rien ne bouge. Règle : activiteReponses (./journalIa.js).
-const MOT_ETAT_A = { envoyee: 'iaC.a.envoyee', pasenvoyee: 'iaC.a.pasenvoyee', essai: 'iaC.a.essai' };
+const MOT_ETAT_A = { envoyee: 'iaC.act.envoyee', pasenvoyee: 'iaC.act.pasenvoyee', essai: 'iaC.act.essai' };
 function LigneActivite({ x, nomCompte }) {
-  const etat = x.etat === 'avenir' ? (x.quand > Date.now() ? tr(x.attente ? 'iaC.a.reprend' : 'iaC.a.part', { h: quand(x.quand) }) : tr('iaC.a.vite')) : tr(MOT_ETAT_A[x.etat]);
+  const etat = x.etat === 'avenir' ? (x.quand > Date.now() ? tr(x.attente ? 'iaC.act.reprend' : 'iaC.act.part', { h: quand(x.quand) }) : tr('iaC.act.vite')) : tr(MOT_ETAT_A[x.etat]);
   const jour = x.etat === 'avenir' ? '' : (Math.round((minuit() - new Date(x.quand).setHours(0, 0, 0, 0)) / 864e5) <= 0 ? '' : jourDit(x.quand) + ' · ') + quand(x.quand);
-  const nom = x.pseudo || tr('iaC.a.acheteur');
+  const nom = x.pseudo || tr('iaC.act.acheteur');
   return (
     <li className="iaa-l" data-iaa={x.etat} data-iaa-raison={x.raison || undefined}>
       <span className="iaa-ph" aria-hidden="true">{x.photo ? <img src={x.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/> : <i>{nom.charAt(0).toLocaleUpperCase(localeCourante())}</i>}</span>
@@ -70,13 +70,13 @@ function ActiviteReponses({ decisions, uids, nomDe }) {
   const nomCompte = (x) => (uids.length > 1 ? nomDe(x.uid) : '');
   const vide = G && !G.avenir.length && !G.envoyee.length && !G.pasenvoyee.length;
   return (
-    <section className="iaa" data-ia18="activite" aria-label={tr('iaC.a.titre')}>
-      <h3 className="ij-titre">{tr('iaC.a.titre')}</h3>
-      {!G ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : vide ? <p className="ij-v" data-iaa-vide="">{tr('iaC.a.vide', { n: ACTIVITE_JOURS })}</p> : null}
+    <section className="iaa" data-ia18="activite" aria-label={tr('iaC.act.titre')}>
+      <h3 className="ij-titre">{tr('iaC.act.titre')}</h3>
+      {!G ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : vide ? <p className="ij-v" data-iaa-vide="">{tr('iaC.act.vide', { n: ACTIVITE_JOURS })}</p> : null}
       {G ? ['avenir', 'pasenvoyee', 'envoyee'].filter((k) => G[k].length).map((k) => { const n = plus[k] || 6; return (
-        <div className="iaa-g" key={k} data-iaa-groupe={k}><h4>{tr('iaC.a.g.' + k)}</h4>
+        <div className="iaa-g" key={k} data-iaa-groupe={k}><h4>{tr('iaC.act.g.' + k)}</h4>
           <ul>{G[k].slice(0, n).map((x) => <LigneActivite key={x.cle} x={x} nomCompte={nomCompte}/>)}</ul>
-          {G[k].length > n ? <button type="button" className="ij-b" onClick={() => setPlus((p) => ({ ...p, [k]: n + 12 }))}>{tr('iaC.a.plus')}</button> : null}
+          {G[k].length > n ? <button type="button" className="ij-b" onClick={() => setPlus((p) => ({ ...p, [k]: n + 12 }))}>{tr('iaC.act.plus')}</button> : null}
         </div>); }) : null}
     </section>
   );
