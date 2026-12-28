@@ -20,6 +20,8 @@
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
+// Les jours du monde inventé se comptent à l'heure du navigateur (Europe/Paris) : sinon entre minuit UTC et minuit de Paris le banc décale tout d'un jour.
+process.env.TZ = 'Europe/Paris';
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
 const pw = chargerPw();
