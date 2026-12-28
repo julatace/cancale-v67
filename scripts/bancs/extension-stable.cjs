@@ -141,7 +141,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}', offreMin: 8, offreMax: 15 }, onglet: null };
           else if (msg.action === 'panneauGarde') rep = null;
-          else if (msg.action === 'fileLire') rep = { ok: true, liste: [] };
+          else if (msg.action === 'fileLire' || msg.action === 'pubListe') rep = { ok: true, liste: [] };
+          else if (msg.action === 'cloudVue') rep = { ok: true, lignes: [] };
           setTimeout(() => cb && cb(rep), 5);
         } },
       storage: { local: {
@@ -309,14 +310,16 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           ligne.appui = +pire.d.toFixed(2);
           dit(pire.d <= 1, `${nom} · appui sur ${appuis.length} boutons : ni le bouton ni sa rangée ne bougent (${pire.d.toFixed(2)} px)`, pire.nom);
           // C : le CLIC sur un bouton qui reste (filtre, onglet de segment, case pressée) : sa rangée reste en place.
-          const bascules = await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('.corps6 [aria-pressed], .corps6 [role="tab"]')).filter((b) => { const x = b.getBoundingClientRect(); return x.width > 0 && x.top >= 0 && x.bottom <= innerHeight; }).slice(0, 4).map((b) => { const x = b.getBoundingClientRect(); return { p: window.__chemin(b.parentElement), x: x.left + x.width / 2, y: x.top + x.height / 2, nom: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 24) }; }); });
+          if (SHOTS && process.env.DEBUG) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `avant-bascule-${k}-${largeur}-${scheme}.jpg`), type: 'jpeg', quality: 60 }); }
+          const bascules = await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('.corps6'); if (c) c.scrollTop = 0; return Array.from(r.querySelectorAll('.corps6 [aria-pressed]:not(.rang), .corps6 [role="tab"]')).filter((b) => { const x = b.getBoundingClientRect(); if (!(x.width > 0 && x.top >= 0 && x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth)) return false; const h = r.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return h && (h === b || b.contains(h)); }).slice(0, 4).map((b) => { const x = b.getBoundingClientRect(); return { pk: Array.from(b.parentElement.children).map((e) => e.tagName + '.' + (e.className || '') + '[' + (e.getAttribute('data-msg-f') || '') + ']').join(' '), p: window.__chemin(b.parentElement), x: x.left + x.width / 2, y: x.top + x.height / 2, nom: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 24) }; }); });
           let pireC = { d: 0, nom: '' };
           for (const bq of bascules) {
             const rang = () => pg.evaluate((c) => Array.from((window.__par(c) || { children: [] }).children).map((e) => { const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; }), bq.p);
             const r0 = await rang();
             await pg.mouse.move(bq.x, bq.y); await pg.mouse.click(bq.x, bq.y); await pg.waitForTimeout(500);
             const r1 = await rang();
-            if (r0.length === r1.length) for (let j = 0; j < r0.length; j++) for (let q = 0; q < 4; q++) { const d = Math.abs(r0[j][q] - r1[j][q]); if (d > pireC.d) pireC = { d, nom: `« ${bq.nom} » (élément ${j})` }; }
+            if (SHOTS && process.env.DEBUG) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `bascule-${k}-${largeur}-${scheme}-${bq.nom.replace(/[^a-z0-9]+/gi, '_').slice(0, 16)}.jpg`), type: 'jpeg', quality: 60 }); }
+            if (r0.length === r1.length) for (let j = 0; j < r0.length; j++) for (let q = 0; q < 4; q++) { const d = Math.abs(r0[j][q] - r1[j][q]); if (d > pireC.d) pireC = { d, nom: `« ${bq.nom} » (élément ${j} de ${bq.pk.slice(0, 160)})` }; }
             await pg.mouse.click(bq.x, bq.y); await pg.waitForTimeout(400);   // remis comme avant
           }
           ligne.bascule = +pireC.d.toFixed(2);
