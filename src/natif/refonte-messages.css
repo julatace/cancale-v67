@@ -455,6 +455,7 @@
   .n-feuille .n-feuille-barre .n-feuille-titre { flex: 1 1 auto !important; text-align: left !important; font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 0 !important; padding: 0 !important; }
   .n-feuille .n-feuille-gauche:empty { display: none !important; }
   .n-feuille .n-feuille-croix { width: 36px !important; height: 36px !important; border-radius: 8px !important; background: transparent !important; color: var(--ro-t2) !important; box-shadow: none !important; }
+  @media (hover: none), (pointer: coarse) { .n-feuille .n-feuille-croix { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; } }   /* une tablette au doigt : 44 px */
   .n-feuille .n-feuille-croix:hover { background: var(--ro-3) !important; color: var(--ro-t) !important; }
   .n-feuille .n-feuille-corps { padding: 18px 20px !important; }
   .n-feuille .n-feuille-pied { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; gap: 8px !important; padding: 12px 20px !important; border-top: 1px solid var(--ro-filet) !important; background: transparent !important; }

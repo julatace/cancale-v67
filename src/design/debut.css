@@ -136,7 +136,7 @@
   html:root:root body .vrm-an-pastille { border: 1px solid var(--db-bord) !important; border-radius: 8px !important; background: transparent !important; color: var(--db-encre) !important; }
   html:root:root body .vrm-an-pastille-grande { border-radius: 10px !important; }
   html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; background: var(--db-carte) !important; background-image: none !important; box-shadow: none !important; }
-  @media (min-width: 768px) { html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; } }
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { html:root:root body .vrm-an-feuille { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; } }
   html:root:root body .vrm-an-h2 { font: 600 20px/26px var(--n-police) !important; letter-spacing: -.015em !important; }
   html:root:root body :is(.vrm-an-texte, .vrm-an-note, .vrm-an-notifs-res) { font: 400 15px/22px var(--n-police) !important; }
   html:root:root body .vrm-an-dessin .a-accent { fill: var(--db-vif) !important; }

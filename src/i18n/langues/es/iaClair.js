@@ -84,7 +84,7 @@ export default {
   "iaC.refaire.fait": "Texto rehecho.",
   "iaC.refaire.ko": "No se rehízo: tu texto sigue igual.",
   "iaC.refaire.prevu": "Reescribiendo. El nuevo texto llega aquí.",
-  "iaC.modifier": "Modificar",
+  "iaC.modifier": "Editar",
   "iaC.modifier.note": "El envío está anulado. Corrige y envía.",
   "iaC.annuler": "Anular",
   "iaC.ecrit": "Rellenado por la IA: {l}",

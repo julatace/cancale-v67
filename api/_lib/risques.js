@@ -15,10 +15,10 @@ export const RISQUES_VERSION = '2026-12-27.1';
 export const ID_RISQUES = 'vrm_risques_acceptes';
 export const LIEN_RISQUES = '/legal/cgv.html#risques';
 export const RISQUES_TEXTES = Object.freeze({
-  fr: 'J’ai compris que Vinted, ou un autre site de vente, peut limiter ou suspendre mon compte si j’utilise des automatismes. Je les allume moi-même et j’accepte ce risque.',
+  fr: 'J’ai compris que Vinted, ou un autre site de vente, peut limiter ou suspendre mon compte si j’utilise des automatisations. Je les allume moi-même et j’accepte ce risque.',
   en: 'I understand that Vinted, or another selling site, may restrict or suspend my account if I use automations. I turn them on myself and I accept this risk.',
-  es: 'Entiendo que Vinted, u otro sitio de venta, puede limitar o suspender mi cuenta si uso automatismos. Los activo yo y acepto este riesgo.',
-  it: 'Ho capito che Vinted, o un altro sito di vendita, può limitare o sospendere il mio account se uso automatismi. Li attivo io e accetto questo rischio.',
+  es: 'Entiendo que Vinted, u otro sitio de venta, puede limitar o suspender mi cuenta si uso automatizaciones. Las activo yo y acepto este riesgo.',
+  it: 'Ho capito che Vinted, o un altro sito di vendita, può limitare o sospendere il mio account se uso automazioni. Le attivo io e accetto questo rischio.',
   de: 'Mir ist klar, dass Vinted oder eine andere Verkaufsplattform mein Konto einschränken oder sperren kann, wenn ich Automatisierungen nutze. Ich schalte sie selbst ein und nehme dieses Risiko in Kauf.',
 });
 const LANGUES = Object.keys(RISQUES_TEXTES);

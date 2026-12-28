@@ -7,7 +7,7 @@ export default {
   "taches.effacer_1": "Entfernen",
   "taches.msg_pas_parti": "Nachricht an {nom}: nicht gesendet",
   "taches.msg_pas_parti_0": "Nachricht: nicht gesendet",
-  "taches.reessayer": "Erneut senden",
+  "taches.reessayer": "Erneut versuchen",
   "taches.ouvrir": "Öffnen",
   "taches.relance_ok": "Gesendet.",
   "taches.relance_deja": "Schon erneut gesendet: Sieh dir die Unterhaltung an.",

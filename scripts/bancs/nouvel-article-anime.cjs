@@ -262,11 +262,19 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   { const c = await page.evaluate(COMPO); dit(c.trou <= 48 && c.videDansGalerie <= 48 && !c.vides && c.champ != null && c.champ < c.bas, `${nom} B. mise en page : aucun trou > 48 px, aucune photo vide, le premier champ à l'écran`, c); }
   // P. LES PHOTOS PERDUES : l'iPhone a vidé les fichiers (la ligne d'IndexedDB est là, ses octets ne se lisent plus) ⇒ dit, et « Remettre ».
   await page.waitForTimeout(400); await fermer();
-  const garde = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-na-brouillon', 1); r.onsuccess = () => { const t = r.result.transaction('photos', 'readwrite'), m = t.objectStore('photos'), g = m.get('photos'); g.onsuccess = () => { window.__gardees = g.result; m.put((g.result || []).map((x) => ({ cle: x.cle, blob: new Blob([]) })), 'photos'); }; t.oncomplete = () => { r.result.close(); ok((window.__gardees || []).map((x) => (x.octets && x.octets.byteLength) || 0)); }; }; r.onerror = () => ok([]); }));
+  // (28 déc.) le rangement de `v18-vers-ebay` : UNE entrée par photo (`p:<clé>`), ses octets ET la photo préparée. Les octets seuls partis ⇒ la
+  // préparée revient, rien n'est perdu ; les deux partis ⇒ perdues, dites. Avant, un `Blob` seul (le renvoi vers un fichier) : tout était perdu.
+  const abimer = (quoi) => page.evaluate((q) => new Promise((ok) => { const r = indexedDB.open('vrm-na-brouillon', 1); r.onsuccess = () => { const t = r.result.transaction('photos', 'readwrite'), m = t.objectStore('photos'), vus = []; const c = m.openCursor();
+    c.onsuccess = () => { const k = c.result; if (!k) return; const x = k.value; vus.push(String(k.key).startsWith('p:') && x.octets ? x.octets.byteLength : 0); k.update({ ...x, octets: new ArrayBuffer(0), ...(q === 'tout' ? { img: '' } : {}) }); k.continue(); };
+    t.oncomplete = () => { r.result.close(); ok(vus); }; }; r.onerror = () => ok([]); }), quoi);
+  const garde = await abimer('octets');
   dit(garde.length === 3 && garde.every((x) => x > 100), `${nom} P. les OCTETS des photos sont rangés, pas un renvoi vers un fichier de l'appareil`, garde);
+  await ouvrir(); await page.waitForTimeout(900);
+  { const e2 = await etat(); const c = await page.evaluate(COMPO); dit(e2.galerie === 3 && !c.vides && !(await page.$('[data-na-perdues]')), `${nom} P. octets perdus, photo préparée gardée ⇒ ses 3 photos reviennent`, { g: e2.galerie, c }); }
+  await page.waitForTimeout(400); await fermer(); await abimer('tout');
   await ouvrir(); await page.waitForSelector('[data-na-perdues]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(300);
-  { const p = await page.evaluate(() => { const e = document.querySelector('[data-na-perdues]'), b = e && e.querySelector('[data-na-remettre]'); return { n: e && e.getAttribute('data-na-perdues'), h: b && Math.round(b.getBoundingClientRect().height), galerie: !!document.querySelector('[data-na-galerie]'), titre: (document.querySelector('[data-na-saisie="titre"]') || {}).value }; });
-    dit(p.n === '3' && p.h >= 44 && !p.galerie && p.titre === MON_TITRE, `${nom} P. photos perdues : dit (3), « Remettre les photos » ≥ 44 px, aucun carré vide, SON titre gardé`, p); }
+  { const p = await page.evaluate(() => { const l = [...document.querySelectorAll('[data-na-perdues]')], e = l[0], b = e && e.querySelector('[data-na-remettre]'); return { fois: l.length, n: e && e.getAttribute('data-na-perdues'), h: b && Math.round(b.getBoundingClientRect().height), galerie: !!document.querySelector('[data-na-galerie]'), titre: (document.querySelector('[data-na-saisie="titre"]') || {}).value }; });
+    dit(p.fois === 1 && p.n === '3' && p.h >= 44 && !p.galerie && p.titre === MON_TITRE, `${nom} P. photos perdues : dit (3) UNE fois, « Remettre les photos » ≥ 44 px, aucun carré vide, SON titre gardé`, p); }
   await photo('3b-perdues');
   await page.setInputFiles('[data-na-remettre] input', [fichier(1), fichier(2), fichier(3)]).catch(() => {}); await page.waitForTimeout(900);
   { const e2 = await etat(); const c = await page.evaluate(COMPO); dit(e2.galerie === 3 && e2.etape === 'details' && !c.vides && !(await page.$('[data-na-perdues]')), `${nom} P. photos remises : la galerie revient, même étape`, { g: e2.galerie, c }); }

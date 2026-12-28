@@ -25,6 +25,7 @@
 'use strict';
 require('./_source-app.cjs').brancher();   // (22 nov., intégration finale) Comptabilite vit dans src/ecrans/ : la lecture d'App.jsx rend le texte entier
 require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calmes : midi (Paris)
+require('./bancs/_garde-reseau.cjs');   // AVANT le faux `fetch` : chargée après (par _fond-vm), elle l'emballait et prenait ses réponses pour la production
 const fs = require('fs'), path = require('path'), os = require('os');
 const R = path.join(__dirname, '..');
 let ok = 0, ko = 0;

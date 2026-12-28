@@ -90,14 +90,14 @@ export function Decouverte({ M, ouverte = true, onFermer }) {
         {offre.ok ? <Bouton variante="plein" large onClick={activer} attrs={{ 'data-dcv-activer': actif ? 'deja' : 'eteint' }}>{tr(actif ? 'fild.active' : 'fild.activer')}</Bouton> : null}
       </div>}>
       <input ref={ref} type="file" accept="image/*" hidden aria-label={tr('fild.essayer')} data-dcv-fichier="" onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; if (f) lancer('photo', () => canvasDe(f)); }}/>
-      <ol className="dcv-etapes">{[tr('fild.e1'), tr('fild.e2'), tr('fild.e3')].map((t, i) => <li key={i} data-dcv-etape={i + 1}><span className="dcv-n" aria-hidden="true">{i + 1}</span><span>{t}</span></li>)}</ol>
+      <ol className="dcv-etapes">{['fild.e1', 'fild.e2', 'fild.e3'].map((c, i) => <li key={c} data-dcv-etape={i + 1}><span className="dcv-n" aria-hidden="true">{i + 1}</span><span>{tr(c)}</span></li>)}</ol>
       <section className="dcv-essai" aria-live="polite">
         <h3>{tr(e.de === 'photo' ? 'fild.taPhoto' : 'fild.exemple')}</h3>
         <div className="dcv-vues">{vue('avant', tr('fild.avant'), e.avant)}{vue('apres', tr('fild.apres'), e.apres)}{vue('grossie', tr('fild.grossie'), e.grossie)}</div>
         <p className="dcv-dit" role="status" data-dcv-dit={e.etat}>{tr(e.etat === 'lue' ? 'fild.lue' : e.etat === 'pasLue' ? 'fild.pasLue' : e.etat === 'illisible' ? 'fild.illisible' : 'fild.enCours')}</p>
       </section>
       {!offre.ok ? <LigneFiligraneOffre raison={offre.raison}/> : null}
-      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{[tr('fild.l1'), tr('fild.l2'), tr('fild.l3'), tr('fild.l4'), tr('fild.l5'), tr('fild.l6')].map((t, i) => <li key={i}>{t}</li>)}</ul></section>
+      <section className="dcv-limites" data-dcv-limites=""><h3>{tr('fild.limites')}</h3><ul>{['fild.l1', 'fild.l2', 'fild.l3', 'fild.l4', 'fild.l5', 'fild.l6'].map((c) => <li key={c}>{tr(c)}</li>)}</ul></section>
     </Feuille>
   );
 }

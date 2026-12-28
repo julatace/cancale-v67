@@ -10,7 +10,7 @@ export default {
   "risque.casesOffre": "Marca las dos casillas antes de cambiar de oferta.",
   "fild.invite": "Reconocer tus fotos más tarde",
   "fild.inviteSous": "Una marca invisible une foto y artículo.",
-  "fild.nonRelie": "Para que se reconozca la próxima vez",
+  "fild.nonRelie": "Para que VRM reconozca tus fotos",
   "fild.voir": "Ver cómo",
   "fild.plusTard": "Más tarde",
   "fild.titre": "La marca invisible",

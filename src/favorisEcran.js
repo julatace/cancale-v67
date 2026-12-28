@@ -314,7 +314,7 @@ const PUCE_RAISON={
   vendue:'Vendu / réservé',reservee:'Vendu / réservé',en_pause:'Vendu / réservé',fermee:'Vendu / réservé',annonce_absente:'Vendu / réservé',annonce_indisponible:'Vendu / réservé',article_vendu:'Vendu / réservé',
   limite_heure:'En attente',quota_extension:'En attente',notification_pas_trouvee:'En attente',fil_non_relu:'En attente',pause_vinted:'Refusé par Vinted',
 };
-Object.assign(PUCE_RAISON,{indisponible:'Vendu / réservé',vrm_muet:'En attente',conversation_refusee:'Refusé par Vinted'});
+Object.assign(PUCE_RAISON,{indisponible:PUCE_RAISON.vendue,vrm_muet:PUCE_RAISON.limite_heure,conversation_refusee:PUCE_RAISON.pause_vinted});
 export function puceRaison(raison){return REFUS_VINTED.has(raison)?'Refusé par Vinted':PUCE_RAISON[raison]||'Pas encore contacté';}
 // L'état d'une PERSONNE, en mots (feuille de détail d'un article).
 export function texteEtatPersonne(p){

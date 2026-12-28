@@ -54,6 +54,11 @@ const EXCEPTIONS_JULIEN = {
   'src/annulationNonReliee.js': 1,
 };
 
+// (28 déc.) Les TABLES FABRIQUÉES à cinq langues : une entrée dont les 5 textes sont là EST traduite ; une seule langue absente ou vide ⇒ elle compte.
+const TABLES_5_LANGUES = new Set(['src/retourAction/textes.gen.js']);
+const entree5Langues = (n) => n.type === 'ObjectExpression' && ['fr', 'en', 'es', 'it', 'de'].every((l) => n.properties.some((p) => p.type === 'ObjectProperty'
+  && (p.key.name || p.key.value) === l && p.value.type === 'StringLiteral' && p.value.value.trim()));
+
 const norm = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const mots = (s) => (norm(s).toLowerCase().match(/[a-zà-ÿœæ]+(?:'[a-zà-ÿœæ]+)?/g) || []);
 
@@ -134,6 +139,7 @@ function compter(sources, LEX) {
     if (estModule && !jsx) {
       marcher(ast.program, (n, parent, cle) => {
         if (coupe(n)) return false;
+        if (TABLES_5_LANGUES.has(rel) && entree5Langues(n)) return false;
         if (n.type === 'CallExpression' && n.callee && n.callee.type === 'Identifier' && replis.has(n.callee.name)) return false;
         if (parent && parent.type === 'ObjectProperty' && cle === 'key') return;
         if (parent && (parent.type === 'MemberExpression' || parent.type === 'OptionalMemberExpression') && cle === 'property') return;

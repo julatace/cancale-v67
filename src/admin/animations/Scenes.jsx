@@ -27,7 +27,7 @@ const PHOTO = '/exemple/nike-air-max-90-blanche-400.webp', PHOTO_B = '/exemple/a
 // `load` / `save` d'un composant qui les attend : une mémoire d'un instant, jamais le stockage.
 const memoire = () => { const m = new Map(); return { load: (k, d) => (m.has(k) ? m.get(k) : d), save: (k, v, f) => { m.set(k, v); if (typeof f === 'function') f(true); } }; };
 const depsPro = () => ({ ...memoire(), isCloudReady: () => true, estRelie: () => false, typesVinted: async () => ({ 111: 'pro' }), typesEbay: async () => null,
-  lireFiche: async () => ({ nom: tr('anim.ex.entreprise'), siret: '00000000000000' }), lireRegistreNuage: async () => null, logins: async () => ({ 'vinted:111': tr('anim.ex.compte') }),
+  lireFiche: async () => ({ nom: tr('anim.ex.entreprise'), siret: '0'.repeat(14) }), lireRegistreNuage: async () => null, logins: async () => ({ 'vinted:111': tr('anim.ex.compte') }),
   lireReglage: async () => ({}), ecrireReglage: async () => false, chercherEntreprise: async () => null, pays: () => 'FR', urssafIci: () => true, paysComptes: () => ({ 'vinted:111': 'FR' }), questionPosee: () => false, noterQuestion: rien, ouvrirFactures: rien });
 
 // Un composant dont le fichier exporte plusieurs choses.
