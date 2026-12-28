@@ -20,6 +20,7 @@
 //  clair et sombre, sur Ventes (un écran riche en boutons) et Aujourd'hui.
 //
 //    node scripts/bancs/bouton-occupe-immobile.cjs   (BANC_DIST=<dist> · BANC_URL=<serveur de dév> · LARGEURS · THEMES · ECRANS)
+//    CSS_SOURCE=1 : les règles du lot (natif.css) posées dans leur couche sur un build d'avant (machine qui ne peut pas construire).
 //    MUTATION=avant : le balisage d'AVANT (roue à la place de l'icône, ajoutée sans icône) — le banc doit rougir.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
@@ -39,6 +40,17 @@ const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'sombre,clair');
 const ECRANS = liste('ECRANS', 'ventes,journee');
 const MUT = process.env.MUTATION || '';
+const CSS_SOURCE = (() => {
+  if (process.env.CSS_SOURCE !== '1') return '';
+  const t = fs.readFileSync(path.join(R, 'src', 'natif', 'natif.css'), 'utf8');
+  const a = t.indexOf('/* (28 déc., v18-visuel'), b = t.indexOf('\n  .n-bouton-icone-seule {', a);
+  if (a < 0 || b < 0) throw new Error('CSS_SOURCE : règles du lot introuvables dans natif.css');
+  // et la règle de l'armé de v3.css, dans SA couche (`vrm-v3`)
+  const v = fs.readFileSync(path.join(R, 'src', 'natif', 'v3.css'), 'utf8');
+  const c = v.indexOf('/* (28 déc., v18-visuel) armé'), d = c < 0 ? -1 : v.indexOf('}', v.indexOf('[data-n-arme]', c));
+  if (c < 0 || d < 0) throw new Error('CSS_SOURCE : règle de l’armé introuvable dans v3.css');
+  return { natif: t.slice(a, b), v3: v.slice(c, d + 1) };
+})();
 
 // Le balisage d'AVANT, mot pour mot (la mutation le remet).
 const AVANT = [
@@ -150,6 +162,9 @@ function mesurerDansPage(CAS) {
           o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b: E.baseFiches(), url: '/?tab=' + ec });
           await P.pret(o.pg).catch(() => {});
           await o.pg.waitForSelector('.vrm-main .n-bouton', { state: 'visible', timeout: 60000 }).catch(() => {});
+          // CSS_SOURCE=1 (machine qui ne peut pas reconstruire) : les règles du lot, lues dans src/natif/natif.css, posées dans
+          // LEUR couche (`vrm-natif`) par-dessus un build d'avant — la cascade du build d'après, à ces règles près. Dit au rapport.
+          if (CSS_SOURCE) await o.pg.addStyleTag({ content: '@layer vrm-natif {\n' + CSS_SOURCE.natif + '\n}\n@layer vrm-v3 {\n' + CSS_SOURCE.v3 + '\n}' });
           const r = await o.pg.evaluate(mesurerDansPage, CAS);
           for (const x of r.res) {
             const a = x.repos, b = x.occupe;
@@ -167,7 +182,7 @@ function mesurerDansPage(CAS) {
       }
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
-  console.log(`\n${n} contrôles · ${ko.length} rouge(s)${MUT ? ' · MUTATION=' + MUT : ''}`);
+  console.log(`\n${n} contrôles · ${ko.length} rouge(s)${MUT ? ' · MUTATION=' + MUT : ''}${CSS_SOURCE ? ' · CSS_SOURCE (règles du lot posées sur ' + (process.env.BANC_DIST || 'dist') + ')' : ''}`);
   if (ko.length) { process.exitCode = 1; console.log('❌ un bouton change de taille, perd sa roue ou son nom quand il travaille.'); }
   else console.log('✅ Un bouton qui travaille garde sa taille exacte, montre sa roue et reste nommé.');
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exitCode = 1; });
