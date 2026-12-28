@@ -284,7 +284,13 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const comptes = React.useMemo(() => { const c = {}; for (const s of statuts) c[s.cle] = 0; for (const l of cherchees) if (l.statut in c) c[l.statut] += 1; return c; }, [cherchees, statuts]);
   const filtrees = React.useMemo(() => (statutsSel.size ? cherchees.filter((l) => statutsSel.has(l.statut)) : cherchees), [cherchees, statutsSel]);
   const colTri = tri ? colonnes.find((c) => c.cle === tri.cle) : null;
+  // (28 déc., vitesse-listes) L'écran refait ses `colonnes` à chaque rendu (un volet qui s'ouvre, une case cochée) : le tri de
+  // 1 500 lignes se refaisait à chaque fois. Il ne se refait que si la liste, la colonne, le sens OU le texte de sa règle de tri
+  // changent (la même comparaison que les écrans gardés, `egalRendu` : une fonction se juge à son texte).
+  const regleTri = colTri ? String(colTri.tri || '') : '';
+  const colTriRef = React.useRef(colTri); colTriRef.current = colTri;
   const affichees = React.useMemo(() => {
+    const colTri = colTriRef.current;
     if (!colTri) return filtrees;
     const val = colTri.tri || ((l) => l[colTri.cle]);
     const s = tri.sens === 'asc' ? 1 : -1;
@@ -295,7 +301,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       const r = typeof av === 'number' && typeof bv === 'number' ? av - bv : comparerTexte(String(av), String(bv));
       return r ? r * s : a.i - b.i;
     }).map((x) => x.l);
-  }, [filtrees, colTri, tri]);
+  }, [filtrees, tri && tri.cle, tri && tri.sens, !!colTri, regleTri]);   // eslint-disable-line react-hooks/exhaustive-deps
   const visibles = affichees.slice(0, max);
   // (23 nov., revue UX P2) Le nombre d'un intertitre de groupe = ses lignes AFFICHÉES (après recherche et filtres), sur le même
   // compte que « N annonces » en tête : une seule règle de comptage. `g.titre` peut être une fonction (n, total) ⇒ nœud.
