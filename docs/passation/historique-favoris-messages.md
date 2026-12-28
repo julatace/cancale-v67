@@ -3029,3 +3029,26 @@ Julien : « je reçois pas de notification sur mon iPhone comme quoi VRM aurait 
 - **Réglage** « Messages aux favoris » (famille `favoris`), allumé par défaut, même si « Messages » est coupé.
 - Réponse de l'IA : déjà notifiée (« Ce que VRM fait seul »), une minute après la dernière ; son entrée de journal porte maintenant SA conversation (n° ou uuid) : le titre de l'article est dit et le toucher l'ouvre.
 - Preuve : `node scripts/audit-favori-notif.cjs` (vrai fond, vraie route, web-push intercepté), `--mutations` 12/12.
+
+## 28 déc. 2026 · « Je sais pas si les messages favoris vont partir » (lot favauto, branche `claude/v18-favauto-28dec`)
+
+**Mesuré (lecture seule, nombres seuls)** : le 27 déc., 22 messages automatiques (10 entre 15 h 10 et 16 h 11 UTC, 9 de 20 h 43
+à 21 h 04, 3 de 21 h 46 à 21 h 51). Puis 66 favoris sautés « déjà en conversation » (21 h 48 → 22 h 39), 5 par tour (la borne
+de lecture de la boîte), un tour toutes les 2 à 5 min, **zéro message** pendant 50 min ; l'écran disait « j'attends un nouveau
+favori » en comptant 131 « à venir ». Le trou de 16 h 19 à 20 h 43 : le plafond d'actions du JOUR de l'extension (arrêt `jour`
+d'un second navigateur). La nuit : la session Vinted perdue (refresh 400 dès ~01 h UTC, `users/current` 401), aucun tour d'agent
+après 22 h 40. Ce matin : envois à la main.
+
+**Corrigé** :
+- `tri` (api/_lib/favoris.js `encoreATrier`, favoris-auto.js `AUTO_TRI_MS`) : la borne de 5 a coupé le tri ⇒ « Je vérifie les
+  nouveaux favoris », le tour revient 30 s après (lectures de VRM seules, rien chez Vinted) ; `favorisAvance` : `veille` avec
+  des favoris à examiner ⇒ `tri`. Banc `audit-favoris-tri-fond` (route réelle + vrai background.js par `_fond-vm`).
+- La réponse en une ligne (app `AvanceFavoris.jsx`, panneau `avance17Html`) : « Oui : prochain message 14 h 05 » / « Rien ne
+  part pour l'instant » + la raison et le geste dessous ; « Derniers partis » (relus « envoyé », `avanceDerniers`).
+- Fin de série en notification (sa demande « je veux une notification quand tout est envoyé ») : « Favoris : 15 messages envoyés
+  sur 15 », « 3 non envoyés : <raison> » (une file arrêtée compte ses favoris restés en attente, la raison de l'arrêt nommée) ;
+  la série AUTOMATIQUE a la sienne, une fois (`finSerieAuto`, `g.auto.finDite`) ; un incertain n'est jamais « envoyé ».
+- « Lance tout » (sa décision) : une série lancée à la main écrit UNE fois à une personne (son favori le plus récent,
+  `regrouperMemeAcheteur`) ; les autres « regroupés (même acheteur) », au bilan et dans la notification, pas des échecs.
+  Banc `audit-favoris-fin-push` (route réelle, vrai `sendPushToAll`, seul web-push remplacé) ; `--prouve` rouge sur ca263b079a
+  et sous 10 mutations.

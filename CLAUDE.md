@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Favoris : « est-ce que ça part ? »** : une ligne (prochain message ou pourquoi rien, derniers partis), tri 30 s, fin de série en notification (« 15 messages envoyés sur 15 »), un acheteur = un message · `audit-favoris-tri-fond`, `-fin-push` · geste : aucun.
 - **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
@@ -472,7 +473,6 @@ sans la fonction.
 - **27 déc. · « On doit voir tout ce que l'IA fait » (Julien)** : journal de l'IA (`vrm_ia_journal`, serveur `api/_lib/ia-journal.js`), écran `?tab=ia` et Activité du panneau ; tout nouvel appel à l'IA y dépose (`audit-ia-journal`) ; ⚠️ une conversation Vinted = un n° OU un uuid (`estIdConv`/`ID_CONV`), sinon les moteurs ignorent les récentes (`audit-ia-conv-recentes`) ; la boîte se lit EN ENTIER, jamais 40 (`audit-boite-entiere`) ; achats complets, « Mis à jour » relit Vinted (`audit-ext-5811`) ; favoris auto AVEC ou SANS IA, son choix ; rigueur (UUID, 30 jours = vendu, retraits, reçus) · `2026-12-27-rigueur-5807.md`.
 - **27 déc. · Refonte complète, app et extension 5.806.0 (PR #2424)** : contenu selon l'offre (Starter sans CA ni bénéfice, cadenas ⇒ Pro), « Gestion », Cloud dans Annonces, onglet Acheteurs retiré, « À retirer » (code et QR à droite, anneau, pile, glisser = Retiré), ⚠️ « Aujourd'hui » iPhone : même mise en page, en BLEU ; 043, 069, 070, 072, 073, 075, 077, 079, 080, 081 APPLIQUÉES · `2026-12-27-refonte-5806.md` · geste : installer 5.806.0, puis filtre Gmail et règles iCloud (à lui rappeler).
 - **26 déc. · Promesses rendues vraies** (« corrige tout alors ») : abonné jamais moins que sans abonnement, masquage Vinted sans geste appris, avis annuel, « Renoncer au contrat ici » (jamais de remboursement automatique) · `2026-12-26-promesses-tenues.md` · geste : `AFFILIATION_IBAN_CLE`.
-- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
