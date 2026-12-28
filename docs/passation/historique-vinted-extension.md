@@ -1857,3 +1857,28 @@ RECRÉÉS par écran (`poserHtml` faisait `replaceChildren`) ; chaque appui fais
   la place de la pastille « • » réservée sur chaque filtre ; une ligne de filtres ne défile que si le choisi est caché ;
   onglets d'Annonces : « — » tant que le nombre n'est pas lu, Cloud à la même marge qu'Annonces.
 - Le banc échoue sur le code d'avant et sous `MUTATION=recree` (rendu forcé en remplacement).
+
+
+## 28 déc. — Republier quand la session de la page Vinted a expiré (`<relecture-annonce-regle>`, extension 5.818)
+
+Julien (5.817, Chrome, onglet vinted.fr, Vintex installé aussi) : six republications finies sur « la republication n'a pas
+abouti, le site a refusé », l'écran disant « VRM ne connaît pas la description de cette annonce […] Ouvre-la sur Vinted →
+« Modifier » → « Enregistrer » une fois ». Mesures (lecture seule) : aucun coffre ni trace de republication écrits ce soir-là
+(l'arrêt est AVANT le coffre, rien n'est parti chez Vinted) ; l'Observateur montre la session de la page renouvelée par Vinted
+lui-même à 21:40:17 (`/session-refresh` puis `POST /web/api/auth/refresh` 200), après les essais ; le rapport du 28 déc. au
+matin avait 145 renouvellements en 400 (session morte). Vintex relit l'annonce (`GET /api/v2/item_upload/items/{id}`) et
+republie avec ce que Vinted rend ; il n'a pas eu de session expirée dans les rapports.
+Cause : la copie rangée n'avait pas la description, VRM relisait l'annonce chez Vinted (comme Vintex), la lecture répondait 401
+(session de la page expirée, renouvellement raté) et la raison était PERDUE : l'arrêt accusait la description, demandait un
+geste à la main (§2.10), et son code (`description-absente`) tombait dans « le site a refusé » (`causeRetour`, défaut).
+Correction : `apprendreRecetteVinted` rend SON code (garde, `onglet-vinted`, `session-vinted` sur 401, `lecture-annonce`) ;
+`arretRelectureAnnonce` dit la vraie raison (« Session Vinted expirée : … Recharge l'onglet vinted.fr … Rien n'a été touché. ») ;
+la description lue reste même si le reste de la forme est inconnu ; `vintedPageRepub` refait UNE fois une écriture en 401 après
+le renouvellement par la page (comme les favoris, 5.817) ; resté 401 : attributs/photo/brouillon ⇒ rien supprimé, suppression
+⇒ l'ancienne reste en ligne, le brouillon attend, mise en ligne ⇒ « à reprendre » — jamais retenu comme refus de Vinted ;
+`causeRetour` : `session-vinted` ⇒ « Session Vinted expirée : recharge vinted.fr, puis relance. », `description-absente` ⇒
+« Vinted exige une description (5 caractères au moins). ». Le plafond de l'heure : une favori préparée ne prend pas de place
+(réservée au geste, rendue pour ce qui n'est pas parti, `finally` de l'envoi) ; un refus du plafond dit « Limite de l'heure
+atteinte » + l'heure de reprise et l'atelier attend seul. Défauts et gardes inchangés.
+Banc : `scripts/audit-repub-session-vintex.cjs` (vrai `background.js`) — 19 verts, 9 rouges sur le code d'avant (dont le
+message exact vu par Julien), 7 mutations mordent.
