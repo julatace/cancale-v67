@@ -10720,8 +10720,8 @@ async function vacancesVues(uid) {
   try { const m = (await chrome.storage.local.get(VACANCES_VUES))[VACANCES_VUES] || {}; const e = m[String(uid)]; return e && typeof e.v === 'boolean' ? e.v : null; } catch (_) { return null; }
 }
 // SES suppressions (rangées + encore en file dans ce Chrome). `null` = pas su.
-async function suppressionsModeration(uid) {
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_supprimees&select=ids:data->ids`);
+async function suppressionsModeration(uid, lire = sbGet) {   // `lire` : `lireAffiche` pour le panneau (affichage seulement)
+  const rows = await lire(`app_data?id=eq.harvest_${uid}_supprimees&select=ids:data->ids`);
   if (rows === null || !Array.isArray(rows)) return null;
   const ids = Object.assign({}, (rows[0] && rows[0].ids && typeof rows[0].ids === 'object') ? rows[0].ids : {});
   try {
@@ -27742,10 +27742,10 @@ async function repubLaisser(msg, sender) {
     const ks = Object.keys(m); if (ks.length > 300) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 300).forEach((k) => delete m[k]);
     all[uid] = m; await chrome.storage.local.set({ [REPUB_LAISSE_CLE]: all }); return { ok: true }; } catch (_) { return { ok: false, code: 'stockage' }; }
 }
-async function repubsAFinir(uid) {
+async function repubsAFinir(uid, lire = sbGet) {   // `lire` : `lireAffiche` pour le panneau (affichage seulement)
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
   const sel = 'id,e:data->versBrouillon->>etat,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime,p:data->versBrouillon->>publier,n:data->versBrouillon->>nouvelId,v:data->versBrouillon->>envoi,i:data->versBrouillon->>intacte,su:data->versBrouillon->>suivi,du:data->versBrouillon->>dupliquee,c:data->versBrouillon->>cause,t:data->versBrouillon->>titre,num:data->versBrouillon->>num,at:data->versBrouillon->>at,maj:data->versBrouillon->>majAt,ph:data->photos->>0';
-  let rows; try { rows = await sbGet(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
+  let rows; try { rows = await lire(`app_data?id=like.${prefixeLike(`coffre_${uid}_`)}&data->versBrouillon->>etat=not.is.null&select=${sel}&limit=200`); } catch (_) { rows = null; }
   if (rows === null) return null;
   const out = [];
   for (const x of Array.isArray(rows) ? rows : []) {
@@ -46965,7 +46965,7 @@ async function carteListesSite(plateforme, o, sender) {
   const notifications = n ? { vu: n.vu, liste: n.liste.filter((e) => e.p === plateforme && e.c === moi) } : null;
   // 5.410 : la baisse par règle de CE compte (Leboncoin `lbc:{id}`, Vestiaire `vc:{id}`), réglée dans le panneau.
   const automatisations = await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const cle = (plateforme === 'leboncoin' ? 'lbc:' : 'vc:') + moi; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[cle]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], cle); return { site: plateforme, cle, baisse: r ? { actif: true, pct: r.pct, jours: r.jours } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null } }; })().catch(() => null);
-  const retraits = await retraitsPourPanneau().catch(() => null);   // 5.426 : « Vendue → retirée sur »
+  const retraits = await retraitsPourPanneau(lireAfficheBase).catch(() => null);   // 5.426 : « Vendue → retirée sur »   // (28 déc.) une lecture par minute
   return { ok: true, plateforme, compte: { id: moi, nom }, annonces, ventes, messages, automatisations, notifications, retraits, autres: null, fenetre: o.fenetre };
 }
 // 5.409 — MASQUER / AFFICHER DEPUIS LE PANNEAU, sur SON clic (`confirme`), par le geste APPRIS de la règle « vendue
@@ -48811,6 +48811,9 @@ async function qualitePhotosPanneau(msg) {
 // écriture d'ici qui la touche l'oublie. Les listes elles-mêmes (ventes, boîte) se relisent dès que leur version bouge. Affichage seulement.
 const AFFICHE_MS = 60000;
 const lireAffiche = (lire, q) => sbGetGarde(q, AFFICHE_MS, false, () => lire(q));
+// (28 déc., charge) La même porte pour ce que le panneau MONTRE à côté (coffre à finir, supprimées, retraits, masquées) : relu ~19 fois
+// chacun en 10 min panneau ouvert. Les moteurs, eux, gardent `sbGet` (leurs fonctions prennent `lire = sbGet` par défaut).
+const lireAfficheBase = (q) => lireAffiche(sbGet, q);
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -48835,7 +48838,7 @@ async function carteListes(msg, sender) {
     const items = Object.values(d.parId || {});
     // 5.564 (revue, défaut 17) : SES suppressions (rangées + en file ici), comme l'app et les autres lecteurs (`<enligne-regle>`) ;
     //    pas lues ⇒ `null` (« pas su » : rien d'écarté), jamais un ensemble vide qui ne veut rien dire.
-    const suppC = await suppressionsModeration(u).catch(() => null);
+    const suppC = await suppressionsModeration(u, lireAfficheBase).catch(() => null);
     const r = enLigneDuCompte({ items, cap: isFinite(capL) ? capL : '' }, null, suppC, maintenant);
     const aConfirmer = !r.enLigne.length && r.aConfirmer.length > 0;
     const liste = (aConfirmer ? r.aConfirmer : r.enLigne).slice();
@@ -49122,10 +49125,10 @@ async function carteListes(msg, sender) {
   // ── 5.410 : l'atelier Republier en cours (état local).
   const atelier = await atelierEtat().catch(() => null);
   const atelierProg = await atelierProgPour(u).catch(() => null);   // 5.422 : la republication programmée de CE compte
-  const retraits = await retraitsPourPanneau().catch(() => null);   // 5.426 : « Vendue → retirée sur »
+  const retraits = await retraitsPourPanneau(lireAfficheBase).catch(() => null);   // 5.426 : « Vendue → retirée sur »   // (28 déc.) une lecture par minute
   const progVerif = await progVerifPour(u).catch(() => null);   // 5.438 : la programmation d'avant en pause « en vérification »
   // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
-  let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u).catch(() => null) : null;
+  let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u, lireAfficheBase).catch(() => null) : null;
   if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours); }
   return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
 }
@@ -54794,7 +54797,7 @@ async function signalerRetraitsRetard() {
   } catch (_) { return false; }
 }
 // Le tableau « Vendue → retirée sur » du panneau (lecture seule : la liste, le registre, les masquées Vinted, le réglage).
-async function retraitsPourPanneau() {
+async function retraitsPourPanneau(lire = sbGet) {   // `lire` : `lireAffiche` (le panneau ne fait que MONTRER ce tableau)
   const m = await lireMain([RP_LISTE_CLE, RP_REGLAGE_CLE, 'vrm_ebay_retrait_auto']);
   if (m === null) return null;
   // (28 déc., la base saturée) Lecture seule pour l'affichage : le registre, les masquées, le journal eBay gardés 60 s (vidés par toute écriture
@@ -59514,7 +59517,25 @@ const BASE_VOL_MAX = 6, BASE_ATTENTE_MAX = 60, BASE_ECHECS = 3, BASE_LENTE_MS = 
 const BASE_LENTE = 'vrmBaseLente';   // { jusqua, palier } — un worker qui renaît pendant une panne ne repart pas à l'assaut
 const _base = { vol: new Map(), garde: new Map(), actifs: 0, attente: [], echecs: 0, palier: 0, jusqua: 0, essai: 0, lu: false, gen: 0 };
 function motifIdExact(url) {
-  return String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
+  const u = String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
+  // <bornes-like-regle> (28 déc., charge) Sous la RLS, `like` n'est pas « étanche » (leakproof) : PostgreSQL ne s'en sert JAMAIS
+  //   pour l'index, et chaque lecture par famille relisait TOUTES les lignes du vendeur (mesuré en production : 60 % du temps de la
+  //   base, 3 088 blocs par lecture). `>=` et `<` sur du texte le sont : la même lecture part avec ses bornes, prises sur la partie
+  //   FIXE du motif (jusqu'au premier joker `*`, `%`, `_` non échappé) ; `like` reste le filtre, la réponse est la même.
+  //   Borne haute : le préfixe suivi de U+FFFF (le poids le plus haut de la collation ICU de la base). Une seule famille par
+  //   requête, hors `or=(…)`, jamais si des bornes sont déjà là. Préfixe de moins de 3 lettres ⇒ rien d'ajouté.
+  const m = /[?&]id=like\.([^&]*)/.exec(u);
+  if (!m || !/(^|\/)app_data\?/.test(u) || /[?&]id=(gte|gt|lt|lte)\./.test(u)) return u;
+  let brut = m[1]; try { brut = decodeURIComponent(brut); } catch (_) { brut = brut.split('%')[0]; }
+  let p = '';
+  for (let i = 0; i < brut.length; i++) {
+    const c = brut[i];
+    if (c === '\\') { if (i + 1 < brut.length) { p += brut[++i]; continue; } break; }
+    if (c === '*' || c === '%' || c === '_') break;
+    p += c;
+  }
+  if (p.length < 3 || /[\uD800-\uDFFF\uFFFF]/.test(p)) return u;
+  return `${u}&id=gte.${encodeURIComponent(p)}&id=lt.${encodeURIComponent(p)}%EF%BF%BF`;
 }
 // Une requête de lecture peut-elle porter la ligne `id` ? Dans le doute : oui.
 function basePorte(requete, id) {
@@ -75678,7 +75699,7 @@ async function versionsLignesTravail(opts = {}) {
         noterDiag('versions_recul');
         // Noté : une lecture a été SERVIE par le recul (un moteur a pu prendre ses réglages sur ces versions).
         if (!rangees.servi) { try { await chrome.storage.local.set({ [VERSIONS_LUES]: Object.assign({}, rangees, { servi: true }) }); } catch (_) {} }
-        return rangees.v;
+        return versionsDatees(rangees.v, Number(rangees.at));
       }
     }
     const rows = await sbGet(`app_data?id=in.(${LIGNES_TRAVAIL.join(',')})&select=id,r:data->>rev,u:updated_at,a:data->>at`);
@@ -75698,7 +75719,7 @@ async function versionsLignesTravail(opts = {}) {
       }
       try { await chrome.storage.local.set({ [VERSIONS_LUES]: { owner: moi, at: Date.now(), v: out } }); } catch (_) {}
     }
-    return out;
+    return versionsDatees(out, Date.now());
   })().catch(() => null);
   _versionsMemo = { at: t, p, frais: !!opts.frais };
   return p;
@@ -75721,6 +75742,18 @@ async function porteFraicheur() {
   if (JSON.stringify(v) !== JSON.stringify(rangees.v)) { noterDiag('fraicheur_change'); return refus('relire', 30000, PHRASE_CHANGE); }
   return null;
 }
+// <absente-regle> (28 déc., charge — « des centaines d'utilisateurs ») Un vendeur NEUF n'a encore ni `vrm_reglages_auto` ni
+// `vrm_repub_programme` : « absente » n'était jamais rangée, et chaque tic de 30 s relisait les deux lignes EN PLUS de leurs
+// versions — mesuré (`mesure-charge-extension.cjs --nouveau`) : 521 requêtes/h au repos contre 255 pour un vendeur installé.
+// Une ligne absente se sert maintenant comme `[]` SEULEMENT si :
+//   · sa dernière lecture a rendu `[]` (seule une lecture vide est rangée « absente » ; c'est `[]` qui est servi) ;
+//   · des versions lues APRÈS cette lecture (`versionsLuesA`, l'heure de LEUR réponse) disent encore « absente » — un mémo
+//     plus ancien que la lecture de la ligne (le même réveil) ne la sert jamais : une ligne créée entre deux ne se cache pas
+//     (audit-compte-bloque E4) ;
+//   · 10 min au plus, le même compte VRM. Sa création se voit à la lecture des versions suivante (son id apparaît).
+// </absente-regle>
+const versionsDatees = (v, a) => { if (v && typeof v === 'object') { try { Object.defineProperty(v, '__lu', { value: Number(a) || 0, enumerable: false, configurable: true }); } catch (_) {} } return v; };
+const versionsLuesA = (v) => (v && Number.isFinite(Number(v.__lu)) ? Number(v.__lu) : 0);
 // `lire()` rend la projection (tableau de lignes) ou null (« pas su ») ; rendue telle quelle, ou rangée si la version le permet.
 async function avecVersionLigne(id, cle, lire) {
   let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
@@ -75733,12 +75766,15 @@ async function avecVersionLigne(id, cle, lire) {
   const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;
   const t = Date.now();
   if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) { noterDiag('ligne_travail_cache'); return c.val; }
+  const absente = !!(v && v[id] === 'absente');
+  if (moi && absente && c && c.ver === 'absente' && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS && versionsLuesA(v) > Number(c.lu)) { noterDiag('ligne_absente_cache'); return []; }
   const val = await lire();
   if (val === null) return null;
   try {
-    if (moi && ver && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
+    const verRangee = ver || (absente && Array.isArray(val) && val.length === 0 ? 'absente' : null);
+    if (moi && verRangee && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
       const n = tout && tout.owner === moi && tout.l ? tout.l : {};
-      n[k] = { ver, lu: Date.now(), val };
+      n[k] = { ver: verRangee, lu: Date.now(), val };
       for (const x of Object.keys(n)) if (Date.now() - Number(n[x].lu) >= CACHE_LIGNES_MS) delete n[x];
       await chrome.storage.local.set({ [CACHE_LIGNES]: { owner: moi, l: n } });
     }
