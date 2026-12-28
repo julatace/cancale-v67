@@ -9071,6 +9071,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // acheter ») attend que la liste soit lue et sa vitrine arrivée : avant, ces blocs se montraient en haut de l'écran vide puis
   // partaient sous la liste (Chromium : CLS 0,41 sur Achats à froid).
   const [vitrineArrivee, setVitrineArrivee] = useState(false);
+  // (28 déc., visuel3) À l'ordinateur, tant que les achats ne sont pas lus, Achats montrait le TABLEAU puis la vitrine le remplaçait
+  // (« Relier achats et ventes » de 747 à 243 px, la carte du mois poussée) : la forme d'attente seule, comme au téléphone, au plus 12 s.
+  const [attenteOrdiFinie, poserAttenteOrdiFinie] = useState(false);
+  useEffect(() => { const t = setTimeout(() => poserAttenteOrdiFinie(true), 12000); return () => clearTimeout(t); }, []);
   // (8 déc., cases-fixes-2) La vitrine attend les colis à retirer avant de peindre sa grille (src/natif/ecrans/AchatsVitrine.jsx
   // `retAttend`) : ce qui est SOUS elle attend aussi, sinon la grille arrivait au-dessus de lui et le poussait. 8 s au plus.
   const [retraitsVitrineLus, setRetraitsVitrineLus] = useState(() => !!(lireRetraitsVitrine() || {}).lu);
@@ -29921,7 +29925,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
 
       {curSub==='achats' && rondsDansTete && !achatsVidePur ? createPortal(<>{!tableauAchats && achatsAffiches.length>1 && !serieAchats.actif && serieAchats.total ? <Natif.BoutonIcone libelle={tr('achats.selectionner')} icone={<Icon name="check" size={20}/>} className="vrm-achats-selection" onClick={()=>serieAchats.ouvrir()} attrs={{'data-serie-ouvrir':serieAchats.nom}}/> : null}{!baseKO && <Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/>}</>, slotTeteA) : null}
-      {curSub==='achats' && (<div className="vrm-achats" data-achats-v3={vitrineAchats && !modeRetraits ? '' : undefined} data-ecran-achats={modeRetraits?(retraitsOutils?'retraits-outils':'retraits'):'achats'}>
+      {curSub==='achats' && (() => { const attenteOrdiAchats = !attenteOrdiFinie && vitrineAchats && ordiAchats && !modeRetraits && !baseKO && !(buys && buys.error) && !Array.isArray(lignesAchats()); return (<div className="vrm-achats" data-achats-v3={vitrineAchats && !modeRetraits ? '' : undefined} data-ecran-achats={modeRetraits?(retraitsOutils?'retraits-outils':'retraits'):'achats'} data-achats-attente-ordi={attenteOrdiAchats ? '' : undefined}>
+        {attenteOrdiAchats ? <Squelette ecran="achats" ordi/> : null}
         {/* (26 oct.) Dans l'espace Vinted, l'onglet « Achats » sélectionné dit déjà le titre : pas deux fois (§7). */}
         {/* (9 nov., lot V) « Scanner » au point relais : la caméra lit le colis ⇒ l'achat qui porte CE n°
             de suivi ou CE code de retrait (src/scanColis.js), « J'ai retiré » sur SON toucher. */}
@@ -31714,7 +31719,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {secV3('recus', tr('emails.recusAchatE'), !modeRetraits && !(achatsVidePur && !(Array.isArray(recusAchat) && recusAchat.length)) && <div className="vrm-achats-recus-bas" hidden={!apresListePret || undefined}><RecusEmail recus={recusAchat} autres={nonRecusAchat} relies={recusRelies && { ...recusRelies, nomsKo: recusRelies.ko.map((u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === u); return a ? accNameOf(a) : `#${u}`; }) }} nom={NOM_RECU_ACHAT} onOuvrir={r=>setReceiptView(r)} onActualiser={()=>{setAchEmails(undefined);fetchEmailAchats().then(setAchEmails);}}/></div>)}
         {/* (23 déc., Julien : « si on appuie sur Kops, ça renvoie vers le forfait ») Les bots d'achat hors offre, en bas d'Achats : une rangée chacun. */}
         {!modeRetraits && !baseKO ? <BotsHorsOffre ecran="achats"/> : null}
-      </div>)}
+      </div>); })()}
 
       {/* ── Annonces (toutes en ligne, tous comptes) ── */}
       {curSub==='annonces' && (<AFaireHote>

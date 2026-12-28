@@ -415,3 +415,7 @@
   }
 }
 }
+
+/* (28 déc., visuel3) À l'ordinateur, Achats pas encore lu : la forme d'attente seule (src/ecrans/Comptabilite.jsx `attenteOrdiAchats`) ;
+   le reste est monté mais pas dessiné, pour arriver en une fois à sa place. */
+.vrm-achats[data-achats-attente-ordi] > :not(.vrm-squelette) { display: none !important; }
