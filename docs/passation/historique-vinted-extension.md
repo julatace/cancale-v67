@@ -1857,3 +1857,23 @@ RECRÉÉS par écran (`poserHtml` faisait `replaceChildren`) ; chaque appui fais
   la place de la pastille « • » réservée sur chaque filtre ; une ligne de filtres ne défile que si le choisi est caché ;
   onglets d'Annonces : « — » tant que le nombre n'est pas lu, Cloud à la même marge qu'Annonces.
 - Le banc échoue sur le code d'avant et sous `MUTATION=recree` (rendu forcé en remplacement).
+
+## 28 déc. 2026 — « Lu avant d'agir » (`<lu-avant-d-agir-regle>`, lot chasse)
+
+Julien, après 6 republications refusées par « VRM ne connaît pas la description… Ouvre-la sur Vinted, enregistre une fois » :
+« des erreurs comme ça, c'est pas possible, on ne peut pas en avoir d'autres ». Règle : ce que la copie de VRM n'a pas se LIT
+chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) juste avant le geste ; la lecture impossible
+⇒ rien ne part et la raison est celle de VRM (sa garde) ou de Vinted (sa réponse), jamais un geste à faire à la main.
+
+- `publierBrouillon` : contenu inconnu (`brouillon-inconnu`), absent du dressing gardé (`pas-dans-dressing`), titre/prix/
+  description/photos manquants : le brouillon est lu UNE fois (`item_upload/items/{id}`, `lireB`), sa lecture sert partout
+  ensuite (aucune seconde lecture comptée) ; `is_draft` et `user_id` lus jugent ; titre et prix lus gagnent (`poserTitrePrixLus`).
+  `audit-recreer` §N (8 rouges sur l'avant, 2 sous mutation).
+- `creerVintedFiche` : arbre des catégories inconnu ⇒ `lireCatalogueVintedIci` (`GET /api/v2/item_upload/catalogs`, rangé par
+  `storeVintedCatalogue`). `audit-catalogue-vinted` E7 (rouge sur l'avant et sous mutation).
+- `baisserPrixVinted` : pas de coffre ⇒ sauvegardé depuis l'annonce LUE pour le prix (`archiverAnnonce`) ; non exigé par les
+  requêtes de la page (comme « Modifier »), exigé par le formulaire de réserve. `audit-baisse-prix` A7 + mutation
+  `coffre_exige_sans_lecture`.
+- Laissé au lot `repub` (même classe, son terrain) : `recreerVinted` / `apprendreRecetteVinted` — la description lue est JETÉE
+  quand la recette est « incomplète » (pas de `package_size_id`…), et la raison d'une lecture bloquée par la garde de VRM est
+  ignorée ; le message dit alors « VRM ne connaît pas… Vinted refuse… ouvre-la sur Vinted ».
