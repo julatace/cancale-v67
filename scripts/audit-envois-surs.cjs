@@ -29,6 +29,15 @@ function monter({ sect = {}, main = {}, msgs = [msg(999, 'Bonjour, toujours disp
   c.noteDecisionAuto = async () => ({ decision: 'ok', note: {} }); c.wait = async () => {}; c.notifierApp = async () => {}; c.attendreEcriture = async () => ({ ok: true }); c.permisGeste = async () => ({ ok: true, plan: 'pro' });
   const gestes = []; let rep = { ok: true, status: 200, vu: true };
   c.interfaceVinted = async (a, g, d) => { gestes.push({ g, conv: String(d.conv), prix: d.prix, texte: d.texte }); return rep; };
+  // v18 (28 déc.) une réponse SEULE à une conversation nommée par son uuid part par les requêtes de la page (`raEnvoyerMessage` →
+  //   `repondreMessagerie`, comme Vintex), plus par le formulaire. Le même geste est compté ici ; la garde finale que le moteur
+  //   lui confie est jouée (elle refuse ⇒ rien ne part), et la réponse de « Vinted » est rendue dans la forme de cette route.
+  c.repondreMessagerie = async (uuid, texte, o, opts = {}) => {
+    if (typeof opts.gardeFinale === 'function') { const g0 = await opts.gardeFinale(ACC); if (g0) return { ok: false, code: 'garde', raison: 'garde' }; }
+    gestes.push({ g: 'message', conv: String(uuid), texte, page: true, uid: opts.uid });
+    const r = rep || {};
+    return r.ok ? { ok: true } : r.incertain ? { ok: false, code: 'incertain' } : Number(r.status) === 400 ? { ok: false, code: 'refus' } : { ok: false, code: r.sansPage || 'rien', ...(r.attendreMs ? { attendreMs: r.attendreMs } : {}) };
+  };
   return Object.assign(f, { gestes, etat, repond: (r) => { rep = r; }, conv: () => f.lignes[`harvest_${UID}_conv_${N}`], stock: c.chrome.storage.local });
 }
 const RA = { repondreAcheteurs: { actif: true, allumeAt: 1 } }, AG = { agent: { actif: true, allumeAt: 1, repondre: true, negocier: false } };
@@ -108,6 +117,12 @@ const NEGO = [msg(999, 'Bonjour, vous pouvez faire un prix ?')];
       const pret = async (age) => { const f = monter({ sect: quoi === 'raTick' ? RA : AG }); f.ctx.agEnEssai = () => false; f.ctx.delaiOffreMs = () => H; await f.ctx[quoi](UID); await bouger(f, (e) => { e.at = Date.now() - age; e.du = 1; }); f.conv().capturedAt = iso(Date.now() - age + 60000); return f; };
       { const f = await pret(20 * 60000); f.etat.messages = f.etat.messages.concat(msg(111, 'Oui, toujours dispo !', Date.now())); await f.ctx[quoi](UID); dit(!f.gestes.length && f.etat.lus >= 1, `5 ${quoi} : il a répondu depuis son téléphone ⇒ fil relu, rien ne part`, [f.gestes, await jour(f)]); }
       { const f = await pret(20 * 60000); await f.ctx[quoi](UID); dit(f.gestes.length === 1, `5 ${quoi} : personne n’a répondu ⇒ la réponse part`, [f.gestes, await jour(f)]); }
+      // v18 (28 déc.) la réponse seule part par la page (uuid, compte de la décision) ; une page qui n'a RIEN envoyé n'est jamais « fait ».
+      if (quoi === 'raTick') {
+        { const f = await pret(20 * 60000); await f.ctx[quoi](UID); const g0 = f.gestes[0] || {}; dit(f.gestes.length === 1 && g0.page === true && g0.conv === U && String(g0.uid) === UID, '5 raTick : la réponse part par la page, sur la conversation nommée par son uuid, au nom du compte de la décision', f.gestes); }
+        { const f = await pret(20 * 60000); f.repond({ ok: false, status: 0, rienParti: true, sansPage: 'onglet' }); await f.ctx[quoi](UID); const e = (await jour(f))[0];
+          dit(e.etat === 'prevu' && Number(e.essais) === 1 && e.du > Date.now(), '5 raTick : la page n’a rien envoyé ⇒ jamais « fait », réessayé plus tard', e); }
+      }
       { const f = await pret(20 * 60000); f.etat.panne = true; await f.ctx[quoi](UID); const e = (await jour(f))[0]; dit(!f.gestes.length && e.etat === 'prevu' && e.du > Date.now(), `5 ${quoi} : pas relu ⇒ pas envoyé, réessayé plus tard`, e); }
       { const f = await pret(20 * 60000); f.ctx.compterLecture = async () => ({ ok: false }); await f.ctx[quoi](UID); dit(!f.gestes.length && f.etat.lus === 0, `5 ${quoi} : budget de lecture épuisé ⇒ aucune lecture, rien ne part`, f.etat.lus); }
       { const f = await pret(30 * H); await f.ctx[quoi](UID); const e = (await jour(f))[0]; dit(!f.gestes.length && ['au_vendeur', 'a_toi'].includes(e.etat), `5 ${quoi} : décidée il y a 30 h ⇒ à lui, jamais envoyée`, e); }
@@ -150,7 +165,7 @@ const NEGO = [msg(999, 'Bonjour, vous pouvez faire un prix ?')];
   if (process.argv.includes('--mutation') && !ko) {
     const s = fs.readFileSync(SRC, 'utf8'); let mal = 0; const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'envs-'));
     const lancer = (nom, env) => { const x = cp.spawnSync(process.execPath, [__filename], { env: { ...process.env, ...env }, encoding: 'utf8' }); if (x.status === 0) mal++; console.log(`  ${x.status ? '✅' : '❌'} mutation « ${nom} » ⇒ ${x.status ? 'rouge' : 'PASSE'}`); };
-    const MUT = [['négociation sans preuve', "if (plan.geste === 'negocier' && (etatA !== 'en_vente' || gdA))", 'if (false)'], ['disponible vendu ailleurs', "const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats", 'const etatA = etats'], ['article pas relu au geste', "if (du.sorte === 'nego' || du.type === 'dispo') {", 'if (false) {'],
+    const MUT = [['la page qui n’a rien envoyé comptée « fait »', "  return { ok: false, rienParti: true, sansPage: code || 'rien',", "  return { ok: true, code: code || 'rien',"], ['négociation sans preuve', "if (plan.geste === 'negocier' && (etatA !== 'en_vente' || gdA))", 'if (false)'], ['disponible vendu ailleurs', "const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats ? etats", 'const etatA = etats ? etats'], ['article pas relu au geste', "if (du.sorte === 'nego' || du.type === 'dispo') {", 'if (false) {'],
       ['relance sans garde', "if (gd) { noterDiag('relance_auto_garde_' + gd);", "if (false) { noterDiag('x');"], ['après-vente en tête de file', '    sansFil++;\n    if (essaye) continue;', '    return { lecture: true };'], ['vieille vente', "{ e[d] = 'trop-tard'; continue; }", '{}'], ['autre transaction', '(!txL || String(txL) === String(a.tx))', 'true'],
       ['relance sans recul', '!(Number(recul[cleR(x)]) > t)', 'true'], ['fil d’après la décision', 'Math.max(Number(apres) || 0, Date.now() - FIL_FRAIS_MS)', 'Number(apres)'], ['décision sans âge', 'DECISION_MAX_MS = 12 * 3600000', 'DECISION_MAX_MS = 1e15'], ['absence sans relecture', "if (dF.geste !== 'repondre') {", 'if (false) {'], ['absence sans recul', 'if (Number(recul[f.conv]) > Date.now()) continue;', ''],
       ['date ISO', 'const t = Date.parse(String(v)); return t > 0 ? t : null; };\nfunction filPanneauDe', 'return null; };\nfunction filPanneauDe'], ['un seul nom', "...aliasConv(...(Array.isArray(alias) ? alias : []))", ''], ['prévenu deux fois', 'if (noms.some((k) => prev[k]))', 'if (prev[conv])'], ['message refusé', "if (du.sorte === 'message' && r && r.ok !== true && !r.incertain", 'if (false && !r.incertain'], ['offre muette', "if (!(r && r.code === 'garde-prix')) logActivity(", 'if (false) logActivity(']];

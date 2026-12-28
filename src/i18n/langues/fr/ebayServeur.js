@@ -494,6 +494,7 @@ export default {
   "ebs.renduAdressePhotoAjoutee": "eBay n'a pas rendu l'adresse de la photo — elle n'est pas ajoutée.",
   "ebs.renduAnnonceEnvoye": "eBay n'a pas rendu l'annonce — rien n'a été envoyé.",
   "ebs.renduAnnonceEnvoye2": "eBay n’a pas rendu l’annonce — rien n’a été envoyé.",
+  "ebs.renduAnnonceNombrePhotos": "eBay n'a pas rendu l'annonce — le nombre de photos n'est pas su.",
   "ebs.renduAnnonceRemis": "eBay n'a pas rendu l'annonce — rien n'a été remis.",
   "ebs.renduAnnonceVerifierPrix": "eBay n'a pas rendu l'annonce pour vérifier son prix actuel — rien n'a été changé.",
   "ebs.renduAnnonces": "eBay n'a pas rendu tes annonces.",
