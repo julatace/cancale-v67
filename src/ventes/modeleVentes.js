@@ -227,5 +227,5 @@ export function pleinImprimer({ nC = 0, nR = 0, occupe = false, total = 0, pret 
 // (28 déc., v18) Le lien vers LA conversation d'une vente Vinted (n° de conversation + compte de la vente) ; '' si l'un manque.
 export function lienConvVente(r) {
   const conv = convDe(r && r.conv); const m = /^vinted:(\d{1,20})$/.exec(str(r && r.compteCle));
-  return conv && m ? `?tab=messages&cible=conv&conv=${conv}&compte=${m[1]}` : '';
+  return conv && m ? '?' + new URLSearchParams({ tab: 'messages', cible: 'conv', conv, compte: m[1] }) : '';
 }

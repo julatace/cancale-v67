@@ -2806,7 +2806,7 @@ const partagePdfPossible = (f) => { try { return !!(f && navigator.canShare && n
 // n'est encore imprimé : l'appelant ne note « imprimé » qu'à `surIssue(true)` (avant, la feuille de partage annulée comptait pour imprimée).
 const ouvrirPdfLot = (pret, { geste = true, titre = '', surIssue = null } = {}) => {
   const issue = (ok, err) => { if (surIssue) { try { surIssue(ok, err || null); } catch (_) {} } };
-  const partager = () => { try { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.then) p.then(() => issue(true), (e) => issue(false, e)); else issue(true); } catch (e) { issue(false, e); } };
+  const partager = () => { try { if (typeof navigator.share !== 'function') { issue(false); return; } const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.then) p.then(() => issue(true), (e) => issue(false, e)); else issue(true); } catch (e) { issue(false, e); } };
   if (!pret || !pret.url) return 'bouton';
   const ios = estIOS(), android = estAndroid();
   const f = ios || android ? fichierPdf(pret) : null;
