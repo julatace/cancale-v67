@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ventes-sans-bordereau': {
+    en: ['Sales: “no label yet” said clearly', 'On the row and in the sale, no button that does nothing.'],
+    es: ['Ventas: «aún sin etiqueta», dicho claro', 'En la línea y en la ficha, sin botón que no hace nada.'],
+    it: ['Vendite: «ancora nessuna etichetta», detto chiaro', 'Sulla riga e nella scheda, nessun pulsante inutile.'],
+    de: ['Verkäufe: „noch kein Etikett“ klar gesagt', 'In der Zeile und im Verkauf, kein Knopf ohne Wirkung.'],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],

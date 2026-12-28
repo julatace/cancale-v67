@@ -113,6 +113,15 @@ async function verifier(mut = {}) {
   await essai('V19', '« Le plus proche » : la recherche de position se dit, un refus aussi (jamais un autre tri en silence)', () => { const s = nu(lire('src/natif/ecrans/AchatsV3.jsx'));
     const b = morceau(s, 'const setTriR = ');
     return (/direTri\(tr\('gt\.trajetCherche'\)/.test(b) && /if \(!\(await maPosition\(\)\)\) \{ direTri\(tr\('gt\.procheSansPosition'\), 'err'\); return false; \}/.test(b) && /'vrm:toast'/.test(s)) || b; });
+  // (28 déc., Julien : « Donc là, il y a pas encore de bordereau ») Une vente sans bordereau le DIT en clair, une fois, sans bouton mort.
+  await essai('V20', 'vente sans bordereau : « Bordereau pas encore généré » écrit sur la rangée (une fois), la fiche le dit, aucun « Imprimer » éteint', () => {
+    const rg = v.slice(v.indexOf('function RangeeV3Vente('), v.indexOf('function RangeeRoute('));
+    const fi = v.slice(v.indexOf('function DetailVenteV4('), v.indexOf('export default function VentesNatif('));
+    const ecrit = /<span className="n-vn-a-generer" data-vn-pas-encore-bord="">\{tr\('v2\.pt\.sansBordereau'\)\}<\/span>/.test(rg);
+    const uneFois = /const ditParTransport = [^\n]*sel\.raison === 'attente' && !r\.bordExiste && !trNom;/.test(rg) && /const etatChoix = cleMot && !sel\.rond && !ditParTransport \?/.test(rg);
+    const fiche = /: <p className="n-v4-lab" data-vn-v4-imprimer="0" data-vn-v4-sans-bordereau="">\{tr\('v4v\.sansBordereau'\)\}<\/p>/.test(fi) && !/disabled/.test(fi);
+    const boutonSiPdf = /if \(!f\) return null;/.test(morceau(v, 'export function BoutonImprimerLigne('));
+    return (ecrit && uneFois && fiche && boutonSiPdf) || { ecrit, uneFois, fiche, boutonSiPdf }; });
   await essai('V15', 'Studio photo : « Galerie » sans `capture`, plusieurs photos', () => { const s = lire('src/StudioPhoto.jsx'); const i = /<input ref=\{galerieRef\}[^>]*>/.exec(s);
     return (i && !/capture/.test(i[0]) && /multiple/.test(i[0]) && /data-studio-galerie className/.test(s) && /for \(const f of L\) await ranger/.test(s)) || String(i); });
   await essai('V16', 'étiquettes : réussite dite APRÈS l’appel réel à l’impression ; échec dit', async () => { const s = lire('src/etiquetage/impression.js'); const src = s.slice(s.indexOf('export function imprimerEtiquettes')).replace('export ', '');
@@ -190,6 +199,8 @@ const MUTATIONS = [
   ['V18', V, "<Vide phrase={tr('v2v.vide.filtre')}", "<Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}"],
   ['V18', V, '{!liste.length ? videListe() : null}', "{!liste.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}"],
   ['V19', 'src/natif/ecrans/AchatsV3.jsx', "{ direTri(tr('gt.procheSansPosition'), 'err'); return false; }", '{ return false; }'],
+  ['V20', V, "data-vn-pas-encore-bord=\"\">{tr('v2.pt.sansBordereau')}", "data-vn-pas-encore-bord=\"\">{tr('envoi.aGenerer')}"],
+  ['V20', V, 'cleMot && !sel.rond && !ditParTransport ?', 'cleMot && !sel.rond ?'],
   ['V15', 'src/StudioPhoto.jsx', 'accept="image/*" multiple data-studio-galerie-fichier', 'accept="image/*" capture="environment" data-studio-galerie-fichier'],
   ['V16', 'src/etiquetage/impression.js', 'catch (_) { rendre(false); } };', 'catch (_) { rendre(true); } };'],
   ['V17', 'src/InventaireAnnuel.jsx', '60000)', '3000)'],

@@ -360,7 +360,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const placeRangee = !route ? textePlace(r.place) : '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" role="img" aria-label={tr('v2.pt.sansBordereau')}>{tr('envoi.aGenerer')}</span>}</span>}
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr('v2.pt.sansBordereau')}</span>}</span>}
       {/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la place du Stock, lue par son N° (la MÊME source que la fiche,
           `textePlace(r.place)`), discrète, après le transporteur ; pas de place connue ⇒ rien. */}
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
@@ -390,7 +390,10 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
   // acheteur sur deux ventes séparées (« 2 colis séparés ») — le détail (le geste) est dans les notes de SA fiche. Rien n'est relié.
   const alerteEnvoi = !route ? texteAlerteEnvoi(r, false, true) : null;
-  const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
+  // (28 déc., Julien : « Donc là, il y a pas encore de bordereau ») Sans bordereau, la ligne du transport le dit EN CLAIR, en entier
+  // (« Bordereau pas encore généré », plus « À générer » seul) : « · En attente » ne le redit pas, plus vague, à côté. Aucun bouton (rien à imprimer).
+  const ditParTransport = !!sel && !sel.rond && sel.raison === 'attente' && !r.bordExiste && !trNom;
+  const etatChoix = cleMot && !sel.rond && !ditParTransport ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
