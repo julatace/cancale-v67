@@ -134,7 +134,8 @@ async function parcourir(nav, relancer, ICI, vue, R) {
   await naitre();
   let ls0 = null, nCap = 0;
   const erreursVraies = () => J.erreurs.filter((e) => !/^warning /.test(e) && !/Service Worker|ResizeObserver loop|Permissions policy|getUserMedia|NotAllowedError|play\(\) request|AbortError/.test(e));
-  const P = (f, ...a) => pg.evaluate(f, ...a).catch(() => null);
+  // Une page figée (machine saturée) ne fige pas le banc : chaque lecture de la page rend la main au bout de 25 s (null = pas su).
+  const P = (f, ...a) => Promise.race([pg.evaluate(f, ...a).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 25000))]);
   // L'instantané du robot, SANS le stockage local (des mégaoctets sur un gros compte, relus toutes les 120 ms : la moitié du temps du banc).
   const instantComplet = () => P(() => window.__cb && window.__cb.instant());
   const instant = () => P(() => window.__clic && window.__clic.instant());
@@ -330,6 +331,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
         // Une feuille ouverte par ce contrôle devient un état exploré à son tour (un niveau).
         if (gA === 'feuille' && S.prof < PROFONDEUR && !engage) etats.push({ racine: S.racine, chemin: [...S.chemin, o.sig], prof: S.prof + 1, nom: `${S.nom} › ${o.lib.slice(0, 30)}` });
         R.lignes.push(L);
+        console.log(`  · ${L.element.slice(0, 60)} → A ${String(L.A).slice(0, 40)} · B ${String(L.B).slice(0, 40)} · C ${String(L.C).slice(0, 30)}`);
       } catch (err) {
         L.A = L.A || 'le banc a calé'; L.robot = String(err && err.message).slice(0, 200); R.lignes.push(L); R.cales++;
         console.log(`  ⚠️ ${L.element} — calé : ${L.robot}`);
