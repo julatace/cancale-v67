@@ -51,15 +51,16 @@ const IDLE_S = Number(process.env.IDLE_S || 60);
 
 let ko = 0, ok = 0;
 const rapport = [];
-const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + detail : ''}`); } };
+let dernierSigne = Date.now();
+const dit = (bon, quoi, detail) => { dernierSigne = Date.now(); if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + detail : ''}`); } };
 let nav = null;
 const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--disable-gpu', '--no-sandbox', '--no-proxy-server', '--renderer-process-limit=1', '--disable-site-isolation-trials', '--disable-dev-shm-usage', '--js-flags=--max-old-space-size=384'] });
 // La machine des bancs est partagée : un navigateur tué faute de mémoire (« Target crashed ») rejoue la configuration, deux fois au plus.
 const essaieConf = async (quoi, fn) => {
-  for (let n = 1; n <= 3; n++) {
+  for (let n = 1; n <= 6; n++) {
     const o = ok, k = ko, l = rapport.length;
     try { return await fn(); } catch (e) {
-      if (/crashed|Target closed|has been closed|Timeout \d+ms exceeded/i.test(String(e && e.message)) && n < 3) { ok = o; ko = k; rapport.length = l; console.log(`  ⟳ ${quoi} : navigateur tué (mémoire de la machine), on rejoue (${n + 1}/3)`); try { await nav.close(); } catch (_) {} await new Promise((r) => setTimeout(r, 20000)); nav = await lancer(); continue; }
+      if (/crashed|Target closed|has been closed|Timeout \d+ms exceeded/i.test(String(e && e.message)) && n < 6) { ok = o; ko = k; rapport.length = l; console.log(`  ⟳ ${quoi} : navigateur tué (mémoire de la machine), on rejoue (${n + 1}/6)`); try { await nav.close(); } catch (_) {} await new Promise((r) => setTimeout(r, 20000)); nav = await lancer(); dernierSigne = Date.now(); continue; }
       ko++; console.log(`  ❌ ${quoi} — a levé : ${String(e && e.stack || e).slice(0, 400)}`); return null;
     }
   }
@@ -135,6 +136,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}', offreMin: 8, offreMax: 15 }, onglet: null };
           else if (msg.action === 'panneauGarde') rep = null;
+          else if (msg.action === 'fileLire') rep = { ok: true, liste: [] };
           setTimeout(() => cb && cb(rep), 5);
         } },
       storage: { local: {
@@ -207,6 +209,9 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
 
 (async () => {
   nav = await lancer();
+  // Le chien de garde : un navigateur dont les processus ont été tués ne répond plus jamais (Playwright attend sans fin).
+  //    240 s sans un seul résultat ⇒ il est tué, la configuration est rejouée (essaieConf).
+  const chien = setInterval(() => { if (Date.now() - dernierSigne > 240000) { dernierSigne = Date.now(); console.log('  ⟳ navigateur muet depuis 240 s : arrêté'); try { nav.process().kill('SIGKILL'); } catch (_) {} } }, 10000);
   const CONFIGS = (process.env.CONFIGS || '1512-dark,1512-light,390-dark,390-light').split(',');
   try {
     for (const [ci, conf] of CONFIGS.entries()) {
@@ -271,8 +276,8 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           if (dAvant && dAvant.max > 40) dit(Math.abs(dApres.t - dAvant.t) <= 1, `${nom} · tic : la liste reste défilée (${dAvant.t} ⇒ ${dApres.t})`);
           void d0;
           // A : L'APPUI LUI-MÊME (Julien : « quand j'appuie sur les boutons, ils se déplacent, de gauche à droite, de haut en bas »).
-          //     Chaque bouton visible (au plus APPUIS par écran) : souris enfoncée, relevé, puis la souris part ailleurs avant d'être
-          //     relâchée (aucun clic : rien ne change). Le bouton ET ses voisins de rangée ne bougent pas de plus de 1 px.
+          //     Chaque bouton visible (au plus APPUIS par écran) : survolé, enfoncé, relevé, relâché sur place — le clic est arrêté à la
+          //     fenêtre avant d'atteindre le panneau (rien ne change). Le bouton ET ses voisins de rangée ne bougent pas de plus de 1 px.
           const appuis = await pg.evaluate((max) => {
             const r = document.getElementById('vrm-badge').shadowRoot, l = [];
             const cands = Array.from(r.querySelectorAll('.carte button, .carte [role="button"], .carte a[href], .carte summary')).filter((b) => { const x = b.getBoundingClientRect(); if (!(x.width > 0 && x.height > 0 && x.top >= 0 && x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth)) return false; const h = r.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return h && (h === b || b.contains(h)); });
@@ -280,19 +285,22 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
           }, Number(process.env.APPUIS != null ? process.env.APPUIS : 20));
           const boites = (i) => pg.evaluate((i) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = window.__par(i); if (!b || !b.getBoundingClientRect) return null; const rangee = Array.from((b.parentElement || b).children).filter((x) => x.matches('button, a, [role="button"], summary, input, select')); const bx = (e) => { const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; }; return [bx(b), ...rangee.filter((x) => x !== b).map(bx)]; }, i);
           let pire = { d: 0, nom: '' };
+          await pg.evaluate(() => { if (!window.__bloque) { window.__bloque = (e) => { if (window.__bloquer) { e.preventDefault(); e.stopImmediatePropagation(); } }; for (const t of ['click', 'dragstart', 'auxclick', 'dblclick']) window.addEventListener(t, window.__bloque, true); } window.__bloquer = true; });
           for (const a of appuis) {
+            dernierSigne = Date.now();
             if (process.env.DEBUG) console.log('    appui', a.nom, JSON.stringify(await pg.evaluate(() => [performance.memory.usedJSHeapSize >> 20, document.getElementById('vrm-badge').shadowRoot.querySelectorAll('*').length])));
             const avant = await boites(a.i); if (!avant) continue;
             await pg.mouse.move(a.x, a.y); await pg.waitForTimeout(60);
             const survol = await boites(a.i);
             await pg.mouse.down(); await pg.waitForTimeout(140);
             const pendant = await boites(a.i);
-            await pg.mouse.move(1, Math.max(1, hauteur - 2)); await pg.mouse.up(); await pg.waitForTimeout(80);
+            await pg.mouse.up(); await pg.waitForTimeout(80);   // relâché SUR place : le clic est arrêté avant le panneau (aucun effet), jamais un glisser
             for (const [quand, b2] of [['survol', survol], ['appui', pendant]]) {
               if (!b2) continue;
               for (let j = 0; j < Math.min(avant.length, b2.length); j++) for (let q = 0; q < 4; q++) { const d = Math.abs(avant[j][q] - b2[j][q]); if (d > pire.d) pire = { d, nom: `« ${a.nom} » ${quand}${j ? ' (voisin ' + j + ')' : ''}` }; }
             }
           }
+          await pg.evaluate(() => { window.__bloquer = false; });
           ligne.appui = +pire.d.toFixed(2);
           dit(pire.d <= 1, `${nom} · appui sur ${appuis.length} boutons : ni le bouton ni sa rangée ne bougent (${pire.d.toFixed(2)} px)`, pire.nom);
           // C : le CLIC sur un bouton qui reste (filtre, onglet de segment, case pressée) : sa rangée reste en place.
@@ -316,7 +324,7 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
         await pg.evaluate(() => window.__defil(true)); await pg.waitForTimeout(200);
         const dI = await pg.evaluate(() => window.__defil(false));
         await pg.evaluate(() => window.__debut());
-        for (let s = 0; s < idle; s += 5) { await pg.evaluate(() => window.__tic(['vrmFlux'])); await pg.waitForTimeout(5000); }
+        for (let s = 0; s < idle; s += 5) { dernierSigne = Date.now(); await pg.evaluate(() => window.__tic(['vrmFlux'])); await pg.waitForTimeout(5000); }
         const ri = await pg.evaluate(() => window.__fin());
         const dI2 = await pg.evaluate(() => window.__defil(false));
         console.log('  messages au fond pendant le repos : ' + JSON.stringify(ri.messages));
@@ -337,7 +345,7 @@ const tic = async (pg) => { await pg.evaluate(() => window.__tic(['vrmFlux'])); 
         await t.ctx.close();
       });
     }
-  } finally { try { await nav.close(); } catch (_) {} }
+  } finally { clearInterval(chien); try { await nav.close(); } catch (_) {} }
   console.log('\nRÉSUMÉ par écran (navigation CLS · recréés · déplacement px · clignotements · CLS au tic · défilement)');
   for (const l of rapport) console.log(`  ${l.conf.padEnd(11)} ${String(l.ecran).padEnd(16)} nav ${String(l.navCls ?? '-').padEnd(7)} recréés ${String(l.recrees).padEnd(6)} ${String(l.depl).padEnd(6)} px  clign ${l.clign}  cls ${l.cls}  défil ${l.defil ? l.defil.join('→') : '-'}  appui ${l.appui ?? '-'} px  bascule ${l.bascule ?? '-'} px`);
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(rapport, null, 1));
