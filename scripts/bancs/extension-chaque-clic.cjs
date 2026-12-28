@@ -210,7 +210,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
   const effet = (X, pendant) => !!(X.ecran || X.ecritures.length || X.ouvert || X.adresse || (!pendant && X.ecriture));
   try {
     for (const page of PAGES.filter((p) => !SEULES.length || SEULES.includes(p))) {
-      let t; for (let i = 0; ; i++) { try { t = await sessionPour(page); break; } catch (e) { if (i >= 3) throw e; try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 4000)); } }
+      let t; for (let i = 0; ; i++) { try { t = await sessionPour(page); break; } catch (e) { if (i >= 8) throw e; console.log(`     (navigateur tombé à l’ouverture de « ${page} », rejoué)`); try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 10000)); } }
       const tousCtl = await t.pg.evaluate(() => window.__banc.lister());
       for (const c of tousCtl) { const nm = `${page} : ${c.texte || c.titre || c.s}`; if (c.off && !c.raison) R.grisesSansRaison.push(nm); if (!c.off && c.tag !== 'A' && c.tag !== 'INPUT' && (c.w < 44 || c.h < 44)) R.petits.push(`${nm} — ${c.w}×${c.h}`); }
       const ctl = tousCtl.filter((c) => !c.off);
