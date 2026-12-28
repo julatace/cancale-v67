@@ -4,12 +4,14 @@
 //   G1  posée par src/main.jsx AVANT l'app (import + appel, avant `ReactDOM`) ;
 //   D1  souris : le second clic d'un double clic (`detail` 2) est arrêté AVANT l'app ; le premier passe ; le clavier (`detail` 0) passe ;
 //   D2  doigt : un second toucher ≤ 350 ms et ≤ 24 px est arrêté ; à 500 ms ou à 40 px, il passe ;
-//   D3  un champ, une case, un contrôle `data-repete` ne sont jamais arrêtés ;
+//   D3  un champ, une case, un contrôle `data-repete`, un pas « − » ne sont jamais arrêtés ;
+//   D4  le second APPUI d'un double clic (≤ 500 ms, ≤ 6 px après un clic sur un contrôle) est arrêté : un menu fermé « au toucher dehors » ne
+//       se referme plus ; à 20 px, sur du texte (un mot à sélectionner), dans un champ : il passe ;
 //   R1  souris appuyée sur un bouton REMPLACÉ pendant l'appui (même signature sous la souris) ⇒ refait UNE fois sur le neuf ;
 //   R2  le clic du navigateur arrivé sur le bouton ⇒ rien n'est refait (jamais deux fois) ;
 //   R3  la souris a glissé (> 8 px) ⇒ rien ; un bouton neuf d'une AUTRE signature ⇒ rien ; un bouton grisé ⇒ rien ;
 //   R4  le doigt n'est pas rattrapé (src/toucherJuste.js garde le toucher juste).
-//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse` : la règle réaffaiblie dans une copie ⇒ doit rougir.
+//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse|appui` : la règle réaffaiblie dans une copie ⇒ doit rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -23,6 +25,7 @@ function copie() {
     double: (t) => t.replace("if (e.pointerType !== 'touch' && e.detail >= 2) return true;", ''),
     second: (t) => t.replace('now - dernier.t <= DOUBLE_DOIGT_MS', 'false'),
     rattrape: (t) => t.replace('try { r.click(); } catch (_) { /* rien */ }', ''),
+    appui: (t) => t.replace('e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();\n        appui = null;', 'appui = null;'),
     glisse: (t) => t.replace('if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > BOUGE_MAX_PX) return;', ''),
   };
   if (!MUT) return path.join(R, 'src');
@@ -96,6 +99,20 @@ async function monde(dossier) {
     const lab = el('label'); const l2 = M.ev('click', { target: lab, detail: 3 });
     const pas = el('button', { texte: ' − ' }); const p2 = M.ev('click', { target: pas, detail: 2 });
     dit(!c2.arrete && !r2.arrete && !l2.arrete && !p2.arrete, 'D3 un champ, une étiquette, un contrôle data-repete, un pas « − » ne sont jamais arrêtés'); }
+
+  // D4 : le second APPUI (un menu qui se ferme « au toucher dehors » se refermait avant même le clic)
+  { const M = await monde(dossier); const b = el('button', { texte: 'Statut' }); const fond = el('div');
+    M.ev('pointerdown', { target: b }); M.ev('click', { target: b, detail: 1 });
+    const p2 = M.ev('pointerdown', { target: fond });
+    dit(p2.arrete, 'D4 souris : le second appui d’un double clic (même sous un fond neuf) est arrêté avant l’app');
+    const M2 = await monde(dossier); const b2 = el('button', { texte: 'Statut' });
+    M2.ev('click', { target: b2, detail: 1 }); const loin = M2.ev('pointerdown', { target: b2, clientX: 120 });
+    dit(!loin.arrete, 'D4 souris : un appui à 20 px passe');
+    const M3 = await monde(dossier); const txt = el('p'); M3.ev('click', { target: txt, detail: 1 }); const mot = M3.ev('pointerdown', { target: txt });
+    dit(!mot.arrete, 'D4 un double clic sur du texte (pas un contrôle) passe : il sélectionne un mot');
+    const M4 = await monde(dossier); const b4 = el('button', { texte: 'Statut' }); const ch = el('input');
+    M4.ev('click', { target: b4, detail: 1 }); const c4 = M4.ev('pointerdown', { target: ch });
+    dit(!c4.arrete, 'D4 un appui dans un champ passe toujours'); }
 
   // R1–R4
   { const M = await monde(dossier); const vieux = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' }); const neuf = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' });

@@ -30,6 +30,9 @@ import { actionnable, signature } from './toucherJuste.js';
 export const BOUGE_MAX_PX = 8;
 export const DOUBLE_DOIGT_MS = 350;
 export const DOUBLE_DOIGT_PX = 24;
+// Le second APPUI d'un double clic de souris : ≤ 500 ms et ≤ 6 px après le clic d'avant (le seuil du double clic des systèmes).
+export const DOUBLE_SOURIS_MS = 500;
+export const DOUBLE_SOURIS_PX = 6;
 // Ce qui se touche plusieurs fois de suite par nature : jamais arrêté, jamais rattrapé (le navigateur s'en charge).
 const LIBRE = 'input, select, textarea, label, option, [contenteditable=""], [contenteditable="true"], [role="spinbutton"], [role="slider"], [data-repete]';
 // Un pas « + / − » (un seul signe pour nom affiché) et les touches d'un pavé (« Compléter ») se touchent plusieurs fois de suite.
@@ -71,14 +74,25 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const etat = { rattrapes: 0, doubles: 0 };
   try { cible.__vrmClicsSurs = etat; } catch (_) {}
-  let appui = null, attendu = null, dernierDoigt = null;
+  let appui = null, attendu = null, dernierDoigt = null, dernierClic = null;
 
   // ── <clic-garde-regle> ──
   cible.addEventListener('pointerdown', (e) => {
+    // <double-envoi-regle> Le second APPUI d'un double clic est arrêté lui aussi : un menu, une bulle qui se ferment « au toucher
+    // dehors » (écouteur `pointerdown` en capture) se refermaient au second appui, avant même son clic.
+    const d = dernierClic;
+    if (e.isTrusted && d && d.type === e.pointerType && !cible.__vrmSansGardeDouble && !libre(e.target)) {   // n'importe où : le fond d'une feuille à peine ouverte aussi
+      const doigt = e.pointerType === 'touch';
+      if (now() - d.t <= (doigt ? DOUBLE_DOIGT_MS : DOUBLE_SOURIS_MS) && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (doigt ? DOUBLE_DOIGT_PX : DOUBLE_SOURIS_PX)) {
+        e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+        appui = null;
+        return;
+      }
+    }
     if (!e.isTrusted || e.pointerType === 'touch' || e.button !== 0) { appui = null; return; }
     const el = actionnable(e.target);
     appui = el && !libre(el) ? { el, sig: signature(el), x: e.clientX, y: e.clientY } : null;
-  }, { capture: true, passive: true });
+  }, { capture: true });
   cible.addEventListener('pointerup', (e) => {
     const a = appui; appui = null;
     if (!a || !e.isTrusted || e.pointerType === 'touch' || cible.__vrmSansRattrapage) return;
@@ -106,6 +120,8 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
     const t = now();
     const second = secondClic(e, dernierDoigt, t);
     if (e.pointerType === 'touch') dernierDoigt = second ? null : { t, x: e.clientX, y: e.clientY };
+    // Seulement après un clic sur un CONTRÔLE : un double clic sur du texte sélectionne toujours un mot.
+    dernierClic = second || !actionnable(e.target) || libre(e.target) ? null : { t, x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse' };
     if (!second || cible.__vrmSansGardeDouble || libre(e.target)) return;
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
     attendu = null;
