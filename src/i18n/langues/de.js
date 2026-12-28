@@ -438,6 +438,7 @@ import ecran_msgphoto from './de/msgphoto.js';   // (23 déc.) « + photo » dan
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ext_accueil from './de/extAccueil.js';
 import ecran_ebay_plus_22 from './de/ebayPlus22.js';
+import ecran_ebay_controle from './de/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './de/publierDeux.js';   // (23 déc., publier-deux-sites)
 import ecran_fiche_ebay_23 from './de/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './de/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
@@ -3080,6 +3081,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,

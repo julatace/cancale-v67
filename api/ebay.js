@@ -3110,6 +3110,8 @@ async function handleApp(req, res) {
       ajouterphotos: (ctx) => gestesEbay.ajouterPhotos(b, ctx),
       // (4 déc., lot ebay-complet F2) Les photos d'une annonce en ligne, changées depuis sa fiche (retirer, ordre, ajout).
       photosannonce: (ctx) => gestesEbay.remplacerPhotos(b, ctx),
+      // (28 déc., lot v18-ebay2) LECTURE : les photos de l'annonce relues chez eBay après la publication (renvoi des manquantes).
+      photoslues: (ctx) => gestesEbay.photosLues(b, ctx),
       // (9 déc., lot ebay-analyse) api/_lib/ebay-analyse.js
       entonnoir: (ctx) => analyseEbay.entonnoir(b, ctx),
       niveauvendeur: (ctx) => analyseEbay.niveauvendeur(b, ctx),

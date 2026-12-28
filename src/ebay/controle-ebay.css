@@ -1,0 +1,54 @@
+/* ── src/ebay/controle-ebay.css — LE CONTRÔLE eBAY (28 déc. 2026, lot v18-ebay2 ; src/ebay/ControleEbay.jsx) ─────────────────
+   Julien : « sur eBay, j'aime pas trop le design ». Sobre : noir (jetons `--ro-*` de src/navigation/espaces.css), coins CARRÉS
+   (rayon 4), cadres d'un filet, l'accent teal (`--vrm-vif`) RARE (le seul plein, le point d'un geste), rien ne bouge au chargement
+   (aucune animation, aucune transition d'entrée). Cibles au doigt 44 px. Couche `vrm-ordi` : elle passe les règles d'avant. */
+@layer vrm-ordi {
+  .ebc-cadre { box-sizing: border-box; margin: 0 0 12px; padding: 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); animation: none; transition: none; min-width: 0; }
+  .ebc-cadre.est-geste { border-color: var(--vrm-vif-trait, var(--ro-filet-2)); }
+  .ebc-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ebc-titre { flex: 1 1 auto; min-width: 0; font: 600 15px/20px var(--n-police, system-ui); color: var(--ro-t, inherit); overflow-wrap: anywhere; }
+  .ebc-titre.est-geste::before, .ebc-point { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 1px; background: var(--vrm-vif, #0A6A71); vertical-align: middle; flex: none; }
+  .ebc-compte { flex: none; font: 600 13px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--ro-t2, inherit); padding: 1px 6px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 3px; }
+  .ebc-ligne { margin: 8px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
+  .ebc-ligne.est-geste { color: var(--ro-t, inherit); font-weight: 600; }
+  .ebc-ligne.est-fait { color: var(--ro-t, inherit); }
+  .ebc-note { font: 400 12px/16px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
+  .ebc-note.est-geste { color: var(--ro-t, inherit); font-weight: 600; }
+  /* les vignettes, DANS L'ORDRE (la 1re est la couverture) : une bande qui défile, jamais coupée */
+  .ebc-vignettes { list-style: none; display: flex; gap: 6px; margin: 10px 0 0; padding: 0 0 2px; overflow-x: auto; scrollbar-width: thin; }
+  .ebc-vignette { position: relative; flex: none; width: 48px; height: 48px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 3px; overflow: hidden; background: var(--ro-2, transparent); }
+  .ebc-vignette img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ebc-rang { position: absolute; left: 0; bottom: 0; min-width: 16px; padding: 0 3px; font: 600 10px/14px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: #fff; background: rgb(0 0 0 / .72); border-top-right-radius: 3px; text-align: center; }
+  .ebc-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .ebc-touche { box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: transparent; color: var(--ro-t, inherit); font: 600 14px/20px var(--n-police, system-ui); cursor: pointer; transition: none; }
+  .ebc-touche:hover:not(:disabled) { background: var(--ro-2, transparent); }
+  .ebc-touche:focus-visible { outline: 2px solid var(--vrm-vif, #0A6A71); outline-offset: 2px; }
+  .ebc-touche:disabled { opacity: .5; cursor: default; }
+  .ebc-touche.est-plein { border-color: var(--vrm-vif, #0A6A71); background: var(--vrm-vif, #0A6A71); color: var(--vrm-sur-vif, #fff); }
+  .ebc-touche.est-plein:hover:not(:disabled) { background: var(--vrm-vif, #0A6A71); filter: brightness(1.08); }
+  .ebc-touche.est-discret { border-color: transparent; color: var(--ro-t2, inherit); }
+  .ebc-large { width: 100%; margin: 10px 0 0; }
+  .ebc-cadre .n-pourquoi, .ebc-prets .n-pourquoi, .ebc-feuille .n-pourquoi { margin: 8px 0 0; }
+  /* les brouillons prêts : une bande en tête de la liste */
+  .ebc-prets { margin: 4px 0 10px; padding: 0 0 12px; border-bottom: 1px solid var(--ro-filet, #222226); }
+  .ebc-completude { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font: 400 12px/16px var(--n-police, system-ui); color: var(--ro-t2, inherit); min-width: 0; }
+  .ebc-completude > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .ebc-jauge { flex: none; width: 40px; height: 4px; border-radius: 1px; background: var(--ro-3, #232327); overflow: hidden; }
+  .ebc-jauge > span { display: block; height: 100%; background: var(--ro-t2, #A6A6AF); }
+  .ebc-completude.est-pret { color: var(--ro-t, inherit); }
+  .ebc-completude.est-pret .ebc-jauge > span { background: var(--vrm-vif, #0A6A71); }
+  /* « Vinted et eBay différents » : une rangée qui se touche, puis la feuille */
+  .ebc-rangee { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 0 12px; border: 1px solid var(--ro-filet-2, #303036); border-radius: 4px; background: var(--ro-1, transparent); color: var(--ro-t, inherit); font: 600 15px/20px var(--n-police, system-ui); cursor: pointer; }
+  .ebc-rangee:focus-visible { outline: 2px solid var(--vrm-vif, #0A6A71); outline-offset: 2px; }
+  .ebc-rangee-texte { flex: 1 1 auto; min-width: 0; }
+  .ebc-chevron { flex: none; color: var(--ro-t2, inherit); font-size: 20px; line-height: 1; }
+  .ebc-feuille { display: grid; gap: 0; min-width: 0; }
+  .ebc-mini { flex: none; width: 40px; height: 40px; border-radius: 3px; object-fit: cover; border: 1px solid var(--ro-filet-2, #303036); }
+  .ebc-num { font-variant-numeric: tabular-nums; }
+  .ebc-champ { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--ro-filet, #222226); }
+  .ebc-champ-nom { font: 600 13px/18px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
+  .ebc-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 6px 0 0; }
+  .ebc-site { display: grid; gap: 2px; min-width: 0; padding: 8px; border: 1px solid var(--ro-filet, #222226); border-radius: 3px; }
+  .ebc-site-nom { font: 600 12px/16px var(--n-police, system-ui); color: var(--ro-t2, inherit); }
+  .ebc-val { font: 400 14px/20px var(--n-police, system-ui); color: var(--ro-t, inherit); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+}
