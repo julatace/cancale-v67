@@ -55,7 +55,7 @@ const LIRE = () => {
     compte: (bulle && bulle.querySelector('[data-retour-compte]') || {}).textContent || '' };
   return { bulles: bulles.length, cartes: Array.from(coin.querySelectorAll('.ligne')).map((c) => Object.assign({}, base, { issue: c.getAttribute('data-retour'), etat: c.getAttribute('data-retour-etat'), phrase: c.getAttribute('data-retour-phrase'),
     quoi: (c.querySelector('[data-retour-quoi]') || {}).textContent || '', rassure: (c.querySelector('[data-retour-rassure]') || {}).textContent || '',
-    geste: (c.querySelector('[data-retour-geste]') || {}).textContent || '', cleGeste: (c.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste') || '',
+    geste: (c.querySelector('[data-retour-geste]') || {}).textContent || '', resultat: (c.querySelector('[data-retour-resultat]') || { getAttribute: () => '' }).getAttribute('data-retour-resultat') || '', cleGeste: (c.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste') || '',
     h: Math.round(c.getBoundingClientRect().height), boutons: Array.from(c.querySelectorAll('button')).map((b) => b.offsetHeight) })) };
 };
 async function attendre(pg, cond, max = 6000) {
@@ -112,8 +112,20 @@ async function scene(nav, cfg, theme) {
     await t.pg.waitForTimeout(500); await photo('2-change-reprendre');
     const avant = s.reprises;
     await t.pg.evaluate(() => { const r = document.querySelector('vrm-retour').shadowRoot; r.querySelector('[data-retour-geste]').click(); });
-    const e2b = await attendre(t.pg, (e) => e.cartes.length === 0, 4000);
-    dit(s.reprises === avant + 1 && e2b && e2b.cartes.length === 0, `${nom} · P2 « Reprendre » passe par la reprise du fond (une fois), le pop-up part`, `${avant} → ${s.reprises}`);
+    // (28 déc., <retour-carte-regle>) la reprise répond « refusé » (s.reponse) : la carte le DIT à la place du geste, elle ne part
+    //    plus en silence (« Réessayer, ça ne marche pas ») ; une reprise acceptée fait partir la carte (P2 bis).
+    const e2b = await attendre(t.pg, (e) => e.cartes.length === 1 && e.cartes[0].resultat === 'encore-refuse' && !e.cartes[0].geste, 4000);
+    dit(s.reprises === avant + 1 && e2b && e2b.cartes.length === 1 && e2b.cartes[0].resultat === 'encore-refuse', `${nom} · P2 « Reprendre » passe par la reprise du fond (une fois) ; refusée, la carte le dit à la place du geste`, `${avant} → ${s.reprises} ${JSON.stringify(e2b && e2b.cartes)}`);
+    await fermerTout();
+    // le MÊME échec redemandé par SON toucher se redit (même s'il vient d'être fermé) ; puis la reprise acceptée fait partir la carte.
+    Object.assign(s, { etape: 'supprimee', relu: 'enligne', reponse: { ok: false, code: 'reseau' }, reprises: 0 });
+    await agir(t.pg, { from: 'vrm-badge', action: 'repubReprendre', id: ID, confirme: true });
+    const e2r = await attendre(t.pg, (e) => e.cartes.length === 1 && e.cartes[0].cleGeste === 'reprendre');
+    dit(e2r && e2r.cartes.length === 1, `${nom} · P2 bis le même échec, redemandé par SON toucher, se redit après la croix`, JSON.stringify(e2r));
+    Object.assign(s, { reponse: { ok: true, etape: 'fait' }, reprises: 0 });
+    await t.pg.evaluate(() => { const r = document.querySelector('vrm-retour').shadowRoot; r.querySelector('[data-retour-geste]').click(); });
+    const e2c = await attendre(t.pg, (e) => e.cartes.length === 0, 4000);
+    dit(s.reprises === 1 && e2c && e2c.cartes.length === 0, `${nom} · P2 bis reprise acceptée ⇒ le pop-up part`, `${s.reprises} ${JSON.stringify(e2c && e2c.cartes)}`);
     await fermerTout();
     // P3
     Object.assign(s, { etape: 'brouillon', relu: '500', reponse: { ok: false, code: 'reseau' } });

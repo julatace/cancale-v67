@@ -23,6 +23,12 @@
 //  `MUTATION=rendu` : une copie de l'extension SANS la garde du rendu pendant l'appui (<clic-garde-regle>), sur l'ancien rendu
 //     qui remplace tout (`__vrmRenduRemplace`) ⇒ B doit rougir. `MUTATION=remplace` (ancien rendu, garde gardée) : vert.
 //  `MUTATION=double` : une copie où la garde du double envoi est retirée (<double-envoi-regle>) ⇒ C doit rougir.
+//  ROBOT (28 déc., Julien sur 5.817 : « quand je clique sur la croix, ça ne veut pas s'enlever le message, et pareil sur Réessayer ») —
+//     la carte « La republication n'a pas abouti » du robot (vrm-capte.js, <retour-carte-regle>), à la VRAIE souris :
+//     R1 la croix la ferme, et la MÊME issue redite par la série (même annonce, même cause) ne revient pas ;
+//     R2 « Réessayer » d'une republication hors de l'atelier relance UNE fois par le fond (deux clics ⇒ une reprise), le bouton
+//        dit « En cours… » et ne se retouche pas pendant l'attente ; la réponse (refusée) REMPLACE le geste dans la carte.
+//     `--pages=robot` : seulement eux.
 //  `MUTATION=pourquoi` : un « Pourquoi ? » ouvert n'est plus gardé d'un rendu à l'autre (<pourquoi-garde-regle>) ⇒ B rougit sur « Pourquoi ? ».
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -220,6 +226,54 @@ async function essai1(page, s, mode) {
 
 const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, {});
 
+// ROBOT : la carte d'un retour raté (R1, R2), la vraie souris dans le vrai vrm-capte.js relié au vrai fond.
+async function robotRetours() {
+  const ID = '5550007';
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
+  const LIRE = () => { const h = document.querySelector('vrm-retour'); const r = h && h.shadowRoot; const coin = r && r.querySelector('[data-retours]');
+    if (!coin || coin.hidden) return { n: 0 };
+    const g = r.querySelector('[data-retour-geste]'), f = r.querySelector('[data-retour-fermer]'), res = r.querySelector('[data-retour-resultat]');
+    const centre = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+    return { n: r.querySelectorAll('.ligne').length, geste: g ? g.textContent : '', gesteOff: !!(g && g.disabled), pg: centre(g), pf: centre(f), resultat: res ? res.getAttribute('data-retour-resultat') : '' }; };
+  const attendre = async (pg, cond, max = 5000) => { const fin = Date.now() + max; let e = null; while (Date.now() < fin) { e = await pg.evaluate(LIRE).catch(() => null); if (e && cond(e)) return e; await pg.waitForTimeout(60); } return e; };
+  const RET = { v: 1, issue: 'echec', action: 'republier', cause: 'reseau', etat: 'intact', phrase: 'intact_enligne', geste: 'reessayer', vars: { site: 'vinted' } };
+  try {
+    const m = await P.monde({ url: 'https://www.vinted.fr/member/' + P.UID, store: { vrmRobot: 'oui', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
+    const c = m.f.ctx; c.chrome.runtime.id = 'x'; c.notifierApp = async () => {};
+    const s = { reprises: 0 };
+    c.repubReprendrePanneau = async () => { s.reprises++; await new Promise((ok) => setTimeout(ok, 1500)); return { ok: false, code: 'reseau', raison: 'Vinted n’a pas répondu.' }; };
+    const t = await P.ouvrir(nav, m, { largeur: 1512, robot: true, url: 'https://www.vinted.fr/member/' + P.UID });
+    try {
+      await t.pg.waitForTimeout(800);
+      // R1
+      await c.publierRetour(RET, { origine: 'clic', uid: P.UID, cible: ID });
+      const e1 = await attendre(t.pg, (e) => e.n === 1 && e.pf);
+      if (e1 && e1.pf) await t.pg.mouse.click(e1.pf.x, e1.pf.y);
+      const e1b = await attendre(t.pg, (e) => e.n === 0, 3000);
+      dit(e1 && e1.n === 1 && e1b && e1b.n === 0, 'robot · R1 la croix ferme la carte « La republication n’a pas abouti »', JSON.stringify([e1, e1b]));
+      await t.pg.waitForTimeout(400);
+      await c.publierRetour(RET, { origine: 'clic', uid: P.UID, cible: ID });   // la série redit la MÊME issue (nouvel identifiant)
+      await t.pg.waitForTimeout(1800);
+      const e1c = await t.pg.evaluate(LIRE);
+      dit(e1c.n === 0, 'robot · R1 fermée pour de bon : la même issue de la même annonce, redite par la série, ne revient pas', JSON.stringify(e1c));
+      // R2 (une autre annonce : pas fermée)
+      await c.publierRetour(RET, { origine: 'clic', uid: P.UID, cible: '5550008' });
+      const e2 = await attendre(t.pg, (e) => e.n === 1 && e.pg);
+      if (e2 && e2.pg) await t.pg.mouse.click(e2.pg.x, e2.pg.y, { clickCount: 1 });
+      const e2b = await attendre(t.pg, (e) => e.gesteOff, 1000);
+      if (e2 && e2.pg) await t.pg.mouse.click(e2.pg.x, e2.pg.y);   // un second clic pendant l'attente
+      dit(e2b && e2b.gesteOff && /En cours/.test(e2b.geste), 'robot · R2 « Réessayer » dit « En cours… » et ne se retouche pas pendant l’attente', JSON.stringify(e2b));
+      const e2c = await attendre(t.pg, (e) => e.resultat, 5000);
+      dit(s.reprises === 1, 'robot · R2 « Réessayer » relance UNE fois par le fond (hors de l’atelier : la reprise du compte)', `reprises : ${s.reprises}`);
+      dit(e2c && e2c.n === 1 && e2c.resultat === 'encore-refuse' && !e2c.pg, 'robot · R2 la réponse refusée REMPLACE le geste dans la carte', JSON.stringify(e2c));
+      try { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, 'robot-r2.png') }); } catch (_) {}
+      if (e2c && e2c.pf) await t.pg.mouse.click(e2c.pf.x, e2c.pf.y);
+      const e2d = await attendre(t.pg, (e) => e.n === 0, 3000);
+      dit(e2d && e2d.n === 0, 'robot · R2 la croix ferme la carte qui dit le résultat', JSON.stringify(e2d));
+      dit(!t.erreurs.length, 'robot · aucune erreur de page', t.erreurs.slice(0, 3).join(' | '));
+    } finally { await t.fermer(); }
+  } finally { await nav.close().catch(() => {}); }
+}
 (async () => {
   const nav = null;
   const R = { controles: [], nonTestes: [], grisesSansRaison: [], petits: [], morts: [], perdus: [], doubles: [], couverts: [], erreurs: [], sansRetour: [], muets: [], leves: [], rendusTombes: 0, essaisPendant: 0 };
@@ -291,10 +345,11 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
       try { fs.writeFileSync(path.join(SORTIE, 'releve.json'), JSON.stringify(R, null, 1)); } catch (_) {}
     }
   } finally { try { if (NAV) await NAV.close(); } catch (_) {} }
+  if (!SEULES.length || SEULES.includes('robot')) await robotRetours();
   try { fs.mkdirSync(SORTIE, { recursive: true }); fs.writeFileSync(path.join(SORTIE, 'releve.json'), JSON.stringify(R, null, 1)); } catch (_) {}
   const L = (l) => (l.length ? `${l.length} :\n      · ` + l.slice(0, 60).join('\n      · ') : '');
   console.log(`\n${R.controles.length} contrôles cliqués ; ${R.essaisPendant} clics pendant une relecture, dont ${R.rendusTombes} avec un rendu tombé pendant l'appui`);
-  dit(R.controles.length > 0, 'le panneau s’ouvre et des contrôles sont cliqués');
+  if (SEULES.join(',') !== 'robot') dit(R.controles.length > 0, 'le panneau s’ouvre et des contrôles sont cliqués');   // `--pages=robot` : la carte du robot seule
   // Un contrôle pas essayé (le navigateur est tombé cinq fois : machine saturée) n'est jamais un vert : il est dit et compté rouge.
   dit(R.nonTestes.length === 0, 'chaque contrôle a pu être essayé', L(R.nonTestes));
   dit(R.couverts.length === 0, 'chaque contrôle reçoit le clic à son centre (rien par-dessus)', L(R.couverts));

@@ -50518,7 +50518,8 @@ async function publierRetour(r, opts = {}) {
   const ent = Object.assign(x, { id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), at: Date.now(),
     origine: ['clic', 'app', 'auto'].includes(o.origine) ? o.origine : 'clic', vu: false,
     ...(/^\d{1,20}$/.test(String(o.uid || '')) ? { uid: String(o.uid) } : {}), ...(/^[\w-]{1,40}$/.test(String(o.cible || '')) ? { cible: String(o.cible) } : {}),
-    ...(o.titre ? { titre: String(o.titre).slice(0, 80) } : {}), ...(o.refaire && typeof o.refaire === 'object' ? { refaire: o.refaire } : {}) });
+    ...(o.titre ? { titre: String(o.titre).slice(0, 80) } : {}), ...(o.refaire && typeof o.refaire === 'object' ? { refaire: o.refaire } : {}),
+    ...(o.toucher === true ? { toucher: true } : {}) });   // (28 déc.) l'issue d'UN toucher du vendeur : toujours dite, même pareille à une fermée
   const ecrit = await avecRetoursEnOrdre(async () => {
     try {
       const l = await lireRetours();
@@ -50718,7 +50719,7 @@ function avecRetoursBrut(ecouteur) {
         if (!ret) return r;
         const refaire = ret.issue === 'echec' && ret.geste === 'reessayer' ? { action: nom, msg: Object.assign({}, msg) } : null;
         const cible = Array.isArray(d0.ids) && /^\d{4,15}$/.test(String(d0.ids[0] || '')) ? String(d0.ids[0]) : '';
-        const ent = await publierRetour(ret, { origine: 'clic', refaire, cible }).catch(() => null);
+        const ent = await publierRetour(ret, { origine: 'clic', refaire, cible, toucher: true }).catch(() => null);
         return Object.assign({}, r, { retour: retourRange(ret), ...(ent ? { retourId: ent.id } : {}) });
       })().then((x) => { try { sendResponse(x); } catch (_) {} }, () => { try { sendResponse(r); } catch (_) {} });
     };
@@ -50737,7 +50738,12 @@ async function retourGeste(msg, sender, ecouteur) {
     return await new Promise((ok) => { const g = ecouteur(Object.assign({}, x.refaire.msg, { from: 'vrm-badge', action: x.refaire.action }), sender, ok); if (g !== true) setTimeout(() => ok({ ok: false }), 50); });
   }
   // 5.805 : « Réessayer » d'une série de republications (aucun message d'origine rangé : le bouton ne faisait RIEN) ⇒ sa reprise.
-  if (msg.geste === 'reessayer' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return atelierReprendre({ id: x.cible, confirme: true }, sender);
+  // (28 déc., Julien : « Réessayer, ça ne marche pas ») une republication hors de l'atelier (demandée par VRM, « À finir ») : l'atelier
+  //    répondait « rien » et le bouton ne faisait RIEN ⇒ la reprise de CE compte (relue chez Vinted, mêmes gardes), une fois.
+  if (msg.geste === 'reessayer' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) {
+    const r = await atelierReprendre({ id: x.cible, confirme: true }, sender);
+    return r && r.code === 'rien' ? repubReprendrePanneau({ id: x.cible, confirme: true }, sender) : r;
+  }
   if (msg.geste === 'reprendre' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return repubReprendrePanneau({ id: x.cible, confirme: true }, sender);
   return { ok: false, code: 'geste' };
 }
