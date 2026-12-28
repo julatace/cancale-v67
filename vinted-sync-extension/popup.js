@@ -68,9 +68,9 @@ try {
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, relacherF, true);
   window.addEventListener('blur', relacherF);
 } catch (_) {}
-// (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste : le second clic (`detail` ≥ 2) d'un bouton est arrêté avant
+// (28 déc., v18-boutons) <double-envoi-regle> UN double clic = UN geste : le second clic (`detail` ≥ 2) est arrêté avant
 //    tout gestionnaire (il retombait sur le bouton redessiné : « Se connecter », « Réessayer » partaient deux fois). Cases et champs libres.
-function vrmDoubleEnvoiF(ev) { if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false; const b = ev.target && ev.target.closest ? ev.target.closest('button, a[href], summary, [role=button]') : null; return !!(b && !b.closest('[data-repete], input, select, textarea, label')); }
+function vrmDoubleEnvoiF(ev) { if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false; const t = ev.target && ev.target.closest ? ev.target : null; return !!(t && !t.closest('[data-repete], input, select, textarea, label')); }
 try { document.addEventListener('click', (ev) => { if (!vrmDoubleEnvoiF(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
 const quandRelache = (fn) => { if (!appuiF) { fn(); return; } if (!apresAppuiF.includes(fn)) apresAppuiF.push(fn); };
 

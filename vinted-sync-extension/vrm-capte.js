@@ -598,6 +598,8 @@
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater). 5.670 (`robotjournal`) : relié ⇒ SA FICHE
   //   (« Maintenant », « Pourquoi ? », ce qu'il a fait) ; pas relié ou pas su ⇒ il le dit, comme avant (le geste « Me connecter »).
   bot.addEventListener('click', async (ev) => {
+    // (28 déc., v18-boutons) <double-envoi-regle> un double clic sur le robot = UN geste (il ouvrait sa fiche puis la refermait aussitôt).
+    if (ev && ev.isTrusted && ev.detail >= 2) return;
     const parPointeur = !!(ev && ev.detail > 0);
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
     if (!ficheRj.hidden) { fermerFicheRj(); return; }

@@ -3597,9 +3597,9 @@ function vrmVerifVisible(sel) {
   const REPETE16 = '[data-repete], [data-rl-delai-plus], [data-rl-delai-moins], [data-gb-moins], [data-gb-plus], [data-ven-plus], [data-msg-plus], [data-ann-plus], [data-ret-plus], [data-ij-plus], input, select, textarea, label';
   function vrmDoubleEnvoi16(ev) {
     if (!ev || !(ev.detail >= 2) || !ev.isTrusted) return false;
+    // N'IMPORTE OÙ dans le panneau : le second clic qui retombe sur le voile d'une feuille à peine ouverte la refermait aussitôt.
     const t = ev.target && ev.target.closest ? ev.target : null;
-    const b = t && t.closest('button, a[href], summary, [role=button], [role=tab], [role=menuitem], [role=switch]');
-    return !!(b && carte.contains(b) && !b.closest(REPETE16));
+    return !!(t && carte.contains(t) && !t.closest(REPETE16));
   }
   try { ombre.addEventListener('click', (ev) => { if (!vrmDoubleEnvoi16(ev)) return; ev.stopImmediatePropagation(); ev.preventDefault(); }, true); } catch (_) {}
   // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).

@@ -108,7 +108,7 @@ const DANS_PAGE = () => {
   observer();
   // Les clics VRAIS qui arrivent aux gestionnaires du panneau (posé sous la racine : la garde du double clic, sur la racine, passe avant).
   let clics = 0;
-  const compteur = () => { const r = racine(); const c = r && (window.__bancFenetre ? document.body : r.querySelector('.carte')); if (!c || c.__bancClics) return; c.__bancClics = true; c.addEventListener('click', (e) => { if (e.isTrusted) clics++; }, true); };
+  const compteur = () => { const r = racine(); const c = r && (window.__bancFenetre ? document.body : r.querySelector('.carte')); if (!c || c.__bancClics) return; c.__bancClics = true; c.addEventListener('click', (e) => { if (e.isTrusted && !(e.target && e.target.closest && e.target.closest('[data-repete], input, select, textarea, label'))) clics++; }, true); };
   compteur();
   window.__banc = { lister, point, etat, rendus: () => rendus, observer, clics: () => clics, compteur,
     ouverte: () => { if (window.__bancFenetre) return true; const r = racine(); const c = r && r.querySelector('.carte'); return !!(c && c.classList.contains('on')); },
