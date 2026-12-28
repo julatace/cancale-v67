@@ -401,6 +401,9 @@
 .av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
 .av-marque-ebay i{--m:url(/marques/ebay.svg);width:52px;height:21px}
+/* (28 déc., Julien : « les titres Vinted et eBay en gris plein ») Les sites OUVERTS à l'encre de la page (monochromes toujours) ; le gris
+   reste aux sites « Bientôt » : un site qu'on peut prendre aujourd'hui ne se lit plus comme éteint. */
+.av-marques>.av-marque-site[data-plateforme-ouverte]{color:var(--encre);opacity:1}
 /* (10 déc., nouveau-vendeur) Au téléphone : les quatre sites sur UNE ligne (texte 13,5 px, eBay réduit d’autant). */
 @media (max-width:759px){.av .av-marque-site{font-size:13.5px;letter-spacing:-.02em}.av .av-marque-vinted i{width:10px;height:15px;margin-right:3px}.av .av-marque-ebay i{width:40px;height:16px}.av .av-marques{column-gap:11px}}
 .av-hero{padding-top:24px}

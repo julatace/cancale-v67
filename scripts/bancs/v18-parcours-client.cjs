@@ -23,7 +23,8 @@ const { lancer } = require('./_navigateur.cjs');
 const RAC = path.join(__dirname, '..', '..');
 const DIST = process.env.BANC_DIST || path.join(RAC, 'dist');
 const PORT = Number(process.env.BANC_PORT) || (21000 + Math.floor(Math.random() * 15000));
-const ORIGINE = `http://localhost:${PORT}`;
+// `BANC_ORIGINE=http://localhost:5199` : un serveur de développement (vite) à la place de dist/ — pour regarder, jamais pour juger une livraison.
+const ORIGINE = process.env.BANC_ORIGINE || `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const VUES = liste('VUES', '390-sombre,390-clair,1512-clair,1512-sombre');
@@ -152,7 +153,7 @@ const PONT = ([email, uid, version]) => {
 async function ouvrir(nav, { W, sombre, base, connecte = false, ext = 'connectee' }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 945 } }), userAgent: tel ? UA_IPHONE : UA_CHROME, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
-  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
+  const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); await require('./_case-majeur.cjs').cocherMajeur(pg);
   const journal = { erreurs: [], horsMachine: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
   pg.on('request', (r) => { const u = r.url(); if (!u.startsWith(ORIGINE) && !/^(data|blob):/.test(u)) journal.horsMachine.push(r.method() + ' ' + u.slice(0, 120)); });
@@ -325,7 +326,7 @@ async function onglet(nav, vueNom) {
 }
 
 (async () => {
-  await new Promise((ok) => srv.listen(PORT, ok));
+  if (!process.env.BANC_ORIGINE) await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     dit(ETAPES_ONGLET.length >= 12, `la liste de l'onglet est lue dans src/admin/parcoursClient/etapes.js (${ETAPES_ONGLET.length})`);
