@@ -72801,11 +72801,23 @@ ${[...new Set(reste)].join("\n")}`;
     favori_trop_ancien: ["favoris trop anciens", "favourites too old", "favoritos demasiado antiguos", "preferiti troppo vecchi", "Favoriten zu alt"],
     contacte_30j: ["déjà contactés ce mois-ci", "already contacted this month", "ya contactados este mes", "già contattati questo mese", "diesen Monat schon kontaktiert"],
     quota_extension: ["limite d’actions de l’heure", "hourly action limit", "límite de acciones por hora", "limite di azioni orario", "Aktionslimit pro Stunde"],
+    // 28 déc. (favauto2) : pourquoi la série automatique ne peut plus envoyer (les favoris restent EN FILE, rien n'est perdu).
+    quota_jour: ["limite du jour atteinte", "daily limit reached", "límite diario alcanzado", "limite giornaliero raggiunto", "Tageslimit erreicht"],
+    jour: ["limite d’actions du jour", "daily action limit", "límite de acciones del día", "limite di azioni del giorno", "Aktionslimit des Tages"],
+    hors_horaires: ["hors de tes horaires", "outside your hours", "fuera de tu horario", "fuori dai tuoi orari", "außerhalb deiner Zeiten"],
+    pause: ["pause de sécurité de VRM", "VRM safety pause", "pausa de seguridad de VRM", "pausa di sicurezza di VRM", "VRM-Sicherheitspause"],
+    onglet: ["aucun onglet Vinted ouvert", "no Vinted tab open", "ninguna pestaña de Vinted abierta", "nessuna scheda Vinted aperta", "kein Vinted-Tab offen"],
+    session: ["session Vinted à renouveler", "Vinted session to renew", "sesión de Vinted por renovar", "sessione Vinted da rinnovare", "Vinted-Sitzung erneuern"],
+    verification: ["vérification demandée par Vinted", "Vinted asks for a check", "Vinted pide una verificación", "Vinted chiede una verifica", "Vinted verlangt eine Prüfung"],
+    compte: ["autre compte dans l’onglet Vinted", "another account in the Vinted tab", "otra cuenta en la pestaña de Vinted", "altro account nella scheda Vinted", "anderes Konto im Vinted-Tab"],
     autre: ["refusés", "refused", "rechazados", "rifiutati", "abgelehnt"]
   };
   var raisonCourte = (code, langue2) => (RAISONS[code] || RAISONS.autre)[L2.indexOf(lg2(langue2))];
   var W = {
     fr: {
+      enFile: (n) => `${n} en file`,
+      envC: (n) => `${n} envoyé${n > 1 ? "s" : ""}`,
+      reprise: (h) => `reprise ${h}`,
       regr: (n) => `${n} favori${n > 1 ? "s" : ""} regroupé${n > 1 ? "s" : ""} (même acheteur)`,
       fav: "Favoris",
       env: (n) => `${n} message${n > 1 ? "s" : ""} envoyé${n > 1 ? "s" : ""}`,
@@ -72821,6 +72833,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "ouvre VRM pour voir pourquoi"
     },
     en: {
+      enFile: (n) => `${n} queued`,
+      envC: (n) => `${n} sent`,
+      reprise: (h) => `resumes ${h}`,
       regr: (n) => `${n} favourite${n > 1 ? "s" : ""} grouped (same buyer)`,
       fav: "Favourites",
       env: (n) => `${n} message${n > 1 ? "s" : ""} sent`,
@@ -72836,6 +72851,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "open VRM to see why"
     },
     es: {
+      enFile: (n) => `${n} en cola`,
+      envC: (n) => `${n} enviado${n > 1 ? "s" : ""}`,
+      reprise: (h) => `se reanuda ${h}`,
       regr: (n) => `${n} favorito${n > 1 ? "s" : ""} agrupado${n > 1 ? "s" : ""} (mismo comprador)`,
       fav: "Favoritos",
       env: (n) => `${n} mensaje${n > 1 ? "s" : ""} enviado${n > 1 ? "s" : ""}`,
@@ -72851,6 +72869,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "abre VRM para ver por qué"
     },
     it: {
+      enFile: (n) => `${n} in coda`,
+      envC: (n) => `${n} inviat${n > 1 ? "i" : "o"}`,
+      reprise: (h) => `riprende ${h}`,
       regr: (n) => `${n} preferit${n > 1 ? "i" : "o"} raggruppat${n > 1 ? "i" : "o"} (stesso acquirente)`,
       fav: "Preferiti",
       env: (n) => `${n} messagg${n > 1 ? "i" : "io"} inviat${n > 1 ? "i" : "o"}`,
@@ -72866,6 +72887,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "apri VRM per vedere perché"
     },
     de: {
+      enFile: (n) => `${n} wartend`,
+      envC: (n) => `${n} gesendet`,
+      reprise: (h) => `weiter ${h}`,
       regr: (n) => `${n} Favorit${n > 1 ? "en" : ""} gebündelt (gleicher Käufer)`,
       fav: "Favoriten",
       env: (n) => `${n} Nachricht${n > 1 ? "en" : ""} gesendet`,
@@ -72894,17 +72918,26 @@ ${[...new Set(reste)].join("\n")}`;
       const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0, parSaut = { ...b.parSaut || {} };
       delete parSaut.meme_acheteur;
       const raison = (f.interrompue === true && RAISONS[f.arret] ? f.arret : null) || premiere(b.parRefus) || premiere(parSaut);
+      const enFile = ent(f.enFile) || 0, reprise = Number.isSafeInteger(f.reprise) && f.reprise > 0 ? f.reprise : 0;
+      if (enFile > 0) return { envoyes: envoyes2, non: 0, echecs: 0, incertains: incertains2, raison: RAISONS[f.arret] ? f.arret : null, interrompue: false, enFile, ...reprise ? { reprise, ...Number.isSafeInteger(f.dit) ? { maintenant: f.dit } : {} } : {} };
       return { envoyes: envoyes2, non: refuses + sautes - regroupes + restent, echecs: refuses + restent, incertains: incertains2, raison, interrompue: f.interrompue === true, ...regroupes ? { regroupes } : {}, ...ent(f.total) ? { total: ent(f.total) - regroupes } : {} };
     }
     const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;
     return { envoyes, non: interrompus, echecs: interrompus || 0, incertains, raison: null, interrompue: f.interrompue === true };
   }
-  var finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0);
+  var finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0 || (n.enFile || 0) > 0 && !!n.raison);
   function redigerFinFavoris(d, langue2 = "fr") {
     const n = d && d.nombres ? d.nombres : nombresFinFavoris(d);
     if (!finFavorisDitQuelqueChose(n)) return null;
     const T3 = W[lg2(langue2)];
     const sep = lg2(langue2) === "fr" ? " : " : ": ";
+    if (ent(n.enFile)) {
+      const jourP = (t) => new Intl.DateTimeFormat("fr", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+      const autreJour = Number(n.reprise) > 0 && jourP(Number(n.reprise)) !== jourP(Number(n.maintenant) > 0 ? Number(n.maintenant) : Date.now());
+      const h = Number(n.reprise) > 0 ? new Intl.DateTimeFormat(lg2(langue2), { timeZone: "Europe/Paris", ...autreJour ? { weekday: "short" } : {}, hour: "2-digit", minute: "2-digit" }).format(new Date(Number(n.reprise))) : "";
+      const tete2 = `${T3.envC(n.envoyes || 0)} · ${T3.enFile(n.enFile)}`;
+      return { title: `${T3.fav}${sep}${tete2}`, body: [n.raison ? raisonCourte(n.raison, langue2) : null, h ? T3.reprise(h) : null, n.incertains ? T3.verif(n.incertains) : null].filter(Boolean).join(" · ") || T3.voir, ligne: tete2 };
+    }
     const tot = ent(n.total), tete = n.envoyes == null ? "" : tot && tot >= n.envoyes ? T3.envSur(n.envoyes, tot) : T3.env(n.envoyes);
     const corps = [n.non ? `${T3.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue2) : ""}` : null, n.incertains ? T3.verif(n.incertains) : null, n.interrompue ? T3.stop : null, ent(n.regroupes) ? T3.regr(n.regroupes) : null].filter(Boolean);
     return { title: `${n.non || n.incertains || n.interrompue ? "" : "✅ "}${T3.fav}${sep}${tete || T3.fini}`, body: corps.length ? corps.join(" · ") : T3.ok, ligne: [tete, n.non ? T3.non(n.non) : ""].filter(Boolean).join(" · ") };
@@ -72921,11 +72954,11 @@ ${[...new Set(reste)].join("\n")}`;
     return { title: tete, body, ligne: tete };
   }
   var E = {
-    fr: { a: (q) => `Message envoyé à ${q}`, sans: "Message envoyé à un favori", offre: (p) => `avec offre ${p}`, lot: (n) => `Lot de ${n} articles`, vide: "Messages aux favoris" },
-    en: { a: (q) => `Message sent to ${q}`, sans: "Message sent to a favouriter", offre: (p) => `with offer ${p}`, lot: (n) => `Bundle of ${n} items`, vide: "Messages to favourites" },
-    es: { a: (q) => `Mensaje enviado a ${q}`, sans: "Mensaje enviado a un favorito", offre: (p) => `con oferta ${p}`, lot: (n) => `Lote de ${n} artículos`, vide: "Mensajes a favoritos" },
-    it: { a: (q) => `Messaggio inviato a ${q}`, sans: "Messaggio inviato a un preferito", offre: (p) => `con offerta ${p}`, lot: (n) => `Lotto di ${n} articoli`, vide: "Messaggi ai preferiti" },
-    de: { a: (q) => `Nachricht an ${q} gesendet`, sans: "Nachricht an Favorit gesendet", offre: (p) => `mit Angebot ${p}`, lot: (n) => `Paket mit ${n} Artikeln`, vide: "Nachrichten an Favoriten" }
+    fr: { reste: (n) => `encore ${n} en file`, a: (q) => `Message envoyé à ${q}`, sans: "Message envoyé à un favori", offre: (p) => `avec offre ${p}`, lot: (n) => `Lot de ${n} articles`, vide: "Messages aux favoris" },
+    en: { reste: (n) => `${n} more queued`, a: (q) => `Message sent to ${q}`, sans: "Message sent to a favouriter", offre: (p) => `with offer ${p}`, lot: (n) => `Bundle of ${n} items`, vide: "Messages to favourites" },
+    es: { reste: (n) => `${n} más en cola`, a: (q) => `Mensaje enviado a ${q}`, sans: "Mensaje enviado a un favorito", offre: (p) => `con oferta ${p}`, lot: (n) => `Lote de ${n} artículos`, vide: "Mensajes a favoritos" },
+    it: { reste: (n) => `altri ${n} in coda`, a: (q) => `Messaggio inviato a ${q}`, sans: "Messaggio inviato a un preferito", offre: (p) => `con offerta ${p}`, lot: (n) => `Lotto di ${n} articoli`, vide: "Messaggi ai preferiti" },
+    de: { reste: (n) => `noch ${n} wartend`, a: (q) => `Nachricht an ${q} gesendet`, sans: "Nachricht an Favorit gesendet", offre: (p) => `mit Angebot ${p}`, lot: (n) => `Paket mit ${n} Artikeln`, vide: "Nachrichten an Favoriten" }
   };
   function redigerFavoriEnvoye(d, langue2 = "fr") {
     const l = lg2(langue2), T3 = E[l], x = d && typeof d === "object" ? d : {};
@@ -72933,7 +72966,8 @@ ${[...new Set(reste)].join("\n")}`;
     const qui = x.qui ? couperMot(String(x.qui), place) : "";
     const prix = montantClair(x.prix, l);
     const objet3 = x.lot ? T3.lot(x.lot) : x.article ? nomCourt(x.article, 60) : "";
-    const body = [objet3, prix ? T3.offre(prix) : ""].filter(Boolean).join(" · ") || T3.vide;
+    const reste = ent(x.reste) ? T3.reste(x.reste) : "";
+    const body = [objet3, prix ? T3.offre(prix) : "", reste].filter(Boolean).join(" · ") || T3.vide;
     return { title: qui ? T3.a(qui) : T3.sans, body, ligne: [qui, objet3].filter(Boolean).join(" · ") };
   }
   var OUTILS_ACHATS = Object.freeze({ t1: "Kops", t3: "Kops", t2: "V-Tools", t4: "Souk" });

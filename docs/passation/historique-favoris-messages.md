@@ -3052,3 +3052,36 @@ après 22 h 40. Ce matin : envois à la main.
   `regrouperMemeAcheteur`) ; les autres « regroupés (même acheteur) », au bilan et dans la notification, pas des échecs.
   Banc `audit-favoris-fin-push` (route réelle, vrai `sendPushToAll`, seul web-push remplacé) ; `--prouve` rouge sur ca263b079a
   et sous 10 mutations.
+
+## 28 déc. 2026 (soir) · « L'extension continue à envoyer pendant que je suis pas là » (lot favauto2, branche `claude/v18-favauto2-28dec`)
+
+Julien : « une fois que mon article… envoyé mes favoris, s'il y en a d'autres à envoyer, l'extension continue à en envoyer pendant que
+je suis pas là » ; « je reçois une notification comme quoi les favoris c'est marqué fait, et c'est marqué en file » (iPhone : 2 lignes
+« En file », « 0 sur 2 envoyés »).
+
+**Mesuré (lecture seule, scalaires)** : mode auto allumé (30/jour, 12/h choisis par lui, 0–24 h). Du 28 déc. 10 h 50 à 19 h 17 UTC,
+AUCUN tour de l'agent n'a rien écrit chez VRM (ni message, ni favori écarté, ni saut ; `autoEnvois` vide sur la période) alors que
+~23 favoris arrivaient et que l'extension (5.817.0) lisait Vinted au moins de 17 h 56 à 18 h 43. À 19 h 18 un message auto part
+(« Message envoyé à un favori », sans pseudo) ; à 19 h 19 il lance à la main un lot de 2 (« 0 sur 2 ») : 1 parti à 19 h 20, l'autre
+« pas parti » (étape historique, rien écrit), puis la présence dit `attente: onglet` — c'est l'écran « En file ». La notification
+« fait » était celle du message AUTO de 19 h 18 (aucune notification de fin ce jour-là) : rien ne disait que d'autres attendaient.
+Les journaux de l'agent restent dans le navigateur : la cause exacte du trou n'est pas lisible depuis la base. Dans le code, un
+chemin le produit à coup sûr (rouge sur l'ancien code : 0 message en 7 h) : une carte lancée à la main qui ATTEND (onglet, autre
+compte, VRM…) reste `actif` sans relire VRM, et `piloteFavorisTick` répondait `occupe` avant même la cloche et VRM.
+
+**Corrigé** :
+- `carteRetientAgent` (background.js) : une carte qui attend, ou figée depuis 2 min, est relue chez VRM (lecture de VRM seule) ; lot
+  fini ⇒ la carte est close et l'agent repart ; lot vivant ⇒ elle garde la main (jamais deux séries) et l'agent dit SA raison
+  (`occupe` + `raison: onglet…` ⇒ l'app montre « aucun onglet Vinted »).
+- `signalerArretAuto` ⇒ route `auto_arret` (onglet, session, vérification, pause Vinted, plafond d'actions du jour) : une fois par
+  raison, au plus toutes les 30 min ; `arretSerieAuto` (favoris-auto.js) notifie UNE fois si des favoris attendent ; la limite du
+  jour, ses horaires et la pause de VRM le font côté serveur. Texte : « Favoris : 3 envoyés · 12 en file » / « limite du jour
+  atteinte · reprise 20:15 » (le jour si ce n'est pas aujourd'hui). La limite de l'heure ne notifie pas (elle repart dans l'heure).
+- « Fait » (fin de série auto) seulement si rien n'est compté à venir ni posé en file. Chaque « Message envoyé » dit « encore N en
+  file » s'il en reste (lot à la main : ses favoris pas partis ; auto : `aVenir` − 1).
+- Aucune limite ni défaut changé (15/h, 50 actions/h, 20–60 s, plafond du jour, pause 403/429, arrêt au captcha).
+- Preuves : `scripts/audit-favoris-continu.cjs` (vrai background.js, vraie file, 7 h simulées, 18 favoris d'un coup puis un toutes
+  les 4 à 9 min : 30 partis, 15 max/heure, ≥ 60 s, plafond 30 tenu, « en file » dit une fois) ; `--prouve` rouge sur la base et sous
+  6 mutations. `audit-favoris-fin-push` N8–N10 (vraie route, vrai envoi) ; `audit-favoris-auto-pilote` P5 et `audit-favori-notif` N1
+  mis à la règle (rouges sous mutation).
+- Geste de Julien : installer l'extension 5.818.0 (il avait la 5.817.0).
