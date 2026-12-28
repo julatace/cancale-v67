@@ -19,7 +19,7 @@
 //    d'ouvrir (le fond d'une feuille, qui la referme ; le « Oui » d'une confirmation, touché sans être lu) ou sur le même bouton
 //    (la même demande repart). Le second clic d'un double clic (souris : `detail` ≥ 2 ; doigt : ≤ 350 ms et ≤ 24 px du premier)
 //    est arrêté en capture, AVANT l'app. Restent libres : les champs, les cases, les étiquettes, les listes, et tout contrôle
-//    marqué `data-repete` (un pavé numérique, un « + / − » qui se touche plusieurs fois de suite). Ni le clavier (`detail` 0) ni
+//    marqué `data-repete`, une touche du pavé de « Compléter », un pas « + / − » (un seul signe affiché) : ils se touchent plusieurs fois de suite. Ni le clavier (`detail` 0) ni
 //    un clic fabriqué par le code ne sont concernés.
 //
 //  Rien n'est retiré : aucune confirmation, aucun garde-fou. Le double clic en fait MOINS, le rattrapage refait le geste que le
@@ -32,7 +32,17 @@ export const DOUBLE_DOIGT_MS = 350;
 export const DOUBLE_DOIGT_PX = 24;
 // Ce qui se touche plusieurs fois de suite par nature : jamais arrêté, jamais rattrapé (le navigateur s'en charge).
 const LIBRE = 'input, select, textarea, label, option, [contenteditable=""], [contenteditable="true"], [role="spinbutton"], [role="slider"], [data-repete]';
-const libre = (el) => { try { return !!(el && el.closest && el.closest(LIBRE)); } catch (_) { return false; } };
+// Un pas « + / − » (un seul signe pour nom affiché) et les touches d'un pavé (« Compléter ») se touchent plusieurs fois de suite.
+const PAS = /^[+−–-]$/;
+const REPETE = '[data-repete], [data-cp-touche], [data-cm-zoom]';
+export const libre = (el) => {
+  try {
+    if (!el || !el.closest) return false;
+    if (el.closest(LIBRE) || el.closest(REPETE)) return true;
+    const b = actionnable(el);
+    return !!(b && PAS.test(String(b.textContent || '').trim()));
+  } catch (_) { return false; }
+};
 const grise = (el) => !!(el && (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('[inert]')));
 const signaler = (nom) => { try { window.dispatchEvent(new CustomEvent(nom)); } catch (_) { /* rien */ } };
 

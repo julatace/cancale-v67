@@ -46,7 +46,8 @@ function el(tag, { attrs = {}, texte = '', parent = null } = {}) {
     hasAttribute(n) { return !!this.attributes.find((x) => x.name === n); },
     closest(sel) {
       for (let p = this; p; p = p.parentElement) {
-        if (/data-repete/.test(sel) && p.hasAttribute('data-repete')) return p;
+        if (/data-repete/.test(sel) && (p.hasAttribute('data-repete') || p.hasAttribute('data-cp-touche'))) return p;
+        if (/^\[data-repete\]/.test(sel)) continue;
         if (/\[inert\]/.test(sel) && sel.trim() === '[inert]') { if (p.hasAttribute('inert')) return p; continue; }
         if (/^(input|select|textarea|label|option)/.test(sel) && /^(input|select|textarea|label|option)$/.test(p.localName)) return p;
         if (/^button/.test(sel) && SEL.test(p.localName)) return p;
@@ -93,7 +94,8 @@ async function monde(dossier) {
     const champ = el('input'); const c2 = M.ev('click', { target: champ, detail: 2 });
     const rep = el('button', { attrs: { 'data-repete': '' }, texte: '+' }); const r2 = M.ev('click', { target: rep, detail: 2 });
     const lab = el('label'); const l2 = M.ev('click', { target: lab, detail: 3 });
-    dit(!c2.arrete && !r2.arrete && !l2.arrete, 'D3 un champ, une étiquette, un contrôle data-repete ne sont jamais arrêtés'); }
+    const pas = el('button', { texte: ' − ' }); const p2 = M.ev('click', { target: pas, detail: 2 });
+    dit(!c2.arrete && !r2.arrete && !l2.arrete && !p2.arrete, 'D3 un champ, une étiquette, un contrôle data-repete, un pas « − » ne sont jamais arrêtés'); }
 
   // R1–R4
   { const M = await monde(dossier); const vieux = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' }); const neuf = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' });
