@@ -60464,16 +60464,20 @@ async function exclureMembrePanneau(msg, sender) {
   return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
 }
 // La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
+// (28 déc., lot exclus) Un PSEUDO tapé dans l'app (numéro pas encore vu) : montré par son pseudo (la clé de sa ligne), et
+//    « Réintégrer » le retire par ce pseudo — jamais une ligne vide ni un bouton qui ne fait rien.
+const exclusVusPanneau = (l) => l.filter((e) => e && e.site === 'vinted' && (e.id || e.pseudo)).map((e) => (e.id ? e : Object.assign({}, e, { id: String(e.pseudo) }))).slice(0, 500);
 async function membresExclusPanneau(msg) {
   if (msg && msg.reintegrer) {
     const id = String(msg.id || ''), portee = exclusionCompte('vinted', msg.portee);
-    if (!/^\d{1,20}$/.test(id)) return { ok: false, code: 'identifiant', raison: 'Identifiant illisible.' };
-    const r = await appelExclusApi({ action: 'crmreintegrer', site: 'vinted', id, ...(portee ? { portee } : {}) });
+    const ps = /^\d{1,20}$/.test(id) ? '' : pseudoVinted(id);
+    if (!/^\d{1,20}$/.test(id) && !ps) return { ok: false, code: 'identifiant', raison: 'Identifiant illisible.' };
+    const r = await appelExclusApi({ action: 'crmreintegrer', site: 'vinted', ...(ps ? { pseudo: ps } : { id }), ...(portee ? { portee } : {}) });
     if (!r.ok) return r;
-    return { ok: true, l: r.exclus.filter((e) => e && e.site === 'vinted') };
+    return { ok: true, l: exclusVusPanneau(r.exclus) };
   }
   const l = await listeExclusMembres();
-  return Array.isArray(l) ? { ok: true, l: l.filter((e) => e && e.site === 'vinted').slice(0, 500) } : { ok: false, code: 'lecture', raison: 'Ta liste n’a pas pu être relue.' };
+  return Array.isArray(l) ? { ok: true, l: exclusVusPanneau(l) } : { ok: false, code: 'lecture', raison: 'Ta liste n’a pas pu être relue.' };
 }
 // <note-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-note-acheteur.cjs --recopie).
 const NA_SEUIL_DEFAUT = 1.5;
