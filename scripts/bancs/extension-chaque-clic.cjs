@@ -20,7 +20,8 @@
 //  Usage : node scripts/bancs/extension-chaque-clic.cjs [--pages=accueil,annonces] [--max=40] [--seul=<expression>]
 //  Sans option, TOUT est cliqué (chaque page, chaque contrôle visible) : compter 20 à 40 s par contrôle sur une machine libre.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant (§6.1).
-//  `MUTATION=rendu` : une copie de l'extension SANS la garde du rendu pendant l'appui (<clic-garde-regle>) ⇒ B doit rougir.
+//  `MUTATION=rendu` : une copie de l'extension SANS la garde du rendu pendant l'appui (<clic-garde-regle>), sur l'ancien rendu
+//     qui remplace tout (`__vrmRenduRemplace`) ⇒ B doit rougir. `MUTATION=remplace` (ancien rendu, garde gardée) : vert.
 //  `MUTATION=double` : une copie où la garde du double envoi est retirée (<double-envoi-regle>) ⇒ C doit rougir.
 //  `MUTATION=pourquoi` : un « Pourquoi ? » ouvert n'est plus gardé d'un rendu à l'autre (<pourquoi-garde-regle>) ⇒ B rougit sur « Pourquoi ? ».
 // ════════════════════════════════════════════════════════════════════════════
@@ -36,7 +37,13 @@ if (process.env.MUTATION) {
   process.on('exit', () => { try { fs.rmSync(dst, { recursive: true, force: true }); } catch (_) {} });   // la copie (des liens) ne reste pas
   for (const f of fs.readdirSync(SRC)) fs.symlinkSync(path.join(SRC, f), path.join(dst, f));
   const MUT = {
-    rendu: ['vrm-badge.js', (t) => t.replace('if (appui16 && appui16.on) { appui16.differe = true; return; }', '')],
+    // (28 déc., réunion avec le lot « stable ») Le rendu RÉCONCILIÉ (<rendu-garde-regle>) garde déjà le bouton enfoncé : sans la
+    //    garde du clic seule, aucun clic ne se perd (les deux règles se doublent, c'est voulu). La mutation juge donc la garde du
+    //    clic SEULE : sur l'ancien remplacement (`__vrmRenduRemplace`, le secours de vrm-badge.js) ET sans elle ⇒ rouge.
+    //    (Le rendu réconcilié seul est jugé par `extension-stable` sous `MUTATION=recree`.)
+    rendu: ['vrm-badge.js', (t) => { const u = t.replace('if (appui16 && appui16.on) { appui16.differe = true; return; }', ''); return u === t ? t : 'globalThis.__vrmRenduRemplace = true;\n' + u; }],
+    // Le témoin de la précédente : l'ancien remplacement AVEC la garde du clic ⇒ vert (la garde suffit seule).
+    remplace: ['vrm-badge.js', (t) => 'globalThis.__vrmRenduRemplace = true;\n' + t],
     double: ['vrm-badge.js', (t) => t.replace('if (!vrmDoubleEnvoi16(ev)) return;', 'return;')],
     pourquoi: ['vrm-badge.js', (t) => t.replace('    pqRouvrir16(el, ouverts);\n', '')],
   }[process.env.MUTATION];

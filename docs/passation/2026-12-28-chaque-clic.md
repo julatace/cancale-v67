@@ -76,3 +76,16 @@ Mutations, chacune rouge : `rendu` (5 clics perdus sur 5), `double` (5 doubles),
 Pas jugé ici (rapporté) : **135 cibles sous 44 px** à 1512 (lignes de la barre latérale 211×32, segments 64×30, boutons
 36 px, menus « … » 32×32) — la mise en page appartient au lot stabilité/design. Le robot et les calques posés sur les
 pages Vinted ne sont pas cliqués par ce banc (garde du robot posée et relue, non mesurée à la souris).
+
+## Réunion avec le lot « stable » (28 déc. soir, branche `claude/v18-reconcilie-28dec`)
+
+Les deux lots réécrivaient le rendu du panneau ; les deux règles sont gardées et se doublent :
+- `poserHtml` (vrm-badge.js) : volets ouverts relevés (`pqOuverts16`) → rendu RÉCONCILIÉ (`reconcilier`, <rendu-garde-regle>)
+  → volets rouverts (`pqRouvrir16`, <pourquoi-garde-regle>) ; `rendre()` attend toujours le relâché (<clic-garde-regle>) ;
+  le second clic d'un double clic reste arrêté (<double-envoi-regle>). popup.js : réconciliation + attente du relâché + double clic.
+- Conséquence mesurée : avec le rendu réconcilié, plus AUCUN rendu n'enlève le bouton enfoncé ; retirer la seule garde du clic
+  ne perd plus de clic. `MUTATION=rendu` juge donc la garde du clic SEULE, sur l'ancien remplacement (`__vrmRenduRemplace`) :
+  4 clics perdus sur 5 (rouge) ; témoin `MUTATION=remplace` (ancien remplacement, garde gardée) : vert. Le rendu réconcilié
+  seul reste jugé par `extension-stable` sous `MUTATION=recree` (rouge).
+- `santeCarte` (lecture de la carte « santé », cache de 30 s) est classée lecture : relue par un rendu quand son cache expire,
+  elle faisait compter un « double » sur une machine lente (« Achats d'un autre outil », « Offre groupée »), jamais un geste.
