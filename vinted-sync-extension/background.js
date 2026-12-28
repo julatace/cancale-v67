@@ -62466,6 +62466,57 @@ async function raApercu(uid, R, exemple) {
   const red = await raRediger({ plan, faits, messages, pseudo: reel ? f.login : '', R, deja: [], auto: true, regles: [], article: reel ? f.conv : '' });
   return red.texte ? Object.assign(dit, { texte: red.texte, source: red.source }) : Object.assign(dit, { atoi: true, raison: red.raison || '' });
 }
+// ══ v18 (28 déc., Julien : « Les messages à répondre, on comprend rien […] j'ai l'impression que l'IA ne répond même pas aux personnes ») ══
+// LA RÉPONSE PROPOSÉE d'UNE conversation ouverte dans le panneau. Avant, le panneau ne montrait que des modèles par mots-clés
+// (« Sans IA : mots-clés seulement ») : l'IA de Chrome, prête, n'écrivait jamais rien dans une conversation. Ici, sur la même décision
+// que le moteur (`raDecider`, mode MANUEL), dans cet ordre : SA réponse notée pour CET article ; sinon l'IA de CE Chrome (gratuite,
+// sur l'appareil, dans son offre — jamais l'IA en ligne, qui coûterait un crédit à chaque ouverture) passée au filtre (aucun prix,
+// délai, état ou mesure qui ne soit dans l'annonce) ; sinon le modèle varié des règles. Une question de prix n'a PAS de texte (un
+// montant ne s'écrit qu'avec SA vraie offre). RIEN n'est envoyé, rien n'est noté au journal : c'est SON « Envoyer » (le chemin
+// `repondreCarte`, ses gardes) qui fait partir le texte, modifié ou non.
+async function raProposer(uid, conv, R0) {
+  if (!/^\d{1,20}$/.test(String(uid || '')) || !estIdConv(conv)) return { ok: false, code: 'conv' };
+  const f = await filVintedRange(String(uid), conv).catch(() => null);
+  if (!f) return { ok: false, code: 'fil' };
+  if (f.achat) return { ok: true, texte: null, raison: 'achat' };                 // ici il achète : jamais une réponse proposée à SON vendeur
+  const [d, reg, notesLg] = await Promise.all([donneesInfosPage(String(uid)).catch(() => null), offreAutoReglages().catch(() => null), rartLigneLue(false).catch(() => null)]);
+  const etats = d ? await etatsAnnonces(String(uid), Date.now()).catch(() => null) : null;
+  if (!d || !d.parId || !etats) return { ok: false, code: 'lecture' };          // son dressing pas lu ⇒ rien d'inventé
+  const it = f.item ? d.parId[f.item] : null;
+  if (!it) return { ok: true, texte: null, raison: f.vend ? 'article_pas_lu' : 'pas_sa_vente' };
+  const R = raReglage(Object.assign({}, R0 || {}, { actif: true })), langueV = langueFond();
+  const { faits, signaux } = raFaitsDe(it);
+  const gdA = reg ? offreGardeDit(reg.garde, f.item, Date.now()) : 'garde-absente';
+  const etatA = gdA === 'vendue-ailleurs' ? 'vendue_ailleurs' : etats.de(f.item);
+  let plancherC = null; if (reg) { const refs = await prixRefsOuvrir(); plancherC = raPlancher(planchersRef(refs, reg, f.item, faits.prixC ? faits.prixC / 100 : null).mini, null, null); }
+  const ctx = { langueUi: langueV, langueDetectee: null, mode: 'manuel', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues: new Set(), lot: f.lot === true, accord: false, plancherC, dejaC: [] };
+  const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
+  ctx.manques = iacManques(rrQuestionEnAttente(f.messages), construireContexte({ annonce: annonceCx, plancherC, messages: f.messages }));
+  const plan = raDecider(ctx);
+  const base = { ok: true, question: plan && plan.question ? String(plan.question).slice(0, 300) : '', type: (plan && plan.type) || '' };
+  if (!plan || plan.geste === 'rien') return Object.assign(base, { texte: null, raison: String((plan && plan.raison) || 'vide') });
+  // SA réponse notée pour CET article (5.783), mot pour mot, d'abord.
+  if (notesLg && ctx.enLigne && !ctx.vendue) { const cats = rrQuestions(plan.question).map((c) => c.cat), dn = rartDecision(rartNotesDe(notesLg, f.item) || [], rartSujetsQuestion(plan.question, cats), cats.filter((c) => !RART_DE_CATEGORIE[c]));
+    if (dn && dn.texte && !dn.aLui && !MESSAGE_SUR.risquesMessage(dn.texte, 'vinted').length) return Object.assign(base, { texte: dn.texte, source: 'note' }); }
+  if (plan.geste === 'negocier') return Object.assign(base, { texte: null, raison: 'prix' });
+  if (plan.geste === 'au_vendeur' && !plan.verifier) return Object.assign(base, { texte: null, raison: String(plan.raison || '') });
+  if (plan.geste === 'au_vendeur') {   // un sujet que l'annonce ne dit pas : « je vérifie » (modèle sûr, sans chiffre), le sujet nommé
+    const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja: [], question: plan.question });
+    return Object.assign(base, tv ? { texte: tv, source: 'modele', manque: String(plan.manque || '') } : { texte: null, raison: 'info_absente', manque: String(plan.manque || '') });
+  }
+  let texte = null, source = '', iaVue = 'absente';
+  if (!raQuestionSimple(plan)) {
+    iaVue = await raEtatIA(plan.langue).catch(() => 'absente');
+    if (iaVue === 'disponible') {
+      const cx = construireContexte({ annonce: annonceCx, plancherC, messages: f.messages });
+      const o = await fiaAvecDelai(raTourChrome(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: f.messages, pseudo: f.login, profil: R.profil, deja: [], contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue), 30000).catch(() => null);
+      const t = o ? raTexteIA(o) : null;
+      if (t && raFiltre(t, { faits, plan, question: plan.question, pseudo: f.login, regles: [] }).ok && !MESSAGE_SUR.risquesMessage(t, 'vinted').length) { texte = t; source = 'ia'; }
+    }
+  }
+  if (!texte) { const tm = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja: [], question: plan.question }); if (tm) { texte = tm; source = 'modele'; } }
+  return Object.assign(base, texte ? { texte, source } : { texte: null, raison: 'modele_absent' }, { ia: iaVue });
+}
 function raGeneration() { const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) { for (let i = 0; i < g.length; i++) g[i] = Math.floor(Math.random() * 256); } return Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''); }
 async function raTourEnLigne(systeme, texte, schema, article, generation = '', dit = null) {
   const gen = generation || raGeneration();   // (27 déc.) la même génération pour UNE réponse (montant relu, puis texte) = UN crédit
@@ -62896,6 +62947,8 @@ async function raCarte(msg, sender) {
     offresTick().catch(() => {}); return { ok: true };
   }
   if (quoi === 'apercu') { const Ba = await bleamCompte(o.uid).catch(() => null); return Ba ? raApercu(o.uid, Ba.repondreAcheteurs, msg.exemple) : { ok: false, code: 'lecture' }; }
+  // v18 (28 déc.) LA RÉPONSE PROPOSÉE d'une conversation de CE compte (rien n'est envoyé ni noté : son « Envoyer » décide).
+  if (quoi === 'proposer') { const Bp = await bleamCompte(o.uid).catch(() => null); return raProposer(o.uid, String((msg && msg.conv) || ''), Bp ? Bp.repondreAcheteurs : null); }
   // 5.808 (`iaicimessages`, 27 déc., Julien : « il faut qu'on puisse activer ça ») SON interrupteur, ICI (Messages, Activité) : la même écriture que
   //    l'app (`reglageAutoCarte`, comparer-et-échanger, relue) ; allumer = SA confirmation. Arrêtée par un frein de Vinted ⇒ « Reprendre » pose une
   //    nouvelle heure d'allumage (éteindre puis allumer), la seule qui lève l'arrêt.
@@ -62915,7 +62968,9 @@ async function raCarte(msg, sender) {
   const recents = j.slice(-40).reverse(), noms = await numerosDesUuid(o.uid, [recents.map((e) => ({ id: e.conv }))]).catch(() => new Map());
   const porte = await iaDansOffre().catch(() => 'pas-su');
   const enLigne = porte === 'oui' ? await raEnLigneActive().catch(() => false) : false;
-  return { ok: true, uid: o.uid, reglage: R, porte, enLigne, etatIa: _raEnLigne.etat || null, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
+  // v18 (28 déc.) « Compte précieux » bloque toute réponse seule : allumée, elle ne répondait jamais, sans que rien le dise.
+  const precieux = !!(R && R.actif === true && (await precieuxBloque(o.uid, 'reponse').catch(() => null)));
+  return { ok: true, uid: o.uid, reglage: R, porte, enLigne, precieux, etatIa: _raEnLigne.etat || null, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
     decisions: recents.map((e) => ({ id: e.id, at: e.at, du: Number(e.du) || null, attend: String(e.attend || ''), envolAt: Number(e.envolAt) || null, finAt: Number(e.finAt) || null, alias: noms.get(String(e.conv || '').toLowerCase()) || '', titre: String(e.titre || '').slice(0, 120), pseudo: String(e.pseudo || '').slice(0, 40), sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
 }
 
