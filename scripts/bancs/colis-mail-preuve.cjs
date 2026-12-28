@@ -1,7 +1,7 @@
 // BANC — COLIS À RETIRER : « VOIR L'E-MAIL » DE CHAQUE PREUVE (28 déc. 2026, lot mailpreuve), base INVENTÉE, réseau fermé.
 //   Julien : « sur les colis à retirer, je veux bien le lien à chaque fois du mail. Quand on clique dessus et qu'on fait détail,
 //   mettre le lien du mail qui a permis de voir que c'était bien ça. Comme ça, si on a un doute, on vérifie. »
-//   Deux colis au même point (données inventées, dépôt public) :
+//   Deux colis à deux points (données inventées, dépôt public) :
 //     · P — son arrivée prouvée par l'e-mail A, son code par l'e-mail C (un autre), et un rappel R plus récent (le dernier) ;
 //     · M — arrivée et code prouvés par l'e-mail X, que la base ne garde plus (la route répond `email: null`).
 //   Exige (390 tactile et 1512, clair et sombre) :
@@ -9,7 +9,7 @@
 //     E2 « Voir l'e-mail » du code ouvre l'e-mail C : la route est appelée avec C seul, la feuille porte C, son sujet et son texte ;
 //     E3 « Retour » ferme l'e-mail, le détail du colis reste ouvert ;
 //     E4 M : une preuve (arrivée et code) ; son e-mail ouvert dit « E-mail introuvable », aucun sujet, aucun autre e-mail montré ;
-//     E5 cibles ≥ 44 px, rien ne déborde, aucune erreur de page.
+//     E5 cibles ≥ 44 px au doigt (à la souris : la hauteur de « Suivre le colis »), rien ne déborde, aucune erreur de page.
 //   SHOTS=dossier : les captures. BANC_PORT=… : une app déjà servie ; sinon le dist (BANC_DIST).
 'use strict';
 require('./_porte-banc.cjs'); require('../_horloge-notif.cjs');
@@ -36,7 +36,7 @@ function ajouter(b) {
   const lieu = 'RELAIS DU BANC D ESSAI, 5 RUE DE LA PREUVE, 29200 BREST';
   const mail = (n, x) => b.rows.push({ id: 'email_track_mondialrelay_' + n, data: { type: 'suivi', carrier: 'mondialrelay', suivi: n, status: 'available', subject: `Votre colis ${n} est disponible`, arriveLe: at, emailAt: at, receivedAt: at, limite: lim, account: '', lieu, ...x } });
   mail('55207001', { code: '771122', emailArrivee: A, emailCode: C, emailRecu: Rr });
-  mail('55207002', { code: '660033', emailArrivee: X, emailCode: X, emailRecu: X });
+  mail('55207002', { code: '660033', emailArrivee: X, emailCode: X, emailRecu: X, lieu: 'EPICERIE DE LA PREUVE, 9 RUE DU TEMOIN, 29600 MORLAIX' });
 }
 async function ouvrir(nav, vp, sombre) {
   const b = fabriquer({ comptes: 1 }), at = '2026-11-01T10:00:00.000Z'; enrichir(b); ajouter(b);
@@ -67,14 +67,16 @@ async function ouvrir(nav, vp, sombre) {
 }
 const clic = (pg, s) => pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.closest('[inert], [aria-hidden="true"]')); if (e) e.click(); return !!e; }, s);
 // Le détail d'un colis : son comptoir (le point de sa carte), puis « Détails » sur SA diapo.
-async function detail(pg, code) {
-  const carte = `[data-av-rangee-code="${code}"]`;
+// Les deux colis du même point sont UNE pile (la carte du dessus seule se touche) : le comptoir s'ouvre par elle.
+async function detail(pg, code, depuis = code) {
+  const carte = `[data-av-rangee-code="${depuis}"]`;
   await pg.locator(carte).first().scrollIntoViewIfNeeded().catch(() => {});
   const ouvert = await clic(pg, `${carte} .apt-cote-lieu, ${carte} .av3-cr-titre, ${carte} .av3-cr-ouvrir`);
   await pg.waitForSelector('[data-gc]', { timeout: 8000 }).catch(() => {});
   // Au comptoir, aller à CE colis (diapo par diapo), puis « Détails ».
   for (let i = 0; i < 8; i++) {
-    const ici = await pg.evaluate((c) => { const d = [...document.querySelectorAll('[data-gc-diapo]')].find((x) => x.getAttribute('aria-hidden') !== 'true'); return !!d && (d.innerText.replace(/\s/g, '').includes(c)); }, code);
+    const ici = await pg.evaluate((c) => { const d = [...document.querySelectorAll('[data-gc-diapo]')].find((x) => x.getAttribute('aria-hidden') !== 'true'); return !!d && String(d.getAttribute('data-gc-code') || '').replace(/\D/g, '') === c; }, code);
+    if (process.env.DEBUG) console.log('diapos', await pg.evaluate(() => [...document.querySelectorAll('[data-gc-diapo]')].map((x) => x.getAttribute('data-gc-code') + (x.getAttribute('aria-hidden') === 'true' ? '' : '*')).join(',')));
     if (ici) break;
     if (!(await clic(pg, '[data-gc-suivant]:not([disabled])'))) break; await pg.waitForTimeout(350);
   }
@@ -95,7 +97,7 @@ async function fermerDetail(pg) {
   const VUES = String(process.env.VUES || '390-clair,390-sombre,1512-clair,1512-sombre').split(',');
   try {
     for (const v of VUES) {
-      const [w, th] = v.split('-'), vp = { width: Number(w), height: Number(w) < 600 ? 844 : 950 }, sombre = th === 'sombre', T = `${w} ${th}`;
+      const [w, th] = v.split('-'), vp = { width: Number(w), height: Number(w) < 600 ? 844 : 950 }, sombre = th === 'sombre', T = `${w} ${th}`, tel = vp.width < 600;
       const { ctx, pg, err, lus } = await ouvrir(nav, vp, sombre);
       const shot = async (nom) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `mail-preuve-${w}-${th}-${nom}.png`) }); } };
       // E1
@@ -103,8 +105,15 @@ async function fermerDetail(pg) {
       const p = await preuves(pg);
       dit(p.length === 2 && p[0].roles === 'arrivee' && p[0].voir === A && p[1].roles === 'code' && p[1].voir === C && !p.some((x) => x.voir === Rr), `${T} E1 le détail montre l’e-mail de l’arrivée (A) et celui du code (C), jamais le rappel`, { o, p });
       await shot('detail');
-      const cible = await pg.evaluate(() => [...document.querySelectorAll('[data-qr-plein] [data-qr-voir-email]')].map((e) => Math.round(e.getBoundingClientRect().height)));
-      dit(cible.length === 2 && cible.every((h) => h >= 44), `${T} E5 « Voir l’e-mail » : cibles ≥ 44 px`, cible);
+      // 44 px AU DOIGT (§7, et le contrat de <Bouton> : « toujours 44 au doigt ») ; à la souris, la hauteur des
+      // autres boutons de la même feuille (« Suivre le colis »), jamais moins de 32.
+      const cible = await pg.evaluate(() => {
+        const h = (e) => Math.round(e.getBoundingClientRect().height);
+        const voisin = document.querySelector('[data-qr-plein] [data-qr-plein-suivre]');
+        return { voir: [...document.querySelectorAll('[data-qr-plein] [data-qr-voir-email]')].map(h), voisin: voisin ? h(voisin) : null };
+      });
+      dit(cible.voir.length === 2 && (tel ? cible.voir.every((h) => h >= 44) : cible.voisin != null && cible.voir.every((h) => h >= 32 && h >= cible.voisin)),
+        tel ? `${T} E5 « Voir l’e-mail » : cibles ≥ 44 px au doigt` : `${T} E5 « Voir l’e-mail » : aussi haut que « Suivre le colis » à la souris`, cible);
       // E2
       lus.length = 0;
       await clic(pg, `[data-qr-plein] [data-qr-voir-email="${C}"]`);
