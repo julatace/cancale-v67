@@ -21,7 +21,13 @@
 //  vérifie » ; une lecture du site POSTÉRIEURE à sa marque qui montre encore l'annonce ⇒ « encore en ligne », redemandé.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { estPropose } from './plateformes-ouvertes.js';
+
 export const SITES_GUIDE = ['leboncoin', 'ebay', 'vestiaire', 'vinted'];
+// (28 déc., Julien devant « Retirée partout » : « pourquoi j'ai pas eBay ? C'est débile. Enlève Le Bon Coin et Vestiaire
+// Collective. ») Les sites MONTRÉS : ceux qui sont ouverts à tous (api/_lib/plateformes-ouvertes.js `PLATEFORMES_POUR_TOUS`, la
+// seule liste) — Vinted et eBay aujourd'hui. Un site rouvert revient seul ; aucun moteur ne change (ce qui est montré seulement).
+export const sitesGuideMontres = () => SITES_GUIDE.filter((s) => estPropose(s));
 export const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 export const PLATEFORME = NOM_SITE;   // la clé de « À retirer ailleurs » (src/retirerAilleurs.js `cleSite`) : « Leboncoin:compte:id »
 const ID_OK = /^[\w-]{3,40}$/;
@@ -97,11 +103,11 @@ export function etatLigne({ item, registre, masquees, ebay, marques, reglage, eb
 
 // Le guide : une carte par VENTE (N°), ses annonces encore à retirer ailleurs, et la progression. `null` = pas su (liste absente
 // ou illisible : rien n'est dit, jamais « rien à retirer »).
-export function guideRetraits({ liste, registre, masquees, ebay, marques, reglage, ebayAuto = true }) {
+export function guideRetraits({ liste, registre, masquees, ebay, marques, reglage, ebayAuto = true, sites = SITES_GUIDE }) {
   if (!liste || typeof liste !== 'object' || !Array.isArray(liste.items)) return null;
   const parNum = new Map();
   const ajouter = (e, pasSur) => {
-    if (!e || typeof e !== 'object' || !SITES_GUIDE.includes(e.site) || e.id == null || !ID_OK.test(String(e.id))) return;
+    if (!e || typeof e !== 'object' || !SITES_GUIDE.includes(e.site) || !(Array.isArray(sites) ? sites : SITES_GUIDE).includes(e.site) || e.id == null || !ID_OK.test(String(e.id))) return;
     const num = String(e.num || '');
     if (!num) return;
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), venteC: Number.isInteger(e.venteC) ? e.venteC : null, titre: String(e.titre || ''), photo: e.photo || null, taille: e.taille || '', lignes: [] });

@@ -18,7 +18,7 @@ import { sendPushToAll } from './push.js';
 import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { MAIN_MOTS, motsServeur } from './mots-vendeur.js';
 import { motsArticle } from '../../src/profilVendeur.js';
-import { guideRetraits, texteBilan, bilanPret, journalEbayParId } from './retrait-guide.js';
+import { guideRetraits, texteBilan, bilanPret, journalEbayParId, sitesGuideMontres } from './retrait-guide.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -138,7 +138,7 @@ export async function notifierRetraitsBilan({ maintenant = Date.now() } = {}) {
   const registre = (reg[0] && reg[0].items) || {};
   const ea = M.ea;
   const guide = guideRetraits({ liste: M.l, registre, masquees: (mq[0] && mq[0].items) || {}, ebay: journalEbayParId(ej.flatMap((x) => (Array.isArray(x && x.items) ? x.items : []))),
-    marques: M.mk || {}, reglage: M.rg || {}, ebayAuto: !(ea === false || ea === 'false') });
+    marques: M.mk || {}, reglage: M.rg || {}, ebayAuto: !(ea === false || ea === 'false'), sites: sitesGuideMontres() });   // (28 déc.) les sites ouverts seulement
   if (!guide) return { status: 200, envoye: false, n: 0, dits: [], raison: 'aucune liste publiée' };
   const avant = (bi[0] && bi[0].items) || {};
   const l = bilansADire({ guide, registre, dits: avant, maintenant });

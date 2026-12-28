@@ -6332,6 +6332,21 @@ const lireItemsLigne = async (id) => {
   } catch (_) { return null; }
 };
 const chargerCleRetraits = (k) => load(k, null);
+// (28 déc.) Le journal eBay de VRM (`ebay_retraits_auto`, une ligne par compte) pour le vrai état eBay de « Vendue sur X → retirée sur » :
+// itemId → l'entrée la plus récente ; une ligne illisible ⇒ `null` (pas su, jamais « retirée »).
+const lireJournalEbayRetraits = async () => {
+  const owner = AUTH.user?.id;
+  if (!owner || !AUTH.session?.access_token) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ebay_retraits_auto*&owner=eq.${encodeURIComponent(owner)}&select=id,items:data->items`, { headers: sbAuth(), cache: 'no-store' });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || AUTH.user?.id !== owner) return null;
+    const out = {};
+    for (const x of rows) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!out[String(e.itemId)] || Number(e.at) > Number(out[String(e.itemId)].at))) out[String(e.itemId)] = e;
+    return out;
+  } catch (_) { return null; }
+};
 const appliquerReglagesAutoLigne = async () => {
   const l = await lireReglagesAutoLigne();
   if (l === undefined) return;   // pas lu ⇒ rien (une ligne ABSENTE, null, laisse renvoyer un réglage en attente)
@@ -38050,7 +38065,7 @@ function AppCoeur() {
             save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
           return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
-            retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
+            retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits} lireEbay={lireJournalEbayRetraits}/> : null}
             onRelierAchat={relierAnnonceF}
             siVendue={(prixC, achatC) => { const v = beneficeSiVendue(prixC / 100, achatC != null ? { buyPrice: String(achatC / 100) } : {}); return { ...v, raison: '' }; }} relier={relierFiche} achatRelie={achatRelieFiche} onFermer={fermer}
             onRepublier={(n)=>{ fermer(); setGsOpen(false); lancerActionRecherche({ id: 'republier-num', num: String(n), choix: true }); }} onRetour={depuis || ficheDeLoupe.current !== String(numF) ? fermer : ()=>{ fermer(); setGsQ(String((p && p.num) || numF)); setGsOpen(true); }}

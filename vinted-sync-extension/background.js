@@ -54632,7 +54632,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
 }
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
-function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
+// `sites` (28 déc.) : les sites MONTRÉS (l'écran passe les sites ouverts : Vinted et eBay) ; absent ⇒ tous. Rien d'autre ne change.
+function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay, sites }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   if (rpListeDit(liste, t)) return { lignes: [], enRetard: 0, attente: {}, lu: false };
   const parNum = new Map();
@@ -54640,6 +54641,7 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
   let enRetard = 0;
   for (const e of liste.items) {
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
+    if (Array.isArray(sites) && !sites.includes(e.site)) continue;
     const num = String(e.num || '');
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
     const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
@@ -54888,10 +54890,14 @@ async function retraitsPourPanneau(lire = sbGet) {   // `lire` : `lireAffiche` (
   if (ej === null) return null;
   const journalEbay = {};
   for (const x of ej) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!journalEbay[String(e.itemId)] || Number(e.at) > Number(journalEbay[String(e.itemId)].at))) journalEbay[String(e.itemId)] = e;
-  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay });
+  // (28 déc., Julien : « pourquoi j'ai pas eBay ? C'est débile. Enlève Le Bon Coin et Vestiaire Collective ») les sites MONTRÉS = les
+  //    sites ouverts (api/_lib/plateformes-ouvertes.js, la seule liste, empaquetée dans <gardes-app>) : Vinted et eBay aujourd'hui.
+  //    Un site rouvert revient seul. Aucun moteur ne change : ce tableau ne fait que MONTRER.
+  let sites = null; try { const l = GARDES_APP.sitesProposesPO(); sites = Array.isArray(l) && l.includes('vinted') ? l.slice() : null; } catch (_) { sites = null; }
+  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay, sites: sites || undefined });
   // (9 déc., décision de Julien) le retrait eBay est ALLUMÉ par défaut : seul SON « false » l'éteint.
   const ebay = m.vrm_ebay_retrait_auto === false || m.vrm_ebay_retrait_auto === 'false' ? false : true;
-  return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
+  return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }), sites };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
 // ══ 5.635.0 (12 déc., lot abonnement) → 5.742.0 (20 déc.) : LA BASE, EN SECOURS DU PERMIS ════════════════════════════
@@ -66730,11 +66736,12 @@ ${desc}`);
     if (!fermees.length) return "Cette plateforme n’est pas ouverte à ton compte. Rien n’est parti.";
     return `${enListe(fermees)} ${fermees.length > 1 ? "arrivent" : "arrive"} bientôt dans VRM : pour l’instant, VRM sert ${enListe(ouvertes)}. Rien n’est parti.`;
   }
-  var PLATEFORMES_TOUTES_PO, PLATEFORMES_POUR_TOUS, NOMS_PO, enListe, PHRASE_BIENTOT;
+  var PLATEFORMES_TOUTES_PO, PLATEFORMES_POUR_TOUS, sitesProposes, NOMS_PO, enListe, PHRASE_BIENTOT;
   var init_plateformes_ouvertes = __esm({
     "api/_lib/plateformes-ouvertes.js"() {
       PLATEFORMES_TOUTES_PO = Object.freeze(["vinted", "leboncoin", "vestiaire", "ebay"]);
       PLATEFORMES_POUR_TOUS = Object.freeze(["vinted", "ebay"]);
+      sitesProposes = () => PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p));
       NOMS_PO = { vinted: "Vinted", leboncoin: "Leboncoin", vestiaire: "Vestiaire Collective", ebay: "eBay" };
       enListe = (l) => l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1];
       PHRASE_BIENTOT = phraseBientot();
@@ -66957,6 +66964,7 @@ ${desc}`);
     santeDue: () => santeDue,
     santeVerdict: () => santeVerdict,
     selectionStagnantes: () => selectionStagnantes,
+    sitesProposesPO: () => sitesProposes,
     tailleOk: () => tailleOk,
     tamponsAEcrire: () => aEcrire,
     texteEtiquette: () => texteEtiquette,
@@ -75490,6 +75498,9 @@ ${[...new Set(reste)].join("\n")}`;
     });
     return { ok: true, jobs: L4, n: l.length, refuses: vues.length - l.length };
   }
+
+  // <stdin>
+  init_plateformes_ouvertes();
 
   // src/publier/pretRobot.js
   init_regles();
