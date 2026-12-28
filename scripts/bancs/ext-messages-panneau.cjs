@@ -41,7 +41,7 @@ const ARTICLE = { id: '7000001', titre: 'Adidas Samba OG noires 40' };
 async function un(nav, scheme, largeur, hauteur, mobile) {
   const tag = `${scheme}-${largeur}`;
   const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, apparence: scheme === 'light' ? 'clair' : 'sombre' });
-  await t.pg.evaluate((fil) => { const avant = window.chrome.runtime.sendMessage; window.chrome.runtime.sendMessage = (msg, cb) => { if (msg && msg.action === 'filVintedCarte') { setTimeout(() => cb && cb({ ok: true, messages: fil.f, article: fil.a }), 0); return; } return avant(msg, cb); }; }, { f: FIL, a: ARTICLE });
+  await t.pg.evaluate((fil) => { const avant = window.chrome.runtime.sendMessage; window.chrome.runtime.sendMessage = (msg, cb) => { if (msg && msg.action === 'filVintedCarte') { setTimeout(() => cb && cb({ ok: true, messages: fil.f, article: fil.a }), 0); return; } if (msg && msg.action === 'repondreAcheteurs' && msg.quoi === 'proposer') { window.__prop18 = (window.__prop18 || 0) + 1; setTimeout(() => cb && cb({ ok: true, texte: 'Bonjour, oui, elle est toujours disponible.', source: 'modele', question: 'Bonjour, elle est toujours disponible ?', type: 'dispo' }), 0); return; } return avant(msg, cb); }; }, { f: FIL, a: ARTICLE });
   const R = (fn, arg) => t.pg.evaluate(fn, arg);
   const b = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
   await t.pg.mouse.move(5, 5); await t.pg.mouse.move(b.x, b.y); await t.pg.mouse.click(b.x, b.y); await t.pg.waitForTimeout(500);
@@ -91,6 +91,9 @@ async function un(nav, scheme, largeur, hauteur, mobile) {
       gestes: [...z.querySelectorAll('[data-offre] :is([data-offre-quoi], [data-offre-contre-ouvrir])')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-offre-quoi') || 'contre'),
       envoyer: !!z.querySelector('[data-rep-envoyer]'), petits: [...z.querySelectorAll('button, a[href], textarea, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && (x.height < 43.5); }).map((e) => (e.textContent || e.getAttribute('placeholder') || '').trim().slice(0, 20)) };
   });
+  { const P = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = [...r.querySelectorAll('[data-conv-ouverte="60000"]')].find((e) => e.getBoundingClientRect().width > 0); const p = z && z.querySelector('[data-rp18]'), ta = z && z.querySelector('[data-rep-texte]'); return { etat: p ? p.getAttribute('data-rp18') : '', dans: p ? p.getAttribute('data-rp18-dans') : '', texte: ta ? ta.value : '', modifier: !!(z && z.querySelector('[data-rp18-modifier]')), appels: window.__prop18 || 0, motsClesDits: !!(z && /mots-clés seulement|keywords only/i.test(z.textContent)) }; });
+    dit(P.etat === 'texte' && P.texte === 'Bonjour, oui, elle est toujours disponible.' && P.modifier && P.appels >= 1, `${tag} : P1 la réponse proposée est DANS la case, « Modifier » à côté, « Envoyer » la fait partir`, P);
+    dit(!P.motsClesDits, `${tag} : P2 plus de « Sans IA : mots-clés seulement » dans la conversation`, P); }
   dit(F && F.bulles.length >= 5, `${tag} : M3 le fil capté est montré en bulles`, F && F.bulles.length);
   const moi = F ? F.bulles.filter((x) => x.moi) : [], lui = F ? F.bulles.filter((x) => !x.moi) : [];
   dit(moi.length === 2 && lui.length === 3 && moi.every((x) => x.droite < x.gauche) && lui.every((x) => x.gauche <= x.droite), `${tag} : M3 SES messages à droite, ceux de l'acheteur à gauche`, F && F.bulles);
