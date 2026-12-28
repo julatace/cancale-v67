@@ -138,6 +138,9 @@ const BOUTONS = [
   ['Cloud : « Remettre en vente »', 'cloud/FeuilleCloud.jsx', 'const ok = j.ok && !envoi;', 'const ok = !envoi;'],
   // (24 déc., propositions-101 G10) « Remettre X € » d'un prix à vérifier : BoutonAgir (porte de CE compte, geste modifier par la file), SA confirmation d'abord.
   ['Prix à vérifier : « Remettre X € »', 'PrixAVerifier.jsx', '<BoutonAgir site="vinted" compte={x.uid} geste="modifier" par="file" taille="compact" bloque={!!envoyes[x.id]} onClick={() => remettre(x)}', '<button type="button" onClick={() => remettre(x)}'],
+  // (28 déc., controle-ebay) « Vinted ≠ eBay » : corriger le côté Vinted n'envoie la commande `modifier` (file) que si la porte
+  // de CE compte dit oui ; sinon la ligne dit SA raison et rien ne part.
+  ['eBay contrôle : corriger le côté Vinted', 'ebay/ControleEbay.jsx', "if (!v || !v.ok) { setIssues((o) => ({ ...o, [k]: { err: v && v.cle ? tr(v.cle, v.vars || {}) : '—' } })); return; }", ''],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
@@ -147,6 +150,7 @@ const DEPARTS = {
   'ecrans/AnnoncesEgalite.jsx': 9,   /* (23 déc.) « Garder celle-ci » (photo en double) ouvre le panneau, porte d'abord */   /* (22 déc.) supprimer plusieurs annonces, une à une */   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 13,   /* (22 déc.) « Remettre en vente » un retour */   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'messages/ReponseProposee.jsx': 1,   /* (23 déc.) « Envoyer avec l'offre » ; (28 déc.) UN appel, donné à src/messages/offrePuisMessage.js : l'offre, puis le message une fois l'offre faite */ 'favorisPilote/ProgrammesFond.jsx': 1,   /* (28 déc.) SON programme déjà confirmé (« Programmer »), la même porte `peutAgir` */ 'agir/ActionsGroupees.jsx': 2, 'agir/PauseTout.jsx': 1, 'lotsGroupes/LotsGroupes.jsx': 1,   /* (23 déc.) « Envoyer le lot » (envoyerGeste, la porte) */   /* (23 déc.) Tout mettre en pause · Reprendre (envoyerGeste, la porte) */ 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 4, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1, 'cloud/FeuilleCloud.jsx': 1,
+  'ebay/ControleEbay.jsx': 1,   /* (28 déc.) « Vinted ≠ eBay » : corriger le côté Vinted (porte de CE compte, file) */
   'PrixAVerifier.jsx': 1,   /* (24 déc.) « Remettre X € » d'un prix à vérifier (BoutonAgir, confirmé) */
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
