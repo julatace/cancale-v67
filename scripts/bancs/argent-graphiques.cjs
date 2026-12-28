@@ -171,8 +171,18 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
     q4: (() => {
       const carre = (k) => { const e = document.querySelector(`[data-q4-cle="${k}"]`); return e ? { c: e.getAttribute('data-q4-c'), n: net((e.querySelector('.q4-n') || {}).textContent || ''), s: net((e.querySelector('.q4-s') || {}).textContent || ''), mot: net((e.querySelector('.q4-mot') || {}).textContent || ''), bouton: e.tagName === 'BUTTON', horsCote: e.getAttribute('data-q4-hors-cote') } : null; };
       const Q = R.querySelector('[data-q4-jours]'), nums = (t) => (t ? t.split(',').map(Number) : null);
-      const grp = Q ? [...Q.querySelectorAll('svg g.gx-groupe')] : [];
-      const dessine = grp.map((g) => [...g.querySelectorAll('path')].map((pa) => { try { return Math.round(pa.getBBox().height * 10) / 10; } catch (_) { return 0; } }));
+      // (28 déc., bancs v18) Depuis la courbe à points (39cc73b621, Julien : « des points reliés »), « Vendu et reçu » n'a plus de barres :
+      // un jour = une case de la série dessinée (`data-gx-points-serie`, « Vendu » en dernier) ; un jour vendu est « dessiné » quand SA case porte
+      // SON montant et que le point posé à cet endroit est au-dessus de la ligne de base (2 px au moins). Les barres restent lues si elles reviennent.
+      const grpB = Q ? [...Q.querySelectorAll('svg g.gx-groupe')] : [];
+      const svgP = Q ? Q.querySelector('svg[data-gx-points-serie]') : null;
+      const serP = svgP ? svgP.getAttribute('data-gx-points-serie').split('|').map((t) => t.split(',').map((x) => (x === '' ? null : Number(x)))) : null;
+      const vP = serP ? serP[serP.length - 1] : null;
+      const baseY = svgP ? (() => { const l = svgP.querySelector('line.is-base'); return l ? Number(l.getAttribute('y1')) : null; })() : null;
+      const haut = svgP ? (() => { const L = [...svgP.querySelectorAll('path.gx-ligne, circle.gx-point')]; if (!L.length || baseY == null) return 0; return Math.max(...L.map((e) => { try { const b = e.getBBox(); return baseY - b.y; } catch (_) { return 0; } })); })() : 0;
+      const grp = grpB.length ? grpB : (vP || []);
+      const dessine = grpB.length ? grpB.map((g) => [...g.querySelectorAll('path')].map((pa) => { try { return Math.round(pa.getBBox().height * 10) / 10; } catch (_) { return 0; } }))
+        : (vP || []).map((v, k) => [v > 0 && haut >= 2 && Q && Number((Q.getAttribute('data-q4-jours') || '').split(',')[k]) === v ? 2 : 0]);
       const leg = Q ? [...Q.querySelectorAll('.gx-legende li, .gx-legende span, [class*="legende"] li')].map((x) => net(x.textContent)).filter(Boolean) : [];
       const cote = document.querySelector('[data-arg-cote]');
       return { vendu: carre('vendu'), recu: carre('recu'), attente: carre('attente'), dispo: carre('dispo'), n: document.querySelectorAll('[data-q4-cle]').length,
@@ -235,7 +245,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const vusH = [...new Set(places.map((p) => p.heros).filter((x) => x != null))], vusZ = [...new Set(places.map((p) => p.zone).filter((x) => x != null))];
         if (process.env.BANC_TRACE) { let last = ''; for (const p of places) { const k = JSON.stringify(p); if (k !== last) console.log('   place', k); last = k; } }
         dit(vusH.length === 1 && vusZ.length === 1, 'G7 · rien ne bouge au chargement : le bénéfice et le graphique gardent leur place (le graphique arrive dans sa boîte)', `héros ${vusH.join(',')} · graphique ${vusZ.join(',')} sur ${places.length} images`);
-        await pg.waitForSelector(RACINE + ' [data-q4-jours] svg g.gx-groupe', { timeout: 20000 }).catch(() => {});
+        await pg.waitForSelector(RACINE + ' [data-q4-jours] svg[data-gx-points-serie], ' + RACINE + ' [data-q4-jours] svg g.gx-groupe', { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(800);
         // ── MOIS ──
         const V = await lireVue(pg);
@@ -332,13 +342,17 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
           if (CAP) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-cote-ebay.png`));
           // C5 : le choix est retenu sur l'appareil (préférence d'affichage) — rechargé, l'écran rouvre sur eBay.
           await aller(pg, 'compta'); await pg.waitForSelector('[data-arg-cote]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
+          // (28 déc., bancs v18) Rechargé, l'écran se dessine d'abord sur « Les deux » puis se pose sur le côté retenu (mesuré : quelques secondes) ;
+          // le banc attend qu'il se pose (15 s au plus) et DIT combien de temps « Les deux » est resté.
+          const t0C5 = Date.now(); await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-cote]'); return e && e.getAttribute('data-arg-cote') === 'ebay'; }, null, { timeout: 15000 }).catch(() => {});
+          console.log(`   C5 : le côté retenu s'est posé en ${Date.now() - t0C5} ms après le premier rendu`);
           const ret = await pg.evaluate(() => ({ v: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), ls: localStorage.getItem('vrm_argent_cote') }));
           dit(ret.v === 'ebay' && /ebay/.test(ret.ls || ''), 'C5 côté · le choix est retenu sur cet appareil', JSON.stringify(ret));
           await lireCote('tous');
         }
         // ── ANNÉE ──
         await pg.locator('[data-arg-pilules] [data-section="annee"]').first().click().catch(() => {});
-        await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-q4-jours] svg g.gx-groupe'); }, RACINE, { timeout: 15000 }).catch(() => {});
+        await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-q4-jours] svg[data-gx-points-serie], [data-q4-jours] svg g.gx-groupe'); }, RACINE, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(600);
         const A = await lireVue(pg);
         console.log('   année', JSON.stringify({ ...A, tout: undefined }));
@@ -356,9 +370,14 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         if (!tel) {
           const lay = await pg.evaluate((R) => { const v = document.querySelector(R); const bl = ['.n-v4a-tete2', '[data-q4]', '[data-q4-jours]', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0);
             if (!v || bl.length < 3) return null; const r = bl.map((e) => e.getBoundingClientRect()); return { vue: Math.round(v.getBoundingClientRect().width), gauches: r.map((x) => Math.round(x.left)), hauts: r.map((x) => Math.round(x.top)), bas: r.map((x) => Math.round(x.bottom)) }; }, RACINE);
-          const ord = lay ? lay.hauts.map((h, i) => [h, lay.bas[i]]).sort((x, y) => x[0] - y[0]) : [];
-          const empiles = lay && ord.every((x, i) => i === 0 || x[0] >= ord[i - 1][1] - 1) && Math.max(...lay.gauches) - Math.min(...lay.gauches) <= 2;
-          dit(lay && lay.vue <= 882 && empiles, `G12 · ${T.vp.width} : une colonne de lecture ≤ 880 px, les blocs l'un sous l'autre, alignés`, JSON.stringify(lay));
+          // (28 déc., bancs v18) Argent v4 (27 déc., 0ff98b9fb7 : quatre carrés sur une rangée, la courbe pleine largeur, le bénéfice et ce
+          // qui sort côte à côte) a remplacé la colonne de 880 px du 14 déc. : ce qui reste exigé, c'est l'ordre (aucun bloc ne chevauche un
+          // autre), une seule marge gauche pour la colonne principale, et rien hors de la vue.
+          const lar = lay ? await pg.evaluate((R) => ['.n-v4a-tete2', '[data-q4]', '[data-q4-jours]', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().right)), RACINE) : [];
+          const B = lay ? lay.hauts.map((h, i) => ({ h, b: lay.bas[i], g: lay.gauches[i], d: lar[i] })) : [];
+          const chevauche = B.some((x, i) => B.some((y, j) => j > i && x.h < y.b - 1 && y.h < x.b - 1 && x.g < y.d - 1 && y.g < x.d - 1));
+          const g0 = lay ? Math.min(...lay.gauches) : 0, dans = lay && lar.every((d) => d <= g0 + lay.vue + 2);
+          dit(lay && !chevauche && dans && lay.gauches.filter((g) => Math.abs(g - g0) <= 2).length >= 3, `G12 · ${T.vp.width} : les blocs ne se chevauchent pas, alignés sur une marge, rien hors de la vue`, JSON.stringify({ ...lay, droites: lar }));
         }
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
@@ -366,6 +385,8 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
           await captureEntiere(pg, T, path.join(CAP, `${nomCap}-annee-entier.png`));
         }
         // Les cibles au doigt : la ligne « N prix manquants » (un bouton dans la ligne grise) a une zone de 44 px.
+        // (28 déc.) Argent v4 pose le bénéfice sous les carrés et la courbe : la ligne est amenée à l'écran avant d'être touchée.
+        await pg.evaluate((R) => { const b = document.querySelector(R + ' .n-v4a-manque'); if (b) b.scrollIntoView({ block: 'center' }); }, RACINE); await pg.waitForTimeout(300);
         const cible = await pg.evaluate((R) => { const b = document.querySelector(R + ' .n-v4a-manque'); if (!b) return null; const r = b.getBoundingClientRect(); const x = r.left + r.width / 2;
           const e1 = document.elementFromPoint(x, r.top + 2), e2 = document.elementFromPoint(x, r.bottom - 2); return { h: Math.round(r.height), haut: (e1 === b || b.contains(e1)) && r.height >= 44, bas: e2 === b || b.contains(e2) }; }, RACINE);
         dit(cible && cible.haut && cible.bas, 'la ligne « N prix manquants » se touche sur 44 px (zone agrandie)', JSON.stringify(cible));
@@ -441,8 +462,12 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
       // (14 déc., décision du coordinateur) UNE seule phrase « Ouvre Ventes une fois » à l'écran (celle du graphique ; la raison du
       // bénéfice est sous « Pourquoi ? », repliée)
+      // (28 déc., bancs v18) Depuis le 21 déc. la raison du bénéfice pas calculé est ÉCRITE sous son « — » et ouvre Ma journée (`data-arg-raison`),
+      // et depuis le 28 déc. le graphique est dessiné des ventes lues (plus de « Ouvre Ventes une fois » sur lui) : le « — » dit toujours
+      // pourquoi, UNE phrase, et le geste n'est jamais répété.
       const nOuvre = V ? (V.tout.match(/ouvre ventes une fois/gi) || []).length : -1;
-      dit(nOuvre === 1, 'jamais publié : « Ouvre Ventes une fois » écrit UNE fois à l’écran', String(nOuvre));
+      const raisonB = V && V.heros ? V.heros.raison.replace(/›/g, '').trim() : '';
+      dit(nOuvre <= 1 && raisonB.length > 0 && V.tout.split(raisonB).length - 1 === 1, 'jamais publié : le « — » du bénéfice dit sa raison, une fois, et « Ouvre Ventes une fois » n’est jamais répété', JSON.stringify({ nOuvre, raisonB }));
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.

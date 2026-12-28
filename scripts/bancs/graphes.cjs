@@ -63,7 +63,9 @@ const lire = (pg) => pg.evaluate(() => {
           const L = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].map((e) => ({ id: e.getAttribute('data-gx-choix'), v: e.querySelector('b').textContent.trim() })));
           const nom = `${mode} ${lieu}`; dit(L.length >= 7, `${nom} : la liste (${L.length} graphiques)`, L); if (!L.length) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-vide.png`) }); continue; }
           const premier = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].filter((e) => e.getBoundingClientRect().bottom <= innerHeight).length);
-          if (lieu === 'stats' || W > 600) dit(premier >= (W > 600 ? 5 : 1), `G7 ${nom} : la liste commence sur le premier écran`, premier);
+          // (28 déc., bancs v18) Argent v4 (27 déc., 0ff98b9fb7) range la liste sous les quatre carrés et la courbe, derrière « Plus » : ouverte, elle
+          // COMMENCE sur le premier écran (une rangée au moins) ; Statistiques, dont c'est tout l'écran, en montre cinq à l'ordinateur.
+          if (lieu === 'stats' || W > 600) dit(premier >= (W > 600 && lieu === 'stats' ? 5 : 1), `G7 ${nom} : la liste commence sur le premier écran`, premier);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${process.env.BANC_CLAIR === '1' ? 'clair' : 'sombre'}-${mode}-${lieu}.jpg`), type: 'jpeg', quality: 72, fullPage: !!process.env.BANC_PLEINE });
           const faux = { g1: [], g2: [], g3: [], g4: [], g5: new Set(), g6: [] };
           for (const l of L) {
