@@ -130,7 +130,7 @@ export async function partagerOuTelecharger(blob, nom, titre = '') {
   try {
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = nom; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 4000);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
     return 'telecharge';
   } catch (_) { return 'echec'; }
 }

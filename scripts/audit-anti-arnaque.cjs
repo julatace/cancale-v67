@@ -203,7 +203,7 @@ async function verifier(F, { silence = false } = {}) {
       'B · Tous : la ligne Vinted compte sur le dernier message PROUVÉ de l’autre (fil capté) ; ses messages, l’aperçu de la boîte et l’auteur pas su ne comptent jamais',
       JSON.stringify([boite.deMoi, eux.deMoi, moi.deMoi, flou.deMoi]));
     const appNu = app.replace(/\/\*[\s\S]*?\*\//g, '');
-    dit(/<FilsTous[\s\S]{0,1500}extraitConversation\(c, paire&&paire\.r, paire&&paire\.titre, normTitle\)[\s\S]{0,200}ex\.source==='fil' && !ex\.vinted && \(ex\.de==='eux'\|\|ex\.de==='toi'\)[\s\S]{0,120}dernier \}/.test(appNu)
+    dit(/<FilsTous[\s\S]{0,1500}extraitConversation\(c, paire&&paire\.r, paire&&paire\.titre, normTitle\)[\s\S]{0,200}ex\.source==='fil' && !ex\.vinted && \(ex\.de==='eux'\|\|ex\.de==='toi'\)[\s\S]{0,700}return \{ c, paire, compte: accName\(c\._acc\), offre: oo, dernier, attend \}/.test(appNu)
       && /convVinted\(x\.c, x\.paire, undefined, x\.dernier\)/.test(lire('src/ecrans/FilsTous.jsx')),
       'B · Tous : l’app passe à convVinted le dernier message du fil capté (même règle que la liste Vinted)');
   }

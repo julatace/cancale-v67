@@ -31,7 +31,7 @@ export function KitCreateur({ lien, code }) {
     if (!b) { setEtat('png'); return; }
     const url = URL.createObjectURL(b);
     const a = document.createElement('a'); a.href = url; a.download = `VRM-QR-${code}.png`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     setEtat('');
   };
   return (

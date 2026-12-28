@@ -31,11 +31,17 @@ export function maPosition() {
     setTimeout(() => f(null), 7000);
     try { navigator.geolocation.getCurrentPosition((g) => f({ lat: g.coords.latitude, lon: g.coords.longitude }), () => f(null), { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }); } catch (_) { f(null); } });
 }
-// Tous les points à la suite, l'ordre le plus court. La fenêtre s'ouvre AU TOUCHER (sinon le téléphone la bloque), l'adresse arrive ensuite.
+// Sa dernière position, même vieille de plus de 5 minutes ({ at, p } ou null) : le tri « Le plus proche » garde son ordre pendant qu'on la redemande.
+export const dernierePosition = () => (POS.p ? POS : null);
+// Tous les points à la suite, l'ordre le plus court.
+// (28 déc., v18) Plus jamais une page blanche : avant, un onglet vide s'ouvrait D'ABORD et cachait la question de position (posée par VRM) jusqu'à
+// 7 s. Position déjà sue (ou demandée en vain il y a moins de 5 min) ⇒ le trajet s'ouvre dans le toucher. Sinon la position est cherchée DANS VRM,
+// puis le trajet s'ouvre ; le navigateur le bloque ⇒ { url, bloque: true } : l'écran montre un vrai lien « Ouvrir le trajet ».
+let ECHEC_POS = 0;
+export const trajetImmediat = () => !!positionConnue() || Date.now() - ECHEC_POS < 300000;
+const ouvrirUrlTrajet = (url) => { if (!url) return { url: '', bloque: false }; let w = null; try { w = window.open(url, '_blank'); if (w) w.opener = null; } catch (_) { /* fenêtre d'un autre site : ouverte */ } return { url, bloque: !w }; };
 export async function ouvrirTrajet(points) {
-  let w = null; try { w = window.open('', '_blank'); } catch (_) { w = null; }
-  const url = urlTrajet(ordreTrajet(points, await maPosition()));
-  if (!url) { try { if (w) w.close(); } catch (_) {} return ''; }
-  if (w) { try { w.opener = null; w.location.href = url; return url; } catch (_) {} }
-  window.location.href = url; return url;
+  if (trajetImmediat()) return ouvrirUrlTrajet(urlTrajet(ordreTrajet(points, positionConnue())));
+  const p = await maPosition(); if (!p) ECHEC_POS = Date.now();
+  return ouvrirUrlTrajet(urlTrajet(ordreTrajet(points, p)));
 }

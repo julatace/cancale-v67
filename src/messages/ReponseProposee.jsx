@@ -92,7 +92,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
                 if (offreEtape === 'sansMessage') { suivreCourse(); await reessayerMessage(cleCourse); return; }   // l'offre est partie : le message SEUL
                 if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
                 setOffreEtape('depot'); setOffreRaison('');
-                const p = lancerOffrePuisMessage(cleCourse, { envoyer: envoyerGeste, suivre: suivreCommande,
+                const p = lancerOffrePuisMessage(cleCourse, { envoyer: (x) => envoyerGeste(x), suivre: suivreCommande,
                   offre: { site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } },
                   message: { site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } } });
                 suivreCourse(); await p;

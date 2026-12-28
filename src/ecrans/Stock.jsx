@@ -1498,7 +1498,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         const L = lignes(cles);
         const csv = csvDe(['N°', 'Article', 'État', 'Meuble', 'Rangée', 'Colonne'], L.map((f) => { const ou = ouEst(f); return [f.numero, f.title || '', rangeeEtat(f) === 'vendue' ? 'vendue à sortir' : 'plus en ligne', ou ? ou.meuble.name : '', ou ? ou.rangee : '', ou ? ou.colonne : '']; }));
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a');
-        a.href = url; a.download = `stock-${jourParis()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        a.href = url; a.download = `stock-${jourParis()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
         return resumeSerie({ faits: L, pasFaits: [] }, { un: `${motsVendeur().nom} exporté${motsVendeur().e}`, plusieurs: `${motsVendeur().noms} exporté${motsVendeur().es}` });
       } },
     ];
@@ -2029,7 +2029,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     etiquetage: (() => { const mE = methodeDe({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load(CLE_ETIQUETAGE, null) });
       return mE.qui ? { ...mE, resume: tr(mE.qui === 'moi' ? 'etq.resume.moi' : mE.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: mE.lettre }) + (mE.support ? ' · ' + tr('etq.support.' + mE.support) : '') } : null; })(),
     // Les étiquettes imprimées : les N° TELS QU'ILS SONT (aucun N° calculé, donné ni réservé), au format choisi.
-    imprimerEtiquettes: (liste) => { const mE = methodeDe({ etiquetage: load(CLE_ETIQUETAGE, null) }); if (imprimerEtiquettes(liste, { format: mE.format, titre: mE.titre })) toast(tr('sm.imprime', { n: liste.length })); },
+    imprimerEtiquettes: (liste) => { const mE = methodeDe({ etiquetage: load(CLE_ETIQUETAGE, null) }); return imprimerEtiquettes(liste, { format: mE.format, titre: mE.titre }).then((ok) => { toast(ok ? tr('sm.imprime', { n: liste.length }) : tr('sm.imprimeRate')); return ok; }); },
     ouvrirEtiquetage: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=etiquetage' })); } catch (_) {} },
     q, qRendu: filtre, setQ: (v) => { setQ(v); setCibles([]); }, resultats, qEstNum, exactNum, cibles, setCibles, cherche: !!(filtre || cibles.length), chercheRef,
     compteMeuble, rendreMeuble: cadreMeuble, creerMeuble: () => setModal({ type: 'meuble' }),

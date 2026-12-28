@@ -18,10 +18,8 @@ export default {
     "one": "Imprimer {n} étiquette",
     "other": "Imprimer {n} étiquettes"
   },
-  "sm.imprime": {
-    "one": "{n} étiquette envoyée à l'imprimante",
-    "other": "{n} étiquettes envoyées à l'imprimante"
-  },
+  "sm.imprimeRate": "Impression pas ouverte : réessaie",
+  "sm.imprime": {"one": "Fenêtre d'impression ouverte · {n} étiquette", "other": "Fenêtre d'impression ouverte · {n} étiquettes"},
   "sm.aRanger": "À ranger · {n}",
   "sm.voirAutres": {
     "one": "Voir {n} autre",

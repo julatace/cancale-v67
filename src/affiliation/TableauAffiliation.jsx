@@ -32,7 +32,7 @@ async function telecharger(fetcher, url, entetes, nom) {
     const b = await r.blob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     return true;
   } catch (_) { return false; }
 }

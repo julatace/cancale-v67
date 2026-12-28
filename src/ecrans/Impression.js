@@ -1086,7 +1086,7 @@ const generateAchatJustificatif = async (o, opts = {}) => {
   const a = document.createElement('a');
   a.href = url; a.download = nomPdf;
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
 };
 // ⟦← App.jsx #16⟧
 const demanderApercuUn = (o) => new Promise((resolve) => { if (!_apercuUn) return resolve(undefined); libererBoutonsImprime(); _apercuUn({ ...o, resolve }); });

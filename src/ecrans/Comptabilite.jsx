@@ -181,7 +181,7 @@ import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmai
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
 import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
 import { lignesRetoursLot, estRetour } from '../impression/retoursLot.js';
-import { occuperPendant, libererBoutonsImprime } from '../impression/occuper.js';
+import { occuperPendant, libererBouton, libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, MODULE_MIN_MM } from '../impression/thermique.js';
 import { casesEnSerie, caseHabitude, achatsARanger, CLE_FICHES as CLE_FICHES_RANGEES } from '../rangementArrivee.js';
 import { CLE_ATELIER } from '../atelierArrivee.js';
@@ -2864,7 +2864,7 @@ const _telechargerPdf = (bytes, nom) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = nom;
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 // ── ÉTIQUETTE SKU ───────────────────────────────────────────────────────────
@@ -21831,7 +21831,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const csv = L.map(r=>r.map(e).join(';')).join('\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}); const url=URL.createObjectURL(blob);
     const a=document.createElement('a'); a.href=url; a.download=`rapport-${reportMonth}.csv`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
   // Export PDF du rapport (récapitulatif).
   const exportReportPdf = async () => {
@@ -21886,7 +21886,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     place(14); pg.drawText('Document indicatif genere par l\'app. Ne remplace pas un conseil comptable.',{x:40,y,size:8,font:reg,color:rgb(0.55,0.55,0.55)});
     const bytes=await pdf.save(); const blob=new Blob([bytes],{type:'application/pdf'}); const url=URL.createObjectURL(blob);
     const a=document.createElement('a'); a.href=url; a.download=`rapport-${reportMonth}.pdf`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
 
   // ── Bilan annuel (récap 12 mois, prêt pour la déclaration) ──────────
@@ -22007,7 +22007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const downloadReceipt = async (rec) => {
     const lu = await lirePdfLigne(rec.row);
     if (!lu || !lu.octets) { toast(lu === null ? tr('td.baseSansReponse') : tr('td.recuSansPdf')); return; }
-    try { const buf=lu.octets; const blob=new Blob([buf],{type:'application/pdf'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`recu-vinted-${(rec.name||'compte').replace(/[^a-z0-9]/gi,'_')}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),3000); } catch(_){ toast(tr('td.impossibleOuvrirRecu')); }
+    try { const buf=lu.octets; const blob=new Blob([buf],{type:'application/pdf'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`recu-vinted-${(rec.name||'compte').replace(/[^a-z0-9]/gi,'_')}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); } catch(_){ toast(tr('td.impossibleOuvrirRecu')); }
   };
   const exportAnnualCsv = () => {
     // (11 nov.) un montant s'écrit « 12,50 » (Excel français lit « 12.50 » comme du texte ou une date) — la règle de `nbT`.
@@ -22048,7 +22048,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const csv = L.map(r=>r.map(e).join(';')).join('\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}); const url=URL.createObjectURL(blob);
     const a=document.createElement('a'); a.href=url; a.download=`bilan-${R.year}.csv`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
   const exportAnnualPdf = async () => {
     const R=annual;
@@ -22074,7 +22074,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     y-=6; T('Document indicatif genere par l\'app. Ne remplace pas un conseil comptable.',40,y,8,reg,rgb(0.55,0.55,0.55));
     const bytes=await pdf.save(); const blob=new Blob([bytes],{type:'application/pdf'}); const url=URL.createObjectURL(blob);
     const a=document.createElement('a'); a.href=url; a.download=`bilan-${R.year}.pdf`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
 
   // Coordonnées historiques : le moteur protège maintenant toute la page.
@@ -23602,7 +23602,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const titre = o ? o.title : ((b && (b.modele || b.article)) || 'Bordereau');
     const inv = b ? invForBord(b) : null;
     const capte = e.txn ? labelsCaptes[e.txn] : null;
-    if (!(await confirmerSiDejaParti(e && e.txn))) return; if (ligneLotV) { const v = await relireVentes([ligneLotV]); if (v.annulees.length) { libererOngletPdf(); toast(texteAnnulee(ligneLotV)); return; } } if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
+    if (!(await confirmerSiDejaParti(e && e.txn))) return; if (await estAnnuleeDepuis(e)) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
     if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
@@ -23884,7 +23884,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       plan.t = null;
       if (cache() || lotDefautRef.current.sig !== sig) { plan.sig = ''; setPrepVu((x) => x + 1); return; }
       preparer(sig, () => composerLot(lignes, format, tampons, { suivi: suiviPour(sig, lignes.length) }));
-      { const aLire = lignes.filter((l) => l.site === 'vinted' && !reluDe(l.cle)); if (aLire.length) relireVentes(aLire, true).then((v) => noterRelues(aLire, v)); }   // (28 déc., v18) leur état, relu d'avance (scalaires)
+      { const aLire = lignes.filter((l) => l.site === 'vinted' && !reluDe(l.cle)); if (aLire.length) relireEtatVentes(aLire, true).then((v) => noterRelues(aLire, v)); }   // (28 déc., v18) leur état, relu d'avance (scalaires)
       if (lignes.some((l) => l.num) && !(_verNum.etat === 'ok' && Date.now() - _verNum.at < 50000)) verifierVersionNumerotation();
     }, 600);
   });
@@ -23913,7 +23913,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // (28 déc., v18) OUVRIR et suivre : au téléphone, « imprimé » n'est noté que si le partage est allé au bout ; annulé (ou refusé par
   // Safari) ⇒ le bordereau reste « à imprimer », dans le lot, et « Ouvrir le PDF » revient.
-  const ouvrirLot = (res, opts, sig, garder = {}) => {
+  const ouvrirPuisNoter = (res, opts, sig, garder = {}) => {
     const voie = ouvrirPdfLot(res, { titre: tr('impr.titrePdf'), ...opts, surIssue: (ok, err) => {
       if (ok) { marquerImprimes(res); return; }
       if (garder.seule && err && err.name === 'AbortError') return;   // il a fermé la feuille : la rangée dit toujours « Imprimer »
@@ -23924,7 +23924,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return voie;
   };
   const montrerApres = (res, voie, sig, garder = {}) => {
-    if (voie !== 'bouton' && voie !== 'partage') marquerImprimes(res);   // un partage : à son issue seulement (`ouvrirLot`)
+    if (voie !== 'bouton' && voie !== 'partage') marquerImprimes(res);   // un partage : à son issue seulement (`ouvrirPuisNoter`)
     // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet […] je dois quitter cet onglet ») UN bordereau imprimé
     // depuis SA rangée (`imprimerLigne`) : le PDF ouvert (partage, onglet, visionneuse), rien d'autre ne reste devant — ni feuille
     // « Tout est sorti ? », ni fiche. Seule la voie « bouton » (téléphone, PDF pas prêt à temps) montre « Ouvrir le PDF ».
@@ -23954,7 +23954,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // une vente revenue SORT du PDF et c'est dit (« N°124 a été annulée depuis »). Une source pas lue ne retire rien : c'est dit.
   const ciblesDe = (L) => ciblesRelecture(L, { uidDe: (l) => (l.e && l.e.o && l.e.o._acc ? l.e.o._acc.vinted_user_id : (l.e && l.e.b ? l.e.b.uid : '')), txDe: (l) => (l.e ? (l.e.txn || (l.e.o && l.e.o.transaction_id)) : '') }).cibles;
   // `leger` : sans la liste des ventes du compte (lourde, §4.4), pour la relecture d'avance. Rend le verdict (rien à relire ⇒ vide).
-  const relireVentes = (L, leger = false) => {
+  const relireEtatVentes = (L, leger = false) => {
     const cibles = ciblesDe(L); const req = requetesRelecture(cibles);
     if (!req) return Promise.resolve({ annulees: [], pasSu: [], relues: 0 });
     const lire = (q) => Promise.resolve().then(() => lireTout(q, { strict: true })).then((r) => (Array.isArray(r) ? r : null)).catch(() => null);
@@ -23963,6 +23963,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const [t, l, e] = Array.isArray(r) ? r : [null, null, null];
       return verdictRelecture(cibles, { transactions: t, listes: l, emails: e }, { revenue: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' });
     });
+  };
+  // Les autres chemins d'impression d'UNE vente (fiche d'un compte Pro, carte d'un colis) : annulée depuis ⇒ dit, rien ne s'imprime.
+  const estAnnuleeDepuis = async (e) => {
+    if (!e || !e.txn) return false;
+    const l = { cle: String(e.txn), site: 'vinted', e, num: numeroVente(e.o, e.b), titre: (e.o && e.o.title) || '' };
+    const v = await relireEtatVentes([l]); if (!v.annulees.length) return false;
+    libererOngletPdf(); toast(texteAnnulee(l)); return true;
   };
   // (28 déc., v18) Le bouton « Imprimer » D'UNE rangée relit aussi : ce qui est su de chaque vente du lot ({ at, annulee, vivante }).
   const reluesRef = React.useRef(new Map());
@@ -23976,7 +23983,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const choisiesV = selectionImprimable(L, voulues || cochesParDefaut(L));
     if (!requetesRelecture(ciblesDe(choisiesV))) { lancerImpressionLu(cles, format, tampons, opts); return; }
     setImprBusy({ fait: 0, total: choisiesV.length, relecture: true });
-    relireVentes(choisiesV).then((v) => {
+    relireEtatVentes(choisiesV).then((v) => {
       setImprBusy(null);
       if (v.annulees.length) {
         const nums = v.annulees.map((a) => (a.num ? tr('natif.plaque.prefixe') + a.num : '')).filter(Boolean);
@@ -24037,7 +24044,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if ((a.proprio !== undefined && (AUTH.user?.id || null) !== a.proprio) || choisies.some((l) => maintenant.get(l.cle) !== sigLigneLot(l))) { toast(tr('impr.change')); return; }
     // Le chemin du geste : prêt, aucune question due (§5), version des N° relue il y a moins d'une minute.
     if (pret && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
-      ouvrirLot(pret, {}, sig);
+      ouvrirPuisNoter(pret, {}, sig);
       return;
     }
     attendrePuisOuvrir(sig, choisies, numeros, () => composerLot(choisies, format, tampons, { places, pas: (f) => setImprBusy({ fait: f, total: choisies.length }) }));
@@ -24095,7 +24102,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const maintenant = new Map(lignesLotImpression().map((l) => [l.cle, sigLigneLot(l)]));
         if (choisies.some((l) => maintenant.get(l.cle) !== sigLigneLot(l))) throw new Error(tr('impr.change'));
         acc.oublier();
-        if (mobile) montrerApres(e.res, 'bouton', sig, garder); else ouvrirLot(e.res, { geste: false }, sig, garder);
+        if (mobile) montrerApres(e.res, 'bouton', sig, garder); else ouvrirPuisNoter(e.res, { geste: false }, sig, garder);
       } catch (err) {
         libererOngletPdf();
         const annule = estTamponAnnule(err) || (err && err.message === String(NUM_A_VERIFIER_ANNULE));
@@ -24127,7 +24134,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const reimprimerManque = () => {
     const s = imprEtatRef.current; if (!s || !s.manque.size) return;
     const sg = sigManque(s, s.manque), pret = pretPour(sg);
-    if (pret) { ouvrirLot(pret, {}, sg); return; }
+    if (pret) { ouvrirPuisNoter(pret, {}, sg); return; }
     const cl = [...s.manque], res = s.res;
     attendrePuisOuvrir(sg, res.lignes.filter((l) => cl.includes(String(l.cle))), [], () => extraireBordereaux(res, cl).then((r) => ({ ...r, url: URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })), items: res.items.filter((it) => cl.includes(String(it.cle))), lignes: res.lignes.filter((l) => cl.includes(String(l.cle))), raisons: {}, reussies: cl })));
   };
@@ -24144,7 +24151,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const reimprimerUn = (cle) => {
     const s = imprEtatRef.current; const l = s && ligneDe(s, cle); if (!l) return;
     const t = s.tamponCorrige, sg = sigUn(s, cle, t), pret = pretPour(sg);
-    if (pret && !numerosDemandent(numerosDeLigne(l)) && (!l.num || versionFraiche())) { ouvrirLot(pret, {}, sg); return; }
+    if (pret && !numerosDemandent(numerosDeLigne(l)) && (!l.num || versionFraiche())) { ouvrirPuisNoter(pret, {}, sg); return; }
     const format = s.res.mode || formatLot;
     attendrePuisOuvrir(sg, [l], numerosDeLigne(l), () => composerLot([l], format, { [cle]: t }));
   };
@@ -24177,16 +24184,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const dejaParti = l.site === 'vinted' && l.e && l.e.txn ? partisVinted.get(String(l.e.txn)) : null;
     if (pret && !dejaParti && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
       if (ev && ev.preventDefault) ev.preventDefault();
-      const voie = ouvrirLot(pret, {}, sig, { seule: true });
+      const voie = ouvrirPuisNoter(pret, {}, sig, { seule: true });
       // Ouvert dans le geste (iPhone) : l'état de CETTE vente est relu à côté, annulée ⇒ dit tout de suite (« n'envoie pas ce colis »).
-      if (!(connu && connu.vivante)) relireVentes([l]).then((v) => { noterRelues([l], v); if (v.annulees.length) toast(texteAnnulee(l)); });
+      if (!(connu && connu.vivante)) relireEtatVentes([l]).then((v) => { noterRelues([l], v); if (v.annulees.length) toast(texteAnnulee(l)); });
       return voie;
     }
     // PDF pas prêt : la vente est relue AVANT d'ouvrir (la même règle que « Imprimer N bordereaux ») ; annulée ⇒ rien ne s'imprime.
     const suite = async () => {
       if (!connu) {
         setImprBusy({ fait: 0, total: 1, relecture: true });
-        const v = await relireVentes([l]); noterRelues([l], v); setImprBusy(null);
+        const v = await relireEtatVentes([l]); noterRelues([l], v); setImprBusy(null);
         if (v.annulees.length) { refuser(); return; }
       }
       attendrePuisOuvrir(sig, [l], numeros, fabriqueLigne(l), { seule: true });
@@ -24372,7 +24379,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = 'comptabilite-ventes.csv'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
 
   // Aucun compte lié : un vrai écran vide qui dit quoi faire, affiché SOUS le
@@ -24967,7 +24974,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // son n° de transaction), l'e-mail en secours ; compte pro : bordereau + facture. Le geste de la carte d'avant, tel quel.
           // (19 déc.) Le bordereau de la vente (ligne du lot, sans facture pro) : ouvert DANS le toucher, rien ne reste devant (`imprimerLigne`).
           imprimer: pdf && ligneDirecte ? (ev) => imprimerLigne(ligneDirecte.cle, ev) : pdf ? (ev) => occuperPendant(ev && ev.currentTarget, async () => {
-            if (!(await confirmerSiDejaParti(e && e.txn))) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
+            if (!(await confirmerSiDejaParti(e && e.txn))) return; if (await estAnnuleeDepuis(e)) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
             const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
             if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
             if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
@@ -35297,7 +35304,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <PastilleTransporteur t={trV} C={C} data-colis-transporteur={e.txn||e.key}/>
                       {pdf ? (
                         <button type="button" data-imprime="1" onClick={(ev)=>occuperPendant(ev.currentTarget, async ()=>{
-                          if (!(await confirmerSiDejaParti(e && e.txn))) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
+                          if (!(await confirmerSiDejaParti(e && e.txn))) return; if (await estAnnuleeDepuis(e)) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
                           // Le PDF vient de l'email s'il y en a un, sinon de la
                           // capture faite par l'extension au moment de générer.
                           // ⚠️ LE PDF CAPTÉ PAR L'EXTENSION PASSE EN PREMIER.

@@ -66,6 +66,7 @@ export default {
   "ea.photosPasLues": "Photos pas lues : réessaie",
   "ea.aucunePhoto": "Aucune photo pour cet article",
   "ea.photosSorties": "{n} photos prêtes",
+  "ea.photosTouche": "Photos prêtes : touche encore pour les enregistrer",
   "ea.photosPasSorties": "Les photos n’ont pas pu être enregistrées ici",
   "ea.sortie.sansMarque": "Filigrane non posé : aucune photo n’est sortie.",
   "ea.sortie.reglage": "Sans filigrane (« Marquer mes photos » éteint).",

@@ -18,10 +18,8 @@ export default {
     "one": "Imprimir {n} etiqueta",
     "other": "Imprimir {n} etiquetas"
   },
-  "sm.imprime": {
-    "one": "{n} etiqueta enviada a la impresora",
-    "other": "{n} etiquetas enviadas a la impresora"
-  },
+  "sm.imprimeRate": "La impresión no se abrió: inténtalo de nuevo",
+  "sm.imprime": {"one": "Ventana de impresión abierta · {n} etiqueta", "other": "Ventana de impresión abierta · {n} etiquetas"},
   "sm.aRanger": "Por guardar · {n}",
   "sm.voirAutres": {
     "one": "Ver {n} más",

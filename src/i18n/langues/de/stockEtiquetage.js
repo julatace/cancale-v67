@@ -18,10 +18,8 @@ export default {
     "one": "{n} Etikett drucken",
     "other": "{n} Etiketten drucken"
   },
-  "sm.imprime": {
-    "one": "{n} Etikett an den Drucker gesendet",
-    "other": "{n} Etiketten an den Drucker gesendet"
-  },
+  "sm.imprimeRate": "Druck nicht geöffnet: nochmal versuchen",
+  "sm.imprime": {"one": "Druckfenster geöffnet · {n} Etikett", "other": "Druckfenster geöffnet · {n} Etiketten"},
   "sm.aRanger": "Einzuräumen · {n}",
   "sm.voirAutres": {
     "one": "{n} weiteren zeigen",

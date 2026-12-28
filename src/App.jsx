@@ -30018,7 +30018,7 @@ const telechargerFichier = (contenu, nom, type) => {
   const blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type });
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
   a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 // ⟦→ ecrans/Comptabilite.jsx #245⟧
 const lireLigneUrssaf = () => { try { const v = load('vinted_urssaf_mois', null); return v && Array.isArray(v.mois) ? v : null; } catch (_) { return null; } };
@@ -39963,7 +39963,7 @@ function AppCoeur() {
             a.download=`vrm-sauvegarde-${jourParis()}.json`;
             // Révoquer plus tard : un fichier de 12 Mo révoqué aussitôt peut ne
             // jamais se télécharger (Safari).
-            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 4000);
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 60000);
             // « Dernière sauvegarde : aujourd'hui ✅ » seulement pour un fichier COMPLET.
             if(!manques.length){ try{ localStorage.setItem('vinted_last_backup', String(Date.now())); }catch(_){} }
             const n=(lignes||[]).length+(legeres||[]).length;

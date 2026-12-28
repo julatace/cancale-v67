@@ -19,7 +19,7 @@ const telecharger = (octets, nom) => {
   const url = URL.createObjectURL(new Blob([octets], { type: 'application/pdf' }));
   const a = document.createElement('a'); a.href = url; a.download = nom; a.rel = 'noopener';
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 
 export default function RecapPdfFeuille({ recap, onFermer }) {

@@ -73,7 +73,7 @@ async function verifier(M, S, bgCtx) {
   const fm = sansCommentaires(S.fm), pf = sansCommentaires(S.pf);
   dit(!/fetch\(|envoyerGeste|vinted\.fr|\/api\//.test(fm), 'D1 l\'écran des favoris n\'envoie rien lui-même (ni fetch, ni Vinted, ni la file)', '');
   dit(/deposer\('favoris',\s*\{\s*ids,/.test(pf) && /const deposer = async[\s\S]{0,600}envoyerGeste\(/.test(pf), 'D2 l\'envoi programmé passe par la MÊME commande (deposer ⇒ envoyerGeste, porte peutAgir)', '');
-  dit(/trierProgramme\(programme,\s*conv,/.test(pf) && /const ids = t\.envoyer\.filter/.test(pf), 'D3 la commande ne part qu\'aux personnes que la règle laisse passer', '');
+  dit(/passerProgramme\(\{ programme, conversations: conv, cochables:/.test(pf) && /trierProgramme\(programme,\s*conversations,/.test(S.regle) && /const ids = t\.envoyer\.filter/.test(S.regle) && /lotsParTexte\(programme, ids\)/.test(S.regle), 'D3 la commande ne part qu\'aux personnes que la règle laisse passer', '');
   dit(/if \(!vueMessages \|\| !programme \|\| p\.porte/.test(pf), 'D4 porte fermée ⇒ le programme attend (rien ne part)', '');
   dit(/indisponible=\{!porteOk \|\| /.test(fm) && /'data-vmf-permis': porteOk && n \? 'oui' : 'non'/.test(fm), 'D5 extension pas connectée ⇒ « Envoyer » visible, éteint, la raison dite', '');
   dit(/x\.etat === 'envoye'/.test(fm) && /some\(\(id\) => !vus\.has\(id\)\)/.test(fm) && /etatBouton === 'envoye'/.test(fm), 'D6 « Envoyé » et l\'avion seulement quand la file RELIT un envoi', '');
@@ -83,7 +83,7 @@ async function verifier(M, S, bgCtx) {
 }
 
 (async () => {
-  const S = { pilote: lire('src/favorisPilote/pilote.js'), bg: lire('vinted-sync-extension/background.js'), fm: lire('src/messages/FavorisMessages.jsx'), pf: lire('src/favorisPilote/PiloteFavoris.jsx'), file: lire('api/_lib/favoris-file.js'), cadence: lire('src/reglagesAutoLigne.js') };
+  const S = { regle: sansCommentaires(lire('src/messages/favorisMessages.js')), pilote: lire('src/favorisPilote/pilote.js'), bg: lire('vinted-sync-extension/background.js'), fm: lire('src/messages/FavorisMessages.jsx'), pf: lire('src/favorisPilote/PiloteFavoris.jsx'), file: lire('api/_lib/favoris-file.js'), cadence: lire('src/reglagesAutoLigne.js') };
   const bgCtx = fondMessages(S.bg);
   const res = await verifier(await chargerModule(FICHIER), S, bgCtx);
   let rouges = 0;
@@ -103,7 +103,7 @@ async function verifier(M, S, bgCtx) {
     }
     const sMut = [
       ['envoi direct par fetch', { fm: S.fm.replace('export default function FavorisMessages', "const x = () => fetch('/api/compte');\nexport default function FavorisMessages") }, /^D1/],
-      ['programme sans la règle', { pf: S.pf.replace('const ids = t.envoyer.filter', 'const ids = programme.cibles.map((c) => c.id).filter') }, /^D3/],
+      ['programme sans la règle', { regle: S.regle.replace('const ids = t.envoyer.filter', 'const ids = programme.cibles.map((c) => c.id).filter') }, /^D3/],
       ['bouton allumé sans porte', { fm: S.fm.replace('indisponible={!porteOk || ', 'indisponible={') }, /^D5/],
       ['porte ignorée', { pf: S.pf.replace('if (!vueMessages || !programme || p.porte', 'if (!vueMessages || !programme') }, /^D4/],
       ['« Envoyé » au toucher', { fm: S.fm.replace("x.etat === 'envoye'", "x.etat === 'attente'") }, /^D6/],

@@ -2241,7 +2241,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   };
   // Préparées d'avance (une fois la fiche lue) : le toucher « Enregistrer » partage tout de suite.
   useEffect(() => { if (auto && photos.length && !ph && !annulee) preparer(); }, [auto, clePhoto, !ph, annulee]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const telecharger = (fichiers) => fichiers.forEach((fi) => { const u = URL.createObjectURL(fi); const a = document.createElement('a'); a.href = u; a.download = fi.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); });
+  const telecharger = (fichiers) => fichiers.forEach((fi) => { const u = URL.createObjectURL(fi); const a = document.createElement('a'); a.href = u; a.download = fi.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
   // (1er déc., Julien : « il peut y avoir plus de 6 photos », jusqu'aux 20 de Vinted) À l'ordinateur, au-delà de 4 photos :
   // UN zip (`VRM-{N°}-photos.zip`, les fichiers dans SON ordre, couverture en 1re) au lieu de N téléchargements.
   const telechargerTout = async (fichiers) => {
