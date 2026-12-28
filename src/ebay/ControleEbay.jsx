@@ -20,11 +20,11 @@ const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n)
 export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, relireEnCours = false }) {
   if (!bilan) return null;
   const { cle, n, total, manque } = bilan;
-  const titre = cle === 'aucune' ? tr('ebc.photos.aucune')
-    : cle === 'manque' ? tr('ebc.photos.manque', { n: String(manque) })
-    : cle === 'choisi' ? tr('ebc.photos.choisi', { n: String(n), total: String(total) })
-    : cle === 'pas-su' ? tr('ebc.photos.vontPasSu', { n: String(n) })
-    : tr('ebc.photos.vont', { n: String(n), total: String(total) });
+  const titre = cle === 'aucune' ? tr('ebq.photos.aucune')
+    : cle === 'manque' ? tr('ebq.photos.manque', { n: String(manque) })
+    : cle === 'choisi' ? tr('ebq.photos.choisi', { n: String(n), total: String(total) })
+    : cle === 'pas-su' ? tr('ebq.photos.vontPasSu', { n: String(n) })
+    : tr('ebq.photos.vont', { n: String(n), total: String(total) });
   return (
     <div className="ebc-cadre" data-ebay-bilan-photos={cle} data-n={n} data-total={total == null ? '' : total} data-bloque={bilan.bloque ? '1' : '0'}>
       <div className="ebc-tete">
@@ -35,7 +35,7 @@ export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, reli
         <ol className="ebc-vignettes" aria-label={titre} data-ebc-ordre="">
           {bilan.photos.map((u, i) => (
             <li key={u + i} className="ebc-vignette" data-ebc-photo={i + 1}>
-              <img src={u} alt={tr('ebc.photo.n', { n: String(i + 1) })} loading="lazy" decoding="async" width="48" height="48"/>
+              <img src={u} alt={tr('ebq.photo.n', { n: String(i + 1) })} loading="lazy" decoding="async" width="48" height="48"/>
               <span className="ebc-rang" aria-hidden="true">{i + 1}</span>
             </li>
           ))}
@@ -44,12 +44,12 @@ export function BilanPhotosEbay({ bilan, onRelire = null, onChoisir = null, reli
       {cle === 'manque' ? (
         <>
           <div className="ebc-gestes">
-            {onRelire ? <button type="button" className="ebc-touche" data-ebc-relire="" disabled={relireEnCours} onClick={onRelire}>{tr('ebc.photos.relire')}</button> : null}
-            {onChoisir && n > 0 ? <button type="button" className="ebc-touche est-discret" data-ebc-avec-celles={n} onClick={onChoisir}>{tr('ebc.photos.avecCelles', { n: String(n) })}</button> : null}
+            {onRelire ? <button type="button" className="ebc-touche" data-ebc-relire="" disabled={relireEnCours} onClick={onRelire}>{tr('ebq.photos.relire')}</button> : null}
+            {onChoisir && n > 0 ? <button type="button" className="ebc-touche est-discret" data-ebc-avec-celles={n} onClick={onChoisir}>{tr('ebq.photos.avecCelles', { n: String(n) })}</button> : null}
           </div>
-          <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.photos.manque.pourquoi', { n: String(n), total: String(total) })}</Pourquoi>
+          <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.photos.manque.pourquoi', { n: String(n), total: String(total) })}</Pourquoi>
         </>
-      ) : cle === 'pas-su' ? <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.photos.pasSu.pourquoi')}</Pourquoi> : null}
+      ) : cle === 'pas-su' ? <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.photos.pasSu.pourquoi')}</Pourquoi> : null}
     </div>
   );
 }
@@ -85,21 +85,21 @@ export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, 
     <div className="ebc-cadre" data-ebay-photos-apres={etat} data-lues={Array.isArray(lues) ? lues.length : ''} data-voulues={total}>
       <div className="ebc-tete">
         <span className={'ebc-titre' + (etat === 'renvoyer' || etat === 'pas-su-lesquelles' ? ' est-geste' : '')}>
-          {etat === 'lecture' ? tr('ebc.apres.lecture') : etat === 'pas-su' ? tr('ebc.apres.pasSu') : tr('ebc.apres.sur', { n: String(lues.length), total: String(Math.max(total, lues.length)) })}
+          {etat === 'lecture' ? tr('ebq.apres.lecture') : etat === 'pas-su' ? tr('ebq.apres.pasSu') : tr('ebq.apres.sur', { n: String(lues.length), total: String(Math.max(total, lues.length)) })}
         </span>
       </div>
       {etat === 'renvoyer' ? (
         <div className="ebc-gestes">
           <button type="button" className="ebc-touche est-plein" data-ebc-renvoyer={plan.manquantes.length} disabled={renvoi === 'envoi'} onClick={renvoyer}>
-            {renvoi === 'envoi' ? tr('ebc.apres.envoi') : tr('ebc.apres.renvoyer')}
+            {renvoi === 'envoi' ? tr('ebq.apres.envoi') : tr('ebq.apres.renvoyer')}
           </button>
         </div>
       ) : null}
       {etat === 'pas-su-lesquelles' ? (<>
-        <div className="ebc-ligne est-geste" data-ebc-pas-su-lesquelles="">{tr('ebc.apres.pasSuLesquelles')}</div>
-        <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.apres.pasSuLesquelles.pourquoi')}</Pourquoi>
+        <div className="ebc-ligne est-geste" data-ebc-pas-su-lesquelles="">{tr('ebq.apres.pasSuLesquelles')}</div>
+        <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.apres.pasSuLesquelles.pourquoi')}</Pourquoi>
       </>) : null}
-      {renvoi && renvoi.err ? <div className="ebc-ligne est-geste" role="status" data-ebc-renvoi-echec="">{tr('ebc.apres.echec', { raison: renvoi.err })}</div> : null}
+      {renvoi && renvoi.err ? <div className="ebc-ligne est-geste" role="status" data-ebc-renvoi-echec="">{tr('ebq.apres.echec', { raison: renvoi.err })}</div> : null}
     </div>
   );
 }
@@ -107,11 +107,11 @@ export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, 
 // ── d. les caractéristiques obligatoires ──────────────────────────────────────────────────────────────────────────────
 export function AspectsAvantEnvoi({ controle }) {
   if (!controle || !controle.requis) return null;
-  if (!controle.manquent.length) return <div className="ebc-ligne" data-ebay-aspects-avant="ok">{tr('ebc.asp.ok')}</div>;
+  if (!controle.manquent.length) return <div className="ebc-ligne" data-ebay-aspects-avant="ok">{tr('ebq.asp.ok')}</div>;
   return (
     <div className="ebc-cadre est-geste" data-ebay-aspects-avant="manque" data-n={controle.manquent.length} data-noms={controle.manquent.join('|')}>
-      <div className="ebc-titre est-geste">{tr('ebc.asp.manquent', { liste: controle.manquent.join(', ') })}</div>
-      <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.asp.pourquoi')}</Pourquoi>
+      <div className="ebc-titre est-geste">{tr('ebq.asp.manquent', { liste: controle.manquent.join(', ') })}</div>
+      <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.asp.pourquoi')}</Pourquoi>
     </div>
   );
 }
@@ -123,26 +123,26 @@ export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = t
   return (
     <div className="ebc-prets" data-ebay-prets={plan.prets.length} data-lot={n} data-plafond={plan.plafond} data-raison={plan.raison || ''}>
       <div className="ebc-tete">
-        <span className="ebc-titre">{plan.prets.length ? tr('ebc.br.prets', { n: String(plan.prets.length), total: String(total) }) : tr('ebc.br.aucunPret')}</span>
-        {plan.raison === 'quota' ? <span className="ebc-note est-geste">{tr('ebc.br.quota')}</span>
-          : plan.raison ? <span className="ebc-note">{tr('ebc.br.plafond', { n: String(plan.plafond) })}</span> : null}
+        <span className="ebc-titre">{plan.prets.length ? tr('ebq.br.prets', { n: String(plan.prets.length), total: String(total) }) : tr('ebq.br.aucunPret')}</span>
+        {plan.raison === 'quota' ? <span className="ebc-note est-geste">{tr('ebq.br.quota')}</span>
+          : plan.raison ? <span className="ebc-note">{tr('ebq.br.plafond', { n: String(plan.plafond) })}</span> : null}
       </div>
       {n > 0 ? (
         <button type="button" className="ebc-touche est-plein ebc-large" data-ebay-publier-prets={n} disabled={occupe || !connecte} onClick={() => onPublier && onPublier(plan.lot)}>
-          {tr('ebc.br.publierPrets', { n: String(n) })}
+          {tr('ebq.br.publierPrets', { n: String(n) })}
         </button>
       ) : null}
-      <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.br.pourquoi')}</Pourquoi>
+      <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.br.pourquoi')}</Pourquoi>
     </div>
   );
 }
 export function CompletudeBrouillon({ c }) {
   if (!c) return null;
-  const noms = c.manque.filter((k) => POINTS_COMPLETUDE.includes(k)).map((k) => tr('ebc.br.point.' + k));
+  const noms = c.manque.filter((k) => POINTS_COMPLETUDE.includes(k)).map((k) => tr('ebq.br.point.' + k));
   return (
     <span className={'ebc-completude' + (c.complet ? ' est-pret' : '')} data-ebc-completude={c.faits + '/' + c.total} data-manque={c.manque.join('|')}>
       <span className="ebc-jauge" aria-hidden="true"><span style={{ width: c.pct + '%' }}/></span>
-      <span>{c.complet ? tr('ebc.br.score', { f: String(c.faits), t: String(c.total) }) : tr('ebc.br.manque', { liste: noms.join(', ') })}</span>
+      <span>{c.complet ? tr('ebq.br.score', { f: String(c.faits), t: String(c.total) }) : tr('ebq.br.manque', { liste: noms.join(', ') })}</span>
     </span>
   );
 }
@@ -180,14 +180,14 @@ export function DifferencesVintedEbay({ articles, annonces, numDe, cleNum, appel
     <>
       <button type="button" className="ebc-rangee" data-ebay-differences={d.lignes.length} data-champs={nChamps} onClick={() => setOuvert(true)}>
         <span className="ebc-point" aria-hidden="true"/>
-        <span className="ebc-rangee-texte">{tr('ebc.diff.ouvrir', { n: String(d.lignes.length) })}</span>
+        <span className="ebc-rangee-texte">{tr('ebq.diff.ouvrir', { n: String(d.lignes.length) })}</span>
         <span className="ebc-chevron" aria-hidden="true">›</span>
       </button>
       {ouvert ? (
-        <Feuille ouverte titre={tr('ebc.diff.titre')} onFermer={() => setOuvert(false)} terminer={tr('ebc.diff.fermer')} attrs={{ 'data-ebay-differences-feuille': d.lignes.length }}>
+        <Feuille ouverte titre={tr('ebq.diff.titre')} onFermer={() => setOuvert(false)} terminer={tr('ebq.diff.fermer')} attrs={{ 'data-ebay-differences-feuille': d.lignes.length }}>
           <div className="ebc-feuille">
-            <Pourquoi libelle={tr('ebc.pourquoi')}>{tr('ebc.diff.pourquoi')}</Pourquoi>
-            {d.ecartees.length ? <div className="ebc-note" data-ebc-ecartees={d.ecartees.length}>{tr('ebc.diff.ecartees', { n: String(d.ecartees.length) })}</div> : null}
+            <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.diff.pourquoi')}</Pourquoi>
+            {d.ecartees.length ? <div className="ebc-note" data-ebc-ecartees={d.ecartees.length}>{tr('ebq.diff.ecartees', { n: String(d.ecartees.length) })}</div> : null}
             {d.lignes.map((l) => (
               <section key={l.itemId} className="ebc-cadre" data-ebc-diff={l.itemId} data-par={l.par} data-num={l.num}>
                 <div className="ebc-tete">
@@ -198,18 +198,18 @@ export function DifferencesVintedEbay({ articles, annonces, numDe, cleNum, appel
                   const k = l.itemId + ':' + c.champ, is = issues[k];
                   return (
                     <div key={c.champ} className="ebc-champ" data-ebc-champ={c.champ}>
-                      <div className="ebc-champ-nom">{tr('ebc.diff.champ.' + c.champ)}</div>
+                      <div className="ebc-champ-nom">{tr('ebq.diff.champ.' + c.champ)}</div>
                       <div className="ebc-deux">
                         <div className="ebc-site"><span className="ebc-site-nom">Vinted</span><span className="ebc-val">{valeur(c.champ, c.vinted)}</span></div>
                         <div className="ebc-site"><span className="ebc-site-nom">eBay</span><span className="ebc-val">{valeur(c.champ, c.ebay)}</span></div>
                       </div>
-                      {is && is.ok ? <div className="ebc-ligne est-fait" role="status" data-ebc-issue="fait">{is.file ? tr('ebc.diff.envoye') : tr('ebc.diff.fait')}</div>
-                        : is && is.refus ? <div className="ebc-ligne est-geste" role="status" data-ebc-issue={'refus-' + is.refus}>{tr('ebc.diff.refus.' + is.refus)}</div>
-                        : is && is.err ? <div className="ebc-ligne est-geste" role="status" data-ebc-issue="echec">{tr('ebc.diff.echec', { raison: is.err })}</div>
+                      {is && is.ok ? <div className="ebc-ligne est-fait" role="status" data-ebc-issue="fait">{is.file ? tr('ebq.diff.envoye') : tr('ebq.diff.fait')}</div>
+                        : is && is.refus ? <div className="ebc-ligne est-geste" role="status" data-ebc-issue={'refus-' + is.refus}>{tr('ebq.diff.refus.' + is.refus)}</div>
+                        : is && is.err ? <div className="ebc-ligne est-geste" role="status" data-ebc-issue="echec">{tr('ebq.diff.echec', { raison: is.err })}</div>
                         : (
                           <div className="ebc-gestes">
-                            <button type="button" className="ebc-touche" data-ebc-corriger={k} data-sens="versEbay" disabled={is === 'envoi'} onClick={() => corriger(l, c.champ, 'versEbay')}>{tr('ebc.diff.versEbay')}</button>
-                            {c.champ !== 'photos' ? <button type="button" className="ebc-touche" data-ebc-corriger={k} data-sens="versVinted" disabled={is === 'envoi'} onClick={() => corriger(l, c.champ, 'versVinted')}>{tr('ebc.diff.versVinted')}</button> : null}
+                            <button type="button" className="ebc-touche" data-ebc-corriger={k} data-sens="versEbay" disabled={is === 'envoi'} onClick={() => corriger(l, c.champ, 'versEbay')}>{tr('ebq.diff.versEbay')}</button>
+                            {c.champ !== 'photos' ? <button type="button" className="ebc-touche" data-ebc-corriger={k} data-sens="versVinted" disabled={is === 'envoi'} onClick={() => corriger(l, c.champ, 'versVinted')}>{tr('ebq.diff.versVinted')}</button> : null}
                           </div>
                         )}
                     </div>

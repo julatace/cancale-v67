@@ -113,6 +113,7 @@ const BASE_PHOTOS_VRM = { url: SUPABASE_URL, auth: (e) => sbAuth(e), get owner()
 import { SOURCE_EBAY_COMPTE } from '../ebay/conseils.js';
 import '../ebay/conseil-ebay.css';   // le rond « Actualiser » de « eBay relié »
 import '../ebay/refonte-tel-ebay.css';   // (26 déc.) la refonte du téléphone
+import '../ebay/sobre-ebay.css';   // (28 déc., v18-ebay2) l'espace eBay sobre : carré, encadré, rien ne bouge au chargement
 function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
 import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
 import SoldesEbay from '../ebay/SoldesEbay.jsx';
@@ -1623,7 +1624,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (b.err) return b;
     const pb = problemesAspects();
     // (28 déc., v18-ebay2) TOUTES les caractéristiques obligatoires qui manquent, nommées ensemble, avant tout appel.
-    { const ca = controleAspects(cat ? cat.attributs || [] : [], asp); if (ca.manquent.length) return { err: tr('ebc.asp.manquent', { liste: ca.manquent.join(', ') }), aspects: pb }; }
+    { const ca = controleAspects(cat ? cat.attributs || [] : [], asp); if (ca.manquent.length) return { err: tr('ebq.asp.manquent', { liste: ca.manquent.join(', ') }), aspects: pb }; }
     if (pb.length) { const f = phraseAspect(pb[0]); return { err: tr(f.cle, f.vars) + (pb.length > 1 ? ' ' + tr('ebpub.asp.etAutres', { n: String(pb.length - 1) }) : ''), aspects: pb }; }
     return b;
   };
@@ -1722,7 +1723,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (envois.some((x) => x.etat === 'envoi')) return { k: 'photos-envoi', t: tr('ebm.pub.photosEnvoi') };
     if (envois.length) return { k: 'photos-echec', t: tr('ebm.pub.photosEchec', { n: envois.length }) };
     if (photosPartielles) return { k: 'photos-partielles', t: tr('ebm.photos.partielles', photosPartielles) + ' · ' + tr('ebm.photos.ouvreVinted') };
-    if (photosManquent) return { k: 'photos-manquent', t: tr('ebc.photos.manque', { n: String(bilanPhotos.manque) }) + ' · ' + tr('ebm.photos.ouvreVinted') };
+    if (photosManquent) return { k: 'photos-manquent', t: tr('ebq.photos.manque', { n: String(bilanPhotos.manque) }) + ' · ' + tr('ebm.photos.ouvreVinted') };
     const d = brouillonCourant();
     // (9 déc.) Un LOT : chaque N° passe les mêmes gardes (vendu ailleurs, déjà sur eBay, « pas su »).
     if (Array.isArray(d.lot) && d.lot.length) {

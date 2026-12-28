@@ -209,7 +209,7 @@ async function verifier(racine, racineRoute = racine) {
     const d2 = M.controleAspects(at, { Marque: 'Nike', Pointure: '42', Couleur: 'Blanc' });
     dit(d2.manquent.length === 0 && d2.pret, 'D2. toutes remplies : prêt (une facultative vide ne bloque pas)');
     dit(M.controleAspects([], {}).pret === false, 'D3. catégorie pas lue : jamais « prêt »');
-    dit(/const ca = controleAspects\(cat \? cat\.attributs \|\| \[\] : \[\], asp\); if \(ca\.manquent\.length\) return \{ err: tr\('ebc\.asp\.manquent', \{ liste: ca\.manquent\.join\(', '\) \}\)/.test(ecran),
+    dit(/const ca = controleAspects\(cat \? cat\.attributs \|\| \[\] : \[\], asp\); if \(ca\.manquent\.length\) return \{ err: tr\('ebq\.asp\.manquent', \{ liste: ca\.manquent\.join\(', '\) \}\)/.test(ecran),
       'D4. buildItem refuse l’envoi en les nommant TOUTES (avant tout appel à eBay)');
     dit(/<AspectsAvantEnvoi controle=\{controleAspects\(cat\.attributs \|\| \[\], asp\)\} \/>/.test(ecran) && /data-noms=\{controle\.manquent\.join\('\|'\)\}/.test(vue), 'D5. elles sont dites à l’écran, au bloc des caractéristiques');
   });
@@ -256,7 +256,7 @@ const MUTATIONS = {
   'c-auto': ['src/ebay/ControleEbay.jsx', "  const nChamps = d.lignes.reduce(", "  React.useEffect(() => { d.lignes.forEach((l) => l.champs.forEach((c) => corriger(l, c.champ, 'versEbay'))); }, [d]);   // eslint-disable-line\n  const nChamps = d.lignes.reduce("],
   'c-prix-pas-vu': ['src/ebay/controleEbay.js', "expectedPrice: c.ebay.toFixed(2), confirme: true", "confirme: true"],
   'd-un-seul': ['src/ebay/controleEbay.js', "  const manquent = pb.filter((p) => p.cle === 'manque').map((p) => p.nom);", "  const manquent = pb.filter((p) => p.cle === 'manque').map((p) => p.nom).slice(0, 1);"],
-  'd-garde-retiree': ['src/ecrans/Ebay.jsx', "if (ca.manquent.length) return { err: tr('ebc.asp.manquent'", "if (false) return { err: tr('ebc.asp.manquent'"],
+  'd-garde-retiree': ['src/ecrans/Ebay.jsx', "if (ca.manquent.length) return { err: tr('ebq.asp.manquent'", "if (false) return { err: tr('ebq.asp.manquent'"],
   'e-incomplet': ['src/ebay/controleEbay.js', '    if (!c.complet) { ecartes.push', '    if (false) { ecartes.push'],
   'e-livraison-gratuite': ['src/ebay/controleEbay.js', "  if (!livraisonPayeeParAcheteur(d)) manque.push('livraison');", ''],
   'e-quota': ['src/ebay/controleEbay.js', "  if (q && (q.niveau === 'epuise' || q.panne === true)) return", '  if (false) return'],
