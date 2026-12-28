@@ -13154,6 +13154,14 @@ function vrmVerifVisible(sel) {
       poserHtml(contenu, squeletteHtml()); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
       return;
     }
+    // 28 déc. (Julien : « quand je clique sur VRM, le gros panneau s'ouvre pas ») LE CAS QUI RESTAIT : le fond a répondu, mais le lien au compte VRM
+    //   est « pas su » (`vrm: null` : jeton en renouvellement, base saturée) et rien n'était gardé ⇒ la PETITE carte. Maintenant : le GRAND panneau à
+    //   places fixes, la raison en tête et « Relancer » ; il est relu tout seul (`relirePasSu`). Jamais le formulaire de connexion (« pas su » ≠ « pas relié »).
+    if (e && !e.vrm && !lignePerime && !formulaireDemande && grandVide()) {
+      carte.classList.toggle('doigt', doigt); carte.setAttribute('data-grand', '');
+      poserHtml(contenu, squeletteHtml(TU('r_vrm_pas_su'))); const x = carte.querySelector('[data-fermer-carte]'); if (x) x.addEventListener('click', fermerCarte);
+      return;
+    }
     if (!e) {
       carte.classList.toggle('doigt', doigt);
       poserHtml(contenu, `${doigt ? '<button class="fermer" data-fermer-carte title="Fermer" aria-label="Fermer">×</button>' : ''}<div class="tete"><b>VRM</b></div>
@@ -13588,7 +13596,7 @@ function vrmVerifVisible(sel) {
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -13606,22 +13614,26 @@ function vrmVerifVisible(sel) {
   }
   // Rien de su encore : le GRAND panneau, ses places fixes (barre, tête, blocs), jamais une petite carte à sa place.
   const grandVide = () => !CADRE && !LISTES && !tel10() && /(^|\.)vinted\.[a-z.]+$/i.test(String(location.hostname || ''));
-  function squeletteHtml() {
+  function squeletteHtml(raison = '') {
     const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
     return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
       <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-      <div class="corps6"><div class="sq-in">${muet || pasSu ? muetHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
+      <div class="corps6"><div class="sq-in">${raison || muet || pasSu ? muetHtml(raison) : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
   }
   async function ouvrirGarde() {
     if (CADRE || LISTES || etat) return;
     const g = await new Promise((ok) => { const t = setTimeout(() => gardeDirecte().then(ok), 300); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'panneauGarde' }, (x) => { void chrome.runtime.lastError; clearTimeout(t); ok(x); }); } catch (_) { ok(null); } });
-    if (!g || !g.ok || !g.etat || etat) return;   // l'état du moment est déjà là
+    if (!g || !g.ok || !g.etat) return;
+    // 28 déc. Un état gardé sans le compte Vinted de l'onglet (cookie pas encore lu) dirait « aucun compte Vinted » : le squelette attend la vraie réponse.
+    if (g.etat.plateforme === 'vinted' && !(g.etat.site && g.etat.site.id)) return;
+    // L'état du moment est déjà là. Seule exception : il dit le lien « pas su » pour CE compte ⇒ le lien gardé de CE compte VRM le complète (comme `garderConnu`).
+    if (etat) { if (etat.vrm == null && g.etat.vrm && g.etat.vrm.connecte === true && etat.plateforme === g.etat.plateforme && String((etat.site && etat.site.id) || '') === String((g.etat.site && g.etat.site.id) || '')) { etat.vrm = g.etat.vrm; if (!(etat.offre && etat.offre.etat === 'lu') && g.etat.offre) etat.offre = g.etat.offre; rendre(); } return; }
     etat = g.etat;
     if (g.listes && !listes) { listes = g.listes; listesAt = 0; }
     rendre();
   }
   // La bande du haut : VRM ne répond pas, et le geste.
-  const muetHtml = () => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(TU('pmu_titre'))}</b><small>${esc(TU(etat ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  const muetHtml = (raison = '') => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(raison || TU('pmu_titre'))}</b><small>${esc(TU(etat && etat.vrm && !raison ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
@@ -13656,6 +13668,8 @@ function vrmVerifVisible(sel) {
     if (justeConnecte && !mini10ConnecteDit && etat && etat.vrm && etat.vrm.connecte === true && miniVoulu(etat)) { mini10ConnecteDit = true; direConnecteMini10(etat.vrm.email); }
     rendre();
     direOuvert();
+    // 28 déc. Le lien « pas su », panneau ouvert : relu tout seul toutes les 10 s (une demande à la fois), jusqu'à ce qu'il soit su.
+    if (etat && etat.vrm == null && !relirePasSu && carte.classList.contains('on')) relirePasSu = setTimeout(() => { relirePasSu = null; if (etat && etat.vrm == null && carte.classList.contains('on')) rafraichir().catch(() => {}); }, 10000);
   }
 
   // ── LA CONNEXION, DESSINÉE DANS LA CARTE (5.329) ─────────────────────────

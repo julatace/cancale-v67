@@ -45011,6 +45011,8 @@ async function panneauGarde(sender) {
   const x = uid && g && g.v === 1 && g.owner === String(s.user_id) ? g.c['vinted:' + uid] : null;
   // Rien de gardé pour ce compte (première fois) ⇒ l'état MINIMAL, lu ici seulement : le panneau entier s'ouvre, chaque nombre reste « — ».
   if (!x || !x.etat) {
+    // 28 déc. Le cookie du compte pas encore lu (fond occupé, 1,2 s) : un état minimal dirait « aucun compte Vinted » ⇒ rien, le squelette attend la vraie réponse.
+    if (!uid) return { ok: false, raison: 'compte-pas-lu' };
     const l = await chrome.storage.local.get(['vrmFlux', OFFRE_CLE]).catch(() => ({})), m = l[OFFRE_CLE], u = uid ? String(uid) : null;
     const etat = { ok: true, plateforme: 'vinted', capte: true, mesure: false, version: chrome.runtime.getManifest().version, code: CODE_VERSION, vrm: { ok: true, connecte: true, expiree: false, email: String(s.email || ''), user_id: String(s.user_id), cloisonne: true },
       site: u ? { id: u, nom: await loginVu(u), choix: await choixCompte(u).catch(() => null) || 'oui' } : { id: null, nom: '' }, flux: (l.vrmFlux || {}).vinted || {}, liens: [], offre: m && m.owner === String(s.user_id) && m.o ? m.o : { etat: 'pas-su', plan: null } };

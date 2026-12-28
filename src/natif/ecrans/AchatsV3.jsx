@@ -528,7 +528,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const pointDuPret = (t) => { const lieu = String((t.ligne.pretVinted && t.ligne.pretVinted.lieu) || ''), k = cleAdressePoint({ cp: (/\b(\d{5})\b/.exec(lieu) || [])[1] || '', rue: rueDuLieu(lieu) });
     const m = k ? points.filter((p) => p.l.length && !p.g.inconnu && cleAdressePoint(p.g.p) === k) : []; return m.length === 1 ? String(m[0].g.cle) : ''; };
   const pretsDuPoint = new Map(); const prets = pretsTous.filter((t) => { const k = pointDuPret(t); if (!k) return true; if (!pretsDuPoint.has(k)) pretsDuPoint.set(k, []); pretsDuPoint.get(k).push(t); return false; });
-  const retires = (O.retires || []).filter(trouve);   // le plus récent d'abord : la règle les a rangés
+  const retires = (O.retires || []).filter(trouve);
+  // (28 déc.) Les colis marqués « Retiré » sans achat relié : la recherche les filtre aussi (avant : comptés filtrés, montrés tous).
+  const cochesVus = (cochesSeuls || []).filter((c) => trouve({ titre: [c.titre, c.lieu, c.code, c.suivi].join(' ') }));   // le plus récent d'abord : la règle les a rangés
   const enRoute = trier((O.route || []).filter((t) => t.cat === 'route' && trouve(t)));
   const payes = trier((O.route || []).filter((t) => t.cat !== 'route' && trouve(t)));
   // (27 déc., Julien : « tu m'enlèves tout ce qui est en haut […] tu me fais le style du bas ») UNE liste : la date limite pour signaler un problème est
@@ -689,11 +691,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const contenuRetires = (<>
     {surTotal(retires.length, O.n.retires, 'retires')}
     {/* (27 déc., audit) Un colis marqué « Retiré » qu'aucun achat ne porte : son code et « Remettre à retirer » restent là. */}
-    {(cochesSeuls || []).filter((c) => trouve({ titre: [c.titre, c.lieu, c.code, c.suivi].join(' ') })).length ? <div className="apt-liste" data-av3-liste="coches-seuls">{cochesSeuls.map((c) => <CarteColisRetire key={c.cle} c={c} nomTransp={nomTransp}/>)}</div> : null}
+    {cochesVus.length ? <div className="apt-liste" data-av3-liste="coches-seuls">{cochesVus.map((c) => <CarteColisRetire key={c.cle} c={c} nomTransp={nomTransp}/>)}</div> : null}
     {moisRetires.map(({ mois, l, n }) => <React.Fragment key={mois || 'sans'}>
       {lab(mois ? moisEnMots(mois) + ' · ' + nb(n) : tr('atel.sansDate', { n: nb(n) }), { 'data-av4-groupe': 'retires', 'data-av-mois': mois, 'data-av-groupe-n': String(n) })}{liste(l, 'retires', 'retire')}</React.Fragment>)}
     {plus(retires.length)}
-    {!retires.length && !(cochesSeuls || []).length ? vide('atel.rienRetire') : null}
+    {!retires.length && !cochesVus.length ? vide('atel.rienRetire') : null}
   </>);
   const contenuConfirmer = (<>
     {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
