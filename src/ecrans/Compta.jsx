@@ -4811,7 +4811,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const vV = unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
         const vR = unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
-        const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-v2-argent-fait': cle, 'data-v2-argent-valeur': '', 'data-q4-hors-cote': 'ebay' }, liste: null });
+        const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
         // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
         V.quatre = [
           { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
