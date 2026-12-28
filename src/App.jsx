@@ -362,6 +362,8 @@ import './design/studio-reste.css';   // (14 nov., Studio bleu clair) Argent, Me
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
+import { utilisateurDe } from './utilisateurSession.js';
+import { appareilPeutSonner, quitterPush } from './pushAppareil.js';
 import { fermerCetteSession } from './securiteSession.js';   // (16 déc., securite-connexion) · (17 déc., budget-ventes) son seul module, pas tout securiteCompte.js
 import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,ESSAIS_MAX} from './auth/essaisPkce.js';   // (11 nov., lot DJ6)
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
@@ -3622,7 +3624,7 @@ const sessionFrom = (j) => ({
   access_token: j.access_token,
   refresh_token: j.refresh_token,
   expires_at: Date.now() + ((j.expires_in || 3600) * 1000),
-  user: j.user ? { id: j.user.id, email: j.user.email } : (AUTH.user || null),
+  user: j.user ? utilisateurDe(j.user) : (AUTH.user || null),   // (28 déc.) + date d'inscription et champs de l'inscription (src/utilisateurSession.js)
   // Double vérification (16 octobre) : les facteurs TOTP VÉRIFIÉS de ce compte,
   // lus dans la réponse de GoTrue (son `user` les porte — `factors`, absent
   // quand il n'y en a aucun). Sans `user` dans la réponse, on garde ce qu'on
@@ -4125,7 +4127,7 @@ const consumeAuthRedirect = async () => {
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
     oublierLienDemande(localStorage);
     if (type === 'recovery') RECOVERY_PENDING = true;
-    writeSession({ ...sess, user: me ? { id: me.id, email: me.email } : null, ...(me ? { totp: me._totp, totpNoms: me._totpNoms } : {}) });
+    writeSession({ ...sess, user: utilisateurDe(me), ...(me ? { totp: me._totp, totpNoms: me._totpNoms } : {}) });
     return { ok: true, recovery: type === 'recovery' };
   }
   return null;
@@ -4141,7 +4143,7 @@ const fetchMe = async (token) => {
     if(typeof j?.id!=='string'||!j.id.trim())return null;
     // `_totp` : les facteurs TOTP vérifiés (double vérification), rangés à part
     // dans la session par l'appelant — jamais dans `user`.
-    return { id: j.id, email: j.email, _totp: totpVerifies(j), _totpNoms: totpNoms(j) };
+    return { ...utilisateurDe(j), _totp: totpVerifies(j), _totpNoms: totpNoms(j) };
   } catch (_) { return null; }
   finally{clearTimeout(delai);}
 };
@@ -4192,13 +4194,17 @@ const authReauthDemander = async () => {
 // adressé, et seulement si elle écrit sous CE compte. Une session qui meurt
 // toute seule, elle, ne fait plus rien oublier à l'extension (11 octobre).
 const authSignOut = (opts) => {
-  const uid = AUTH.user && AUTH.user.id;
+  const uid = AUTH.user && AUTH.user.id; let depart = null;
   // (16 déc., securite-connexion) Supabase ferme AUSSI cette session (src/securiteCompte.js `fermerCetteSession`) :
   // un jeton copié avant la déconnexion ne rouvre plus le compte. Lancé AVANT d'effacer la session locale.
   // `{ sessionDejaFermee: true }` : « Se déconnecter partout » vient de toutes les fermer (scope=global) — rien à redemander.
   // (Le test est strict : appelé comme gestionnaire de clic, l'argument est un événement, jamais ce drapeau.)
   const dejaFermee = !!(opts && opts.sessionDejaFermee === true);
-  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}
+  try { const jeton = AUTH.session && AUTH.session.access_token;
+    // (28 déc., audit 5.818) L'appareil quitte d'abord les notifications de CE compte, avec son jeton encore vivant ; la
+    // session se ferme juste après. Jamais abonné ⇒ rien n'attend.
+    const fermer = () => { if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); };
+    if (appareilPeutSonner()) depart = quitterPush({ fetch: (...a) => fetch(...a), jeton: dejaFermee ? '' : jeton }).then(fermer, fermer); else fermer(); } catch (_) {}
   try { viderNombresAnnonces(); } catch (_) {}
   try { if (uid) deconnecterExtension(String(uid)); } catch (_) {}
   // ⚠️ Revue du 11 octobre : une extension d'avant la 5.171 n'entend pas le
@@ -4226,7 +4232,7 @@ const authSignOut = (opts) => {
   // voyait. Un rechargement les remet tous à zéro (le délai laisse partir le
   // message à l'extension, comme Réglages le faisait déjà).
   // Droit sur l'écran de connexion (`?connexion`), pas la page d'accueil publique.
-  try { setTimeout(() => { try { location.replace('/?connexion'); } catch (_) {} }, 300); } catch (_) {}
+  try { const partir = () => { try { location.replace('/?connexion'); } catch (_) {} }; Promise.all([depart, new Promise((r) => setTimeout(r, 300))]).then(partir, partir); } catch (_) {}
 };
 // « Se déconnecter » (le GESTE) : rien ne part sans le dire (src/deconnexionSure.js).
 // Une saisie pas encore envoyée ⇒ « Envoyer d'abord » / « Me déconnecter quand
@@ -4258,7 +4264,7 @@ const seDeconnecter = async (opts = {}) => {
 // le cloud sous SON compte. On efface donc toutes les clés de données quand
 // l'identité change (on garde les préférences d'affichage, elles ne trahissent
 // personne).
-const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_cloisonne'];
+const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_cloisonne', 'vrm_push_coupe'];   // (28 déc.) « Désactiver » les notifications est un choix de l'APPAREIL
 // (7 déc., fix-premiere-connexion) LES CLÉS « D'AVANT COMPTE » : posées sur l'écran de connexion, AVANT
 // toute session — la langue choisie (et celle notée au premier lancement), le prénom tapé à l'inscription,
 // le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
@@ -4336,6 +4342,14 @@ const RECHERCHE_OUVERTURE = (() => { try { return window.location.search || ''; 
 // Restaure la session au démarrage, et renouvelle le jeton s'il a expiré.
 let AUTH_REDIRECT = null;   // résultat du retour OAuth / lien email, lu par l'écran de connexion
 let _langueAbonnee = false;   // (15 nov.) une seule écoute du changement de langue (alignerLangueCompte)
+// (28 déc.) Une session rangée AVANT que la date d'inscription le soit : le compte est relu une fois, sans rien retarder.
+const completerUtilisateur = async () => {
+  const s = AUTH.session, uid = s && s.user && s.user.id;
+  if (!uid || s.user.created_at || !authValid() || RECOVERY_PENDING) return;
+  const me = await fetchMe(s.access_token);
+  if (!me || me.id !== uid || !me.created_at || !AUTH.session || !AUTH.user || AUTH.user.id !== uid) return;
+  writeSession({ ...AUTH.session, user: utilisateurDe(me) });
+};
 const authBoot = async () => {
   // ⚠️ NE PAS BLOQUER LE PREMIER AFFICHAGE SUR LE RÉSEAU.
   // Avant, on attendait DEUX appels réseau ici : l'app restait sur un écran
@@ -4369,6 +4383,7 @@ const authBoot = async () => {
   if (AUTH.user && AUTH.user.id) ensureLocalOwner(AUTH.user.id);
   prechargerDemarrage();
   _emitAuth();
+  completerUtilisateur();
   // (8 nov.) Un compte créé avant que la langue soit rangée la reçoit une fois,
   // plus tard (rien ne doit retarder le premier écran). Raté ⇒ réessayé au
   // prochain chargement ; jamais par-dessus une langue déjà rangée.

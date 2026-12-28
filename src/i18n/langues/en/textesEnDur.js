@@ -427,6 +427,8 @@ export default {
   "td.rectoVerso": "Double-sided?",
   "td.impossibleDemarrerConnexionEbay": "Can’t start the eBay connection — try again.",
   "td.echecSuppressionReessaie": "Deletion failed — try again.",
+  "td.cpt.relirePanne": "Couldn’t reload your accounts. Try again.",
+  "td.cpt.relireOk": "Accounts up to date",
   "td.tousComptesSontReaffiches": "All accounts are shown again — reopen the Listings tab",
   "td.nomAffiche": "Display name",
   "td.eMailCompte": "Account email",

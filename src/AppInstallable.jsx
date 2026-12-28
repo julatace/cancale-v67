@@ -11,6 +11,7 @@ import { rechargerVersNouvelle } from './chargementSur.js';
 import { aideInstallationVisible, noterAideVue, dejaVueIci, plateformeIci, guideDejaFerme, DELAI_APRES_GESTE_MS, sessionIci, lireCompteInstaller, ecrireCompteInstaller, pushInstalleeVisible, etatPushIci, noterPushVue, jetonSession, DELAI_PUSH_MS, etapesInstallation } from './aideInstallation.js';
 import { BASE_URL, BASE_CLE } from './baseSupabase.js';
 import { cleVapid } from './vapid.js';
+import { poserPushCoupe } from './pushAppareil.js';
 import { tr, ajouterTextes } from './i18n/index.js';
 import installerFr from './i18n/langues/fr/installer.js';
 import installerEn from './i18n/langues/en/installer.js';
@@ -213,6 +214,7 @@ async function abonnerIci() {
     const jeton = jetonSession();
     if (!jeton) return 'panne';
     const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
+    if (r.ok) poserPushCoupe(false);
     return r.ok ? 'ok' : 'panne';
   } catch (_) { return 'panne'; }
 }
