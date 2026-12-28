@@ -28166,12 +28166,25 @@ async function lireFicheAnnonce(id) {
 // cookie). On n'en garde que ce que `ficheDeCorpsVinted` sait lire — la même règle
 // que pour une modification ; rien n'est deviné. Forme inconnue ⇒ on note ses
 // NOMS de clés (jamais une valeur) pour la passe suivante, et on le dit.
+// <relecture-annonce-regle> 28 déc. (Julien, extension 5.817 : six republications arrêtées sur « VRM ne connaît pas la description de
+//    cette annonce […] Ouvre-la sur Vinted → « Modifier » → « Enregistrer » une fois » ; « normalement on est censé être comme Vintex »).
+//    Vintex relit l'annonce chez Vinted (`GET /api/v2/item_upload/items/{id}`, Observateur du 26 déc.) et republie avec CE que Vinted
+//    rend. VRM fait la même lecture ; mais quand elle ratait (session de la page expirée, onglet, pause), la raison était PERDUE et
+//    l'arrêt accusait la description et demandait un geste à la main (§2.10). Désormais : la lecture rend SON code (`code`, `status`) ;
+//    un 401 est relu une fois après le renouvellement de la session par la page (`vintedPage`, <session-page-regle>) ; la description
+//    de la réponse est gardée même si le reste de la forme est inconnu ; un arrêt dit la VRAIE raison (`arretRelectureAnnonce`).
+const RAISON_SESSION_VINTED = "Session Vinted expirée : VRM n'a pas pu relire l'annonce. Recharge l'onglet vinted.fr (reconnecte-toi si Vinted le demande), puis relance. Rien n'a été touché.";
 async function apprendreRecetteVinted(acc, uid, id) {
   const stop = await gardeLecture(uid, acc, 'clic');
-  if (stop) return { raison: stop.error || 'la lecture n’est pas possible pour l’instant' };
+  if (stop) return { raison: stop.error || 'la lecture n’est pas possible pour l’instant', code: String(stop.code || 'lecture-annonce'), ...(Number(stop.jusqua) > Date.now() ? { jusqua: Number(stop.jusqua) } : {}) };
   const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
-  if (r && r.sansPage) return { raison: raisonSansPage(r), sansPage: true };
-  if (!r || !r.ok) { noterDiag(`recette_lecture_refuse_${(r && r.status) || 0}`); return { raison: `Vinted a refusé la lecture (${(r && r.status) || 'pas de réponse'})`, status: (r && r.status) || 0 }; }
+  if (r && r.sansPage) return { raison: raisonSansPage(r), sansPage: true, code: 'onglet-vinted' };
+  if (r && r.pause) return { raison: r.raison || 'Vinted demande de ralentir', code: r.robot ? 'verification' : 'vinted-pause', status: 0 };
+  if (!r || !r.ok) {
+    const st = (r && Number(r.status)) || 0;
+    noterDiag(`recette_lecture_refuse_${st}`);
+    return { raison: st === 401 ? RAISON_SESSION_VINTED : `Vinted n'a pas rendu l'annonce (${st || 'pas de réponse'}). Rien n'a été touché : relance dans un moment.`, status: st, code: st === 401 ? 'session-vinted' : 'lecture-annonce' };
+  }
   const j = r.json && typeof r.json === 'object' ? r.json : null;
   const f = j ? ficheDeCorpsVinted(j.item && typeof j.item === 'object' ? j : { item: j }, id) : null;
   const c = f && f.codes;
@@ -28180,7 +28193,9 @@ async function apprendreRecetteVinted(acc, uid, id) {
     const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
     const cles = it ? Object.keys(it).slice(0, 40).map((k) => k.replace(/[^a-z0-9_]/gi, '')).join('_').slice(0, 180) : 'vide';
     noterDiag('recette_forme_' + cles);
-    return { raison: 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', vu: true };   // l'annonce a répondu (200) : elle existe
+    // La description LUE reste (« ce que Vinted rend fait foi ») : une forme inconnue ailleurs ne la perd plus.
+    const dLue = it && typeof it.description === 'string' ? it.description.trim().slice(0, 5000) : '';
+    return { raison: 'sa réponse ne contient pas ces informations sous une forme que VRM connaît (c’est noté pour la prochaine version)', vu: true, status: 200, ...(dLue ? { description: dLue } : {}) };   // l'annonce a répondu (200) : elle existe
   }
   if (!(c.color_ids && c.color_ids.length)) {
     const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
@@ -28193,8 +28208,22 @@ async function apprendreRecetteVinted(acc, uid, id) {
   const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
   const rf = recetteFidele(it);
   if (rf && rf.ecartes.length) noterDiag('recette_champs_inconnus');
-  return rf ? { ...f, recette: rf } : f;
+  return rf ? { ...f, recette: rf, status: 200 } : { ...f, status: 200 };
 }
+// L'arrêt quand la relecture de l'annonce n'a PAS rendu de quoi republier : SA raison et SON code, jamais « la description » à tort.
+//    `appris` : la réponse d'`apprendreRecetteVinted` ; null = la lecture a rendu l'annonce (seule sa description manque, chez Vinted).
+function arretRelectureAnnonce(appris) {
+  const a = appris && typeof appris === 'object' ? appris : null;
+  if (a && a.code) {
+    if (a.code === 'onglet-vinted') return { accepte: false, code: 'onglet-vinted', raison: a.raison || RAISON_ONGLET_VINTED };
+    const ms = Number(a.jusqua) > Date.now() ? Number(a.jusqua) - Date.now() : 0;
+    const r = String(a.raison || '');
+    return { accepte: false, code: a.code, raison: /Rien n'a été touché/.test(r) ? r : `${r.replace(/[\s.]+$/, '')} — rien n'a été touché.`, ...(ms > 0 && ['trop-de-lectures', 'lectures-reservees'].includes(a.code) ? { attendreMs: ms, jusqua: Number(a.jusqua) } : {}) };
+  }
+  if (a && (a.status === 404 || a.status === 410)) return { accepte: true, etape: 'echec', raison: "Vinted dit que cette annonce n'existe plus (elle a peut-être été supprimée ou vendue) — VRM ne recrée rien. Regarde ton dressing." };
+  return null;
+}
+// </relecture-annonce-regle>
 // ══ 5.410 (`repubverif`, 20 nov.) — LE CONTRÔLE AVANT DE LANCER ══════════════════════════════════
 // Julien : « plus d'intelligence, même dans la republication, car les catégories sont parfois mal
 // remplies et ça bloque côté Vinted ». Mesuré (compteurs de l'extension chez lui, 20 nov.) : refus de
@@ -28374,7 +28403,14 @@ async function recreerVinted(msg) {
     appris = await apprendreRecetteVinted(acc, uid, id);
     const d2 = motPourMot(appris && appris.description);
     if (d2.length >= DESCRIPTION_MIN) { descBase = d2; description = descBase; if (appris.codes) details.codes = { ...(details.codes || {}), ...appris.codes }; }
-    else { noterDiag('recreer_sans_description'); return { accepte: false, code: 'description-absente', raison: "VRM ne connaît pas la description de cette annonce, et Vinted refuse une annonce sans description (5 caractères au moins). Ouvre-la sur Vinted → « Modifier » → « Enregistrer » une fois : l'extension l'apprend. Rien n'a été touché." }; }
+    else {
+      // 28 déc. (<relecture-annonce-regle>) : la relecture n'a pas abouti ⇒ SA raison (session, onglet, pause…) ; elle a abouti et
+      //    Vinted n'a pas de description pour cette annonce ⇒ c'est dit tel quel. Jamais un geste à la main inventé.
+      const ar = arretRelectureAnnonce(appris);
+      if (ar) { noterDiag('recreer_relecture_ratee_' + String((appris && appris.code) || (appris && appris.status) || 'x').replace(/[^a-z0-9]/gi, '').slice(0, 20)); return ar; }
+      noterDiag('recreer_sans_description');
+      return { accepte: false, code: 'description-absente', raison: "Sur Vinted, cette annonce n'a pas de description (5 caractères au moins) : Vinted refuserait la nouvelle annonce. Ajoute une description dans « Modifier les articles », puis relance. Rien n'a été touché." };
+    }
   }
   // Une recréation dont l'issue est INCONNUE (création partie sans réponse) bloque
   // la suivante de la MÊME annonce : la relancer créerait une seconde copie.
@@ -29669,8 +29705,14 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
   } }).finally(finObs);
   // Une pause (403/429 d'avant), un captcha, le sas des favoris : RIEN n'est parti.
   if (r0 && r0.pause && !r0.viaPage) return { ...r0, rienParti: true };
+  // 28 déc. (<relecture-annonce-regle>) : un 401 ne crée RIEN chez Vinted (session de la page expirée) ; la session renouvelée par la
+  //    page (<session-page-regle>, `freinsReponseVinted`) ⇒ la MÊME écriture refaite UNE fois, comme les favoris (5.817). Jamais deux.
+  if (r0 && Number(r0.status) === 401 && r0.viaPage && !r0.incertain && r0.sessionRenouvelee && options.rejeu !== true) { noterDiag('repub_req_rejeu_session'); return vintedPageRepub(acc, adresse, corps, { ...options, rejeu: true }); }
+  if (r0 && Number(r0.status) === 401) noterDiag('repub_req_session_morte');
   return r0;
 }
+// Un 401 resté 401 (session pas renouvelée) : rien n'a été créé ; l'arrêt dit la session, jamais « Vinted a refusé ».
+const sessionVintedMorte = (r) => !!(r && Number(r.status) === 401 && !r.incertain);
 // Une photo pour la page : les octets en base64 (la page rebâtit le FormData du site).
 async function corpsPhotoRepub(blob, nom, temp) {
   const u8 = new Uint8Array(await blob.arrayBuffer()); let s = '';
@@ -29762,6 +29804,7 @@ async function recreerParRequetes(c) {
   const ra = await vintedPageRepub(acc, '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [cat] }] }, { timeoutMs: 20000 });
   if (pasParti(ra) || (ra && ra.rienParti)) return arretAvant(ra, 'attributs-pas-partis');
   if (ra && freinVinted(Number(ra.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `attributs-${ra.status}`);
+  if (sessionVintedMorte(ra)) { await intacte('attributs-401'); return fin({ accepte: false, code: 'session-vinted', raison: RAISON_SESSION_VINTED }); }
   if (!(ra && ra.ok)) noterDiag(`repub_req_attributs_${(ra && ra.status) || 0}`);
   // 3. Les photos, une par une, chaque réponse attendue.
   const n = Math.min(urls.length, 20);
@@ -29778,7 +29821,7 @@ async function recreerParRequetes(c) {
     const rp = await vintedPageRepub(acc, '/api/v2/photos', await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp), { timeoutMs: 60000 });
     if (pasParti(rp) || (rp && rp.rienParti)) return arretAvant(rp, 'photo-pas-partie');
     const pid = rp && rp.ok ? idPhotoReponse(rp.json) : null;
-    if (!pid) { noterDiag(`repub_req_photo_refusee_${(rp && rp.status) || 0}`); if (rp && freinVinted(Number(rp.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `photo-${rp.status}`); await intacte(`photo-refusee-${(rp && rp.status) || 0}`); return fin({ accepte: true, etape: 'echec', raison: `Vinted n'a pas accepté la photo ${i + 1} (${(rp && rp.status) || 0}) — rien n'a été créé ni supprimé, ton annonce est intacte.` }); }
+    if (!pid) { noterDiag(`repub_req_photo_refusee_${(rp && rp.status) || 0}`); if (rp && freinVinted(Number(rp.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `photo-${rp.status}`); if (sessionVintedMorte(rp)) { await intacte('photo-401'); return fin({ accepte: false, code: 'session-vinted', raison: RAISON_SESSION_VINTED }); } await intacte(`photo-refusee-${(rp && rp.status) || 0}`); return fin({ accepte: true, etape: 'echec', raison: `Vinted n'a pas accepté la photo ${i + 1} (${(rp && rp.status) || 0}) — rien n'a été créé ni supprimé, ton annonce est intacte.` }); }
     longues.push(photoAssigneeLongue(pid, rp.json));
   }
   etapeRepub(id, 'photos', { fait: n, total: n });
@@ -29803,6 +29846,7 @@ async function recreerParRequetes(c) {
     return fin({ accepte: true, etape: 'incertain', raison: "Vinted n'a pas répondu clairement au brouillon : il est PEUT-ÊTRE dans tes brouillons Vinted. Rien n'a été supprimé — ton annonce est toujours en ligne. Regarde tes brouillons avant de réessayer." });
   }
   await leverVerrouRecreer('r' + id);
+  if (sessionVintedMorte(rb)) { noterDiag('repub_req_brouillon_401'); await intacte('brouillon-401'); return fin({ accepte: false, code: 'session-vinted', raison: RAISON_SESSION_VINTED }); }   // un 401 n'a créé aucun brouillon
   if (!rb.ok) {
     noterDiag(`repub_req_brouillon_refuse_${rb.status}`);
     const msgB = raisonRefusVinted(rb);
@@ -29845,6 +29889,11 @@ async function recreerParRequetes(c) {
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-incertaine' });
       await poserVerrouRecreer(id);
       return fin({ refaire: true, accepte: true, etape: 'incertain', draftId, raison: `le brouillon est rangé sur Vinted, mais Vinted n'a pas répondu clairement à la suppression de l'ancienne annonce : elle est PEUT-ÊTRE encore en ligne. VRM s'arrête là (jamais deux fois ${motsExt().meme} en ligne) — « Reprendre » relit l'ancienne d'abord.` });
+    }
+    if (sessionVintedMorte(rd)) {   // 401 : rien n'a été supprimé ; le brouillon attend (« Reprendre » relit l'ancienne d'abord)
+      noterDiag('repub_req_suppression_401');
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-401', envoi: null });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, code: 'session-vinted', raison: "Session Vinted expirée : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend. Recharge l'onglet vinted.fr, puis « Reprendre »." });
     }
     if (!rd.ok) {
       noterDiag(`repub_req_suppression_refusee_${rd.status}`);
@@ -32144,6 +32193,12 @@ async function finRepubBrouillon(acc, job) {
       return { accepte: true, etape: 'incertain', draftId, raison: "l'ancienne annonce est supprimée et le brouillon est rangé, mais Vinted n'a pas répondu clairement à la mise en ligne : il est PEUT-ÊTRE en ligne — regarde ton dressing (sinon : Actions → Brouillons → en ligne)." };
     }
     await leverVerrouRecreer(id); await leverVerrouRecreer('b' + draftId);
+    // 28 déc. (<relecture-annonce-regle>) : un 401 n'a rien mis en ligne ; ce n'est PAS un refus du brouillon (jamais retenu comme tel).
+    if (sessionVintedMorte(rcV)) {
+      noterDiag('republier_mise_en_ligne_401');
+      await rendre1(); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'session-401' });
+      return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: 'session-vinted', raison: "Session Vinted expirée : le brouillon est rangé mais pas encore en ligne. Recharge l'onglet vinted.fr, puis « Reprendre » le met en ligne, sans en créer un autre." };
+    }
     if (!rcV.ok) {
       noterDiag(`republier_mise_en_ligne_refusee_${rcV.status}`);
       if (photosRefusees(rcV)) { try { echantillonRate('vinted_refus_photos', draftId, JSON.stringify((rcV.json && rcV.json.errors) || rcV.json || '')); } catch (_) {} }
@@ -50368,7 +50423,7 @@ const RETOUR_ACTIONS = ['republier', 'prix', 'masquer', 'afficher', 'favoris', '
 const CODES_AVANT_ENVOI = ['onglet', 'origine', 'compte', 'session', 'vinted-absent', 'autre-compte', 'plafond', 'plafond-jour', 'quota', 'quota-jour', 'secu-jour',
   'secu-type', 'secu-rodage', 'secu-espace', 'secu-reveil', 'discretion', 'vinted-pause', 'pause', 'verification', 'secu-robot', 'captcha', 'tout-arrete', 'frein-refus',
   'compte-bloque', 'pas-appris', 'pas-su', 'lecture', 'invalide', 'vide', 'en-cours', 'file', 'hors-file', 'precieux', 'offre', 'rien', 'version', 'onglet-vinted', 'retiree', 'ecriture',
-  'brouillon', 'fermee', 'inconnue', 'deja', 'prix', 'sans-article', 'stockage', 'reports'];   // reports : remise 40 fois au plafond, jamais partie (audit-prix-attente L4 : aucune relecture)
+  'brouillon', 'fermee', 'inconnue', 'deja', 'prix', 'sans-article', 'stockage', 'reports', 'description-absente', 'lecture-annonce', 'trop-de-lectures', 'lectures-reservees'];   // reports : remise 40 fois au plafond, jamais partie (audit-prix-attente L4 : aucune relecture)
 // Ce qui ne mérite AUCUN pop-up : une question posée (SA confirmation, un chiffre à revoir), un double toucher.
 const CODES_SANS_RETOUR = ['confirmation', 'garde-confirmer', 'note', 'hausse-confirmer', 'sans-retour'];
 // La CAUSE, en un code court (traduite par vrm-ui.js `rt_c_*`) — jamais le code brut du site.
@@ -50387,9 +50442,14 @@ function causeRetour(code) {
   if (c === 'version') return 'version';
   if (['pas-su', 'lecture', 'sans-reponse', 'reseau', 'erreur', 'timeout', 'incertain', 'incertaine', 'ecriture', 'interrompue', 'interrompu'].includes(c)) return 'reseau';
   if (c === 'pas-appris') return 'appris';
+  // 28 déc. (<relecture-annonce-regle>) : la session de la PAGE Vinted expirée, la relecture de l'annonce ratée, ou une annonce que
+  //    Vinted sert sans description — trois arrêts de VRM, jamais « le site a refusé ».
+  if (c === 'session-vinted') return 'session_vinted';
+  if (['lecture-annonce', 'trop-de-lectures', 'lectures-reservees', 'prudence'].includes(c)) return c === 'lecture-annonce' ? 'reseau' : 'plafond';
+  if (c === 'description-absente') return 'description';
   return 'refus';
 }
-const GESTE_DE_CAUSE = { session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
+const GESTE_DE_CAUSE = { session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
 // LA RÈGLE (pure : aucune lecture ici). `ctx` :
 //   code       le code du refus ou de l'arrêt ;   envoye   false = aucune écriture partie (preuve par le chemin) ;
 //   etape      republication : 'coffre' · 'brouillon' · 'supprimee' · 'enligne' (l'étape DATÉE) ; enVol : un geste parti sans réponse ;
