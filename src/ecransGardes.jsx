@@ -59,8 +59,12 @@ import { createPortal } from 'react-dom';
 // (9 déc., fluidité — Julien : « que tout soit fluide ») Argent (`compta`) REJOINT les écrans gardés : c'est le 5e onglet de la
 // barre v4, et il était le seul remonté à chaque visite — mesuré (banc fluidite-generale, 390 ×4) : 1 à 1,3 s de calcul
 // à chaque retour. Cinq écrans gardés (un par onglet de la barre) : aucun onglet ne chasse plus un autre.
-export const ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces', 'compta'];
-export const MAX_GARDES = 5;
+// (28 déc., lot fluidite — Julien veut l'app fluide) Messages et Stock (`garage`) REJOIGNENT les écrans gardés : ils étaient remontés à
+// chaque visite — mesuré (copie de ses données, 390 px, CPU ×1) : 1,7 à 3,5 s de script pour Messages, ~1 s pour Stock, presque tout en
+// rendu et en DOM refaits (le calcul lui-même : < 40 ms). Mêmes règles que les autres : gelés, hors de la page, remontés si une donnée a
+// changé ; une entrée avec une demande (Favoris dans Messages) remonte toujours. Sept places : aucun onglet n'en chasse un autre.
+export const ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces', 'compta', 'messages', 'garage'];
+export const MAX_GARDES = 7;
 export const AGE_MAX_CACHE_MS = 10 * 60 * 1000;
 // (27 déc.) Un écran caché depuis plus de 10 min n'est plus remonté : il se montre, puis relit (`surVieux`). Au plus 2 h, et le même jour.
 export const AGE_MAX_GARDE_MS = 2 * 60 * 60 * 1000;
