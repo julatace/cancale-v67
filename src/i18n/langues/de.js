@@ -459,6 +459,7 @@ import ecran_ebayFinitions from './de/ebayFinitions.js';   // (23 déc., finitio
 import ecran_stats_sites from './de/statsSites.js';   // (17 déc.) statistiques de tous les sites
 import ecran_arret_visible from './de/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './de/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
+import ecran_brancher_claude from './de/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3102,6 +3103,7 @@ export default {
   ...ecran_ebayFinitions,
   ...ecran_arret_visible,
   ...ecran_train_app7,
+  ...ecran_brancher_claude,
   ...ecran_taches,
   "base.lente": "VRM antwortet nur langsam",
 };

@@ -545,6 +545,7 @@ import { poseEgale, useEtatEgal, useIdentiteStable } from "./poseEgale.js";
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
+import { demandeClaude, oublierDemandeClaude, ecouterDemandeClaude } from './claudeDemande.js';   // (28 déc., lot v18-mcp) brancher Claude
 import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
 const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.) « Tâches », en bas à droite, à l'ordinateur seulement
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
@@ -1366,6 +1367,9 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 // (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
+// (28 déc., lot v18-mcp) « Brancher Claude » : l'écran d'accord, à la demande (src/BrancherClaude.jsx). La demande de l'adresse
+// (`?claude=`) est captée au chargement par src/claudeDemande.js (un petit module : retirée de l'adresse, gardée dans l'onglet).
+const AccordClaude = lazySur(() => import("./BrancherClaude.jsx").then((m) => ({ default: m.AccordClaude })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
@@ -21036,6 +21040,14 @@ function BandeauSuppressionPrevue({ tab }) {
     </div>
   );
 }
+// (28 déc., lot v18-mcp) Claude demande à se brancher (`?claude=`) : l'écran d'accord, une fois connecté (monté sous la session).
+function AccordClaudeEnAttente() {
+  const [, force] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => ecouterDemandeClaude(force), []);
+  const d = demandeClaude();
+  if (!d) return null;
+  return <React.Suspense fallback={null}><AccordClaude demande={d} enTete={enTeteSession} aller={(u) => { try { window.location.assign(u); } catch (_) {} }} fermer={oublierDemandeClaude} Bouton={Bouton} SheetShell={SheetShell} z={Z_CONFIRMATION}/></React.Suspense>;
+}
 function BandeauConfirmationAdresse({ onVoir }) {
   const [, force] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { __confAdrSubs.add(force); return () => { __confAdrSubs.delete(force); }; }, []);
@@ -39870,6 +39882,7 @@ function AppCoeur() {
         <BandeauAnnonce/>
         {!baseKO && <BandeauStatut/>}
         <BandeauConfirmationAdresse onVoir={() => { ouvrirEmailsRelier('adresses'); setTab('emails'); }}/>
+        {authState.user && <AccordClaudeEnAttente/>}
         <DemandeCodeDiscord/>
         {/* Les photos de Vinted qui ne s'affichent pas ICI : dit UNE fois,
             sur la coque, pour tous les écrans (src/photosVinted.js). */}

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (28 déc., lot v18-mcp) Brancher Claude sur son compte VRM, en lecture seule (Paramètres → Mon compte).
+  { id: 'brancher-claude', date: '2026-12-28', titre: 'Demande tes chiffres à Claude', phrase: 'Branche Claude sur VRM, en lecture seule.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-claude]' },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'chiffres-compte', date: '2026-12-28', titre: 'L’extension dit le compte de chaque chiffre', phrase: '« Ce compte » ou « Tous tes comptes », comme dans l’app.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

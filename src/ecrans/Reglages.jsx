@@ -52,6 +52,7 @@ import { signalDelai } from '../compatSafari.js';
 import { QuoiDeNeufParametres } from '../App.jsx';   // (11 nov.) « Quoi de neuf »
 import { RappelsSetting } from '../App.jsx';
 import { PartageAidantSetting } from '../App.jsx';   // (16 nov., lot partage-aidant)
+import { BrancherClaude } from '../BrancherClaude.jsx';   // (28 déc., lot v18-mcp) brancher Claude, lecture seule
 import { useReglageCapte } from '../capteNotif/useReglageCapte.js';   // (14 nov., ext. 5.377) « Dire ce que l'extension capte »
 import { CLE_VERIF_COUPEES, lireCoupees, rallumerAlerte, NOMS_ALERTES } from '../verifAnnonce.js';
 // (9 nov.) L'objectif du mois (src/objectifMois.js) : le MÊME réglage que la barre de Ma journée.
@@ -2604,6 +2605,14 @@ function ActionsReglages({comptes,onOuvrir}) {
   </section>;
 }
 
+// (28 déc., lot v18-mcp) SES connexions Claude (/api/compte?mode=claude&etape=connexions, SA session) : la réponse, ou null.
+// Une fonction de module (une seule référence : la carte ne relit pas à chaque rendu).
+async function appelClaude(methode, corps) {
+  try {
+    const r = await fetch('/api/compte?mode=claude&etape=connexions', { method: methode, cache: 'no-store', headers: { ...enTeteSession(), ...(corps ? { 'Content-Type': 'application/json' } : {}) }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
+    return await r.json().catch(() => null);
+  } catch (_) { return null; }
+}
 function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dark, toggleDark, apparence = null, onApparence = null, notifEnabled, onToggleNotif, ebayCompte = null, ouvrir = null, onOuvert }) {
   // (24 déc.) 9,99 € Vinted : seul « Mon compte » (profil, abonnement, connexion) ; 9,99 € eBay : sans automatismes ni stock (porteeApp).
   const porteeReg = usePorteeApp((AUTH.user && AUTH.user.id) || '');
@@ -3158,6 +3167,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<>{fonctionFermeeIci('numerosVrm') ? <ProposerOffre raison="numeros"/> : null}<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/></> },
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
       { id:'aidant', type:'panneau', nu:true, ic:'compte', lib:tr('aidant.reglage.lib'), desc:tr('aidant.reglage.desc'), data:{ 'data-reglage-aidant':'' }, el:<PartageAidantSetting/> },
+      // (28 déc., lot v18-mcp) « Brancher Claude » : l'adresse du connecteur, les gestes dans Claude, SES connexions (couper).
+      { id:'claude', type:'panneau', nu:true, ic:'chat', lib:tr('claude.reglage.lib'), desc:tr('claude.reglage.desc'), data:{ 'data-reglage-claude':'' }, el:<BrancherClaude appel={appelClaude} Bouton={Bouton}/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
       // ⛔ Détourage des photos retiré des Paramètres (17 oct., sa décision) :
       //    il n'existe plus que pour Vestiaire Collective, qui l'exige, sans réglage.
