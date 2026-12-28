@@ -225,8 +225,13 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   // 28 déc. : `tri` (favoris pas encore vus, borne de lectures atteinte) ⇒ le tour d'après dans 30 s ; un favori qui finit son attente plus tôt passe d'abord.
   // 28 déc. (Julien : « à la fin, quand tout est envoyé, je veux une notification ») : la SÉRIE automatique finie (plus rien à
   //   envoyer ni à trier) ⇒ son bilan, UNE fois (`g.auto.finDite`), lu au journal : envoyés = relus « envoyé », le reste avec sa raison.
+  // 28 déc. (favauto2, Julien : « c'est marqué fait, et c'est marqué en file ») : « Fait » SEULEMENT quand plus rien n'attend — aucun favori
+  //   compté à venir (`nAvenir`, les règles du tri) ni posé en file. Pas su (`null`) ne vaut pas « vide ».
   let finAuto=null;
-  if(etat==='veille'&&!ajoute){const f=finSerieAuto(g,maintenant);if(f){finAuto=f;g.auto.finDite=maintenant;change=true;}}
+  const nAvenir0=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  const resteFile=g.jobs.some(x=>x.auto===true&&['attente','reserve'].includes(x.etat));
+  if(ajoute&&g.auto.arretDit){delete g.auto.arretDit;change=true;}   // un message repart : un arrêt suivant sera redit
+  if(etat==='veille'&&!ajoute&&nAvenir0===0&&!resteFile){const f=finSerieAuto(g,maintenant);if(f){finAuto=f;g.auto.finDite=maintenant;delete g.auto.arretDit;change=true;}}
   const prochain=e.jusqua||(etat==='attente_favori'?prochainFavori:etat==='tri'?Math.min(maintenant+AUTO_TRI_MS,Number(prochainFavori)>maintenant?Number(prochainFavori):Infinity):null);
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
   // 27 déc. (la barre des favoris) : QUI est le prochain — le message posé, sinon le favori retenu à ce tour, sinon celui dont l'attente
@@ -235,7 +240,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   const lSuiv=enFile?{id:enFile.notificationId,nom:enFile.nom,item:enFile.itemId}:choisi?{id:choisi.l.id,nom:choisi.l.nom,item:choisi.cible.itemId}:prochaineLigne?{id:prochaineLigne.id,nom:prochaineLigne.nom,item:String(prochaineLigne.identiteNotification||'').split(':')[0]}:null;
   const suivantAt=lSuiv?(enFile?Math.max(Number(g.prochain)||0,d.prochainGlobal||0):choisi?Number(e.jusqua)||0:Number(prochainFavori)||0):0;
   const suivant=lSuiv?{n:String(lSuiv.id||'').slice(0,160),nom:String(lSuiv.nom||'').slice(0,80),itemId:String(lSuiv.item||'').slice(0,20),at:suivantAt}:null;
-  const nAvenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  const nAvenir=nAvenir0;
   if(JSON.stringify(g.auto.suivant||null)!==JSON.stringify(suivant)||(g.auto.aVenir??null)!==nAvenir){g.auto.suivant=suivant;g.auto.aVenir=nAvenir;change=true;}
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
@@ -255,7 +260,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
 // format de `bilanFavoris`, ou null (aucun message parti ⇒ rien à dire). Un favori compte une fois (son dernier état) ; une reprise
 // (rien de parti, il repassera) n'est ni envoyée ni laissée.
 const RAISONS_SAUT_AUTO={conversation_existante:'conversation_deja_contactee',contacte_30j:'contacte_30j',vendue:'annonce_indisponible',fermee:'annonce_indisponible',en_pause:'annonce_indisponible',reservee:'annonce_indisponible',annonce_absente:'annonce_indisponible',expire:'favori_trop_ancien'};
-export function finSerieAuto(g,maintenant){
+export function finSerieAuto(g,maintenant,{force=false}={}){
   const a=g?.auto;if(!a)return null;
   const depuis=Math.max(Number(a.finDite)||0,Number(a.allumeLe)||0,Number(a.finDite)>0?0:maintenant-3*AUTO_HEURE_MS);
   const vus=new Set(),b={envoyes:0,sautes:0,refuses:0,incertains:0,attente:0,parSaut:{},parRefus:{}};
@@ -267,8 +272,30 @@ export function finSerieAuto(g,maintenant){
     else if(x.etat==='saute'||x.etat==='ignore'){b.sautes++;const c=RAISONS_SAUT_AUTO[x.raison]||'autre';b.parSaut[c]=(b.parSaut[c]||0)+1;}
     else if(x.etat==='refuse'){b.refuses++;const c=['texte_refuse','texte_interdit','offre_refusee','vinted_robot','pause_vinted'].includes(x.raison)?x.raison:'autre';b.parRefus[c]=(b.parRefus[c]||0)+1;}
   }
-  if(!b.envoyes&&!b.incertains)return null;
+  if(!b.envoyes&&!b.incertains&&!force)return null;
   return {lot:'auto-'+maintenant,total:b.envoyes+b.sautes+b.refuses+b.incertains,envoyes:b.envoyes,incertains:b.incertains,interrompus:b.refuses,interrompue:false,bilan:b};
+}
+// ── 28 déc. (favauto2) LA SÉRIE AUTOMATIQUE QUI NE PEUT PLUS ENVOYER ────────────────────────────────────────────────
+// Julien : « si j'ai activé le mode favori et que l'extension est allumée, ça doit envoyer les favoris… automatiques, c'est pas pour
+// rien » ; « je reçois une notification comme quoi c'est marqué fait, et c'est marqué en file ». Quand des favoris ATTENDENT (compté par
+// le dernier tour, `g.auto.aVenir`, ou posés en file) et que rien ne peut partir pour une raison qui DURE — la limite du jour, ses
+// horaires, la pause de VRM après un frein, et ce que l'extension dit (`auto_arret` : aucun onglet Vinted, session Vinted à renouveler,
+// vérification de Vinted, pause de Vinted après un 403/429, plafond d'actions du jour) — UNE notification par raison et par série :
+// « Favoris : 3 envoyés · 12 en file » / « aucun onglet Vinted ouvert · reprise 20:15 ». Jamais « Fait ». Un message qui repart lève le
+// « déjà dit » (`arretDit`) : le prochain arrêt est redit. La limite de L'HEURE (15/h) n'en fait pas : elle repart seule dans l'heure,
+// l'app et le panneau la disent avec son heure. Rien n'est envoyé ni réservé ici : la file, les plafonds et le rythme ne changent pas.
+export const ARRETS_SERIE_AUTO=['quota_jour','hors_horaires','pause','onglet','session','verification','pause_vinted','jour','compte'];
+export function arretSerieAuto(d,{owner,code,jusqua=0,maintenant}){
+  d=initialiserFile(d);const g=d.groupes[owner],a=g?.auto;
+  if(!a?.reglages?.actif||!ARRETS_SERIE_AUTO.includes(code))return {valeur:{pousser:null}};
+  const posees=g.jobs.filter(x=>x.auto===true&&['attente','reserve'].includes(x.etat)).length;
+  const enFile=Math.max(Number.isSafeInteger(a.aVenir)?a.aVenir:0,posees);
+  const dejaDit=a.arretDit&&a.arretDit.code===code;
+  if(!(enFile>0)||dejaDit)return {valeur:{pousser:null,enFile,dejaDit:!!dejaDit}};
+  const f=finSerieAuto(g,maintenant,{force:true});
+  a.arretDit={code,at:maintenant};
+  const rep=Number(jusqua)>maintenant?Number(jusqua):0;
+  return {data:d,valeur:{pousser:{...f,lot:'auto-arret-'+code+'-'+maintenant,enFile,arret:code,dit:maintenant,...(rep?{reprise:rep}:{})}}};
 }
 // Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
 export function compterAVenir(d,owner,cibles,sauts,maintenant){

@@ -447,6 +447,7 @@ export default {
   "ebs.renduAdressePhotoAjoutee": "eBay non ha restituito l’indirizzo della foto: non è aggiunta.",
   "ebs.renduAnnonceEnvoye": "eBay non ha restituito l’annuncio: nulla è stato inviato.",
   "ebs.renduAnnonceEnvoye2": "eBay non ha restituito l’annuncio: nulla è stato inviato.",
+  "ebs.renduAnnonceNombrePhotos": "eBay non ha restituito l’annuncio: il numero di foto non è noto.",
   "ebs.renduAnnonceRemis": "eBay non ha restituito l’annuncio: nulla è stato rimesso.",
   "ebs.renduAnnonceVerifierPrix": "eBay non ha restituito l’annuncio per verificare il prezzo attuale: nulla è stato cambiato.",
   "ebs.renduAnnonces": "eBay non ha restituito i tuoi annunci.",

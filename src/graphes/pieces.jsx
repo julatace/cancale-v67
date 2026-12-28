@@ -21,13 +21,16 @@ export function useLargeur() {
   return [ref, w];
 }
 // Le choix d'une marque : `i` reste après un toucher (on lit la valeur sans garder le doigt), part avec la souris ou Échap.
-function useChoix(n, indexDe) {
+function useChoix(n, indexDe, dernier = n - 1) {
   const [i, setI] = React.useState(null);
   React.useEffect(() => { setI(null); }, [n]);
   // (28 déc.) au doigt, toucher le point déjà choisi rend le total (le grand chiffre revient) ; la souris suit, et part avec elle.
   const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top), ok = k == null || k < 0 || k >= n ? null : k; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
-  return [i, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
-    onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
+  // (28 déc., bancs v18) Le MÊME graphique sert un autre jeu de points (Statistiques : d'un graphique à l'autre) : l'index d'avant vit encore un
+  // rendu (l'effet qui le remet à zéro passe APRÈS) — lu tel quel, il désignait un point qui n'existe pas (« reading 'avant' », écran en erreur).
+  const iSur = i != null && i >= 0 && i < n ? i : null;
+  return [iSur, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
+    onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : dernier) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
 }
 // La valeur touchée se lit dans l'en-tête du graphique (à la place de son grand chiffre, même hauteur) : rien ne bouge, rien ne se superpose.
 export const LectureCtx = React.createContext(null);
@@ -79,7 +82,9 @@ export function Points({ series, libs, lire, court, aria, h = 230, legende = nul
   const [ref, w] = useLargeur();
   const n = libs.length, m = { g: 52, d: 14, h: 14, b: 26 };
   const geo = geometrie({ n, series, l: Math.max(1, w), h, m }), { X, Y, G } = geo;
-  const [i, attrs] = useChoix(n, (x) => indexSous(x, geo));
+  // (28 déc., bancs v18) Au clavier, la flèche ← part du DERNIER point connu : les jours à venir sont des trous (« — »), jamais le premier lu.
+  let dernier = n - 1; while (dernier > 0 && series.every((s) => s.v[dernier] == null)) dernier--;
+  const [i, attrs] = useChoix(n, (x) => indexSous(x, geo), dernier);
   const vis = pointsVisibles(geo.pas), larg = (k) => String(libs[k] || '').length * 7 + 4, bas = w ? reperesX(n, X, larg) : [];
   return (
     <div>

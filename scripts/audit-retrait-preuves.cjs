@@ -24,12 +24,17 @@ const RACINE = path.join(__dirname, '..');
 const lire = (r) => fs.readFileSync(path.join(RACINE, r), 'utf8');
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1').replace(/\{\s*\}/g, '{}');
 
+const ORIGINES = { preuves: 'src', arrivee: 'api/_lib', relais: 'src' };
 async function charger(sources) {
   // Copies dans un dossier temporaire (pour les mutations) ; aucun import croisé.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-retrait-preuves-'));
   const mods = {};
   for (const [nom, src] of Object.entries(sources)) {
-    const f = path.join(dir, nom + '.mjs'); fs.writeFileSync(f, src);
+    // (28 déc., mailpreuve) achat-arrive-relais.js importe maintenant ./preuves-email-colis.js : un import relatif d'une copie
+    //   vise le VRAI fichier voisin de l'original (la règle jugée reste la copie, mutée ou non).
+    const orig = path.join(RACINE, ORIGINES[nom] || 'src');
+    const src2 = String(src).replace(/(from\s*['"])(\.{1,2}\/[^'"]+)(['"])/g, (m, a, q, z) => a + pathToFileURL(path.join(orig, q)).href + z);
+    const f = path.join(dir, nom + '.mjs'); fs.writeFileSync(f, src2);
     mods[nom] = await import(pathToFileURL(f).href + '?v=' + Math.random());
   }
   return mods;

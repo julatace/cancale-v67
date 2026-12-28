@@ -191,6 +191,9 @@
   .vrm-main .n-v4a-haut > .n-v4a-b-site { grid-column: 2 !important; grid-row: 3 !important; }
   .vrm-main .n-v4a-b-site .n-v4a-ps-duo { display: block !important; }
   .vrm-main .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important; gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
+  /* (28 déc., bancs v18) Le bénéfice dans son tiers (« 8 147,46 € » coupé à 1024 px : 106 px dans 81) : son montant suit la largeur du tiers. */
+  .vrm-main .n-v4a-tete2 > .n-v4-heros { container-type: inline-size; }
+  .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 22px) !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep { border: 0 !important; border-radius: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep > .n-v4-r { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; text-align: left !important; gap: 4px !important; padding: 14px 18px !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; }
@@ -198,7 +201,9 @@
   .vrm-main .n-v4a-tete2 .n-v4-r > b { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; text-align: left !important; margin: 0 !important; width: auto !important; align-self: flex-start !important; display: block !important; }
   .vrm-main .n-v4a-tete2 .n-v4-r > b > span { font: inherit !important; letter-spacing: inherit !important; text-align: left !important; align-items: flex-start !important; }
   .vrm-main .n-v4a-tete2 .n-v4-r > b small, .vrm-main .n-v4a-tete2 .n-v4-r > b small * { font: 400 12.5px/18px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t3) !important; text-align: left !important; }
-  .vrm-main .n-v4a-manque { min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+  /* (28 déc., bancs v18) Le lien « N prix manquants » garde son allure de texte, mais sa zone se touche sur 44 px (§7) : la hauteur en plus
+     est reprise par une marge négative, rien ne bouge autour. */
+  .vrm-main .n-v4a-manque { display: inline-flex !important; align-items: center !important; min-height: 44px !important; height: 44px !important; padding: 0 !important; margin: -12px 0 !important; background: transparent !important; }
   .vrm-main .n-v4a-manque-pil { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto !important; color: var(--ro-t2) !important; font: 500 12.5px/18px var(--n-police) !important; box-shadow: none !important; }
   .vrm-main .n-v4a-manque:hover .n-v4a-manque-pil { color: var(--ro-t) !important; }
   .vrm-main .n-v4a-b-graphe { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; padding: 14px 18px !important; box-sizing: border-box !important; }

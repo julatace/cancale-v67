@@ -198,6 +198,17 @@ function LigneRetourAchat({ l }) {
 // comprises), jamais deux fois le même litige à l'écran. Le reste (retours d'achat, « VRM a lu », retours par modèle) reste.
 export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete = null, onDossier = null, onPasAPas = null, v4 = false, cas = null }) {
   const [vueV4, setVueV4] = React.useState('cours');
+  // (28 déc., visuel3 — « tout doit être fixe ») Les blocs du bas (retours d'achat, « Ce que VRM lit », retours par modèle) attendent
+  // que les lectures du haut soient posées (lu ou pas su), au plus 10 s : avant, chacun grandissait à son tour et poussait les autres
+  // (0,16 de mouvement au téléphone). Rien n'est caché pour toujours : passé le plafond, ils s'affichent tels qu'ils sont.
+  const lectureEnCours = !r || r.etat === 'encours' || (ra && (ra.etat === 'encours' || ((ra.parSite || []).find((p) => p.sens === 'achat') || {}).etat === 'encours')) || (bi && bi.etat === 'encours');
+  const [basPose, setBasPose] = React.useState(!lectureEnCours);
+  React.useEffect(() => {
+    if (basPose) return undefined;
+    if (!lectureEnCours) { setBasPose(true); return undefined; }
+    const t = setTimeout(() => setBasPose(true), 10000);
+    return () => clearTimeout(t);
+  }, [basPose, lectureEnCours]);
   if (!r) return null;
   const n = r.cartes.length;
   const partiel = r.manques.length > 0;
@@ -242,7 +253,7 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
           <div className="vrm-lit-grille">{r.anciennes.map((c) => <Carte key={c.cle} c={c} Photo={Photo} onDossier={onDossier} onPasAPas={onPasAPas}/>)}</div>
         </details>
       ) : null}
-      {ra && !v4 ? (
+      {ra && !v4 && basPose ? (
         <section className="vrm-lit-achats" data-retours-achat-section={etatAchats || ''} aria-label={tr('lit2.achats.titre')}>
           <h2 className="vrm-lit-h2">{tr('lit2.achats.titre')}</h2>
           {etatAchats === 'encours' ? <p className="vrm-lit-note" role="status">{tr('messages.lecture')}</p> : null}
@@ -251,7 +262,7 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
           {achats.length ? <div className="vrm-lit-grille">{achats.map((l) => <LigneRetourAchat key={l.cle} l={l}/>)}</div> : null}
         </section>
       ) : null}
-      {r.plateformes.length > 1 || partiel || ra ? (
+      {basPose && (r.plateformes.length > 1 || partiel || ra) ? (
         <GroupeIos titre={tr('ventes.vrmLit')} data-litiges-plateformes="" className="vrm-lit-sites">
           {r.plateformes.map((p) => (
             <RangeeIos key={p.site} data-litiges-site={p.site} data-litiges-site-etat={p.etat}
@@ -263,7 +274,7 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
           ); })() : null}
         </GroupeIos>
       ) : null}
-      <RetoursParModele bi={bi}/>
+      {basPose ? <RetoursParModele bi={bi}/> : null}
     </div>
   );
 }

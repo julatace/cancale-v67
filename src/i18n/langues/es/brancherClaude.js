@@ -26,7 +26,7 @@ export default {
   "claude.accord.demande": "{hote} pide leer tu cuenta VRM.",
   "claude.accord.lecture": "Solo lectura: no se envía, modifica ni borra nada.",
   "claude.accord.quoi": "Ventas, dinero, paquetes, anuncios en línea, mensajes sin leer.",
-  "claude.accord.couper": "Lo cortas cuando quieras: Ajustes → Mi cuenta → Conectar Claude.",
+  "claude.accord.couper": "Lo cortas cuando quieras: Ajustes → Cuenta y suscripción → Conectar Claude.",
   "claude.accord.autoriser": "Autorizar",
   "claude.accord.refuser": "Rechazar",
   "claude.accord.retour": "Volviendo a Claude…",

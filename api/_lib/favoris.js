@@ -27,7 +27,7 @@ import {preparerMessageFavori} from '../../src/favorisVinted.js';
 import {messageAutoPermis} from '../../src/messageSur.js';
 import {AUTO_FAVORI_MAX_MS} from '../../src/favorisAuto.js';
 import {DEMANDES_AUTO} from '../../src/favorisAuto.js';
-import {rendreAutoAncien,demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,captureAncienneAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
+import {arretSerieAuto,ARRETS_SERIE_AUTO,rendreAutoAncien,demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,captureAncienneAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
 import {apercuCarte,resumeFileCarte} from './favoris-carte.js';
 import {copieAncienne} from '../../src/favorisModeles.js';
 // (8 déc., ext. 5.582 `modelestirage`) SES modèles de messages vivent dans `vrm_reglages_auto` (`vinted_bleam.comptes[uid].favMessages`,
@@ -123,10 +123,18 @@ export function ditPropre(brut){
   const n=lot?Number(lot.n):0,p=Number(lot?lot.prix:x.prix);
   return {...(/^[\w.-]{1,40}$/.test(qui)?{qui}:{}),...(article&&!lot?{article}:{}),...(Number.isInteger(n)&&n>=2&&n<=100?{lot:n}:{}),...(Number.isFinite(p)&&p>0&&p<1e6?{prix:Math.round(p*100)/100}:{})};
 }
-export async function notifierFavoriEnvoye(owner,uid,envoi,brut,{envoyer=sendPushToAll}={}){
+// 28 déc. (favauto2, Julien : « c'est marqué fait, et c'est marqué en file ») : combien attendent ENCORE après CE message, lu sur la
+// file relue (`vue`) — un lot à la main : ses favoris pas encore partis ; le mode auto : les favoris comptés à venir par le dernier tour
+// (moins celui-ci) ou posés en file. Pas su ⇒ 0 (rien n'est dit, jamais un nombre inventé).
+export function resteApresEnvoi(vue,envoi){
+  const jobs=Array.isArray(vue&&vue.jobs)?vue.jobs:[],att=j=>j&&['attente','reserve'].includes(j.etat);
+  if(envoi&&envoi.auto){const posees=jobs.filter(j=>att(j)&&j.auto).length,av=Number.isInteger(vue&&vue.auto&&vue.auto.aVenir)?vue.auto.aVenir-1:0;return Math.max(0,posees,av);}
+  return jobs.filter(j=>att(j)&&!j.auto&&vue&&vue.lot!=null&&j.lot===vue.lot).length;
+}
+export async function notifierFavoriEnvoye(owner,uid,envoi,brut,{envoyer=sendPushToAll,reste=0}={}){
   if(!envoi||!envoi.id)return {envoye:false,raison:'pas-envoye'};
   return contexteVendeur.run({owner},async()=>{
-    const redaction={sorte:'favoriEnvoye',...ditPropre(brut)};
+    const redaction={sorte:'favoriEnvoye',...ditPropre(brut),...(Number.isInteger(reste)&&reste>0&&reste<100000?{reste}:{})};
     const t=redigerFavoriEnvoye(redaction,'fr');
     const idem=createHash('sha256').update(String(uid)+':'+String(envoi.id)+':'+String(envoi.at)).digest('hex').slice(0,24);
     const r=await envoyer({cat:'favorienvoi',title:t.title,body:t.body,url:DESTINATIONS.favorisFile(),tag:'fav-envoi-'+idem,cle:'fav-envoi-'+idem,redaction});
@@ -160,6 +168,8 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
   const avant=await modifierNeutre(cle,d=>{const dd=initialiserFile(d);const ch=[expirerBail(dd,maintenant),rendreAutoAncien(dd,owner,maintenant)].includes(true);return {...(ch?{data:dd}:{}),valeur:{e:etatAuto(dd,owner,maintenant),vue:vueFile(dd,owner)}};});
   if(!avant)return {etat:'lecture',ajoute:false};
   if(avant.valeur.e.etat==='a_verifier'){const r=await modifierNeutre(cle,d=>demanderAuto(d,{owner,code:'a_verifier',maintenant}));return {etat:'a_verifier',ajoute:false,vue:avant.valeur.vue,...(r?.valeur?.nouvelle?{nouvelleDemande:'a_verifier'}:{})};}
+  // 28 déc. (favauto2) : la limite du jour, ses horaires, la pause de VRM — des favoris attendent ⇒ la série le DIT une fois (`arretSerieAuto`).
+  if(['quota_jour','hors_horaires','pause'].includes(avant.valeur.e.etat)){const ar=await modifierNeutre(cle,d=>arretSerieAuto(d,{owner,code:avant.valeur.e.etat,jusqua:avant.valeur.e.jusqua||0,maintenant}));if(ar?.valeur?.pousser)await notifierFinFavoris(owner,ar.valeur.pousser).catch(()=>{});}
   if(avant.valeur.e.etat!=='libre')return {etat:avant.valeur.e.etat,jusqua:avant.valeur.e.jusqua||null,...(avant.valeur.e.limite?{limite:avant.valeur.e.limite}:{}),ajoute:false,vue:avant.valeur.vue};
   // Un arrêt qui attend un geste de Julien (dressing, garde, boîte, capture,
   // réglages) : la demande est posée (une fois) avant de rendre la main.
@@ -408,6 +418,15 @@ export async function routeFavoris(req,res){
         // 28 déc. : la série automatique est finie ⇒ UNE notification, son bilan relu (« Favoris : 12 envoyés sur 100 · 88 non envoyés : déjà en conversation »).
         if(r.finAuto){if(!finDejaDite(r.finAuto,true))await notifierFinFavoris(owner,r.finAuto).catch(()=>{});delete r.finAuto;}   // une série d'UN message : déjà dite par SA notification
         return res.status(200).json({ok:true,uid,...r,serveur:maintenant});
+      }else if(c.action==='auto_arret'){
+        // 28 déc. (favauto2) : l'EXTENSION dit pourquoi elle ne peut pas envoyer (aucun onglet Vinted, session, vérification, pause de
+        //   Vinted, plafond d'actions du jour) — rien n'est lu chez Vinted ni envoyé ici ; une notification une fois par raison, si des favoris attendent.
+        const code=String(c.code||''),jq=Number(c.jusqua);
+        if(!ARRETS_SERIE_AUTO.includes(code))throw new RefusFavoris('Raison inconnue.',400);
+        const ar=await modifierNeutre(cle,d=>arretSerieAuto(d,{owner,code,jusqua:Number.isSafeInteger(jq)&&jq>maintenant&&jq-maintenant<8*86400000?jq:0,maintenant}));
+        if(!ar)throw new RefusFavoris('État non confirmé.',503);
+        if(ar.valeur.pousser)await notifierFinFavoris(owner,ar.valeur.pousser).catch(()=>{});
+        return res.status(200).json({ok:true,uid,dit:!!ar.valeur.pousser,enFile:ar.valeur.enFile??null,serveur:maintenant});
       }else if(c.action==='reprendre'){
         decision=d=>reprendreFile(d,{owner,maintenant});
       }else if(c.action==='suivant'){
@@ -457,7 +476,7 @@ export async function routeFavoris(req,res){
     // (27 déc.) CHAQUE message parti (à la main ou automatique) : une notification, avant le bilan de la file.
     let ditSeul=false;
     if(req.method==='POST'&&['terminer','trancher'].includes(req.body?.action)&&r.valeur?.envoi){
-      const n=await notifierFavoriEnvoye(owner,uid,r.valeur.envoi,req.body.action==='terminer'?req.body.brut?.data:{dit:req.body.dit}).catch(()=>null);
+      const n=await notifierFavoriEnvoye(owner,uid,r.valeur.envoi,req.body.action==='terminer'?req.body.brut?.data:{dit:req.body.dit},{reste:resteApresEnvoi(r.valeur,r.valeur.envoi)}).catch(()=>null);
       ditSeul=!!(n&&n.envoye);delete r.valeur.envoi;
     }
     if(req.method==='POST'&&req.body?.action==='terminer'&&r.valeur?.fin&&!finDejaDite(r.valeur.fin,ditSeul))await notifierFinFavoris(owner,r.valeur.fin).catch(()=>{});
