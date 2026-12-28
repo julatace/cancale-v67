@@ -322,12 +322,20 @@ async function parcours(nav, vueNom) {
       if (!(await E('studio', { attendu: '[data-atv-ecran]' }))) return;
     } else {
       dit(await toucher(pg, '[data-nv-ouvrir]'), `[${vueNom}] le « + » (Nouveau) est en haut`);
-      await E('nouveau', { attendu: '[data-na-creer]' });
-      await toucher(pg, '[data-na-creer]');
+      await E('nouveau', { attendu: '[data-na-creer="plus"]' });
+      await toucher(pg, '[data-na-creer="plus"]');   // le bouton de la feuille « Nouveau » (pas celui de la colonne, dessous)
       if (!(await E('premiere-annonce', { attendu: '[data-na-sources]' }))) return;
+      await pg.waitForTimeout(1500);
+      // Une bulle de guide ne pointe jamais dans le vide : son bouton (data-visite-cible) est à l'écran.
+      const vide = await pg.evaluate(() => [...document.querySelectorAll('[data-visite-mode="guide"]')].filter((g) => {
+        const sel = g.getAttribute('data-visite-cible') || ''; let ok = false;
+        try { ok = [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length && !e.closest('[hidden], [inert], [aria-hidden="true"]')); } catch (_) {}
+        return !ok; }).map((g) => g.getAttribute('data-guide') + ' → ' + g.getAttribute('data-visite-cible')));
+      dit(!vide.length, `[${vueNom}] « Créer une nouvelle annonce » : aucune bulle de guide posée dans le vide`, vide.join(' | '));
     }
     // 8. Une photo, puis la fiche
-    const entree = pg.locator('input[type="file"]').first();
+    // La galerie de CET écran (« Préparer mes photos » : data-na-source-galerie ; le Studio : son entrée), pas une autre de la page.
+    const entree = pg.locator(tel ? '[data-atv-ecran] input[type="file"], input[type="file"]' : '[data-na-source-galerie]').first();
     if (await entree.count()) {
       await entree.setInputFiles({ name: 'photo-exemple.jpg', mimeType: 'image/jpeg', buffer: await PHOTO_INVENTEE(pg) }).catch((e) => dit(false, `[${vueNom}] la photo se donne`, e.message));
       await pg.waitForTimeout(2500);

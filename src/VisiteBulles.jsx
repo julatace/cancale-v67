@@ -70,6 +70,14 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
     if (enGuide || pageLongue) window.addEventListener('scroll', re, true);
     return () => { window.removeEventListener('resize', re); window.removeEventListener('orientationchange', re); window.removeEventListener('scroll', re, true); };
   }, [enGuide, pageLongue]);
+  // (28 déc., banc v18-parcours-client) Un guide ne bloque rien : la feuille de son bouton peut se fermer sous lui (« Nouveau » ⇒
+  // « Créer une nouvelle annonce »). Mesuré : la bulle et son anneau restaient posés dans le vide, sur la feuille suivante. Son
+  // bouton parti (retiré, ou plus visible), la bulle se replace — sur l'étape suivante, sinon elle se tait sans être notée vue.
+  useEffect(() => {
+    if (!enGuide || !pos) return undefined;
+    const t = setInterval(() => { const el = cibleEl.current; if (!el || !el.isConnected || !el.getClientRects().length || el.closest('[hidden], [inert], [aria-hidden="true"]')) setPos(null); }, 300);
+    return () => clearInterval(t);
+  }, [enGuide, pos]);
   // (22 déc.) Guide : un toucher hors de la bulle la range SANS être avalé — sur le bouton montré, le geste part aussi.
   useEffect(() => {
     if (!enGuide) return undefined;
