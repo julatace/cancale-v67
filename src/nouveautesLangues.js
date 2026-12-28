@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'chiffres-compte': {
+    en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
+    es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],
+    it: ["L’estensione dice l’account di ogni cifra", "«Questo account» o «Tutti i tuoi account», come nell’app."],
+    de: ["Die Erweiterung nennt das Konto jeder Zahl", "„Dieses Konto“ oder „Alle deine Konten“, wie in der App."],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],
