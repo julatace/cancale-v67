@@ -27,9 +27,11 @@ au même endroit : la même demande repart, ou le « Oui » d'une confirmation �
 | où | règle | quoi |
 |---|---|---|
 | `vrm-badge.js` (avant `rendre`) | `<clic-garde-regle>` | un bouton du panneau enfoncé (`pointerdown` dans la carte) ⇒ tout rendu demandé ATTEND le relâché (`pointerup`/`pointercancel`/`blur`, 1,5 s au plus) puis part juste après le clic ; le clic, lui, rend tout de suite |
-| `vrm-badge.js` (après `const connexion`) | `<double-envoi-regle>` | le second clic d'un double clic (`detail` ≥ 2, vrai geste) sur un bouton du panneau est arrêté AVANT tout gestionnaire ; restent libres : ± d'un délai, « Voir plus », cases, champs, labels |
-| `popup.js` | `<clic-garde-regle>` | les relectures venues d'ailleurs (Accueil de la fenêtre, session) attendent le relâché |
-| `vrm-capte.js` | `<clic-garde-regle>` | la bulle du robot ne change ni ne se tait pendant un toucher, ni dans les 450 ms qui suivent |
+| `vrm-badge.js` (après `const connexion`) | `<double-envoi-regle>` | le second clic d'un double clic (`detail` ≥ 2, vrai geste) PARTOUT dans le panneau (le voile d'une feuille à peine ouverte compris : il la refermait) est arrêté AVANT tout gestionnaire ; restent libres : ± d'un délai, « Voir plus », cases, champs, labels |
+| `vrm-badge.js` (`poserHtml`) | `<pourquoi-garde-regle>` | un « Pourquoi ? », une explication, un journal ouverts par SON toucher restent ouverts d'un rendu à l'autre (ils se refermaient à la capture suivante, 1,5 s plus tard) ; les menus et volets que le panneau règle selon SON état ne sont pas concernés |
+| `vrm-badge.js` (`relacher16`) | `<clic-garde-regle>` | le rendu gardé part 80 ms après le relâché : le `toggle` d'un menu ouvert par ce clic (« Choisir une action », « Statut ») a rangé son état avant |
+| `popup.js` | `<clic-garde-regle>` · `<double-envoi-regle>` | les relectures venues d'ailleurs (Accueil de la fenêtre, session) attendent le relâché ; le second clic d'un double clic est arrêté |
+| `vrm-capte.js` | `<clic-garde-regle>` · `<double-envoi-regle>` | la bulle du robot ne change ni ne se tait pendant un toucher, ni dans les 450 ms qui suivent ; un double clic sur le robot n'ouvre plus sa fiche pour la refermer aussitôt |
 
 Rien n'est retiré : aucune confirmation, aucun garde-fou, aucune écriture sans son clic (le double clic en fait MOINS).
 
@@ -42,7 +44,8 @@ le rendu soit tombé, relâcher : l'effet doit être là), A si B n'a rien fait 
 cibles < 44 px, les boutons grisés sans raison, les demandes parties sans rien à l'écran.
 
 - `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge (clic perdu) ;
-- `MUTATION=rendu` (garde du rendu retirée) : rouge ; `MUTATION=double` : rouge sur un double envoi.
+- `MUTATION=rendu` (garde du rendu retirée) : rouge ; `MUTATION=double` (garde du double clic retirée) : rouge ;
+  `MUTATION=pourquoi` (volets ouverts plus gardés) : rouge sur « Pourquoi ? ».
 - `--seul=<expression>` : une preuve ciblée quand la machine est chargée (un contrôle = 20 à 40 s sur une machine libre).
 
 Résultats de la session : voir la fin de ce fichier.
