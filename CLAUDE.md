@@ -463,20 +463,20 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
 - **28 déc. · Bordereau e-mail sans N° par titre** : `findNumeroByTitle` et `pdfTamponneB64` retirés du serveur ; l'app n'admet qu'un N° écrit dans le titre reçu · `historique-numeros.md` · geste : aucun.
+- **28 déc. · Découpe d'App.jsx** : feuilles, écrans rares et 28 pièces à la demande (lot −36 Ko gz) ; audits lisent l'app entière · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 - **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.
 - **28 déc. · Chrome Web Store prêt** : images 5 langues refaites (sombre, exemple seul, extension connectée), fiches relues · `docs/web-store/SOUMETTRE.md` · geste : soumettre.
+- **28 déc. · Panneau en en/es/it/de sans français** : clés `lg_*`/`lw_*`, deux-points et guillemets de la langue, offre = plan/Tarif ; contraste clair ; banc `panneau-langues` · `2026-12-28-langues-panneau.md` · geste : aucun.
 - **28 déc. · Finitions v18** : IA « 22 sur 25 restantes » partout ; Langue morte retirée · `audit-v18-finitions` · geste : aucun.
+- **28 déc. · Vitesse Ventes/Messages/Achats sans un chiffre changé (vitesse-ventes)** : « À envoyer » et « En route » gardés par version, jumelles indexées, mesures forcées retirées ; banc `vitesse-egalite` (1 500 ventes, avant = après) · `docs/passation/2026-12-28-vitesse-ventes.md` · geste : aucun.
 - **28 déc. · Litige et état relu, une règle** : `ventesEtatRelu` partout (app, bilan, widget) ; conversations déjà rangées avec `/issue_details/` lues (côté prouvé, sinon « à vérifier ») ; achats relus 430/440 ; Reçu · `historique-colis-retraits.md` · geste : aucun.
 - **28 déc. · Rien ne bouge seul (v18-visuel2)** : places tenues pendant la lecture (Argent, Stock, E-mails, Achats), cases du nombre fixes, têtes fixes à l'entrée · `2026-12-28-v18-visuel2.md` · geste : aucun.
 - **28 déc. · Chiffres d'activité, une règle** : vente par favori = même article, même acheteur, ≤ 14 j (pas lu ⇒ « à vérifier ») partout ; délais en médiane ; republiée = relue · `2026-12-28-attribution.md` · geste : aucun.
 - **28 déc. · Réponses envoyées** : par la page (le formulaire ne s'ouvrait plus) ; bouton « Répondre aux messages » · `audit-reponses-envoyees` · geste : installer.
 - **28 déc. · Favoris : « est-ce que ça part ? »** : une ligne (prochain message ou pourquoi rien, derniers partis), tri 30 s, fin de série en notification (« 15 messages envoyés sur 15 »), un acheteur = un message · `audit-favoris-tri-fond`, `-fin-push` · geste : aucun.
 - **28 déc. · E-mail eBay « pas encore vendu » ≠ vente (mail-ebay)** : négations/conseils 5 langues exclus ; eBay sûre = vrai avis + identité, ou n° de commande ; vide ⇒ « à vérifier » · `historique-ebay.md` · geste : brouillon 085 facultatif.
-- **28 déc. · Panneau à la demande** : 13 fichiers du panneau ouvert (`FICHIERS_PANNEAU`) injectés au 1er besoin par `vrm-panneau-charge.js` ; page Vinted 31→19 fichiers, 4,59→3,92 Mo ; Orion/Firefox/Safari les déclarent · `2026-12-28-panneau-a-la-demande.md` · geste : aucun.
-- **28 déc. · eBay contrôlé + sobre** : photos « n sur N » (moins ⇒ bloqué), relues après (manquantes renvoyées si prouvées), Vinted ≠ eBay par N°, brouillons prêts · `historique-ebay.md` · geste : aucun.
-- **28 déc. · Extension stable** : rendus réconciliés, appui sans géométrie, places fixes · `historique-vinted-extension.md` · banc `extension-stable` · geste : aucun.
-- **28 déc. · Favoris : le dernier arrivé part le premier** : il retient les plus anciens pendant ses 20–60 s (`trierFavorisAuto`) · bancs `audit-favoris-plus-recent-fond`, `-lot-tournant-fond` · geste : aucun.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

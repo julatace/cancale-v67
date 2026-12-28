@@ -73,7 +73,7 @@ async function verifier(S) {
 
 (async () => {
   const S = { pur: lire('src/parrainage/parrainage.js').replace("from '../abonnement/etatAbonnement.js'", `from '${path.join(R, 'src', 'abonnement', 'etatAbonnement.js').replace(/\\/g, '/')}'`),
-    jsx: lire('src/parrainage/CarteParrainage.jsx'), app: lire('src/App.jsx'), auj: lire('src/natif/ecrans/Aujourdhui.jsx'),
+    jsx: lire('src/parrainage/CarteParrainage.jsx'), app: require('./_source-app.cjs').sourceAppCode(R) /* (28 déc., decoupe) App.jsx découpé : son texte entier */, auj: lire('src/natif/ecrans/Aujourdhui.jsx'),
     compta: lire('src/ecrans/Comptabilite.jsx'), reglages: lire('src/ecrans/Reglages.jsx') };
   const ko = await verifier(S);
   if (!PROUVE) { console.log(ko ? `❌ audit-parrainage-carte : ${ko} contrôle(s) rouge(s)` : '✅ audit-parrainage-carte : vert'); process.exit(ko ? 1 : 0); }

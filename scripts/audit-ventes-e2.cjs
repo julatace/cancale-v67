@@ -164,7 +164,9 @@ function statiques(bavard) {
   if (process.argv.includes('--prouve')) {
     let rate = 0;
     for (const [nom, mu] of Object.entries(MUTATIONS)) {
-      const p = path.join(R, mu[0]); const avant = fs.readFileSync(p, 'utf8');
+      // (28 déc., decoupe) un morceau sorti d'App.jsx (src/ecrans/*.jsx) se mute là où il vit (puis est remis) ; absent partout ⇒ rouge, comme avant.
+      let p = path.join(R, mu[0]); if (mu[0] === 'src/App.jsx' && !fs.readFileSync(p, 'utf8').includes(mu[1])) p = require('./_source-app.cjs').fichierQuiPorte(mu[1], R) || p;
+      const avant = fs.readFileSync(p, 'utf8');
       if (!avant.includes(mu[1])) { console.log(`❌ mutation ${nom} : motif absent de ${mu[0]}`); rate++; continue; }
       let ko = 0;
       if (mu[0] === 'src/App.jsx') {

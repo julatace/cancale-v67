@@ -22,7 +22,8 @@ const { pathToFileURL } = require('url');
 const RACINE = path.resolve(__dirname, '..');
 const SRC = path.join(RACINE, 'src/vu/nouveaute.js');
 
-const LIRE = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : son texte entier, chaque morceau recollé à sa place (tel qu'écrit).
+const LIRE = (f) => (f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(RACINE) : fs.readFileSync(path.join(RACINE, f), 'utf8'));
 async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules = {} } = {}) {
   const M = await import(pathToFileURL(cheminModule).href + '?v=' + Math.random());
   const mod = (f) => import(pathToFileURL(modules[f] || path.join(RACINE, f)).href + '?v=' + Math.random());
@@ -150,7 +151,7 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
     ok(M.compteGenre(R0, 'messages', Lx, Jx) === 3, 'H20 une entrée dont l’identité vaut le n° d’un AUTRE compte ne se fond avec aucune de ses lignes ⇒ 3');
     ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 15, 'H21 le site Vinted en tête de la colonne = ventes + colis + annonces + achats + retraits, sans Messages (qui a son entrée)');
     ok(M.compteEspace({ messages: 2, offres: 1, favenvois: 1 }, 'vinted', 'messages') === 4 && M.compteEspace({ leboncoin: 2 }, 'leboncoin', 'ventes') === 2 && M.compteEspace({}, 'vinted') === null, 'H22 un onglet d’espace porte ses genres ; rien de su ⇒ pas su');
-    const appSrc = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
+    const appSrc = lire('src/App.jsx');
     // (24 déc.) `place` ne règle que la position de la même diode.
     ok(/nouveaux: <DiodeEspace site=\{t\.site\}(?: place=\"\w+\")?\/>/.test(appSrc) && /nouveaux: <NouveauEcranOuDiode ecran=\{t\.id\}/.test(appSrc) && /nouveaux: <DiodeEspace site=\{espSite\} onglet=\{o\.id\}(?: place=\"\w+\")?\/>/.test(appSrc), 'H23 la colonne à deux niveaux porte les diodes (tête : sites et écrans ; espace : ses onglets)');
     const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');

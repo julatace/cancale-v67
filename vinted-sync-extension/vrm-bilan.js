@@ -21,6 +21,7 @@
 
   // ── LES MOTS (fr, en, es, it, de) ──
   const MOTS = {
+    dp: { fr: ' : ', en: ': ', es: ': ', it: ': ', de: ': ' },
     titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
     n_achats: { fr: '{n} achats', en: '{n} purchases', es: '{n} compras', it: '{n} acquisti', de: '{n} Käufe' },
     n_comptes: { fr: '{n} comptes', en: '{n} accounts', es: '{n} cuentas', it: '{n} account', de: '{n} Konten' },
@@ -307,7 +308,7 @@
     if (mot) g.append(el('b', 'mot', T(mot))); else g.append(el('b', '', v0.toLocaleString(LANGUE)), el('h2', '', N('g_' + kG, v0)));
     g.setAttribute('data-bilan-gros', mot || String(v0));
     // Deux lignes au plus : ce qui a changé et les comptes, puis ce qu'il y a à regarder (sinon : lu jusqu'au bout).
-    const autres = cles.filter((k) => k !== kG && nv[k] > 0).map((k) => T('nouv_' + k) + ' : ' + nv[k]);
+    const autres = cles.filter((k) => k !== kG && nv[k] > 0).map((k) => T('nouv_' + k) + T('dp') + nv[k]);
     const l1 = [...autres, b.maj > 0 ? T('l_maj', { n: b.maj }) : '', b.comptes ? N('l_comptes', b.comptes) : ''].filter(Boolean).join(' · ');
     const l2 = nA === 1 ? anomalieTexte(b.anomalies[0], b, true) : nA ? N('l_regarder', nA) : b.complet === true ? T('l_complet') : '';
     for (const t of [l1, l2]) if (t) { const q = el('p', '', t); q.setAttribute('data-bilan-phrase', ''); g.appendChild(q); }

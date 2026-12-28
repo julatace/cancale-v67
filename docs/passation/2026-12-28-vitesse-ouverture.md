@@ -69,3 +69,57 @@ A = le build de départ ou le même + ce lot, B = une mise en ligne où TOUS les
   (Administration → Animations, `automatisations/cles.js`) ; gain faible pour un risque de cascade.
 - La machine de ce jour (charge 25 à 80 sur 4 cœurs, 15 sessions, mémoire pleine : navigateurs et builds tués par le noyau)
   n'a pas permis de mesures de temps fiables ; voir le tableau du rapport.
+
+## Suite (28 déc., lot decoupe) : App.jsx découpé encore
+
+Ce qui a bougé : rien de ce qu'App dessine lui-même ni du mode hors ligne. Seulement ce que des écrans chargés à la demande
+dessinent, sorti par `scripts/decouper-app.cjs` :
+- `src/ecrans/FeuillesRares.jsx` (`--feuille`) : saisie de texte, aperçu d'un article, remise des soldes, écarts de prix,
+  argent à venir, prix d'achat, configuration du départ, porte de la communauté, panneau de synchro.
+- `src/ecrans/EcransRares.jsx` : Menu, statistiques d'un compte neuf et pilotage, e-mails, achats Vestiaire,
+  porte de l'abonnement, invitations et accès de l'équipe.
+- `src/ecrans/PiecesEcrans.jsx` (`--exporte`) : 28 pièces (lignes de ventes, conversations, fil, répartitions,
+  Bien démarrer, parrainage, QR de colis…). Les écrans qui les importaient d'App.jsx les prennent là. « Créer sur Vinted »
+  est maintenant une feuille.
+- Écartées exprès, parce qu'App les rend en ligne ou hors ligne : CarteColisVc, BlocCodesHorsLigne, BlocInventaireHorsLigne,
+  ListeComptes, BoutonBordereau et BoutonToutGenerer (ils réassignent `__vmrRates`), et les autres.
+- `decouper-app.cjs` : une déclaration `export` que seules les racines lisent reste dans App (un écran peut l'importer).
+
+Résultat :
+
+| | avant (5d1ff0d8fb) | après |
+|---|---|---|
+| lot d'ouverture (gz6) | 1 799 Ko | 1 763 Ko (−36, −2 %) |
+| App (gz) | 1 059 Ko | 1 027 Ko |
+| JS reçu avant « Aujourd'hui prêt » (CDP) | 1 438 Ko | 1 399 Ko |
+| écrans montés (`tab===` dans App.jsx) | 74 | 74 |
+
+Les temps ont été mesurés en alternant avant et après (ouverture.cjs, scénario 11). La machine était chargée entre 8 et 22.
+À 390 × CPU ×4 en 4G lente : 16,9 s contre 17,3 s. À 1512 : 4,2 s contre 3,6 s. L'écart reste dans le bruit.
+
+Audits : ceux qui lisaient `src/App.jsx` comme du texte lisent maintenant l'app entière (`_source-app` `sourceAppCode`).
+Une mutation se pose sur le même texte, dans le fichier qui le porte (`fichierQuiPorte`, `_mutations-audit`). Les règles
+n'ont pas changé, et chaque mutation rougit comme sur l'arbre d'avant.
+
+Ce qui reste vraiment, et c'est le prochain levier : **la CSS**.
+- App.css fait 314 Ko gz (2,2 Mo bruts).
+- Environ 100 Ko de ses règles servent à Aujourd'hui.
+- Le recalcul de style coûte 2 à 2,8 s à 390 CPU ×4.
+- Les grosses feuilles inutiles à l'ouverture : design/fusion.css 242 Ko, refonte-onglets 159, v4-argent 154,
+  ui.css 103, studio-paires 96, styles-premium 96.
+
+La différer garderait la cascade en place à une condition : des `<link>` réservés à la même position. C'est un chantier à
+part (§4.6 et le risque de cascade). Ensuite viennent les lectures (12 vagues avant « prêt ») et le calcul.
+
+Ce qui part à l'ouverture, vérifié :
+- Aucun dictionnaire d'une autre langue n'est préchargé ni demandé. Chacun pèse ≈ 0,6 Mo gz parce qu'il porte toute l'app
+  dans un seul fichier.
+- La scène 3D du Stock (`Scenes`, 0,6 Mo gz) n'est pas préchargée non plus.
+- Le service worker range Scenes, fr-reste et vrm-ui 30 à 50 s APRÈS l'ouverture (réchauffage, pour le hors-ligne). Ce
+  n'est pas avant « prêt », mais ça coûte de la donnée sur un téléphone.
+- Découper chaque langue par écran, comme fr-reste, est un chantier à part.
+
+budget-vitesse (ici, à la même heure, `VITESSE_DIST`) : le JS « appareil neuf » est rouge sur l'arbre parent (1c753e963c)
+comme sur la découpe. Ma journée : 2 765 contre 2 758 Ko, pour un plafond de 2 600. Messages : 2 729 contre 2 722 Ko, pour un
+plafond de 2 550. Les autres écrans sont rouges de 3 à 8 % des deux côtés. Aucun plafond n'est monté. Aucun n'est baissé non
+plus, puisque la mesure est déjà au-dessus.

@@ -26,7 +26,8 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //  --prouve : chaque garde affaiblie (en place, restaurée ensuite) ⇒ au moins un rouge.
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const R = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
-const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
+// (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).
+const lire = (f) => { try { return f === 'src/App.jsx' ? require('./_source-app.cjs').sourceAppCode(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '❌'} ${m}${!c && d ? ' — ' + String(d).slice(0, 400) : ''}`); };
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];

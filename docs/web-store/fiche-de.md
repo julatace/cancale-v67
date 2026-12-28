@@ -12,7 +12,7 @@
 
 **Name** (aus dem Paket, `_locales/de`): VRM — Werkzeug für Wiederverkäufer
 
-**Kurzbeschreibung** (aus dem Paket, `_locales/de/messages.json`, 118 von 132 Zeichen):
+**Kurzbeschreibung** (aus dem Paket, `_locales/de/messages.json`, 101 von 132 Zeichen):
 <!-- resume -->
 Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und Etiketten, im Browser.
 <!-- /resume -->
