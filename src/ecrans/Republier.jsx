@@ -44,8 +44,9 @@ import { photosChezLui, etatSuppression } from '../republierMain.js';
 import { lazySur } from '../chargementSur.js';   // (17 déc.) audit-ouverture : un morceau qui rate est relancé
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
 import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
+import { voieLireAnnonce, cleRaisonLecture, lireUneFois, CAP_LIRE_ANNONCE } from '../lireAnnonce.js';   // (28 déc., ext. 5.818 `lireannonce`)
 import { voieSuppression } from '../republierMain.js';
-import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
+import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication , vmrCmd } from '../App.jsx';
 import { ChipsModeles } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // (9 nov., direction artistique 4) LE VOILE DES ATELIERS : un PORTAIL sur <body> (§7 :
@@ -1091,20 +1092,26 @@ function GrillePhotos({ photos, choisies, onBasculer, onDeplacer, cssPh }) {
 }
 // L'ÉTAPE PHOTOS : une ligne, la grille, ce qui manque (une ligne, UN bouton), la retouche repliée, le résultat.
 // Le GESTE (« Enregistrer les 13 photos ») est le bouton plein du pied de la feuille, pas ici.
-function SectionPhotos({ dansPrep = false, photos, choisies = null, onBasculer = null, onDeplacer = null, lecture = null, lienAnnonce = '', onOuvrirAnnonce = null, regsPhoto, ph, pretes, enregistrer, reglage = null, pourquoiReglages = '', mode }) {
+function SectionPhotos({ dansPrep = false, photos, choisies = null, onBasculer = null, onDeplacer = null, lecture = null, lectureVinted = null, lienAnnonce = '', onOuvrirAnnonce = null, regsPhoto, ph, pretes, enregistrer, reglage = null, pourquoiReglages = '', mode }) {
   const nPh = photos.length;
   const ch = Array.isArray(choisies) ? choisies : photos;
   const nCh = ch.length;
   const cssPh = { width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(regsPhoto || PHOTO_NEUTRE) };
   const envoyees = ph && ph.envoyees ? ph.envoyees : 0;
   const manque = lecture ? lecture.manque : 0;
+  // (28 déc., `lireannonce`) Ce qui manque est LU par l'extension connectée (« Relire sur Vinted ») ; sinon la raison précise, et le
+  //    lien vers l'annonce reste (voir, jamais « ouvre-la pour qu'il lise »).
+  const lv = lectureVinted, lvOk = !!(lv && lv.voie && lv.voie.ok);
+  const lvTexte = !lv ? '' : !lvOk ? tr(cleRaisonLecture(lv.voie && lv.voie.raison)) : lv.etat === 'cours' ? tr('lireAnnonce.enCours') : lv.etat === 'lue' ? tr('lireAnnonce.lueIci') : lv.etat && lv.etat.raison !== undefined ? tr('lireAnnonce.ratee', { raison: lv.etat.raison || tr('ebm.photos.extMuette') }) : '';
+  const lvBouton = lvOk ? <Bouton variante="secondaire" icone="restore" data-rg-lire-vinted={lv.etat === 'cours' ? 'cours' : ''} disabled={lv.etat === 'cours'} onClick={lv.relire}>{tr('lireAnnonce.relire')}</Bouton> : null;
   return (<>
     {nPh ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr(nPh > 1 ? 'rg2.photos.ligne' : 'rg2.photos.ligneUne')}</p>
-      : <p className="rg2-ligne" data-main-sans-photo="">{tr(mode === 'publier' ? 'rg2.photos.aucunePublier' : 'rg2.photos.aucune')}</p>}
+      : <p className="rg2-ligne" data-main-sans-photo="">{tr(mode === 'publier' ? 'rg2.photos.aucunePublier' : 'rg2.photos.aucune')}{mode !== 'publier' && lvTexte ? ' · ' + lvTexte : ''}</p>}
+    {!nPh && mode !== 'publier' && lvBouton ? <div className="rg2-rangee">{lvBouton}</div> : null}
     {/* Il en manque (ou VRM n'a que la couverture) : UNE ligne, UN bouton ; VRM relit tout seul à son retour. */}
     {nPh > 0 && (manque === null || manque > 0) ? <div className="rg2-manque" data-rg-photos-manque={manque === null ? 'couverture' : manque}>
-      <span>{manque === null ? tr('rg2.photos.seuleCouverture') : trN('rg2.photos.manque', manque)}</span>
-      {lienAnnonce ? <Bouton variante="secondaire" icone="link" data-rg-ouvrir-annonce="" href={lienAnnonce} target="_blank" rel="noopener noreferrer" onClick={() => onOuvrirAnnonce && onOuvrirAnnonce()}>{tr('rg2.photos.ouvrir')}</Bouton> : null}
+      <span>{manque === null ? tr('rg2.photos.seuleCouverture') : trN('rg2.photos.manque', manque)}{lvTexte ? ' · ' + lvTexte : ''}</span>
+      {lvBouton || (lienAnnonce ? <Bouton variante="secondaire" icone="link" data-rg-ouvrir-annonce="" href={lienAnnonce} target="_blank" rel="noopener noreferrer" onClick={() => onOuvrirAnnonce && onOuvrirAnnonce()}>{tr('rg2.photos.ouvrir')}</Bouton> : null)}
     </div> : null}
     {nPh ? <GrillePhotos photos={photos} choisies={ch} onBasculer={onBasculer} onDeplacer={onDeplacer} cssPh={cssPh}/> : null}
     {nPh > 0 && nCh === 0 ? <p className="rg2-ligne rg2-fort" data-rg-aucune-choisie="">{tr('rg2.photos.aucuneChoisie')}</p> : null}
@@ -1114,7 +1121,8 @@ function SectionPhotos({ dansPrep = false, photos, choisies = null, onBasculer =
     {!dansPrep && ph && ph.envoi === 'partage' && envoyees > 0 ? <AccApres geste="republier.main" ensuite={null} texte={trN('rg2.photos.galerie', envoyees)}/> : null}
     {!dansPrep && ph && ph.envoi === 'telecharge' && envoyees > 0 ? <AccApres geste="republier.main" ensuite={null} texte={trN('rg2.photos.telechargees', envoyees)}/> : null}
     {ph && envoyees > 0 && pretes && envoyees >= ph.fichiers.length ? <div className="rg2-rangee"><Bouton variante="discret" icone="restore" data-rg-reenregistrer="" onClick={enregistrer}>{tr('rg2.photos.encore')}</Bouton></div> : null}
-    {ph && !ph.encours && ph.rate ? <AccEchec geste="republier.main" lu={{ code: 'pasSu', texte: tr('rg.photos.rate', { n: ph.rate }) }} gesteTexte={tr('rg.photos.rateGeste')}/> : null}
+    {ph && !ph.encours && ph.rate ? <AccEchec geste="republier.main" lu={{ code: 'pasSu', texte: tr('rg.photos.rate', { n: ph.rate }) }} gesteTexte={lv && !lvOk ? tr(cleRaisonLecture(lv.voie && lv.voie.raison)) : tr('rg.photos.rateGeste')}/> : null}
+    {ph && !ph.encours && ph.rate && lvBouton ? <div className="rg2-rangee">{lvBouton}</div> : null}
     {!dansPrep && ph && ph.auto === 'envoi' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="envoi">{tr('rgm.galerie.envoi')}</p> : null}
     {!dansPrep && ph && (ph.auto === 'toucher' || ph.auto === 'pret') && !envoyees ? <p className="rg2-ligne rg2-fort" role="status" data-rgm-galerie="toucher">{tr('rgm.galerie.toucher')}</p> : null}
     {!dansPrep && ph && ph.auto === 'ferme' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="ferme">{tr('rgm.galerie.ferme')}</p> : null}
@@ -1569,6 +1577,21 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const descEtat = ficheDesc === undefined || fiche === undefined ? 'encours' : descOrigine ? 'ok' : 'manque';
   const ann = annonceRepubliee({ titre: titreLu, description: descOrigine || '', prix: prixLu, floor: paire.floor, numero: paire.numero }, regs, { etiquette: etq, numeroEcrit: numEcrit });
   useEffect(() => { setManqueDesc(descEtat === 'manque'); }, [descEtat]);
+  // (28 déc., ext. 5.818 `lireannonce` — Julien : « des erreurs comme ça, on ne peut pas en avoir d'autres ») Il manque des photos ou
+  //    la description : l'extension connectée à CE compte LIT l'annonce sur Vinted (commande `lireAnnonce`), une fois à l'ouverture
+  //    de la feuille, puis VRM relit SES données — jamais « ouvre-la sur Vinted ». Pas possible d'ici ⇒ la raison précise.
+  const porteLecture = useCompteAgir('vinted', String(paire.uid || ''));
+  const voieLecture = voieLireAnnonce({ sait: extSait(CAP_LIRE_ANNONCE), connecte: !!(porteLecture && porteLecture.lecture === false) });
+  const [lectureExt, setLectureExt] = useState(null);   // null · 'cours' · 'lue' · { raison }
+  const memoLecture = useRef(new Map());
+  const lireSurVinted = (force) => {
+    if (!voieLecture.ok || lectureExt === 'cours') return;
+    if (force) memoLecture.current.delete(String(paire.id));
+    setLectureExt('cours');
+    lireUneFois(memoLecture.current, vmrCmd, { uid: paire.uid, id: paire.id }).then((r) => { setLectureExt(r.ok ? 'lue' : { raison: r.raison || '' }); if (r.ok) setRelu((x) => x + 1); });
+  };
+  useEffect(() => { if ((manquePh || manqueDesc) && voieLecture.ok && !memoLecture.current.has(String(paire.id))) lireSurVinted(false); }, [manquePh, manqueDesc, voieLecture.ok, paire.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lectureVinted = { voie: voieLecture, etat: lectureExt, relire: () => lireSurVinted(true) };
   const marque = String(f.brand || paire.marque || ''), taille = String(f.size || paire.taille || ''), etatA = String(f.etat || paire.condition || '');
   // Le N° seul n'est jamais « la description » : origine pas connue ⇒ le champ se DIT vide (« VRM n'a pas la description »), le N° reste dans son bloc.
   const champs = champsAnnonce({ titre: ann.titre, description: descEtat === 'ok' ? ann.description : '', prix: ann.prix, categorie: f.catalog || '', marque, taille, etat: etatA, couleur: f.color || '', sans: f.catalog == null && !f.color ? ['categorie', 'couleur'] : [] });
@@ -1833,7 +1856,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
           </select>
         </label>) : null}
-      {section('photos', <>{mode === 'republier' && filigrane === 'offre' ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : null}{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
+      {section('photos', <>{mode === 'republier' && filigrane === 'offre' ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : null}{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lectureVinted={lectureVinted} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
 
       {mode === 'republier' && !simple && section('supprimer', <>
         {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}

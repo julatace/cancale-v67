@@ -40,7 +40,7 @@ export default {
   "ebx.sousMemePhoto": "(sous la N°{via}, même photo)",
   "ebx.memeArticleMemePhoto": "· même article que la N°{v} (même photo)",
   "ebx.recupereAutresPhotosVinted": "Je récupère ses autres photos sur Vinted…",
-  "ebx.photosRecupereesOuvreAnnonce": "Photos pas récupérées : {raison}. Ouvre son annonce sur Vinted, puis rechoisis l'article.",
+  "ebx.photosRecupereesOuvreAnnonce": "Photos pas récupérées : {raison}.",
   "ebx.photosVintedSontReprises": "Ses photos Vinted sont reprises dans « Photos », juste en dessous.",
   "ebx.trouverCategorieEbay": "Trouver la catégorie eBay",
   "ebx.categorieEbay": "Catégorie eBay :",
@@ -506,7 +506,6 @@ export default {
     "other": "Les {n} photos ajoutées pour l'article d'avant sont retirées : elles ne partent pas avec la N°{num}."
   },
   "ebm.photos.partielles": "{n} / {total} photos",
-  "ebm.photos.ouvreVinted": "ouvre Vinted sur ce compte, à l’ordinateur",
   "ebm.photos.publierAvec": {
     "one": "Publier avec {n} photo",
     "other": "Publier avec {n} photos"

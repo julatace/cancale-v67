@@ -126,7 +126,8 @@ import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 // (9 déc., lot ebay-accompagnement) « Aperçu acheteur » : la page d'annonce comme l'acheteur la verra, construite depuis l'item qui part
 import { ApercuAcheteur } from '../ebay/Accompagnement.jsx';
 import { apercuDe } from '../ebay/accompagnement.js';
-import { usePeutAgir as usePeutAgirE } from '../agir/porte.js';   // (1er déc., agir-connecte-partout) la porte eBay : SON jeton pour CE compte
+import { usePeutAgir as usePeutAgirE, compteConnecteIci } from '../agir/porte.js';
+import { voieLireAnnonce, cleRaisonLecture, lireAnnonceExt, CAP_LIRE_ANNONCE } from '../lireAnnonce.js';   // (28 déc., lireannonce) l'extension lit l'annonce, jamais « ouvre-la sur Vinted »   // (1er déc., agir-connecte-partout) la porte eBay : SON jeton pour CE compte
 import { PasConnectee as PasConnecteeE } from '../agir/Agir.jsx';
 // (10 nov., lot S) La facture Pro d'une commande eBay (src/FactureAutres.jsx), chargée à la demande.
 import { DEPS_FACTURE, MicDictee, DEMANDE_RETOUR_EBAY, lireComptesEbay, montantRecuEbay } from '../App.jsx';
@@ -541,6 +542,15 @@ const uuidEnvoiEbay = () => { try { if (crypto && crypto.randomUUID) return cryp
 // Un brouillon → l'annonce qui part chez eBay. UNE règle pour le formulaire
 // (« Vérifier », « Publier ») ET la liste des brouillons (§11) : impossible de
 // vérifier autre chose que ce qu'on programme.
+// (28 déc., ext. 5.818 `lireannonce` — Julien : « des erreurs comme ça, on ne peut pas en avoir d'autres ») Les photos qui manquent :
+// l'extension connectée à CE compte les relit sur Vinted (commande `lireAnnonce`, ou `photos` d'une extension plus ancienne), sinon
+// la raison PRÉCISE (`lireAnnonce.raison.*`) — jamais « ouvre Vinted ». `uid` inconnu ⇒ c'est l'extension qui vérifie le compte.
+function voiePhotosVinted(uid) {
+  const connecte = uid ? compteConnecteIci('vinted', String(uid)) : null;
+  const v = voieLireAnnonce({ sait: extSait(CAP_LIRE_ANNONCE), connecte });
+  return v.ok ? { ok: true, nouvelle: true } : (vmrExtPresent() && connecte === true ? { ok: true, nouvelle: false } : v);
+}
+const gestePhotosVinted = (uid, cle = 'ebm.photos.relitExt') => { const v = voiePhotosVinted(uid); return v.ok ? tr(cle) : tr(cleRaisonLecture(v.raison)); };
 function itemDeBrouillon(d) {
   if (!d) return { err: tr('ebm.br.introuvable') };
   const cat = d.categorie || {};
@@ -550,7 +560,7 @@ function itemDeBrouillon(d) {
   if (manquants.length) return { err: tr('ebm.br.completer', { liste: manquants.join(', ') }) };
   const urls = (d.photos || []).map((s) => String(s || '').trim()).filter((s) => /^https?:\/\//.test(s));
   if (!urls.length) return { err: tr('ebm.br.article') };
-  if (Number(d.photosTotal) > urls.length) return { err: tr('ebm.photos.partielles', { n: urls.length, total: Number(d.photosTotal) }) + ' · ' + tr('ebm.photos.ouvreVinted') };
+  if (Number(d.photosTotal) > urls.length) return { err: tr('ebm.photos.partielles', { n: urls.length, total: Number(d.photosTotal) }) + ' · ' + gestePhotosVinted(null, 'ebm.photos.rouvrirBrouillon') };
   if (!String(d.prix == null ? '' : d.prix).trim()) return { err: tr('ebm.br.prix') };
   // (19 oct., revue « argent ») « 1.250 » partait en 1,25 €, « 74 € » en NaN :
   // la MÊME lecture que toute saisie de montant (`montantSaisi`) — le serveur
@@ -1452,13 +1462,18 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setPhotosEtat(null);
     setPhotosPartiellesOk(false); setRetireesMain(0); setPhotosTotalBr(null);
     const manque = p.photosCompletes !== true;   // (27 déc.) toutes les photos de l'annonce, ou on va les chercher
-    if (manque) chercherPhotosVinted(p);
+    // (28 déc., `lireannonce`) Sa description manque aussi : la même lecture la range (jamais « ouvre-la sur Vinted »).
+    if (manque || (!String(p.desc || '').trim() && voiePhotosVinted(p.uid).nouvelle === true)) chercherPhotosVinted(p);
   };
   // (28 déc., v18-ebay2) la relecture des photos de SON annonce Vinted, aussi sur « Relire Vinted » du bilan des photos.
+  // (28 déc., ext. 5.818 `lireannonce`) Par la page vinted.fr (description, photos, SA raison en cas d'échec) ; une extension plus
+  //    ancienne garde sa commande `photos` ; pas connectée à CE compte ici ⇒ la raison précise, rien n'est envoyé.
   const chercherPhotosVinted = (p) => {
-    if (p && p.uid && vmrExtPresent()) {
+    const voie = p && p.uid ? voiePhotosVinted(p.uid) : null;
+    if (voie && !voie.ok) { setPhotosEtat({ raison: tr(cleRaisonLecture(voie.raison)) }); return; }
+    if (p && p.uid && voie && voie.ok) {
       setPhotosEtat('cherche');
-      vmrCmd({ cmd: 'photos', uid: p.uid, id: p.id }, 30000).then(async (r) => {
+      (voie.nouvelle ? lireAnnonceExt(vmrCmd, { uid: p.uid, id: p.id }).then((x) => (x.ok ? { accepte: true, etape: 'fait' } : { accepte: false, raison: x.raison })) : vmrCmd({ cmd: 'photos', uid: p.uid, id: p.id }, 30000)).then(async (r) => {
         if (pairCourante.current !== p.id) return;
         if (!(r && r.accepte && r.etape === 'fait')) { setPhotosEtat({ raison: (r && r.raison) || tr('ebm.photos.extMuette') }); return; }
         try {
@@ -1724,8 +1739,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // pas : on attend, ou il la retire — jamais une annonce sans elle en silence.
     if (envois.some((x) => x.etat === 'envoi')) return { k: 'photos-envoi', t: tr('ebm.pub.photosEnvoi') };
     if (envois.length) return { k: 'photos-echec', t: tr('ebm.pub.photosEchec', { n: envois.length }) };
-    if (photosPartielles) return { k: 'photos-partielles', t: tr('ebm.photos.partielles', photosPartielles) + ' · ' + tr('ebm.photos.ouvreVinted') };
-    if (photosManquent) return { k: 'photos-manquent', t: tr('ebq.photos.manque', { n: String(bilanPhotos.manque) }) + ' · ' + tr('ebm.photos.ouvreVinted') };
+    if (photosPartielles) return { k: 'photos-partielles', t: tr('ebm.photos.partielles', photosPartielles) + ' · ' + gestePhotosVinted(pairSel && pairSel.uid) };
+    if (photosManquent) return { k: 'photos-manquent', t: tr('ebq.photos.manque', { n: String(bilanPhotos.manque) }) + ' · ' + gestePhotosVinted(pairSel && pairSel.uid) };
     const d = brouillonCourant();
     // (9 déc.) Un LOT : chaque N° passe les mêmes gardes (vendu ailleurs, déjà sur eBay, « pas su »).
     if (Array.isArray(d.lot) && d.lot.length) {
@@ -2167,7 +2182,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               ) : photosEtat && photosEtat.raison ? (
                 <p className="ebf-note est-fort" data-ebay-photos="echec">{photosPartielles ? tr('ebm.photos.partielles', photosPartielles) + ' · ' : ''}{tr('ebx.photosRecupereesOuvreAnnonce', { raison: photosEtat.raison })}</p>
               ) : photosPartielles ? (
-                <p className="ebf-note est-fort" data-ebay-photos="partielles">{tr('ebm.photos.partielles', photosPartielles)} · {tr('ebm.photos.ouvreVinted')}</p>
+                <p className="ebf-note est-fort" data-ebay-photos="partielles">{tr('ebm.photos.partielles', photosPartielles)} · {gestePhotosVinted(pairSel.uid)}</p>
               ) : (
                 <p className="ebf-note vrm-aide">{tr('ebx.photosVintedSontReprises')}</p>
               )}
