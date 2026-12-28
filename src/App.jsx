@@ -33301,19 +33301,24 @@ function AppCoeur() {
   const sectionsPlateformes=React.useRef({});
   // (8 nov., écrans gardés) La section de l'écran visé est posée : il peut revenir.
   // Un écran gardé (src/ecransGardes.jsx) n'est jamais rendu avec la section de l'écran d'AVANT.
-  // (28 déc., fluide2) Posée PENDANT le rendu (l'état dérivé de React : le rendu est refait aussitôt, avant toute validation, dans la même
-  // tâche interruptible), plus dans un effet de mise en page : l'effet déclenchait un SECOND rendu de toute la coque, synchrone, à chaque
-  // onglet — et React, pour ce rendu synchrone, exécutait d'abord TOUS les effets de l'écran qui revient avant la première image
-  // (mesuré, banc fluidite-usage, 390 ×4). Même règle qu'avant : la section de l'écran quitté est retenue, celle de l'écran visé posée.
+  // (28 déc., fluide2) Essayé : la poser PENDANT le rendu (état dérivé). Refusé : une mise à jour pendant le rendu de la coque
+  // cassait le garde-fou d'un écran qui plante à son premier rendu (le rendu repris par React après l'erreur ne la refaisait pas :
+  // écran vide, plantage noté comme « page » — banc garde-ecrans P1/P3/P4). L'effet de mise en page reste : son second rendu
+  // ne montre que l'écran visé (le premier n'en montre aucun, `pret`), les effets de l'écran qui revient partent après l'image.
+  const dernierePlateforme=React.useRef(tab);
   const [subPose,setSubPose]=useState(tab);
-  if(subPose!==tab){
-    sectionsPlateformes.current[subPose]=platSub;
-    setSubPose(tab);
-    // Une tâche (Ventes, Annonces, Messages) rouvre sur le dernier filtre de
-    // site choisi (mémorisé sur l'appareil), sinon son défaut.
-    setPlatSub(subVoulue.current||sectionsPlateformes.current[tab]||(estTacheSite(tab)?(filtreRetenuCompte(tab)||siteDeTache(tab,null)):'ventes'));
-  }
-  React.useLayoutEffect(()=>{ subVoulue.current=null; },[tab]);   // plus d'« Aperçu » nulle part : la liste d'abord, le résumé au-dessus
+  React.useLayoutEffect(()=>{
+    const precedent=dernierePlateforme.current;
+    if(precedent!==tab){
+      setSubPose(tab);
+      sectionsPlateformes.current[precedent]=platSub;
+      // Une tâche (Ventes, Annonces, Messages) rouvre sur le dernier filtre de
+      // site choisi (mémorisé sur l'appareil), sinon son défaut.
+      setPlatSub(subVoulue.current||sectionsPlateformes.current[tab]||(estTacheSite(tab)?(filtreRetenuCompte(tab)||siteDeTache(tab,null)):'ventes'));
+      dernierePlateforme.current=tab;
+    }
+    subVoulue.current=null;
+  },[tab]);   // plus d'« Aperçu » nulle part : la liste d'abord, le résumé au-dessus
   // ── LE BOUTON « RETOUR » REVIENT À L'ÉCRAN D'AVANT (18 oct.) ────────────────
   // Aucun changement d'écran n'entrait dans l'historique du navigateur : le
   // geste « retour » d'Android, le balayage depuis le bord sur iPhone ou le

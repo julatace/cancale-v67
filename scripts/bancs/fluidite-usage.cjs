@@ -120,7 +120,11 @@ const vider = (pg) => pg.evaluate(() => { window.__fu.gestes = []; window.__fu.i
 const lireGeste = (pg) => pg.evaluate(() => { const F = window.__fu; const a = F.gestes.map((x) => x.d), b = F.inter.map((x) => x.d); return { max: Math.max(0, ...a, ...b), n: a.length + b.length, a, b }; }).catch(() => ({ max: null, n: 0 }));
 const feuilleOuverte = (pg) => pg.locator('.n-feuille:visible, [role="dialog"][aria-modal="true"]:visible, .vrm-fiche-plein:visible').count().catch(() => 0);
 async function fermerFeuilles(pg) { for (let k = 0; k < 3; k++) { if (!(await feuilleOuverte(pg))) return; await pg.keyboard.press('Escape').catch(() => {}); await attendre(500); } }
-const selOnglet = (o) => (o === 'annonces' ? '[data-n-onglet="paires"]:visible, [data-n-onglet="annonces"]:visible' : `[data-n-onglet="${o}"]:visible`);
+// (28 déc.) LARGEUR=1512 : l'ordinateur (souris, pas de toucher) — les onglets sont les entrées de la colonne (`data-nav-entree`).
+const ORDI = +(process.env.LARGEUR || 390) >= 1024;
+const selOnglet = (o) => (ORDI ? (o === 'annonces' ? '[data-nav-entree="annonces"]:visible, [data-nav-entree="paires"]:visible' : `[data-nav-entree="${o}"]:visible`)
+  : o === 'annonces' ? '[data-n-onglet="paires"]:visible, [data-n-onglet="annonces"]:visible' : `[data-n-onglet="${o}"]:visible`);
+const toucher = (loc, opts) => (ORDI ? loc.click(opts) : loc.tap(opts));
 const ECRAN_VISE = { annonces: 'annonces|paires', compta: 'compta|argent|dashboard', favoris: 'messages|favoris' };
 
 async function profiler(cdp, fn, actif = !!process.env.PROFIL, nom = '') {
@@ -154,14 +158,14 @@ async function gestesEcran(pg, id, rap) {
   const segs = pg.locator('.vrm-main [role="radio"]:visible, .vrm-main .n-segmente button:visible, .vrm-main [data-vn-segment]:visible, .vrm-main [data-eg-segment]:visible');
   const nS = await segs.count().catch(() => 0);
   if (nS > 1) {
-    for (const i of [1, 2, 3, 0].filter((k) => k < Math.min(nS, 4))) { await vider(pg); await profiler(CDP, async () => { await segs.nth(i).tap({ timeout: 5000 }).catch(() => {}); await attendre(300); await calme(pg, 600, 6000); }, PG, id + ' segment ' + i); const g = await lireGeste(pg); if (g.n) rap.push({ geste: 'segment ' + i, d: g.max }); }
+    for (const i of [1, 2, 3, 0].filter((k) => k < Math.min(nS, 4))) { await vider(pg); await profiler(CDP, async () => { await toucher(segs.nth(i), { timeout: 5000 }).catch(() => {}); await attendre(300); await calme(pg, 600, 6000); }, PG, id + ' segment ' + i); const g = await lireGeste(pg); if (g.n) rap.push({ geste: 'segment ' + i, d: g.max }); }
   }
   // Toucher d'une rangée : ce qui s'ouvre (feuille, fiche), puis Échap.
   const rangs = pg.locator('.vrm-main button.n-rangee-corps:visible, .vrm-main [data-fiche-ligne]:visible, .vrm-main a.n-rangee-corps:visible');
   const nR = await rangs.count().catch(() => 0);
   if (nR) {
     const avant = await pg.evaluate(() => location.href);
-    await vider(pg); await profiler(CDP, async () => { await rangs.nth(Math.min(1, nR - 1)).tap({ timeout: 5000 }).catch(() => {}); await attendre(400); await calme(pg, 600, 8000); }, PG, id + ' rangée');
+    await vider(pg); await profiler(CDP, async () => { await toucher(rangs.nth(Math.min(1, nR - 1)), { timeout: 5000 }).catch(() => {}); await attendre(400); await calme(pg, 600, 8000); }, PG, id + ' rangée');
     const g = await lireGeste(pg); if (g.n) rap.push({ geste: 'rangée', d: g.max });
     if (await feuilleOuverte(pg)) { await vider(pg); await pg.keyboard.press('Escape').catch(() => {}); await attendre(400); await calme(pg, 600, 6000); const g2 = await lireGeste(pg); if (g2.n) rap.push({ geste: 'fermer', d: g2.max }); }
     else if ((await pg.evaluate(() => location.href)) !== avant) { await vider(pg); await pg.goBack({ timeout: 8000 }).catch(() => {}); await attendre(400); await calme(pg, 600, 6000); }
@@ -171,7 +175,7 @@ async function gestesEcran(pg, id, rap) {
   let champ = pg.locator('.vrm-main input[type="search"]:visible').first();
   if (!(await champ.count().catch(() => 0))) {
     const loupe = pg.locator('[data-recherche-loupe]:visible, [data-vn-v4-chercher]:visible').first();
-    if (await loupe.count().catch(() => 0)) { await vider(pg); await loupe.tap({ timeout: 5000 }).catch(() => {}); await attendre(400); await calme(pg, 600, 6000); const g = await lireGeste(pg); if (g.n) rap.push({ geste: 'loupe', d: g.max }); }
+    if (await loupe.count().catch(() => 0)) { await vider(pg); await toucher(loupe, { timeout: 5000 }).catch(() => {}); await attendre(400); await calme(pg, 600, 6000); const g = await lireGeste(pg); if (g.n) rap.push({ geste: 'loupe', d: g.max }); }
     champ = pg.locator('input[type="search"]:visible, [data-recherche-champ]:visible').first();
   }
   if (await champ.count().catch(() => 0)) {
@@ -185,8 +189,9 @@ async function gestesEcran(pg, id, rap) {
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + PORT] });
-  console.log(`Banc fluidite-usage · ${path.relative(process.cwd(), DIST) || DIST} · 390 tactile · CPU ×${CPU}${process.env.MUTATION === '1' ? ' · MUTATION' : ''}`);
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', serviceWorkers: 'block' });
+  console.log(`Banc fluidite-usage · ${path.relative(process.cwd(), DIST) || DIST} · ${ORDI ? process.env.LARGEUR + ' souris' : '390 tactile'} · CPU ×${CPU}${process.env.MUTATION === '1' ? ' · MUTATION' : ''}`);
+  const ctx = ORDI ? await nav.newContext({ viewport: { width: +process.env.LARGEUR, height: 945 }, deviceScaleFactor: 1, locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' })
+    : await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', serviceWorkers: 'block' });
   await preparer(ctx);
   let pg = await ctx.newPage(); let cdp = null; pg.on('crash', () => console.log('      la page est tombée (crash)'));
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e.message || e)));
@@ -230,6 +235,11 @@ async function gestesEcran(pg, id, rap) {
       // et son nombre d'éléments, mise en page, peinture), depuis le doigt posé.
       const TL = process.env.TRACE_ONGLET && tour === 1 && String(process.env.TRACE_ONGLET).split(',').includes(o);
       let evtsTL = null; const surTL = (e) => { if (evtsTL) evtsTL.push(...e.value); };
+      // (diagnostic) TRACE_INVAL=<onglets> : au retour (tour 1), chaque recalcul de style (nombre d'éléments) et ce qui l'a demandé (le suivi
+      // des invalidations de Blink : l'attribut, la classe, le nœud), du doigt posé jusqu'au contenu.
+      const TI = process.env.TRACE_INVAL && tour === 1 && String(process.env.TRACE_INVAL).split(',').includes(o);
+      let evtsTI = null; const surTI = (e) => { if (evtsTI) evtsTI.push(...e.value); };
+      if (TI) { evtsTI = []; cdp.on('Tracing.dataCollected', surTI); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking', transferMode: 'ReportEvents' }); }
       if (TL) { evtsTL = []; cdp.on('Tracing.dataCollected', surTL); await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' }); }
       let evts = null; const surDonnees = (e) => { if (evts) evts.push(...e.value); };
       if (TR) { evts = []; cdp.on('Tracing.dataCollected', surDonnees); await cdp.send('Tracing.start', { categories: 'disabled-by-default-blink.debug,blink,devtools.timeline', transferMode: 'ReportEvents' }); }
@@ -237,7 +247,7 @@ async function gestesEcran(pg, id, rap) {
       // L'image où l'onglet touché est ALLUMÉ (aria-current) et celle où le cadre du nouvel écran est posé (`data-ecran`) : une seule
       // boucle d'images, partie au doigt posé, sur des éléments relus une fois (la mesure ne doit rien coûter à la page).
       await pg.evaluate(([id, vise]) => { const F = window.__fu; F.allumeT = null; F.cadreT = null; F.tDoigt = null;
-        const bouton = document.querySelector(`[data-n-onglet="${id}"]`); const main = document.querySelector('#root .vrm-main'); const re = new RegExp(vise);
+        const bouton = [...document.querySelectorAll(`[data-n-onglet="${id}"], [data-nav-entree="${id}"]`)].find((x) => x.getClientRects().length) || null; const main = document.querySelector('#root .vrm-main'); const re = new RegExp(vise);
         const once = () => { removeEventListener('pointerdown', once, true); F.tDoigt = performance.now();
           // (28 déc.) L'HEURE RÉELLE de l'image (`performance.now()` dans le rappel), jamais l'horodatage passé au rappel : c'est le début
           // théorique de l'image, posé AVANT la tâche qui la retenait — une validation de 900 ms y était comptée 150 ms.
@@ -247,12 +257,22 @@ async function gestesEcran(pg, id, rap) {
             if ((F.allumeT == null || F.cadreT == null) && performance.now() - F.tDoigt < 8000) requestAnimationFrame(f); };
           requestAnimationFrame(f); };
         addEventListener('pointerdown', once, true); }, [o, ECRAN_VISE[o] || o]).catch(() => {});
-      await pg.locator(selOnglet(o)).first().tap({ timeout: 20000 }).catch(() => {});
+      await toucher(pg.locator(selOnglet(o)).first(), { timeout: 20000 }).catch(() => {});
       tU = await pg.evaluate((id) => new Promise((ok) => { const t0 = performance.now(); const v = () => { const m = document.getElementById('vrm-contenu') || document.querySelector('#root .vrm-main'); const e = m && m.getAttribute('data-ecran'); const vise = new RegExp(id); if (!e || !vise.test(e)) { if (performance.now() - t0 > 8000) return ok(null); return requestAnimationFrame(v); } const att = m.querySelector(`[data-attente-ecran="${e}"][data-attente="pret"], [data-attente-ecran="${e}"][data-attente="plafond"]`); const gardes = [...m.querySelectorAll('.vrm-ecran-vivant')].filter((x) => x.getClientRects().length); const a = (att && [...att.children].reverse().find((c) => !c.classList.contains('vrm-attente-cache'))) || gardes.find((x) => x.getBoundingClientRect().height > 50); const r = a && a.getBoundingClientRect(); if (r && r.height > 50 && r.top < innerHeight && r.bottom > 0) return ok(performance.now()); if (performance.now() - t0 > 8000) return ok(null); requestAnimationFrame(v); }; v(); }), ECRAN_VISE[o] || o);
       if (process.env.LOAF && tour > 0) { const r = await pg.evaluate(() => { const F = window.__fu; const L = F.loaf.filter((x) => x.t + x.d >= F.tDoigt - 5); const par = new Map();
           for (const f of L) for (const x of f.scripts) { const v = par.get(x.qui) || { d: 0, force: 0, n: 0 }; v.d += x.d; v.force += x.force; v.n++; par.set(x.qui, v); }
           return { images: L.map((f) => Math.round(f.t - F.tDoigt) + '+' + f.d + '(rendu ' + f.rendu + ', style/page ' + f.stylePage + ')').join(' '), top: [...par.entries()].sort((a, b) => b[1].d - a[1].d).slice(0, 12).map(([k, v]) => v.d + 'ms(forcé ' + v.force + ')×' + v.n + ' ' + k).join('\n          ') }; }).catch(() => null);
         if (r) console.log(`      LoAF ${o} : ${r.images}\n          ${r.top}`); }
+      if (TI) { const fin = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await fin; cdp.off('Tracing.dataCollected', surTI);
+        const E = evtsTI.sort((a, b) => a.ts - b.ts); const doigt = E.find((e) => e.name === 'EventDispatch' && e.args && e.args.data && /pointerdown|touchstart/.test(e.args.data.type)); const t0 = doigt ? doigt.ts : (E[0] ? E[0].ts : 0);
+        const tid = doigt ? doigt.tid : null; let raisons = new Map(); const lignes = [];
+        for (const e of E) { if (tid != null && e.tid !== tid) continue;
+          if (/InvalidationTracking/.test(e.name)) { const d = (e.args && e.args.data) || {}; const k = e.name.replace('InvalidationTracking', '') + ' · ' + (d.reason || '') + ' · ' + (d.changedAttribute || d.changedClass || d.changedId || d.changedPseudo || (d.extraData || '')) + ' @ ' + String(d.nodeName || '').slice(0, 60); raisons.set(k, (raisons.get(k) || 0) + 1); continue; }
+          if (e.name === 'UpdateLayoutTree' && e.ph === 'X') { const n = (e.args && (e.args.elementCount || (e.args.beginData && e.args.beginData.elementCount))) || 0;
+            if (e.dur > 20000 || n > 1500) lignes.push(`        +${Math.round((e.ts - t0) / 1000)} style ${Math.round(e.dur / 1000)} ms · ${n} él. ← ` + [...raisons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => v + '× ' + k).join(' | ').slice(0, 700));
+            raisons = new Map(); }
+          if (e.name === 'Layout' && e.ph === 'X' && e.dur > 20000) lignes.push(`        +${Math.round((e.ts - t0) / 1000)} mise en page ${Math.round(e.dur / 1000)} ms`); }
+        console.log(`      invalidations ${o} :\n` + lignes.join('\n')); }
       tI = await pg.evaluate(() => { const F = window.__fu; return { allume: F.allumeT == null ? null : Math.round(F.allumeT - F.tDoigt), cadre: F.cadreT == null ? null : Math.round(F.cadreT - F.tDoigt), doigt: F.tDoigt }; }).catch(() => null);
       await calme(pg, 800, 8000);
       }, PO, 'onglet ' + o);
