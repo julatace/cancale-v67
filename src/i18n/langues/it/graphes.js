@@ -318,4 +318,5 @@ export default {
   "gx.parts.aria": "{t}: {n} vendite, ogni quota in numero di vendite",
   "gx.parts.prixLus": "{k} prezzi letti su {n}",
   "q4.sansMoisN": "Senza mese: {v}",
+  "q4.pasDeComparaison": "nessun confronto",
 };

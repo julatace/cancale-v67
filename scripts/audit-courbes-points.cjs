@@ -18,7 +18,9 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
-const F = { calculs: 'src/graphes/calculs.js', points: 'src/graphes/lignePoints.js', quatre: 'src/argent/quatre.js' };
+const F = { calculs: 'src/graphes/calculs.js', points: 'src/graphes/lignePoints.js', quatre: 'src/argent/quatre.js', memePoint: 'src/comparaisonMemePoint.js', cote: 'src/argent/cote.js' };
+// Les écrans (JSX, chaîne de l'extension) se jugent sur leur TEXTE, commentaires retirés : la ligne qui pose le grand chiffre.
+const TXT = { graphes: 'src/graphes/Graphes.jsx', pieces: 'src/graphes/pieces.jsx', panneau: 'vinted-sync-extension/vrm-gestion.js', compta: 'src/ecrans/Compta.jsx', carres: 'src/argent/QuatreCarres.jsx' };
 const MUT = {
   trou_vu_comme_zero: ['points', (s) => s.replace("if (v[i] == null || !Number.isFinite(v[i])) { m = null; continue; }", "if (false) { m = null; continue; }")],
   futur_a_zero: ['calculs', (s) => s.replace("C.map((x) => (x.futur || x.avant ||", "C.map((x) => (x.avant ||")],
@@ -29,6 +31,18 @@ const MUT = {
   autres_oublies: ['calculs', (s) => s.replace("...(R.autres ? [{ k: '_autres'", "...(false ? [{ k: '_autres'")],
   perte_a_zero: ['points', (s) => s.replace("lo = Math.min(0, ...vals) / 100", "lo = 0")],
   point_isole_cache: ['points', (s) => s.replace("idx.filter((i, k) => vis || k === idx.length - 1)", "idx.filter((i, k) => vis || i === n - 1)")],
+  // (28 déc., 2e tour) le grand chiffre au repos, le pluriel, l'écart avec la période d'avant
+  colonnes_meilleur_jour: ['graphes', (s) => s.replace("val: x.partiel && !tot ? '—' : auM(mC(tot)),", "val: f ? mC(f.c) : '—',")],
+  camembert_premiere_part: ['graphes', (s) => s.replace("return lu(id, { nom: nomDe(id, x), val: tot,", "return lu(id, { nom: nomDe(id, x), val: L[0].nom,")],
+  panneau_1_ventes: ['panneau', (s) => s.replace("dit: nV(p.n) + ' · ' + val(p)", "dit: nb(p.n) + ' ventes · ' + val(p)")],
+  panneau_premiere_part: ['panneau', (s) => s.replace("L.push(sujet(id, T('ge_g_' + id), tot,", "L.push(sujet(id, T('ge_g_' + id), nm(Q.parts[0]),")],
+  choix_sans_retour: ['pieces', (s) => s.replace("ok === v ? null : ok", "ok")],
+  ecart_mois_entier: ['memePoint', (s) => s.replace("const jP = Math.min(J, joursDuMois(yP, mP));", "const jP = joursDuMois(yP, mP);")],
+  ecart_partiel_dit: ['memePoint', (s) => s.replace("Number.isFinite(Number(x.valeur)) && !x.partiel;", "Number.isFinite(Number(x.valeur));")],
+  ecart_zero_divise: ['memePoint', (s) => s.replace("if (!(p > 0)) return tait('vide');", "")],
+  ecart_tous_les_sites: ['cote', (s) => s.replace("return L.filter((l) => l && l.site === p);", "return L;")],
+  ecart_cote_ignore: ['compta', (s) => s.replace("lire: (de, a) => entre(tousV, de, a), lignes: tousV", "lire: (de, a) => entre(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, de, a), lignes: tousV")],
+  ecart_carre_tait: ['carres', (s) => s.replace("{x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}", "")],
 };
 async function charger(mut) {
   const out = {};
@@ -40,6 +54,9 @@ async function charger(mut) {
       try { out[k] = await import(pathToFileURL(tmp).href + '?m=' + mut); } finally { fs.rmSync(tmp, { force: true }); }
     } else out[k] = await import(pathToFileURL(abs).href);
   }
+  out.txt = {};
+  for (const [k, f] of Object.entries(TXT)) { const t = fs.readFileSync(path.join(R, f), 'utf8'), u = mut && MUT[mut][0] === k ? MUT[mut][1](t) : t; if (mut && MUT[mut][0] === k && u === t) throw new Error('mutation sans effet : ' + mut); out.txt[k] = u.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); }
+  out.langues = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) out.langues[l] = (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/graphes.js`)).href)).default;
   out.regle = await import(pathToFileURL(path.join(R, 'api/_lib/ventes-regle.js')).href);
   out.porte = await import(pathToFileURL(path.join(R, 'src/abonnement/comptaOffre.js')).href);
   return out;
@@ -128,6 +145,34 @@ function juger(M) {
   dit(/<circle cx="[^"]+" cy="[^"]+" r="3.5"/.test(svg9) && (svg9.match(/<circle /g) || []).length === 2, 'P8 serrés : le point isolé (seul entre deux trous) et la fin du morceau ne se voient pas', (svg9.match(/<circle /g) || []).length);
   const g8 = L.geometrie({ n: 3, series: [{ v: [5000, -2500, 1000] }], l: 600, h: 200 });
   dit(g8.Y(-2500) > g8.Y(0) && g8.G[0] < 0, 'P8 un mois en perte ne descend pas sous zéro (dessiné à 0)', [g8.Y(-2500), g8.Y(0), g8.G]);
+  // P10 — le grand chiffre au repos (le TOTAL ; un point, une part se lisent au toucher et s'en vont), le pluriel en cinq langues
+  const X = M.txt;
+  dit(/const tot = T\.C\.reduce\(\(t, c\) => t \+ c\.c, 0\)/.test(X.graphes) && /lu\('colonnes', \{ nom: nomDe\('colonnes', x\), val: x\.partiel && !tot \? '—' : auM\(mC\(tot\)\)/.test(X.graphes), 'P10 « Vendu par jour » : au repos, le total de la période (jamais un jour)');
+  dit(/return lu\(id, \{ nom: nomDe\(id, x\), val: tot,/.test(X.graphes) && /mC\(Q\.c\)/.test(X.graphes), 'P10 camembert : au repos, le montant total (jamais la première part)');
+  dit(/<Lecture texte=\{s \? `\$\{s\.nom\}/.test(X.pieces), 'P10 camembert : une part touchée dit son nom dans le grand chiffre');
+  dit(/ok === v \? null : ok/.test(X.pieces), 'P10 toucher le point choisi rend le total');
+  dit(/dit: nV\(p\.n\) \+ ' · ' \+ val\(p\)/.test(X.panneau) && !/nb\(p\.n\) \+ ' ventes/.test(X.panneau), 'P10 panneau : la légende du camembert passe par le pluriel (jamais « 1 ventes »)');
+  dit(/L\.push\(sujet\(id, T\('ge_g_' \+ id\), tot,/.test(X.panneau), 'P10 panneau : au repos, le montant total du camembert');
+  dit(/G\.svgPoints\(\{ series: P\.series, libs: P\.libs, l: w,/.test(X.panneau), 'P10 panneau : la courbe est dessinée à la largeur de son cadre (textes à leur taille, jamais réduits)');
+  for (const [l, D] of Object.entries(M.langues)) { const x = D && D['gx.nVentes']; dit(!!x && typeof x === 'object' && /\{n\}/.test(x.one || '') && /\{n\}/.test(x.other || '') && x.one !== x.other, `P10 ${l} : « {n} vente » a sa forme au singulier`, x); }
+  // P11 — L'ÉCART avec la période d'avant : au MÊME jour J, le MÊME côté, partiel ⇒ rien. Vinted 10 €/j en novembre, 12 €/j en décembre ;
+  // eBay 20 €/j les deux mois ; le 15 déc. à midi. Attendu : Vinted +20 % (1–15 déc. contre 1–15 nov.), eBay 0 %, les deux +7 %.
+  const MP = M.memePoint, C = M.cote, Lc = [];
+  for (let d = 1; d <= 30; d++) { Lc.push({ ts: T(2026, 11, d, 10), c: 1000, site: 'Vinted' }, { ts: T(2026, 11, d, 11), c: 2000, site: 'eBay' }); }
+  for (let d = 1; d <= 15; d++) { Lc.push({ ts: T(2026, 12, d, 10), c: 1200, site: 'Vinted' }, { ts: T(2026, 12, d, 11), c: 2000, site: 'eBay' }); }
+  Lc.push({ ts: T(2026, 10, 20, 10), c: 500, site: 'Vinted' }, { ts: T(2026, 10, 20, 11), c: 500, site: 'eBay' });
+  const entre = (L, de, a) => ({ valeur: L.reduce((t, l) => t + (l.ts >= de && l.ts < a ? l.c : 0), 0) / 100, partiel: false });
+  const ec = (cote, o = {}) => { const L = C.duCote(Lc, cote), cur = entre(L, T(2026, 12, 1, 0), T(2027, 1, 1, 0)).valeur; return MP.comparaisonMemePoint({ maintenant: NOW, mode: 'mois', cur: { valeur: o.cur != null ? o.cur : cur, partiel: !!o.partiel }, recuEntre: (de, a) => (o.zero ? { valeur: 0 } : entre(L, de, a + 1)), couvert: (de) => (o.court ? false : L.some((l) => l.ts < de)) }); };
+  dit(ec('vinted').pct === 20, 'P11 Vinted : 1–15 déc. contre 1–15 nov. (même jour J) = +20 %', ec('vinted'));
+  dit(ec('ebay').pct === 0, 'P11 eBay : son côté seul = 0 %', ec('ebay').pct);
+  dit(ec('tous').pct === Math.round(((180 + 300) / (150 + 300) - 1) * 100), 'P11 les deux : toutes les lignes', ec('tous').pct);
+  dit(ec('vinted', { partiel: true }).pct == null, 'P11 « au moins » ⇒ pas de pourcentage', ec('vinted', { partiel: true }));
+  dit(ec('vinted', { zero: true }).pct == null, 'P11 période d’avant à 0 ⇒ pas de pourcentage (jamais ∞)', ec('vinted', { zero: true }).pct);
+  dit(ec('vinted', { court: true }).pct == null, 'P11 historique qui ne couvre pas la période d’avant ⇒ pas de pourcentage', ec('vinted', { court: true }).pct);
+  const ya = MP.comparaisonMemePoint({ maintenant: NOW, mode: 'annee', cur: { valeur: 10, partiel: false }, recuEntre: (de, a) => ({ valeur: new Date(a).getMonth() === 11 && new Date(a).getDate() === 15 && new Date(de).getFullYear() === 2025 ? 5 : 1 }), couvert: () => true });
+  dit(ya.pct === 100, 'P11 l’année : du 1er janvier au même jour de l’année d’avant (15 déc. 2025)', ya);
+  dit(/lire: \(de, a\) => entre\(tousV, de, a\), lignes: tousV/.test(X.compta) && /const tousV = duCote\(/.test(X.compta), 'P11 Argent : l’écart d’un côté lit les lignes de CE côté');
+  dit(/\{x\.ecart !== undefined \? <Ecart e=\{x\.ecart\}\/> : null\}/.test(X.carres) && /q4\.pasDeComparaison/.test(X.carres), 'P11 le carré dit l’écart, ou « pas de comparaison »');
   // P9
   for (const tab of ['dashboard', 'compta']) {
     dit(porte.porteCompta({ ok: true, plan: 'extension' }, tab) === 'ferme', `P9 Starter : ${tab} est monté (une courbe de CA visible)`);

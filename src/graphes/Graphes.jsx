@@ -115,7 +115,9 @@ const BLOCS = {
     const lib = (c) => { const d = new Date(c.de); return jour ? String(d.getDate()) : long ? dateLoc(d, { month: 'short', year: '2-digit' }).replace('.', '') : moisCourt(d.getMonth()); };
     const f = T.fort, v = K.serieCases(T.C, x.partiel), auM = (t) => (x.partiel ? tr('gx.auMoinsV', { v: t }) : t);
     const dire = (c, k) => (v[k] == null ? lie(nomC(c), '—') : lie(nomC(c), auM(mC(c.c)), nV(c.n), tous.length > 1 ? tous.filter((s) => c.sites[s]).map((s) => `${nomSite(s)} ${mC(c.sites[s])}`).join(' · ') : ''));
-    return lu('colonnes', { nom: nomDe('colonnes', x), val: f ? mC(f.c) : mC(Math.max(...T.C.map((c) => c.c))), couv: f ? nomC(f) : tr('gx.auPlus'), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : '', x.partiel ? tr('gx.partiel') : ''],
+    // (28 déc., le coordinateur) au repos, le grand chiffre est le TOTAL de la période (la somme des points) ; un jour touché le remplace.
+    const tot = T.C.reduce((t, c) => t + c.c, 0), nTot = T.C.reduce((t, c) => t + c.n, 0);
+    return lu('colonnes', { nom: nomDe('colonnes', x), val: x.partiel && !tot ? '—' : auM(mC(tot)), couv: nV(nTot), aide: [f ? tr(jour ? 'gx.colonnes.jour' : 'gx.colonnes.mois', { q: jour ? dateLoc(f.de, { weekday: 'long', day: 'numeric' }) : nomMois(f.de), m: mC(f.c) }) : '', x.partiel ? tr('gx.partiel') : ''],
       mini: { t: 'ligne', v: v.filter((q) => q != null) },
       table: { tetes: [tr('gx.t.quand'), ...(tous.length > 1 ? tous.map(nomSite) : []), tr('gx.t.total')], lignes: T.C.filter((c) => c.n).reverse().map((c) => ({ k: c.de, c: [nomC(c), ...(tous.length > 1 ? tous.map((s) => (c.sites[s] ? mC(c.sites[s]) : '—')) : []), mC(c.c)] })) },
       corps: (h) => <Points h={h} aria={`${tr('gx.colonnes.titre')} : ${auM(mC(T.C.reduce((t, c) => t + c.c, 0)))}`} court={court} libs={T.C.map(lib)} attrs={{ 'data-gx-colonnes': T.C.map((c) => c.c).join(',') }}
@@ -226,7 +228,9 @@ function parAnneau(id, x, R, L, tete, aria, phrase) {
 function parCamembert(id, x, R, nom, tete, titre) {
   const Q = K.partsDeRangs(R), L = Q.parts.map((p, i) => ({ ...p, nom: p.k === '_autres' ? tr('gx.autresN', { n: p.autres }) : nom(p.k), couleur: p.k === '_autres' ? GRIS : teinte(i) }));
   const val = (p) => (!p.lus ? '—' : p.lus < p.n ? tr('gx.auMoinsV', { v: mC(p.c) }) : mC(p.c)), vente = (p) => lie(nV(p.n), val(p));
-  return lu(id, { nom: nomDe(id, x), val: L[0].nom, couv: lie(`${L[0].pct}\u00a0%`, sur(Q.n, Q.sur)), aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
+  // (28 déc.) au repos, le grand chiffre est le TOTAL du camembert (le montant de ses parts) ; une part touchée dit son nom.
+  const partiel = Q.parts.some((p) => p.lus < p.n), tot = Q.parts.some((p) => p.lus) ? (partiel ? tr('gx.auMoinsV', { v: mC(Q.c) }) : mC(Q.c)) : '—';
+  return lu(id, { nom: nomDe(id, x), val: tot, couv: lie(nV(Q.n), sur(Q.n, Q.sur)), aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
     table: { tetes: [tete, tr('gx.t.ventes'), '%', tr('gx.t.vendu')], lignes: L.map((p) => ({ k: p.k, c: [p.nom, nombre(p.n), `${p.pct}\u00a0%`, val(p)] })) },
     corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={tr('gx.parts.aria', { t: titre, n: Q.n })} parts={L.map((p) => ({ ...p, v: p.n }))} centre={nombre(Q.n)} sousCentre={tr('gx.t.ventes')} valeurDe={vente} attrs={{ 'data-gx-camembert': id, 'data-gx-camembert-n': String(Q.n) }}/> });
 }

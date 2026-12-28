@@ -25,7 +25,23 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), auj = new Date().toDateString() === d.toDateString(); return auj ? tr('q4.luA', { h: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : tr('q4.luLe', { d: jourDe(at) }); };
 
-export function QuatreCarres({ cases, montant, periode = '' }) {
+// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « ▲ 12 % vs nov. au 28 » (vert, une HAUSSE seulement) ou « ▼ 8 % … » (gris) ;
+// rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
+// La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
+function Ecart({ e }) {
+  if (e === undefined || e === null) return null;
+  if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
+  const haut = e.pct > 0, bas = e.pct < 0;
+  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={haut ? '+' : undefined}><i aria-hidden="true">{haut ? '▲' : bas ? '▼' : '='}</i>{' '}{e.texte.replace(/^[+−-]/, '')}{e.suite ? ' ' + e.suite : ''}</span>;
+}
+function MiniCarre({ J, k }) {
+  const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));
+  if (v.length < 2) return null;
+  const L = 64, H = 22, mx = Math.max(1, ...v), X = (i) => 1 + (i / (v.length - 1)) * (L - 2), Y = (x) => H - 2 - (x / mx) * (H - 4);
+  return <svg className="q4-mini" width={L} height={H} viewBox={`0 0 ${L} ${H}`} aria-hidden="true" data-q4-mini={k}><path d={v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join('')} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/></svg>;
+}
+
+export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
   const [ouvert, setOuvert] = React.useState('');
   const X = cases.find((x) => x.cle === ouvert) || null;
   return (
@@ -34,9 +50,10 @@ export function QuatreCarres({ cases, montant, periode = '' }) {
         const passu = x.valeur == null, texte = passu ? '—' : montant(x.valeur), Tag = x.liste ? 'button' : 'div';
         return (
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
-            <span className="q4-mot">{tr('q4.' + x.cle)}</span>
+            <span className="q4-mot">{tr('q4.' + x.cle)}{x.mini && jours ? <MiniCarre J={jours} k={x.mini}/> : null}</span>
             <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : texte}</b>
             <span className="q4-s">{[x.auMoins && !passu ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
+            {x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}
           </Tag>
         );
       })}</div>

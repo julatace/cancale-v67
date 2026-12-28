@@ -24,7 +24,8 @@ export function useLargeur() {
 function useChoix(n, indexDe) {
   const [i, setI] = React.useState(null);
   React.useEffect(() => { setI(null); }, [n]);
-  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top); setI(k == null || k < 0 || k >= n ? null : k); };
+  // (28 déc.) au doigt, toucher le point déjà choisi rend le total (le grand chiffre revient) ; la souris suit, et part avec elle.
+  const pose = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = indexDe(e.clientX - r.left, e.clientY - r.top), ok = k == null || k < 0 || k >= n ? null : k; setI((v) => (e.type === 'pointerdown' && e.pointerType !== 'mouse' && ok === v ? null : ok)); };
   return [i, { tabIndex: 0, onPointerDown: pose, onPointerMove: (e) => { if (e.pointerType === 'mouse') pose(e); }, onPointerLeave: (e) => { if (e.pointerType === 'mouse') setI(null); }, onBlur: () => setI(null),
     onKeyDown: (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, k + d)))); } else if (e.key === 'Escape') setI(null); } }];
 }
@@ -157,6 +158,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184
           {arcs.map(({ p, d: deb, l }) => <circle key={p.k} cx="50" cy="50" r={R} fill="none" strokeWidth={sel === p.k ? 15 : 12} style={{ stroke: p.couleur }} className={cx('gx-part', sel && sel !== p.k && 'is-eteint')}
             strokeDasharray={`${l} ${T - l}`} strokeDashoffset={-deb} transform="rotate(-90 50 50)" onClick={() => bascule(p.k)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(p.k); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSel(''); }}/>)}
         </svg>
+        <Lecture texte={s ? `${s.nom} · ${valeurDe(s)} · ${s.pct}\u00a0%` : ''}/>
         <span className="gx-anneau-centre" aria-hidden="true"><b>{s ? `${s.pct}\u00a0%` : centre}</b><span>{s ? s.nom : sousCentre}</span></span>
       </div>
       <ul className="gx-parts">{parts.map((p) => (

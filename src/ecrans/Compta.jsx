@@ -4813,9 +4813,26 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
         const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
         // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
+        // (28 déc.) L'ÉCART sur les carrés Vendu et Reçu : la RÈGLE d'Argent déjà là (`comparaisonMemePoint`, « +12 % vs nov. au 28 » ;
+        // période en cours seulement, au même jour J). « Les deux » : l'écart déjà calculé (V.vendu.vs, V.recu.vs) ; un côté : la même
+        // règle sur les MÊMES lignes de ce côté (comptes compris). Une vente à dater, une couverture partielle, l'historique qui ne
+        // couvre pas la période d'avant, une période d'avant à 0 ⇒ pas de pourcentage, dit « pas de comparaison ».
+        const modeC = V.mode === 'mois' ? 'mois' : 'annee', enCoursC = modeC === 'mois' ? V.cle === ymNow : String(V.cle) === String(yNow);
+        const tousV = duCote(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, cote);
+        const entre = (L, de, a) => (Array.isArray(L) ? { valeur: L.reduce((t, l) => t + (l.ts >= de && l.ts < a ? l.c : 0), 0) / 100, partiel: false } : { valeur: null });
+        const adN = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? Number(S.ligneUrssaf.aDater.n) || 0 : null;
+        const recuAvant = (de) => { if (!decl) return null; const d = new Date(de), k = modeC === 'mois' ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : String(d.getFullYear()); return duCote(listeRecu(decl, k, { prouve, vues: (versements && versements.__vrmVues) || null }), cote); };
+        const pctDe = (C) => (C && C.pct != null ? { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), pct: C.pct, bon: C.pct > 0, raison: '',
+          suite: modeC === 'annee' ? tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date: new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) }) : tr('v4.ar.vsMois', { mois: new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' }), j: C.jour }) } : { texte: '', raison: (C && C.raison) || 'pasSu' });
+        const ecartV = !enCoursC ? null : !unCote ? (V.vendu ? V.vendu.vs || { texte: '', raison: 'pasSu' } : null)
+          : pctDe(comparaisonVendu({ mode: modeC, cur: vV == null ? null : { valeur: vV, partiel: !!(V.vendu && V.vendu.partiel) }, lire: (de, a) => entre(tousV, de, a), lignes: tousV }));
+        const ecartR = !enCoursC ? null : !unCote ? (V.recu.vs || { texte: '', raison: 'pasSu' })
+          : pctDe(comparaisonMemePoint({ mode: modeC, cur: vR == null ? null : { valeur: vR, partiel: !!V.recu.partiel },
+            recuEntre: (de, a) => { const L = recuAvant(de); return L && !L.some((l) => l.sansDate) ? entre(L, de, a + 1) : { valeur: null }; },
+            aDaterEntre: () => (adN == null ? null : adN || (recu && recu.some((l) => l.sansDate) ? 1 : 0)), couvert: (de) => !!tousV && tousV.some((l) => l.ts < de) }));
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null },
+          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);

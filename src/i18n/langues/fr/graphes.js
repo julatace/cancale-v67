@@ -318,4 +318,5 @@ export default {
   "gx.parts.aria": "{t} : {n} ventes, part de chacun en nombre de ventes",
   "gx.parts.prixLus": "{k} prix lus sur {n}",
   "q4.sansMoisN": "Sans mois : {v}",
+  "q4.pasDeComparaison": "pas de comparaison",
 };

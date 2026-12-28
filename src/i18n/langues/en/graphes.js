@@ -318,4 +318,5 @@ export default {
   "gx.parts.aria": "{t}: {n} sales, each share by number of sales",
   "gx.parts.prixLus": "{k} of {n} prices read",
   "q4.sansMoisN": "No month: {v}",
+  "q4.pasDeComparaison": "no comparison",
 };
