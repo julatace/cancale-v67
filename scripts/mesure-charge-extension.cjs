@@ -29,10 +29,16 @@ function lignesVolume() {
     vrm_repub_programme: { rev: 1, programme: [] },
   };
 }
+// `--nouveau` (28 déc., charge) : un vendeur qui vient de s'inscrire — ni `vrm_reglages_auto` ni `vrm_repub_programme` encore écrites.
+function lignesDe() {
+  const l = lignesVolume();
+  if (argv.includes('--nouveau')) { delete l.vrm_reglages_auto; delete l.vrm_repub_programme; }
+  return l;
+}
 async function mesurer(src) {
   const F = faireFond({ src, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     onglets: [{ id: 7, url: 'https://www.vinted.fr/member/' + PID, status: 'complete' }],
-    lignes: Object.assign({ [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: new Date().toISOString(), payload: { user: { id: PID, login: 'compte_banc' } } } }, lignesVolume()),
+    lignes: Object.assign({ [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: new Date().toISOString(), payload: { user: { id: PID, login: 'compte_banc' } } } }, lignesDe()),
     vinted: (r) => {
       if (/\/api\/v2\/users\/current/.test(r.chemin)) return { status: 200, body: { user: { id: PID, login: 'compte_banc' } } };
       return { status: 200, body: { items: [], my_orders: [], conversations: [], pagination: { total_entries: 0, total_pages: 1 } } };

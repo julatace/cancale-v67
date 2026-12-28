@@ -22,7 +22,25 @@ export const EVT_BASE_LENTE = 'vrm:base-lente';
 
 // La même règle que `motifIdExact` de l'extension (scripts/audit-v18-base.cjs les compare).
 export function motifIdExact(url) {
-  return String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
+  const u = String(url).replace(/([?&(,]id(?:=|\.)like\.)([^&,)]*)/g, (tout, tete, motif) => (/^(harvest_\d+_|photo_marque_)/.test(motif) ? tete + motif.replace(/(^|[^\\])_/g, '$1\\_').replace(/(^|[^\\])_/g, '$1\\_') : tout));
+  // <bornes-like-regle> (28 déc., charge) Sous la RLS, `like` n'est pas « étanche » (leakproof) : PostgreSQL ne s'en sert JAMAIS
+  //   pour l'index, et chaque lecture par famille relisait TOUTES les lignes du vendeur (mesuré en production : 60 % du temps de la
+  //   base, 3 088 blocs par lecture). `>=` et `<` sur du texte le sont : la même lecture part avec ses bornes, prises sur la partie
+  //   FIXE du motif (jusqu'au premier joker `*`, `%`, `_` non échappé) ; `like` reste le filtre, la réponse est la même.
+  //   Borne haute : le préfixe suivi de U+FFFF (le poids le plus haut de la collation ICU de la base). Une seule famille par
+  //   requête, hors `or=(…)`, jamais si des bornes sont déjà là. Préfixe de moins de 3 lettres ⇒ rien d'ajouté.
+  const m = /[?&]id=like\.([^&]*)/.exec(u);
+  if (!m || !/(^|\/)app_data\?/.test(u) || /[?&]id=(gte|gt|lt|lte)\./.test(u)) return u;
+  let brut = m[1]; try { brut = decodeURIComponent(brut); } catch (_) { brut = brut.split('%')[0]; }
+  let p = '';
+  for (let i = 0; i < brut.length; i++) {
+    const c = brut[i];
+    if (c === '\\') { if (i + 1 < brut.length) { p += brut[++i]; continue; } break; }
+    if (c === '*' || c === '%' || c === '_') break;
+    p += c;
+  }
+  if (p.length < 3 || /[\uD800-\uDFFF\uFFFF]/.test(p)) return u;
+  return `${u}&id=gte.${encodeURIComponent(p)}&id=lt.${encodeURIComponent(p)}%EF%BF%BF`;
 }
 
 export function creerBaseDouce(fetchOrig, base, opts = {}) {
