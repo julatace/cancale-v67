@@ -16,6 +16,10 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //   N6  sa catégorie « Messages aux favoris » coupée : rien ne sonne ;
 //   N7  (« lance tout ») une personne qui a mis 3 articles en favori dans une série lancée à la main : UN message (son favori le
 //       plus récent), les 2 autres « regroupés (même acheteur) », dits à part dans la notification de fin.
+//   N8  (28 déc., favauto2) un message parti alors que d'autres attendent : « encore N en file » (lot à la main, mode auto) ;
+//   N9  la limite du JOUR atteinte, des favoris en file : « Favoris : 3 envoyés · 12 en file » / « limite du jour atteinte · reprise
+//       HH:MM », une fois — jamais « fait » ;
+//   N10 l'extension dit « aucun onglet Vinted » (`auto_arret`) : dit une fois si des favoris attendent, rien sinon.
 //  `--prouve` (§6.1) : le code d'AVANT (`--avant <ref>`, défaut origin/main) doit être ROUGE, puis chaque MUTATION. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
 // Les clés sont lues au CHARGEMENT de api/_lib/push.js : posées avant tout import.
@@ -221,6 +225,38 @@ async function principal() {
       partis.length = 0; horloge += 5 * MIN;
       const r2 = await call('auto', { extension: { disponible: true } });
       dit(r2.code === 200 && fins().length === 0, 'N5 le tour suivant ne la redit pas (une notification par série)', r2.code + ' ' + resume()); }
+    console.log('N8–N10. Des favoris attendent encore (28 déc., favauto2 : « c’est marqué fait, et c’est marqué en file »)');
+    // N8 : le message PARTI dit ce qui attend encore — jamais une notification qui sonne « fini » quand la file n’est pas vide.
+    { horloge = T0; const { call } = neuf(fileManuelle(horloge, Array(13).fill(['envoye']), { attente: 1 }));
+      await call('terminer', { jeton: JETON, resultat: 'envoye', ecrits: 2 });
+      const m = partis.filter((p) => /^fav-envoi-/.test(String(p.tag || '')));
+      dit(m.length === 1 && /encore 1 en file/.test(m[0].body || '') && fins().length === 0, 'N8 un lot à la main, 1 favori encore en attente : le message parti dit « encore 1 en file », aucune notification de fin', resume()); }
+    { horloge = T0 + 3 * H; const f0 = fileAuto(horloge, Array(3).fill(['envoye'])); const g0 = f0.groupes[U];
+      g0.auto.aVenir = 13; g0.active = true; g0.jobs.push({ id: '450:850', notificationId: 'a9', itemId: '450', recipientId: '850', etat: 'reserve', auto: true, lot: 'auto', message: 'Bonjour', intervalleMinutes: 0, poseLe: horloge - MIN });
+      Object.assign(f0, { tentatives: [horloge - 30000], enCours: { owner: U, id: '450:850', jeton: JETON, suivi: JETON, at: horloge - 30000, delai: 30000, prochainAvant: 0, globalAvant: 0, autorise: true } });
+      const { call } = neuf(f0); await call('terminer', { jeton: JETON, resultat: 'envoye', ecrits: 2 });
+      const m = partis.filter((p) => /^fav-envoi-/.test(String(p.tag || '')));
+      dit(m.length === 1 && /encore 12 en file/.test(m[0].body || '') && fins().length === 0, 'N8 mode automatique, 13 favoris comptés à venir : le message parti dit « encore 12 en file »', resume()); }
+    // N9 : la limite du JOUR atteinte, 12 favoris attendent : « Favoris : 3 envoyés · 12 en file » / « limite du jour atteinte · reprise … », UNE fois.
+    { horloge = T0 + 3 * H; const f0 = fileAuto(horloge, Array(3).fill(['envoye'])); const g0 = f0.groupes[U];
+      g0.auto.aVenir = 12; f0.autoEnvois = Array.from({ length: 30 }, (_, i) => horloge - 20 * H + i * 10 * MIN);
+      const { b, call } = neuf(f0); monde(b, { maintenant: horloge, favoris: [] });
+      const r = await call('auto', { extension: { disponible: true } }); const f = fins();
+      dit(r.code === 200 && r.body.etat === 'quota_jour' && f.length === 1 && /^Favoris : 3 envoyés · 12 en file$/.test(f[0].title || '') && /^limite du jour atteinte · reprise \d\d:\d\d$/.test(f[0].body || '') && !/✅|Tout est parti|terminée/.test(f[0].title + f[0].body), 'N9 limite du jour, 12 favoris en file : « Favoris : 3 envoyés · 12 en file » / « limite du jour atteinte · reprise HH:MM » (jamais « fait »)', r.code + ' ' + (r.body && r.body.etat) + ' ' + resume());
+      partis.length = 0; horloge += 5 * MIN; await call('auto', { extension: { disponible: true } });
+      dit(fins().length === 0, 'N9 le tour suivant ne la redit pas (une fois par raison)', resume()); }
+    // N10 : l'EXTENSION dit qu'aucun onglet Vinted n'est ouvert (`auto_arret`) : dit une fois si des favoris attendent ; rien à envoyer ⇒ rien.
+    { horloge = T0 + 3 * H; const f0 = fileAuto(horloge, Array(2).fill(['envoye'])); f0.groupes[U].auto.aVenir = 5;
+      const { call } = neuf(f0);
+      const r = await call('auto_arret', { code: 'onglet' }); const f = fins();
+      dit(r.code === 200 && r.body.dit === true && f.length === 1 && /^Favoris : 2 envoyés · 5 en file$/.test(f[0].title || '') && /^aucun onglet Vinted ouvert$/.test(f[0].body || ''), 'N10 aucun onglet Vinted : « Favoris : 2 envoyés · 5 en file » / « aucun onglet Vinted ouvert »', r.code + ' ' + JSON.stringify(r.body) + ' ' + resume());
+      partis.length = 0; const r2 = await call('auto_arret', { code: 'onglet' });
+      dit(r2.code === 200 && fins().length === 0, 'N10 redit : non (une fois par raison)', resume());
+      const r3 = await call('auto_arret', { code: 'n_importe_quoi' });
+      dit(r3.code === 400, 'N10 une raison inconnue est refusée', r3.code);
+      const f1 = fileAuto(horloge, Array(2).fill(['envoye'])); f1.groupes[U].auto.aVenir = 0; const { call: c1 } = neuf(f1);
+      await c1('auto_arret', { code: 'onglet' });
+      dit(fins().length === 0, 'N10 plus rien n’attend : aucune notification d’arrêt', resume()); }
     console.log('N6. Sa catégorie coupée');
     { horloge = T0; const { call } = neuf(fileManuelle(horloge, Array(14).fill(['envoye'])), { coupee: true });
       const r = await call('terminer', { jeton: JETON, resultat: 'envoye', ecrits: 2 });
@@ -236,11 +272,16 @@ const MUTATIONS = [
   ['api/_lib/fin-lot-textes.js', "const restent = f.interrompue === true ? ent(b.attente) || 0 : 0;", "const restent = 0;", 'une file arrêtée oublie ses favoris restés en attente'],
   ['api/_lib/favoris-file.js', ",...(!['envoye','ignore'].includes(resultat)&&j.raison?{arret:j.raison}:{})", "", 'la raison de l’arrêt perdue'],
   ['api/_lib/favoris.js', "if(r.finAuto){if(!finDejaDite(r.finAuto,true))await notifierFinFavoris(owner,r.finAuto).catch(()=>{});delete r.finAuto;}", "", 'série automatique : aucune notification de fin'],
-  ['api/_lib/favoris-auto.js', "if(f){finAuto=f;g.auto.finDite=maintenant;change=true;}", "if(f){finAuto=f;change=true;}", 'série automatique redite à chaque tour'],
+  ['api/_lib/favoris-auto.js', "if(f){finAuto=f;g.auto.finDite=maintenant;delete g.auto.arretDit;change=true;}", "if(f){finAuto=f;delete g.auto.arretDit;change=true;}", 'série automatique redite à chaque tour'],
   ['api/_lib/favoris-auto.js', "else if(x.etat==='incertain')b.incertains++;", "else if(x.etat==='incertain')b.envoyes++;", 'un envoi incertain compté « envoyé »'],
   ['api/_lib/fin-lot-textes.js', "const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0", "const regroupes = 0", 'les regroupés comptés « non envoyés »'],
   ['api/_lib/favoris-file.js', "  regrouperMemeAcheteur(g,nouveaux,{lot,maintenant});", "", 'un message par favori (plus par acheteur)'],
   ['api/_lib/favoris-file.js', "if(!a||!enCours.has(k)&&(Number(n.le)||0)>(Number(a.le)||0))garde.set(k,n);", "if(!a)garde.set(k,n);", 'le premier favori gardé, pas le plus récent'],
+  ['api/_lib/favoris.js', ",{reste:resteApresEnvoi(r.valeur,r.valeur.envoi)}", "", 'le message parti ne dit plus ce qui reste en file'],
+  ['api/_lib/fin-lot-textes.js', "if (enFile > 0) return {", "if (false) return {", 'une série arrêtée avec des favoris en file dite comme une fin'],
+  ['api/_lib/favoris.js', "if(['quota_jour','hors_horaires','pause'].includes(avant.valeur.e.etat))", "if(false)", 'la limite du jour atteinte : rien n’est dit'],
+  ['api/_lib/favoris-auto.js', "const dejaDit=a.arretDit&&a.arretDit.code===code;", "const dejaDit=false;", 'un arrêt redit à chaque tour'],
+  ['api/_lib/favoris-auto.js', "if(!(enFile>0)||dejaDit)", "if(dejaDit)", 'un arrêt dit alors que rien n’attend'],
   ['api/_lib/favoris-file.js', "for(const j of g.jobs||[])if(!j.auto&&['attente','reserve'].includes(j.etat)&&(!lot||j.lot===lot)){garde.set(String(j.recipientId),j);enCours.add(String(j.recipientId));}", "", 'un ajout écrit une 2ᵉ fois à la même personne'],
 ];
 // Seuls api/, src/ et package.json sont jugés (la route et ses règles) : une copie légère, effacée après chaque essai (disque compté).

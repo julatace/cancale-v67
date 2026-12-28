@@ -165,7 +165,8 @@ async function controles(A, G) {
   }
   const A = await charger(null); await controles(A, ext(livre));
   // Les écrans : une seule somme du porte-monnaie, le widget au montant lu, plus de carte de chaleur.
-  const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), app = lire('src/App.jsx');
+  const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), lireApp = () => sansCom(require('./_source-app.cjs').sourceAppCode(RACINE));
+  const lire = (f) => /^src\/App\.jsx$/.test(f) ? lireApp() : sansCom(fs.readFileSync(path.join(RACINE, f), 'utf8')), app = lireApp(); // (28 déc., decoupe) App.jsx découpé : son texte entier, morceaux recollés
   dit(/pmLu=resumePorteMonnaie\(/.test(app) && /walletAttente:pmLu\?/.test(app) && /setWidgetBase\(\{enAttente:pmLu/.test(app) && !/base0\.enAttente = /.test(app), 'la coque et le widget : le porte-monnaie lu, une seule somme');
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
   // (28 déc., constats app-chiffres.json) Ce qui vit dans la coque, la route du widget et l'écran « Argent à venir ».

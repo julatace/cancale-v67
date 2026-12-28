@@ -42500,6 +42500,49 @@ async function agentPourPresence() {
   for (const u of us.slice(-5)) { const serie = GARDES_APP.rfLue(m[u]), a = st.relu && st.relu[u] && st.relu[u].actif === true ? await avanceFavorisPour(u, st).catch(() => null) : null; if (serie || a) l.push(Object.assign({ uid: u }, serie ? { serie } : {}, a ? { avance: a } : {})); }
   return l;
 }
+// ══ 28 déc. (favauto2, Julien : « s'il y en a d'autres à envoyer, l'extension continue à en envoyer pendant que je suis pas là ») ══
+//  1. UNE CARTE QUI ATTEND NE RETIENT PLUS L'AGENT POUR TOUJOURS. Une série lancée à la main (la carte) reste « active » tant qu'elle
+//     ATTEND (aucun onglet, autre compte, VRM muet…) : elle ne relit VRM qu'après ses gardes d'onglet. Son lot FINI chez VRM pendant
+//     qu'elle attendait (dernier favori parti, puis l'onglet fermé ou endormi), l'agent répondait « occupé » à chaque tour, sans relire la
+//     cloche ni appeler VRM — des heures sans un message. Une carte qui attend, ou figée depuis 2 min, est relue chez VRM (lecture de VRM
+//     seulement, aucune requête à Vinted) : lot fini ⇒ la carte est close, comme son propre tour le ferait, et l'agent repart. Lot encore
+//     en cours ⇒ elle garde la main (jamais deux séries à la fois), et l'agent dit SA raison (aucun onglet Vinted…), plus « occupé ».
+//  2. L'ARRÊT DIT À VRM. Ce qui empêche l'agent d'appeler VRM (aucun onglet Vinted, session à renouveler, vérification, pause de Vinted
+//     après un 403/429, plafond d'actions du jour) restait dans ce navigateur : VRM ne pouvait ni le dire ni le notifier. Il est signalé
+//     (`auto_arret`, une fois par raison et au plus toutes les 30 min) ; VRM notifie UNE fois si des favoris attendent. Aucune garde ne change.
+const PILOTE_CARTE_FIGEE_MS = 2 * 60000, PILOTE_ARRET_SIGNAL_MS = 30 * 60000;
+const ARRET_DE_CARTE = { onglet: 'onglet', autre_compte: 'compte', verification: 'verification', vrm_attend: 'session', pause: 'pause_vinted' };
+async function carteRetientAgent(carte, maintenant) {
+  if (!carte || !carte.actif) return false;
+  if (!carte.attente && maintenant - Number(carte.majAt || 0) < PILOTE_CARTE_FIGEE_MS) return true;
+  const g = await apiFavorisCarte(String(carte.uid), null);
+  if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return true;   // pas su, ou son lot vit encore : elle garde la main
+  const st = await lireEtatFavorisCarte();
+  if (!st || !st.actif || String(st.uid) !== String(carte.uid)) return false;
+  st.actif = false; st.attente = null; st.prochain = null; st.enCours = null;
+  if (g.json.carte) st.file = g.json.carte;
+  { const jb = jobsDuLot(g.json.vue, st.sel); if (jb) st.jobs = jb; }
+  { const v = g.json.vue, code = /^(local_saute|locaux_suite|traitee)$/.test(String(v.raisonCode || '')) ? String(v.raisonCode) : '';
+    st.fin = { at: Date.now(), raison: v.raison && code !== 'traitee' ? 'interrompu' : 'fini', texte: texteEntier(v.raison, 600), ...(code ? { code } : {}), bilan: v.bilan ? String(GARDES_APP.phraseBilanFavoris(v.bilan) || '').slice(0, 300) : '' }; }
+  await poserEtatFavorisCarte(st);
+  logActivity('💬 Messages aux favoris (carte) : série finie chez VRM pendant l’attente — l’agent automatique reprend.');
+  return false;
+}
+async function signalerArretAuto(st, uid, code, jusqua, maintenant) {
+  const u = String(uid || ''); if (!/^\d{1,20}$/.test(u) || !code) return false;
+  st.arretSig = st.arretSig && typeof st.arretSig === 'object' ? st.arretSig : {};
+  const p = st.arretSig[u];
+  if (p && p.code === code && maintenant - Number(p.at) < PILOTE_ARRET_SIGNAL_MS) return false;
+  st.arretSig[u] = { code, at: maintenant };
+  st.relu = st.relu && typeof st.relu === 'object' ? st.relu : {};
+  if (!st.relu[u]) {   // l'interrupteur pas encore relu par ce navigateur : relu chez VRM (une lecture, au plus toutes les 30 min)
+    const g = await apiFavorisCarte(u, null).catch(() => null);
+    if (g && g.ok && g.json && g.json.vue) { const a = g.json.vue.auto; st.relu[u] = { actif: !!(a && a.reglages && a.reglages.actif === true), pause: !!(a && a.pauseAgent), lot: !(a && a.reglages && a.reglages.lot === false), at: maintenant }; }
+  }
+  if (!(st.relu[u] && st.relu[u].actif === true)) return false;   // l'agent n'est pas allumé (ou pas su) : rien à dire
+  const r = await apiFavorisCarte(u, 'auto_arret', { code, ...(Number(jusqua) > maintenant ? { jusqua: Number(jusqua) } : {}) }).catch(() => null);
+  return !!(r && r.ok);
+}
 async function piloteFavorisTick(maintenant = Date.now()) {
   if (_piloteEnVol) return { etat: 'en-vol' };
   _piloteEnVol = true;
@@ -42511,7 +42554,11 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {} return st.dernier; };
     if (horsLigne()) return fin('reseau');
     const carte = await lireEtatFavorisCarte();
-    if (carte && carte.actif) return fin('occupe');
+    if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {
+      const ac = ARRET_DE_CARTE[String(carte.attente || '')];
+      if (ac) await signalerArretAuto(st, carte.uid, ac, Number(carte.pauseJ) || 0, maintenant);
+      return fin('occupe', ac ? { uid: String(carte.uid), raison: ac === 'session' ? 'session_vinted' : ac === 'pause_vinted' ? 'pause_vinted' : ac === 'compte' ? 'compte_vinted_different' : ac } : {});
+    }
     const uid = await compteOngletPourAuto();
     if (!uid) {
       // 15 déc. (`robotfavoris`) : la raison PRÉCISE, pour la série du compte de l'onglet (pause de Vinted, vérification, onglet).
@@ -42519,9 +42566,14 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       if (u0) { const pv = await pauseVinted().catch(() => null); const ro = pv ? false : await secuRobotDit('vinted', String(u0)).catch(() => false);
         await rfNoter(u0, { quoi: 'arret', code: pv ? 'vinted' : ro ? 'captcha' : 'onglet', jusqua: pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0 });
         // 27 déc. : la barre dit la vraie raison (pause de Vinted, session à renouveler, vérification), pas seulement « onglet ».
-        return fin('onglet', { uid: String(u0), raison: pv ? (['deconnecte', 'session', 'session_vinted'].includes(String(pv.raison || pv.code || '')) ? 'session_vinted' : 'pause_vinted') : ro ? 'verification' : 'onglet', ...(pv && Number(pv.jusqua) > maintenant ? { jusqua: Number(pv.jusqua) } : {}) }); }
+        const rs = pv ? (['deconnecte', 'session', 'session_vinted'].includes(String(pv.raison || pv.code || '')) ? 'session_vinted' : 'pause_vinted') : ro ? 'verification' : 'onglet';
+        await signalerArretAuto(st, u0, rs === 'session_vinted' ? 'session' : rs, pv && Number(pv.jusqua) > maintenant ? Number(pv.jusqua) : 0, maintenant);
+        return fin('onglet', { uid: String(u0), raison: rs, ...(pv && Number(pv.jusqua) > maintenant ? { jusqua: Number(pv.jusqua) } : {}) }); }
+      // Aucun compte Vinted lisible dans ce Chrome (Vinted fermé) : le compte dont l'agent est allumé, s'il n'y en a qu'un.
+      { const ua = Object.keys(st.relu || {}).filter((u) => st.relu[u] && st.relu[u].actif === true); if (ua.length === 1) await signalerArretAuto(st, ua[0], 'onglet', 0, maintenant); }
       return fin('onglet');
     }
+    if (st.arretSig && st.arretSig[uid]) { st.arretSig = Object.assign({}, st.arretSig); delete st.arretSig[uid]; }   // il repart : un arrêt suivant sera redit
     // 5.459.1 (Julien, 28 nov. : « un vrai agent autonome ») : « Pause » sur le panneau, par compte — rien ne part, l'interrupteur
     //    reste allumé ; « Reprendre » le relance. (« Arrêter » éteint l'interrupteur chez VRM : `favorisAuto`.)
     // (revue) la pause est tenue CHEZ VRM (`auto_pause` ⇒ l'état « pause_agent » du tour) ; ce navigateur n'en garde que le reflet.
@@ -42538,7 +42590,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     // v18 : une session Vinted expirée n'est pas une vérification ⇒ VRM la renouvelle d'abord (un essai toutes les 10 min) ; sinon, dit tel quel.
     if (av && av.stop === 'verification' && av.arret === 'deconnecte') {
       if (await renouvelerSessionPage({ vinted_user_id: uid, domain: 'www.vinted.fr' })) av = await attenteAvantFavori(uid, 3);
-      if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
+      if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); await signalerArretAuto(st, uid, 'session', 0, maintenant); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
     }
     // ⚠️ 5.794 (`arretvisible`, 23 déc. — mesuré chez Julien : favoris plus relus depuis le 21 déc., un « Tout arrêter » d'un
     //    vieux navigateur répondait `stop:tout-arrete` AVANT la relecture) : « Tout arrêter » et les plafonds de GESTES arrêtent
@@ -42546,13 +42598,13 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //    pause 403/429, prudence, budget de lecture, compte de l'onglet — `lireClocheParPage`/`gardeLecture`, inchangées).
     //    Une vérification demandée ou un stockage illisible : rien n'est lu, comme avant.
     if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée
-    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
+    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); if (av.stop === 'verification') await signalerArretAuto(st, uid, 'verification', 0, maintenant); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
     // 27 déc. (audit) : l'heure de reprise est rangée pour TOUTE garde, et les 15 de l'heure (`sorte`) sont une limite, dite comme telle.
     // 28 déc. (robot-limites, Julien : « les informations transmises par le robot ne sont vraiment pas claires ») : CHAQUE attente est dite,
     //   avec SON nom et l'heure de reprise — la limite des messages (15/h, ou ralentie par la note du compte), celle des ACTIONS de l'heure
     //   (jamais appelée « messages »), la prudence, un compte récent, et les courtes attentes de la discrétion (ouverture de Vinted, autre
     //   compte, même série ailleurs). La règle : `rfArretDeGarde` (src/robotFavoris.js). Avant, ouverture/autre compte/série se taisaient.
-    if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
+    if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); if (av.quoi === 'jour') await signalerArretAuto(st, uid, 'jour', maintenant + av.ms, maintenant); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     rangerAutoFav(st, uid, t.json.vue && t.json.vue.auto, maintenant);
@@ -72749,11 +72801,23 @@ ${[...new Set(reste)].join("\n")}`;
     favori_trop_ancien: ["favoris trop anciens", "favourites too old", "favoritos demasiado antiguos", "preferiti troppo vecchi", "Favoriten zu alt"],
     contacte_30j: ["déjà contactés ce mois-ci", "already contacted this month", "ya contactados este mes", "già contattati questo mese", "diesen Monat schon kontaktiert"],
     quota_extension: ["limite d’actions de l’heure", "hourly action limit", "límite de acciones por hora", "limite di azioni orario", "Aktionslimit pro Stunde"],
+    // 28 déc. (favauto2) : pourquoi la série automatique ne peut plus envoyer (les favoris restent EN FILE, rien n'est perdu).
+    quota_jour: ["limite du jour atteinte", "daily limit reached", "límite diario alcanzado", "limite giornaliero raggiunto", "Tageslimit erreicht"],
+    jour: ["limite d’actions du jour", "daily action limit", "límite de acciones del día", "limite di azioni del giorno", "Aktionslimit des Tages"],
+    hors_horaires: ["hors de tes horaires", "outside your hours", "fuera de tu horario", "fuori dai tuoi orari", "außerhalb deiner Zeiten"],
+    pause: ["pause de sécurité de VRM", "VRM safety pause", "pausa de seguridad de VRM", "pausa di sicurezza di VRM", "VRM-Sicherheitspause"],
+    onglet: ["aucun onglet Vinted ouvert", "no Vinted tab open", "ninguna pestaña de Vinted abierta", "nessuna scheda Vinted aperta", "kein Vinted-Tab offen"],
+    session: ["session Vinted à renouveler", "Vinted session to renew", "sesión de Vinted por renovar", "sessione Vinted da rinnovare", "Vinted-Sitzung erneuern"],
+    verification: ["vérification demandée par Vinted", "Vinted asks for a check", "Vinted pide una verificación", "Vinted chiede una verifica", "Vinted verlangt eine Prüfung"],
+    compte: ["autre compte dans l’onglet Vinted", "another account in the Vinted tab", "otra cuenta en la pestaña de Vinted", "altro account nella scheda Vinted", "anderes Konto im Vinted-Tab"],
     autre: ["refusés", "refused", "rechazados", "rifiutati", "abgelehnt"]
   };
   var raisonCourte = (code, langue2) => (RAISONS[code] || RAISONS.autre)[L2.indexOf(lg2(langue2))];
   var W = {
     fr: {
+      enFile: (n) => `${n} en file`,
+      envC: (n) => `${n} envoyé${n > 1 ? "s" : ""}`,
+      reprise: (h) => `reprise ${h}`,
       regr: (n) => `${n} favori${n > 1 ? "s" : ""} regroupé${n > 1 ? "s" : ""} (même acheteur)`,
       fav: "Favoris",
       env: (n) => `${n} message${n > 1 ? "s" : ""} envoyé${n > 1 ? "s" : ""}`,
@@ -72769,6 +72833,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "ouvre VRM pour voir pourquoi"
     },
     en: {
+      enFile: (n) => `${n} queued`,
+      envC: (n) => `${n} sent`,
+      reprise: (h) => `resumes ${h}`,
       regr: (n) => `${n} favourite${n > 1 ? "s" : ""} grouped (same buyer)`,
       fav: "Favourites",
       env: (n) => `${n} message${n > 1 ? "s" : ""} sent`,
@@ -72784,6 +72851,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "open VRM to see why"
     },
     es: {
+      enFile: (n) => `${n} en cola`,
+      envC: (n) => `${n} enviado${n > 1 ? "s" : ""}`,
+      reprise: (h) => `se reanuda ${h}`,
       regr: (n) => `${n} favorito${n > 1 ? "s" : ""} agrupado${n > 1 ? "s" : ""} (mismo comprador)`,
       fav: "Favoritos",
       env: (n) => `${n} mensaje${n > 1 ? "s" : ""} enviado${n > 1 ? "s" : ""}`,
@@ -72799,6 +72869,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "abre VRM para ver por qué"
     },
     it: {
+      enFile: (n) => `${n} in coda`,
+      envC: (n) => `${n} inviat${n > 1 ? "i" : "o"}`,
+      reprise: (h) => `riprende ${h}`,
       regr: (n) => `${n} preferit${n > 1 ? "i" : "o"} raggruppat${n > 1 ? "i" : "o"} (stesso acquirente)`,
       fav: "Preferiti",
       env: (n) => `${n} messagg${n > 1 ? "i" : "io"} inviat${n > 1 ? "i" : "o"}`,
@@ -72814,6 +72887,9 @@ ${[...new Set(reste)].join("\n")}`;
       voir: "apri VRM per vedere perché"
     },
     de: {
+      enFile: (n) => `${n} wartend`,
+      envC: (n) => `${n} gesendet`,
+      reprise: (h) => `weiter ${h}`,
       regr: (n) => `${n} Favorit${n > 1 ? "en" : ""} gebündelt (gleicher Käufer)`,
       fav: "Favoriten",
       env: (n) => `${n} Nachricht${n > 1 ? "en" : ""} gesendet`,
@@ -72842,17 +72918,26 @@ ${[...new Set(reste)].join("\n")}`;
       const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0, parSaut = { ...b.parSaut || {} };
       delete parSaut.meme_acheteur;
       const raison = (f.interrompue === true && RAISONS[f.arret] ? f.arret : null) || premiere(b.parRefus) || premiere(parSaut);
+      const enFile = ent(f.enFile) || 0, reprise = Number.isSafeInteger(f.reprise) && f.reprise > 0 ? f.reprise : 0;
+      if (enFile > 0) return { envoyes: envoyes2, non: 0, echecs: 0, incertains: incertains2, raison: RAISONS[f.arret] ? f.arret : null, interrompue: false, enFile, ...reprise ? { reprise, ...Number.isSafeInteger(f.dit) ? { maintenant: f.dit } : {} } : {} };
       return { envoyes: envoyes2, non: refuses + sautes - regroupes + restent, echecs: refuses + restent, incertains: incertains2, raison, interrompue: f.interrompue === true, ...regroupes ? { regroupes } : {}, ...ent(f.total) ? { total: ent(f.total) - regroupes } : {} };
     }
     const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;
     return { envoyes, non: interrompus, echecs: interrompus || 0, incertains, raison: null, interrompue: f.interrompue === true };
   }
-  var finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0);
+  var finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0 || (n.enFile || 0) > 0 && !!n.raison);
   function redigerFinFavoris(d, langue2 = "fr") {
     const n = d && d.nombres ? d.nombres : nombresFinFavoris(d);
     if (!finFavorisDitQuelqueChose(n)) return null;
     const T3 = W[lg2(langue2)];
     const sep = lg2(langue2) === "fr" ? " : " : ": ";
+    if (ent(n.enFile)) {
+      const jourP = (t) => new Intl.DateTimeFormat("fr", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+      const autreJour = Number(n.reprise) > 0 && jourP(Number(n.reprise)) !== jourP(Number(n.maintenant) > 0 ? Number(n.maintenant) : Date.now());
+      const h = Number(n.reprise) > 0 ? new Intl.DateTimeFormat(lg2(langue2), { timeZone: "Europe/Paris", ...autreJour ? { weekday: "short" } : {}, hour: "2-digit", minute: "2-digit" }).format(new Date(Number(n.reprise))) : "";
+      const tete2 = `${T3.envC(n.envoyes || 0)} · ${T3.enFile(n.enFile)}`;
+      return { title: `${T3.fav}${sep}${tete2}`, body: [n.raison ? raisonCourte(n.raison, langue2) : null, h ? T3.reprise(h) : null, n.incertains ? T3.verif(n.incertains) : null].filter(Boolean).join(" · ") || T3.voir, ligne: tete2 };
+    }
     const tot = ent(n.total), tete = n.envoyes == null ? "" : tot && tot >= n.envoyes ? T3.envSur(n.envoyes, tot) : T3.env(n.envoyes);
     const corps = [n.non ? `${T3.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue2) : ""}` : null, n.incertains ? T3.verif(n.incertains) : null, n.interrompue ? T3.stop : null, ent(n.regroupes) ? T3.regr(n.regroupes) : null].filter(Boolean);
     return { title: `${n.non || n.incertains || n.interrompue ? "" : "✅ "}${T3.fav}${sep}${tete || T3.fini}`, body: corps.length ? corps.join(" · ") : T3.ok, ligne: [tete, n.non ? T3.non(n.non) : ""].filter(Boolean).join(" · ") };
@@ -72869,11 +72954,11 @@ ${[...new Set(reste)].join("\n")}`;
     return { title: tete, body, ligne: tete };
   }
   var E = {
-    fr: { a: (q) => `Message envoyé à ${q}`, sans: "Message envoyé à un favori", offre: (p) => `avec offre ${p}`, lot: (n) => `Lot de ${n} articles`, vide: "Messages aux favoris" },
-    en: { a: (q) => `Message sent to ${q}`, sans: "Message sent to a favouriter", offre: (p) => `with offer ${p}`, lot: (n) => `Bundle of ${n} items`, vide: "Messages to favourites" },
-    es: { a: (q) => `Mensaje enviado a ${q}`, sans: "Mensaje enviado a un favorito", offre: (p) => `con oferta ${p}`, lot: (n) => `Lote de ${n} artículos`, vide: "Mensajes a favoritos" },
-    it: { a: (q) => `Messaggio inviato a ${q}`, sans: "Messaggio inviato a un preferito", offre: (p) => `con offerta ${p}`, lot: (n) => `Lotto di ${n} articoli`, vide: "Messaggi ai preferiti" },
-    de: { a: (q) => `Nachricht an ${q} gesendet`, sans: "Nachricht an Favorit gesendet", offre: (p) => `mit Angebot ${p}`, lot: (n) => `Paket mit ${n} Artikeln`, vide: "Nachrichten an Favoriten" }
+    fr: { reste: (n) => `encore ${n} en file`, a: (q) => `Message envoyé à ${q}`, sans: "Message envoyé à un favori", offre: (p) => `avec offre ${p}`, lot: (n) => `Lot de ${n} articles`, vide: "Messages aux favoris" },
+    en: { reste: (n) => `${n} more queued`, a: (q) => `Message sent to ${q}`, sans: "Message sent to a favouriter", offre: (p) => `with offer ${p}`, lot: (n) => `Bundle of ${n} items`, vide: "Messages to favourites" },
+    es: { reste: (n) => `${n} más en cola`, a: (q) => `Mensaje enviado a ${q}`, sans: "Mensaje enviado a un favorito", offre: (p) => `con oferta ${p}`, lot: (n) => `Lote de ${n} artículos`, vide: "Mensajes a favoritos" },
+    it: { reste: (n) => `altri ${n} in coda`, a: (q) => `Messaggio inviato a ${q}`, sans: "Messaggio inviato a un preferito", offre: (p) => `con offerta ${p}`, lot: (n) => `Lotto di ${n} articoli`, vide: "Messaggi ai preferiti" },
+    de: { reste: (n) => `noch ${n} wartend`, a: (q) => `Nachricht an ${q} gesendet`, sans: "Nachricht an Favorit gesendet", offre: (p) => `mit Angebot ${p}`, lot: (n) => `Paket mit ${n} Artikeln`, vide: "Nachrichten an Favoriten" }
   };
   function redigerFavoriEnvoye(d, langue2 = "fr") {
     const l = lg2(langue2), T3 = E[l], x = d && typeof d === "object" ? d : {};
@@ -72881,7 +72966,8 @@ ${[...new Set(reste)].join("\n")}`;
     const qui = x.qui ? couperMot(String(x.qui), place) : "";
     const prix = montantClair(x.prix, l);
     const objet3 = x.lot ? T3.lot(x.lot) : x.article ? nomCourt(x.article, 60) : "";
-    const body = [objet3, prix ? T3.offre(prix) : ""].filter(Boolean).join(" · ") || T3.vide;
+    const reste = ent(x.reste) ? T3.reste(x.reste) : "";
+    const body = [objet3, prix ? T3.offre(prix) : "", reste].filter(Boolean).join(" · ") || T3.vide;
     return { title: qui ? T3.a(qui) : T3.sans, body, ligne: [qui, objet3].filter(Boolean).join(" · ") };
   }
   var OUTILS_ACHATS = Object.freeze({ t1: "Kops", t3: "Kops", t2: "V-Tools", t4: "Souk" });
