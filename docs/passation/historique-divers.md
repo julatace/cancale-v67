@@ -4888,3 +4888,4 @@ Une ligne par chantier.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
 - **28 déc. · Panneau = app filtrée sur le compte** : VENDU par `ventesFaites` recopiée, « au moins » si l'argent ne se lit pas ; « Ce compte » / « Tous tes comptes » dits ; `audit-stats-compte` · geste : aucun.
 - **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
+- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
