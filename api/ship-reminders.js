@@ -193,7 +193,7 @@ import { prefixeLike } from '../src/motifLike.js';
 import { gabaritMail } from './_lib/mail-gabarit.js';   // (23 déc.) le préavis des créateurs part dans le gabarit de VRM (audit-gabarit-email G1)
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
-import { SELECT_LITIGES, litigesParTransaction, ventesEtatRelu } from './_lib/litige-fil.js';   // (28 déc.) l'état relu et le litige, la règle de l'app
+import { lireLignesLitiges, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) l'état relu et le litige, la règle de l'app (une pose)
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -411,11 +411,13 @@ const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // quand sa lecture a échoué — jamais `[]` à sa place (« rien lu » ≠ « rien »).
 // (28 déc., matrice des états) Les ventes de chaque compte avec leur litige et l'état relu de leur transaction ; une lecture ratée ⇒ `null`.
 function commandesEtatRelu(commandes, txn, litigesL) {
-  if (!Array.isArray(txn) || !Array.isArray(litigesL)) return null;
-  const lit = litigesParTransaction(litigesL);
-  const parTx = new Map(txn.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
   const out = {};
-  for (const [u, c] of Object.entries(commandes)) out[u] = { ...c, orders: ventesEtatRelu(c.orders, lit, (tx) => parTx.get(tx) || null, Date.parse(c.cap || '')) };
+  for (const [u, c] of Object.entries(commandes)) {
+    // (28 déc., réunion des deux règles) LA pose de l'app (`ventesAvecLitigesLues` = `ventesEtatRelu`), l'heure de SA liste.
+    const v = ventesAvecLitigesLues(c.orders, litigesL, txn, Date.parse(c.cap || ''));
+    if (v === null) return null;
+    out[u] = { ...c, orders: v };
+  }
   return out;
 }
 async function lireDonneesBilan() {
@@ -455,7 +457,8 @@ async function lireDonneesBilan() {
     // (8 nov.) Les e-mails de vente récents (scalaires `meta->>`, la requête de l'app).
     fetchPaginated(scoped(reqVentesEmail(Date.now()))),
     // (28 déc.) Les litiges lus dans les conversations (lignes légères, scalaires) : la même lecture que l'app.
-    fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`)),
+    // (28 déc., réunion) + les conversations déjà rangées qui le disent (côté prouvé), la lecture de l'app (`lireLignesLitiges`).
+    lireLignesLitiges((q) => fetchPaginated(scoped(`app_data?${q}`))).catch(() => null),
   ]);
   const comptes = Array.isArray(comptesL)
     ? comptesL.map((c) => ({ uid: String((c && c.vinted_user_id) || ''), login: String((c && c.login) || '') })).filter((c) => c.uid)

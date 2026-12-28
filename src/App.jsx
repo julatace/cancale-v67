@@ -1,7 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireValeur } from './memoireLocale.js';
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
@@ -10970,7 +10970,9 @@ let _litigesTxn = null;
 const lireLitigesTxn = () => {
   const qui = AUTH.user?.id || '';
   if (_litigesTxn && _litigesTxn.qui === qui && Date.now() - _litigesTxn.at < ROW_TTL_MS) return _litigesTxn.p;
-  const p = lireTout(`id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`, { strict: true })
+  // (28 déc., réunion) les lignes rangées par l'extension ET les conversations déjà rangées qui le disent (côté prouvé par
+  // identité, src/litigeFil.js `lireLignesLitiges`) : le manteau est juste dès cette version de l'app, avant la 5.818.
+  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).catch(() => null))
     .then((r) => (Array.isArray(r) ? litigesParTransaction(r) : null)).catch(() => null);
   const e = { qui, at: Date.now(), p }; _litigesTxn = e;
   p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) _litigesTxn = null; });
@@ -11914,6 +11916,10 @@ const finaliseeAuVersement = (o, versement) => {
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
+  // (28 déc., matrice des états) Une vente en LITIGE ou en RETOUR (la liste, ou l'état relu, src/litigeFil.js `ventesEtatRelu`) n'est
+  // pas « finalisée » par une date de versement : c'est l'état RELU de SA transaction qui tranche (une finalisée relue après elle la
+  // rend finalisée, avant elle ne la défait pas) — jamais une date seule.
+  if (o._litige || /suspend|retour\s+initi|return\s+initi/i.test(String(o.status || ''))) return false;
   return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
 };
 const ventesAuVersement = (ventes, versements) => {

@@ -225,8 +225,8 @@ const ms = (n) => Number(S(n)) * 1000;
     { const o = liste()[0]; Object.defineProperty(o, '_acc', { value: { vinted_user_id: '9' }, enumerable: false }); const c = P.ventesAvecLitigesLues([o], ligneL, ouvert)[0];
       dit(c._acc && c._acc.vinted_user_id === '9', 'L7 la copie garde le compte de la vente (`_acc`, non énumérable)'); }
     const sr = lire('api/ship-reminders.js'), wg = lire('api/widget.js');
-    dit(/ventesAvecLitigesLues\(c\.orders, litL, txn\)/.test(sr) && /commandes = null; break;/.test(sr), 'L7 serveur : le bilan (semaine, mois, contrôle de nuit, rappel URSSAF) pose les litiges avant `ventesFaites` / `ventesDeclarables`');
-    dit(/ventesAvecLitigesLues\(vus, lit, et\)/.test(wg), 'L7 widget : les ventes lues (CA, reçu du mois) portent les litiges');
+    dit(/ventesAvecLitigesLues\(c\.orders, litigesL, txn, Date\.parse\(c\.cap/.test(sr) && /if \(v === null\) return null;/.test(sr) && /commandes = commandesEtatRelu\(commandes, txn, litigesL\)/.test(sr) && /lireLignesLitiges\(\(q\) => fetchPaginated\(scoped/.test(sr), 'L7 serveur : le bilan (semaine, mois, contrôle de nuit, rappel URSSAF) pose les litiges avant `ventesFaites` / `ventesDeclarables`');
+    dit(/ventesAvecLitigesLues\(vus, lit, et, \(o\) => capDe\[/.test(wg) && /lireLignesLitiges\(\(q\) => fetchPaginated\(scoped/.test(wg) && (wg.match(/await litigesLus\(\)/g) || []).length === 3, 'L7 widget : les ventes lues (CA, reçu du mois) portent les litiges');
     dit(/if \(o\._litige === 'conversation'\) return \{ label: tr\('vente\.litige\.renvoie'\)/.test(appS), 'L7 app : la vente en litige dit « l’acheteur renvoie l’article » (aucun geste de bordereau)');
   }
 

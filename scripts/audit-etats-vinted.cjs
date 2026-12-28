@@ -232,19 +232,26 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   const surfaces = (L, T, Lit) => {
     const oRaw = { transaction_id: TX, transaction_user_status: L[0], status: L[1], date: new Date(T0).toISOString(), price: { amount: '20.0', currency_code: 'EUR' }, title: 'Article', _acc: { vinted_user_id: UID } };
     const row = T ? { tx: TX, s: String(T.s), ti: T.ti, ss: T.ss, su: new Date(T.cap).toISOString(), cap: new Date(T.cap).toISOString() } : null;
-    const litRows = Lit ? [{ id: `harvest_${UID}_litige_${TX}`, tx: TX, at: new Date(Lit.at).toISOString(), cid: '1' }] : [];
+    const litRows = Lit ? [{ id: `harvest_${UID}_litige_${TX}`, tx: TX, at: new Date(Lit.at).toISOString(), cid: '1', cote: 'seller' }] : [];
     const lit = LIT.litigesParTransaction(litRows);
     // les lignes de transactions comme `lireTxnMeta` (le litige posé sur elles) ; transaction jamais relue + litige : aucune ligne
     const rows = row ? [LIT.txnAvecLitige(row, lit)] : [];
     const etats = (tx) => (row && tx === TX ? rows[0] : null);
     const o = listeApp(lit, etats)(Object.assign({}, oRaw));
-    const oS = listeServeur(lit, etats)(Object.assign({}, oRaw));
+    // le serveur : SA pose (bilan, contrôle de nuit, widget) — `ventesAvecLitigesLues` sur les lignes lues telles quelles
+    const oS = typeof LITAPI.ventesAvecLitigesLues === 'function' && LITAPI.ventesAvecLitigesLues.length >= 4
+      ? (LITAPI.ventesAvecLitigesLues([Object.assign({}, oRaw)], litRows, row ? [row] : [], LISTE_MS) || [oRaw])[0]
+      : listeServeur(lit, etats)(Object.assign({}, oRaw));
     // app : la table des transactions et l'heure de la liste
     app.TXN_ETATS.clear(); for (const k of Object.keys(app._harvestSeen)) delete app._harvestSeen[k];
     app.noterEtatsTxn(rows); app._harvestSeen[`${UID}_orders_sold`] = LISTE_MS;
     const r = {};
     r.vendu = VR.ventesFaites({ vinted: [o] }).lignes.length === 1;
     r.venduServeur = VR.ventesFaites({ vinted: [oS] }).lignes.length === 1;
+    // le Reçu (CA déclaré, URSSAF : `ventesDeclarables`, daté au versement) — une finalisée relue porte SA date de versement
+    const vers = T && T.s === 450 ? { [TX]: new Date(T.cap).toISOString() } : {};
+    const recu = (x) => { const d = VR.ventesDeclarables({ vinted: [x], versements: vers }); return (d.lignes || []).length + (d.aDater || []).length === 1; };
+    r.recu = recu(o); r.recuServeur = recu(oS);
     r.aExpApp = !!app.aExpedier(o);
     const rc = SR.reglesColis({ etats: rows, listesLues: { [`${UID}_orders_sold`]: LISTE_MS } });
     r.aExpServeur = !!rc.aExpedier(oS);
@@ -280,6 +287,8 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
     const nom = `[${L[0]} « ${L[1].trim().slice(0, 34)} »] × [txn ${T ? `${T.s}${T.ss ? ' · ' + T.ss.trim().slice(0, 18) : ''} relue ${cap === APRES ? 'après' : 'avant'}` : 'aucune'}] × [litige ${Lit ? Lit.nom : 'aucun'}] ⇒ ${e}`;
     if (r.vendu !== VENDU(e)) note('Vendu / CA (app, ventesFaites)', `${nom} — compté ${r.vendu}`);
     if (r.venduServeur !== VENDU(e)) note('Vendu du bilan (serveur)', `${nom} — compté ${r.venduServeur}`);
+    if (r.recu !== (e === 'terminee')) note('Reçu / CA déclaré (app, ventesDeclarables)', `${nom} — compté ${r.recu}`);
+    if (r.recuServeur !== (e === 'terminee')) note('Reçu du bilan (serveur)', `${nom} — compté ${r.recuServeur}`);
     if (r.aExpApp !== (e === 'a_expedier')) note('À expédier (app : Colis, Ma journée, cloche)', `${nom} — ${r.aExpApp}`);
     if (r.aExpServeur !== (e === 'a_expedier')) note('À expédier (widget, rappels)', `${nom} — ${r.aExpServeur}`);
     if (r.aExpExt !== (e === 'a_expedier')) note('À expédier (extension, résumé du widget)', `${nom} — ${r.aExpExt}`);
@@ -290,7 +299,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   }
   if (process.env.ETATS_DUMP) fs.writeFileSync(process.env.ETATS_DUMP, JSON.stringify(Object.fromEntries(ecarts), null, 1));
   console.log(`  (ventes : ${n} cellules possibles sur ${LISTES.length} listes × ${TXNS.length - 1} transactions × 2 heures (+ aucune) × ${LITIGES.length} litiges)`);
-  const SURF = ['Vendu / CA (app, ventesFaites)', 'Vendu du bilan (serveur)', 'À expédier (app : Colis, Ma journée, cloche)', 'À expédier (widget, rappels)', 'À expédier (extension, résumé du widget)', 'Étiquette de la vente (filtre)', 'Case de l\'écran Ventes', 'Panneau « Commandes » de l\'extension', 'Bordereau imprimable', 'exception'];
+  const SURF = ['Vendu / CA (app, ventesFaites)', 'Vendu du bilan (serveur)', 'Reçu / CA déclaré (app, ventesDeclarables)', 'Reçu du bilan (serveur)', 'À expédier (app : Colis, Ma journée, cloche)', 'À expédier (widget, rappels)', 'À expédier (extension, résumé du widget)', 'Étiquette de la vente (filtre)', 'Case de l\'écran Ventes', 'Panneau « Commandes » de l\'extension', 'Bordereau imprimable', 'exception'];
   SURF.forEach((s, i) => { const l = ecarts.get(s) || []; if (s === 'exception' && !l.length) return; dit(l.length === 0, `M${i + 1} ${s} : un seul état par vente (${l.length} cellule${l.length > 1 ? 's' : ''} en désaccord)`, l.slice(0, 8).join('\n') + (l.length > 8 ? `\n… et ${l.length - 8} autres` : '')); });
 
   // ── ACHATS : « à retirer », litige, retour (le bordereau du retour est le sien) ──
@@ -334,7 +343,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   dit(/ventesAvecLitiges\(lus0,\s*account\.vinted_user_id\)/.test(appTxt) && /return ventesEtatRelu\(items \|\| \[\], lit,/.test(appTxt),
     'M12 l\'app : la liste des ventes lue passe par `ventesEtatRelu` (avec l\'heure de SA lecture)');
   const sr = sansCom(fs.readFileSync(path.join(R, 'api/ship-reminders.js'), 'utf8'));
-  dit(/commandes = commandesEtatRelu\(commandes, txn, litigesL\)/.test(sr) && /ventesEtatRelu\(c\.orders, lit,/.test(sr) && /harvest_%25_litige_%25/.test(sr),
+  dit(/commandes = commandesEtatRelu\(commandes, txn, litigesL\)/.test(sr) && /ventesAvecLitigesLues\(c\.orders, litigesL, txn, Date\.parse\(c\.cap/.test(sr) && /lireLignesLitiges\(\(q\) => fetchPaginated\(scoped/.test(sr),
     'M13 le bilan de la semaine (serveur) : les ventes passent par la même règle, litiges lus');
   const rec = cp.spawnSync(process.execPath, [path.join(R, 'scripts/recopie-litige-fil.cjs'), '--verifie'], { encoding: 'utf8' });
   dit(argMut ? true : rec.status === 0, 'M14 les copies de la règle (extension, serveur) sont identiques à src/litigeFil.js', rec.stdout);

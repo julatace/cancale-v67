@@ -1,6 +1,6 @@
 import './_lib/sans-bruit.js';
 import { sbCle } from './_lib/cle.js';
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { comptesActifs, normaliserRegistre } from './_lib/ebay.js';
@@ -370,13 +370,24 @@ async function comptesAExpedierOuRetirer(kind, vivants) {
 // APRÈS (colis parti, annulée, retour, litige ouvert) n'y est pas encore — l'app, elle, la sort déjà. Ses quelques n° relus
 // (scalaires `meta->>`, §4.4) passent par la règle de l'app (`reglesColis`, api/_lib/statuts-regle.js) et celle des litiges.
 // Lecture ratée ⇒ le résumé tel quel (pas su ne cache rien de plus).
+// (28 déc., réunion) LA lecture des litiges de l'app (`lireLignesLitiges`) : les lignes rangées par l'extension ET les conversations
+// déjà rangées qui le disent (côté prouvé). Une seule lecture par appel du widget (trois lecteurs ci-dessous), 20 s au plus, par vendeur.
+let _litigesLus = null;
+function litigesLus() {
+  const cle = scoped('app_data?'), now = Date.now();
+  if (_litigesLus && _litigesLus.cle === cle && now - _litigesLus.at < 20000) return _litigesLus.p;
+  const p = lireLignesLitiges((q) => fetchPaginated(scoped(`app_data?${q}`))).catch(() => null);
+  _litigesLus = { cle, at: now, p };
+  p.then((r) => { if (!Array.isArray(r) && _litigesLus && _litigesLus.p === p) _litigesLus = null; });
+  return p;
+}
 async function txSoldAJour(txSold) {
   try {
     if (!Array.isArray(txSold) || !txSold.length) return txSold;
     const txs = [...new Set(txSold.map(String))].filter((t) => /^\d{1,20}$/.test(t));
     if (!txs.length) return txSold;
     const rows = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`));
-    const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+    const lit = await litigesLus();
     if (!Array.isArray(rows) || !Array.isArray(lit)) return txSold;
     const m = litigesParTransaction(lit);
     const relues = new Set(rows.map((r) => String((r && r.tx) || '')));
@@ -393,7 +404,7 @@ async function etatsTxnRepli(sold) {
     const rows = await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
     // (28 déc.) Les litiges lus dans les conversations (api/_lib/litige-fil.js, la règle de l'app) : ouvert ⇒ l'état d'une vente
     // suspendue (hors des colis à poster). Litiges pas lus ⇒ pas su (`null`), jamais une vente en litige comptée « à expédier ».
-    const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+    const lit = await litigesLus();
     if (!Array.isArray(rows) || !Array.isArray(lit)) return null;
     const m = litigesParTransaction(lit);
     return m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows;
@@ -417,12 +428,12 @@ async function harvestOrders(kind, vivants) {
     // (28 déc.) Les ventes en LITIGE (lu dans la conversation, api/_lib/litige-fil.js — la règle de l'app) : hors du Vendu et
     // du Reçu, comme dans l'app. Seules les transactions en litige sont relues (quelques lignes). Pas lu ⇒ pas su (`null`).
     if (kind === 'sold') {
-      const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+      const lit = await litigesLus();
       if (!Array.isArray(lit)) return null;
       const txs = [...litigesParTransaction(lit).keys()];
       if (txs.length) {
-        const et = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(0, 200).join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at`));
-        const v2 = ventesAvecLitigesLues(vus, lit, et);
+        const et = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(0, 200).join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ti:meta->>status_title,cap:meta->>capturedAt`));
+        const v2 = ventesAvecLitigesLues(vus, lit, et, (o) => capDe[String(o && o.transaction_id)]);
         if (v2 === null) return null;
         vus = v2;
       }
