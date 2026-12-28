@@ -1,6 +1,6 @@
 import './_lib/sans-bruit.js';
 import { sbCle } from './_lib/cle.js';
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { comptesActifs, normaliserRegistre } from './_lib/ebay.js';
@@ -366,6 +366,27 @@ async function comptesAExpedierOuRetirer(kind, vivants) {
   } catch (_) { return null; }
 }
 // (17 déc., D4) Les états des transactions des ventes lues (repli seulement) : `null` = pas su.
+// (28 déc., matrice des états) Le résumé « à expédier » de l'extension est posé à la lecture de la LISTE : une transaction relue
+// APRÈS (colis parti, annulée, retour, litige ouvert) n'y est pas encore — l'app, elle, la sort déjà. Ses quelques n° relus
+// (scalaires `meta->>`, §4.4) passent par la règle de l'app (`reglesColis`, api/_lib/statuts-regle.js) et celle des litiges.
+// Lecture ratée ⇒ le résumé tel quel (pas su ne cache rien de plus).
+async function txSoldAJour(txSold) {
+  try {
+    if (!Array.isArray(txSold) || !txSold.length) return txSold;
+    const txs = [...new Set(txSold.map(String))].filter((t) => /^\d{1,20}$/.test(t));
+    if (!txs.length) return txSold;
+    const rows = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.join(',')})&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`));
+    const lit = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`));
+    if (!Array.isArray(rows) || !Array.isArray(lit)) return txSold;
+    const m = litigesParTransaction(lit);
+    const relues = new Set(rows.map((r) => String((r && r.tx) || '')));
+    const rc = reglesColis({ etats: m.size ? rows.map((r) => txnAvecLitige(r, m)) : rows });
+    const garde = (t) => !rc.txnBloqueEnvoi(t) && !rc.txnPartiPlusFrais(t, null) && !(!relues.has(t) && litigeFilEtat(m.get(t), null));
+    const out = txSold.filter((t) => garde(String(t)));
+    for (const k of ['ligneDe', 'capDe', 'capParUid', 'lueParUid', 'dateDe']) if (txSold[k] !== undefined) Object.defineProperty(out, k, { value: txSold[k] });
+    return out;
+  } catch (_) { return txSold; }
+}
 async function etatsTxnRepli(sold) {
   try {
     if (!Array.isArray(sold) || !sold.length) return [];
@@ -913,12 +934,13 @@ export default async function handler(req, res) {
     // commandes (791 Ko) ne repart que si aucune ligne n'a encore de résumé,
     // c'est-à-dire tant que l'extension n'a pas recapté une fois.
     const vivants = await comptesVivants();
-    const [bords, txSold, txBuy, sales, m, snap, eb, departs, regle] = await Promise.all([
+    const [bords, txSold0, txBuy, sales, m, snap, eb, departs, regle] = await Promise.all([
       bordRows(), comptesAExpedierOuRetirer('sold', vivants), comptesAExpedierOuRetirer('purchased', vivants),
       ventesEmails(), main(), snapshot(), colisEbayDuVendeur(), lireDeparts(),
       regleDuVendeur(owner).catch(() => null),
     ]);
-    const sold = txSold ? [] : await harvestOrders('sold', vivants);
+    const txSold = txSold0 ? await txSoldAJour(txSold0) : txSold0;   // (28 déc.) relu après le résumé : la règle de l'app
+    const sold = txSold0 ? [] : await harvestOrders('sold', vivants);
     const autres = m ? await colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null };
     const lbcC = autres.leboncoin, vcC = autres.vestiaire;
     const emailC = m ? await colisEmailDuVendeur(autres) : null;

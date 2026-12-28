@@ -193,7 +193,7 @@ const ms = (n) => Number(S(n)) * 1000;
   const lire = (p) => sansCommentaires(fs.readFileSync(path.join(R, p), 'utf8'));
   const appS = sansCommentaires(app), bg = fs.readFileSync(BG, 'utf8').split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n');   // l'extension : lignes de commentaire ôtées (ses motifs `/*` trompent la coupe des blocs)
   dit(/rows\.map\(\(r\) => txnAvecLitige\(r, lit\)\)/.test(appS) && /lireLitigesTxn\(\)\]\)/.test(appS), 'L5 app : l’état des transactions (lireTxnMeta) porte le litige — litiges pas lus ⇒ pas su');
-  dit(/const lus = type === 'sold' \? await ventesAvecLitiges\(lus0\)/.test(appS) && /if \(lus === null\) return \{ ok: false/.test(appS), 'L5 app : la liste des ventes (fetchVintedOrders) porte le litige — pas su ⇒ « lecture »');
+  dit(/const lus = type === 'sold' \? await ventesAvecLitiges\(lus0(?:, account\.vinted_user_id)?\)/.test(appS) && /if \(lus === null\) return \{ ok: false/.test(appS), 'L5 app : la liste des ventes (fetchVintedOrders) porte le litige — pas su ⇒ « lecture »');
   dit(/txnAvecLitige\(r, m\)/.test(lire('api/widget.js')), 'L5 widget (repli) : l’état des transactions porte le litige');
   dit(/litigeDuFil\(brut\)/.test(bg) && /rangerLitigeConversation\(uid, l, domain\)/.test(bg), 'L5 extension : chaque conversation captée est lue');
   dit(/if \(e0\) x\._lect\.push\(\{ source: 'litige'/.test(bg) && /x\._lect\.push\(\{ source: 'expedition'/.test(bg), 'L5 panneau : le litige et l’expédition relue sont des lectures');

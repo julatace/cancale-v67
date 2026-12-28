@@ -18955,11 +18955,16 @@ async function capterConfirmations(uid) {
 //    suspendue, 440 retour (la nB546), 450 finalisée, 500-520 annulée. Le résumé
 //    posé pour le widget et les rappels les exclut. Lecture ratée ⇒ `null` :
 //    on n'exclut RIEN (sur-exclure cacherait un vrai colis à poster).
+// 5.818 (28 déc., matrice des états) : l'EXPÉDITION relue et datée dit le colis parti (déposé, expédié, livré) — il ne revient
+//    jamais « à envoyer », même sous une liste figée « Bordereau envoyé au vendeur » ; la MÊME expression que l'app (`SS_EXPEDIE`,
+//    src/App.jsx `txnPartiPlusFrais`), jugée par scripts/audit-etats-vinted.cjs.
+const SS_EXPEDIE_EXT = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?:^|[^a-zà-ÿ])remis(?![a-zà-ÿ])/i;
+function TXN_COLIS_PARTI(r) { return !!(r && r.ss && SS_EXPEDIE_EXT.test(String(r.ss)) && Number.isFinite(Date.parse(String(r.cap || '')))); }
 function TXN_NE_S_EXPEDIE_PLUS(st) { const n = parseInt(String(st == null ? '' : st), 10); return Number.isFinite(n) && (n === 220 || n >= 430); }
 const SELECT_LITIGES_EXT = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id,cote:data->payload->>cote';   // = src/litigeFil.js SELECT_LITIGES
 async function transactionsQuiNeSExpedientPlus(uid) {
   if (!uid) return null;
-  const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,st:meta->>status,su:meta->>status_updated_at`);
+  const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,st:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`);
   if (!Array.isArray(rows)) return null;
   // 5.818 (28 déc.) : une vente en LITIGE (lu dans sa conversation, <litige-fil-regle>) ne s'expédie plus — un bordereau arrivé
   //    après le signalement est celui du retour. Litiges pas lus ⇒ pas su (null), jamais « aucun ».
@@ -18971,7 +18976,7 @@ async function transactionsQuiNeSExpedientPlus(uid) {
     const tx = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
     if (!tx) continue;
     vus.add(tx);
-    if (TXN_NE_S_EXPEDIE_PLUS(r.st) || litigeFilEtat(litiges.get(tx), { s: r.st, su: r.su })) out.add(tx);
+    if (TXN_NE_S_EXPEDIE_PLUS(r.st) || TXN_COLIS_PARTI(r) || litigeFilEtat(litiges.get(tx), { s: r.st, su: r.su })) out.add(tx);
   }
   for (const [tx, l] of litiges) if (!vus.has(tx) && litigeFilEtat(l, null)) out.add(tx);   // transaction jamais relue : le litige tient
   return out;
@@ -47391,9 +47396,12 @@ function cmdLecture(l) {
   if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
   if (tus === 'completed' || code === 450 || /finalis|commande terminee|vente cloturee/.test(t)) return 'finalisee';
   if (/\blivre(e)?\b|\bremise?\b|receptionn/.test(t)) return 'livree';
-  if (/disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'point_relais';
+  if (/disponible|a retirer|arrive au point|attend.{0,20}retrait|pret a etre retire/.test(t)) return 'point_relais';
   if (/transit|achemin|en route|en cours de livraison|expedie/.test(t)) return 'en_route';
   if (/depose/.test(t)) return 'deposee';
+  // 5.818 (28 déc., matrice des états) `waiting` sur une VENTE : Vinted n'attend rien du vendeur — jamais « à envoyer » ni un
+  // bordereau à imprimer, même sous la copie figée « Bordereau envoyé au vendeur » (la vente en litige de Julien) ; en route.
+  if (tus === 'waiting') return 'en_route';
   if (tus === 'needs_action' || /bordereau\s+envoye\s+au\s+vendeur|bordereau\s+d.envoi\s+command|commande\s+du\s+bordereau|a expedier|a envoyer/.test(t)) return 'attente_envoi';
   if (/paiement.{0,12}(valid|accept)|\bpaye(e)?\b/.test(t)) return 'payee';
   return 'a_verifier';
@@ -56858,7 +56866,7 @@ function litigeFilEtat(lit, etat) {
   if (!lit) return null;
   const s = Number(etat && etat.s);
   if (s === 440) return 'retour';
-  if (s === 450 || s >= 500) {
+  if (s === 450 || s === 220 || s >= 500) {   // (28 déc.) un paiement échoué relu après le signalement le clôt aussi
     const su = litigeFilMs(etat && etat.su);
     if (!Number.isFinite(lit.at) || !Number.isFinite(su) || su >= lit.at) return null;
   }
@@ -56868,7 +56876,10 @@ function litigeFilEtat(lit, etat) {
 function txnAvecLitige(row, litiges) {
   if (!row || !(litiges instanceof Map)) return row;
   const lit = litiges.get(String(row.tx == null ? '' : row.tx));
-  return litigeFilEtat(lit, row) === 'litige' ? Object.assign({}, row, { s: String(LITIGE_FIL_CODE), ti: LITIGE_FIL_STATUT, litige: 'conversation' }) : row;
+  // `litigeAt` : l'heure du signalement — la décision « la liste garde son état » (listeGardeSonEtat) se prend sur ELLE, pas sur
+  // l'heure de la lecture de la transaction (le code 430 est celui du litige, pas une lecture de Vinted).
+  if (Number(row.s) === LITIGE_FIL_CODE) return row;   // (28 déc.) Vinted le dit déjà suspendu : SA lecture (et son heure) fait foi
+  return litigeFilEtat(lit, row) === 'litige' ? Object.assign({}, row, { s: String(LITIGE_FIL_CODE), ti: LITIGE_FIL_STATUT, litige: 'conversation', litigeAt: lit.at }) : row;
 }
 // Une vente de la liste ({ transaction_id, status… }) : litige ouvert (ou retour, 440) ⇒ l'état de Vinted qui le dit ;
 // `etats(tx)` rend { s, su } (la transaction relue) ou null.
@@ -56883,6 +56894,65 @@ function venteAvecLitige(o, litiges, etats) {
   Object.defineProperty(c, 'status', { value: e === 'retour' ? 'Retour initié' : LITIGE_FIL_STATUT, enumerable: true, writable: true, configurable: true });
   Object.defineProperty(c, '_litige', { value: e === 'retour' ? 'retour' : 'conversation', enumerable: true, writable: true, configurable: true });
   return c;
+}
+// ── (28 déc., matrice des états) L'ÉTAT RELU DE LA TRANSACTION FACE À UNE LISTE DES VENTES FIGÉE ──
+// Mesuré (sa base, comptes groupés) : des ventes que la liste dit encore vivantes (« Bordereau envoyé au vendeur »,
+// « Commande expédiée… ») alors que leur transaction relue dit 440 « Retour initié » — l'étiquette disait « Retour en cours »,
+// le Vendu, le Reçu et le bilan les comptaient. UNE règle pour toutes les surfaces : la vente prend l'état relu, puis chaque
+// règle existante (PAS_UNE_VENTE, aExpedier, categorieVente, quatreCases, ventesAnnulees) lit le même mot.
+// Codes de Vinted (`status` de la transaction) : 220 paiement échoué et ≥ 500 annulée (définitifs, rien ne les défait) ·
+// 450 finalisée (définitif) · 430 suspendue et 440 retour (en cours). `etat` = { s, ti (intitulé), cap (heure de la lecture) } ;
+// `listeMs` = l'heure de la lecture de la liste (NaN : pas sue).
+//   · une annulation (220, ≥ 500) relue passe devant tout ; une liste déjà annulée ne se ressuscite jamais ;
+//   · un retour ou une suspension relus (440, 430) passent devant une vente en cours (à envoyer, en route, livrée), quelle que
+//     soit l'heure (mesuré : la liste relue après un 440 montre le colis du RETOUR, « Commande expédiée… ») ; devant une liste
+//     finalisée seulement s'ils sont relus APRÈS elle ;
+//   · une finalisée relue (450) clôt une vente en cours ; devant une liste en retour ou suspendue, l'état relu APRÈS elle gagne ;
+//   · « pas su » (heures inconnues) : la liste garde son état, sauf devant une annulation — la même décision que le panneau.
+const ETAT_RELU_REVENUE = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|[ée]chec\s+du\s+paiement/i;   // = PAS_UNE_VENTE (App.jsx)
+const ETAT_RELU_MOT = { 220: 'Le paiement a échoué', 430: 'Transaction suspendue', 440: 'Retour initié', 450: 'Commande finalisée', 500: 'Commande annulée' };
+const listeFinalisee = (o) => String(o.transaction_user_status || '').toLowerCase() === 'completed' || /finalis/i.test(String(o.status || ''));
+const listeAnnulee = (o) => /annul|cancel|refus|rembours|[ée]chou|[ée]chec\s+du\s+paiement/i.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed';
+const listeRevenue = (o) => listeAnnulee(o) || ETAT_RELU_REVENUE.test(String(o.status || ''));
+// La LISTE garde-t-elle son état face à la transaction relue `etat` ? (aussi lu par l'étiquette d'une vente, src/App.jsx
+// `etapeVente` : la même décision, jamais deux ; et la même que le cycle des commandes du panneau, <commande-etat-regle>
+// `cmdFusion` : une annulation passe devant tout, un retour ou un litige devant une vente en cours, la plus fraîche entre
+// une finalisée et un retour.) Rien à appliquer (code < 430, sauf 220) ⇒ oui.
+function listeGardeSonEtat(o, etat, listeMs) {
+  const s = Number(etat && etat.s);
+  if (!o || !Number.isFinite(s) || !(s === 220 || s >= 430)) return true;
+  const lu = etat.litige === 'conversation' ? Number(etat.litigeAt) : litigeFilMs(etat.cap), liste = Number(listeMs);
+  const reluPlusFrais = Number.isFinite(lu) && Number.isFinite(liste) && lu > liste;
+  if (listeAnnulee(o)) return true;                            // une annulation ne se défait pas
+  if (s === 220 || s >= 500) return false;                     // l'annulation relue passe devant tout
+  if (listeRevenue(o)) return !reluPlusFrais;                 // en retour / suspendue : la plus fraîche gagne (retour, litige, finalisée)
+  if (listeFinalisee(o)) return s === 450 || !reluPlusFrais;   // finalisée : seul un retour / litige relu APRÈS elle la défait
+  return false;                                                // à envoyer, en route, livrée : l'état relu l'emporte
+}
+function venteEtatRelu(o, etat, listeMs) {
+  if (!o || !etat || o._litige || listeGardeSonEtat(o, etat, listeMs)) return o;
+  const s = Number(etat.s);
+  const mot = ETAT_RELU_MOT[s >= 500 ? 500 : s] || '';
+  const ti = String(etat.ti == null ? '' : etat.ti).trim();
+  // L'intitulé de Vinted s'il dit bien la même chose que le code (sinon le mot de la règle) : le statut brut reste visible.
+  const dit = (x) => (s === 450 ? /finalis/i.test(x) : s === 440 ? /retour/i.test(x) : s === 430 ? /suspend/i.test(x) : ETAT_RELU_REVENUE.test(x));
+  const status = ti && dit(ti) ? ti : mot;
+  if (String(o.status || '') === status) return o;
+  return Object.assign({}, o, { status, _etatRelu: s, _statutListe: String(o.status || '') });
+}
+// Les ventes d'une liste ⇒ avec leur litige (ouvert, retour) puis leur état relu. `etats(tx)` rend la ligne relue
+// ({ s, su, ti, cap }) ou null ; `litiges` : Map (litigesParTransaction), vide si aucune.
+function ventesEtatRelu(items, litiges, etats, listeMs) {
+  const lit = litiges instanceof Map ? litiges : new Map();
+  return (Array.isArray(items) ? items : []).map((o) => {
+    if (!o || o.transaction_id == null) return o;
+    const e = typeof etats === 'function' ? etats(String(o.transaction_id)) : null;
+    const li = lit.get(String(o.transaction_id)), apres = !!li && Number.isFinite(li.at) && Number.isFinite(Number(listeMs)) && li.at > Number(listeMs);
+    // Une liste ANNULÉE (remboursée) clôt le litige ; une liste en retour, suspendue ou finalisée ne cède qu'à un litige signalé
+    // APRÈS sa lecture (la plus fraîche gagne, comme `cmdFusion`) ; une vente en cours le prend toujours.
+    const l = listeAnnulee(o) || ((listeRevenue(o) || listeFinalisee(o)) && !apres) ? o : venteAvecLitige(o, lit, () => e);
+    return l !== o ? l : venteEtatRelu(o, e, listeMs);
+  });
 }
 // </litige-fil-regle>
 // La ligne légère `harvest_{uid}_litige_{tx}` : `true` rangée · `null` notre base a refusé · `false` rien à ranger. Le PREMIER

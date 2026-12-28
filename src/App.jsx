@@ -1,7 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, venteAvecLitige } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesEtatRelu, listeGardeSonEtat } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireValeur } from './memoireLocale.js';
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
@@ -10972,13 +10972,15 @@ const lireLitigesTxn = () => {
   p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) _litigesTxn = null; });
   return p;
 };
-// Les ventes d'une liste lue, avec leur litige (src/litigeFil.js `venteAvecLitige`) ; litiges ou transactions pas lus ⇒ `null`.
-const ventesAvecLitiges = async (items) => {
+// Les ventes d'une liste lue, avec leur litige ET l'état relu de leur transaction (src/litigeFil.js `ventesEtatRelu`, 28 déc.,
+// matrice des états : une liste figée « Bordereau envoyé au vendeur » dont la transaction relue dit 440 n'est ni « à expédier »
+// ni dans le Vendu) ; `uid` : le compte de la liste (l'heure de SA lecture). Litiges ou transactions pas lus ⇒ `null`.
+const ventesAvecLitiges = async (items, uid) => {
   const [lit, rows] = await Promise.all([lireLitigesTxn(), lireTxnMeta()]);
   if (!(lit instanceof Map) || !Array.isArray(rows)) return null;
-  if (!lit.size) return items;
   const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
-  return (items || []).map((o) => venteAvecLitige(o, lit, (tx) => parTx.get(tx) || null));
+  const listeMs = uid != null ? _harvestSeen[`${uid}_orders_sold`] : NaN;
+  return ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs);
 };
 const lireTxnMeta = () => {
   const qui = AUTH.user?.id || '';
@@ -11088,7 +11090,7 @@ let TXN_ETATS_LU;
 // ⟦→ ecrans/Comptabilite.jsx #151⟧
 // (22 nov., latence-totale) La version ne monte que si une ligne a CHANGÉ : la même table relue (trois lecteurs à
 // l'ouverture, puis chaque relecture) refaisait tous les calculs qui la lisent dans tous les écrans gardés.
-const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
+const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null, ...(r.litige === 'conversation' ? { litige: 'conversation', litigeAt: Number.isFinite(Number(r.litigeAt)) ? Number(r.litigeAt) : null } : {}) }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap || a.litigeAt !== n.litigeAt) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (28 déc.) + le litige de la conversation et son heure (src/litigeFil.js `listeGardeSonEtat`)   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
 const lireEtatsTxn = async () => { try { const rows = await lireTxnMeta(); if (rows === null) return false; noterEtatsTxn(rows); return true; } catch (_) { return false; } };
 const etatTxn = (tx) => (tx == null ? null : TXN_ETATS.get(String(tx)) || null);
 const txnBloqueEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && (e.s === 220 || e.s >= 430)); };
@@ -11107,15 +11109,18 @@ const txnAnnuleeAvantEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && e.s
 // On le croit seulement s'il a été lu APRÈS la liste de CE compte (l'état le plus frais gagne, §5) ; sans liste (vente
 // connue par son bordereau), le détail fait foi. « déposer », « expédier » (un geste à faire) ne disent RIEN de parti.
 const SS_EXPEDIE = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?:^|[^a-zà-ÿ])remis(?![a-zà-ÿ])/i;   // (`\b` ne voit pas « é » ; « remise en main propre » n’est pas un départ)
+const txnPartiEtiquette = (o) => !!(o && o.transaction_id != null && txnPartiPlusFrais(o.transaction_id, o));
 const txnPartiPlusFrais = (tx, o = null) => {
   const e = etatTxn(tx);
   if (!e || !e.ss || !SS_EXPEDIE.test(e.ss)) return false;
   const lu = Date.parse(String(e.cap || ''));
   if (!Number.isFinite(lu)) return false;                          // une lecture non datée ne tranche rien
-  if (!o || o._venteEmail) return true;                            // aucune liste lue pour cette vente : le détail fait foi
-  const uid = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
-  const liste = uid ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return Number.isFinite(liste) && lu > liste;                       // heure de la liste pas sue : la liste garde la main
+  // (28 déc., matrice des états — la vente en litige de Julien) UN COLIS PARTI NE REVIENT PAS « À ENVOYER ». Mesuré : la liste
+  // des ventes garde une copie FIGÉE « Bordereau envoyé au vendeur » même relue après (elle « gagnait » par son heure) ; le
+  // panneau de l'extension (<commande-etat-regle> `cmdFusion` : un état ne recule jamais) la mettait déjà en route. Une
+  // expédition relue et DATÉE qui dit le colis déposé, expédié ou livré le sort d'« À expédier », quelle que soit l'heure de la
+  // liste — la même réponse dans l'app, le widget, les rappels et le panneau. `o` reste lu par les appelants (inchangés).
+  return true;
 };
 // (11 nov., saisie rapide) La période demandée à l'écran Ventes par la loupe (« vendues en octobre »).
 const DEMANDE_PERIODE_VENTES = { p: null, at: 0 };
@@ -12527,19 +12532,28 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   // texte de Vinted tranche — « Remboursement » ou non. Jamais deviné au-delà.
   // La transaction le dit annulée alors que la liste ne l'a pas encore vu
   // (« Bordereau envoyé au vendeur ») : c'est une vente annulée (17 oct.).
-  const annuleeTxn = o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id);
+  // (28 déc., matrice des états) La transaction relue ne compte que si la LISTE ne garde pas son état (src/litigeFil.js
+  // `listeGardeSonEtat`, la MÊME décision que le Vendu, le Reçu et les onglets) : une liste finalisée n'est défaite ni par un
+  // 430/440 figé ni par une annulation plus ancienne qu'elle ; une liste revenue ne devient pas « Retour en cours ».
+  const et00 = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  const uidListe = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
+  const etTxnVente = et00 && !listeGardeSonEtat(o, et00, uidListe ? _harvestSeen[`${uidListe}_orders_sold`] : NaN) ? et00 : null;
+  const annuleeTxn = !!etTxnVente && txnAnnuleeAvantEnvoi(o.transaction_id);
   if (annuleeTxn) return { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus." };
   // Litige : la liste montre le statut du colis de RETOUR (« déposé en point
   // relais ») — la transaction dit ce qui se passe vraiment (17 oct.).
   // (28 déc., Julien : « nous, on ne reçoit pas le bordereau, c'est l'acheteur qui le reçoit ») Une VENTE en litige lu dans sa
   // conversation (src/litigeFil.js) : l'acheteur renvoie l'article — aucun bordereau pour lui, rien à imprimer ni à déposer.
   if (o._litige === 'conversation') return { label: tr('vente.litige.renvoie'), color: C.warn, step: 0, aide: tr('vente.litige.renvoieAide') };
-  const et = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  const et = etTxnVente;
   if (et && et.s === 440) return { label: 'Retour en cours', color: C.warn, step: 0, aide: "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive." };
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
   // champ machine — le détail dit seulement « Annulée » là où l'ancienne liste disait « Remboursement effectué » (30/30).
   if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., matrice des états) Une vente SUSPENDUE (litige lu dans la conversation, « Order suspended. », 430 sans transaction
+  // relue) n'est pas annulée : Vinted tranche encore — la même case que l'écran Ventes (Litiges), jamais « Annulée ».
+  if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   if (classifyOrderStatus(o.status) === 'cancelled') return (expediee ? expediee(o) : /rembours/i.test(s))
     ? { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." }
     : { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti." };
@@ -12562,6 +12576,9 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
     if (dv) return { label: tr('envoi.doute.label'), color: C.warn, step: 1, doute: dv.cause, aide: texteDouteEnvoi(dv) };
     return { label: 'À expédier', color: C.warn, step: 1 };
   }
+  // (28 déc., matrice des états) Le DÉTAIL relu dit le colis parti (`txnPartiPlusFrais`, la règle qui le sort d'« À expédier ») alors
+  // que la liste figée dit encore « Bordereau envoyé au vendeur » : en route, jamais « En cours ».
+  if (txnPartiEtiquette(o)) return { label: 'En transit', color: C.blue || C.accent, step: 2 };
   if (isAtRelayStatus(s)) return { label: 'Au relais', color: C.blue || C.accent, step: 3 };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s)) return { label: 'Livrée', color: C.blue || C.accent, step: 3 };
   if (/transit|achemin|exp[ée]di[ée]|en\s+route/i.test(s) || tus === 'waiting') return { label: 'En transit', color: C.blue || C.accent, step: 2 };
@@ -12696,7 +12713,7 @@ const fetchVintedOrders = async (account, type, page = 1, statusFilter = 'comple
         // est confronté à sa transaction et au relevé (src/vintedPro.js, `_prixPro`).
         const lus0 = type === 'sold' ? await appliquerPrixProCompte(account.vinted_user_id, h.my_orders) : h.my_orders;
         // (28 déc.) Une vente en LITIGE (lu dans sa conversation) prend l'état qui le dit ; litiges pas lus ⇒ « pas su », jamais « à expédier ».
-        const lus = type === 'sold' ? await ventesAvecLitiges(lus0) : lus0;
+        const lus = type === 'sold' ? await ventesAvecLitiges(lus0, account.vinted_user_id) : lus0;
         if (lus === null) return { ok: false, error: 'lecture', items: [], pagination: null, source: 'harvest-ko' };
         return { ok: true, items: applyStatus(lus), pagination: h.pagination || null, source: 'harvest' };
       }
