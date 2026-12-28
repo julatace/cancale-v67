@@ -78,6 +78,9 @@ export function raisonPorte(v) {
   return 'connexion';
 }
 
+// L'ordre des rangées : la date du favori, la plus récente d'abord ; à date égale l'ordre reçu ; sans date (0) à la fin. Tri stable.
+export const triFavorisRecents = (l) => (Array.isArray(l) ? l.map((x, i) => [x, i]).sort((p, q) => ((Date.parse((q[0] && q[0].date) || '') || 0) - (Date.parse((p[0] && p[0].date) || '') || 0)) || (p[1] - q[1])).map((p) => p[0]) : []);
+
 // LA VUE de l'écran. `porte` : le verdict de `peutAgir(…, 'favorisPilote', 'file')`. `choix` : Set des ids cochés.
 export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = null, maintenant = Date.now() } = {}) {
   const live = liveDe(presences, uid, maintenant);
@@ -92,7 +95,9 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
   const actif = !!((live && live.actif) || (vue && vue.active === true));
 
   // Les rangées : la liste de l'aperçu (du plus récent au plus ancien), l'état du lot en cours par-dessus.
-  const tous = apercu && Array.isArray(apercu.tous) ? apercu.tous : [];
+  // 5.818 (Julien, 28 déc. : « bien mettre dans l'ordre les messages ») : la MÊME règle que le panneau de l'extension (`triFav`,
+  //    vrm-badge.js) — la date du favori, le plus récent en haut ; à date égale, l'ordre reçu ; sans date, à la fin.
+  const tous = triFavorisRecents(apercu && Array.isArray(apercu.tous) ? apercu.tous : []);
   const lignes = [];
   const vus = new Set();
   for (const x of tous) {

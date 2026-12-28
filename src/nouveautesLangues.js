@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione: tutte le animazioni', 'Quelle dell’inizio, in ordine, riviste senza cambiare nulla.'],
     de: ['Verwaltung: alle Animationen', 'Die ersten, der Reihe nach, erneut ohne etwas zu ändern.'],
   },
+  'favoris-dernier-d-abord': {
+    en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
+    es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],
+    it: ['Preferiti: l’ultimo arrivato parte per primo', 'Un nuovo preferito passa davanti ai più vecchi.'],
+    de: ['Favoriten: der neueste geht zuerst', 'Ein neuer Favorit kommt vor die älteren.'],
+  },
   'favoris-barre': {
     en: ['Automatic favourites: where it stands', 'Sent, to come, skipped; or why it stopped.'],
     es: ['Favoritos automáticos: cómo va', 'Enviados, por enviar, descartados; o por qué paró.'],

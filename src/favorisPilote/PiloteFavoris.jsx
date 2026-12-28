@@ -22,7 +22,7 @@ import { useFaitsAgir, usePeutAgir, envoyerGeste, useSuiviCommande } from '../ag
 import { issueTexte } from '../agir/Agir.jsx';   // (7 déc., revue n° 53) un geste refusé DIT pourquoi et quoi faire
 import { requeteJsonBornee } from '../requeteJsonBornee.js';
 import { relireSiVisible } from '../rythmeLectures.js';
-import { vuePilote, rebours, heureCourte } from './pilote.js';
+import { vuePilote, rebours, heureCourte, triFavorisRecents } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import LotFavoris from './LotFavoris.jsx';   // (27 déc.) ses 30 messages, en lecture
@@ -114,7 +114,7 @@ export async function lireApercu(uid) {
 
 // Le 1er favori de SA liste (l'ordre de l'aperçu : du plus récent au plus ancien) pour l'aperçu des modèles ; null sinon.
 function premierFavori(apercu) {
-  const l = apercu && Array.isArray(apercu.tous) && apercu.tous.length ? apercu.tous : apercu && Array.isArray(apercu.lus) ? apercu.lus : [];
+  const l = apercu && Array.isArray(apercu.tous) && apercu.tous.length ? triFavorisRecents(apercu.tous) : apercu && Array.isArray(apercu.lus) ? triFavorisRecents(apercu.lus) : [];   // 5.818 : le plus récent (l'ordre de la liste)
   const x = l.find((y) => y && (y.pseudo || y.titre));
   if (!x) return null;
   return { pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), prix: Number(x.prix) > 0 ? Number(x.prix) : null, offre: Number(x.offre) > 0 ? Number(x.offre) : null, marque: String(x.marque || ''), taille: String(x.taille || '') };
