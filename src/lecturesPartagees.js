@@ -70,6 +70,14 @@ export const ATTENTE_VOL_MS = 1500;
 // gardé, une écriture ou un signal de l'extension vide, `no-store` et `signal` passent. SON toucher y met fin aussitôt (`finFond`) :
 // « ↻ Actualiser » relit toujours.
 export const FENETRE_MOTEUR_MS = 30000;
+// (28 déc., Julien : « l'application doit être beaucoup plus rapide » ; la base tombée le 27 déc.) L'OUVERTURE DE L'APP EST UN MONTAGE EN
+// COULISSES. Mesuré (banc reseau-onglets, base au volume réel, 1512 px) : 176 lectures à l'ouverture, dont 17 STRICTEMENT IDENTIQUES — chaque
+// module (comptes, liste noire, sites, transactions 220 Ko ×2, bordereaux…) relisait la même adresse plus de 2 s après le précédent.
+// `ouverturePendant(ms)` (posé à l'installation) : pendant l'ouverture, au plus `OUVERTURE_MAX_MS`, une lecture identique RÉUSSIE de moins de
+// `FENETRE_MOTEUR_MS` sert, comme pour un moteur monté en coulisses. Tout le reste tient : un échec n'est jamais gardé, une écriture ou un
+// signal de l'extension vide, la veille qui voit une ligne écrite retire les lectures qui la portent (`neuf`), `no-store` et `signal` passent,
+// et SON premier toucher y met fin (`finFond`).
+export const OUVERTURE_MAX_MS = 40000;
 // (27 déc., panne de la base) LES E-MAILS NE SONT ÉCRITS QUE PAR LE SERVEUR (`email_*`, `vente_email_*`, `depart_*`) : 712 lectures en 12 minutes,
 // relues à chaque mot de l'extension — qui n'écrit jamais ces lignes. Une lecture identique réussie leur sert `FENETRE_SERVEUR_MS`, et un
 // signal de l'extension ne la périme plus. Ce qui la périme : la veille qui voit UNE de ces lignes écrite (`vrm:neuf`), toute écriture de
@@ -224,6 +232,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   let fondJusqua = 0;
   const fondPendant = (ms) => { fondJusqua = maintenant() + Math.max(0, Math.min(10000, Number(ms) || 0)); };
   const finFond = () => { fondJusqua = 0; };
+  const ouverturePendant = (ms) => { fondJusqua = Math.max(fondJusqua, maintenant() + Math.max(0, Math.min(OUVERTURE_MAX_MS, Number(ms) || 0))); };
   const garde = Math.max(fenetreFond, opts.fenetreMoteur != null ? opts.fenetreMoteur : FENETRE_MOTEUR_MS);
   // Les lectures EN COURS retirées du partage (écriture, signal) : clé -> { p, debut }. Une lecture identique attend leur fin.
   const retirees = new Map();
@@ -250,8 +259,11 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   // Ne retire que les lectures qui peuvent porter l'une de ces lignes (une
   // lecture EN COURS retirée n'est plus resservie : `cache.get(cle) !== ent`).
   const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) retirer(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
-  // La veille a vu CES lignes écrites : les lectures des lignes du serveur qui les portent repartent (les autres familles ont leur chemin).
-  const neuf = (ids) => { const l = (Array.isArray(ids) ? ids : []).map(String).filter((x) => RE_LIGNE_SERVEUR.test(x)); if (l.length) for (const k of [...cache.keys()]) if (duServeur(k) && lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), l)) retirer(k); };
+  // La veille a vu CES lignes écrites : TOUTE lecture gardée qui peut les porter repart (28 déc. : plus seulement les lignes du serveur —
+  // une ligne écrite par l'extension d'un AUTRE appareil n'envoie aucun `vrm:ext` ici ; sans ce retrait, l'écran réveillé par la veille
+  // pouvait relire la copie gardée d'avant, dans la fenêtre des sites ou d'un montage). Ceux qui gardent plus longtemps (magasin, mémoire
+  // courte) sont prévenus des mêmes lignes, comme pour une écriture.
+  const neuf = (ids) => { const l = (Array.isArray(ids) ? ids : []).map(String).filter(Boolean); if (!l.length) return; for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), l)) retirer(k); prevenir((c) => lecturePeutPorter(c, l), { ids: l }); };
   const origine = opts.origine != null ? opts.origine : (typeof location !== 'undefined' && location.origin ? location.origin : '');
   const estRouteApp = (u) => u.indexOf('/api/') === 0 || (!!origine && u.indexOf(origine + '/api/') === 0);
   const f = function (input, init) {
@@ -353,7 +365,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     }, () => { if (cache.get(cle) === ent) cache.delete(cle); });
     return p.then((r) => r.clone());
   };
-  return { fetch: f, invalider, neuf, geste, stats, abonner, fondPendant, finFond };
+  return { fetch: f, invalider, neuf, geste, stats, abonner, fondPendant, finFond, ouverturePendant };
 }
 
 // Installe la règle sur `window.fetch`, une fois.
@@ -368,6 +380,7 @@ export function installerLecturesPartagees(base) {
     window.addEventListener('vrm:ext', (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'repub') return; lp.invalider({ ext: true }); });
     window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d) lp.neuf(d.ids); });
     window.__vrmLecturesPartagees = lp;
+    lp.ouverturePendant(OUVERTURE_MAX_MS);   // l'ouverture de l'app : un montage en coulisses (jusqu'au premier toucher)
     for (const g of ['pointerdown', 'keydown']) window.addEventListener(g, () => { lp.finFond(); lp.geste(); }, { capture: true, passive: true });
     return lp;
   } catch (_) { return null; }

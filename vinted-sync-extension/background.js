@@ -54583,8 +54583,11 @@ function etatsLbcRetrait(items) {
   }
   return out;
 }
-async function rpRegistreLu() {
-  const rows = await sbGet(`app_data?id=eq.${RP_REGISTRE}&select=items:data->items`);
+// `regarder` (28 déc.) : pour un AFFICHAGE seulement (le tableau du panneau, relu à chaque liste, ~19 fois en 10 min) — gardé 60 s, vidé par
+// toute écriture d'ici (`oublierBase`) ; une décision (retirer, démasquer) relit toujours.
+async function rpRegistreLu(regarder = false) {
+  const q = `app_data?id=eq.${RP_REGISTRE}&select=items:data->items`;
+  const rows = regarder ? await sbGetGarde(q, 60000) : await sbGet(q);
   if (rows === null) return null;
   const it = rows[0] && rows[0].items;
   return it && typeof it === 'object' && !Array.isArray(it) ? it : {};
@@ -54784,13 +54787,15 @@ async function signalerRetraitsRetard() {
 async function retraitsPourPanneau() {
   const m = await lireMain([RP_LISTE_CLE, RP_REGLAGE_CLE, 'vrm_ebay_retrait_auto']);
   if (m === null) return null;
-  const registre = await rpRegistreLu();
+  // (28 déc., la base saturée) Lecture seule pour l'affichage : le registre, les masquées, le journal eBay gardés 60 s (vidés par toute écriture
+  // d'ici). Illisible ⇒ pas su, jamais gardé.
+  const registre = await rpRegistreLu(true);
   if (registre === null) return null;
-  const mq = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=items:data->items`);
+  const mq = await sbGetGarde(`app_data?id=eq.${MASQ_REGISTRE}&select=items:data->items`, 60000);
   if (mq === null) return null;
   const t = Date.now();
   // (9 déc.) le journal eBay de CHAQUE compte : une annonce mise en pause ou terminée par VRM compte « retirée » ; illisible ⇒ pas su.
-  const ej = await sbGet('app_data?id=like.ebay_retraits_auto*&select=id,items:data->items');
+  const ej = await sbGetGarde('app_data?id=like.ebay_retraits_auto*&select=id,items:data->items', 60000);
   if (ej === null) return null;
   const journalEbay = {};
   for (const x of ej) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!journalEbay[String(e.itemId)] || Number(e.at) > Number(journalEbay[String(e.itemId)].at))) journalEbay[String(e.itemId)] = e;
