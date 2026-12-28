@@ -21,7 +21,7 @@ export const PRETS_QUOTA_PROCHE = 5;     // quota eBay de VRM proche ou pas su :
 
 const URL_OK = /^https?:\/\/\S{4,}$/;
 const urls = (l) => (Array.isArray(l) ? l : []).map((u) => String(u == null ? '' : u).trim()).filter((u) => URL_OK.test(u));
-const nombre = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const nombre = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const cleNumDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 export const numDeSkuDefaut = (sku) => { const m = /^VRM-(?!LOT)([A-Z]*\d+)$/i.exec(String(sku || '').trim()); return m ? m[1] : ''; };
 
