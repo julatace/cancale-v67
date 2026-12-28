@@ -13,6 +13,12 @@
 .vmf-compte.is-actif { color: var(--n-encre); border-color: var(--n-bord-choix); background: var(--n-fond); font-weight: 600; box-shadow: var(--n-ombre-xs, 0 1px 2px rgb(0 0 0 / .06)); }
 .vmf-compte.is-actif .vmf-diode { background: var(--n-accent); box-shadow: none; }
 .vmf-compte-nom { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (28 déc., favoris-tel) La rangée qui glisse le montre : fondu du côté où il reste des comptes, arrêt sur un compte entier. */
+.vmf-comptes { scroll-snap-type: x proximity; scroll-padding-inline: 16px; overscroll-behavior-x: contain; }
+.vmf-compte { scroll-snap-align: start; }
+.vmf-comptes[data-vmf-deborde="droite"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.vmf-comptes[data-vmf-deborde="gauche"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.vmf-comptes[data-vmf-deborde="deux"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 
 .vmf-porte, .vmf-issue { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35;
   background: var(--n-gris-fond); color: var(--n-encre); }
@@ -81,6 +87,12 @@
 .vmf-barre .n-bouton, .vmf-barre button { min-height: 44px; }
 .vmf-barre .n-bouton:active:not([aria-disabled="true"]) { transform: scale(.97); }
 .vmf-envoyer { display: inline-flex; }
+/* (28 déc., favoris-tel) Rien de choisi, un envoi en file : ce qu'il fait, et dessous pourquoi rien ne part — pas un bouton éteint. */
+.vmf-barre-etat { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; align-content: center; min-height: 44px; padding: 4px 4px; }
+.vmf-barre-etat > b { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmf-barre-etat > b .vmf-roue { flex: none; }
+.vmf-barre-etat > small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmf-envoyer.is-etat { flex: 1 1 auto; min-width: 0; }
 .vmf-env-lab { display: inline-flex; align-items: center; gap: 6px; animation: vmf-lab 220ms cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes vmf-lab { from { opacity: 0; filter: blur(3px); transform: translateY(4px); } }
 .vmf-roue { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vmf-tourne 700ms linear infinite; }

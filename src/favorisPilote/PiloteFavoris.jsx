@@ -273,12 +273,18 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     </div>
   ) : null;
   // L'état de l'envoi : seulement s'il y en a un ; la raison d'un geste éteint, UNE fois.
+  // ⚠️ TDZ : déclarés AVANT `barreDit` qui les lit (loi n° 6).
+  const [toutVoir, setToutVoir] = React.useState(() => { try { return sessionStorage.getItem('vrm_fav_tout_voir') === '1'; } catch (_) { return false; } });
+  const poserToutVoir = (v) => { setToutVoir(v); try { sessionStorage.setItem('vrm_fav_tout_voir', v ? '1' : '0'); } catch (_) {} };
   const enCours = !!(p.total || p.actif);
+  // (28 déc., favoris-tel) Au téléphone, Messages → Favoris, rien de choisi : la barre du bas DIT l'envoi en file (ce qu'il fait,
+  //    « 0 sur 2 ») — le haut ne le répète pas (jamais le même nombre deux fois sur un écran).
+  const barreDit = !ordinateur && vueMessages && !toutVoir && !!(p.total && p.actif) && choixC.size === 0 && !enCommande;
   const etatNoeud = (
     <div className="vfp-tete" role="status" aria-live="polite" data-fp-etat-envoi={p.etat}>
       {/* (17 déc., revue) Deux pilules pour un fait : « 1 sur 3 envoyés » et « Prochain dans 0:44 » (le compte à rebours DANS sa pilule). */}
-      {p.total ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{tr('fc.compteurSur', { fait: p.fait, n: p.total })}</span> : null}
-      {p.etat === 'prochain' && p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}><Icon name="clock" size={15}/><span className="vfp-rebours" data-fp-prochain="">{tr('fc.prochainDans') + '\u00a0' + rebours(p.jusqua - maintenant)}</span></span>
+      {p.total && !barreDit ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{tr('fc.compteurSur', { fait: p.fait, n: p.total })}</span> : null}
+      {barreDit ? null : p.etat === 'prochain' && p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}><Icon name="clock" size={15}/><span className="vfp-rebours" data-fp-prochain="">{tr('fc.prochainDans') + '\u00a0' + rebours(p.jusqua - maintenant)}</span></span>
         : etatTexte || p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}{etatTexte && p.jusqua > maintenant ? ' · ' : null}{p.jusqua > maintenant ? <span className="vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}</span> : null}
       {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
       {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
@@ -305,8 +311,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const robotNoeud = avanceNoeud || (RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null);
   // ── (21 déc.) LA VUE DE MESSAGES : « Nouveaux favoris » (cochables) · « Message envoyé » ; « Filtres et autres sites » rouvre le
   //    centre d'hier (rien de perdu). Le choix de la vue reste le temps de la session.
-  const [toutVoir, setToutVoir] = React.useState(() => { try { return sessionStorage.getItem('vrm_fav_tout_voir') === '1'; } catch (_) { return false; } });
-  const poserToutVoir = (v) => { setToutVoir(v); try { sessionStorage.setItem('vrm_fav_tout_voir', v ? '1' : '0'); } catch (_) {} };
+  // (toutVoir et poserToutVoir : plus haut, lus par la barre d'état de l'envoi)
   const [programmes, setProgrammes] = React.useState(() => { try { const v = load(CLE_PROGRAMME, {}); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } });
   const programme = programmes[uid] && Array.isArray(programmes[uid].cibles) && programmes[uid].cibles.length ? programmes[uid] : null;
   const ecrireProgrammes = (f) => setProgrammes((x) => { const n = f({ ...x }); try { save(CLE_PROGRAMME, n); } catch (_) {} return n; });
@@ -348,7 +353,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   React.useEffect(() => { if (!vueMessages || !uid) return undefined; tenirProgramme(uid, true); return () => tenirProgramme(uid, false); }, [vueMessages, uid]);
   React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.programmes) setProgrammes({ ...e.detail.programmes }); }; window.addEventListener('vrm:favoris-programmes', f); return () => window.removeEventListener('vrm:favoris-programmes', f); }, []);
   const vueMsg = () => <FavorisMessages comptes={liste} uid={uid} setUid={(u) => setUid(u)} personnes={personnes} lecture={p.lecture} pasSu={p.pasSu} porte={p.porte}
-    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande }}
+    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande,
+      // (28 déc., favoris-tel) ce que fait l'envoi : présences lues ? un navigateur le MÈNE-t-il ? son état, le compte à rebours, la porte
+      lu: Array.isArray(presences), mene: !!(p.live && p.live.actif), etat: p.etat, porte: p.porte, dans: p.etat === 'prochain' && p.jusqua > maintenant ? rebours(p.jusqua - maintenant) : '' }}
     programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}/>;
   const centre0 = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
     choix={choixC} poserChoix={poserChoixC} porte={p.porte} ordinateur={ordinateur} maintenant={maintenant} comptesNoeud={ordinateur ? comptesNoeud : null} compte={nomCompte}
