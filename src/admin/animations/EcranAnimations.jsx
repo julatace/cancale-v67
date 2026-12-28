@@ -25,7 +25,7 @@ function Choix({ nom, valeur, options, onChange, libelle }) {
 }
 
 // (28 déc.) Exporté : Administration → « Parcours client » rouvre ses étapes dans le MÊME lecteur (son nom et son adresse à elle).
-export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adresse = adresseAnimation, attrs = null }) {
+export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adresse = null, attrs = null }) {
   const [i, poserI] = React.useState(depart);
   const a = liste[i];
   const [appareil, poserAppareil] = React.useState(() => (media('(min-width: 1024px)') && a.large ? 'ordinateur' : 'telephone'));
@@ -61,7 +61,7 @@ export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adre
   }, [enchaine, finie, i, n, a, aller, liste.length]);
   const [W, H] = TAILLES[appareil];
   const k = Math.min(1, place.w / W, place.h / H);
-  const src = adresse(a, { appareil, theme, n });
+  const src = adresse ? adresse(a, { appareil, theme, n }) : adresseAnimation(a, { appareil, theme, n });
   return createPortal(
     <div className="an-lecteur" role="dialog" aria-modal="true" aria-labelledby="an-lecteur-nom" data-anim-lecteur={a.id} data-anim-appareil={appareil} data-anim-theme={theme} data-anim-suite={enchaine ? '1' : '0'} data-anim-finie={finie ? '1' : '0'} {...(attrs || {})}>
       <header className="an-barre">
