@@ -139,13 +139,14 @@ export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = t
     </div>
   );
 }
-export function CompletudeBrouillon({ c }) {
+// `court` : la ligne d'erreur du brouillon nomme déjà ce qui manque (« À compléter : Pointure, Couleur ») — ici le score seul, pas deux fois.
+export function CompletudeBrouillon({ c, court = false }) {
   if (!c) return null;
   const noms = c.manque.filter((k) => POINTS_COMPLETUDE.includes(k)).map((k) => tr('ebq.br.point.' + k));
   return (
     <span className={'ebc-completude' + (c.complet ? ' est-pret' : '')} data-ebc-completude={c.faits + '/' + c.total} data-manque={c.manque.join('|')}>
       <span className="ebc-jauge" aria-hidden="true"><span style={{ width: c.pct + '%' }}/></span>
-      <span>{c.complet ? tr('ebq.br.score', { f: String(c.faits), t: String(c.total) }) : tr('ebq.br.manque', { liste: noms.join(', ') })}</span>
+      <span>{c.complet || court ? tr('ebq.br.score', { f: String(c.faits), t: String(c.total) }) : tr('ebq.br.manque', { liste: noms.join(', ') })}</span>
     </span>
   );
 }
