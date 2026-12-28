@@ -24,6 +24,9 @@ export function photosAnnonce({ page = null, coffre = null, couverture = '', att
   let l;
   if (total != null) l = C.length >= total ? C : P.length >= total ? P : P.length > C.length ? P : C;
   else l = P.length ? P : C;            // nombre inconnu : la fiche de la page d'abord (l'enregistrée peut porter d'anciennes photos)
+  // (28 déc., v18-ebay — Julien : « une seule photo téléchargée sur eBay ») …sauf une fiche de page réduite à UNE photo (la couverture
+  // relevée seule sur la page) quand l'annonce enregistrée en a plusieurs et commence par la même : l'enregistrée, jamais 1 sur 14.
+  if (total == null && P.length === 1 && C.length > 1 && fichierPhotoAnnonce(C[0]) === fichierPhotoAnnonce(P[0])) l = C;
   if (!l.length) l = K;
   const photos = l.slice(0, Math.min(PHOTOS_VINTED_MAX, total != null ? total : PHOTOS_VINTED_MAX));
   const manque = total != null ? Math.max(0, Math.min(total, PHOTOS_VINTED_MAX) - photos.length) : null;

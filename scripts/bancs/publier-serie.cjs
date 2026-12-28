@@ -256,7 +256,7 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     await page.reload(); await page.waitForSelector('[data-se-fichiers]');
     await choisirPhotos(page, n);
     await toucher(page, tactile, '[data-se-lancer]');
-    await page.waitForSelector('[data-se-prog-fini="1"]', { timeout: 240000 });
+    await page.waitForSelector('[data-se-prog-fini="1"]', { state: 'attached', timeout: 240000 });   // (28 déc.) la barre finie se range (ms-cache) : elle est là, plus visible
     await att(page, () => ![...document.querySelectorAll('[data-se-art]')].some((e) => ['attente', 'traitement', 'analyse'].includes(e.getAttribute('data-se-etat'))), 60000);
   };
   try {
@@ -346,7 +346,7 @@ async function programmation(browser, { nom, largeur, tactile, sombre }) {
     await page.evaluate(() => localStorage.removeItem('vrm_serie_reglage')); await page.reload(); await page.waitForSelector('[data-se-fichiers]');
     await choisirPhotos(page, 3);
     await toucher(page, tactile, '[data-se-lancer]');
-    await page.waitForSelector('[data-se-prog-fini="1"]', { timeout: 240000 });
+    await page.waitForSelector('[data-se-prog-fini="1"]', { state: 'attached', timeout: 240000 });   // (28 déc.) la barre finie se range (ms-cache) : elle est là, plus visible
     await att(page, () => ![...document.querySelectorAll('[data-se-art]')].some((e) => ['attente', 'traitement', 'analyse'].includes(e.getAttribute('data-se-etat'))), 60000);
     for (let i = 0; i < 3; i++) await confirmer(page, tactile, i, 50 + i * 5);
     dit(await page.getAttribute('[data-se-ouvrir-prog]', 'data-se-ouvrir-prog').catch(() => null) === '3', `${nom} R : 3 prêts ⇒ « Programmer » à côté de « Tout publier (3) »`);

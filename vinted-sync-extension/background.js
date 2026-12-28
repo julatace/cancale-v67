@@ -12079,8 +12079,11 @@ function articleMaigre(it) {
   // à chacune dans la note d'annonce et conseillait « ajoute des photos » à
   // des annonces qui en ont six. Un entier par article coûte trois octets et
   // rend le diagnostic honnête. Les URL, elles, vont au coffre (archiverLot).
+  // ⚠️ (28 déc., v18-ebay — Julien : « une seule photo téléchargée sur eBay ») Une réponse qui ne porte que la COUVERTURE
+  //    (`photo`, sans liste : `/api/v2/items?user_id=…`, une lecture d'un autre outil) ne dit PAS combien l'annonce en a.
+  //    Avant : `nPhotos = 1` ⇒ l'app croyait l'annonce à une photo, coupait ses 14 photos enregistrées à 1 et la disait
+  //    « complète » : eBay recevait la couverture seule, sans un mot. Pas su ⇒ aucun nombre (l'app lit alors l'annonce enregistrée).
   if (Array.isArray(it.photos)) o.nPhotos = it.photos.length;
-  else if (o.photo) o.nPhotos = 1;
   // ⚠️ MÊME PROBLÈME QUE LES PHOTOS, POUR LA DESCRIPTION (mesuré le 23 août).
   // L'allègement ne garde pas `description` (elle pèse), donc `descLen` était
   // TOUJOURS nul dans l'app : la note d'annonce ne pouvait jamais juger la
