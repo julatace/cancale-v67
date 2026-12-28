@@ -479,7 +479,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-k span{display:flex;align-items:center;gap:8px;color:var(--n-encre-2);font:400 13px/18px var(--n-police,system-ui)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mz-k span svg{flex:none}
 .mz-k b{display:block;margin-top:6px;font:600 28px/34px var(--n-police,system-ui);letter-spacing:-.02em}
 .mz-portee{margin:0 0 -4px;color:var(--n-encre-2);font:400 12.5px/18px var(--n-police,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mz-k small.mz-tous{display:block;margin-top:2px;color:var(--n-encre-2);font:400 11.5px/16px var(--n-police,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mz-ks .mz-k{position:relative}.mz-k small.mz-tous{position:absolute;left:0;right:0;padding-left:inherit;padding-right:inherit;bottom:6px;color:var(--n-encre-2);font:400 11.5px/16px var(--n-police,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mz-k:hover,.mz-o button:hover,.mz-a li>*:hover{background:var(--mz-f2)}
 .mz-k:active,.mz .vu-btn:active,.mz-ic:active,.mz-choix button:active{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important}
 .mz :is(button,a):focus-visible{outline:2px solid var(--mz-a);outline-offset:-2px}
