@@ -25,6 +25,7 @@ const MUTATIONS = {
   'brouillon-parti-retouche': { f: 'src/ebay/brouillonPublie.js', de: "if (b.etatBrouillon && b.etatBrouillon !== 'brouillon') continue;", vers: '' },
   'brouillon-par-titre': { f: 'src/ebay/brouillonPublie.js', de: "(p && String(b.pairId || '') === p)", vers: "(p && String(b.pairId || '') === p) || (b.titre && b.titre === 'Nike Air Max 90 42')" },
   'formulaire-oublie': { f: 'src/ecrans/Ebay.jsx', de: "if (j.itemId) n += brouillonsPublies(items, {", vers: "if (false) n += brouillonsPublies(items, {" },
+  'tout-publier-oublie': { f: 'src/ecrans/Ebay.jsx', de: "envoi: { ok: true, at: Date.now() } }; brouillonsPublies(items, { pairId: d.pairId || '',", vers: "envoi: { ok: true, at: Date.now() } }; (() => {})(items, { pairId: d.pairId || ''," },
   'liste-oublie': { f: 'src/ecrans/Ebay.jsx', de: "envoi: { ok: true, at: Date.now() } }; } brouillonsPublies(items, {", vers: "envoi: { ok: true, at: Date.now() } }; } if (false) brouillonsPublies(items, {" },
 };
 
@@ -91,6 +92,8 @@ async function controler(mut = null) {
     dit(iPub > 0 && iOk > 0 && iPub - iOk < 6000, 'W2 « Vendre sur eBay » : la règle tourne dans la réussite d’eBay, avec l’ItemID');
     const iL = e.indexOf("envoi: { ok: true, at: Date.now() } }; } brouillonsPublies(items, {"), iLok = e.lastIndexOf('if (j.ok && j.itemId) {', iL);
     dit(iL > 0 && iLok > 0 && iL - iLok < 3000, 'W3 la mise en ligne d’un brouillon : les autres brouillons du même article sortent aussi');
+    const iT = e.indexOf("envoi: { ok: true, at: Date.now() } }; brouillonsPublies(items, { pairId: d.pairId || '',"), iTok = e.lastIndexOf('if (j && j.ok) {', iT);
+    dit(iT > 0 && iTok > 0 && iT - iTok < 2000, 'W4 « Tout publier » (liste des brouillons) : les autres brouillons du même article sortent aussi');
   } catch (err) { dit(false, 'X le contrôle a levé', String(err && err.stack || err).slice(0, 300)); }
   finally { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} }
   return res;

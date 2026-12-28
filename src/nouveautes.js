@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (28 déc., v18-ebay) Vinted vers eBay et l'export ZIP : toutes les photos de l'article, plus la couverture seule.
+  { id: 'ebay-toutes-photos', date: '2026-12-28', titre: 'Vers eBay : toutes les photos de l’article', phrase: 'Et l’export ZIP aussi ; le brouillon publié sort de la liste.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'risque-plateformes', date: '2026-12-27', titre: 'Conditions de vente et confidentialité mises à jour', phrase: 'Le risque avec Vinted est dit, et accepté une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'marque-invisible', date: '2026-12-27', titre: 'La marque invisible, montrée sur ta photo', phrase: 'Avant, après, et la preuve qu’elle est relue.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
