@@ -22,9 +22,9 @@ if (process.argv.includes('--mutations')) {
     ['background.js', "if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", "if (false) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return", 'un N° douteux ne demande plus'],
     ['background.js', "const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);", "const dt = null;", 'un N° douteux de retour ne demande plus'],
     ['background.js', "num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');", "num = '';", 'le retour perd le N° de son achat'],
-    ['background.js', "const n = vrmPermis ? net(num) : offreLue === false ? '' : net(numeroEcrit);", "const n = net(num);", 'le N° de VRM sur un retour à 9,99 €'],
+    ['background.js', 'const n = vrmPermis ? net(num2) : offreLue === false ? "" : net(numeroEcrit);', 'const n = net(num2);', 'le N° de VRM sur un retour à 9,99 €'],
     ['background.js', "const n = net(vrmPermis ? numeroVrm : numeroEcrit);", "const n = net(numeroVrm);", 'le N° de VRM à 9,99 €'],
-    ['background.js', "return q ? { choix, grand: q, petit: '', repli: 'numero-vrm-absent' } : auTitre('numero-vrm-absent');", "return auTitre('numero-vrm-absent');", 'sans N° : le titre seul, plus « N° ? »'],
+    ['background.js', 'return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");', 'return auTitre("numero-vrm-absent");', 'sans N° : le titre seul, plus « N° ? »'],
     ['background.js', "const item = !lot && vus.length === 1 ? vus[0] : '';", "const item = vus[0] || '';", 'deux annonces : la première'],
     ['background.js', "if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push", "if (false) (parCle[k] = parCle[k] || []).push", 'deux articles sous un N° ne comptent plus'],
     ['vrm-pdf.js', "if (cadre) {", "if (false) {", 'le retour n’est plus cerné'],
@@ -64,6 +64,7 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
     vinted_item_details: { 5001: { description: 'Très bon état, avec boîte. N°117' }, 5002: { description: 'Portées trois fois, sans boîte' }, 5003: { description: '' } }, vinted_listing_dates: {},
     email_bordretour_7001: { pdfB64: pdf }, email_bordretour_7002: { pdfB64: pdf }, ...plus };
   for (const v of ventes) lignes[`harvest_${U}_label_${v.transaction_id}`] = { pdfB64: pdf, tx: String(v.transaction_id), item: String(v.item_id), items: [String(v.item_id)] };
+  if (lignes[`harvest_${U}_label_804`]) Object.assign(lignes[`harvest_${U}_label_804`], { item: '5002', items: ['5002'] });   // la vente dit 5001, le bordereau 5002 : deux identités
   const f = faireFond({ src: SRC, lignes, store: { vrmCloisonne: true }, connecte: U, vinted: () => ({ status: 200, body: { code: 0 } }) });
   f.ctx.attendreEcriture = async () => ({ ok: true }); f.ctx.chrome.scripting.executeScript = async () => [];
   f.ctx.offrePanneau = async () => (plan === null ? { etat: 'pas-su', plan: null } : { etat: 'lu', plan, droits: { numerosVrm: plan === 'pro', ia: plan === 'pro', compta: plan === 'pro', stock: plan === 'pro' } });
@@ -76,7 +77,7 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   const { reglageTampons, aEcrire } = await import(path.join(R, 'src/impression/tampons.js'));
   const { avecChoixEtiquette } = await import(path.join(R, 'src/etiquetage/etiquetteBordereau.js'));
   const choix = (k, m) => avecChoixEtiquette(aEcrire(reglageTampons(null)), k, m);
-  const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5003, 'Veste en jean bleue')];
+  const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5003, 'Veste en jean bleue'), vente('804', 5001, 'Nike Air Max 90 blanches 42')];
   const imprime = async (o = {}, txs = ['801', '802', '803'], extra = {}) => { const f = monde({ ventes: V, pdf: o.pdf || A4, ...o }); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs, ...extra }, ongletV); return { f, r, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
   const gr = (e) => (e && e.grand) || '';
   const sortie = {};
@@ -86,6 +87,8 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
     dit(gr(x.e[801]) === 'N° 204' && x.e[801].petit === 'Nike Air Max 90 blanches 42', 'Pro, N° connu par SON annonce ⇒ « N° 204 » et le titre (jamais choisi : le réglage de l’app)', x.e[801]);
     dit(gr(x.e[802]) === 'Nike Air Max 90 blanches 42 · N° ?' && x.e[802].repli === 'numero-vrm-absent', 'Pro, même titre mais AUTRE annonce sans N° ⇒ « <titre> · N° ? », jamais le 204', x.e[802]);
     sortie.pro = x.r;
+    x = await imprime({ plan: 'pro' }, ['804']);
+    dit(gr(x.e[804]) === 'Nike Air Max 90 blanches 42 · N° ?', 'deux n° d’annonce pour une vente ⇒ aucun choisi : « N° ? », jamais le N° de l’une', x.e[804]);
     x = await imprime({ plan: 'extension' });
     dit(gr(x.e[802]) === 'Nike Air Max 90 blanches 42' && !/N°/.test(JSON.stringify(x.e[802])) && x.e[802].repli === 'offre', 'Starter sans choix ⇒ le titre seul, aucun N° de VRM', x.e[802]);
     // L'app (numeroDuTampon + lireNumeroEcrit, exécutés ici) : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») s'écrit — l'extension aussi.
@@ -150,6 +153,8 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
       const out = await c.__vrmAssemblerPdf([{ tx, b64: p.b64, etiquette: p.etiquette || null }]);
       const d = out && out.ok ? await L.PDFDocument.load(out.octets) : null, pg = d && d.getPages()[0], src = await L.PDFDocument.load(Buffer.from(p.b64, 'base64'));
       const attendu = p.etiquette && (p.etiquette.lignes ? p.etiquette.lignes[0].t : p.etiquette.grand);
+      if (p.etiquette && p.etiquette.cadre) { const zlib = require('zlib'), x0 = d.context.lookup(pg.node.get(L.PDFName.of('Contents'))), fl = (x0.asArray ? x0.asArray() : [x0]).map((ref) => { const st = d.context.lookup(ref) || ref; const o = Buffer.from(st.contents || []); try { return zlib.inflateSync(o).toString('latin1'); } catch (_) { return o.toString('latin1'); } }).join('\n');
+        dit(/0 0 0 RG\s+1\.5 w[\s\S]{0,300}?h\s+S\s/.test(fl), `D — ${nom} : le cartouche RETOUR est cerné de noir, comme dans l’app`); }
       dit(!!pg && pg.getWidth() === src.getPages()[0].getWidth() && pg.getHeight() === src.getPages()[0].getHeight() && out.inclus[0].ecrit === attendu, `D — ${nom} : la page garde sa taille, « ${attendu} » est écrit`, out && out.inclus);
       if (dossier && out && out.ok) {
         fs.mkdirSync(dossier, { recursive: true }); const f = path.join(dossier, nom + '.pdf'); fs.writeFileSync(f, Buffer.from(out.octets));
