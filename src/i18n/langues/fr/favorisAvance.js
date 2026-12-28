@@ -77,9 +77,9 @@ export default {
   "favav.r_autre": "Autre raison",
   "favav.tri": "Je vérifie les nouveaux favoris",
   "favav.g_tri": "Déjà en conversation : laissés, sans message.",
-  "favav.v_oui_h": "Oui : prochain message {h}",
-  "favav.v_oui_0": "Oui : un message part maintenant",
+  "favav.v_oui_h": "Oui : les messages partent",
+  "favav.v_oui_0": "Oui : les messages partent",
   "favav.v_non": "Rien ne part pour l’instant",
   "favav.v_veille": "Rien à envoyer : aucun nouveau favori",
-  "favav.derniers": "Derniers partis",
+  "favav.derniers": "Derniers envois",
 };
