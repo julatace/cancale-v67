@@ -209,7 +209,9 @@ async function juger(nav, EXT, seules = null) {
     //   la PETITE carte s'ouvrait (« pas su », « aucun compte Vinted »). Il faut le grand panneau, tout de suite, et la vraie raison dite.
     q = await lancer({ garde: false, vrmPasSu: true }); a = await jusqua(q, (x) => x.etats >= 1 && x.ouvert, 6000); await att(400); a = await q.lu();
     dit(a.ouvert && a.grand && a.menu >= 6 && !/Vérification…/.test(a.texte), 'J10 rien de gardé, lien « pas su » : le GRAND panneau, jamais la petite carte', { grand: a.grand, menu: a.menu, texte: a.texte.slice(0, 160) });
-    a = await jusqua(q, (x) => x.reessayer, 9000); dit(a.grand && a.reessayer, 'J10 … et « Réessayer » est là, la raison dite', a.texte.slice(0, 200)); await q.close();
+    a = await jusqua(q, (x) => x.reessayer, 9000); dit(a.grand && a.reessayer, 'J10 … et « Réessayer » est là, la raison dite', a.texte.slice(0, 200));
+    if (process.env.SHOTS) for (const w of [1512, 390]) { await q.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await att(500); await q.screenshot({ path: path.join(process.env.SHOTS, 'panneau-lien-pas-su-' + w + '.png') }); }
+    await q.close();
     q = await lancer({ gardeSansCompte: true, delai: 20000 }); await att(400); a = await q.lu();
     dit(a.ouvert && a.grand && a.menu >= 6 && !/aucun compte Vinted/i.test(a.texte), 'J11 état minimal sans le compte encore lu : le GRAND panneau, jamais « aucun compte Vinted »', { grand: a.grand, texte: a.texte.slice(0, 160) }); await q.close();
     const src = path.join(EXT, 'background.js'), g = (uid, owner) => ({ v: 1, owner, c: { ['vinted:' + uid]: { etat: { at: Date.now(), v: { ok: true, gardee: true, site: { id: uid } } } } } }), S = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox' };
