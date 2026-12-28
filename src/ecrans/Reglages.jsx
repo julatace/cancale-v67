@@ -3168,7 +3168,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
       { id:'aidant', type:'panneau', nu:true, ic:'compte', lib:tr('aidant.reglage.lib'), desc:tr('aidant.reglage.desc'), data:{ 'data-reglage-aidant':'' }, el:<PartageAidantSetting/> },
       // (28 déc., lot v18-mcp) « Brancher Claude » : l'adresse du connecteur, les gestes dans Claude, SES connexions (couper).
-      { id:'claude', type:'panneau', nu:true, ic:'chat', lib:tr('claude.reglage.lib'), desc:tr('claude.reglage.desc'), data:{ 'data-reglage-claude':'' }, el:<BrancherClaude appel={appelClaude} Bouton={Bouton}/> },
+      { id:'claude', type:'panneau', nu:true, ic:'prise', lib:tr('claude.reglage.lib'), desc:tr('claude.reglage.desc'), data:{ 'data-reglage-claude':'' }, el:<BrancherClaude appel={appelClaude} Bouton={Bouton}/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
       // ⛔ Détourage des photos retiré des Paramètres (17 oct., sa décision) :
       //    il n'existe plus que pour Vestiaire Collective, qui l'exige, sans réglage.

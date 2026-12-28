@@ -38,7 +38,7 @@ export function droitsDeRegle(acces, regle) {
   const plan = regle ? regle.plan : null;
   return { acces: acces === false ? false : acces === true ? true : null,
     extensionSeule: !!(regle && !routeAppOuverte(porteeApp(regle.plan, regle.plateforme), 'widget')),
-    calculs: true, offreCalculs: OFFRE_CIBLE_CALCULS };
+    calculs: plan == null ? null : calculsOuverts(plan), offreCalculs: OFFRE_CIBLE_CALCULS };
 }
 
 export const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -158,7 +158,7 @@ export async function appelerOutil(nom, args, L, droits, maintenant = Date.now()
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const permis = Object.keys(outil.inputSchema.properties);
   const inconnu = Object.keys(a).find((k) => !permis.includes(k));
-  if (inconnu) return { erreur: `Argument inconnu : ${String(inconnu).slice(0, 40)}` };
+  
   if (outil.calcul && droits.calculs === false) return { resultat: sansOffre(droits.offreCalculs) };
   const pasSu = (quoi) => ({ resultat: { valeur: null, couverture: 'pas su', raison: `${quoi} : la base n’a pas répondu, réessaie dans un instant.` } });
 
