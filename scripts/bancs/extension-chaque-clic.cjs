@@ -17,7 +17,8 @@
 //  SANS RETOUR (un message d'écriture parti, rien de changé à l'écran : le vendeur ne sait pas que c'est fait).
 //  Le banc rapporte tout (JSON à côté des captures) ; il rougit sur A sans effet attendu, B ≠ A, C double, une cible
 //  couverte, une erreur.
-//  Usage : node scripts/bancs/extension-chaque-clic.cjs [--pages=accueil,annonces] [--max=40]
+//  Usage : node scripts/bancs/extension-chaque-clic.cjs [--pages=accueil,annonces] [--max=40] [--seul=<expression>]
+//  Sans option, TOUT est cliqué (chaque page, chaque contrôle visible) : compter 20 à 40 s par contrôle sur une machine libre.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant (§6.1).
 //  `MUTATION=rendu` : une copie de l'extension SANS la garde du rendu pendant l'appui (<clic-garde-regle>) ⇒ B doit rougir.
 //  `MUTATION=double` : une copie où la garde du double envoi est retirée (<double-envoi-regle>) ⇒ C doit rougir.
@@ -47,7 +48,9 @@ const P = require('./_pont-panneau.cjs');
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'extension-chaque-clic') : path.join(__dirname, 'captures', 'extension-chaque-clic');
 const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
 const SEULES = (arg('pages') || '').split(',').filter(Boolean);
-const MAX = Number(arg('max') || 80);
+const MAX = Number(arg('max') || 1e9);
+// `--seul=<expression>` : seulement les contrôles dont le texte ou la signature y répond (une preuve ciblée sur une machine chargée).
+const SEUL = arg('seul') ? new RegExp(arg('seul'), 'i') : null;
 const SUIVI = !!process.env.BANC_SUIVI;
 
 let ko = 0, ok = 0;
@@ -56,7 +59,9 @@ const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}
 // Les messages qui LISENT (le panneau les envoie seul, à chaque rendu ou relecture) : jamais comptés comme « l'effet » d'un
 // clic, ni comme une double action. Tout autre message est une demande du vendeur.
 const LECTURE = /^(etat|etatSite|etatCarte|listes|listesPanneau|lire|charger|apercu|santePanneau|fournisseursConnexion|vrmEtat|presence|ping|canal|journal|compteur|stats)/i;
-const estLecture = (a) => !a || LECTURE.test(String(a)) || /^(lire|charger|etat|liste|apercu|compter|voir)[A-Z_]/.test(String(a)) || /(Lire|Etat|Liste|Apercu|Lu|Vue)$/.test(String(a));
+const estLecture0 = (a) => !a || LECTURE.test(String(a)) || /^(lire|charger|etat|liste|apercu|compter|voir)[A-Z_]/.test(String(a)) || /(Lire|Etat|Liste|Apercu|Lu|Vue)$/.test(String(a));
+// Un message est une LECTURE par son action, ou par son `quoi` (« observation:etat », « serveur:etat », « tiers:etat »…).
+const estLecture = (m) => (m && typeof m === 'object' ? estLecture0(m.action) || (m.quoi != null && /^(etat|lire|liste|vue|apercu|journal|lu)\b/i.test(String(m.quoi))) : estLecture0(m));
 
 const DANS_PAGE = () => {
   const racine = () => { const h = document.getElementById('vrm-badge'); return (h && h.shadowRoot) || (window.__bancFenetre ? document : null); };
@@ -105,7 +110,7 @@ const DANS_PAGE = () => {
     ouverte: () => { if (window.__bancFenetre) return true; const r = racine(); const c = r && r.querySelector('.carte'); return !!(c && c.classList.contains('on')); },
     page: () => { const r = racine(); const v = r && r.querySelector('[data-vx]'); return v ? v.getAttribute('data-page') : null; },
     // Ce que fait une capture de Vinted pendant qu'il appuie : le panneau se relit, puis se redessine.
-    relire: () => { document.dispatchEvent(new Event('visibilitychange')); },
+    relire: () => { document.dispatchEvent(new Event('visibilitychange')); if (window.__bancFenetre && window.__stChange) window.__stChange({ vrmFlux: { newValue: Date.now() } }); },
   };
 };
 
@@ -158,7 +163,7 @@ async function sessionPour(page) { if (GARDEE && GARDEE.page === page) { const t
 async function essai(_nav, page, s, mode) {
   for (let i = 0; ; i++) {
     try { return await essai1(page, s, mode); }
-    catch (e) { GARDEE = null; if (i >= 3 || !/crash|closed|Target|détruit|destroyed/i.test(String(e && e.message))) throw e; console.log(`     (navigateur tombé, essai rejoué : ${String(e.message).split('\n')[0].slice(0, 80)})`); try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 4000)); }
+    catch (e) { GARDEE = null; if (!/crash|closed|Target|détruit|destroyed/i.test(String(e && e.message))) throw e; if (i >= 4) return { absent: true, tombe: true }; console.log(`     (navigateur tombé, essai rejoué : ${String(e.message).split('\n')[0].slice(0, 80)})`); try { await NAV.close(); } catch (_) {} NAV = null; await new Promise((ok) => setTimeout(ok, 8000)); }
   }
 }
 // Un essai : `mode` = 'clic' | 'pendant' | 'double'.
@@ -180,7 +185,7 @@ async function essai1(page, s, mode) {
       await t.pg.evaluate(() => window.__banc.relire());
       // Attendre que le rendu soit tombé pendant l'appui (ou, garde en place, que la relecture ait répondu).
       const t0 = Date.now();
-      for (;;) { await t.pg.waitForTimeout(80); const r = await t.pg.evaluate(() => window.__banc.rendus()); if (r > r0) { rerendu = true; break; } if (Date.now() - t0 > 1200) { rerendu = false; break; } }
+      for (;;) { await t.pg.waitForTimeout(80); const r = await t.pg.evaluate(() => window.__banc.rendus()); if (r > r0) { rerendu = true; break; } if (Date.now() - t0 > 1300) { rerendu = false; break; } }
       await t.pg.waitForTimeout(60);
       await t.pg.mouse.up();
     }
@@ -188,7 +193,7 @@ async function essai1(page, s, mode) {
     const e1 = await calme(t.pg);
     const msgs = t.messages.slice(n0);
     const ouv1 = await t.pg.evaluate(() => window.__ouverts.length).catch(() => ouv0);
-    const ecritures = msgs.filter((x) => !estLecture(x.msg && x.msg.action)).map((x) => x.msg.action + (x.msg.quoi ? ':' + x.msg.quoi : ''));
+    const ecritures = msgs.filter((x) => !estLecture(x.msg)).map((x) => x.msg.action + (x.msg.quoi ? ':' + x.msg.quoi : ''));
     const r = { pt, e0, e1, ecran: e1 !== e0, ecritures, toutes: msgs.map((x) => x.msg && x.msg.action), ecriture: JSON.stringify(t.m.f.store) !== st0, adresse: t.pg.url() !== url0, ouvert: ouv1 > ouv0, erreurs: t.erreurs.slice(er0), rerendu, muets: msgs.filter((x) => x.muet).map((x) => x.msg.action), leves: msgs.filter((x) => x.leve).map((x) => x.msg.action + ' : ' + x.leve) };
     garder = !r.adresse && !r.ouvert && !r.ecriture && !ecritures.length && (await t.revenir());
     return r;
@@ -199,7 +204,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
 
 (async () => {
   const nav = null;
-  const R = { controles: [], grisesSansRaison: [], petits: [], morts: [], perdus: [], doubles: [], couverts: [], erreurs: [], sansRetour: [], muets: [], leves: [], rendusTombes: 0, essaisPendant: 0 };
+  const R = { controles: [], nonTestes: [], grisesSansRaison: [], petits: [], morts: [], perdus: [], doubles: [], couverts: [], erreurs: [], sansRetour: [], muets: [], leves: [], rendusTombes: 0, essaisPendant: 0 };
   const noter = (nom, X, quoi) => { for (const e of X.erreurs || []) R.erreurs.push(`${nom} (${quoi}) ⇒ ${e}`); for (const e of X.muets || []) R.muets.push(`${nom} ⇒ ${e}`); for (const e of X.leves || []) R.leves.push(`${nom} ⇒ ${e}`); };
   // L'effet d'un clic. (Le stockage seul ne compte pas pendant une relecture : la relecture elle-même peut l'écrire.)
   const effet = (X, pendant) => !!(X.ecran || X.ecritures.length || X.ouvert || X.adresse || (!pendant && X.ecriture));
@@ -215,12 +220,15 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
       if (!ETATS[page] && pageVue !== page) console.log(`  · ${page} : le panneau montre « ${pageVue} »`);
       let n = 0;
       for (const c of ctl) {
+        if (SEUL && !SEUL.test(c.texte + ' ' + c.s)) continue;
         if (n++ >= MAX) break;
+        const tc0 = Date.now();
         const nom = `${page} : ${c.texte || c.titre || c.s}`;
         // Un lien vers une vraie adresse s'ouvre ailleurs (un onglet) : son effet est l'adresse, pas jugé ici.
         if (c.tag === 'A' && /^https?:/i.test(c.lien)) continue;
         // B d'abord : le clic, un rendu tombé pendant l'appui. Un effet ⇒ le clic a porté.
         const B = await essai(nav, page, c.s, 'pendant');
+        if (B.tombe) { R.nonTestes.push(nom); continue; }
         if (B.absent) { R.perdus.push(nom + ' (introuvable dans un monde neuf)'); continue; }
         R.essaisPendant++; if (B.rerendu) R.rendusTombes++;
         noter(nom, B, 'pendant');
@@ -231,6 +239,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
         if (!effet(B, true)) {
           // Rien : est-ce le rendu qui a mangé le clic (A, sans relecture, a un effet), ou un bouton sans effet ?
           A = await essai(nav, page, c.s, 'clic');
+          if (A.tombe) { R.nonTestes.push(nom); continue; }
           if (A.absent) { R.perdus.push(nom + ' (introuvable dans un monde neuf)'); continue; }
           noter(nom, A, 'clic');
           ligne.A = { ecran: A.ecran, ecritures: A.ecritures, ouvert: A.ouvert, adresse: A.adresse, ecriture: A.ecriture };
@@ -250,7 +259,7 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
             if (deux.length) R.doubles.push(`${nom} ⇒ ${deux.map((k) => `${k} ×${cc[k]}`).join(', ')}`);
           }
         }
-        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && effet(A, false) ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.ecritures.join('+') : ''}`);
+        if (SUIVI) console.log(`     … ${nom} ⇒ ${effet(B, true) ? 'ok' : A && effet(A, false) ? 'PERDU' : 'RIEN'}${B.rerendu ? ' (rendu pendant l’appui)' : ''} [${[X.ecran && 'écran', X.ecritures.join('+'), X.ouvert && 'ouvert', X.adresse && 'adresse'].filter(Boolean).join(' ')}]${ligne.C ? ' · double : ' + ligne.C.ecritures.join('+') : ''} (${Math.round((Date.now() - tc0) / 1000)} s)`);
       }
       if (GARDEE) { await GARDEE.t.fermer(); GARDEE = null; }
       console.log(`  · ${page} : ${Math.min(ctl.length, MAX)} contrôle(s)`);
@@ -261,6 +270,8 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
   const L = (l) => (l.length ? `${l.length} :\n      · ` + l.slice(0, 60).join('\n      · ') : '');
   console.log(`\n${R.controles.length} contrôles cliqués ; ${R.essaisPendant} clics pendant une relecture, dont ${R.rendusTombes} avec un rendu tombé pendant l'appui`);
   dit(R.controles.length > 0, 'le panneau s’ouvre et des contrôles sont cliqués');
+  // Un contrôle pas essayé (le navigateur est tombé cinq fois : machine saturée) n'est jamais un vert : il est dit et compté rouge.
+  dit(R.nonTestes.length === 0, 'chaque contrôle a pu être essayé', L(R.nonTestes));
   dit(R.couverts.length === 0, 'chaque contrôle reçoit le clic à son centre (rien par-dessus)', L(R.couverts));
   dit(R.morts.length === 0, 'chaque clic à la souris produit un effet', L(R.morts));
   dit(R.perdus.length === 0, 'aucun clic perdu quand le panneau se relit pendant l’appui', L(R.perdus));
