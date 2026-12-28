@@ -87,6 +87,8 @@ const COUPLES = {
   'src/lisibleParLaPage.js|cdn.jsdelivr.net': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
   'src/lisibleParLaPage.js|api-adresse.data.gouv.fr': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
   'src/lisibleParLaPage.js|nominatim.openstreetmap.org': ['recopie', 'copie de connect-src (vercel.json) : sert à savoir si la page a le DROIT de lire une adresse, ce fichier ne contacte rien (24 nov., bugs-terrain ; audit-lecture-csp exige l’égalité avec vercel.json)'],
+  // (28 déc., brancher-claude) L'adresse du connecteur, affichée et copiée dans le presse-papier sur SON toucher (Paramètres → Mon compte), jamais appelée par l'app.
+  'src/BrancherClaude.jsx|vrm.center': ['vrm', 'VRM lui-même (adresse du connecteur https://vrm.center/mcp, affichée et copiée sur SON toucher, jamais appelée)'],
   'src/notifsBonMoment.js|vrm.center': ['vrm', 'VRM lui-même (base pour lire le lien d’une notification, jamais appelé)'],
   // (22 nov., intégration) ext. 5.428 / 5.424 : des liens ouverts d'un clic.
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],

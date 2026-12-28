@@ -41,7 +41,6 @@ import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, 
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
 import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
-import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
 import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay, estEmailEbayAApprendre, formeEmailEbay, fusionFormesEbay, ID_FORMES_EMAIL_EBAY, indexSuivisEbay } from './_lib/ebay-livraison.js';
@@ -57,7 +56,7 @@ import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, reti
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
 import { sbCle } from './_lib/cle.js';
-import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe, estArchive } from './_lib/numerotation.js';
+import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe } from './_lib/numerotation.js';
 import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, numerosAnnonceLbc, numeroAnnonceEbay } from './_lib/double-vente.js';
 // (18 déc., vendue-retirer-partout) Vendu sur un site ⇒ à retirer sur les autres, dès l'e-mail (une notification par vente, la ligne que l'app joint).
 import { planVenduRetirer, notifVenduRetirer, entreeVenduEmail, venduEmailApres, LIGNE_VENDU_EMAIL } from './_lib/vendu-retirer.js';
@@ -1111,31 +1110,10 @@ async function signalerIncoherences(faits, url) {
   return nouvelles;
 }
 
-// Retrouve le N° d'une paire par le titre de l'annonce (annonces numérotées
-// de l'app, synchronisées). Refuse de deviner si deux annonces ont le même titre.
-async function findNumeroByTitle(title) {
-  if (!title) return '';
-  try {
-    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const t = norm(title);
-    if (!t) return '';
-    const res = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=data->vinted_annonce_numeros`), {
-      headers: { ...sbCle(SUPABASE_KEY) },
-    });
-    if (!res.ok) return '';
-    const rows = await res.json();
-    const map = (rows[0] && rows[0].vinted_annonce_numeros) || {};
-    // Une entrée par numéro, titre identique.
-    const byNum = new Map();
-    for (const e of Object.values(map)) { if (e && e.numero != null && norm(e.title) === t) byNum.set(String(e.numero), e); }
-    // (16 nov., H9 de la revue serveur) UN SEUL titre identique ⇒ ce N° ; plusieurs ⇒ RIEN.
-    // Le départage par TAILLE est retiré : « jamais par titre, marque, taille » (§2.4, §5) —
-    // deux paires au même titre et à la même pointure sont courantes, mieux vaut un blanc qu'un faux.
-    const cands = [...byNum.values()];
-    if (cands.length === 1) return String(cands[0].numero);
-    return '';
-  } catch (_) { return ''; }
-}
+// (28 déc., v18-rouges — §5) `findNumeroByTitle` (le N° d'une fiche au MÊME titre) est RETIRÉ : il rangeait dans
+// `email_bord_*.numero` un N° trouvé par ressemblance, et tamponnait avec lui une copie du PDF (`pdfTamponneB64`) que
+// personne ne lisait plus. Le N° d'un e-mail est celui qu'IL a écrit dans le titre (« … n12 »), jugé par `numeroDEmail` ;
+// sinon aucun — l'app et l'extension le retrouvent par IDENTITÉ (transaction → annonce → N°).
 
 // ── LE N° D'UN EMAIL, APRÈS LA REMISE À ZÉRO (migration 013) ───────────────
 // Le « nXXX » du titre n'est qu'une ressemblance, et après la coupure il peut
@@ -1144,7 +1122,6 @@ async function findNumeroByTitle(title) {
 // série, ou un numéro d'archive. Règle (`api/_lib/numerotation.js`, la même
 // que `numeroEmailAdmis` dans l'app) : retenu seulement s'il désigne une fiche
 // actuelle de la nouvelle série AU MÊME TITRE ; sinon gardé dans `numeroTitre`.
-// Le repli par titre (`findNumeroByTitle`) ne rend jamais un numéro d'archive.
 // Marqueur illisible ⇒ aucun numéro (pas su ne vaut pas « pas de coupure »).
 // Aucune remise à zéro ⇒ exactement comme avant.
 async function marqueurVendeur() {
@@ -1185,20 +1162,12 @@ async function fichesVendeur() {
     return f && typeof f === 'object' ? f : {};
   } catch (_) { return undefined; }
 }
-export async function numeroDEmail(numeroLu, titre, viaTitre) {
+export async function numeroDEmail(numeroLu, titre) {
   const mk = await marqueurVendeur();
   const arch = mk && typeof mk === 'object' ? archiveDe(mk) : '';
   const lu = String(numeroLu == null ? '' : numeroLu).trim();
-  let out;
-  if (mk === null || (mk !== undefined && !arch)) out = { numero: lu, numeroTitre: '' };
-  else out = numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});
-  if (!out.numero && viaTitre && mk !== undefined) {
-    const n = await findNumeroByTitle(viaTitre.title);
-    // `parTitre` : retrouvé par RESSEMBLANCE de titre, pas lu dans l'email. Bon
-    // pour tamponner un bordereau, jamais pour affirmer une double vente (§5).
-    if (n && !(arch && estArchive(n, arch))) { out.numero = n; out.parTitre = true; }
-  }
-  return out;
+  if (mk === null || (mk !== undefined && !arch)) return { numero: lu, numeroTitre: '' };
+  return numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});
 }
 
 // ── DOUBLE VENTE, APP FERMÉE (api/_lib/double-vente.js) ────────────────────
@@ -3833,14 +3802,11 @@ export async function traiterEmail(req, res) {
       if (!data) { await garderInconnu(corpsBrut, mail, 'reconnu bordereau, analyse impossible', 'bordereau', true);
         await repondre(res, 200, { ok: false, type: 'bordereau', error: 'parse échec', garde: true }); return; }
       const pdf = (mail.attachments || []).find(a => /application\/pdf/i.test(a.contentType || '') || /\.pdf$/i.test(a.filename || ''));
-      // N° absent du titre de l'annonce ? On le retrouve dans les annonces
-      // numérotées de l'app (correspondance de titre, jamais si ambigu).
+      // Le N° qu'IL a écrit dans le titre de l'annonce (« … n12 »), jugé après la remise à zéro. Aucun N° écrit ⇒ aucun :
+      // jamais un N° retrouvé par ressemblance de titre (§5) ; l'app et l'extension le retrouvent par identité.
       let numeroLu = '';
-      { const jn = await numeroDEmail(data.numero, data.article, { title: data.modele || data.article, size: data.taille });
-        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.parTitre ? '' : jn.numero; }
-      // Tamponnage AUTOMATIQUE : N° + titre imprimés sur le PDF à l'emplacement
-      // mémorisé pour ce format d'étiquette (réglé une fois dans l'app).
-      let pdfTamponneB64 = null, posKnown = false;
+      { const jn = await numeroDEmail(data.numero, data.article);
+        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.numero; }
       // (9 nov.) LE TRANSPORTEUR ÉCRIT SUR L'ÉTIQUETTE (le PDF de CETTE transaction) : un seul
       // nom ⇒ sa clé, deux ⇒ rien ; un n° gardé seulement s'il a la forme propre de CE
       // transporteur. Rangé en SCALAIRES (⇒ meta) : le PDF n'est plus jamais relu pour ça.
@@ -3849,22 +3815,13 @@ export async function traiterEmail(req, res) {
       if (pdf) { lu = await transporteurDuPdf(pdf.contentB64); Object.assign(data, champsPdf(lu)); }
       // Un bordereau sans n° dans l'e-mail : celui de l'étiquette (même transaction, forme propre).
       if (lu && lu.s && !String(data.suivi || '').trim()) { data.suivi = lu.s; data.suiviSource = 'pdf'; }
-      if (pdf) {
-        try {
-          const rf = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=data->vinted_bordereau_formats`), {
-            headers: { ...sbCle(SUPABASE_KEY) },
-          });
-          const rfRows = rf.ok ? await rf.json() : [];
-          const formats = (rfRows[0] && rfRows[0].vinted_bordereau_formats) || {};
-          const st = await stampBordereau(pdf.contentB64, data.numero, data.modele || data.article || '', formats);
-          pdfTamponneB64 = st.b64; posKnown = st.posKnown;
-        } catch (_) { /* PDF récalcitrant → tamponnage manuel dans l'app */ }
-      }
+      // (28 déc.) Plus de copie tamponnée par le serveur (`pdfTamponneB64`) : l'impression tamponne le PDF d'origine, au moment
+      // d'imprimer, avec le N° trouvé par identité (l'app, l'extension).
       const row = {
         id: `email_bord_${data.transaction}`,
         data: { type: 'bordereau', ...data, account: acc.login || '', uid: acc.uid || '',
           pdfB64: pdf ? pdf.contentB64 : null, filename: pdf ? pdf.filename : null,
-          pdfTamponneB64, posKnown, receivedAt: now },
+          receivedAt: now },
       };
       // (11 nov., robustesse) UN 2e E-MAIL SANS PIÈCE JOINTE N'EFFACE JAMAIS UN PDF
       // DÉJÀ RANGÉ. L'upsert remplace `data` en entier : une copie transférée ou un
@@ -3878,14 +3835,14 @@ export async function traiterEmail(req, res) {
       else if (!pdfDeja) await supabaseUpsert([row]);
       // Notif push : bordereau prêt = colis à expédier.
       // (8 nov.) La notification ne nomme que le N° LU dans l'e-mail (écrit par lui dans le titre) —
-      // jamais celui retrouvé par ressemblance de titre (`parTitre`) : 50 paires au même titre, un
+      // jamais un N° retrouvé par ressemblance de titre : 50 paires au même titre, un
       // seul N° serait le bon (src/bordereauVenteEmail.js). L'app tamponne par identité.
-      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, tamponne: !!pdfTamponneB64, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
+      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroLu, data.modele || data.article, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
-      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { parTitre: !!(data.numero && !numeroLu), article: data.modele || data.article }; }
-      await logEmail({ type: 'bordereau', subject, from: mail.from, numero: data.numero, transaction: data.transaction, tamponne: !!pdfTamponneB64 });
-      await repondre(res, 200, { ok: true, type: 'bordereau', transaction: data.transaction, numero: data.numero, pdf: !!pdf, tamponne: !!pdfTamponneB64 });
+      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: data.modele || data.article }; }
+      await logEmail({ type: 'bordereau', subject, from: mail.from, numero: data.numero, transaction: data.transaction });
+      await repondre(res, 200, { ok: true, type: 'bordereau', transaction: data.transaction, numero: data.numero, pdf: !!pdf });
       return;
     }
 

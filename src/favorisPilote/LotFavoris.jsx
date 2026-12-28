@@ -27,11 +27,13 @@ export default function LotFavoris({ uid = '', favori = null }) {
   //    un prix inventé qui aurait l'air vrai), et c'est dit sous la liste.
   const f = favori || {}, vals = { pseudo: f.pseudo || '', article: f.titre || '', prix_offre: Number(f.offre) > 0 ? euros(Number(f.offre)) : '' };
   let repere = false;
-  const clair = (t) => String(t).split(/(\{(?:pseudo|article|prix_offre)\})/g).map((x, k) => {
+  // La clé d'un repère : SA variable et son rang parmi les repères de cette variable (« pseudo·2 »), pas la position du morceau.
+  const clair = (t) => { const vu = {}; return String(t).split(/(\{(?:pseudo|article|prix_offre)\})/g).map((x) => {
     const m = /^\{(pseudo|article|prix_offre)\}$/.exec(x); if (!m) return x;
     if (vals[m[1]]) return vals[m[1]];
-    repere = true; return <span key={k} className="vfl-var" data-vfl-var={m[1]}>[{tr('fpm.lot.var.' + m[1])}]</span>;
-  });
+    vu[m[1]] = (vu[m[1]] || 0) + 1;
+    repere = true; return <span key={m[1] + '·' + vu[m[1]]} className="vfl-var" data-vfl-var={m[1]}>[{tr('fpm.lot.var.' + m[1])}]</span>;
+  }); };
   const lignes = textes.map((t) => clair(t));
   return (
     <section className="vfm vfl" data-vfl={textes.length} aria-label={tr('fpm.lot.titre', { n: textes.length })}>

@@ -70,8 +70,11 @@ const MUTATIONS = {
   'serveur-titre': { lib: (s) => remplace(s, "  return ok ? { numero: n, numeroTitre: '' } : { numero: '', numeroTitre: n };", "  return { numero: n, numeroTitre: '' };", 'serveur-titre') },
   // Le serveur lit « pas su » comme « aucune coupure ».
   'serveur-pas-su': { lib: (s) => remplace(s, "if (mk === undefined || !fiches || typeof fiches !== 'object') return { numero: '', numeroTitre: n };", "if (mk === undefined || !fiches || typeof fiches !== 'object') return { numero: n, numeroTitre: '' };", 'serveur-pas-su') },
-  // Le repli par titre du serveur rend un numéro d'archive.
-  'serveur-repli-archive': { route: (s) => remplace(s, "    if (n && !(arch && estArchive(n, arch))) out.numero = n;", "    if (n) out.numero = n;", 'serveur-repli-archive') },
+  // (28 déc., v18-rouges) Le repli PAR TITRE du serveur (`findNumeroByTitle`) est retiré : la mutation le remet (une fiche au même titre
+  // donne son N°) — le contrôle « jamais par titre » doit rougir.
+  'serveur-repli-titre': { route: (s) => remplace(s, "  return numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});\n}", "  const o = numeroDuTitreApresCoupure(lu, titre, mk, lu ? await fichesVendeur() : {});\n  if (!o.numero) { const f = (await fichesVendeur()) || {}; const e = Object.values(f).find((x) => x && String(x.title || '').toLowerCase() === String(titre || '').toLowerCase()); if (e) o.numero = String(e.numero); }\n  return o;\n}", 'serveur-repli-titre') },
+  // (28 déc.) L'app admet un `numero` d'e-mail qui n'est pas écrit dans le titre reçu (celui que le serveur trouvait par titre).
+  'email-admis-par-titre': { app: (s) => remplace(s, "  if (!numeroEcritDansArticle(b)) return false;\n", "", 'email-admis-par-titre') },
   // La photo relie une vente d'après la coupure à une fiche d'archive.
   'photo-archive': { app: (s) => remplace(s, "    if (k && venteApresCoupure(o) && !numeroReprenable((numeros[k] || {}).numero)) return null;\n", "", 'photo-archive') },
   // La bannière ♻️ propose un numéro d'archive.
@@ -99,7 +102,7 @@ const MUTATIONS = {
   // La carte « via bordereau » affiche le N° d'un email sans le juger.
   'carte-bordereau-sans-garde': { app: (s) => remplace(s, "desc={pending.map(b=>(b.numero&&numeroEmailAdmis(b,numeros)?", "desc={pending.map(b=>(b.numero?", 'carte-bordereau-sans-garde') },
   // Le serveur range le N° d'un bordereau sans `numeroDEmail`.
-  'serveur-bordereau-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.article, { title: data.modele || data.article, size: data.taille });\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }", "if (!data.numero) data.numero = await findNumeroByTitle(data.modele || data.article, data.taille);", 'serveur-bordereau-sans-numeroDEmail') },
+  'serveur-bordereau-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.article);\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; numeroLu = jn.numero; }", "numeroLu = data.numero;", 'serveur-bordereau-sans-numeroDEmail') },
   // Le serveur range le N° d'une vente sans `numeroDEmail`.
   'serveur-vente-sans-numeroDEmail': { route: (s) => remplace(s, "{ const jn = await numeroDEmail(data.numero, data.designation);\n        data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }", "", 'serveur-vente-sans-numeroDEmail') },
   // Les copies d'appareil qui portent des numéros ne sont plus jetées au changement de version.
@@ -184,6 +187,7 @@ const charge = () => {
   const src = 'const load = (k, d) => (k === "vrm_numerotation" ? (__lire() == null ? d : JSON.parse(JSON.stringify(__lire()))) : d);\n'
     + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n'
     + '/* (14 déc., numeros-partout) la règle de src/numeroPartout.js, lue telle quelle */ ' + require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'numeroPartout.js'), 'utf8').match(/export const annonceNumerotablePartout = [^\n]*/)[0].replace('export ', '') + '\n'
+    + '/* (28 déc.) le N° écrit en toutes lettres dans le titre reçu (src/bordereauVenteEmail.js), lu tel quel */ const cleNumero = (v) => cleNum(v); ' + (() => { const B = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'bordereauVenteEmail.js'), 'utf8'); return B.match(/const RE_N_TITRE = [^\n]*/)[0] + '\n' + B.match(/export function numeroEcritDansArticle\(b\) \{[\s\S]*?\n\}/)[0].replace(/^export /, ''); })() + '\n'
     + 'const CLE_NUMERO_ECRIT = "vrm_numero_ecrit"; const lireReglageNumeroEcrit = (o) => ({ actif: !!(o && o.actif === true) }); const lireNumeroEcrit = () => ({ etat: "rien" }); const lireNumeroTexte = () => ({ etat: "rien" });\n'
     + NOMS.map((n) => extraire(APP, n)).join('\n')
     + '\n;this.R = { ' + NOMS.join(', ') + ' };';
@@ -212,7 +216,8 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     dit(R.annonceNumerotable({ id: 1, createdTs: null }, {}) === true, 'une annonce sans date se numérote, comme avant');
     dit(R.numeroReprenable('B230') === 'B230', '« B230 » (une série à lettre choisie par un vendeur) reste un numéro ordinaire');
     dit(R.numEbayLu('VRM-22', '110000000001') === '22', 'le SKU eBay se lit comme avant');
-    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'x' }, {}) === true, 'le N° d\'un email est admis comme avant');
+    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike n230' }, {}) === true, 'le N° écrit dans le titre d\'un email est admis comme avant');
+    dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air' }, {}) === false, '(28 déc.) un N° que le titre reçu ne porte pas (retrouvé par ressemblance) n\'est jamais admis');
   });
 
   console.log('\n2. LE NUMÉRO D\'ARCHIVE NE SE REDONNE JAMAIS');
@@ -308,11 +313,12 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
   console.log('\n6. LE N° LU DANS UN EMAIL (app)');
   await essaie('email app', () => {
     MARQUEUR = MK;
-    const fiches = { 8100000007: { numero: '7', title: 'Nike Air n230' }, 8100000230: { numero: '230', title: 'Adidas Samba' } };
+    const fiches = { 8100000007: { numero: '7', title: 'Nike Air n230' }, 8100000230: { numero: '230', title: 'Adidas Samba' }, 8100000019: { numero: '19', title: 'Puma Suede n19' } };
     dit(R.numeroEmailAdmis({ numero: '230', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === false, 'email d\'après : « n230 » du titre d\'une paire republiée (devenue 7) n\'est PAS admis');
-    dit(R.numeroEmailAdmis({ numero: '7', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === true, 'admis s\'il désigne une fiche ACTUELLE au même titre');
+    dit(R.numeroEmailAdmis({ numero: '19', receivedAt: '2026-10-11T00:00:00Z', article: 'Puma Suede n19' }, fiches) === true, 'admis s\'il est écrit dans le titre ET désigne une fiche ACTUELLE au même titre');
+    dit(R.numeroEmailAdmis({ numero: '7', receivedAt: '2026-10-11T00:00:00Z', article: 'Nike Air n230' }, fiches) === false, '(28 déc.) le N° de la fiche au même titre (« 7 », pas écrit dans « Nike Air n230 ») : jamais admis — une ressemblance');
     dit(R.numeroEmailAdmis({ numero: 'B17', receivedAt: '2026-10-11T00:00:00Z', article: 'x' }, { 1: { numero: 'B17', title: 'x' } }) === false, 'un numéro d\'archive dans un email d\'après : jamais');
-    dit(R.numeroEmailAdmis({ numero: 'B17', receivedAt: '2026-10-05T00:00:00Z', article: 'x' }, {}) === true, 'un email d\'AVANT la conversion (l\'histoire, déjà convertie) est admis');
+    dit(R.numeroEmailAdmis({ numero: '17', receivedAt: '2026-10-05T00:00:00Z', article: 'Puma n17' }, {}) === true, 'un email d\'AVANT la conversion (l\'histoire, déjà convertie), N° écrit dans son titre, est admis');
   });
 
   console.log('\n7. LE N° LU DANS UN EMAIL (serveur — la même règle)');
@@ -365,17 +371,17 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     try { route = await import('file://' + tmp); } finally { try { fs.unlinkSync(tmp); } catch (_) {} }
     const {contexteVendeur}=await import('../api/_lib/owner.js');
     const nd = (...args)=>contexteVendeur.run({owner:'11111111-2222-4333-8444-555555555555'},()=>route.numeroDEmail(...args));
-    let r = await nd('230', 'Nike Air n230', { title: 'Nike Air', size: '42' });
+    let r = await nd('230', 'Nike Air n230');
     dit(r.numero === '' && r.numeroTitre === '230', 'bordereau d\'une paire republiée sous « … n230 » : rien n\'est tamponné, 230 gardé à part', JSON.stringify(r));
-    r = await nd('', 'Puma Suede', { title: 'Puma Suede', size: '' });
-    dit(r.numero === '', 'le repli par titre ne rend JAMAIS un numéro d\'archive (fiche « B17 » au même titre)', JSON.stringify(r));
-    r = await nd('', 'Nike Air n230', { title: 'Nike Air n230', size: '' });
-    dit(r.numero === '7', 'le repli par titre rend la fiche ACTUELLE au même titre', JSON.stringify(r));
+    r = await nd('', 'Puma Suede');
+    dit(r.numero === '', 'aucun N° écrit ⇒ aucun N°, même une fiche d\'archive « B17 » au même titre', JSON.stringify(r));
+    r = await nd('', 'Nike Air n230');
+    dit(r.numero === '', '(28 déc., §5) aucun N° écrit ⇒ aucun N°, même la fiche ACTUELLE « 7 » au même titre : jamais par titre', JSON.stringify(r));
     BASE = { ...BASE, mk: null };
-    r = await nd('230', 'Nike Air n230', null);
+    r = await nd('230', 'Nike Air n230');
     dit(r.numero === '230', 'aucune remise à zéro : exactement comme avant', JSON.stringify(r));
     BASE = { ...BASE, mk: MK, mkKo: true };
-    r = await nd('230', 'x', { title: 'Puma Suede', size: '' });
+    r = await nd('230', 'x');
     dit(r.numero === '' && r.numeroTitre === '230', 'marqueur illisible ⇒ aucun numéro, ni lu ni deviné par le titre', JSON.stringify(r));
   });
 
@@ -410,7 +416,9 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     dit(/if \(b\.numero && numeroEmailAdmis\(b, numeros\)\) return String\(b\.numero\);/.test(numForBord) && !/if \(b\.numero\) return/.test(numForBord), 'le N° TAMPONNÉ sur un bordereau ne reprend celui d\'un email qu\'après `numeroEmailAdmis`');
     dit(!/desc=\{pending/.test(A) || /desc=\{pending\.map\(b=>\(b\.numero&&numeroEmailAdmis\(b,numeros\)\?/.test(A), 'la carte « repérée via bordereau » ne montre le N° d\'un email qu\'après `numeroEmailAdmis`');
     const tE = ROUTE.slice(ROUTE.indexOf('export async function traiterEmail'));
-    dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.article, \{[^}]*\}\);\s*data\.numero = jn\.numero;/.test(tE), 'serveur : le N° d\'un BORDEREAU passe par `numeroDEmail` avant d\'être rangé (et tamponné)');
+    dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.article\);\s*data\.numero = jn\.numero;[^}]*numeroLu = jn\.numero; \}/.test(tE), 'serveur : le N° d\'un BORDEREAU passe par `numeroDEmail` avant d\'être rangé');
+    { const sc = ROUTE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+      dit(!/findNumeroByTitle|pdfTamponneB64|stampBordereau/.test(sc), '(28 déc., §5) serveur : aucun N° par titre, aucune copie tamponnée du bordereau'); }
     dit(/\{ const jn = await numeroDEmail\(data\.numero, data\.designation\);\s*data\.numero = jn\.numero;/.test(tE), 'serveur : le N° d\'une VENTE passe par `numeroDEmail` avant d\'être rangé');
     dit(/const jn = await numeroDEmail\(\(article\.match\(/.test(tE) && /const numero = jn\.numero;/.test(tE), 'serveur : le N° d\'une FINALISATION aussi');
     dit(/if \(verNuage !== verLocale\) purgerCopiesNumeros\(\);/.test(A), 'au démarrage, une version de numérotation qui change fait JETER les copies d\'appareil (garage, local, numéros présents)');
