@@ -195,7 +195,9 @@ function sourceAppCode(racine) {
       const m = morceaux[rel]; if (!m || m[k] == null) return b;
       // (22 nov., intégration finale) Un écran découpé qui charge un AUTRE écran à la demande (`const X = aLaDemande(() =>
       // import('./Achats.jsx')…)`, Comptabilite) : cet écran est recollé lui aussi, la ligne paresseuse part (comme celles d'App.jsx).
-      const t = m[k].replace(/^const \w+ = (?:React\.lazy|aLaDemande|lazySur)\(\(\) => import\('\.\/[^/'\n]+\.jsx'\)[^\n]*(?:\n|$)/gm, ''); delete m[k]; change = true; return cheminsVusDeSrc(t);
+      // (28 déc., decoupe) … et une fonction d'un AUTRE écran appelée d'un geste (`const f = async (…) => (await import('./x.js')).f(…);`,
+      // partie avec le morceau) : sa vraie déclaration est recollée elle aussi, la ligne d'appel part (comme dans App.jsx).
+      const t = m[k].replace(/^const \w+ = (?:React\.lazy|aLaDemande|lazySur)\(\(\) => import\('\.\/[^/'\n]+\.jsx'\)[^\n]*(?:\n|$)/gm, '').replace(/^const (\w+) = async \(([^)]*)\) => \(await import\('\.\/[^/'\n]+\.js'\)\)\.\1\(\2\);(?:\n|$)/gm, ''); delete m[k]; change = true; return cheminsVusDeSrc(t);
     });
   }
   // Ce qui n'a pas retrouvé sa place (balise effacée, écran écrit à la main) : à la fin, ses imports recollés.

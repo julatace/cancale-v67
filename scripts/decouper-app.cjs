@@ -96,7 +96,9 @@ const groupes = [];
 let dehors, M;
 for (;;) {
   dehors = new Set();
-  const pile2 = body.map((_, i) => i).filter((i) => !ferme.has(i) || epingles.has(i));
+  // (28 déc., decoupe) une déclaration EXPORTÉE (`export function x`) que seules les racines liraient reste dans App : un
+  // écran à la demande peut l'importer d'App.jsx (le graphe ne voit pas les autres fichiers) — elle compte comme « dehors ».
+  const pile2 = body.map((_, i) => i).filter((i) => !ferme.has(i) || epingles.has(i) || (/^Export/.test(body[i].type) && !iRac.has(i)));
   while (pile2.length) { const i = pile2.pop(); if (dehors.has(i)) continue; dehors.add(i); for (const j of aretes[i]) if (!dehors.has(j) && !iRac.has(j)) pile2.push(j); }
   M = new Set([...ferme].filter((i) => !dehors.has(i)));
   let neuf = false;

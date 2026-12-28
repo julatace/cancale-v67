@@ -24,7 +24,7 @@ import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
 // (19 déc., refonte d'Achats) La vitrine d'Achats porte SA ligne « N colis à vérifier » : « À régler » ne la redit pas (un doublon vu par Julien).
 const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
-const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
+// ⟦→ ecrans/FeuillesRares.jsx #1⟧
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { tauxEnVigueur } from './acre.js';   // (24 déc., compta-juste) le taux d'un JOUR : ACRE datée, remontée seule
@@ -56,8 +56,8 @@ import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVint
 import { photosAnnonce, completerPhotosFiches } from './photosAnnonce.js';
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
-
-import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
+// ⟦→ ecrans/EcransRares.jsx #1⟧
+import './natif/icones.css'; // (8 nov.) style de ./natif/GrilleMenu.jsx, gardé à sa place (son écran est chargé à la demande)   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
 import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
@@ -461,7 +461,7 @@ import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, ACHAT_A_R
 // ⟦→ ecrans/Comptabilite.jsx #27⟧
 // (14 nov., lot argent-prix — 114 soldes, 121 écarts) règles pures : src/soldes.js, src/ecartsPrix.js
 import { CLE_SOLDES, enregistrerSolde, soldesARemettre, lignesRemise, commandeRemise, issueRemise, noterRemise, garderSolde, clePaire as clePaireSolde } from "./soldes.js";
-import { ecartsPrix } from "./ecartsPrix.js";
+// ⟦→ ecrans/FeuillesRares.jsx #2⟧
 import { prixAchatSaisi, ecriturePrixSaisi, prixADemander, suggestionNumerotage, MONTANT_ILLISIBLE } from "./prixAuNumerotage.js";
 import "./vague2-ventes.css";
 import { etatCycle, cartesSupprimees, majVusEnLigne, indexPresentes, montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDRE_CHOIX as ORDRE_CHOIX_CYCLE, opsChezToi, PLUS_TARD as CYCLE_PLUS_TARD } from "./cycleArticle.js";
@@ -703,8 +703,7 @@ function HoteEnAttente() {
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
-// (5 nov.) L'écran « E-mails » : boîte de réception + « Relier ma boîte » (src/BoiteEmails.jsx).
-const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
+// ⟦→ ecrans/EcransRares.jsx #2⟧
 // ── (6 nov., vitesse 2) LES ÉCRANS ET FEUILLES CHARGÉS À LA DEMANDE ─────────
 // Mesuré (`npx vite build`, analyse des morceaux) : le morceau `App` pesait
 // 3 832 Ko (1 194 Ko compressés), téléchargé et compilé EN ENTIER avant le
@@ -826,7 +825,7 @@ const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'))
 // (20 déc.) L'écran « Tes notifications » (src/notifications/ChoixNotifs.jsx) : chargé à sa première ouverture (`vrm:choix-notifs`),
 // hors du démarrage ; ouvert juste après qu'il a accepté les notifications, et depuis Réglages → Notifications.
 const ChoixNotifsHoteLazy = aLaDemandeDiscret(() => import('./notifications/ChoixNotifs.jsx').then((m) => ({ default: m.ChoixNotifsHote })));
-const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
+// ⟦→ ecrans/FeuillesRares.jsx #3⟧
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
 function TirerApresPremierToucher() {
@@ -1085,6 +1084,23 @@ const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (
 // quand ils sont rendus, comme les morceaux ci-dessus. Leur code n’a pas changé ; ce qu’ils empruntent
 // à App.jsx est exporté tout en bas (`export { … }`).
 // ⟦démarrage léger⟧ racines paresseuses
+const EcranMenu = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranMenu })));
+const StatsNouveau = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsNouveau })));
+const StatsPilotageApp = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsPilotageApp })));
+const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })));
+const AchatsVestiaire = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AchatsVestiaire })));
+const AbonnementRequis = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AbonnementRequis })));
+const EquipeSansAcces = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EquipeSansAcces })));
+const InvitationsEquipe = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.InvitationsEquipe })));
+const AskTextSheet = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.AskTextSheet })), true);
+const ApercuUnFeuille = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ApercuUnFeuille })), true);
+const HoteRemiseSoldes = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.HoteRemiseSoldes })), true);
+const HoteEcartsPrix = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.HoteEcartsPrix })), true);
+const ArgentAVenirOuvert = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ArgentAVenirOuvert })), true);
+const PrixAchatCoque = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PrixAchatCoque })), true);
+const ConfigurationDepartApp = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.ConfigurationDepartApp })), true);
+const PorteCommunaute = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PorteCommunaute })), true);
+const PanneauSync = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PanneauSync })), true);
 const lireExtraFiche = async (...a) => (await import('./ecrans/GestesDifferes.js')).lireExtraFiche(...a);
 const creerArticleEnAttente = async (...a) => (await import('./ecrans/GestesDifferes.js')).creerArticleEnAttente(...a);
 const retirerUnSiteRA = async (...a) => (await import('./ecrans/GestesDifferes.js')).retirerUnSiteRA(...a);
@@ -2327,8 +2343,7 @@ import { CLE_RAPPELS, lireRappels, nouveauRappel, reporterRappel, marquerFait, s
 import { lienNotif as lienNotifRappel } from '../api/_lib/lien-notif.js';
 import { FeuilleRappel, CarteRappelsJour, ListeRappels, BandeauRappel, BoutonRappelVue } from './Rappels.jsx';
 import { NotePaireVue } from './NotePaire.jsx';
-// ⟦→ ecrans/Feuilles2.jsx #2⟧
-import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, lignePartout, planPartout, executerPartout, aussiSur, texteAussiSur } from "./publierPartout.js";
+// ⟦→ ecrans/FeuillesRares.jsx #4⟧
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from "./urssafPrecompte.js";
 import { typesVintedDesProfils } from "./comptePro.js";
@@ -2415,14 +2430,7 @@ import "./design/verre-argent.css";   // (16 nov., lot argent-mieux) Argent lisi
 // Ses règles (src/designV2/design-v2.css, importée par ses composants) sont toutes sous
 // `html[data-design="v2"]` ou des classes `.v2-*` neuves.
 import { useDesignV2, designV2Actif } from "./designV2/reglage.js";
-// ⟦→ ecrans/Comptabilite.jsx #109⟧
-// (21 nov., lot journee-stats) Statistiques · Pilotage et Finances (7 · 30 · 90 j) : le morceau et son modèle (src/aujourdhui/pilotage.js).
-// (11 déc., bugs-ordi) Pendant que son morceau arrive, le Pilotage tient SA place (un écran de haut au moins) : avant, rien n'était
-// posé (fallback null) et ~1 000 px arrivaient d'un coup au-dessus de la vitrine — la page sautait (CLS 0,38, banc ordi-bugs-10dec X1).
-const StatsPilotageV2Paresseux = lazySur(() => import("./aujourdhui/StatsBranche.jsx"));   // l'écran + son modèle (src/aujourdhui/modele.js)
-const StatsPilotageV2 = function StatsPilotageV2(props) {
-  return <Suspense fallback={<div className="n-ps-place" data-ps-place="" aria-hidden="true" style={{ minHeight: 'max(100vh, 1000px)' }}/>}><StatsPilotageV2Paresseux {...props}/></Suspense>;
-};
+// ⟦→ ecrans/EcransRares.jsx #3⟧
 // (19 nov.) « À régler » : chaque chose à faire dans SON onglet — le bloc à la demande, la publication (pastilles) au démarrage.
 const ARegler = aLaDemandeDiscret(() => import("./designV2/ARegler.jsx"));
 import { useARegler } from "./designV2/useARegler.js";
@@ -2437,8 +2445,8 @@ import { BoutonV2, SegmentV2, BoutonIconeV2, RangeeTouchable as RangeeTouchableV
 import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/argent-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/messages-v2.css'; // (8 nov.) style de ./designV2/LigneConversation.jsx, gardé à sa place (son écran est chargé à la demande)
-import { groupesParCompte as groupesParCompteV2, rangerEmails as rangerEmailsV2 } from "./designV2/messagesV2.js";
+import './designV2/messages-v2.css';
+// ⟦→ ecrans/EcransRares.jsx #4⟧
 // ⟦→ ecrans/Comptabilite.jsx #112⟧
 import './designV2/design-v2.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./designV2/LigneAnnonce.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2468,8 +2476,11 @@ import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMai
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
 import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
-import { CaseRisques, avecRisques } from './abonnement/risques.jsx';   // (27 déc.) le risque lié aux plateformes : une case à part au paiement
-import { RecapPaiement } from './abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
+import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
+// ⟦→ ecrans/EcransRares.jsx #5⟧
+import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/logo-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './plateformes/marque-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
 import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
@@ -5838,63 +5849,7 @@ const DEMANDE_REGLAGE_SOUS = { id: null };
 const DEMANDE_SEMAINE = { lundi: null };
 // (11 nov., ebay-complet) Le retour de connexion eBay, gardé pour Comptes eBay (lu une fois à son montage).
 const DEMANDE_RETOUR_EBAY = { v: null };
-// ⟦→ ecrans/Feuilles.jsx #7⟧
-
-// Feuille de SAISIE (remplace window.prompt).
-// (9 nov., DA4) Fermée par Échap, le glisser, le voile ou « retour », elle GARDE ce
-// qui a été tapé : la même question rouverte retrouve la saisie (mémoire de la page,
-// rien d'écrit nulle part). « Annuler » et « Valider » l'oublient.
-const _saisiesGardees = new Map();
-const cleSaisie = (q) => String(q.data || '') + '|' + String(q.title || q.titre || q.desc || '');
-function AskTextSheet({ q, close }) {
-  const initial = q.value == null ? '' : String(q.value);
-  const [v, setV] = React.useState(() => { const g = _saisiesGardees.get(cleSaisie(q)); return g && g.initial === initial ? g.v : initial; });
-  const oublier = () => _saisiesGardees.delete(cleSaisie(q));
-  const garderEtFermer = () => { if (v !== initial) _saisiesGardees.set(cleSaisie(q), { v, initial }); else oublier(); close(null); };
-  const ref = React.useRef(null);
-  // Sur téléphone le clavier ne s'ouvre que si le champ prend le focus tout
-  // seul ; sinon il faut taper dessus, ce que window.prompt n'imposait pas.
-  React.useEffect(() => { const t = setTimeout(() => { try { ref.current.focus(); ref.current.select(); } catch (_) {} }, 60); return () => clearTimeout(t); }, []);
-  const { titre, corps } = sheetTexte(q, tr('rt.ask.saisir'));
-  return (
-    <SheetShell onClose={garderEtFermer} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)}>
-      {/* (15 nov.) L'article dont on parle (la feuille « Quel N° pour cet article ? ») : sa photo, en tête. */}
-      {q.photo !== undefined ? <div data-ask-photo="" style={{marginBottom:10}}>{q.photo ? <PhotoVinted src={q.photo} alt="" style={{width:64,height:64,borderRadius:12,objectFit:'cover',display:'block'}}/> : <PhotoVide taille={64} rayon={12}/>}</div> : null}
-      <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{titre}</div>
-      {corps.length > 0 && (
-        <div style={{fontSize:13,color:C.muted,marginTop:6,lineHeight:1.55,whiteSpace:'pre-wrap'}}>{corps.join('\n')}</div>
-      )}
-      {/* (6 nov.) Une suggestion PROPOSÉE à côté du champ (le prix d'achat au
-          numérotage : « Relier · 32 € ») : SON tap rend { relier: true }, l'appelant
-          relie par l'écriture de « Relier un achat ». Le champ reste vide. */}
-      {q.suggestion ? (
-        <div className="vrm-ask-sugg" data-ask-suggestion="" style={{display:'flex',alignItems:'center',gap:10,marginTop:12,padding:'8px 10px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card}}>
-          {q.suggestion.photo ? <PhotoVinted src={q.suggestion.photo} alt="" loading="lazy" style={{width:40,height:40,borderRadius:8,objectFit:'cover',flexShrink:0}}/> : null}
-          <span style={{flex:1,minWidth:0,fontSize:13,color:C.muted,lineHeight:1.4,overflow:'hidden',textOverflow:'ellipsis',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{q.suggestion.detail}</span>
-          <Bouton variante="secondaire" icone="link" data-ask-relier="" onClick={() => { oublier(); close({ relier: true }); }} style={{flexShrink:0}}>{q.suggestion.bouton}</Bouton>
-        </div>
-      ) : null}
-      {q.suggestion && q.suggestion.autre ? <Bouton variante="discret" icone="search" data-ask-autre="" onClick={() => { oublier(); close({ autre: true }); }} style={{marginTop:4}}>{tr('rt.ask.autreAchat')}</Bouton> : null}
-      <form onSubmit={(e) => { e.preventDefault(); oublier(); close(v); }}>
-        <input ref={ref} value={v} onChange={e => setV(e.target.value)}
-          aria-label={titre}
-          placeholder={q.placeholder || ''}
-          data-ask-champ={q.data || undefined}
-          maxLength={q.max || undefined}
-          inputMode={q.decimal ? 'decimal' : q.numeric ? 'numeric' : undefined}
-          style={{width:'100%',boxSizing:'border-box',marginTop:14,border:`1px solid ${C.border}`,borderRadius:12,background:C.surface,color:C.text,fontSize:17,fontWeight:600,padding:'12px 13px',fontFamily:'inherit',outline:'none'}}/>
-        <div style={{display:'flex',gap:9,marginTop:12}}>
-          <Bouton variante="discret" onClick={() => { oublier(); close(null); }} style={{flex:1}}>
-            {q.cancel || tr('rt.annuler')}
-          </Bouton>
-          <Bouton variante="primaire" type="submit" style={{flex:2}}>
-            {q.ok || tr('rt.ask.valider')}
-          </Bouton>
-        </div>
-      </form>
-    </SheetShell>
-  );
-}
+// ⟦→ ecrans/FeuillesRares.jsx #5⟧
 
 // (11 nov., lot verif-publication) La liste de « vérifier avant de publier » : une
 // ligne par alerte, son geste, POURQUOI elle est là (`POURQUOI_ALERTE`), et
@@ -6165,35 +6120,7 @@ const raisonSyncTr = (r) => {
   for (const [re, cle] of RAISONS_SYNC) { const m = re.exec(t); if (m) return tr(cle, { n: m[1] || '' }); }
   return t;
 };
-function PanneauSync({ onFermer, onReglages }) {
-  const [, maj] = React.useReducer((x) => x + 1, 0);
-  React.useEffect(() => { const off = onSyncChange(() => maj()); const t = setInterval(maj, 5000); const f = (e) => { if (!e.target.closest || !e.target.closest('[data-sync-panneau],.vrm-sync-status')) onFermer(); }; document.addEventListener('pointerdown', f);
-    // (1er nov., banc tous-boutons) Échap le referme aussi, comme toucher à côté.
-    const echap = (e) => { if (e.key === 'Escape') onFermer(); }; document.addEventListener('keydown', echap);
-    return () => { off(); clearInterval(t); document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', echap); }; }, []);
-  const i = _syncInfo;
-  const h = (t) => t ? heureLangue(t) : null;
-  // (2 nov.) Jamais « tout est sauvegardé » tant que la file d'envoi n'est pas vide.
-  let enAttente = 0; try { enAttente = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { enAttente = 0; }
-  const titre = enAttente && i.etat !== 'saving' ? tr('rt.sync.enAttenteN', { n: enAttente }) : i.etat === 'synced' ? tr('rt.sync.toutSauve') : i.etat === 'saving' ? tr('rt.sync.enCours') : i.etat === 'loading' ? tr('rt.sync.chargement') : i.etat === 'refus' ? tr('rt.sync.bloquee') : i.etat === 'error' ? tr('rt.sync.pasPartie') : tr('rt.sync.attente');
-  const sec = i.reprise ? Math.max(0, Math.round((i.reprise - Date.now()) / 1000)) : null;
-  return (
-    <div data-sync-panneau={i.etat} role="dialog" aria-label={tr('rt.sync.nom')} data-noswipe="1"
-      style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 9500, width: 'min(320px, calc(var(--vrm-vw100, 100vw) - 32px))', background: C.card, color: C.text, border: `1px solid ${C.border}`, borderRadius: 14, boxShadow: C.shadowLg || '0 16px 48px rgba(0,0,0,.18)', padding: '14px 16px', fontSize: 13, lineHeight: 1.5, textAlign: 'left' }}>
-      <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, letterSpacing: '-.01em' }}>{titre}</div>
-      {i.okAt && <div style={{ color: C.muted }}>{tr('rt.sync.reussieA', { h: h(i.okAt) })}</div>}
-      {!i.okAt && i.etat !== 'synced' && <div style={{ color: C.muted }}>{tr('rt.sync.aucune')}</div>}
-      {(i.etat === 'error' || i.etat === 'refus') && <div data-sync-raison style={{ marginTop: 6 }}>{tr('rt.sync.pourquoi', { raison: raisonSyncTr(i.raison) })}</div>}
-      {i.etat === 'error' && <div style={{ color: C.muted, marginTop: 6 }}>{sec != null ? tr('rt.sync.rienPerduDans', { s: sec }) : tr('rt.sync.rienPerdu')}</div>}
-      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        {/* (5 nov., chantier H) Les boutons de l'app (`Bouton`), plus trois dessins faits main. */}
-        {i.etat === 'error' && <Bouton variante="primaire" taille="petit" data-sync-reessayer="" onClick={() => { reprendreSyncMaintenant(); maj(); }}>{tr('rt.sync.reessayer')}</Bouton>}
-        {i.etat === 'refus' && <Bouton variante="primaire" taille="petit" onClick={() => location.reload()}>{tr('rt.sync.recharger')}</Bouton>}
-        <Bouton variante="secondaire" taille="petit" onClick={onReglages}>{tr('rt.sync.parametres')}</Bouton>
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/FeuillesRares.jsx #6⟧
 if (typeof window !== 'undefined') window.addEventListener('online', () => { if (_syncInfo.etat === 'error' || fileNonVide()) { _repriseN = 0; setTimeout(() => reprendreSyncMaintenant(), 500); } signalerFile(); });
 const reprendreSyncMaintenant = () => { if (_repriseT) { clearTimeout(_repriseT); _repriseT = null; } cloudPush(); };
 
@@ -7463,13 +7390,7 @@ function gesteChezToi(carte, reponse, raison, apres = null) {
 // (13 nov., point 14) La même feuille, ouverte PAR-DESSUS la fiche « Tout sur le N° » (z 9000) : un relais stable
 // (défini une fois : un composant recréé à chaque rendu viderait le champ tapé).
 const SheetShellSurFiche = (props) => <SheetShell {...props} z={Z_CONFIRMATION}/>;
-function PrixAchatCoque({ txs, onPoser, onFermer }) {
-  const l = React.useSyncExternalStore(abonnerDemandesPrix, lireDemandesPrix);
-  if (l === undefined) return null;
-  const voulu = Array.isArray(txs) && txs.length ? new Set(txs.map(String)) : null;
-  const ventes = (Array.isArray(l) ? l : []).filter((v) => !voulu || voulu.has(String(v.tx)));
-  return <FeuillePrixAchat ventes={ventes} onEnregistrer={onPoser} onFermer={onFermer} Feuille={SheetShell} Bouton={Bouton}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #7⟧
 function PiluleAnnulerCoque() {
   const enHaut = React.useSyncExternalStore(abonnerFeuilles, uneFeuilleOuverte);
   return <PiluleAnnuler gestes={_gestes} enHaut={enHaut}/>;
@@ -19869,8 +19790,7 @@ const entreeOnglet = (id) => {
 // Ouvrir une place de la barre (ou sa tuile dans « Plus ») : le même chemin que la barre d'aujourd'hui.
 // (23 déc.) Un SITE ouvre SON espace (le dernier onglet ouvert), d'où qu'on le touche (Menu « Sites », colonne) — jamais l'écran d'avant.
 const ouvrirOnglet = (id, setTab) => { const t = entreeOnglet(id); if (!t || !setTab) return; revenirSurOnglet(); if (t.site) { noterNavigationSimple(t.id); if (NAV_ESPACE.aller) allerEspace(t.site, ''); else setTab(t.id); } else ouvrirEntree(t, setTab); };
-// (23 déc., navigation « comme Boursorama ») « Modifier les onglets » ouvre « Modifier la barre » du NIVEAU 1 (SA barre, `vrm_barres`).
-const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } })); } catch (_) {} };
+// ⟦→ ecrans/EcransRares.jsx #6⟧
 // ⚠️ (14 déc., barre-laterale) UNE LIGNE DU MENU DU COMPTE (colonne de l'ordinateur) : icône 20 · libellé · coche quand l'outil
 // est allumé (`coche` défini ⇒ `menuitemcheckbox`). `ferme` : le menu se referme au clic (une destination, un geste qui ouvre
 // une feuille) ; un interrupteur le laisse ouvert (on voit la coche changer).
@@ -20572,79 +20492,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
 // rapides (cacher les montants, mode stream) et l'état de la synchronisation. Tout ce qu'il y avait dans « Plus » y est,
 // sauf ce qui est déjà dans la barre et l'en-tête (les cinq onglets, la bulle Messages) ou dans Paramètres (Tout va bien ?, Mon profil, État des actions).
 // (13 déc., revue navigation) Le Menu porte la barre du bas seulement quand SA barre a « Plus » (le Menu est alors l'onglet « Plus »).
-function BarreCoqueMenu() { return null; }   // (24 déc.) le Menu n'est jamais une place de la barre (plus de « Plus ») : pas de barre sous lui
-function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
-  useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
-  const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
-  const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
-  const montants = useMontantsCaches();
-  const presentation = usePresentation();
-  const stream = useStream();
-  const uid = (AUTH.user && AUTH.user.id) || '';
-  const mail = String((AUTH.user && AUTH.user.email) || '').trim();
-  // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
-  // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
-  const prenomCoque = String(load('vrm_prenom', '') || '').trim();
-  const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
-  const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
-  // (9 déc., onglets-au-choix ; 10 déc., barre eBay) SA barre : quand elle porte « Plus » (ou qu'eBay y a pris la place d'Argent), ce
-  // Menu porte en tête ses écrans hors de la barre, et « Modifier ».
-  const proprioMenu = useEstProprietaire();   // (22 déc., admin-visible) « Administration » en tête des Outils
-  const nPubMenu = useNbPublications();
-  const tousGroupes = groupesMenu({ tab, setTab, badges, sites, taille: 22, idsN1: idsNiveau1(), proprio: proprioMenu, nPub: nPubMenu });
-  const groupePlus = tousGroupes.find((g) => g.cle === 'plus') || null;
-  const groupes = tousGroupes.filter((g) => g !== groupePlus);
-  const boutonModifier = <Natif.Bouton variante="texte" onClick={ouvrirModifierOnglets} className="n-grille-menu-action" attrs={{ 'data-onglets-modifier-ouvrir': 'plus' }}>{tr('onglets.modifier')}</Natif.Bouton>;
-  void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
-  // (12 déc., lot apercu-net) `streamVisible` est de nouveau LU : le 9 déc. (v4) l'interrupteur Stream était montré à tous dans le
-  // Menu (rangée entière touchable) alors que Julien l'avait voulu caché tant qu'il ne l'a pas choisi (6 nov.) ; allumé par
-  // mégarde, il floutait l'aperçu des bordereaux sans rien dire au téléphone. Allumé, il reste visible pour l'éteindre.
-  // (10 déc., budget de vitesse) sa feuille v4 arrive à l'ouverture (src/natif/cssArgentV4.js) : rien n'est dessiné sans elle.
-  const [cssPret, poserCssPret] = React.useState(cssMenuV4Pret);
-  React.useEffect(() => { if (cssPret) return undefined; let vivant = true; chargerCssMenuV4().then(() => { if (vivant) poserCssPret(true); }); return () => { vivant = false; }; }, [cssPret]);
-  if (!cssPret) return null;
-  return (
-    <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
-      {/* (26 déc.) À l'ordinateur, le nom de l'écran sur la ligne du haut (au téléphone, la coque l'écrit). */}
-      <h1 className="ro-menu-titre">{nomDuMenu()}</h1>
-      {/* (26 déc.) Deux colonnes à l'ordinateur (les écrans · le compte et l'état) ; au téléphone, l'ordre d'avant (CSS `order`). */}
-      <div className="ro-menu-cote">
-      {/* (23 déc., finitions — décision réversible) Le centre de notifications en tête du Menu : 2 touchers au téléphone (rond grille,
-          puis cette rangée) au lieu de 3 par Paramètres. Le nombre vient de la même source que la cloche ; rien à 0 ni pas su. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu) }}>
-        <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
-          onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
-      </Natif.Groupe>
-      {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
-      <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
-      {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone (le rond du Menu est partout ;
-          Aujourd'hui n'a pas de place pour une 4e icône — banc onglets-v3, 3 ronds au plus) : la même loupe que ⌘K. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-recherche': '' }}><Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/></Natif.Groupe>
-      <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
-        nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
-        onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
-      {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
-          Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
-      <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
-        {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
-        {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
-        {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
-            filmes : comme le Stream (#2005), ils ne sont ici que ALLUMÉS (pour les éteindre d'un toucher). */}
-        {montants ? <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/> : null}
-        {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
-        {presentation ? <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null}
-        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
-            (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
-        {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
-      </Natif.Groupe>
-      </div>
-      <div className="ro-menu-ecrans">
-      {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
-      {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
-      </div>
-    </div>
-  );
-}
+function BarreCoqueMenu() { return null; }
+// ⟦→ ecrans/EcransRares.jsx #7⟧
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») LES DEUX NIVEAUX. La coque (AppCoeur) calcule l'espace de l'écran montré et pose ici
 // ses gestes (`NAV_ESPACE`) : entrer dans un espace sur un onglet (le dernier ouvert, sinon le premier de SA barre), revenir au niveau 1
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
@@ -21183,30 +21032,7 @@ function PorteRetourVacances({ comptes }) {
   if (!due) return null;
   return <Suspense fallback={null}><VacancesRetourSeul comptes={comptes || []} auto/></Suspense>;
 }
-// (26 déc., Julien : « au moment de son inscription, il doit dire est-ce que tu voudrais t'afficher dans la carte… ») LA PORTE DE LA
-// COMMUNAUTÉ d'un nouveau compte : son groupe d'abord (le lien d'invitation gardé pendant l'inscription ouvre « Mes groupes », une fois
-// par ouverture), sinon l'étape « Me montrer », UNE fois (src/communaute/accueilCommunaute.js). Rien n'est chargé pour un compte d'avant.
-const EtapeCommunaute = aLaDemandeDiscret(() => import('./communaute/Visibilite.jsx').then((m) => ({ default: m.EtapeCommunaute })));
-let groupeOuvertIci = false;
-function PorteCommunaute({ user, tab, setTab, occupe }) {
-  const abo = useAbonnementLu();
-  const [etat, setEtat] = useStateCle(CLE_ACCUEIL_COMMUNAUTE, () => load(CLE_ACCUEIL_COMMUNAUTE, null));
-  const [montree, setMontree] = React.useState(false);
-  const acces = abo && typeof abo === 'object' && typeof abo.acces === 'boolean' ? (abo.proprietaire === true || (abo.acces === true && !etatAbonnement(abo).lectureSeule)) : null;
-  const attente = groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, meta: user && user.user_metadata, fait: (etat && etat.groupe) || '' });
-  const poser = (e) => { setEtat(e); save(CLE_ACCUEIL_COMMUNAUTE, e); };
-  React.useEffect(() => {
-    if (acces !== true || occupe || montree) return undefined;
-    if (attente && !groupeOuvertIci) { groupeOuvertIci = true; if (tab !== 'communaute') setTab('communaute'); return undefined; }
-    if (attente || tab !== 'journee' || !etapeCommunauteDue({ user, etat: load(CLE_ACCUEIL_COMMUNAUTE, null), nuageLu: isCloudReady(), acces, occupe })) return undefined;
-    // Un court répit après l'arrivée ; marquée DÈS qu'elle s'ouvre (réglage synchronisé) : plus jamais, répondue ou non.
-    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; poser(marquerCommunauteVue(e)); setMontree(true); }, 1500);
-    return () => clearTimeout(t);
-  }, [acces, occupe, montree, tab, attente && attente.code]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!montree) return null;
-  return <EtapeCommunaute headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}
-    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #8⟧
 const nouveauPourCommunaute = (u) => { const t = Date.parse((u && u.created_at) || ''); let lien = false; try { lien = !!localStorage.getItem('vrm_groupe_lien'); } catch (_) {} return lien || !!(u && u.user_metadata && u.user_metadata.groupe) || (Number.isFinite(t) && t >= Date.parse(COMMUNAUTE_DEPUIS)); };
 function PorteBandeauVacances({ tab }) {
   const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
@@ -22984,42 +22810,7 @@ function useAbonnementLu() {
 }
 // ⟦→ ecrans/ReglagesPanneaux.jsx #8⟧
 export { PlateformesSetting };
-// ── MA CONFIGURATION, BRANCHÉE (9 nov.) ─────────────────────────────────────
-// Ce que l'écran plein écran reçoit : les clés TELLES QU'ENREGISTRÉES (rien
-// d'interprété ici, src/configurationDepart.js pré-sélectionne), la ligne
-// `push_prefs` LUE (trois états), et l'écriture : `save` rend son issue locale
-// (`quand(ok)`), la ligne des notifications est réécrite entière, comme dans
-// Paramètres → Notifications. Un refus n'avance pas l'étape.
-// (12 nov., revue de robustesse, point 18) Seul ce que Ma configuration a changé
-// (de `avant`, la ligne qu'elle a lue, à `next`) est posé sur la ligne RELUE, par
-// comparer-et-échanger (src/ligneCas.js) : un réglage fait ailleurs entre-temps reste.
-async function ecrirePushPrefs(next, avant) {
-  try {
-    const res = await ecrireDifference({ base: SUPABASE_URL, id: 'push_prefs', entetes: (x) => ({ ...sbAuth(), ...(x || {}) }), estampille: withOwner,
-      avant: avant && typeof avant === 'object' ? avant : {}, apres: next });
-    return !!(res && res.ok);
-  } catch (_) { return false; }
-}
-function ConfigurationDepartApp({ onFin, seule = null }) {
-  const p = useProfilVendeur();
-  const lus = React.useMemo(() => ({
-    jeVends: load(CLE_JE_VENDS, null), plateformes: load(CLE_PLATEFORMES, null), regime: load('vinted_regime', null),
-    pays: load(CLE_PAYS, null), paysMeta: (AUTH.user && AUTH.user.user_metadata && AUTH.user.user_metadata.pays) || null, paysDevine: paysDevine(),   // (22 déc.)
-    microOptions: load('vrm_micro_options', null), rythme: load('vinted_urssaf_freq', null), tauxBrut: load('vinted_urssaf_taux', null),
-    societeTva: load(CLE_SOCIETE_TVA, null), numeroEcrit: load(CLE_NUMERO_ECRIT, null),
-    affichage: load(CLE_AFFICHAGE, null), configuration: load(CLE_CONFIGURATION, null),
-    // (19 nov., lot stock-etiquetage) la série des prochains N°, la lettre des anciens (refusée), l'étiquette.
-    prefixe: load('vrm_num_prefixe', ''), archive: archiveNumeros(), etiquetage: load('vrm_etiquetage', null),
-  }), []);
-  // La lettre des N° passe aussi par la copie locale (lue tout de suite par les champs N°, comme Paramètres).
-  const ecrire = React.useCallback((liste) => Promise.all((liste || []).map((w) => w.ligne
-    ? ecrirePushPrefs(w.valeur, w.avant)
-    : new Promise((res) => { if (w.cle === 'vrm_num_prefixe' && !ecrireCopieLocale(w.cle, w.valeur)) { res(false); return; } save(w.cle, w.valeur, (ok) => res(ok !== false)); if (w.cle === 'vrm_num_prefixe') { try { window.dispatchEvent(new Event('vrm-prefixe')); } catch (_) {} } }))).then((r) => r.every(Boolean)), []);
-  // (11 nov., lot DJ2) La question seule « Tu vends quoi ? » : « Plus tard » ⇒ `vu` (rien d'autre).
-  const vuSeule = React.useCallback(() => { const w = ecritureVendsVu(load(CLE_JE_VENDS, null)); return w ? ecrire([w]) : Promise.resolve(true); }, [ecrire]);
-  const fermer = () => { if (seule) { vuSeule(); onFin && onFin('plusTard'); return; } if (!lireConfiguration(load(CLE_CONFIGURATION, null))) save(CLE_CONFIGURATION, { etat: 'plusTard', at: new Date().toISOString(), statut: null, version: 1 }); onFin && onFin('plusTard'); };
-  return <><FermeAuRetour fermer={fermer}/><ConfigurationDepart seule={seule} onPlusTardSeule={seule ? vuSeule : null} lus={lus} relies={p.relies || {}} contexte={p.contexte || null} entreprise={{ lireReglage, ecrireReglage, chercherEntreprise }} lirePushPrefs={() => lireReglage('push_prefs')} ecrire={ecrire} onFin={(etat) => { toast(seule ? (etat === 'fait' ? tr('td.cfg.motsAdaptes') : tr('td.cfg.choisirPlusTard')) : etat === 'fait' ? tr('td.cfg.enregistree') : tr('td.cfg.choixGardes')); onFin && onFin(etat); }}/></>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #9⟧
 // La carte de Ma journée qui RAMÈNE à la configuration (elle remplace la question
 // « Où vends-tu ? » posée ici avant le 9 nov.) : seulement si elle a été mise de côté,
 // ou jamais faite ni le choix des plateformes (un propriétaire, qui n'est pas interrompu).
@@ -23324,23 +23115,7 @@ function ParcoursArriveeApp({ comptes, retenu = false, onNav, onOuvert }) {
 }
 // ⟦→ ecrans/ReglagesPanneaux.jsx #9⟧
 export { VerifierInstallationApp };
-
-// (22 nov., choix n° 1 de Julien) STATISTIQUES D'UN COMPTE NEUF : l'ancien écran « Bienvenue » (logo, guide, « Déjà des
-// données ? ») posé PAR-DESSUS les cartes vides de Statistiques est remplacé par UN état natif, un seul à la fois —
-// la règle `etatStatsNouveau` (src/statsNouveau.js) : 'attente' (squelette), 'pasSu' (pas pu lire + Réessayer), 'vide'
-// (le `Vide` : icône, une phrase, « Relier un compte »). La tête (titre et segments d'Argent) reste la même que l'écran plein.
-function StatsNouveau({ etat, onNav, sousNav = null }) {
-  return (
-    <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" data-stats-nouveau={etat} style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
-      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}</div> : null}/>
-      {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
-        : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
-            action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
-    </div>
-  );
-}
+// ⟦→ ecrans/EcransRares.jsx #8⟧
 
 // ── CA eBay = commandes PAYÉES (propriétaire unique de la règle, §11) ───────
 // La MÊME règle que la carte « payées » de l'écran eBay : une commande compte
@@ -25784,93 +25559,7 @@ function EntreePublierAilleurs({ site }) {
     </div>
   );
 }
-// ⟦→ ecrans/Feuilles.jsx #17⟧
-// ══════════════════════════════════════════════════════════════════════════════
-// (14 nov., lot argent-prix) LES DEUX FEUILLES DE LA COQUE — chargées à la demande (src/ArgentPrix.jsx)
-// ══════════════════════════════════════════════════════════════════════════════
-const EcartsPrixFeuilleL = lazySur(() => import('./ArgentPrix.jsx').then((m) => ({ default: m.EcartsPrixFeuille })));
-// ⟦→ ecrans/Comptabilite.jsx #227⟧
-// Les listes Leboncoin et Vestiaire (trois états : undefined en cours · null pas lu · objet).
-function useAnnoncesAutresSites() {
-  const [autres, setAutres] = React.useState(undefined);
-  React.useEffect(() => {
-    let mort = false;
-    Promise.all([lbcListingsSession().catch(() => null),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens`).catch(() => null)]).then(([lbc, vc]) => {
-      const vcL = Array.isArray(vc) ? (vc[0] || {}) : null;
-      if (!mort) setAutres({ lbcItems: lbc ? lbc.items || {} : null, lbcPubliees: lbc ? lbc.publiees || {} : null, vcItems: vcL ? (vcL.items || {}) : null, vcLiens: vcL ? (vcL.liens || {}) : {} });
-    });
-    return () => { mort = true; };
-  }, []);
-  return autres;
-}
-// 121 — LA MÊME PAIRE À DEUX PRIX : chaque N° EN LIGNE sur Vinted, ses autres sites PAR IDENTITÉ
-// (`sitesPrixDe`, la règle de « Changer le prix »), comparés par `ecartsPrix`. Rien n'est changé :
-// « Changer le prix » ouvre la feuille habituelle de ce N°.
-function HoteEcartsPrix({ comptes, numData, onFermer, onChanger }) {
-  const { paires, pret } = useEbayPaires(comptes);
-  const autres = useAnnoncesAutresSites();
-  const res = React.useMemo(() => {
-    if (!pret || !Array.isArray(paires) || autres === undefined || !numData) return null;
-    const vus = new Set(), groupes = [], manques = new Set();
-    for (const p of paires) {
-      if (!p || p.chezMoi) continue;
-      const k = cleNum(p.num);
-      if (!k || vus.has(k)) continue;
-      vus.add(k);
-      const { rn } = rechercheParNumero(String(p.num), numData, comptes);
-      if (!rn || rn.etat === 'invalide') continue;
-      const r = sitesPrixDe(String(p.num), rn, autres);
-      for (const m of r.manques) manques.add(m);
-      groupes.push({ num: k, sites: r.sites.map((x) => ({ site: x.site, id: x.id, prix: x.prix, devise: x.devise, titre: x.titre })) });
-    }
-    const reglage = load(CLE_PRIX_PARTOUT, null);
-    return { ...ecartsPrix(groupes, { prixAttendu: (site, p) => prixParSite(site, p, reglage) }), manques: [...manques] };
-  }, [pret, paires, autres, numData, comptes]);
-  return <Suspense fallback={null}><EcartsPrixFeuilleL res={res} manques={res ? res.manques : []} onChanger={onChanger} onFermer={onFermer} Retour={FermeAuRetour}/></Suspense>;
-}
-// 114 — REMETTRE LES PRIX D'UN SOLDE FINI : le prix ACTUEL lu par identité (Vinted : la paire en ligne ;
-// Leboncoin, Vestiaire : leurs annonces captées), puis UNE commande par paire, seulement depuis le bouton
-// « Remettre N prix » (RemiseSoldesFeuille) — `commandeRemise` porte `remise:true` + le prix d'origine,
-// l'extension 5.376 refuse toute hausse sans eux. 45/h, compte de l'onglet, relu : le chemin de baisse.
-function HoteRemiseSoldes({ comptes, onFermer }) {
-  const { paires, pret, enLigne } = useEbayPaires(comptes);
-  const autres = useAnnoncesAutresSites();
-  const [etat, setEtat] = React.useState(() => load(CLE_SOLDES, null));
-  const proposes = React.useMemo(() => soldesARemettre(etat), [etat]);
-  const lignes = React.useMemo(() => {
-    const prixVinted = (p) => {
-      if (!pret || !Array.isArray(paires)) return undefined;
-      const x = paires.find((q) => String(q.id) === String(p.id) && String(q.uid || '') === String(p.uid || ''));
-      if (x) return x.prix == null ? undefined : Number(x.prix);
-      return enLigne instanceof Set && !enLigne.has(String(p.id)) ? null : undefined;
-    };
-    const prixAutre = (p) => {
-      if (autres === undefined) return undefined;
-      if (p.site === 'leboncoin') { if (!autres.lbcItems) return undefined; const a = autres.lbcItems[String(p.id)]; return !a || String(a.status || '').toLowerCase() !== 'active' ? null : (a.price == null ? undefined : Number(a.price)); }
-      if (!autres.vcItems) return undefined;
-      const it = autres.vcItems[String(p.id)];
-      if (!it || etatAnnonceVcBrut(it, false, null) !== 'en-ligne') return null;   // (12 déc., lot vestiaire) la règle unique « en ligne »
-      const v = it.prix && typeof it.prix === 'object' ? it.prix.valeur : it.prix;
-      return v == null ? undefined : Number(v);
-    };
-    return proposes.flatMap((s) => lignesRemise(s.paires, (p) => (p.site === 'vinted' ? prixVinted(p) : prixAutre(p))).map((l) => ({ ...l, soldeId: s.id })));
-  }, [proposes, pret, paires, enLigne, autres]);
-  const sites = new Set(lignes.filter((l) => l.action === 'remettre').map((l) => l.site));
-  const rx = sites.has('vinted') ? raisonExtGlobale(false, { cap: 'remiseprix', role: 'remet tes prix sur Vinted' }) : null;
-  const ecrire = (f) => { if (!isCloudReady()) return; const n = f(load(CLE_SOLDES, null)); save(CLE_SOLDES, n); setEtat(n); };
-  // (20 nov., décision de Julien) « Remettre les prix » se fait dans l'extension : la feuille dit les prix (lu → origine)
-  // et ouvre le panneau, site par site, sur ces annonces. Rien n'est remis d'ici ; « Garder » (SA base) reste.
-  void rx; void commandeRemise; void issueRemise; void noterRemise;
-  const aRemettre = (lignes || []).filter((l) => l.action === 'remettre');
-  const sitesR = [...new Set(aRemettre.map((l) => l.site))];
-  return <FeuilleExtension action="remettrePrix" site={sitesR[0] || 'vinted'} ids={aRemettre.filter((l) => l.site === (sitesR[0] || 'vinted')).map((l) => String(l.id))} onFermer={onFermer} attrs={{ 'data-remise-ext': aRemettre.length }}>
-    <Natif.Groupe>{(lignes || []).slice(0, 40).map((l) => <Natif.Rangee key={l.site + ':' + l.id} titre={l.titre || tr('actionsExt.sansTitre')} sousTitre={l.site}
-      valeur={l.de != null ? prixLigneExt(l.de) + ' → ' + prixLigneExt(l.vers) : prixLigneExt(l.vers)}/>)}</Natif.Groupe>
-    {sitesR.slice(1).map((sx) => <BoutonExtension key={sx} action="remettrePrix" site={sx} ids={aRemettre.filter((l) => l.site === sx).map((l) => String(l.id))}/>)}
-    <Natif.Bouton variante="texte" large onClick={() => { for (const so of proposes) ecrire((e) => garderSolde(e, so.id)); onFermer(); }}>{tr('actionsExt.garderSoldes')}</Natif.Bouton>
-  </FeuilleExtension>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #10⟧
 // ⟦→ ecrans/Feuilles.jsx #18⟧
 // ⟦→ ecrans/Vestiaire.jsx #9⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -26151,25 +25840,7 @@ function AchatsSiteLeboncoin({ lbcVentes }) {
   const lbcOuvert = useCompteLbcOuvert();
   return <AchatsSiteLazy site="leboncoin" lbcVentes={lbcVentes} floute={(o) => lbcFloute(lbcOuvert, o.account)}/>;
 }
-function AchatsVestiaire() {
-  const [d, setD] = React.useState(undefined);   // undefined en cours · null pas su · objet
-  const vcOuvert = useCompteVcOuvert();
-  const relire = React.useCallback(async () => {
-    // (1er nov.) Relue une fois sur un échec passager (`lireBaseRelue`).
-    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_achats&select=achats:data->achats,lecture:data->lecture`);
-    if (!Array.isArray(j)) { setD(null); return; }
-    const a = j[0] && j[0].achats;
-    setD({ achats: a && typeof a === 'object' && !Array.isArray(a) ? a : null, lecture: (j[0] && j[0].lecture) || null });
-  }, []);
-  React.useEffect(() => { relire(); }, [relire]);
-  React.useEffect(() => {
-    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
-    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
-  }, [relire]);
-  // (20 nov.) La disposition des achats Vinted : `src/achats/AchatsSite.jsx` (chargé avec l'écran).
-  // (20 nov., intégration 5.410) Le flou des achats d'un AUTRE compte Vestiaire (`vcFloute`, audit-regroupe-comptes S7) reste.
-  return <AchatsSiteLazy site="vestiaire" d={d} floute={(v) => vcFloute(vcOuvert, v.compte)}/>;
-}
+// ⟦→ ecrans/EcransRares.jsx #9⟧
 function VestiaireMesure() {
   const [m, setM] = useState(undefined);
   useEffect(() => { let stop = false; (async () => {
@@ -31014,26 +30685,8 @@ const OUTILS_BARRES = { load, save, onCloudReady, cle: CLE_BARRES };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
 // (13 déc., lot stats-achats) Ce que lit la marge par marque des Statistiques d'achats (le relevé des ventes et ses annonces).
 const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs, extractBrand, load, save, fetchVintedAccounts, lireComptesTiers, relier: relierDepuisPlus };   // (15 déc., parcours) + sa réponse synchronisée, ses comptes d'achat (Vinted, Kops, V-Tools), « relier »   // (15 déc.) + la marque écrite dans le titre d'une vente (coefficient par marque)
-poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });   // (15 déc. soir) la section « Achats » de Ma journée
-// ⟦→ ecrans/Comptabilite.jsx #249⟧
-// (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
-// sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
-// le morceau (src/aujourdhui/StatsBranche.jsx) range tout par `statsFenetre` (src/aujourdhui/pilotage.js). Aucune règle ici.
-function StatsPilotageApp({ liveStats, onNav, comptes = null, panelOff = null }) {
-  const liveCoque = React.useContext(LiveStatsCarte);
-  const live = liveStats || liveCoque;
-  const S = useSourcesCarte(live);
-  const valeurSel = React.useCallback((id, p, sel) => sansCompteSur(valeurChiffre(id, { id, p }, S, sel, REGLES_CARTE, Date.now()), S), [S]);
-  const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
-  // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
-  let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
-  const large = useArgentLarge();
-  const comptesLien = large && onNav ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} className="n-arg-comptes n-ps-comptes" onClick={() => onNav('vintedaccounts')}/> : null;
-  return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto} comptesLien={comptesLien}
-    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
-    onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
-    onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
-}
+poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });
+// ⟦→ ecrans/EcransRares.jsx #10⟧
 // ⟦→ ecrans/MaSemaine.jsx #3⟧
 // Le liveStats de la coque, donné à toute carte sans le passer de main en main
 // (les écrans eBay ou Vestiaire ne le reçoivent pas) : la MÊME valeur que Ma journée.
@@ -31114,27 +30767,7 @@ export function useNumAVenir() {
     };
   }, [txItem]);
 }
-// ═══════════════════════════════════════════════════════════════════════════
-// (15 nov.) L'ÉCRAN « ARGENT À VENIR », MONTÉ PAR LA COQUE — un toucher depuis Ma journée,
-// Ventes et Argent (`ouvrirArgentAVenir`, l'événement `vrm:argent-a-venir`). Il lit trois
-// sommes, chacune de SA règle, jamais additionnées : l'argent à venir (`liveStats.aVenir`,
-// src/argentAVenir.js), le porte-monnaie Vinted (`walletDispo`, déjà versé) et le reçu du mois
-// (`valeurChiffre('recu')`, la case de la carte des chiffres : daté au versement).
-// ═══════════════════════════════════════════════════════════════════════════
-function ArgentAVenirOuvert({ liveStats, onClose }) {
-  const S = useSourcesCarte(liveStats);
-  const sel = { site: 'toutes', compte: null, periode: null };
-  const r = sansCompteSur(valeurChiffre('recu', { id: 'recu', p: 'mois' }, S, sel, REGLES_CARTE), S);
-  const mois = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
-  const recu = r && r.valeur != null ? { valeur: r.valeur, partiel: !!r.partiel, mois } : { valeur: null, mois, raison: r ? raisonCourte(r) : '' };
-  const L = liveStats || {};
-  const porteMonnaie = L.walletDispo != null || Array.isArray(L.walletParCompte)
-    // (28 déc., constat app-chiffres) Un porte-monnaie lu sur deux : la somme est un minimum, dite (« au moins · 1 compte sur 2 »).
-    ? { dispo: L.walletDispo != null ? L.walletDispo : null, attente: L.walletAttente != null ? L.walletAttente : null, comptes: Array.isArray(L.walletParCompte) ? L.walletParCompte : [], partiel: L.walletSur > L.walletComptes, n: L.walletComptes, m: L.walletSur }
-    : null;
-  const numDe = useNumAVenir();
-  return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #11⟧
 function ChoixNotifsHoteApp() {
   const [demande, setDemande] = React.useState(null);   // la dernière demande d'ouverture ({ mode })
   React.useEffect(() => {
@@ -31205,42 +30838,7 @@ function ApercuUnCoque() {
   const fin = (r) => { const res = q.resolve; setQ(null); res(r); };
   return <ApercuUnFeuille q={q} fin={fin}/>;
 }
-function ApercuUnFeuille({ q, fin }) {
-  // (2 déc., lot bordereau-format) `format` : le papier de CET aperçu (la pastille le rappelle ; un toucher passe d'A4 à
-  // 10×15 et retour, écrit `vrm_imprimante` — LE réglage — et l'impression suit le papier montré).
-  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true, format: imprMode(q.imprimante) === 'thermique' ? 'thermique' : 'normale' });
-  const [entree, setEntree] = React.useState({ etat: 'encours', res: null });
-  const n0 = React.useRef(0);
-  const etatRef = React.useRef(etat); etatRef.current = etat;
-  const composer = React.useCallback(async (places, fmt) => {
-    const k = ++n0.current; setEntree((e) => ({ ...e, etat: 'encours' }));
-    try {
-      const it = { numero: q.numero || '', title: q.title || '', pdfBuf: q.octets, cle: 'un', site: q.site || '', places: places && places.un ? places.un : null };
-      const r = await composerBordereaux([it], null, { imprimante: fmt || etatRef.current.format, apercu: false });
-      if (k === n0.current) setEntree({ etat: 'pret', res: { ...r, items: [{ cle: 'un', numero: q.numero || '', title: q.title || '' }] } });
-    } catch (e) { if (k === n0.current) setEntree({ etat: 'echec', res: null, err: e }); }
-  }, [q]);
-  React.useEffect(() => { composer({}); }, [composer]);
-  const poser = (cle, quoi, b, pose, facteur = 1) => {
-    const v = (pose.place && pose.place.v) || 0;
-    const place = quoi === 'n' ? { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W), v } : { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W) };
-    if (etat.tous) {
-      let r = reglageTamponsChoisi();
-      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: etat.format !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
-      ecrireReglageTampons(avecPlace(r, pose.cle, quoi, place));
-    }
-    const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: place } };
-    setEtat((x) => ({ ...x, places })); composer(places);
-  };
-  const origine = (cle, quoi, pose) => {
-    if (etat.tous) ecrireReglageTampons(avecPlace(reglageTamponsChoisi(), pose.cle, quoi, null));
-    const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: null } };
-    setEtat((x) => ({ ...x, places })); composer(places);
-  };
-  const changerPapier = () => { const f = etat.format === 'thermique' ? 'normale' : 'thermique'; try { save('vrm_imprimante', f); } catch (_) {} setEtat((x) => ({ ...x, format: f, places: {} })); composer({}, f); };
-  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false} onPapier={changerPapier}
-    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null, imprimante: etat.format })} onFermer={() => fin(null)}/>;
-}
+// ⟦→ ecrans/FeuillesRares.jsx #12⟧
 function PlaceurTampon() {
   const [q, setQ] = React.useState(null);
   React.useEffect(() => { _placeurTampon = (o) => setQ(o); return () => { _placeurTampon = null; }; }, []);
@@ -33537,79 +33135,7 @@ function PorteAbonnement({ uid, children }) {
 // ⇒ rien n'est proposé. Les autres vendeurs : rien ne change.
 const MFA_PLUS_TARD_MS = 7 * 86400000;
 const cleMfaPlusTard = (uid) => 'vrm_mfa_plus_tard_' + String(uid || '');
-function AbonnementRequis({ info }) {
-  const [occupe, setOccupe] = React.useState(false);
-  const [msg, setMsg] = React.useState('');
-  // Un prélèvement qui échoue depuis plus de 14 jours : l'abonnement existe
-  // encore chez Stripe, on ne lui en vend pas un second — on l'envoie mettre
-  // sa carte à jour (sinon « S'abonner » répondrait « tu es déjà abonné »).
-  const impaye = !!(info && info.peutGerer && (info.statut === 'past_due' || info.statut === 'unpaid'));
-  // ⚠️ LE PAIEMENT EST FERMÉ (revue du 11 octobre) : le prix réglé chez Stripe
-  //    n'est pas celui des CGV (`prixConforme: false`), ou Stripe n'est pas
-  //    branché. Le serveur refuserait le paiement (api/compte.js, 503
-  //    `prix-cgv`) : la porte — second écran qui vend l'abonnement, comme la
-  //    carte « Mon compte » (§11) — ne propose donc NI la case des CGV NI
-  //    « S'abonner », et ne dit aucun prix. Elle disait « 12,99 € / mois » et
-  //    menait au refus. Un impayé, lui, garde « Mettre à jour ma carte » (son
-  //    abonnement existe : rien à voir avec le prix de l'offre).
-  //    « Pas su » (`info` pas encore lu, `prixConforme: null`) ne ferme rien.
-  // 22 oct. — et les mentions légales vides (`mentionsCompletes: false`) : même
-  //    fermeture, même phrase générique (le détail n'est dit qu'au propriétaire).
-  // ⚠️ 23 oct. (revue) — ET ILLISIBLES (`null`, un editeur.js mal écrit) : le
-  //    serveur traite « pas su » comme FERMÉ (503 `mentions-legales`), la porte
-  //    aussi. Elle proposait les deux cases et « S'abonner » sur un refus certain
-  //    — le défaut de la revue du 11 octobre, refait sur l'état « pas su ».
-  //    (≠ `prixConforme: null` : Stripe muet est passager et le serveur relit le
-  //    prix au clic ; un fichier illisible le reste, le refus est certain.)
-  const paiementFerme = !impaye && !!info && (info.prixConforme === false || info.configure === false || info.mentionsCompletes !== true);
-  const [cases, setCases] = React.useState({ cgv: false, acces: false, risques: false });
-  const cgv = casesPaiementCochees(cases);
-  const agir = async () => {
-    if (paiementFerme) return;
-    if (!impaye && !cgv) { setMsg(tr('risque.casesPaiement')); return; }
-    setOccupe(true); setMsg('');
-    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, risques: true, plan: 'pro' });   // (23 déc.) l'offre dont le prix est dit (RecapPaiement offre="pro")
-    if (m) { setMsg(m); setOccupe(false); }
-  };
-  return (
-    <div data-abonnement-requis="" style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ width: '100%', maxWidth: 420, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '26px 22px', boxShadow: C.shadowLg || 'none' }}>
-        <VrmLogo size={44} style={{ color: C.text }}/>
-        <div style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 16, letterSpacing: -0.4 }}>{paiementFerme ? tr('auth.porte.fermee.titre') : 'Ton abonnement VRM'}</div>
-        <div style={{ fontSize: 15, color: C.muted, marginTop: 8, lineHeight: 1.55 }} data-impaye={impaye ? '' : undefined} data-paiement-ferme={paiementFerme ? '' : undefined}>
-          {impaye
-            ? "Prélèvement échoué depuis 14 jours : VRM en pause. Mets ta carte à jour."
-            : paiementFerme
-              // (12 déc., premier-contact) Un inconnu lisait « Paiement pas encore ouvert » sous « Ton abonnement » :
-              // il croyait devoir payer. Dit en clair : le compte existe, rien n'est prélevé, revenir plus tard.
-              ? tr('auth.porte.fermee.phrase')
-              // (23 déc., piège légal n° 5) Plus de prix calculé ICI (il disait le prix de la clé `vrm_mensuel`, et
-              // « 3 jours gratuits » alors que le paiement n'ouvre plus d'essai chez Stripe depuis le 20 déc.) : le prix
-              // PAYÉ est dit par `RecapPaiement`, juste avant le bouton, avec la remise que le serveur posera.
-              : tr('porte.offre', { nom: tr('offres.nom.pro') })}
-        </div>
-        {/* (1er nov., vendeur neuf) L'essai (3 jours depuis le 15 déc.) que promettent les CGV se dit
-            AUSSI sur la porte — `essaiDispo` vient du serveur (une règle, la même
-            que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
-        {/* (23 déc.) « Essai gratuit une seule fois » retiré d'ici : ce bouton paie (mode=checkout, plus d'essai chez Stripe) ;
-            l'essai sans carte se lance dans Réglages → Abonnement. */}
-        {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
-        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases} avecCode paiement/>}
-        {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}
-        {!paiementFerme && (
-          <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
-            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : "S'abonner")}
-          </Bouton>
-        )}
-        {msg && !paiementFerme && <div style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{msg}</div>}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, fontSize: 13 }}>
-          <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Conditions de vente</a>
-          <Bouton variante="discret" onClick={() => { seDeconnecter({ question: false }); }}>Se déconnecter</Bouton>
-        </div>
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/EcransRares.jsx #11⟧
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE MODE ÉQUIPE (fonction n°37, migration 016) — l'aide qui prépare les colis
@@ -33756,46 +33282,7 @@ function TeteEquipe({ titre, sous, onPropre }) {
     </div>
   );
 }
-function EquipeSansAcces({ nonInstalle, onPropre }) {
-  return (
-    <div data-equipe-sans-acces={nonInstalle ? 'non-installe' : 'revoque'} style={cadreEquipe()}>
-      <div style={boiteEquipe()}>
-        <TeteEquipe titre={tr('td.t.colisDeLEquipe')} onPropre={onPropre}/>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 18px', fontSize: 15, color: C.text, lineHeight: 1.55 }}>
-          {nonInstalle ? <>{EQUIPE_NON_INSTALLE_AIDE}<div data-equipe-geste="aide" style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{EQUIPE_NON_INSTALLE_GESTE_AIDE}</div></> : "Plus d'accès aux colis de cette équipe. Invitation retirée ou quittée."}
-        </div>
-      </div>
-    </div>
-  );
-}
-function InvitationsEquipe({ invitations, uid, onPropre, onFait }) {
-  const [occupe, setOccupe] = React.useState('');
-  const [msg, setMsg] = React.useState('');
-  const accepter = async (inv) => {
-    setOccupe(inv.id); setMsg('');
-    const r = await actionEquipe('accepter', { id: inv.id });
-    setOccupe('');
-    if (!r.ok) { setMsg(r.message); return; }
-    onFait();
-  };
-  return (
-    <div data-equipe-invitations="" style={cadreEquipe()}>
-      <div style={boiteEquipe()}>
-        <TeteEquipe titre={tr('td.t.tuEsInviteDans')} onPropre={onPropre}/>
-        {invitations.map((inv) => (
-          <div key={inv.id} data-invitation={inv.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 18px', marginBottom: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{inv.de || 'Un vendeur'} t'invite à préparer ses colis</div>
-            <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>{CE_QUE_VOIT_UN_MEMBRE}</div>
-            <button type="button" data-accepter={inv.id} disabled={!!occupe} onClick={() => accepter(inv)} style={{ marginTop: 12, border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '11px 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {occupe === inv.id ? 'Acceptation…' : 'Accepter'}
-            </button>
-          </div>
-        ))}
-        {msg && <div data-equipe-msg="" style={{ fontSize: 13, color: C.warn, marginTop: 6 }}>{msg}</div>}
-      </div>
-    </div>
-  );
-}
+// ⟦→ ecrans/EcransRares.jsx #12⟧
 // Ce qu'un membre voit et ne voit pas — UNE phrase, pour l'invitation et pour
 // le panneau du vendeur (§11). Elle dit la règle de la base (016), rien de plus.
 // (11 nov.) Phrases courtes (≤ 12 mots), même règle qu'avant.
@@ -33953,64 +33440,14 @@ function ouvrirEmailsRelier(vers, filtre){DEMANDE_ADRESSES.on=true;DEMANDE_ADRES
 // (6 nov., onglets C) « Relier la boîte de <compte> » : ouvre E-mails → Relier ma boîte sur le
 // pas-à-pas DE CE COMPTE (src/RelierCompte.jsx). Un seul chemin pour Comptes liés, Colis, Ma journée.
 function relierBoiteDe(uid){DEMANDE_ADRESSES.on=true;DEMANDE_ADRESSES.vers='reception';DEMANDE_ADRESSES.compte=String(uid||'');try{window.dispatchEvent(new CustomEvent('vrm:relier-compte',{detail:String(uid||'')}));window.dispatchEvent(new CustomEvent('vrm:aller',{detail:'emails'}));}catch(_){}}
-// ⟦→ ecrans/Reglages.jsx #45⟧
-// ── « RELIER LA BOÎTE DE <COMPTE> » (6 nov., onglets C) ──────────────────────
-// La règle des comptes muets (`etatEmailsComptes`, §11) projetée par src/relierCompte.js :
-// les comptes dont les e-mails n'arrivent pas, avec LE geste. La preuve de la
-// vérification : la date du dernier e-mail rangé AU NOM du compte (le même champ que
-// la règle : `meta->>account` des lignes `email_*` et le journal), lue à la demande —
-// deux lectures scalaires (une ligne, `limit=1`) et le journal (`data->entries`).
-// Lecture ratée ⇒ `null` (pas su), jamais « relié ».
-async function lireDernierEmailCompte(login) {
-  const l = String(login || '').trim(); if (!l) return null;
-  // Bornée (15 s) et annulable : une vérification est un GESTE, elle lit la base à neuf
-  // (une lecture avec `signal` n'est jamais servie par le partage des lectures, src/lecturesPartagees.js).
-  const ac = typeof AbortController === 'function' ? new AbortController() : null;
-  const t = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 15000) : null;
-  const opt = ac ? { headers: sbAuth(), signal: ac.signal } : { headers: sbAuth() };
-  try {
-    const [r1, r2] = await Promise.all([
-      fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.email_*&meta->>account=eq.${encodeURIComponent(l)}&select=at:meta->>receivedAt&order=meta->>receivedAt.desc.nullslast&limit=1`, opt),
-      fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.email_journal&select=entries:data->entries`, opt),
-    ]);
-    if (!r1.ok || !r2.ok) return null;
-    const a = await r1.json(), b = await r2.json();
-    if (!Array.isArray(a) || !Array.isArray(b)) return null;
-    let d = '';
-    const prend = (v) => { const t = Date.parse(String(v || '')); if (Number.isFinite(t) && (!d || t > Date.parse(d))) d = new Date(t).toISOString(); };
-    for (const x of a) prend(x && x.at);
-    for (const e of ((b[0] && Array.isArray(b[0].entries)) ? b[0].entries : [])) if (e && String(e.account || '').trim() === l) prend(e.at);
-    return d;
-  } catch (_) { return null; } finally { if (t) clearTimeout(t); }
-}
+// ⟦→ ecrans/EcransRares.jsx #13⟧
 function useComptesARelier(comptes, actif = true) {
   const etat = useEtatEmailsComptes(comptes, actif);
   const adresses = load('vinted_account_emails', {}) || {};
   const liste = comptesARelier(etat, adresses);
   return { etat, liste, boites: boitesQuiArrivent(etat, adresses) };
 }
-// L'écran E-mails, avec les comptes à relier (en tête) et la demande venue d'ailleurs.
-// (26 déc.) À 9,99 € (`portee` réduite) : le N° mène à l'offre Pro, seuls les gestes dont l'écran est ouvert se montrent, et « Ranger »
-// (rangé dans la ligne `main`, que cette offre n'écrit pas) se tait plutôt que de se perdre.
-function EcranEmails({ comptes, portee = 'complete', ...props }) {
-  const reduit = portee === 'extension' || portee === 'ebay';
-  const gesteMontre = React.useCallback((g) => gesteEmailMontre(portee, g), [portee]);
-  const { liste, boites } = useComptesARelier(comptes);
-  // La demande « Relier la boîte de <compte> » (Comptes liés, Colis, Ma journée) est servie une fois.
-  // ⚠️ Consommée APRÈS le montage (effet), jamais dans l'initialiseur : au premier montage, l'écran
-  //    (chargé à la demande) suspend et React rejoue l'initialiseur — la demande était déjà vidée.
-  const [compteInitial] = useState(() => DEMANDE_ADRESSES.compte || '');
-  useEffect(() => { DEMANDE_ADRESSES.compte = ''; const f = () => { DEMANDE_ADRESSES.compte = ''; }; window.addEventListener('vrm:relier-compte', f); return () => window.removeEventListener('vrm:relier-compte', f); }, []);
-  // (17 nov., nouveau design) « Ranger » (glisser à gauche) : une marque synchronisée (`vrm_emails_ranges`, { id: date }),
-  // jamais une suppression ; au retour du nuage, seule une valeur vide est remplacée. (20 déc., décision de Julien) Plus
-  // d'« e-mails à rattacher » : la réclamation « C'est à moi » n'existe plus (la route la refuse, 410).
-  const designV2 = useDesignV2();
-  const [ranges, setRanges] = useStateCle('vrm_emails_ranges', () => load('vrm_emails_ranges', {}) || {});
-  useEffect(() => onCloudReady(() => setRanges((v) => (v && Object.keys(v).length ? v : (load('vrm_emails_ranges', {}) || {})))), []);
-  const ranger = React.useCallback((e, oui) => { setRanges((v) => { const n = rangerEmailsV2(v, e && e.id, oui); save('vrm_emails_ranges', n); return n; }); }, []);
-  return <BoiteEmails {...props} {...(reduit ? { gesteMontre, onNum: () => montrerIleOffreApp(portee, 'garage') } : {})} Photo={PhotoVinted} aRelier={liste} boites={boites} compteInitial={compteInitial} lireDernier={lireDernierEmailCompte}
-    ranges={designV2 && !reduit ? ranges : null} onRanger={designV2 && !reduit ? ranger : null}/>;
-}
+// ⟦→ ecrans/EcransRares.jsx #14⟧
 // ⟦→ ecrans/Adresses.jsx #4⟧
 // ⟦→ ecrans/Masques.jsx #1⟧
 // ⟦→ ecrans/Reglages.jsx #47⟧
@@ -40488,4 +39925,4 @@ export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecr
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
 export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, lireDetailsTxn, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
-export { ligneGrande, CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
+export { AchatsSiteLazy, BoutonComptesArgent, CARTOUCHES_LISIBLES, MENTION, ONGLET_PARAMETRES, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, ecrireReglage, elargir, finJournalRA, geoPageA4, groupesMenu, journalRA, ligneGrande, listeRA, nomDuMenu, ouvrirCentreNotifs, ouvrirEntree, ouvrirResiliation, poserMontants, raisonSyncTr, relireApresRA, reprendreSyncMaintenant, rotationPage, sansNumTampon, sheetTexte, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, useEcransVusTick, useEtatActionsVu, useMontantsCaches, useNbNotifsNonLues, versPdfAffiche, vmrPhoto, voyantApp };
