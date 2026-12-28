@@ -72,7 +72,7 @@
   F.achats = function () {
     var route = lire('vrm_achats_onglet_vu') === 'route', V = vue(route ? 'achats:route' : 'achats:retirer'), s = '', N = [['fsc.toutesCourt'], ['a3.o.route', route], ['a3.o.retirer', !route], ['a3.o.confirmer']];
     if (!(Number(V.o) >= 0) && !route) V = vue('achats');
-    var h0 = Number(V.o); if (!(h0 >= 0 && h0 < 500)) h0 = route ? 8 : 228; else if (h0 < 8) h0 = 8;
+    var h0 = Number(V.o); if (!(h0 >= 0 && h0 < 500)) h0 = 8; else if (h0 < 8) h0 = 8;
     if (h0 > 60) s += bloc('fe-c', 'acarte', { top: 8, height: h0 - 18 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
     s += bloc('fe-rd fe-haut', 'afiltre', { top: h0, right: 16 }, svg('entonnoir', 18, 1.5));

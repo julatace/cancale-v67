@@ -44,11 +44,12 @@ export function noterFormeVue(tab, stockage = (typeof localStorage !== 'undefine
 }
 
 // (28 déc., v18-visuel2) Pendant la lecture d'Achats (téléphone), la place de la carte des relais n'est tenue que si CETTE case l'avait la dernière
-// fois (sa ligne des cases notée sous une carte : plus de 60 px du haut) ; jamais vue ⇒ « À retirer » la tient (la case qui l'a le plus
-// souvent), les autres non. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
+// fois (sa ligne des cases notée sous une carte : plus de 60 px du haut) ; jamais vue ⇒ aucune case ne la tient. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
 export function carteAchatsAttendue(vue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
   let o = null;
   try { const t = JSON.parse((stockage && stockage.getItem(CLE_FORMES)) || 'null') || {}; const v = t['achats:' + vue] || (vue === 'retirer' ? t.achats : null); o = v && Number(v.o); } catch (_) { o = null; }
   if (Number.isFinite(o) && o >= 0 && o < 500) return o > 60;
-  return vue === 'retirer';
+  // Jamais vue sur cet appareil : rien n'est tenu (la carte n'existe que si un point a sa place sur la carte) — la réserver d'office
+  // faisait remonter les cases de 220 px quand elle ne venait pas (banc boutons-stables-partout S1, Achats 390 : CLS 0,033).
+  return false;
 }
