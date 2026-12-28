@@ -27,6 +27,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const { metaVersData } = require('./bancs/_meta.cjs');
+const { nomLisible } = require('./_like.cjs');
 // 5.414 (`toutinterface`) : la FAUSSE PAGE vinted.fr des audits (étapes de `vrm-formulaire.js`), partagée avec les audits à banc propre.
 const { fabriquerFaussePage } = require('./_fausse-page-vinted.cjs');
 // (1er nov., X4) Un segment numérique NU est un INDEX de tableau pour PostgREST.
@@ -326,7 +327,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       if ((opts.method || 'GET') !== 'GET') return rep(204, '');
       const u = decodeURIComponent(metaVersData(u0));
       if (/app_data\?select=owner&limit=1/.test(u)) return rep(400, { message: 'column app_data.owner does not exist' });
-      if (lectureKO(u)) return rep(522, '<html>522</html>', 'text/html');
+      if (lectureKO(nomLisible(u))) return rep(522, '<html>522</html>', 'text/html');
       const sel = (/[?&]select=([^&]+)/.exec(u) || [])[1] || '';
       // PostgREST lit un segment NUMÉRIQUE nu comme un index de tableau (int) : au-delà
       // de 2 147 483 647 il répond 400 (mesuré le 28 oct. sur `data->10312441750`).
@@ -345,7 +346,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       // 28 oct. : `retardLecture(u)` → ms : la réponse est l'état de la base AU MOMENT
       // de la lecture, rendue plus tard (une lecture lente pendant qu'un autre écrit).
       const res = rep(200, sortie.filter((r) => filtreOk(r, u)).map((r) => projette(r, sel)));
-      const ms = retardLecture(u);
+      const ms = retardLecture(nomLisible(u));
       return ms > 0 ? new Promise((ok) => setTimeout(() => ok(res), ms)) : res;
     },
   };

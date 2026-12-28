@@ -117,7 +117,10 @@ const panneaux = (f) => (f.j.ongletsCrees || []).filter((t) => /^https:\/\/www\.
   console.log('Accord pour la session Vinted');
   const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
   const popup = fs.readFileSync(path.join(EXT, 'popup.js'), 'utf8');
-  const clair = (t) => /jetons de connexion Vinted/.test(t) && /ton espace VRM/.test(t) && /Rien ne part sans ton accord/.test(t) && /vrm\.center\/legal\/extension\.html/.test(t);
+  // 5.818 : les mots sont dans vrm-ui.js (cinq langues) — on lit ce que CHAQUE surface montre vraiment : ses clés, traduites.
+  const mots = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
+  const texteDe = (src, langue) => [...new Set([...src.matchAll(/'(jt_\w+)'/g)].map((m) => m[1]))].map((k) => (new RegExp('^\\s*' + k + ':.*?\\b' + langue + ': (["\'])(.*?)\\1[,} ]', 'm').exec(mots) || [])[2] || '').join(' · ');
+  const clair = (src) => { const t = texteDe(src, 'fr'); return /jetons de connexion Vinted/.test(t) && /ton espace VRM/.test(t) && /Rien ne part sans ton accord/.test(t) && /href(?:="| = ')https:\/\/vrm\.center\/legal\/extension\.html/.test(src) && ['en', 'es', 'it', 'de'].every((l) => /Vinted/.test(texteDe(src, l)) && /VRM/.test(texteDe(src, l))); };
   dit(clair(badge), 'C1a · carte du logo : quoi, où, « rien ne part sans ton accord », lien confidentialité');
   dit(clair(popup), 'C1b · fenêtre de l’extension : pareil');
 

@@ -224,7 +224,11 @@ for (const [n, x] of Object.entries(EXCEPTIONS)) {
 }
 // L'exception « bordereau » garde quand même la file et la pause : `vintedSend` → `requeteVinted`.
 // 3. Pause 429/403 et file une-à-la-fois.
-for (const p of ['vintedPage', 'vintedSend', 'interfaceVinted']) dit(/requeteVinted\s*\(/.test(corps.get(p) || ''), `${p} passe par requeteVinted (une requête / un geste à la fois, pause 429/403)`);
+// 5.818 : `interfaceVinted` n'est plus qu'une enveloppe (elle suit la page vers l'uuid de la conversation, une fois, si RIEN n'est parti) :
+// le geste, sa file et sa pause vivent dans `interfaceVintedUne`. L'enveloppe n'écrit rien elle-même, et elle seule appelle l'autre.
+{ const e = corps.get('interfaceVinted') || '', autres = [...corps].filter(([n, b]) => n !== 'interfaceVinted' && n !== 'interfaceVintedUne' && /\binterfaceVintedUne\s*\(/.test(b)).map(([n]) => n);
+  dit((e.match(/\binterfaceVintedUne\s*\(/g) || []).length === 2 && /r\.rienParti && !r\.ok/.test(e) && !/requeteVinted\s*\(|etapeFormulaire\s*\(|vintedPage\s*\(\s*\w+\s*,\s*'(?!GET')/.test(e) && !autres.length && !/\binterfaceVintedUne\s*\(/.test(horsFonctions), 'interfaceVinted : une enveloppe sans écriture à elle, un seul rejeu et seulement si rien n’est parti', autres.join(', ')); }
+for (const p of ['vintedPage', 'vintedSend', 'interfaceVintedUne']) dit(/requeteVinted\s*\(/.test(corps.get(p) || ''), `${p} passe par requeteVinted (une requête / un geste à la fois, pause 429/403)`);
 dit(/pauseVinted|vrmPauseVinted/.test(corps.get('requeteVinted') || '') || /vrmPauseVinted/.test(source), 'requeteVinted connaît la pause posée sur un 429/403');
 
 // 4. EXÉCUTÉ : « Tout arrêter » + compteur plein ⇒ aucune écriture.

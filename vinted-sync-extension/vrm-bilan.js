@@ -22,7 +22,6 @@
   // ── LES MOTS (fr, en, es, it, de) ──
   const MOTS = {
     titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
-    lecture: { fr: 'VRM lit cette page', en: 'VRM is reading this page', es: 'VRM lee esta página', it: 'VRM legge questa pagina', de: 'VRM liest diese Seite' },
     n_achats: { fr: '{n} achats', en: '{n} purchases', es: '{n} compras', it: '{n} acquisti', de: '{n} Käufe' },
     n_comptes: { fr: '{n} comptes', en: '{n} accounts', es: '{n} cuentas', it: '{n} account', de: '{n} Konten' },
     n_commandes: { fr: '{n} commandes', en: '{n} orders', es: '{n} pedidos', it: '{n} ordini', de: '{n} Bestellungen' },

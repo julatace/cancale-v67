@@ -119,6 +119,17 @@ function parseHorsTry(src) {
   });
   return out;
 }
+// (28 déc., 5.818) DEUX FOIS LE MÊME NOM dans un même objet : le second écrase le premier SANS erreur. Né d'une fusion : « L’IA te passe la
+// main » s'affichait « Réponses automatiques arrêtées », et « Prix minimum » s'affichait « VRM ne répond pas ».
+function clesEnDouble(src) {
+  const out = [];
+  marcher(ast(src), (n) => {
+    if (n.type !== 'ObjectExpression') return;
+    const vus = new Set();
+    for (const p of n.properties) { if (!p.key || p.computed) continue; const k = String(p.key.name !== undefined ? p.key.name : p.key.value); if (vus.has(k)) out.push(p.loc.start.line + ' ' + k); vus.add(k); }
+  });
+  return out;
+}
 function reponsesSansReturnTrue(src) {
   const out = [];
   marcher(ast(src), (n) => {
@@ -386,13 +397,15 @@ async function auditer(S) {
     // `JSON.parse(JSON.stringify(x))` est une COPIE d'un objet déjà lu (elle ne lit aucune valeur venue d'ailleurs, elle ne peut pas
     // lever sur du JSON) — les deux faisaient rougir J1 sans désigner un vrai `JSON.parse` nu.
     const fichiers = fs.readdirSync(S.dossier).filter((x) => /\.js$/.test(x) && !/\.min\.js$/.test(x));
-    const parse = [], rep = [];
+    const parse = [], rep = [], doubles = [];
     const copieSeule = (ligne) => { const t = String(ligne || ''); return (t.match(/JSON\.parse\(/g) || []).length === (t.match(/JSON\.parse\(JSON\.stringify\(/g) || []).length; };
     for (const nom of fichiers) {
       const src = lire(path.join(S.dossier, nom)), lignes = src.split('\n');
       try { for (const l of parseHorsTry(src)) if (!copieSeule(lignes[Number(l) - 1])) parse.push(nom + ':' + l); } catch (e) { parse.push(nom + ' illisible'); }
       try { for (const l of reponsesSansReturnTrue(src)) rep.push(nom + ':' + l); } catch (e) { rep.push(nom + ' illisible'); }
     }
+    for (const nom of fichiers) try { for (const l of clesEnDouble(lire(path.join(S.dossier, nom)))) doubles.push(nom + ':' + l); } catch (_) { doubles.push(nom + ' illisible'); }
+    dit(doubles.length === 0, 'J0 aucun texte ni réglage nommé deux fois dans le même objet (le second effaçait le premier)', doubles.join(' · '));
     dit(parse.length === 0, 'J1 aucun `JSON.parse` hors `try` dans l’extension (une valeur illisible ne fait plus lever une minuterie ni un geste)', parse.join(' · '));
     dit(rep.length === 0, 'T1 aucun écouteur `onMessage` qui répond PLUS TARD sans `return true` (la réponse serait perdue)', rep.join(' · '));
   }

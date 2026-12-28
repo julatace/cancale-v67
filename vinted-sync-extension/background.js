@@ -2026,7 +2026,7 @@ async function viderFileCaptures() {
         // Un autre compte VRM est connecté ici : elle attend le sien (jamais rangée chez un autre).
         if (String(e.owner) !== String(s.user_id)) { garde.push(e); continue; }
         const ids = e.rows.map((r) => String(r.id));
-        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at,r:meta->>rev`);
+        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at,r:meta->>rev`, { essentiel: true });   // avant une écriture : relue même si les lectures de confort sont en pause
         if (!Array.isArray(base)) { garde.push(e); arret = true; continue; }   // lecture ratée : RIEN écrit
         const enBase = new Map(base.map((b) => [String(b.id), tamponCapture({ capturedAt: b.c, updatedAt: b.u, at: b.a })]));
         // (14 déc.) LA LIGNE A BOUGÉ DEPUIS LA COPIE : un écrivain par comparer-et-échanger (serveur `modifierCas`, route
@@ -7248,7 +7248,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         const rendu = e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
         if (!vc && rendu && rendu.ok && rendu.plateforme === 'vinted' && rendu.vrm && rendu.vrm.connecte === true && rendu.site && rendu.site.id && o && o.etat === 'lu') garderPanneau('vinted:' + rendu.site.id, 'etat', etatAGarder(rendu));
         return rendu;
-      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
+      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true, appareil: appareilExt() }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'voirComme') { voirCommeMessage(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -22513,13 +22513,13 @@ const FILS_LOT = 40, FILS_TOUT_DES = 120;
 let _filsOffres = null;   // { cle, m: Map(id → { v, r }) }
 async function filsPourOffres(uid) {
   const s = await loadSession().catch(() => null), cle = `${(s && s.user_id) || ''}|${uid}`, alleger = (r) => (/offer/i.test(JSON.stringify(r.msgs || [])) ? r : Object.assign({}, r, { msgs: [] }));
-  const c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
+  const g = _base.gen, c = _filsOffres && _filsOffres.cle === cle ? _filsOffres.m : null, v = (x) => (x && x.cap ? JSON.stringify([x.cap, x.rev == null ? null : String(x.rev)]) : null);
   const q = `app_data?id=like.harvest_${uid}_conv_*`, vers = await sbGetTout(`${q}&select=id,cap:meta->>capturedAt,rev:meta->>rev`); if (!Array.isArray(vers)) return null;
   const neufs = vers.filter((x) => { const k = c && c.get(x.id); return !k || !v(x) || k.v !== v(x); }).map((x) => x.id), lus = new Map();
   if (neufs.length > FILS_TOUT_DES) { const l = await sbGetTout(`${q}&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
   else for (let i = 0; i < neufs.length; i += FILS_LOT) { const l = await sbGet(`app_data?id=in.(${neufs.slice(i, i + FILS_LOT).join(',')})&select=${SEL_CONV_OFFRE}`); if (!Array.isArray(l)) return null; for (const r of l) lus.set(r.id, alleger(r)); }
   const m = new Map(); for (const x of vers) { const r = lus.get(x.id) || (c && c.get(x.id) && c.get(x.id).r); if (r) m.set(x.id, { v: v(x), r }); }
-  _filsOffres = { cle, m };
+  if (g === _base.gen) _filsOffres = { cle, m };
   return [...m.values()].map((x) => x.r);
 }
 async function offresEnAttenteLues(uid) {
@@ -25116,7 +25116,7 @@ const NOTIF_FOND = {
   ag_pause: { fr: 'Vinted a demandé de ralentir sur ce compte.', en: 'Vinted asked to slow down on this account.', es: 'Vinted pidió ir más despacio en esta cuenta.', it: 'Vinted ha chiesto di rallentare su questo account.', de: 'Vinted hat für dieses Konto um Verlangsamung gebeten.' },
   ag_bloque: { fr: 'Ce compte Vinted est bloqué.', en: 'This Vinted account is blocked.', es: 'Esta cuenta de Vinted está bloqueada.', it: 'Questo account Vinted è bloccato.', de: 'Dieses Vinted-Konto ist gesperrt.' },
   ag_frein: { fr: 'Vinted a freiné ce compte.', en: 'Vinted slowed this account down.', es: 'Vinted ha frenado esta cuenta.', it: 'Vinted ha frenato questo account.', de: 'Vinted hat dieses Konto gebremst.' },
-  ra_titre: { fr: 'Réponses automatiques arrêtées · {qui}', en: 'Automatic replies stopped · {qui}', es: 'Respuestas automáticas detenidas · {qui}', it: 'Risposte automatiche fermate · {qui}', de: 'Automatische Antworten gestoppt · {qui}' },
+  ra_arret_titre: { fr: 'Réponses automatiques arrêtées · {qui}', en: 'Automatic replies stopped · {qui}', es: 'Respuestas automáticas detenidas · {qui}', it: 'Risposte automatiche fermate · {qui}', de: 'Automatische Antworten gestoppt · {qui}' },
   ra_suite: { fr: 'Rallume-les dans le panneau quand c’est réglé.', en: 'Turn them back on in the panel once it is sorted.', es: 'Vuelve a activarlas en el panel cuando esté resuelto.', it: 'Riaccendile nel pannello quando è risolto.', de: 'Schalte sie im Panel wieder ein, wenn es geklärt ist.' },
   ag_suite: { fr: 'L’agent ne fait plus rien : rallume-le dans le panneau quand c’est réglé.', en: 'The agent does nothing more: turn it back on in the panel once it is sorted.', es: 'El agente ya no hace nada: vuelve a activarlo en el panel cuando esté resuelto.', it: 'L’agente non fa più nulla: riaccendilo nel pannello quando è risolto.', de: 'Der Agent macht nichts mehr: Schalte ihn im Panel wieder ein, wenn es geklärt ist.' },
   // (23 déc., train ext 17) le LISEZMOI de l'export des annonces (`LISEZMOI_EXPORT`, src/qualite/annonces.js), dans SA langue
@@ -32341,10 +32341,10 @@ async function actionsAutresNavigateurs(uid, opts = null) {
 }
 // Avant de PRENDRE une place : ce qui est gardé suffit pour REFUSER (`refuse`), jamais pour accepter — sinon relu à l'instant.
 async function autresPourPrendre(uid, refuse) {
-  const t0 = Date.now(), a = await actionsAutresNavigateurs(uid);
+  const t0 = Date.now(), avant = _autresLus.get(String(uid)), a = await actionsAutresNavigateurs(uid);
   if (a === null || refuse(a)) return a;
   const c = _autresLus.get(String(uid));
-  return c && c.at >= t0 ? a : actionsAutresNavigateurs(uid, { frais: true });
+  return c && c !== avant && c.at >= t0 ? a : actionsAutresNavigateurs(uid, { frais: true });   // lue PAR cet appel (la même milliseconde ne suffit pas à le dire)
 }
 async function publierActions(uid, list) {
   const moi = await idNavigateur(); if (!moi) return;
@@ -37583,7 +37583,10 @@ function quoiAttente(r) {
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
   const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
-  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p), ...(Number(p.limite) > 0 ? { limite: Number(p.limite) } : {}) } : { stop: p.quoi === 'offre' ? (p.raison === 'pas-su' ? 'permis-pas-su' : 'offre') : p.code, ...(p.quoi === 'offre' ? { raison: String(p.raison || ''), error: String(p.error || '').slice(0, 300) } : {}), ...(Number(p.depuis) > 0 ? { depuis: Number(p.depuis) } : {}), ...(p.arret ? { arret: String(p.arret) } : {}) }; }
+  // (28 déc.) VRM muet sur SON offre : la porte donne maintenant une heure de reprise — ce n'est pas pour autant un refus de l'offre. La carte
+  // attend « VRM » et réessaie, comme avant ; elle ne dit jamais « ton offre » sur une réponse pas reçue.
+  if (p && p.quoi === 'offre' && p.raison === 'pas-su') return { stop: 'permis-pas-su' };
+  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p), ...(Number(p.limite) > 0 ? { limite: Number(p.limite) } : {}) } : { stop: p.quoi === 'offre' ? 'offre' : p.code, ...(p.quoi === 'offre' ? { raison: String(p.raison || ''), error: String(p.error || '').slice(0, 300) } : {}), ...(Number(p.depuis) > 0 ? { depuis: Number(p.depuis) } : {}), ...(p.arret ? { arret: String(p.arret) } : {}) }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
   if (c && c.code === 'stockage') return { stop: 'stockage' };
@@ -59122,6 +59125,12 @@ function oublierBase(table, ids = null) {
   if (table === 'app_data' && (!ids || ids.some((x) => /_conv_/.test(x)))) { _filsGen++; _filsPrimes.clear(); }
   const touche = (q) => (table === 'app_data' ? (ids ? ids.some((x) => basePorte(q, x)) : /(^|\/)app_data\?/.test(q)) : q.includes(table));
   for (const m of [_base.vol, _base.garde]) for (const k of [...m.keys()]) if (touche(k)) m.delete(k);
+  // (28 déc.) Les lignes gardées PAR VERSION aussi : une écriture d'ici peut garder la date de capture (et n'avoir pas de `rev`) — la version
+  // ne le dirait pas, et la lecture d'après servirait la ligne d'avant.
+  if (table === 'app_data') {
+    for (const k of [..._listes.keys()]) if (touche(k)) _listes.delete(k);
+    if (_filsOffres) { if (ids) for (const x of ids) _filsOffres.m.delete(x); else _filsOffres = null; }
+  }
 }
 function idsEcritsBase(url, init) {
   const t = (/\/rest\/v1\/([a-z_]+)/.exec(url) || [])[1] || '';
@@ -59191,7 +59200,7 @@ async function fetchBase(url0, init = {}) {
 async function sbGetGarde(query, ms, frais = false, lire = null) {
   const s = await loadSession().catch(() => null), moi = String((s && s.user_id) || '');
   const cle = String(query) + '\n' + moi, e = _base.garde.get(cle), t = Date.now();
-  if (!frais && e && t >= e.at && t - e.at < ms) return JSON.parse(e.txt);
+  if (!frais && e && t >= e.at && t - e.at < ms) { try { return JSON.parse(e.txt); } catch (_) { _base.garde.delete(cle); } }   // illisible ⇒ relue
   const g = _base.gen, v = await (lire ? lire() : sbGet(query, frais ? { essentiel: true } : undefined));
   if (Array.isArray(v) && moi) {
     if (g === _base.gen) { _base.garde.set(cle, { at: t, txt: JSON.stringify(v) }); if (_base.garde.size > 120) _base.garde.delete(_base.garde.keys().next().value); }
@@ -59246,11 +59255,11 @@ async function lireParTranches(query, d, opts) {
     if (rows === null) return null;
     if (version(rows) === c.v) { _listes.delete(cle); _listes.set(cle, c); return rows.map((x) => recomposerTranches(x, d, c.l[x.vrmid])); }
   }
-  const p = sbGetBrut(d.avec(entete.concat(d.listes)), opts);
+  const g = _base.gen, p = sbGetBrut(d.avec(entete.concat(d.listes)), opts);
   _listesVol.set(cle, p);
   try {
     const rows = await p; if (rows === null) return null;
-    const v = rows.length ? version(rows) : null;
+    const v = rows.length && g === _base.gen ? version(rows) : null;   // une écriture d'ici pendant la lecture : rien n'est gardé
     if (v) { _listes.set(cle, { v, l: Object.fromEntries(rows.map((x) => [x.vrmid, d.chemins.map((_, k) => x['vrml' + k])])) }); if (_listes.size > 12) _listes.delete(_listes.keys().next().value); } else _listes.delete(cle);
     return rows.map((x) => recomposerTranches(x, d));
   } finally { if (_listesVol.get(cle) === p) _listesVol.delete(cle); }
@@ -61917,7 +61926,7 @@ async function agentTick(uid) {
       // 5.812 : relu PLUS RÉCENT que la décision (comme « Répondre aux acheteurs »), jamais le seul fil rangé — il peut dater d'avant une réponse.
       const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
       if (f && f.budget) { await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 5 * 60000 }); return 0; }   // 5.817
-      if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, etat: 'saute', fin: 'fil_pas_relu', geste: 'a_toi', etat: 'a_toi', raison: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * n * n * 60000 }); return 0; }
+      if (!f) { const n = Number(du.essais || 0) + 1; await agentNoter(uid, n >= RAC_ESSAIS_MAX ? { id: du.id, fin: 'fil_pas_relu', geste: 'a_toi', etat: 'a_toi', raison: 'fil_pas_relu' } : { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * n * n * 60000 }); return 0; }
       const q = f ? rrQuestionEnAttente(f.messages) : '';
       const der = f && f.messages.length ? f.messages[f.messages.length - 1] : null;
       if (!f || !der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q)) { await agentNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }); return 0; }
@@ -62159,7 +62168,7 @@ async function raArreter(uid, raison) {
   await modifierLigneCas(RAC_ID(uid), (d) => Object.assign({}, d || {}, { v: 1, arret: { arrete: Date.now(), raison: String(raison || '').slice(0, 60) } })).catch(() => null);
   noterDiag('ra_arrete_' + String(raison || '').slice(0, 30));
   logActivity(`⛔ Réponses aux acheteurs arrêtées sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'Vinted limite ce compte'}. Rallume-les dans VRM quand c'est réglé.`);
-  await notifierMoteurArrete(uid, raison, 'vrm-agent-ra-', 'ra_titre', 'ra_suite');   // v18 : un arrêt durable se DIT, comme pour l'agent
+  await notifierMoteurArrete(uid, raison, 'vrm-agent-ra-', 'ra_arret_titre', 'ra_suite');   // v18 : un arrêt durable se DIT, comme pour l'agent
 }
 async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret : { arrete: Date.now(), raison: 'lecture' }; }
 // LE VENDEUR N'EST PRÉVENU QUE QUAND ELLE BLOQUE (décision de Julien, 22 déc.) : question sans fait, lot, litige, refus de la
@@ -62418,6 +62427,8 @@ function etatIaVu(j) {
 }
 const IA_VUE_COMPTES = 12;
 async function iaVue(msg, sender) {
+  // (28 déc.) L'état de l'IA (et les noms des comptes) ne se donne qu'au panneau : ses sites, ou la fenêtre de l'extension.
+  const oc = ongletCarte(sender); if (!oc || !(oc.fenetre || originePanneau(oc.url) || origineSitePanneau(oc.url))) return { ok: false, code: 'origine' };
   const o = await compteVintedDeLOnglet(sender).catch(() => null);
   const [porte, j, chromeTexte, img] = await Promise.all([iaDansOffre().catch(() => 'pas-su'), raAppelEnLigne({ action: 'etat' }), raEtatIA(langueFond(), { offre: false }).catch(() => 'absente'), raHorsEcran({ quoi: 'vrac-etat' }).catch(() => null)]);
   const base = { ok: true, uid: o ? String(o.uid) : '', porte, etat: etatIaVu(j), chrome: chromeTexte, chromePhotos: img && img.image === true ? 'disponible' : 'absente', comptes: null };
