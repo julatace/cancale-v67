@@ -5,13 +5,14 @@
 //   D1  souris : le second clic d'un double clic (`detail` 2) est arrêté AVANT l'app ; le premier passe ; le clavier (`detail` 0) passe ;
 //   D2  doigt : un second toucher ≤ 350 ms et ≤ 24 px est arrêté ; à 500 ms ou à 40 px, il passe ;
 //   D3  un champ, une case, un contrôle `data-repete`, un pas « − » ne sont jamais arrêtés ;
+//   D5  l'instant d'un geste est son `timeStamp` (le geste), pas l'heure où la page occupée l'a traité ;
 //   D4  le second APPUI d'un double clic (≤ 500 ms, ≤ 6 px après un clic sur un contrôle) est arrêté : un menu fermé « au toucher dehors » ne
 //       se referme plus ; à 20 px, sur du texte (un mot à sélectionner), dans un champ : il passe ;
 //   R1  souris appuyée sur un bouton REMPLACÉ pendant l'appui (même signature sous la souris) ⇒ refait UNE fois sur le neuf ;
 //   R2  le clic du navigateur arrivé sur le bouton ⇒ rien n'est refait (jamais deux fois) ;
 //   R3  la souris a glissé (> 8 px) ⇒ rien ; un bouton neuf d'une AUTRE signature ⇒ rien ; un bouton grisé ⇒ rien ;
 //   R4  le doigt n'est pas rattrapé (src/toucherJuste.js garde le toucher juste).
-//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse|appui` : la règle réaffaiblie dans une copie ⇒ doit rougir.
+//  `node scripts/audit-clics-surs.cjs --mutation=double|rattrape|second|glisse|appui|instant` : la règle réaffaiblie dans une copie ⇒ doit rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -26,6 +27,7 @@ function copie() {
     second: (t) => t.replace('now - dernier.t <= DOUBLE_DOIGT_MS', 'false'),
     rattrape: (t) => t.replace('try { r.click(); } catch (_) { /* rien */ }', ''),
     appui: (t) => t.replace('e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();\n        appui = null;', 'appui = null;'),
+    instant: (t) => t.replace(/const quand = \(e\) => \([^\n]*\);/, 'const quand = () => now();'),
     glisse: (t) => t.replace('if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > BOUGE_MAX_PX) return;', ''),
   };
   if (!MUT) return path.join(R, 'src');
@@ -113,6 +115,20 @@ async function monde(dossier) {
     const M4 = await monde(dossier); const b4 = el('button', { texte: 'Statut' }); const ch = el('input');
     M4.ev('click', { target: b4, detail: 1 }); const c4 = M4.ev('pointerdown', { target: ch });
     dit(!c4.arrete, 'D4 un appui dans un champ passe toujours'); }
+
+  // D5 : l'instant d'un geste est celui du GESTE (`timeStamp`), pas celui où la page, occupée à se redessiner, a pu le traiter
+  // (banc app-chaque-clic : touchers à 89 ms, traités à 957 ms d'écart — le second passait).
+  { const M = await monde(dossier); const b = el('button', { texte: 'Fermer le menu' }); const fond = el('div');
+    const base = 5000;
+    const t1 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base });
+    await new Promise((ok) => setTimeout(ok, 420));   // la page occupée : traité 420 ms plus tard…
+    const p2 = M.ev('pointerdown', { target: fond, pointerType: 'touch', clientX: 52, clientY: 50, timeStamp: base + 90 });
+    const t2 = M.ev('click', { target: b, pointerType: 'touch', detail: 1, clientX: 52, clientY: 50, timeStamp: base + 95 });
+    dit(!t1.arrete && p2.arrete && t2.arrete, 'D5 doigt : le second toucher, fait 90 ms après mais traité 420 ms après, est arrêté (appui et clic)');
+    const M2 = await monde(dossier); const b2 = el('button', { texte: 'Ouvrir' });
+    M2.ev('click', { target: b2, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base });
+    const loin = M2.ev('click', { target: b2, pointerType: 'touch', detail: 1, clientX: 50, clientY: 50, timeStamp: base + 600 });
+    dit(!loin.arrete, 'D5 doigt : un toucher FAIT 600 ms après passe, même traité aussitôt'); }
 
   // R1–R4
   { const M = await monde(dossier); const vieux = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' }); const neuf = el('button', { attrs: { 'data-x': 'a' }, texte: 'Disponible' });

@@ -72,6 +72,11 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
   pose = true;
   const doc = cible.document;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  // L'instant d'un geste est celui du GESTE (`e.timeStamp`, posé par le navigateur quand le doigt ou la souris a agi), pas celui où
+  // la page a pu le traiter : après le premier toucher l'écran se redessine, le second toucher (90 ms plus tard sous le doigt)
+  // n'est traité qu'une seconde après — mesuré au banc app-chaque-clic (touchers à 89 ms, traités à 957 ms d'écart). Les deux
+  // instants comparés viennent tous deux d'événements : même origine.
+  const quand = (e) => (e && typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : now());
   const etat = { rattrapes: 0, doubles: 0, appuisArretes: 0 };
   try { cible.__vrmClicsSurs = etat; } catch (_) {}
   let appui = null, attendu = null, dernierDoigt = null, dernierClic = null;
@@ -83,7 +88,7 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
     const d = dernierClic;
     if (e.isTrusted && d && d.type === e.pointerType && !cible.__vrmSansGardeDouble && !libre(e.target)) {   // n'importe où : le fond d'une feuille à peine ouverte aussi
       const doigt = e.pointerType === 'touch';
-      if (now() - d.t <= (doigt ? DOUBLE_DOIGT_MS : DOUBLE_SOURIS_MS) && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (doigt ? DOUBLE_DOIGT_PX : DOUBLE_SOURIS_PX)) {
+      if (quand(e) - d.t <= (doigt ? DOUBLE_DOIGT_MS : DOUBLE_SOURIS_MS) && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (doigt ? DOUBLE_DOIGT_PX : DOUBLE_SOURIS_PX)) {
         e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
         appui = null;
         etat.appuisArretes++;
@@ -119,7 +124,7 @@ export function poserClicsSurs(cible = typeof window !== 'undefined' ? window : 
     if (!e.isTrusted) return;
     if (attendu && (e.target === attendu || (attendu.contains && attendu.contains(e.target)))) attendu = null;
     if (e.detail === 0) return;
-    const t = now();
+    const t = quand(e);
     const second = secondClic(e, dernierDoigt, t);
     if (e.pointerType === 'touch') dernierDoigt = second ? null : { t, x: e.clientX, y: e.clientY };
     // Seulement après un clic sur un CONTRÔLE : un double clic sur du texte sélectionne toujours un mot.

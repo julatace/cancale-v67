@@ -70,6 +70,10 @@ const DANS_LA_PAGE_CLIC = (mut) => {
   window.addEventListener('vrm:clic-rattrape', () => { M.rattrapes++; });
   window.addEventListener('vrm:double-arrete', () => { M.doubles++; });
   window.addEventListener('vrm:appui-arrete', () => { M.doubles++; });   // le second APPUI arrêté compte aussi
+  // Les instants des appuis (l'instant du GESTE, `timeStamp`) : l'écart vrai entre les deux touchers d'un double — deux `tap`
+  // de Playwright partent à 700 ms l'un de l'autre sur une machine chargée, ce qui n'est plus un double toucher.
+  M.appuis = []; window.addEventListener('pointerdown', (e) => { if (e.isTrusted) { M.appuis.push(e.timeStamp || performance.now()); if (M.appuis.length > 4) M.appuis.shift(); } }, true);
+  M.ecart = () => (M.appuis.length >= 2 ? Math.round(M.appuis[M.appuis.length - 1] - M.appuis[M.appuis.length - 2]) : null);
   M.poser = (x, y) => { const t = document.elementFromPoint(x, y); const el = (t && t.closest && t.closest(Q)) || t; M.appui = { el, x, y }; return !!el; };
   // Le stockage qui change l'écran (langue, apparence, session, montants cachés, barre) : comparé à sa photo du démarrage.
   const REGLE = /langue|dark|sombre|session|auth|token|acces|cacher|masqu|design|style|onglets/i;
@@ -284,7 +288,14 @@ async function parcourir(nav, relancer, ICI, vue, R) {
               if (tactile && cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
               else await pg.mouse.up();
             } else if (mode === 'double') {
-              if (tactile) { await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); await pg.waitForTimeout(90); await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); }
+              if (tactile && cdp) {
+                // Deux touchers à 90 ms : envoyés d'un trait (sans attendre l'aller-retour de chaque `tap`), l'écart vrai relevé dans la page.
+                const pt = [{ x: ee.x, y: ee.y, radiusX: 4, radiusY: 4, force: 1, id: 1 }];
+                const t = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p }).catch(() => {});
+                const un = Promise.all([t('touchStart', pt), t('touchEnd', [])]);
+                await new Promise((ok) => setTimeout(ok, 90));
+                await Promise.all([un, t('touchStart', pt), t('touchEnd', [])]);
+              } else if (tactile) { await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); await pg.waitForTimeout(90); await pg.touchscreen.tap(ee.x, ee.y).catch(() => {}); }
               else await pg.mouse.dblclick(ee.x, ee.y).catch(() => {});
             } else await toucher(ee.x, ee.y);
             const ap = await attendreEffet(av);
@@ -293,7 +304,7 @@ async function parcourir(nav, relancer, ICI, vue, R) {
             const at = await P(() => window.__cb.attrs());
             const ex = { ...ext, dialogues: ext.dialogues.slice(), ecrits: ext.ecrits.slice() };
             const [g, d] = genreDe(av, ap2, ex, ee.attrs, at, o);
-            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, arretes: ((await P(() => window.__clic.doubles)) || 0) - d0, ee };
+            const r = { g, d, av, ap: ap2, ex, c: ap2 ? ap2.cle : null, fin: ap2 ? cleTexte(ap2.cle) : '', sorties: sorties(ap2), err: erreursVraies().slice(nE), tenu, agitAppui, rattrape: ((await P(() => window.__clic.rattrapes)) || 0) > r0, ecart: mode === 'double' && tactile ? await P(() => window.__clic.ecart()) : null, arretes: ((await P(() => window.__clic.doubles)) || 0) - d0, ee };
             if (engage && ap2 && av && ap2.cle.n > av.cle.n) await refermerConfirmation();   // une confirmation : refermée, jamais acceptée
             await propre(S, k);
             return r;
@@ -327,11 +338,13 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           // ── C : le double clic ──
           if (!REPETE(o)) {
             const rC = await essai('double');
-            if (rC) {
+            // Au doigt, un « double » dont les deux touchers sont à plus de 350 ms (DOUBLE_DOIGT_MS) n'en est pas un : dit, pas jugé.
+            if (rC && tactile && rC.ecart != null && rC.ecart > 350) { L.C = `double pas joué (touchers à ${rC.ecart} ms)`; R.doublesPasJoues = (R.doublesPasJoues || 0) + 1; }
+            else if (rC) {
               const compte = (l) => { const m = {}; for (const x of l) m[x] = (m[x] || 0) + 1; return m; };
               const mA = compte(rA.ex.ecrits), mC = compte(rC.ex.ecrits);
               const deux = Object.keys(mC).filter((x) => mA[x] && mC[x] >= 2 * mA[x] && !BRUIT.has(x));   // une écriture DOUBLÉE, hors écritures de fond
-              L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s), ${rC.arretes} clic(s) arrêté(s)${rC.ee && rC.ee.grise ? ', grisé au moment du double' : ''}`;
+              L.C = `${rC.fin === rA.fin ? 'comme A' : '≠ A : ' + rC.fin.slice(0, 70)} · ${rC.ex.ecritures} écriture(s), ${rC.sorties} sortie(s), ${rC.arretes} clic(s) arrêté(s)${rC.ecart != null ? ', touchers à ' + rC.ecart + ' ms' : ''}${rC.ee && rC.ee.grise ? ', grisé au moment du double' : ''}`;
               L.ecrC = rC.ex.ecrits.slice(0, 8);
               const pb = [];
               if (deux.length) pb.push(`écriture partie deux fois : ${deux.slice(0, 2).join(', ')} (${deux.map((x) => mA[x] + '→' + mC[x]).join(', ')})`);
