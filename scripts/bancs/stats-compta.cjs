@@ -72,6 +72,8 @@ const total = gardees.length;
 const pays = {}; for (const t of gardees) if (t[6]) pays[t[6]] = (pays[t[6]] || 0) + 1;
 const jours = gardees.filter((t) => t[7] != null).map((t) => t[7]);
 const moyenne = jours.reduce((a, b) => a + b, 0) / jours.length;
+// (28 déc., lot attribution) « Ce qui se vend » dit la MÉDIANE (jamais la moyenne) : c'est elle que porte `data-repart-delai`.
+const mediane = (() => { const s = jours.slice().sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; })();
 const marques = {}; for (const t of gardees) { const b = t[3].split(' ')[0]; marques[b] = (marques[b] || 0) + 1; }
 
 // La ligne publiée par l'écran Ventes : posée, Compta la consomme.
@@ -187,8 +189,8 @@ const ouvrir = async (b, vp, tab, opts = {}) => {
         dit(!lu.urssaf, 'la déclaration URSSAF (à payer, prochaine échéance) n’est plus dans Statistiques');
         dit(!lu.recap, 'le récap comptable mensuel n’est plus dans Statistiques');
         dit(lu.repart && lu.repart.total === total, '« Ce qui se vend » : les ventes des comptes gardés, annulée et compte exclu écartés', lu.repart ? `${lu.repart.total} ≠ ${total}?` : 'absente');
-        dit(lu.repart && Math.abs(Number(lu.repart.delai) - Math.round(moyenne * 10) / 10) < 0.05 && Number(lu.repart.delaiN) === jours.length,
-          'temps moyen de vente = moyenne (mise en ligne → vente) sur les ventes dont la date est connue', lu.repart ? `${lu.repart.delai} j sur ${lu.repart.delaiN} (attendu ${moyenne.toFixed(1)} sur ${jours.length})` : '');
+        dit(lu.repart && Math.abs(Number(lu.repart.delai) - Math.round(mediane * 10) / 10) < 0.05 && Number(lu.repart.delaiN) === jours.length,
+          'temps de vente = MÉDIANE (mise en ligne → vente) sur les ventes dont la date est connue', lu.repart ? `${lu.repart.delai} j sur ${lu.repart.delaiN} (attendu ${mediane.toFixed(1)} sur ${jours.length})` : '');
         dit(lu.repart && new RegExp(`sur ${jours.length} ventes? dont la date de mise en ligne est connue \\(sur ${total}\\)`).test(lu.repart.texte), 'la couverture du temps de vente est écrite à côté');
         // Marques (onglet par défaut)
         const ligne = async (k) => pg.evaluate((k) => { const e = document.querySelector(`[data-repart-ligne="${k}"]`); return e ? Number(e.getAttribute('data-repart-n')) : null; }, k);

@@ -346,6 +346,36 @@ export function ventesApresFavoris({ envois, arts, de, a }) {
     ca, caPartiel: lus.length < ventes.length && lus.length > 0, delaiMedian: ventes.length >= MIN_CAS ? un(mediane(ventes.map((v) => v.jours))) : null };
 }
 
+// ── LE DÉLAI AVANT LA VENTE, DEPUIS LA PREMIÈRE MISE EN LIGNE (28 déc., lot attribution) ─────────────────────
+// « Délai avant la vente » (`resume().delai`, la règle `delaisPar`) = vente PROUVÉE − mise en ligne de l'annonce ACTUELLE
+// (celle de SA transaction) : après une republication, il part de la republication. Ici, le même délai depuis la PREMIÈRE
+// mise en ligne : on remonte, par IDENTITÉ seulement, la chaîne des republications de VRM (`evenements` :
+// { item: la nouvelle annonce, ancien: l'annonce d'avant, avant: SA mise en ligne }) jusqu'à la plus ancienne annonce
+// connue. Une vente jamais republiée par VRM garde sa mise en ligne actuelle. Une chaîne dont le bout n'est pas daté ⇒
+// pas comptée (`k` sur `n`). La MÉDIANE (au moins MIN_CAS cas), jamais une moyenne. Pas lu ⇒ null.
+export function delaiDepuisPremiere(arts, evenements) {
+  if (!Array.isArray(arts) || !Array.isArray(evenements)) return null;
+  const parNouvelle = new Map();
+  for (const e of evenements) if (e && e.item && e.ancien && String(e.item) !== String(e.ancien)) parNouvelle.set(String(e.item), e);
+  const js = [];
+  let n = 0, republiees = 0;
+  for (const a of arts) {
+    if (!a || !Number.isFinite(Number(a.ts))) continue;
+    n += 1;
+    let cle = a.item ? String(a.item) : '', e = cle ? parNouvelle.get(cle) : null;
+    let premier = e ? null : (a.enLigne != null && Number.isFinite(Number(a.enLigne)) && Number(a.enLigne) > 0 ? Number(a.enLigne) : null);
+    if (e) republiees += 1;
+    const vus = new Set();
+    while (e && vus.size < 50 && !vus.has(cle)) {
+      vus.add(cle);
+      premier = Number.isFinite(Number(e.avant)) && Number(e.avant) > 0 ? Number(e.avant) : null;
+      cle = String(e.ancien); e = parNouvelle.get(cle);
+    }
+    if (premier != null && a.ts >= premier) js.push((a.ts - premier) / J);
+  }
+  return { n, k: js.length, republiees, mediane: js.length >= MIN_CAS ? un(mediane(js)) : null };
+}
+
 // ── APRÈS UNE REPUBLICATION, APRÈS UNE BAISSE DE PRIX ───────────────────────
 // `evenements` : [{ item (l'annonce qui porte l'article APRÈS le geste : la NOUVELLE annonce d'une republication, la même
 // d'une baisse), t (heure du geste), avant (ms : la mise en ligne de l'annonce d'avant, null = pas su) }] — reliés par

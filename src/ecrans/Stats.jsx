@@ -2953,8 +2953,11 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
       {!Dl ? <div style={{ ...sNote, marginTop: 8 }}>{!releve ? tr('stats.encoreCalcule') : tr('messages.lecture')}</div>
         : Dl === 'passu' ? <div style={{ ...sNote, marginTop: 8 }}>{tr('stats.annoncesOntPu2')}</div> : (<>
         <div style={grille}>
-          {fig(tr('stats.moitiePart'), jFmt(Dl.mediane), `médiane, sur ${pl(Dl.nDelai, 'vente datée', 'ventes datées')} (sur ${Dl.n})`, { 'data-stat-delai-mediane': Dl.mediane == null ? '' : Dl.mediane })}
-          {fig(tr('stats.moyenne2'), jFmt(Dl.moyenne), 'de la mise en ligne à la vente')}
+          {/* (28 déc., lot attribution) la MÉDIANE seule (jamais une moyenne), sur au moins 3 ventes datées ; le nombre de ventes
+              datées est dit UNE fois, dans la 2e case. Le délai part de la mise en ligne de l'annonce ACTUELLE (après une
+              republication : de la republication). */}
+          {fig(tr('stats.moitiePart'), jFmt(Dl.nDelai >= 3 ? Dl.mediane : null), tr('stats.delaiMedianeSous'), { 'data-stat-delai-mediane': Dl.nDelai >= 3 && Dl.mediane != null ? Dl.mediane : '' })}
+          {fig(tr('stats.delaiDatees'), `${Dl.nDelai} / ${Dl.n}`, tr('stats.delaiDateesSous'), { 'data-stat-delai-k': String(Dl.nDelai) })}
         </div>
         <Segmente label={tr('stats.tempsVente')} value={axeDelai} onChange={setAxeDelai} options={Object.entries(AXES_DELAI).map(([v, l]) => ({ v, l, data: { 'data-stats-delai-axe': v } }))} style={{ marginTop: 14 }}/>
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>

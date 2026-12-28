@@ -195,18 +195,24 @@ export function statsAutomatismes(d, periode) {
       if (!garde('Vinted', e.compte)) continue;
       const { dernier, vente } = bout(e.item, e.t);
       const it = items ? items[dernier] : null;
-      lignes.push({ k: 'r:' + e.item, site: 'Vinted', compte: e.compte, t: e.t, item: e.item, ancien: e.ancien, vente,
+      // (28 déc., lot attribution) « Republiée » = la NOUVELLE annonce RELUE en ligne après le geste (lue dans un dressing :
+      // `items[nouvelle]`, ou vendue — une vente prouvée l'a vue en ligne). Acceptée par Vinted mais pas encore relue ⇒
+      // pas comptée, nommée à part (`aRelire`) ; annonces pas lues du tout ⇒ toutes « à relire » (jamais supposées en ligne).
+      const vue = !!vente || !!(items && items[e.item]);
+      lignes.push({ k: 'r:' + e.item, site: 'Vinted', compte: e.compte, t: e.t, item: e.item, ancien: e.ancien, vente, vue,
         jours: vente ? un((vente.ts - e.t) / J) : null,
         favAvant: e.favAvant, vuesAvant: e.vuesAvant,
         favApres: it && nb(it.favourites) != null ? nb(it.favourites) : null, vuesApres: it && nb(it.views) != null ? nb(it.views) : null });
     }
     lignes.sort((x, y) => y.t - x.t);
+    const aRelire = lignes.filter((l) => !l.vue).length;
+    lignes.splice(0, lignes.length, ...lignes.filter((l) => l.vue));
     const vendues = lignes.filter((l) => l.vente);
     const jj = vendues.map((l) => l.jours);
     const paires = (av, ap) => lignes.filter((l) => l[av] != null && l[ap] != null);
     const pf = paires('favAvant', 'favApres'), pv = paires('vuesAvant', 'vuesApres');
     repub = {
-      republiees: metrique(lignes), vendues: metrique(vendues), taux: taux(vendues.length, lignes.length),
+      republiees: metrique(lignes), aRelire, vendues: metrique(vendues), taux: taux(vendues.length, lignes.length),
       delaiMedian: jj.length >= MIN_CAS ? un(mediane(jj)) : null, kDelai: jj.length,
       favoris: { k: pf.length, n: lignes.length, avant: pf.length >= MIN_CAS ? mediane(pf.map((l) => l.favAvant)) : null, apres: pf.length >= MIN_CAS ? mediane(pf.map((l) => l.favApres)) : null, liste: pf },
       vues: { k: pv.length, n: lignes.length, avant: pv.length >= MIN_CAS ? mediane(pv.map((l) => l.vuesAvant)) : null, apres: pv.length >= MIN_CAS ? mediane(pv.map((l) => l.vuesApres)) : null, liste: pv },

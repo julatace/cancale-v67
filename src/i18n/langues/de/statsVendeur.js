@@ -45,6 +45,7 @@ export default {
   "svd.datees": "{k} von {n} datiert",
   "svd.moyenne": "Schnitt {v}",
   "svd.mediane": "Median",
+  "svd.depuisPremiere": "seit dem ersten Einstellen: {v} (bei {k})",
   "svd.parVente": "{v} pro Verkauf",
   "svd.jours": "{n} T",
   "svd.min": "{n} Min.",

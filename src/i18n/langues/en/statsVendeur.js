@@ -45,6 +45,7 @@ export default {
   "svd.datees": "{k} dated out of {n}",
   "svd.moyenne": "average {v}",
   "svd.mediane": "median",
+  "svd.depuisPremiere": "since first listed: {v} (over {k})",
   "svd.parVente": "{v} per sale",
   "svd.jours": "{n} d",
   "svd.min": "{n} min",
