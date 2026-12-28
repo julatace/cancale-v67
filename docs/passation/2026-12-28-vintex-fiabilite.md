@@ -1,4 +1,4 @@
-# 28 déc. — Nos requêtes comparées à celles de l'autre outil, geste par geste (fiabilité seulement, ext. 5.818.0 inchangée)
+# 28 déc. — Nos requêtes comparées à celles de l'autre outil, geste par geste (fiabilité seulement, ext. 5.818.0)
 
 Julien : « On ne modifie pas, juste on améliore la fiabilité. » Le but : vérifier, étape par étape, que les requêtes de
 l'extension sont celles que l'autre outil envoie sur vinted.fr (ordre, en-têtes, relectures, adresses, champs du corps,
@@ -91,3 +91,54 @@ Audits rejoués, verts sur `5c9c93a777` : `audit-favoris-requetes-vintex` (83), 
    pas (voir l'attribution) ; il faut un Observateur 2.2 ou plus récent, avec `ctx`, ou le code.
 5. `per_page` de l'outil sur le dressing, et s'il passe `order`.
 6. Republier, modifier, masquer, refuser une offre : rien dans ce rapport ; à reprendre sur le rapport du 26 déc. ou le code.
+
+
+---
+
+## Suite : les rapports du 26 et du 28 déc. (Observateur 2.3.0, en-têtes NOMMÉS, formes seules)
+
+Rien de réel n'est recopié ici : méthodes, chemins (identifiants remplacés), NOMS d'en-têtes, NOMS des clés de corps, ordre, délais.
+
+### Qui envoie quoi : les signatures d'en-têtes
+| famille | en-têtes (noms) | qui |
+|---|---|---|
+| page Next de Vinted | `x-next-app`, `platform`, `locale`, `x-csrf-token`, `x-anon-id` | la page (son code) ; **et VRM depuis 5.806** (`commeLaPage`, `inject.js` l. 1973 : locale/platform/x-next-app ajoutés aux XHR `__vrm`) — impossible de les séparer par les en-têtes |
+| « priority » | `locale`, `priority`, sans `x-next-app` | **l'autre outil** (26 déc. : favoris, republications, édition, offres) |
+| lectures de la moisson | `accept: application/json, text/plain, */*`, `x-csrf-token`, `x-anon-id` (+ `locale` ajouté sur www) | **VRM** (`dressingParLaPage`, l. 19856 ; `vintedPage`) |
+
+Aucun appel à vrm.center ni à un domaine de l'autre outil dans les deux rapports (seulement des images servies par vrm.center, hors onglet, à partir de 21:33 le 27 déc.) ; aucun contexte `extension-fond`.
+
+### 26 déc. (vinted.com, 17:03 → 18:19 UTC) : l'autre outil, geste par geste
+| geste | ce qu'il envoie (observé) | VRM (`background.js`) | |
+|---|---|---|---|
+| favori + offre | inquiries (201) → +0,3–0,5 s GET conversation → +3–5 s GET transaction → +0,2–0,3 s POST `transactions/{id}/offers` `{offer:{currency,price}}` → +0,1–0,3 s POST replies `{content, is_personal_data_sharing_check_skipped, photo_temp_uuids:null}` ; favori suivant ~6–7 s après | même ordre, mêmes corps (`corpsDemandeFavori` l. 26659, `corpsOffreFavori` l. 26660, `corpsReplyFavori` l. 26661 = 3 clés) ; `PAUSES_FAVORI` (l. 42979) dans les mêmes fourchettes ; 20–60 s entre deux favoris (SA décision, plus lent exprès) | même |
+| republication (8 annonces) | GET `item_upload/items/{id}` → +0,1 s attributes `{attributes:[{code,value}]}` → photos une par une (`photo[file]`, `photo[temp_uuid]`, `photo[type]`, 1 à 5 s d'écart) → +1–5 s drafts → +0,13–0,34 s `items/{id}/delete` → annonce suivante ~10 s après | `ECRITURES_REPUB` (l. 29523), `PAUSES_REPUB_PAGE` (l. 29551) : même ordre (brouillon AVANT suppression), écarts de même ordre | même |
+| mise en ligne | par lot, une toutes les ~2 min 45 à 3 min 15 : GET `item_upload/items/{brouillon}` puis aussitôt POST `drafts/{id}/completion` `{draft:{…, assigned_photos:[{id,orientation}]}}` ; dressing relu (page 1 et 2, `page`, `per_page`, `order`) ~1,6 s après la dernière | brouillon relu (`finRepubBrouillon`, `GET item_upload/items/{brouillon}`, l. 32085) puis completion (l. 29695) ; dressing relu `page=1&per_page=20&order=relevance` (l. 29680) ; espacement = SON délai | même |
+| éditer | GET `item_upload/items/{id}` → PUT `item_upload/items/{id}` `{item:{…}}` → dressing relu (mêmes clés) | lu → attributs → relu → PUT → relu (`ECRITURES_MODIF`) | même |
+| accepter / refuser | PUT `transactions/{id}/offer_requests/{id}/accept\|reject` sur **core.www** ET sur **www** (200 les deux) | même chemin (`ecritureOffrePermise` l. 26665), relatif à la page (www) | même |
+
+### 28 déc. (27 déc. 20:14 → 28 déc. 10:12 UTC)
+- **12 messages aux favoris sans offre**, tous en en-têtes « page Next » : inquiries (201) → GET conversation 1,1–1,7 s après → GET transaction 3,7–5,6 s → replies `{content, is_personal_data_sharing_check_skipped}` (**2 clés**, sans `photo_temp_uuids`). Deux rythmes : réponse ~14–16 s après la demande (20:43 → 21:01) et ~5–7 s (20:54, 21:03, 21:46–21:51). Le corps à 2 clés est celui du code de la PAGE (clics dans l'interface) ; VRM par requêtes en envoie 3 (comme l'autre outil le 26 déc.). **Les deux reçoivent 201 : ce n'est pas un écart de fiabilité** (question 1 tranchée).
+- **La frontière** : rien ne la marque dans les en-têtes (VRM copie ceux de la page depuis 5.806). Les indices : les onglets de fond `/inbox` → `/session-refresh` ouverts puis fermés (21:16, puis ~toutes les heures de 01:50 à 07:39) = `renouvelerSessionPage` de VRM (l. 11549) ; les images vrm.center à partir de 21:33.
+- **Les erreurs** (sur 10 000 entrées) :
+  | nombre | quoi | qui |
+  |---|---|---|
+  | 413 × 401 | POST metrics-ingress `/v1/metrics` | la page de Vinted (ses mesures) |
+  | 185 × 401 | abonnement temps réel (sse) | la page |
+  | 77 × 403 | `sse…/messaging/real-time/subscribe` (en-têtes de la page) | la page |
+  | 145 + 5 × 400 | POST `/web/api/auth/refresh` à partir de ~01:00 (session morte), surtout dans deux onglets vinted.fr | la page (son propre renouvellement ; VRM n'en fabrique aucun depuis 5.414, ses onglets de renouvellement ne font que charger une page) |
+  | quelques 401 | users/current, wardrobe, invoices | VRM (moisson), session expirée |
+  | **4 × 404** | `GET /api/v2/my_orders?type&page&per_page` (22:17, 23:54, 00:57, 04:37), en **XHR** avec la signature de `vintedPage` | **VRM : l'import du passé** (voir ci-dessous) |
+
+### L'écart prouvé, et sa correction
+`my_orders` répond 404 (adresse retirée par Vinted ; l'autre outil ne l'appelle jamais). Depuis 5.485, un 404 met la liste en pause 24 h (`commandesEnPause`, l. 3592) — lue par la moisson et les listes, **mais pas par l'import du passé** (`tickImport` → `vintedGet`, l. ~57718), seul appelant en XHR de la page qui ne la lisait pas. Sur le code d'avant, le banc mesure **12 requêtes en 404 en 4 h** et **aucun achat lu** : le type en 404 venait toujours en premier, l'import restait bloqué dessus.
+Correction (rien d'ajouté, la règle de 5.485 appliquée à ce dernier appelant) : un type en pause n'est plus demandé par l'import, l'autre type continue (`enPause`, diag `import_commandes_en_pause`).
+Banc : `scripts/audit-import-commandes-absentes.cjs` (vrai `background.js` par `_fond-vm.cjs`) — 6 verts ; **4 rouges sur le code d'avant** ; 3 mutations mordent.
+
+### Questions 1–6, où en est-on
+1. Corps de la réponse : 3 clés (outil par requêtes, 26 déc., = VRM) ou 2 (code de la page) — les deux 201. **Tranchée, rien à changer.**
+2. Attentes : favoris et republication dans les mêmes fourchettes (tableaux ci-dessus). **Tranchée.**
+3. Demande déjà existante (200) : aucun cas dans les deux rapports (32 + 12 demandes, toutes 201). **Ouverte.**
+4. Lectures de fond : l'autre outil lit transaction, `escrow_orders/{id}/shipment`, `user_feedbacks/summary`, `offers/seller_options` à la demande ; jamais `my_orders`. VRM : l'écart `my_orders` corrigé ; le reste n'est pas un écart de fiabilité. **Tranchée.**
+5. Dressing : mêmes clés (`page`, `per_page`, `order`) pour la relecture après un geste. **Tranchée.**
+6. Republier / éditer : mêmes étapes et mêmes corps ; masquer et refuser une offre automatiquement n'apparaissent pas (seulement accept/reject à la main). **Tranchée pour republier et éditer ; ouverte pour masquer.**

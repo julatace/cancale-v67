@@ -463,7 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **28 déc. · Requêtes contre l'autre outil** : rapport « 14 déc. » = 8 déc. ; aucun écart prouvé, code inchangé ; ses lectures en rafale = moisson de VRM · `2026-12-28-vintex-fiabilite.md` · geste : rapport du 26 déc.
+- **28 déc. · Requêtes contre l'autre outil** (8, 26, 28 déc.) : mêmes étapes ; un écart : l'import redemandait `my_orders` en 404, pause 24 h tenue · `2026-12-28-vintex-fiabilite.md` · geste : aucun.
 - **27 déc. soir · Le N° est donné DÈS LA CAPTURE, app fermée** : `/api/compte?mode=numeroter`, appelé par l'extension ; règle copiée par `scripts/recopie-numerotation-serveur.cjs` (à relancer après toute modification de `<numerotation-passage>`), `audit-v18-numeros` · `historique-numeros.md`, fin.
 - **27 déc. · CGV 13, risque accepté, marque invisible expliquée** : 3e case au paiement (serveur) et avant le 1er automatisme ; accord Vinted par compte VRM · `2026-12-27-legal-risques.md`.
 - **27 déc. soir · Extension 5.817.0** (`2026-12-27-rigueur-5807.md`) : ⚠️ session Vinted expirée (401) ⇒ renouvelée par un onglet de VRM, le favori revient (`audit-session-renouvelee`) ; vitesse : détails gardés sur l'appareil (`lireDetailsTxn`) ; Messages réunis, cases d'Achats ; favoris « vous », SON offre en % ; ⚠️ payant FERMÉ tant qu'il ne tranche pas · geste : installer 5.817.0.
