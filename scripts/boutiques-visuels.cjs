@@ -250,7 +250,8 @@ const tuile = (t, l, h, ic, ti, st) => `
   try {
     for (const l of LANGUES) {
       const t = TEXTES[l];
-      const brutes = await capturesApp(nav, l, externes);
+      // (28 déc.) `--sans-app` : seulement la capture de l'extension et les tuiles (quand aucun dist/ à jour n'est construit).
+      const brutes = process.argv.includes('--sans-app') ? [] : await capturesApp(nav, l, externes);
       const interdits = externes.filter((u) => /supabase\.co|vrm\.center|vercel\.app/.test(u));
       if (interdits.length) { console.error('✗ le mode exemple a tenté de joindre VRM :', interdits); process.exitCode = 1; return; }
       for (let i = 0; i < brutes.length; i++) await composer(nav, 1280, 800, cadreEcran(brutes[i]), `${PREFIXE}capture-${i + 1}-${brutes[i].tab}.png`);
