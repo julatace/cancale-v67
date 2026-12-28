@@ -665,4 +665,6 @@ async function main() {
     process.exitCode = rate ? 1 : 0;
   }
 }
-main().catch((e) => { console.error('chaque-bouton : ' + (e && e.stack || e)); process.exitCode = 2; });
+// (28 déc., v18-clics-app) Le robot prête ses outils de page (recensement, cible, effet) à `app-chaque-clic.cjs` : requis, il ne se lance pas.
+module.exports = { DANS_LA_PAGE, cleTexte, RACINES_TOUTES };
+if (require.main === module) main().catch((e) => { console.error('chaque-bouton : ' + (e && e.stack || e)); process.exitCode = 2; });
