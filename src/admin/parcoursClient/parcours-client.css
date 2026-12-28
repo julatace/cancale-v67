@@ -1,0 +1,8 @@
+/* ── ADMINISTRATION → « PARCOURS CLIENT » (28 déc. 2026) ── la grille des Animations (../animations/animations.css), une diode par état :
+   teal = vu OK par le banc ; un rond vide et le défaut en toutes lettres sinon (ni orange, ni rouge : le rouge est au doublon de N°). */
+html body .pc-bilan { margin: 0 0 12px; font: 500 14px/20px var(--n-police); color: var(--ad-encre); }
+html:root:root body .vrm-main .pc-liste { counter-reset: none; }
+html:root:root body .vrm-main .an-grille > li > p.pc-etat { display: flex; align-items: baseline; gap: 8px; }
+.pc-diode { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vrm-vif); transform: translateY(-1px); }
+.pc-etat.is-defaut { color: var(--ad-encre) !important; font-weight: 500 !important; }
+.pc-etat.is-defaut .pc-diode { background: none; box-shadow: inset 0 0 0 1.5px var(--ad-encre); }

@@ -24,7 +24,8 @@ function Choix({ nom, valeur, options, onChange, libelle }) {
   );
 }
 
-function Lecteur({ liste, depart, suite, onFermer }) {
+// (28 déc.) Exporté : Administration → « Parcours client » rouvre ses étapes dans le MÊME lecteur (son nom et son adresse à elle).
+export function Lecteur({ liste, depart, suite, onFermer, nommer = nomAnim, adresse = null, attrs = null }) {
   const [i, poserI] = React.useState(depart);
   const a = liste[i];
   const [appareil, poserAppareil] = React.useState(() => (media('(min-width: 1024px)') && a.large ? 'ordinateur' : 'telephone'));
@@ -55,28 +56,31 @@ function Lecteur({ liste, depart, suite, onFermer }) {
   // À la suite : la durée de chacune, ou sa fin quand elle la dit.
   React.useEffect(() => {
     if (!enchaine) return undefined;
-    const t = setTimeout(() => { if (i + 1 < liste.length) aller(i + 1); else { poserEnchaine(false); poserFinie(true); } }, finie ? 700 : a.duree * 1000 + MARGE_MS);
+    const t = setTimeout(() => { if (i + 1 < liste.length) aller(i + 1); else { poserEnchaine(false); poserFinie(true); } }, finie ? 700 : (a.duree || 6) * 1000 + MARGE_MS);
     return () => clearTimeout(t);
   }, [enchaine, finie, i, n, a, aller, liste.length]);
-  const [W, H] = TAILLES[appareil];
+  // (28 déc.) Une étape du parcours client d'un seul appareil (`ordi` / `tel`, src/admin/parcoursClient/etapes.js) se joue sur lui :
+  // le cadre, l'adresse et le choix montré suivent ; les animations du catalogue n'en portent pas (rien ne change pour elles).
+  const appareilVu = a.ordi ? 'ordinateur' : a.tel ? 'telephone' : appareil;
+  const [W, H] = TAILLES[appareilVu];
   const k = Math.min(1, place.w / W, place.h / H);
-  const src = adresseAnimation(a, { appareil, theme, n });
+  const src = adresse ? adresse(a, { appareil: appareilVu, theme, n }) : adresseAnimation(a, { appareil, theme, n });
   return createPortal(
-    <div className="an-lecteur" role="dialog" aria-modal="true" aria-labelledby="an-lecteur-nom" data-anim-lecteur={a.id} data-anim-appareil={appareil} data-anim-theme={theme} data-anim-suite={enchaine ? '1' : '0'} data-anim-finie={finie ? '1' : '0'}>
+    <div className="an-lecteur" role="dialog" aria-modal="true" aria-labelledby="an-lecteur-nom" data-anim-lecteur={a.id} data-anim-appareil={appareilVu} data-anim-theme={theme} data-anim-suite={enchaine ? '1' : '0'} data-anim-finie={finie ? '1' : '0'} {...(attrs || {})}>
       <header className="an-barre">
-        <div className="an-barre-nom"><h2 id="an-lecteur-nom">{nomAnim(a)}</h2><p>{suite ? tr('anim.rang', { n: i + 1, total: liste.length }) + ' · ' : ''}{tr('anim.exemple')}</p></div>
+        <div className="an-barre-nom"><h2 id="an-lecteur-nom">{nommer(a)}</h2><p>{suite ? tr('anim.rang', { n: i + 1, total: liste.length }) + ' · ' : ''}{tr('anim.exemple')}</p></div>
         <button type="button" className="an-croix" ref={croix} onClick={onFermer} aria-label={tr('anim.fermer')} data-anim-fermer=""><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
       </header>
       {reduit ? <p className="an-reduit" role="note" data-anim-reduit="">{tr('anim.reduit')}</p> : null}
       <div className="an-scene" ref={boite}>
         <div className="an-cadre" style={{ width: Math.floor(W * k), height: Math.floor(H * k) }}>
-          <iframe key={src} ref={cadre} name={NOM_CADRE_BAC} src={src} title={nomAnim(a)} referrerPolicy="same-origin"
+          <iframe key={src} ref={cadre} name={NOM_CADRE_BAC} src={src} title={nommer(a)} referrerPolicy="same-origin"
             sandbox="allow-scripts allow-same-origin allow-forms" style={{ width: W, height: H, transform: `scale(${k})` }}/>
         </div>
       </div>
       <footer className="an-pied">
         <div className="an-reglages">
-          <Choix nom="appareil" valeur={appareil} options={['telephone', 'ordinateur']} onChange={changer(poserAppareil)} libelle={tr('anim.appareil')}/>
+          <Choix nom="appareil" valeur={appareilVu} options={a.ordi ? ['ordinateur'] : a.tel ? ['telephone'] : ['telephone', 'ordinateur']} onChange={changer(poserAppareil)} libelle={tr('anim.appareil')}/>
           <Choix nom="theme" valeur={theme} options={['sombre', 'clair']} onChange={changer(poserTheme)} libelle={tr('anim.theme')}/>
         </div>
         <div className="an-gestes">

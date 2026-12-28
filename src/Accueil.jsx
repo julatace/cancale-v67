@@ -375,7 +375,7 @@ export default function Accueil({ onEntrer }) {
                   officiel propre disponible, jamais un faux logo). Les tracés : public/marques/*.svg, cadrés serrés depuis src/plateformes/marques.js. */}
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
-                <span className="av-marque-site av-marque-vinted"><i aria-hidden="true" />Vinted</span>
+                <span className="av-marque-site av-marque-vinted" data-plateforme-ouverte="vinted"><i aria-hidden="true" />Vinted</span>
                 {PLATEFORMES_BIENTOT_PUBLIC.includes('ebay') ? null : <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay" data-plateforme-ouverte="ebay"><i aria-hidden="true" /></span>}
                 {/* (22 déc., Julien) Leboncoin, eBay et Vestiaire Collective : « Bientôt » (api/_lib/plateformes-ouvertes.js, la vue
                     d'un client) — jamais présentés comme déjà disponibles. */}

@@ -1498,7 +1498,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.apercu')}</p>
           <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={v.titre || ''} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={v.description || ''}/></div>
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.reste')}</p>
-          {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
+          {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" className="na-reste-champ" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
             : <p className="na-reste-fini"><Glyphe nom="check" taille={16}/><span>{tr('na.resteFini')}</span></p>}</div>
       </aside> : null}
       </div>

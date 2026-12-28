@@ -96,6 +96,8 @@
   .na-cote-carte { border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); overflow: hidden; }
   .na-cote-tete { margin: 0; min-height: 48px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--n-bord); font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
   .na-cote .eapc-apercu { display: block; padding: 0; } .na-cote .eapc-apercu-photo { aspect-ratio: 5 / 4; border-radius: 0; } .na-cote .eapc-apercu-textes { padding: 14px; } .na-cote .eapc-apercu-titre { font: 600 14px/19px var(--n-police); } .na-cote .eapc-apercu-prix { font: 700 20px/26px var(--n-police); }
+  /* (28 déc., banc v18-parcours-client) Le bouton porte SA classe : sans classe, le pont des contrôles natifs (src/coque-native.css,
+     `all: revert-layer`) effaçait ces règles hors couche — mesuré : neuf boutons gris du navigateur, cadre et largeur du texte. */
   .na-reste { list-style: none; margin: 0; padding: 0; } .na-reste li + li { border-top: 1px solid var(--n-bord); }
   .na-reste button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--n-encre); font: 500 14px/20px var(--n-police); text-align: left; cursor: pointer; } .na-reste button:hover { background: var(--n-carte-2); } .na-reste button:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; } .na-reste .n-glyphe { color: var(--n-encre-2); }
   .na-reste-fini { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font: 500 14px/20px var(--n-police); color: var(--n-teal); }
