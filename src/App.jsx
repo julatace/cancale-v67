@@ -2521,6 +2521,7 @@ import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc.,
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
 import { etatPause as etatPauseVacances, CLE_PAUSE as CLE_PAUSE_VACANCES } from './pauseVacances.js';
+import { numerosDouteux } from './impression/numerosDouteux.js';   // (28 déc., lot tampon) la règle des N° qui demandent, partagée avec l'extension
 import { repriseDue as repriseDueVacances, normaliserSejour as normaliserSejourVacances, relancesAFaire as relancesAFaireVacances, CLE_SEJOUR as CLE_SEJOUR_VACANCES } from './vacancesPartout.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
@@ -15525,6 +15526,7 @@ const CLES_FUSION_LIENS = ['vrm_lbc_liens'];
 // listée dans « Numéros à vérifier sur tes cartons » jusqu'à ce qu'il la
 // confirme ou la corrige (`cartonVerifie`). Une donnée datée, pas une règle :
 // rien d'autre ne lit cette fenêtre.
+// <fiche-a-verifier> — recopiée TELLE QUELLE dans l'extension (scripts/recopier-tampon-extension.cjs) : la modifier ICI.
 const PANNE_NUMEROS = { de: '2026-10-11T14:58:00.000Z', a: '2026-10-18T09:30:00.000Z' };
 // ⟦→ ecrans/Comptabilite.jsx #175⟧
 const ficheAVerifier = (f) => {
@@ -15534,6 +15536,7 @@ const ficheAVerifier = (f) => {
   if (f.manuelAt && String(f.manuelAt) > PANNE_NUMEROS.a) return false;
   return t >= PANNE_NUMEROS.de && t <= PANNE_NUMEROS.a;
 };
+// </fiche-a-verifier>
 const purgerCopiesNumeros = () => { ['vinted_nums_physiques', 'vrm_room_plan', 'vrm_local_plan'].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} }); };
 // Annote un bordereau (PDF) en imprimant le NUMERO de la paire (en gros) et le
 // TITRE en bas de la premiere page, sur un bandeau blanc, puis declenche le
@@ -16591,31 +16594,14 @@ const NUM_A_VERIFIER_ANNULE = { toString: () => tr('popups.impr.annulee') };
 const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
   try {
     const fiches = load('vinted_annonce_numeros', {}) || {};
-    const cles = new Set((numeros || []).filter(Boolean).map((n) => cleNum(n)));
-    if (!cles.size) return true;
+    // (28 déc., lot tampon) LA règle (deux articles sous un N°, N° à vérifier) vit dans src/impression/numerosDouteux.js :
+    // l'extension l'appelle aussi avant de tamponner. Ici, seulement la question.
+    const nd = numerosDouteux({ fiches, numeros, cleNum, aVerifier: ficheAVerifier });
     // ⚠️ 20 octobre (« j'ai failli perdre 100 euros ») : DEUX fiches sous le même
     // numéro, c'est deux paires — tamponner ce numéro peut envoyer la mauvaise.
-    // ⚠️ 1er nov. (audit X5) : une paire REPUBLIÉE laisse DEUX fiches au même N°
-    // — celle de l'annonce supprimée et celle de la nouvelle, qui la reprend par
-    // `recreeDe` (une IDENTITÉ posée par VRM, `src/repriseNumero.js`). C'est UNE
-    // paire, un carton : la question sortait sur presque chaque colis republié,
-    // et serait cliquée sans lire le jour où elle est vraie. On compte les PAIRES
-    // (fiches reliées par `recreeDe`, de proche en proche), jamais les fiches.
-    const parCle = {};
-    for (const [id, f] of Object.entries(fiches)) { const k = f && cleNum(f.numero); if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push({ id: String(id), f }); }
-    const pairesDe = (liste) => {
-      const chef = new Map(liste.map((x) => [x.id, x.id]));
-      const trouve = (a) => { while (chef.get(a) !== a) a = chef.get(a); return a; };
-      for (const x of liste) {
-        const de = x.f && x.f.recreeDe != null ? String(x.f.recreeDe) : '';
-        if (de && chef.has(de)) chef.set(trouve(x.id), trouve(de));
-      }
-      const groupes = new Map();
-      for (const x of liste) { const r = trouve(x.id); if (!groupes.has(r)) groupes.set(r, x.f); }
-      return [...groupes.values()];
-    };
-    for (const k of Object.keys(parCle)) parCle[k] = pairesDe(parCle[k]);
-    const doubles = Object.keys(parCle).filter((k) => parCle[k].length > 1);
+    // ⚠️ 1er nov. (audit X5) : une paire REPUBLIÉE laisse DEUX fiches au même N° (reliées par `recreeDe`) : UNE paire.
+    const parCle = Object.fromEntries(nd.doubles.map((d) => [d.cle, d.fiches]));
+    const doubles = nd.doubles.map((d) => d.cle);
     if (doubles.length) {
       if (sonde) { sonde.demande = true; return false; }
       const liste = doubles.slice(0, 3).map((k) => `N°${k} : ${parCle[k].slice(0, 3).map((f) => f.title || tr('popups.impr.unArticle')).join(' · ')}`).join('\n');
@@ -16627,15 +16613,9 @@ const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
       });
       if (!ok) return false;
     }
-    // La fiche d'une annonce REMPLACÉE par sa republication (même N°) ne se redit
-    // pas : la nouvelle porte la même paire (X5, ci-dessus).
-    const remplacees = new Set();
-    for (const f of Object.values(fiches)) { if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) { const a = fiches[String(f.recreeDe)]; if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe)); } }
-    // (7 déc., revue n° 52) Les fiches gardent leur IDENTIFIANT : « J'ai vérifié » se RETIENT sur elles.
-    const vivantesId = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id)));
-    // (11 déc., décision de Julien) Plus de question « As-tu écrit le N° … là où l’article est rangé ? » avant d'imprimer : un N°
-    // changé (doublon réglé) ne fait plus écrire quoi que ce soit. Restent les deux garde-fous : deux fiches au même N°, « à vérifier ».
-    const doute = vivantesId.filter(([, f]) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
+    // La fiche d'une annonce REMPLACÉE par sa republication (même N°) ne se redit pas ; les fiches gardent leur IDENTIFIANT
+    // (« J'ai vérifié » se RETIENT sur elles). (11 déc.) Restent les deux garde-fous : deux fiches au même N°, « à vérifier ».
+    const doute = nd.doute;
     if (!doute.length) return true;
     if (sonde) { sonde.demande = true; return false; }
     const liste = doute.slice(0, 4).map(([, f]) => `N°${f.numero} · ${f.title || tr('popups.impr.unArticle')}`).join('\n');

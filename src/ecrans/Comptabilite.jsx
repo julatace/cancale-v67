@@ -180,6 +180,7 @@ import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
 import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
+import { numerosParAchat } from '../impression/numerosDouteux.js';
 import { lignesRetoursLot, estRetour } from '../impression/retoursLot.js';
 import { occuperPendant, libererBouton, libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, MODULE_MIN_MM } from '../impression/thermique.js';
@@ -18407,11 +18408,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Lien ACHAT → N° : un achat Vinted relié à une annonce numérotée (bouton 🔗,
   // qui pose buyFromId = transaction de l'achat) fait remonter SON numéro ici.
   // → le même N° apparaît côté Annonces, Ventes ET Achats : lien achat↔vente.
-  const buyNumByTxn = useMemo(() => {
-    const m = {};
-    for (const k in numeros) { const e = numeros[k]; if (e && e.buyFromId && e.numero!=null && String(e.numero).trim()) m[String(e.buyFromId)] = e.numero; }
-    return m;
-  }, [numeros]);
+  // (28 déc., lot tampon) LA règle (src/impression/numerosDouteux.js) : l'extension tamponne le bordereau de retour par elle.
+  const buyNumByTxn = useMemo(() => numerosParAchat(numeros), [numeros]);
   // (11 nov., lot retours-litiges) UNE CARTE PAR BORDEREAU DE RETOUR (src/retoursAchat.js) : l'achat
   // par SON n° de transaction, le N° de la paire reliée à CET achat (son clic), la limite lue, le
   // suivi (trois états), le remboursement prouvé. Achats → « Retours » et « Tout imprimer ».

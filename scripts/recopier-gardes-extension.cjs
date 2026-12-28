@@ -69,7 +69,9 @@ export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // 
 export { annoncesFroides, deuxFoisDuCompte, lignesExport, lignesFinales, bilanExport, csvExport, zipStocke, decouperParties, LISEZMOI_EXPORT, FROIDE } from './src/qualite/annonces.js';   // (23 déc., ext-qualite 5.782) ne plaisent pas, publiée deux fois, export
 export { qualiteDePixels, jugerTaille, avisPhotos, COTE_QUALITE } from './src/qualitePhoto.js';   // (23 déc., ext-qualite 5.782) photos sombres, floues, petites
 export { annoncesStagnantes, selectionStagnantes, PLAFOND_UN_COUP as STAGNANTES_PLAFOND } from './src/republier/stagnantes.js';   // (24 déc., train ext 19, stagpanneau) « Ces N annonces stagnent » : la règle de l'app (quoiRepublier)
-export { avecChoixEtiquette, texteEtiquette, choixEtiquette, CHOIX_ETIQUETTE } from './src/etiquetage/etiquetteBordereau.js';   // (26 déc.) ce qui s'écrit sur le bordereau : le réglage de l’app (vrm_tampons)
+export { avecChoixEtiquette, texteEtiquette, texteRetour, choixEtiquette, CHOIX_ETIQUETTE } from './src/etiquetage/etiquetteBordereau.js';   // (26 déc.) ce qui s'écrit sur le bordereau : le réglage de l’app (vrm_tampons)
+export { numerosDouteux, numerosParAchat } from './src/impression/numerosDouteux.js';   // (28 déc., lot tampon) les N° qui demandent avant le tampon ; le N° d'un retour par SON achat
+export { lireNumeroEcrit, lireReglageNumeroEcrit as reglageNumeroEcrit } from './src/numeroEcrit.js';   // (28 déc., lot tampon) SON numéro écrit (9,99 €), comme numeroDuTampon
 export { reglageTampons, aEcrire as tamponsAEcrire, MOTS_SKU } from './src/impression/tampons.js';
 export { jugerConversation, reglageGarde, motsDeFamille, motAffiche, FAMILLES_GARDE } from './src/bordereaux/gardeConversation.js';   // (26 déc.) les mots qui arrêtent le bordereau automatique
 export { pbLibre, pbGestesDe, pbListe, pbNombre, pbPeutBouger, pbGeste, pbPourCompte } from './src/enAttente/publications.js';   // (27 déc.) la liste « Publications en attente »

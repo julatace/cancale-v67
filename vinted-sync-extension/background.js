@@ -47634,7 +47634,10 @@ async function noterImprimes(txs) {
   await chrome.storage.local.set({ vrmBordImprimes: Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 500)) });
 }
 async function bordereauxUnPdf(msg, sender) {
-  const ctx = await etiquetteContexte().catch(() => null), pose = !!(ctx && ctx.vu);
+  // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
+  //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
+  //   avant la 1re impression par le panneau ; un chemin qui ne la montre pas tamponne quand même, comme l'app. Pas lu ⇒ rien d'écrit, dit.
+  const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;
   const r = await bordereauCarte(msg, sender, { brut: pose });
   if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
@@ -47642,6 +47645,9 @@ async function bordereauxUnPdf(msg, sender) {
   if (pose && pdfs.length) {
     let txt = null; try { txt = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx); } catch (_) { txt = null; }
     if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
+    // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
+    const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches);
+    if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
   } else if (!ctx) r.etiquettePasLue = true;
   if (!pdfs.length) return Object.assign({}, r, { assembler: false });
   const tabId = sender && sender.tab && sender.tab.id;
@@ -47656,13 +47662,28 @@ async function bordereauxUnPdf(msg, sender) {
 //  src/etiquetage/etiquetteBordereau.js) : ici, seulement ce qui est lu. Vente → annonce par IDENTIFIANT (n° de transaction → n°
 //  d'annonce), jamais par ressemblance ; annonce pas lue, ou un lot ⇒ le titre de la vente, et c'est dit (`repli`). Le N° donné par
 //  VRM : seulement si l'offre LUE au serveur le permet (19,99 € et plus). Aucune requête vers Vinted.
+// <fiche-a-verifier> — recopiée TELLE QUELLE dans l'extension (scripts/recopier-tampon-extension.cjs) : la modifier ICI.
+const PANNE_NUMEROS = { de: '2026-10-11T14:58:00.000Z', a: '2026-10-18T09:30:00.000Z' };
+// ⟦→ ecrans/Comptabilite.jsx #175⟧
+const ficheAVerifier = (f) => {
+  if (!f || typeof f !== 'object' || !String(f.numero == null ? '' : f.numero).trim() || f.cartonVerifie) return false;
+  if (f.auto === false) return false;
+  const t = String(f.numberedAt || '');
+  if (f.manuelAt && String(f.manuelAt) > PANNE_NUMEROS.a) return false;
+  return t >= PANNE_NUMEROS.de && t <= PANNE_NUMEROS.a;
+};
+// </fiche-a-verifier>
+// <tampon-mots> — RECOPIÉS par scripts/recopier-tampon-extension.cjs depuis l'app (src/i18n/langues/*/tampons.js, impression.js).
+const MOTS_TAMPON = {"fr":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RETOUR","retourBas":"Achat renvoyé · pas une vente"},"en":{"titreNumQ":"{titre} · No. ?","numQ":"No. ?","retourHaut":"RETURN","retourBas":"Purchase sent back · not a sale"},"es":{"titreNumQ":"{titre} · N.º ?","numQ":"N.º ?","retourHaut":"DEVOLUCIÓN","retourBas":"Compra devuelta · no es una venta"},"it":{"titreNumQ":"{titre} · N° ?","numQ":"N° ?","retourHaut":"RESO","retourBas":"Acquisto rispedito · non una vendita"},"de":{"titreNumQ":"{titre} · Nr. ?","numQ":"Nr. ?","retourHaut":"RÜCKSENDUNG","retourBas":"Kauf zurückgeschickt · kein Verkauf"}};
+// </tampon-mots>
 async function etiquetteContexte() {
-  const m = await lireMain(['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_numeros_vendeur', 'vrm_numero_vendeur', 'vinted_annonce_numeros']);
+  const m = await lireMain(['vrm_tampons', 'vrm_impression', 'vrm_tampon_positions', 'vrm_numeros_vendeur', 'vrm_numero_vendeur', 'vinted_annonce_numeros', 'vrm_numero_ecrit']);
   if (m === null) return null;
   const brut = m.vrm_tampons && typeof m.vrm_tampons === 'object' ? m.vrm_tampons : GARDES_APP.tamponsAEcrire(GARDES_APP.reglageTampons(null, { impression: m.vrm_impression || null, positions: m.vrm_tampon_positions || null }));
   const o = await offrePanneau().catch(() => null);
   const vrmPermis = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && o.droits && o.droits.numerosVrm === true)));
-  return Object.assign({ brut, vrmPermis, offreLue: !!o && o.etat !== 'pas-su', ranges: m.vrm_numeros_vendeur || null, reglageNumero: m.vrm_numero_vendeur || null, fiches: m.vinted_annonce_numeros || {} }, GARDES_APP.choixEtiquette(brut));
+  // (28 déc., lot tampon) SA règle « je numérote moi-même » (`vrm_numero_ecrit`) : à 9,99 €, c'est SON numéro écrit qui s'écrit (numeroDuTampon).
+  return Object.assign({ brut, vrmPermis, offreLue: !!o && o.etat !== 'pas-su', ranges: m.vrm_numeros_vendeur || null, reglageNumero: m.vrm_numero_vendeur || null, fiches: m.vinted_annonce_numeros || {}, numEcrit: GARDES_APP.reglageNumeroEcrit(m.vrm_numero_ecrit || null) }, GARDES_APP.choixEtiquette(brut));
 }
 // { tx: { vente: { titre }, annonce: { id, titre, description } | null, numeroVrm } } ; lecture ratée ⇒ null.
 async function annoncesDesVentes(u, txs, fiches) {
@@ -47697,7 +47718,30 @@ async function annoncesDesVentes(u, txs, fiches) {
   }
   return out;
 }
-const texteUneEtiquette = (brut, x, ctx) => GARDES_APP.texteEtiquette(brut, { vente: x.vente, annonce: x.annonce, numeroVrm: x.numeroVrm, ranges: ctx.ranges, reglageNumero: ctx.reglageNumero, site: 'vinted', vrmPermis: ctx.vrmPermis });
+// (28 déc., lot tampon) LE TAMPON DE L'APP : « N° 124 » ; sans N° sûr « <titre> · N° ? » (les mots de l'app, `MOTS_TAMPON`) ;
+//   à 9,99 €, SON numéro écrit dans SON annonce (sa règle, `lireNumeroEcrit`, la même que `numeroDuTampon` de l'app), sinon le titre ;
+//   offre pas lue ⇒ le titre, et c'est dit (`offre-pas-lue`). Le N° n'est jamais trouvé par le titre : `numeroVrm` vient de l'annonce
+//   par SON identifiant (n° de transaction → n° d'annonce), la règle de SON numéro lit le titre et la description de CETTE vente.
+const motsTampon = () => MOTS_TAMPON[langueFond()] || MOTS_TAMPON.fr;
+const sansNumTampon = (t) => { const m = motsTampon(); return t ? m.titreNumQ.replace('{titre}', t) : m.numQ; };
+function numeroEcritDe(x, ctx) {
+  const rg = ctx.numEcrit || GARDES_APP.reglageNumeroEcrit(null);
+  let l = null; try { l = GARDES_APP.lireNumeroEcrit({ titre: (x.vente && x.vente.titre) || '', description: x.annonce && typeof x.annonce.description === 'string' ? x.annonce.description : undefined, ou: rg.ou, motif: rg.motif }); } catch (_) { l = null; }
+  return l && l.etat === 'lu' ? String(l.cle) : rg.actif === true ? String(x.numeroVrm || '') : '';
+}
+const texteUneEtiquette = (brut, x, ctx) => GARDES_APP.texteEtiquette(brut, { vente: x.vente, annonce: x.annonce, numeroVrm: x.numeroVrm, ranges: ctx.ranges, reglageNumero: ctx.reglageNumero, site: 'vinted', vrmPermis: ctx.vrmPermis,
+  offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx), sansNum: sansNumTampon });
+// (28 déc., lot tampon) AVANT de tamponner : un N° porté par DEUX articles, ou « à vérifier sur son carton », DEMANDE d'abord —
+//   la règle de l'app (`numerosDouteux`, src/impression/numerosDouteux.js ; `ficheAVerifier` recopiée). Rend null si rien à demander.
+function douteDesNumeros(numeros, fiches) {
+  const l = [...new Set((numeros || []).map((n) => String(n || '').trim()).filter(Boolean))];
+  if (!l.length) return null;
+  const d = GARDES_APP.numerosDouteux({ fiches: fiches || {}, numeros: l, cleNum, aVerifier: ficheAVerifier });
+  if (!d.doubles.length && !d.doute.length) return null;
+  return { doubles: d.doubles.slice(0, 3).map((x) => ({ num: x.cle, titres: x.fiches.slice(0, 3).map((f) => String((f && f.title) || '').slice(0, 80)) })),
+    doute: d.doute.slice(0, 4).map(([, f]) => ({ num: String(f.numero), titre: String(f.title || '').slice(0, 80) })) };
+}
+const numeroEcritSur = (e) => { const m = /^N° (.+)$/.exec(String((e && e.grand) || '')); return e && e.choix === 'vrm' && m ? m[1] : ''; };
 async function etiquettesDesVentes(u, txs, ctx) {
   const a = await annoncesDesVentes(u, txs, ctx.fiches); if (!a) return null;
   return Object.fromEntries(Object.entries(a).map(([tx, x]) => [tx, texteUneEtiquette(ctx.brut, x, ctx)]));
@@ -48206,10 +48250,23 @@ async function bordereauRetour(msg, sender) {
     if (r[0] && typeof r[0].pdf === 'string' && r[0].pdf.length > 100 && r[0].pdf.startsWith('JVBERi0')) { b64 = r[0].pdf; break; }
   }
   if (!b64) return { ok: false, code: rate ? 'pas-su' : 'manque' };
+  // (28 déc., lot tampon — Julien : « et même pour les retours, il n'y a pas de tamponnage ») LE CARTOUCHE RETOUR DE L'APP : « RETOUR »,
+  //   le N° de l'article relié à CET achat (`numerosParAchat` : SON n° de transaction, jamais le titre) selon la porte de l'offre, le
+  //   titre, « Achat renvoyé · pas une vente ». Réglages pas lus ⇒ le bordereau tel quel, et c'est dit. Un N° douteux demande d'abord.
+  const ctx = await etiquetteContexte().catch(() => null);
+  const p = { tx, b64, source: 'retour' }, rep0 = { ok: true, pdfs: [p], manque: [], passu: [] };
+  if (ctx) {
+    const titre = String((msg && msg.titre) || '').slice(0, 200), num = String(GARDES_APP.numerosParAchat(ctx.fiches)[tx] || '');
+    const x = { vente: { titre }, annonce: null, numeroVrm: num };
+    p.etiquette = GARDES_APP.texteRetour({ num, titre, vrmPermis: ctx.vrmPermis, offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx) }, (k) => { const m = motsTampon(); return k === 'impr.retour.pdfHaut' ? m.retourHaut : k === 'impr.retour.pdfBas' ? m.retourBas : ''; });
+    const n = ctx.vrmPermis ? num : '';
+    const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);
+    if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
+  } else rep0.etiquettePasLue = true;
   const tabId = sender && sender.tab && sender.tab.id; let charge = false;
   if (Number.isInteger(tabId)) try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [Number(sender.frameId) || 0] }, files: FICHIERS_PDF }); charge = true; } catch (_) { charge = false; }
   noterDiag('bordereau_retour_ouvert');
-  return { ok: true, pdfs: [{ tx, b64, source: 'retour' }], manque: [], passu: [], assembler: charge };
+  return Object.assign(rep0, { assembler: charge });
 }
 // </retours-achat-panneau>
 // ══ 5.817 (`casesachats`, Julien, 27 déc. : « les colis retirés, mets-les dans les achats ; et dans les achats, litige et annulé ») ══
@@ -65879,6 +65936,7 @@ ${desc}`);
     ligneDePanne: () => ligneDePanne,
     lignesExport: () => lignesExport,
     lignesFinales: () => lignesFinales,
+    lireNumeroEcrit: () => lireNumeroEcrit,
     manqueCategorie: () => manqueCategorie,
     manquesDepot: () => manquesDepot,
     marquerFinie: () => marquerFinie,
@@ -65889,6 +65947,8 @@ ${desc}`);
     motsDeFamille: () => motsDeFamille,
     nFeuillesCatalogue: () => nFeuillesCatalogue,
     normVinted: () => normVinted,
+    numerosDouteux: () => numerosDouteux,
+    numerosParAchat: () => numerosParAchat,
     ordrePhotos: () => ordrePhotos,
     ordreRelu: () => ordreRelu,
     paireVerif: () => paireVerif,
@@ -65948,6 +66008,7 @@ ${desc}`);
     reechantillonnerNet: () => reechantillonnerNet,
     reecritureSure: () => reecritureSure,
     reglageGarde: () => reglageGarde,
+    reglageNumeroEcrit: () => lireReglageNumeroEcrit,
     reglageTampons: () => reglageTampons,
     relireEnLigneAussi: () => relireEnLigneAussi,
     relireFormulaire: () => relireFormulaire,
@@ -65980,6 +66041,7 @@ ${desc}`);
     tamponsAEcrire: () => aEcrire,
     texteEtiquette: () => texteEtiquette,
     texteQuiPart: () => texteQuiPart,
+    texteRetour: () => texteRetour,
     urlMarques: () => urlMarques,
     valeursQuiPartent: () => valeursQuiPartent,
     validerAutoFavoris: () => validerAutoFavoris,
@@ -66143,6 +66205,31 @@ ${desc}`);
     const ou = Array.isArray(o.ou) ? OU_NUMERO.filter((k) => o.ou.includes(k)) : [];
     return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice(), motif: motifValide(o.motif) };
   }
+  function lireNumeroEcrit({ ref, description, descriptionLue, descriptionCoupee = false, titre, ou, motif = null } = {}) {
+    const veut = (k) => !Array.isArray(ou) || ou.includes(k);
+    const sources = [];
+    if (veut("ref") && ref != null && String(ref).trim()) sources.push(["ref", lireNumeroTexte(ref, "ref")]);
+    let descriptionSue = false;
+    const lue = lectureRecue(descriptionLue);
+    if (!veut("description")) descriptionSue = true;
+    else if (lue) {
+      sources.push(["description", lue]);
+      descriptionSue = true;
+    } else if (typeof description === "string" && !descriptionCoupee) {
+      sources.push(["description", lireNumeroTexte(description, "description", motif)]);
+      descriptionSue = true;
+    }
+    if (veut("titre") && titre != null) sources.push(["titre", lireNumeroTexte(titre, "titre", motif)]);
+    const amb = sources.find(([, r]) => r.etat === "ambigu");
+    if (amb) return { etat: "ambigu", cles: amb[1].cles, raison: `${NOM_SOURCE[amb[0]]} : ${amb[1].raison}`, descriptionSue };
+    const lus = sources.filter(([, r]) => r.etat === "lu");
+    const cles = [...new Set(lus.map(([, r]) => r.cle))];
+    if (cles.length > 1) return { etat: "ambigu", cles, raison: lus.map(([s3, r]) => `${NOM_SOURCE[s3]} : N°${r.cle}`).join(" · "), descriptionSue };
+    if (lus.length) return { etat: "lu", cle: lus[0][1].cle, source: lus[0][0], brut: lus[0][1].brut, descriptionSue };
+    const dRien = sources.find(([s3, r]) => s3 === "description" && r.ailleurs);
+    return { etat: "rien", raison: dRien ? "un N° est écrit dans la description, mais pas à la fin" : descriptionSue ? "aucun N° écrit" : "desc-pas-encore-lue", descriptionSue };
+  }
+  var NOM_SOURCE = { ref: "la référence", description: "la fin de la description", titre: "le titre" };
 
   // src/profilVendeur.js
   var CATEGORIES_VENDS = [
@@ -71193,6 +71280,10 @@ ${[...new Set(reste)].join("\n")}`;
     const mot = coupe.lastIndexOf(" ");
     return (mot >= Math.floor(max / 2) ? coupe.slice(0, mot) : coupe).replace(/[\s·,;:\-–—]+$/, "") + "…";
   }
+  function etiquetteSansNum(titre, { avec, seul, max = MAX_TITRE_SANS_NUM } = {}) {
+    const t = titreCourt(titre, max);
+    return t && typeof avec === "function" ? avec(t) : String(seul == null ? "" : seul);
+  }
   var _BORD_AVANT = /^[(\[«"'#]+/;
   var _BORD_APRES = /[)\]»"'.,;:!?]+$/;
   function dernierNombreSeul(texte3) {
@@ -71277,6 +71368,26 @@ ${[...new Set(reste)].join("\n")}`;
     if (p.texte in TAILLES_TAMPON) ex.texte = p.texte;
     if (PLACES_N.includes(p.place)) ex.place = p.place;
     return reglageTampons(aEcrire({ ...r, types: { ...r.types, [portee]: ex } }));
+  }
+
+  // src/impression/retoursLot.js
+  var str14 = (x) => x == null ? "" : String(x);
+  function motsTamponRetour({ num: num2 = "" } = {}, t = null) {
+    const T2 = (k, d, v2) => {
+      try {
+        const r = t ? t(k, v2) : "";
+        return r && r !== k ? r : d;
+      } catch (_) {
+        return d;
+      }
+    };
+    const n = str14(num2).trim();
+    return {
+      haut: T2("impr.retour.pdfHaut", "RETOUR"),
+      num: n ? `N° ${n}` : "",
+      bas: T2("impr.retour.pdfBas", "Achat renvoyé · pas une vente"),
+      pied: T2("impr.retour.pdfPied", "Bordereau de retour VRM · tu renvoies un achat")
+    };
   }
 
   // api/_lib/plan-regle.js
@@ -71631,7 +71742,7 @@ ${[...new Set(reste)].join("\n")}`;
     r = avecCasesEtiquetage(r, { num: choix === "vrm", sku: choix === "numero" || /^mots_/.test(choix), titre: choix === "titre" || choix === "vrm" });
     return aEcrire(r);
   }
-  function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false } = {}) {
+  function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
     const { choix } = choixEtiquette(brut, support);
     const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
     const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
@@ -71641,9 +71752,13 @@ ${[...new Set(reste)].join("\n")}`;
     if (choix === "titre") return { choix, grand: titreCourt(titre, MAX_LIGNE), petit: "", repli: annonce ? "" : "annonce-pas-lue" };
     const r = reglageTampons(brut), c = support === "th" ? r.th : r.a4;
     if (choix === "vrm") {
-      if (!vrmPermis) return auTitre("offre");
-      const n = net(numeroVrm);
-      if (!n) return auTitre("numero-vrm-absent");
+      if (!vrmPermis && offreLue === false) return auTitre("offre-pas-lue");
+      const n = net(vrmPermis ? numeroVrm : numeroEcrit);
+      if (!n && !vrmPermis) return auTitre("offre");
+      if (!n) {
+        const q = etiquetteSansNum(titreVente || titre, { avec: typeof sansNum === "function" ? sansNum : null, seul: typeof sansNum === "function" ? sansNum("") : "" });
+        return q ? { choix, grand: q, petit: "", repli: "numero-vrm-absent" } : auTitre("numero-vrm-absent");
+      }
       const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
       return { choix, grand: `N° ${t.numero}`, petit: t.titre || "", repli: "" };
     }
@@ -71659,6 +71774,64 @@ ${[...new Set(reste)].join("\n")}`;
     const sku = etiquetageDe(r, c, { titre, description });
     if (!sku || sku.etat !== "lu") return auTitre("annonce-pas-lue");
     return { choix, grand: sku.sku, petit: "", repli: choix === "mots_titre" && !annonce ? "annonce-pas-lue" : "" };
+  }
+  function texteRetour({ num: num2 = "", titre = "", vrmPermis = false, offreLue = true, numeroEcrit = "" } = {}, t = null) {
+    const net = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+    const n = vrmPermis ? net(num2) : offreLue === false ? "" : net(numeroEcrit);
+    const m = motsTamponRetour({ num: n }, t), tt = titreCourt(net(titre), MAX_LIGNE);
+    const repli = !vrmPermis && offreLue === false ? "offre-pas-lue" : "";
+    return { lignes: [{ t: m.haut, g: true, k: "tres" }, ...m.num ? [{ t: m.num, g: true, k: "grand" }] : [], ...tt ? [{ t: tt, g: false, k: "petit" }] : [], { t: m.bas, g: true, k: "petit" }], cadre: true, repli, grand: m.haut };
+  }
+
+  // src/impression/numerosDouteux.js
+  function numerosDouteux({ fiches = {}, numeros = [], cleNum, aVerifier = () => false } = {}) {
+    const F = fiches && typeof fiches === "object" ? fiches : {};
+    const cles = new Set((numeros || []).filter(Boolean).map((n) => cleNum(n)).filter(Boolean));
+    if (!cles.size) return { doubles: [], doute: [] };
+    const parCle = {};
+    for (const [id, f] of Object.entries(F)) {
+      const k = f && cleNum(f.numero);
+      if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push({ id: String(id), f });
+    }
+    const pairesDe = (liste) => {
+      const chef = new Map(liste.map((x) => [x.id, x.id]));
+      const trouve = (a) => {
+        while (chef.get(a) !== a) a = chef.get(a);
+        return a;
+      };
+      for (const x of liste) {
+        const de = x.f && x.f.recreeDe != null ? String(x.f.recreeDe) : "";
+        if (de && chef.has(de)) chef.set(trouve(x.id), trouve(de));
+      }
+      const groupes = /* @__PURE__ */ new Map();
+      for (const x of liste) {
+        const r = trouve(x.id);
+        if (!groupes.has(r)) groupes.set(r, x.f);
+      }
+      return [...groupes.values()];
+    };
+    const doubles = [];
+    for (const k of Object.keys(parCle)) {
+      const p = pairesDe(parCle[k]);
+      if (p.length > 1) doubles.push({ cle: k, fiches: p });
+    }
+    const remplacees = /* @__PURE__ */ new Set();
+    for (const f of Object.values(F)) {
+      if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) {
+        const a = F[String(f.recreeDe)];
+        if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe));
+      }
+    }
+    const doute = Object.entries(F).filter(([id]) => !remplacees.has(String(id))).filter(([, f]) => f && cles.has(cleNum(f.numero)) && aVerifier(f));
+    return { doubles, doute };
+  }
+  function numerosParAchat(fiches) {
+    const m = {};
+    for (const k in fiches || {}) {
+      const e = fiches[k];
+      if (e && e.buyFromId && e.numero != null && String(e.numero).trim()) m[String(e.buyFromId)] = e.numero;
+    }
+    return m;
   }
 
   // src/bordereaux/gardeConversation.js
