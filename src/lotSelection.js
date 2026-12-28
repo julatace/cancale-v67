@@ -46,7 +46,9 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, imprimesEbay = {}, lbcPdf
     const pdf = !!x.etiquette;
     return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false,
       imprime: (imprimesEbay || {})[String(e.orderId || '')] || null,   // (28 déc., v18) `vrm_ebay_imprimes`, par n° de commande : imprimée, elle ne repart plus dans chaque lot
-      pdf, cochable: pdf, etiquetteId: String(x.etiquetteId || ''), num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay',
+      pdf, cochable: pdf, etiquetteId: String(x.etiquetteId || ''), num: x.num || '',
+      // (28 déc., lot tampon2) une commande à plusieurs articles : CHACUN de ses N° (src/ebay/tamponEbay.js), vérifiés avant le tampon.
+      ...(Array.isArray(x.nums) && x.nums.length > 1 ? { nums: x.nums.slice() } : {}), titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay',
       annonceId: String((((e.ordre && e.ordre.lineItems) || [])[0] || {}).legacyItemId || '') };   // (5 déc.) l'annonce de SA commande
   }
   return null;
