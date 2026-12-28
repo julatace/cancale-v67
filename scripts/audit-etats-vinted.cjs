@@ -370,6 +370,20 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
       : attendu === 'fini' ? /arriv|annul|rembours|termin/i.test(lab) && !/retirer|renvoyer/i.test(lab) : attendu === 'a_retirer' ? /retirer|relais|point/i.test(lab) : !/retirer|renvoyer|annul/i.test(lab);
     if (!labOk) ecA.push(`${nom} — étiquette « ${lab} »`);
   }
+  // M20 (28 déc., v18-rouges2) Le Reçu : un litige de la CONVERSATION encore ouvert (signalé après la transaction relue finalisée)
+  // retient la vente, même versée ; la même vente sans litige, versée, est reçue (décision du 11 déc.). La matrice n'a aucune
+  // cellule « litige ouvert + versement » : ce cas est posé ici, par les vraies poses (`ventesEtatRelu`, `ventesDeclarables`).
+  { const TXa = '24000000888', iso = (ms) => new Date(ms).toISOString();
+    const litA = LIT.litigesParTransaction([{ id: `harvest_${UID}_litige_${TXa}`, tx: TXa, at: iso(T0 + 60 * H), cid: '1', cote: 'seller' }]);
+    const rowA = { tx: TXa, s: '450', ti: 'Commande finalisée', su: iso(T0 + 10 * H), cap: iso(T0 + 10 * H) };
+    const venteA = () => ({ transaction_id: TXa, transaction_user_status: 'waiting', status: 'Commande livrée !', date: iso(T0), price: { amount: '20.0', currency_code: 'EUR' }, title: 'Article' });
+    const oLit = LIT.ventesEtatRelu([venteA()], litA, (tx) => (tx === TXa ? LIT.txnAvecLitige(rowA, litA) : null), LISTE_MS)[0];
+    const versA = { [TXa]: iso(T0 + 10 * H) };
+    const dLit = VR.ventesDeclarables({ vinted: [oLit], versements: versA });
+    const dSans = VR.ventesDeclarables({ vinted: [Object.assign(venteA(), { status: 'Retour initié' })], versements: versA });
+    dit(!!(oLit && oLit._litige) && (dLit.lignes || []).length + (dLit.aDater || []).length === 0 && (dSans.lignes || []).length === 1,
+      'M20 Reçu : litige de conversation encore ouvert ⇒ pas reçu, même versé ; « retour initié » de la liste, versé ⇒ reçu (11 déc.)',
+      JSON.stringify({ litige: oLit && oLit._litige, lit: (dLit.lignes || []).length, sans: (dSans.lignes || []).length })); }
   dit(ecA.length === 0, `M19 Achats (liste et transaction relue) : à retirer, litige, à renvoyer — un seul état (${nA} cellules, ${ecA.length} en désaccord)`, ecA.slice(0, 10).join('\n'));
   dit(String(ext.SS_EXPEDIE_EXT) === String(app.SS_EXPEDIE), 'M15 « colis parti » : la même expression dans l\'extension et l\'app (`SS_EXPEDIE`)', `${ext.SS_EXPEDIE_EXT} ≠ ${app.SS_EXPEDIE}`);
   { const w = sansCom(fs.readFileSync(path.join(R, 'api/widget.js'), 'utf8')); dit(/const txSold = txSold0 \? await txSoldAJour\(txSold0\)/.test(w) && /!rc\.txnBloqueEnvoi\(t\) && !rc\.txnPartiPlusFrais\(t, null\)/.test(w), 'M16 le widget relit les transactions du résumé de l\'extension (règle de l\'app)'); }
