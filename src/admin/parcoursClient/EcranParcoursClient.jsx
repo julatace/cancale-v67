@@ -33,7 +33,7 @@ export default function EcranParcoursClient() {
             <b><i>{i + 1}</i>{nomEtapeClient(e)}</b>
             <p className={'pc-etat' + (e.etat === 'ok' ? '' : ' is-defaut')}>
               <span className="pc-diode" aria-hidden="true"/>
-              {e.etat === 'ok' ? tr('pcl.ok') : tr('pcl.d.' + e.id)}
+              {e.etat === 'ok' ? tr('pcl.ok') : tr('pcl.d.aReprendre') + ' · ' + tr('pcl.d.' + e.id)}
             </p>
             <button type="button" className="an-b" onClick={() => ouvrir({ liste: [e], depart: 0, suite: false })} aria-label={tr('anim.voirQuoi', { quoi: nomEtapeClient(e) })} data-pc-voir={e.id}>{tr('anim.voir')}</button>
           </li>

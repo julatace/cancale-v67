@@ -39,7 +39,7 @@ function juger(lire) {
   // K2
   const ids = [...et.matchAll(/^\s+\{ id: '([a-z0-9-]+)',[^\n]*etat: '([a-z]+)'/gm)].map((m) => ({ id: m[1], etat: m[2], ligne: m[0] }));
   dit(ids.length >= 12, 'K2 les étapes sont listées (' + ids.length + ')');
-  const cles = ['adm.s.parcours-client', 'adm.s.parcours-client.sous', 'pcl.intro', 'pcl.bilan.ok', 'pcl.bilan.defauts', 'pcl.ok', ...ids.map((e) => 'pcl.n.' + e.id), ...ids.filter((e) => e.etat !== 'ok').map((e) => 'pcl.d.' + e.id)];
+  const cles = ['adm.s.parcours-client', 'adm.s.parcours-client.sous', 'pcl.intro', 'pcl.bilan.ok', 'pcl.bilan.defauts', 'pcl.ok', 'pcl.d.aReprendre', ...ids.map((e) => 'pcl.n.' + e.id), ...ids.filter((e) => e.etat !== 'ok').map((e) => 'pcl.d.' + e.id)];
   const vars = (s) => (String(s || '').match(/\{[a-z]+\}/g) || []).sort().join();
   const textes = {};
   for (const l of L5) {
@@ -48,6 +48,8 @@ function juger(lire) {
     dit(/import ecran_parcours_client from '\.\/[a-z]{2}\/parcoursClient\.js'/.test(lang) && /\.\.\.ecran_parcours_client,/.test(lang), `K2 ${l} : le fichier est branché`);
     textes[l] = {};
     for (const m of t.matchAll(/^\s+"([^"]+)": "((?:[^"\\]|\\.)*)",$/gm)) textes[l][m[1]] = m[2];
+    // Un pluriel { one, other } (règle D12 d'audit-traduction) : les DEUX formes écrites, chacune avec les variables du français.
+    for (const m of t.matchAll(/^\s+"([^"]+)": \{ "one": "((?:[^"\\]|\\.)*)", "other": "((?:[^"\\]|\\.)*)" \},$/gm)) textes[l][m[1]] = m[2].trim() && m[3].trim() && vars(m[2]) === vars(m[3]) ? m[2] + ' | ' + m[3] : '';
     for (const k of cles) dit(typeof textes[l][k] === 'string' && textes[l][k].trim().length > 1, `K2 ${l} : « ${k} » écrit`);
   }
   for (const k of cles) for (const l of L5.slice(1)) dit(vars(textes.fr[k]) === vars(textes[l][k]), `K2 ${l} : « ${k} » garde les variables du français`);
