@@ -121,7 +121,8 @@ async function page(b, T, opts = {}) {
     const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), Argent attend l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r2.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab) => { await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); };

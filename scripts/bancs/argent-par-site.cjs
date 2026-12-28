@@ -123,7 +123,8 @@ async function page(b, T, opts = {}) {
     const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (28 déc., bancs v18) Depuis le 27 déc. (bd411fb6d6), Argent attend l'offre LUE (`mode=abonnement`) : la vraie forme, le propriétaire.
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r2.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab) => { await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); };
@@ -205,7 +206,8 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
-        dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
+        // (28 déc.) v4 depuis le 14 déc. (6fa35fb1ff : + `versees`, au jour du versement) : la même règle, la version courante.
+        dit(!!pub && Number(pub.v) === 4, 'la publication de Ventes passe en v: 4', JSON.stringify(pub));
         const tel = T.vp.width < 760;
         // P5 : la place de la liste, mesurée à chaque image pendant le chargement d'Argent.
         await pg.addInitScript(() => {});
