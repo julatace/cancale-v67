@@ -11089,7 +11089,7 @@ let TXN_ETATS_LU;
 // ⟦→ ecrans/Comptabilite.jsx #151⟧
 // (22 nov., latence-totale) La version ne monte que si une ligne a CHANGÉ : la même table relue (trois lecteurs à
 // l'ouverture, puis chaque relecture) refaisait tous les calculs qui la lisent dans tous les écrans gardés.
-const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
+const noterEtatsTxn = (rows) => { let change = false; for (const r of (rows || [])) if (r && r.tx && r.s != null && isFinite(Number(r.s))) { const k = String(r.tx), n = { s: Number(r.s), ss: String(r.ss || ''), su: r.su || null, cap: r.cap || null, ...(r.litige === 'conversation' ? { litige: 'conversation', litigeAt: Number.isFinite(Number(r.litigeAt)) ? Number(r.litigeAt) : null } : {}) }; const a = TXN_ETATS.get(k); if (!a || a.s !== n.s || a.ss !== n.ss || a.su !== n.su || a.cap !== n.cap || a.litigeAt !== n.litigeAt) { TXN_ETATS.set(k, n); change = true; } } if (change) toucherMemoire(); };   // (28 déc.) + le litige de la conversation et son heure (src/litigeFil.js `listeGardeSonEtat`)   // (18 nov.) table remplie en place : les calculs mémorisés qui la lisent sont refaits (src/versionDonnees.js)
 const lireEtatsTxn = async () => { try { const rows = await lireTxnMeta(); if (rows === null) return false; noterEtatsTxn(rows); return true; } catch (_) { return false; } };
 const etatTxn = (tx) => (tx == null ? null : TXN_ETATS.get(String(tx)) || null);
 const txnBloqueEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && (e.s === 220 || e.s >= 430)); };
@@ -11108,15 +11108,18 @@ const txnAnnuleeAvantEnvoi = (tx) => { const e = etatTxn(tx); return !!(e && e.s
 // On le croit seulement s'il a été lu APRÈS la liste de CE compte (l'état le plus frais gagne, §5) ; sans liste (vente
 // connue par son bordereau), le détail fait foi. « déposer », « expédier » (un geste à faire) ne disent RIEN de parti.
 const SS_EXPEDIE = /d[ée]pos[ée]e?s?(?![a-zà-ÿ])|exp[ée]di[ée]e?s?(?![a-zà-ÿ])|achemin|transit|livr[ée]e?s?(?![a-zà-ÿ])|r[ée]ceptionn|(?:^|[^a-zà-ÿ])remis(?![a-zà-ÿ])/i;   // (`\b` ne voit pas « é » ; « remise en main propre » n’est pas un départ)
+const txnPartiEtiquette = (o) => !!(o && o.transaction_id != null && txnPartiPlusFrais(o.transaction_id, o));
 const txnPartiPlusFrais = (tx, o = null) => {
   const e = etatTxn(tx);
   if (!e || !e.ss || !SS_EXPEDIE.test(e.ss)) return false;
   const lu = Date.parse(String(e.cap || ''));
   if (!Number.isFinite(lu)) return false;                          // une lecture non datée ne tranche rien
-  if (!o || o._venteEmail) return true;                            // aucune liste lue pour cette vente : le détail fait foi
-  const uid = o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
-  const liste = uid ? _harvestSeen[`${uid}_orders_sold`] : NaN;
-  return Number.isFinite(liste) && lu > liste;                       // heure de la liste pas sue : la liste garde la main
+  // (28 déc., matrice des états — la vente en litige de Julien) UN COLIS PARTI NE REVIENT PAS « À ENVOYER ». Mesuré : la liste
+  // des ventes garde une copie FIGÉE « Bordereau envoyé au vendeur » même relue après (elle « gagnait » par son heure) ; le
+  // panneau de l'extension (<commande-etat-regle> `cmdFusion` : un état ne recule jamais) la mettait déjà en route. Une
+  // expédition relue et DATÉE qui dit le colis déposé, expédié ou livré le sort d'« À expédier », quelle que soit l'heure de la
+  // liste — la même réponse dans l'app, le widget, les rappels et le panneau. `o` reste lu par les appelants (inchangés).
+  return true;
 };
 // (11 nov., saisie rapide) La période demandée à l'écran Ventes par la loupe (« vendues en octobre »).
 const DEMANDE_PERIODE_VENTES = { p: null, at: 0 };
@@ -12544,6 +12547,9 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
   // champ machine — le détail dit seulement « Annulée » là où l'ancienne liste disait « Remboursement effectué » (30/30).
   if (et && et.s >= 500 && SS_PARTI.test(et.ss)) return { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." };
+  // (28 déc., matrice des états) Une vente SUSPENDUE (litige lu dans la conversation, « Order suspended. », 430 sans transaction
+  // relue) n'est pas annulée : Vinted tranche encore — la même case que l'écran Ventes (Litiges), jamais « Annulée ».
+  if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   if (classifyOrderStatus(o.status) === 'cancelled') return (expediee ? expediee(o) : /rembours/i.test(s))
     ? { label: 'Remboursée', color: C.danger, step: 0, aide: "Cet article a bien été EXPÉDIÉ, puis remboursé à l'acheteur — l'article et l'argent sont partis. Ce n'est pas une commande annulée avant l'envoi." }
     : { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti." };
@@ -12566,6 +12572,9 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
     if (dv) return { label: tr('envoi.doute.label'), color: C.warn, step: 1, doute: dv.cause, aide: texteDouteEnvoi(dv) };
     return { label: 'À expédier', color: C.warn, step: 1 };
   }
+  // (28 déc., matrice des états) Le DÉTAIL relu dit le colis parti (`txnPartiPlusFrais`, la règle qui le sort d'« À expédier ») alors
+  // que la liste figée dit encore « Bordereau envoyé au vendeur » : en route, jamais « En cours ».
+  if (txnPartiEtiquette(o)) return { label: 'En transit', color: C.blue || C.accent, step: 2 };
   if (isAtRelayStatus(s)) return { label: 'Au relais', color: C.blue || C.accent, step: 3 };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s)) return { label: 'Livrée', color: C.blue || C.accent, step: 3 };
   if (/transit|achemin|exp[ée]di[ée]|en\s+route/i.test(s) || tus === 'waiting') return { label: 'En transit', color: C.blue || C.accent, step: 2 };
