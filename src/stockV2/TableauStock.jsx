@@ -27,7 +27,7 @@ export function PlaceTableauStock() {
   if (!v.h) return null;
   return (
     <div className="ro-ts" data-ro-stock-attente="" aria-hidden="true" style={{ height: v.h }}>
-      {Array.from({ length: v.n }, (_, i) => <section key={i} className="ro-c" style={{ height: v.h }}><span className="n-os" style={{ display: 'block', width: 90, height: 14 }}/></section>)}
+      {Array.from({ length: v.n }, (_, i) => <section key={`os-${i}`} className="ro-c" style={{ height: v.h }}><span className="n-os" style={{ display: 'block', width: 90, height: 14 }}/></section>)}
     </div>);
 }
 
