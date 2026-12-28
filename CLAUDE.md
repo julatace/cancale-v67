@@ -474,8 +474,8 @@ sans la fonction.
 - **28 déc. · Tampon de l'extension = celui de l'app, retours compris** : N° de VRM (Pro) par identité, sinon « titre · N° ? » ; 9,99 € : SON choix, sinon le titre ; offre pas lue ⇒ titre, dit ; N° douteux ⇒ question ; retour encadré · `historique-colis-retraits.md` · geste : aucun.
 - **28 déc. · Ventes et Messages, audits revérifiés un par un** : vente sans bordereau dite « Bordereau pas encore généré » (ligne, fiche, sans bouton) ; liste vide filtrée ; « Le plus proche » dit · `audit-v18-ventes-messages` V18-V20 · geste : aucun.
 - **28 déc. · Robot : chaque limite dite, au calme** : raison, nombre, heure de reprise ; une table de phrases app = extension (`recopier-robot-favoris-textes`) ; aucun défaut changé · `2026-12-28-robot-limites.md` · geste : aucun.
-- **28 déc. · Fluidité : Messages et Stock gardés entre deux visites** (`messages`, `garage` écrans gardés, `src/memoPartage.js`, `audit-memo-partage`) ; ventes : aucun 2e moteur, mesuré ~17 ms · `docs/passation/2026-12-28-fluidite.md` · geste : aucun.
 - 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
+- 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

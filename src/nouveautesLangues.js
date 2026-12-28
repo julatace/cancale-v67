@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Soldi: Vinted, eBay o entrambe", "Le stesse cifre, per un sito o entrambi."],
     de: ["Geld: Vinted, eBay oder beide", "Dieselben Zahlen, für eine Seite oder beide."],
   },
+  'colis-mail-preuve': {
+    en: ["Parcels to collect: the email behind each proof", "In the details, “View email” opens the one that proves it."],
+    es: ["Paquetes por recoger: el correo de cada prueba", "En el detalle, «Ver el correo» abre el que lo prueba."],
+    it: ["Pacchi da ritirare: l’e-mail di ogni prova", "Nel dettaglio, «Vedi l’e-mail» apre quella che lo prova."],
+    de: ["Abzuholende Pakete: die E-Mail jedes Nachweises", "In den Details öffnet „E-Mail ansehen“ die, die es belegt."],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],

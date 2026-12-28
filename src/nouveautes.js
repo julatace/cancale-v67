@@ -54,6 +54,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'courbes-points', date: '2026-12-28', titre: 'Graphiques plus simples : des points reliés', phrase: 'Vendu et reçu en courbe, les marques en camembert.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'favoris-dernier-d-abord', date: '2026-12-28', titre: 'Favoris : le dernier arrivé part le premier', phrase: 'Un nouveau favori passe devant les plus anciens.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'argent-cote', date: '2026-12-28', titre: 'Argent : Vinted, eBay ou les deux', phrase: 'Les mêmes chiffres, pour un site ou les deux.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-arg-cote]' },
+  { id: 'colis-mail-preuve', date: '2026-12-28', titre: 'Colis à retirer : l’e-mail de chaque preuve', phrase: 'Dans le détail, « Voir l’e-mail » ouvre celui qui le prouve.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » montrait les 7 derniers jours : elle suit la semaine du chiffre.
   { id: 'chiffres-compte', date: '2026-12-28', titre: 'L’extension dit le compte de chaque chiffre', phrase: '« Ce compte » ou « Tous tes comptes », comme dans l’app.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (28 déc., robot-limites) Julien : « les informations transmises par le robot ne sont vraiment pas claires » — chaque attente dite, au calme.

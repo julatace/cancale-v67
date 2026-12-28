@@ -246,7 +246,7 @@ function MessageOrigine({ e, stream }) {
 }
 
 // ── LIRE UN E-MAIL ─────────────────────────────────────────────────────────────────────────────────────
-function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAuRetour, lu, onLu, photoDe, onRelier, range = null, onRanger = null }) {
+function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAuRetour, lu, onLu, photoDe, onRelier, range = null, onRanger = null, libelleFermer = null, phraseAbsent = null, attrs = null }) {
   const [m, setM] = useState(undefined); // undefined en cours · null pas su · {email}
   const [essai, setEssai] = useState(0);
   const titre = useRef(null);
@@ -273,7 +273,7 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
   const contenu = (
     <article className="n-mail-lecture" data-boite-lecture={id} data-plein={plein ? '1' : '0'} aria-label={tr('emails.eMailOuvert')} aria-busy={m === undefined ? 'true' : undefined}>
       <div className="n-mail-lecture-barre" data-boite-barre="">
-        <button type="button" className="n-mail-barre-btn" data-boite-fermer="" onClick={onFermer}>{plein ? <><span className="n-mail-chevron-g" aria-hidden="true">‹</span>{tr('nav.emails')}</> : tr('commun.fermer')}</button>
+        <button type="button" className="n-mail-barre-btn" data-boite-fermer="" onClick={onFermer}>{plein && libelleFermer ? <><span className="n-mail-chevron-g" aria-hidden="true">‹</span>{libelleFermer}</> : plein ? <><span className="n-mail-chevron-g" aria-hidden="true">‹</span>{tr('nav.emails')}</> : tr('commun.fermer')}</button>
         <span className="n-mail-barre-droite">
           {e && onRanger ? <button type="button" className="n-mail-barre-btn" data-boite-ranger={range ? 'sortir' : 'ranger'} onClick={() => onRanger(e, !range)}>{range ? tr('v2.mail.sortir') : tr('v2.mail.ranger')}</button> : null}
           {e && lu !== null ? <button type="button" className="n-mail-barre-btn" data-boite-basculer-lu={lu ? 'nonlu' : 'lu'} onClick={() => onLu(e, !lu)}>{lu ? tr('emails.marquerNonLu') : tr('emails.marquerLu')}</button> : null}
@@ -281,7 +281,7 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
       </div>
       {m === undefined ? <div className="n-mail-lecture-attente" role="status"><span className="n-mail-sr">{tr('emails.ouvertureEMail')}</span><Attente forme="texte" n={6}/></div> : null}
       {m === null ? <div className="n-mail-etat" role="alert" data-boite-lecture-etat="pas-su"><Vide phrase={tr('mail.passu.email')} detail={tr('mail.lecturePasAboutie')} action={<Bouton onClick={() => setEssai((n) => n + 1)}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
-      {m && !e ? <div className="n-mail-etat" data-boite-lecture-etat="absent"><Vide phrase={tr('emails.eMailPlus')}/></div> : null}
+      {m && !e ? <div className="n-mail-etat" data-boite-lecture-etat="absent"><Vide phrase={phraseAbsent || tr('emails.eMailPlus')}/></div> : null}
       {e ? <>
         <header className="n-mail-entete">
           <h2 tabIndex={-1} ref={titre} className="n-mail-sujet-grand" data-boite-titre={titreSimple(e, delies).titre} data-boite-sujet="">{e.subject || tr('emails.eMailSans')}</h2>
@@ -316,7 +316,22 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
     </article>
   );
   if (!plein) return contenu;
-  return createPortal(<div className="n-mail-feuille" data-boite-feuille="" role="dialog" aria-modal="true" aria-label={tr('emails.eMailOuvert')}>{FermeAuRetour ? <FermeAuRetour fermer={onFermer}/> : null}{contenu}</div>, document.body);
+  return createPortal(<div className="n-mail-feuille" data-boite-feuille="" role="dialog" aria-modal="true" aria-label={tr('emails.eMailOuvert')} {...(attrs || {})}>{FermeAuRetour ? <FermeAuRetour fermer={onFermer}/> : null}{contenu}</div>, document.body);
+}
+
+// ── (28 déc., lot mailpreuve) L'E-MAIL D'UNE PREUVE, OUVERT DEPUIS LE DÉTAIL D'UN COLIS À RETIRER ──────────────────────────
+// Julien : « mettre le lien du mail qui a permis de voir que c'était bien ça ». LA MÊME lecture que la boîte (route du journal,
+// `lire=<id>`, filtrée par SON owner côté serveur), en feuille plein écran (portail, `FermeAuRetour`) : l'e-mail de CETTE
+// identité, jamais un autre. Ni geste vers un objet (on vient du colis), ni « lu / non lu », ni « Ranger ». Absent ⇒ « E-mail
+// introuvable » (src/preuvesEmailRetrait.js).
+const AUCUN_GESTE = () => false;
+export function LectureEmailPreuve({ id, entetes, onFermer, FermeAuRetour }) {
+  return (
+    <GestesPermis.Provider value={AUCUN_GESTE}>
+      <Lecture id={id} entetes={entetes} delies={{}} onFermer={onFermer} plein FermeAuRetour={FermeAuRetour} lu={null}
+        libelleFermer={tr('mailpreuve.retour')} phraseAbsent={tr('mailpreuve.introuvable')} attrs={{ 'data-mail-preuve': id, className: 'n-mail-feuille est-preuve' }}/>
+    </GestesPermis.Provider>
+  );
 }
 
 // ── UNE LIGNE (comme Mail) ─────────────────────────────────────────────────────────────────────────────
