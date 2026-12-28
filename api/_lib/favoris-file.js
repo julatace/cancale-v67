@@ -142,6 +142,13 @@ export function recentsDevant(jobs){
   l.forEach((x,k)=>{out[x.i]=tri[k].j;});
   return out;
 }
+export function regrouperMemeAcheteur(g,nouveaux,{lot,maintenant}){
+  // Le favori gardé par acheteur : celui déjà en attente ou en vol dans cette série, sinon le plus récent de la sélection.
+  const garde=new Map(),enCours=new Set();
+  for(const j of g.jobs||[])if(!j.auto&&['attente','reserve'].includes(j.etat)&&(!lot||j.lot===lot)){garde.set(String(j.recipientId),j);enCours.add(String(j.recipientId));}
+  for(const n of nouveaux){const k=String(n.recipientId),a=garde.get(k);if(!a||!enCours.has(k)&&(Number(n.le)||0)>(Number(a.le)||0))garde.set(k,n);}
+  for(const n of nouveaux){const a=garde.get(String(n.recipientId));if(a&&a!==n){n.etat='ignore';n.raison='meme_acheteur';n.traiteLe=maintenant;n.ecrits=0;n.avec=String(a.id);}}
+}
 export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMinutes,intervalleMax=null,maintenant,lot=String(maintenant),pourcentage=null,offre=null,rythme=null,plage=null,ajouter=false}){
   const ry=RYTHMES_FAVORIS[rythme]?rythme:null;
   const pl=ry==='prudent'?null:plageValide(plage);
@@ -175,6 +182,10 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   const nouveaux=[];
   for(const t of targets){const cle=t.itemId+':'+t.recipientId;if(!connus.has(cle)){connus.add(cle);nouveaux.push({...t,id:t.itemId+':'+t.recipientId,etat:'attente',message,...(variantesValides(variantes)?{variantes:[...variantes]}:{}),intervalleMinutes,...(max?{intervalleMax:max}:{}),...(ry?{rythme:ry}:{}),...(pl?{plage:{min:pl[0],max:pl[1]}}:{}),...(Number.isInteger(pourcentage)&&pourcentage>=1&&pourcentage<=99?{pourcentage}:{}),...(offre?{offre:{mode:offre.mode,valeur:offre.valeur,arrondi:offre.arrondi}}:{}),lot});}}
   if(!nouveaux.length)throw new RefusFavoris('Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.');
+  // 28 déc. (Julien, « lance tout » : comme le mode automatique) UN acheteur, UN message : quand une personne a mis plusieurs de ses
+  //   articles en favori, seul son favori le plus RÉCENT reçoit le message ; les autres sont « regroupés (même acheteur) », traités,
+  //   visibles dans le bilan, jamais lâchés en silence. Une personne déjà en attente ou en vol dans CETTE série garde son favori.
+  regrouperMemeAcheteur(g,nouveaux,{lot,maintenant});
   archiverTraites(g,Math.max(0,GARDES_FILE-nouveaux.length),maintenant);
   const anciens=g.jobs.filter(x=>!nouveaux.some(n=>n.id===x.id));
   if(anciens.length+nouveaux.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');

@@ -13,7 +13,9 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //       de l’heure » (les 2 restés en attente comptent : ils ne sont pas partis) ;
 //   N5  la série AUTOMATIQUE finie (plus rien à envoyer) : UNE notification « 12 messages envoyés sur 15 », une seule fois
 //       (le tour suivant ne la redit pas) ; un « incertain » n'est jamais compté « envoyé » ;
-//   N6  sa catégorie « Messages aux favoris » coupée : rien ne sonne.
+//   N6  sa catégorie « Messages aux favoris » coupée : rien ne sonne ;
+//   N7  (« lance tout ») une personne qui a mis 3 articles en favori dans une série lancée à la main : UN message (son favori le
+//       plus récent), les 2 autres « regroupés (même acheteur) », dits à part dans la notification de fin.
 //  `--prouve` (§6.1) : le code d'AVANT (`--avant <ref>`, défaut origin/main) doit être ROUGE, puis chaque MUTATION. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
 // Les clés sont lues au CHARGEMENT de api/_lib/push.js : posées avant tout import.
@@ -188,6 +190,27 @@ async function principal() {
       const r = await call('terminer', { jeton: JETON, resultat: 'refuse', raison: 'vinted_robot', ecrits: 0 });
       const f = fins();
       dit(r.code === 200 && f.length === 1 && /Favoris : 12 messages envoyés sur 15$/.test(f[0].title || '') && /^3 non envoyés : vérification anti-robot de Vinted/.test(f[0].body || ''), 'N4 arrêtée par Vinted avec 2 favoris encore en attente : ils comptent dans les « 3 non envoyés » (raison de l’arrêt nommée)', r.code + ' ' + resume()); }
+    console.log('N7. Un acheteur, un message (« lance tout »)');
+    { const F = await import(path.join(RACINE, 'api', '_lib', 'favoris-file.js'));
+      const t = (item, qui, minutes) => ({ itemId: String(item), recipientId: String(qui), notificationId: 'n' + item, initiator: 'want_it', le: T0 - minutes * MIN });
+      // La personne 701 a mis 3 articles en favori (il y a 30, 10 et 50 min) ; 702 et 703, un chacun.
+      let d = F.lancerFile(null, { owner: U, targets: [t(501, 701, 30), t(502, 702, 20), t(503, 701, 10), t(504, 703, 40), t(505, 701, 50)], message: 'Bonjour', intervalleMinutes: 0, maintenant: T0, lot: 'lotbanc7' }).data;
+      const envoyes = []; let k = 0, h = T0;
+      for (; k < 10; k++) { h += 2 * MIN; const jt = '00000000-0000-4000-8000-' + String(k).padStart(12, '0');
+        const r = F.reserverFile(d, { owner: U, maintenant: h, jeton: jt, suivi: jt, exclus: new Set() }); if (!r.valeur.travail) break; d = r.data || d;
+        envoyes.push(r.valeur.travail); d = F.consommerFile(d, { owner: U, jeton: jt, maintenant: h }).data || d; d = F.terminerFile(d, { owner: U, jeton: jt, resultat: 'envoye', maintenant: h + 1000, ecrits: 2 }).data || d; }
+      const a701 = envoyes.filter((x) => x.recipientId === '701'), g = d.groupes[U], groupes = g.jobs.filter((x) => x.raison === 'meme_acheteur');
+      dit(envoyes.length === 3 && a701.length === 1 && a701[0].itemId === '503', 'N7 3 favoris de la même personne dans une série : UN message, sur son favori le plus récent', JSON.stringify(envoyes.map((x) => [x.recipientId, x.itemId])));
+      dit(groupes.length === 2 && groupes.every((x) => x.etat === 'ignore' && x.avec === '503:701') && F.vueFile(d, U).bilan.parSaut.meme_acheteur === 2, 'N7 les 2 autres sont traités « même acheteur » (visibles au bilan, jamais lâchés en silence)', JSON.stringify(groupes.map((x) => [x.itemId, x.etat, x.raison])));
+      // Ajouté pendant la série : la personne déjà en attente garde SON favori, le nouveau est regroupé.
+      let d2 = F.lancerFile(null, { owner: U, targets: [t(601, 801, 30), t(602, 802, 20)], message: 'Bonjour', intervalleMinutes: 0, maintenant: T0, lot: 'lotbanc8' }).data;
+      d2 = F.lancerFile(d2, { owner: U, targets: [t(603, 801, 1)], message: 'Bonjour', intervalleMinutes: 0, maintenant: T0 + 1000, ajouter: true }).data;
+      const j603 = d2.groupes[U].jobs.find((x) => x.itemId === '603');
+      dit(j603 && j603.etat === 'ignore' && j603.raison === 'meme_acheteur', 'N7 ajouté pendant la série : la personne déjà en attente n’a pas de second message', JSON.stringify(j603)); }
+    { const { call } = neuf(fileManuelle(horloge, [['envoye'], ['envoye'], ['ignore', 'meme_acheteur'], ['ignore', 'meme_acheteur']]));
+      const r = await call('terminer', { jeton: JETON, resultat: 'envoye', ecrits: 2 });
+      const f = fins();
+      dit(r.code === 200 && f.length === 1 && /Favoris : 3 messages envoyés sur 3$/.test(f[0].title || '') && /2 favoris regroupés \(même acheteur\)/.test(f[0].body || '') && !/non envoy/.test(f[0].body || ''), 'N7 la notification de fin : « 3 messages envoyés sur 3 » / « 2 favoris regroupés (même acheteur) » (pas des échecs)', r.code + ' ' + resume()); }
     console.log('N5. La série automatique');
     { horloge = T0 + 3 * H;
       const { b, call } = neuf(fileAuto(horloge, [...Array(12).fill(['envoye']), ['saute', 'conversation_existante'], ['saute', 'conversation_existante'], ['incertain']]));
@@ -215,12 +238,19 @@ const MUTATIONS = [
   ['api/_lib/favoris.js', "if(r.finAuto){if(!finDejaDite(r.finAuto,true))await notifierFinFavoris(owner,r.finAuto).catch(()=>{});delete r.finAuto;}", "", 'série automatique : aucune notification de fin'],
   ['api/_lib/favoris-auto.js', "if(f){finAuto=f;g.auto.finDite=maintenant;change=true;}", "if(f){finAuto=f;change=true;}", 'série automatique redite à chaque tour'],
   ['api/_lib/favoris-auto.js', "else if(x.etat==='incertain')b.incertains++;", "else if(x.etat==='incertain')b.envoyes++;", 'un envoi incertain compté « envoyé »'],
+  ['api/_lib/fin-lot-textes.js', "const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0", "const regroupes = 0", 'les regroupés comptés « non envoyés »'],
+  ['api/_lib/favoris-file.js', "  regrouperMemeAcheteur(g,nouveaux,{lot,maintenant});", "", 'un message par favori (plus par acheteur)'],
+  ['api/_lib/favoris-file.js', "if(!a||!enCours.has(k)&&(Number(n.le)||0)>(Number(a.le)||0))garde.set(k,n);", "if(!a)garde.set(k,n);", 'le premier favori gardé, pas le plus récent'],
+  ['api/_lib/favoris-file.js', "for(const j of g.jobs||[])if(!j.auto&&['attente','reserve'].includes(j.etat)&&(!lot||j.lot===lot)){garde.set(String(j.recipientId),j);enCours.add(String(j.recipientId));}", "", 'un ajout écrit une 2ᵉ fois à la même personne'],
 ];
+// Seuls api/, src/ et package.json sont jugés (la route et ses règles) : une copie légère, effacée après chaque essai (disque compté).
+const SCRIPTS_LUS = ['_like.cjs', '_horloge-notif.cjs'];
 function copieArbre(dest, ref) {
-  fs.mkdirSync(dest, { recursive: true });
-  if (ref) cp.execSync(`git archive ${ref} | tar -x -C ${JSON.stringify(dest)}`, { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'ignore', 'inherit'] });
-  else for (const d of ['api', 'src', 'scripts', 'vinted-sync-extension', 'supabase', 'package.json']) cp.execSync(`cp -R ${JSON.stringify(path.join(__dirname, '..', d))} ${JSON.stringify(dest)}/`);
+  fs.mkdirSync(path.join(dest, 'scripts'), { recursive: true });
+  if (ref) cp.execSync(`git archive ${ref} api src package.json | tar -x -C ${JSON.stringify(dest)}`, { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'ignore', 'inherit'] });
+  else for (const d of ['api', 'src', 'package.json']) cp.execSync(`cp -R ${JSON.stringify(path.join(__dirname, '..', d))} ${JSON.stringify(dest)}/`);
   try { fs.symlinkSync(path.join(__dirname, '..', 'node_modules'), path.join(dest, 'node_modules')); } catch (_) {}
+  for (const f of SCRIPTS_LUS) fs.copyFileSync(path.join(__dirname, f), path.join(dest, 'scripts', f));
   fs.copyFileSync(__filename, path.join(dest, 'scripts', path.basename(__filename)));
 }
 function lancer(dest) { const r = cp.spawnSync(process.execPath, [path.join(dest, 'scripts', path.basename(__filename))], { env: { ...process.env, FAV_AGENT_RACINE: dest }, encoding: 'utf8' }); return { code: r.status, sortie: (r.stdout || '') + (r.stderr || '') }; }
@@ -228,7 +258,7 @@ async function prouver() {
   const i = process.argv.indexOf('--avant'), ref = i > 0 ? process.argv[i + 1] : 'origin/main';
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'fav-fin-'));
   let rouge = 0;
-  { const dest = path.join(base, 'avant'); copieArbre(dest, ref); const r = lancer(dest);
+  { const dest = path.join(base, 'avant'); copieArbre(dest, ref); const r = lancer(dest); fs.rmSync(dest, { recursive: true, force: true });
     const n = (r.sortie.match(/^❌ N/gm) || []).length;
     console.log((r.code !== 0 && n > 0 ? '✅' : '❌') + ` §6.1 — sur ${ref} : ${n} contrôle(s) rouge(s)`); console.log(r.sortie.split('\n').filter((l) => /^❌ N/.test(l)).map((l) => '     ' + l.slice(0, 160)).join('\n')); if (!(r.code !== 0 && n > 0)) rouge++; }
   for (const [f, avant, apres, nom] of MUTATIONS) {
@@ -236,7 +266,7 @@ async function prouver() {
     const p = path.join(dest, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte introuvable (${f})`); rouge++; continue; }
     fs.writeFileSync(p, s.replace(avant, apres));
-    const r = lancer(dest); const n = (r.sortie.match(/^❌ N/gm) || []).length;
+    const r = lancer(dest); fs.rmSync(dest, { recursive: true, force: true }); const n = (r.sortie.match(/^❌ N/gm) || []).length;
     console.log((n > 0 ? '✅' : '❌') + ` mutation « ${nom} » : ${n} rouge(s)`); if (!n) rouge++;
   }
   try { fs.rmSync(base, { recursive: true, force: true }); } catch (_) {}

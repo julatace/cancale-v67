@@ -33,15 +33,15 @@ const RAISONS = {
 export const raisonCourte = (code, langue) => (RAISONS[code] || RAISONS.autre)[L.indexOf(lg(langue))];
 
 const W = {
-  fr: { fav: 'Favoris', env: (n) => `${n} message${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''}`, envSur: (n, t) => `${n} message${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''} sur ${t}`, non: (n) => `${n} non envoyé${n > 1 ? 's' : ''}`, verif: (n) => `${n} à vérifier sur Vinted`, stop: 'file interrompue, ouvre VRM pour voir pourquoi', fini: 'Série terminée', ok: 'Tout est parti.',
+  fr: { regr: (n) => `${n} favori${n > 1 ? 's' : ''} regroupé${n > 1 ? 's' : ''} (même acheteur)`, fav: 'Favoris', env: (n) => `${n} message${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''}`, envSur: (n, t) => `${n} message${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''} sur ${t}`, non: (n) => `${n} non envoyé${n > 1 ? 's' : ''}`, verif: (n) => `${n} à vérifier sur Vinted`, stop: 'file interrompue, ouvre VRM pour voir pourquoi', fini: 'Série terminée', ok: 'Tout est parti.',
     repub: (n) => `${n} article${n > 1 ? 's' : ''} republié${n > 1 ? 's' : ''}`, pas: (n) => `${n} pas fait${n > 1 ? 's' : ''}`, tout: 'Tout est fait, vérifié par l’extension.', voir: 'ouvre VRM pour voir pourquoi' },
-  en: { fav: 'Favourites', env: (n) => `${n} message${n > 1 ? 's' : ''} sent`, envSur: (n, t) => `${n} of ${t} message${t > 1 ? 's' : ''} sent`, non: (n) => `${n} not sent`, verif: (n) => `${n} to check on Vinted`, stop: 'queue stopped, open VRM to see why', fini: 'Batch finished', ok: 'Everything went out.',
+  en: { regr: (n) => `${n} favourite${n > 1 ? 's' : ''} grouped (same buyer)`, fav: 'Favourites', env: (n) => `${n} message${n > 1 ? 's' : ''} sent`, envSur: (n, t) => `${n} of ${t} message${t > 1 ? 's' : ''} sent`, non: (n) => `${n} not sent`, verif: (n) => `${n} to check on Vinted`, stop: 'queue stopped, open VRM to see why', fini: 'Batch finished', ok: 'Everything went out.',
     repub: (n) => `${n} item${n > 1 ? 's' : ''} relisted`, pas: (n) => `${n} not done`, tout: 'All done, checked by the extension.', voir: 'open VRM to see why' },
-  es: { fav: 'Favoritos', env: (n) => `${n} mensaje${n > 1 ? 's' : ''} enviado${n > 1 ? 's' : ''}`, envSur: (n, t) => `${n} de ${t} mensaje${t > 1 ? 's' : ''} enviado${t > 1 ? 's' : ''}`, non: (n) => `${n} sin enviar`, verif: (n) => `${n} por revisar en Vinted`, stop: 'cola interrumpida, abre VRM para ver por qué', fini: 'Serie terminada', ok: 'Todo ha salido.',
+  es: { regr: (n) => `${n} favorito${n > 1 ? 's' : ''} agrupado${n > 1 ? 's' : ''} (mismo comprador)`, fav: 'Favoritos', env: (n) => `${n} mensaje${n > 1 ? 's' : ''} enviado${n > 1 ? 's' : ''}`, envSur: (n, t) => `${n} de ${t} mensaje${t > 1 ? 's' : ''} enviado${t > 1 ? 's' : ''}`, non: (n) => `${n} sin enviar`, verif: (n) => `${n} por revisar en Vinted`, stop: 'cola interrumpida, abre VRM para ver por qué', fini: 'Serie terminada', ok: 'Todo ha salido.',
     repub: (n) => `${n} artículo${n > 1 ? 's' : ''} republicado${n > 1 ? 's' : ''}`, pas: (n) => `${n} sin hacer`, tout: 'Todo hecho, comprobado por la extensión.', voir: 'abre VRM para ver por qué' },
-  it: { fav: 'Preferiti', env: (n) => `${n} messagg${n > 1 ? 'i' : 'io'} inviat${n > 1 ? 'i' : 'o'}`, envSur: (n, t) => `${n} messagg${n > 1 ? 'i' : 'io'} inviat${n > 1 ? 'i' : 'o'} su ${t}`, non: (n) => `${n} non inviat${n > 1 ? 'i' : 'o'}`, verif: (n) => `${n} da verificare su Vinted`, stop: 'coda interrotta, apri VRM per vedere perché', fini: 'Serie terminata', ok: 'È partito tutto.',
+  it: { regr: (n) => `${n} preferit${n > 1 ? 'i' : 'o'} raggruppat${n > 1 ? 'i' : 'o'} (stesso acquirente)`, fav: 'Preferiti', env: (n) => `${n} messagg${n > 1 ? 'i' : 'io'} inviat${n > 1 ? 'i' : 'o'}`, envSur: (n, t) => `${n} messagg${n > 1 ? 'i' : 'io'} inviat${n > 1 ? 'i' : 'o'} su ${t}`, non: (n) => `${n} non inviat${n > 1 ? 'i' : 'o'}`, verif: (n) => `${n} da verificare su Vinted`, stop: 'coda interrotta, apri VRM per vedere perché', fini: 'Serie terminata', ok: 'È partito tutto.',
     repub: (n) => `${n} articol${n > 1 ? 'i' : 'o'} ripubblicat${n > 1 ? 'i' : 'o'}`, pas: (n) => `${n} non fatt${n > 1 ? 'i' : 'o'}`, tout: 'Tutto fatto, verificato dall’estensione.', voir: 'apri VRM per vedere perché' },
-  de: { fav: 'Favoriten', env: (n) => `${n} Nachricht${n > 1 ? 'en' : ''} gesendet`, envSur: (n, t) => `${n} von ${t} gesendet`, non: (n) => `${n} nicht gesendet`, verif: (n) => `${n} auf Vinted prüfen`, stop: 'Warteschlange gestoppt, öffne VRM für den Grund', fini: 'Serie beendet', ok: 'Alles ist raus.',
+  de: { regr: (n) => `${n} Favorit${n > 1 ? 'en' : ''} gebündelt (gleicher Käufer)`, fav: 'Favoriten', env: (n) => `${n} Nachricht${n > 1 ? 'en' : ''} gesendet`, envSur: (n, t) => `${n} von ${t} gesendet`, non: (n) => `${n} nicht gesendet`, verif: (n) => `${n} auf Vinted prüfen`, stop: 'Warteschlange gestoppt, öffne VRM für den Grund', fini: 'Serie beendet', ok: 'Alles ist raus.',
     repub: (n) => `${n} neu eingestellt`, pas: (n) => `${n} nicht erledigt`, tout: 'Alles erledigt, von der Erweiterung geprüft.', voir: 'öffne VRM für den Grund' },
 };
 
@@ -58,8 +58,11 @@ export function nombresFinFavoris(fin) {
     // 28 déc. : une file ARRÊTÉE (plafond, Vinted…) laisse des favoris en attente : ils ne sont pas partis, ils comptent dans les
     //   « non envoyés », avec la raison de l'arrêt (« 12 messages envoyés sur 15 » / « 3 non envoyés : limite d’actions de l’heure »).
     const restent = f.interrompue === true ? ent(b.attente) || 0 : 0;
-    const raison = (f.interrompue === true && RAISONS[f.arret] ? f.arret : null) || premiere(b.parRefus) || premiere(b.parSaut);
-    return { envoyes, non: refuses + sautes + restent, echecs: refuses + restent, incertains, raison, interrompue: f.interrompue === true, ...(ent(f.total) ? { total: ent(f.total) } : {}) };
+    // 28 déc. (« lance tout ») : les favoris d'une personne déjà écrite dans la série sont « regroupés (même acheteur) » — un
+    //   message par acheteur, ce n'est pas un échec : ils sortent des « non envoyés » et du total des messages, et sont dits à part.
+    const regroupes = ent(b.parSaut && b.parSaut.meme_acheteur) || 0, parSaut = { ...(b.parSaut || {}) }; delete parSaut.meme_acheteur;
+    const raison = (f.interrompue === true && RAISONS[f.arret] ? f.arret : null) || premiere(b.parRefus) || premiere(parSaut);
+    return { envoyes, non: refuses + sautes - regroupes + restent, echecs: refuses + restent, incertains, raison, interrompue: f.interrompue === true, ...(regroupes ? { regroupes } : {}), ...(ent(f.total) ? { total: ent(f.total) - regroupes } : {}) };
   }
   const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;
   return { envoyes, non: interrompus, echecs: interrompus || 0, incertains, raison: null, interrompue: f.interrompue === true };
@@ -78,7 +81,7 @@ export function redigerFinFavoris(d, langue = 'fr') {
   // 28 déc. (Julien : « tu me dis que tous les messages ont été envoyés ») : « 15 envoyés sur 15 » quand le total de la série est su
   //   (envoyés = relus « envoyé » chez Vinted, jamais un envoi incertain) ; sinon le nombre seul.
   const tot = ent(n.total), tete = n.envoyes == null ? '' : tot && tot >= n.envoyes ? T.envSur(n.envoyes, tot) : T.env(n.envoyes);
-  const corps = [n.non ? `${T.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue) : ''}` : null, n.incertains ? T.verif(n.incertains) : null, n.interrompue ? T.stop : null].filter(Boolean);
+  const corps = [n.non ? `${T.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue) : ''}` : null, n.incertains ? T.verif(n.incertains) : null, n.interrompue ? T.stop : null, ent(n.regroupes) ? T.regr(n.regroupes) : null].filter(Boolean);
   return { title: `${n.non || n.incertains || n.interrompue ? '' : '✅ '}${T.fav}${sep}${tete || T.fini}`, body: corps.length ? corps.join(' · ') : T.ok, ligne: [tete, n.non ? T.non(n.non) : ''].filter(Boolean).join(' · ') };
 }
 

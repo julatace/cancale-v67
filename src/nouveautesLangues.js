@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione: tutte le animazioni', 'Quelle dell’inizio, in ordine, riviste senza cambiare nulla.'],
     de: ['Verwaltung: alle Animationen', 'Die ersten, der Reihe nach, erneut ohne etwas zu ändern.'],
   },
+  'favoris-ca-part': {
+    en: ['Favourites: you know if it goes', 'Next message, summary on your iPhone, one message per buyer.'],
+    es: ['Favoritos: sabes si sale', 'Próximo mensaje, resumen en el iPhone, un mensaje por comprador.'],
+    it: ['Preferiti: sai se parte', 'Prossimo messaggio, riepilogo su iPhone, un messaggio per acquirente.'],
+    de: ['Favoriten: du weißt, ob es rausgeht', 'Nächste Nachricht, Bilanz am iPhone, eine Nachricht pro Käufer.'],
+  },
   'favoris-dernier-d-abord': {
     en: ['Favourites: the newest one goes first', 'A new favourite jumps ahead of older ones.'],
     es: ['Favoritos: el último en llegar sale primero', 'Un favorito nuevo pasa delante de los antiguos.'],
