@@ -26,6 +26,7 @@
 //   · la retouche PAR PHOTO de Republier (src/republier/retouchePhoto.js, 20 déc., 5.740 : rendreRetouche, appliquerPlanPhotos) ;
 //   · la qualité des annonces (src/qualite/annonces.js, 23 déc., 5.782 : annoncesFroides, deuxFoisDuCompte, l'export CSV/ZIP) et des photos (src/qualitePhoto.js) ;
 //   · VENDU d'un compte (api/_lib/ventes-regle.js : ventesFaites, classifyOrderStatus — 28 déc.) et les comptes hors totaux (src/rolesComptes.js) ;
+//   · les sites OUVERTS (api/_lib/plateformes-ouvertes.js `sitesProposes`, 28 déc.) : ce que montre « Retirée partout » du panneau ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -85,6 +86,7 @@ export { lireNumeroEcrit, lireReglageNumeroEcrit as reglageNumeroEcrit } from '.
 export { reglageTampons, aEcrire as tamponsAEcrire, MOTS_SKU } from './src/impression/tampons.js';
 export { jugerConversation, reglageGarde, motsDeFamille, motAffiche, FAMILLES_GARDE } from './src/bordereaux/gardeConversation.js';   // (26 déc.) les mots qui arrêtent le bordereau automatique
 export { pbLibre, pbGestesDe, pbListe, pbNombre, pbPeutBouger, pbGeste, pbPourCompte } from './src/enAttente/publications.js';   // (27 déc.) la liste « Publications en attente »
+export { sitesProposes as sitesProposesPO } from './api/_lib/plateformes-ouvertes.js';   // (28 déc.) « Retirée partout » du panneau : les sites ouverts (Vinted, eBay), la seule liste
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
 // (16 déc., robot-infos) Les textes du robot (`rj.*`) entrent SANS leur préfixe : le français différé de l'app
 // (scripts/_francais-differe.cjs) lit chaque mot de l'extension comme une clé lue au démarrage — avec le préfixe, les
