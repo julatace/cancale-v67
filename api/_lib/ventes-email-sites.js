@@ -25,7 +25,7 @@ export const JOURS_VENTES_EMAIL_SITES = 60;
 // La requête PROJETÉE (§4.4 : jamais `select=data`) : les seuls champs lus.
 export function requeteVentesEmailSites() {
   return 'id=like.vente_email_*&select=id,site:data->>site,commande:data->>commande,annonce:data->>annonce,titre:data->>titre,'
-    + 'limite:data->>limite,issue:data->>issue,vente:data->>vente,venduLe:data->>venduLe,montant:data->montant,ev:data->evenements';
+    + 'limite:data->>limite,sujet:data->>sujet,issue:data->>issue,vente:data->>vente,venduLe:data->>venduLe,montant:data->montant,ev:data->evenements';
 }
 
 const montantEur = (m) => (m && typeof m === 'object' && str(m.devise).toUpperCase() === 'EUR' && Number.isFinite(Number(m.valeur)) && Number(m.valeur) >= 0 ? Math.round(Number(m.valeur) * 100) / 100 : null);
@@ -77,7 +77,7 @@ export function peutEtreDejaLbc(x, lbc) {
   return false;
 }
 // Les ventes e-mail à MONTRER. `lignes` : les lignes projetées (`undefined` lecture, `null` pas su ⇒ aucune).
-// Rend { sures, aConfirmer } — chaque élément : { cle, site, commande, annonce, titre, limite, t, eur, issue }.
+// Rend { sures, aConfirmer } — chaque élément : { cle, site, commande, annonce, titre, limite, t, eur, issue, sujet, aVerifier }.
 export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now() } = {}) {
   const out = { sures: [], aConfirmer: [] };
   if (!Array.isArray(lignes)) return out;
@@ -110,6 +110,11 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
     x.montantsC = [montantEur(mm.prix), montantEur(mm.net), montantEur(mm.total)].filter((v) => v != null).map((v) => Math.round(v * 100));
     // Leboncoin : même montant, même jour qu'une vente déjà captée, sans identité commune ⇒ « peut-être déjà », hors totaux.
     if (site === 'leboncoin' && peutEtreDejaLbc(x, lbc)) { x.issue = 'probable'; x.peutEtreDeja = true; }
+    // (28 déc., mail-ebay — Julien : « Erreur ») Une « vente » SANS montant, SANS article et SANS n° de commande n'est pas une vente
+    // à expédier : un e-mail d'eBay « Cet objet n'a pas encore été vendu ? » était rangé « À expédier · Vente eBay · — ». Elle
+    // passe « à vérifier » (un montant lu dans une autre devise compte comme lu), HORS de tout total (ni VENDU, ni À expédier, ni le widget), avec le SUJET de son e-mail — jamais cachée.
+    if (!commande && !x.titre && !['net', 'prix', 'total'].some((k) => mm[k] && typeof mm[k] === 'object' && mm[k].valeur != null && mm[k].valeur !== '' && Number.isFinite(Number(mm[k].valeur)))) { x.issue = 'probable'; x.aVerifier = true; }
+    x.sujet = str(l.sujet).slice(0, 160);
     (x.issue === 'sure' ? out.sures : out.aConfirmer).push(x);
   }
   const recent = (a, b) => b.t - a.t;

@@ -921,6 +921,9 @@ export function familleConnue(subject, from) {
   if (/a ajout[ée] un nouvel article/i.test(s)) return "nouvel article d'un membre suivi";
   if (/Termes et conditions|Partagez votre exp[ée]rience avec Vinted/i.test(s)) return 'information de Vinted';
   if (/partag[ée] certaines donn[ée]es de votre compte Google/i.test(s)) return 'email de compte Vinted';
+  // (28 déc., mail-ebay) « Cet objet n'a pas encore été vendu ? Voici quelques idées » (eBay, 28 déc.) : un CONSEIL, le contraire
+  // d'une vente — une famille, jamais une vente ni une alerte (l'e-mail reste gardé). Cinq langues ; toute adresse d'eBay.
+  if (/@(?:[a-z0-9-]+\.)*ebay\.(?:com|fr|de|it|es|be|nl|at|ch|ie|pl|ca|co\.uk|com\.au)\b/i.test(f) && /n['’]a pas (?:encore )?[ée]t[ée] vendu|pas encore [ée]t[ée] vendu|pas encore vendu|invendu|not (?:yet )?(?:been )?sold|(?:hasn|haven|didn|isn)['’]?t (?:yet )?(?:been )?sold|unsold|noch nicht verkauft|nicht verkauft|unverkauft|non [èe] (?:ancora )?stat[oa] vendut|non (?:ancora )?vendut|invendut|no se ha vendido|a[uú]n no se ha vendido|todav[ií]a no se ha vendido|sin vender/i.test(s)) return 'conseil eBay (objet pas encore vendu)';
   // Une publicité seulement : un sujet qui parle d'une commande, d'une vente, d'un colis ou d'un paiement n'est jamais pris ici.
   if (/@reply\.ebay\./i.test(f) && !/commande|order|vendu|sold|achat|purchase|paiement|payment|colis|livraison|envoi|offre|offer|litige|retour/i.test(s)) return 'publicité eBay';
   if (/@(?:[a-z0-9-]+\.)*ebay\.com\b/i.test(f) && /\bAPIs?\b|Security Advisory|developer/i.test(s)) return 'programme développeur eBay';
@@ -4024,7 +4027,9 @@ export async function traiterEmail(req, res) {
     }
 
     // 3) VENTE ("Ton article s'est vendu") → facture.
-    if (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier)) {
+    // (28 déc., mail-ebay) « Cet objet n'a pas encore été vendu ? » (conseil d'eBay, `familleConnue`) n'est jamais une vente Vinted
+    // « illisible » : il va à sa famille plus bas, gardé, sans alerte.
+    if (!/^conseil eBay/.test(familleDuSujet || '') && (/vendu/i.test(subject) || /a\s+achet/i.test(corpsMetier))) {
       const data = parseSaleEmail(mail);
       // ⚠️ §5 « ON NE JETTE AUCUN EMAIL ». Un email RECONNU dont l'analyse
       //    échoue tombait ici sans être conservé nulle part : le jour où Vinted

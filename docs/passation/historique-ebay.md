@@ -2069,3 +2069,28 @@ Voir `docs/passation/2026-12-22-ebay-complet.md` (tableau fonction → route off
 - **Photos manquantes dans l'export ZIP** : les deux exports (« Exporter mes annonces » de l'extension, « Télécharger mes annonces » de l'app) ne lisaient que la fiche captée ou la couverture du dressing : ils lisent maintenant l'annonce enregistrée (`coffre_{compte}_{id}`, projetée, paquets de 60), prise seulement si elle commence par SA couverture. `audit-ext-qualite` F6, `audit-copie-annonces` C6.
 - **Pastille « Envoi en cours » sur les cases** : `src/natif/PastilleEtat.jsx` réserve sa place au bas du défilement (`data-pastille-flotte`, `--vrm-pastille-h`) et s'efface pendant la saisie dans un champ (`data-pastille-saisie`). Banc `pastille-saisie` (390/1512, clair/sombre, 4 mutations).
 - Bancs : `publier-serie` attend la barre finie rangée (`ms-cache`, voulue) ; `publier-deux-sites` juge 44 px au doigt et 32 à la souris (refonte de l'ordinateur du 26 déc.), eBay ouvert à tous depuis le 24 déc. (G0) et fermé par le serveur (G).
+
+## 28 déc. 2026 · Un e-mail eBay « pas encore vendu » rangé « à expédier » (lot mail-ebay)
+
+Julien (iPhone, 12:41) : eBay → Commandes montrait « À expédier 1 · Vente eBay · Par e-mail · — ». Seul e-mail eBay de la minute :
+« Cet objet n'a pas encore été vendu ? Voici quelques idées 💡 » (le contraire d'une vente). « Erreur ».
+
+- **Cause** : `api/_lib/vente-email-classeur.js` lisait la famille sur le sujet par le mot `vendu` (aucune négation) ; l'expéditeur
+  était signé, et un lien `/itm/{objet}` de la lettre donnait une « identité » ⇒ issue `sure`, ligne `vente_email_ebay_a{objet}`
+  (ni titre, ni montant, ni commande). Mesuré en base (scalaires seulement) : 1 seule ligne `vente_email_*` en tout, c'est elle ;
+  aucune entrée « vendu-retirer » n'en est née.
+- **Règle après** : familles `invendu` (négations fr/en/de/it/es, invendu, remise en vente) et `conseil` (idées, astuces, tips…,
+  sauf devant un vrai avis de vente) exclues ; sur eBay, `sure` = un VRAI avis de vente (`estAvisVenteEbay`, sujets en 5 langues)
+  avec identité, OU un n° de commande 12-34567-89012 ; « à confirmer » seulement sous un vrai avis ou avec une commande ; sinon
+  rien (l'e-mail suit son chemin, gardé). `familleConnue` (serveur) = `familleEmail` (app) : « conseil eBay (objet pas encore
+  vendu) » ; la branche des ventes Vinted (`/vendu/` du sujet) ne le prend plus pour une vente illisible. Le sujet est rangé
+  dans la ligne (`sujet`, affichage seulement, projeté).
+- **Écran** : `ventesEmailSites` — une ligne sans montant (toute devise), sans titre et sans commande passe `aVerifier` (hors
+  sûres : ni À expédier, ni VENDU, ni widget) ; `VentesEmailSites.jsx` la montre dans SON groupe « N e-mails à vérifier », le sujet
+  à la place du titre, le toucher ouvre E-mails (pas de lien profond vers un e-mail précis : l'écran E-mails n'en a pas ; cet
+  e-mail-là, rangé « sûr », n'a d'ailleurs pas été gardé en entier).
+- **Réparation** : inutile pour l'écran (la règle le range déjà « à vérifier ») ; `supabase/brouillons/085-vente-email-ebay-reclasse.sql`
+  marque la ligne `vente: false, issue: 'exclu'` (1 ligne, compte vérifié), PAS appliquée.
+- **Preuve** : `audit-ventes-email-plateformes.cjs` section I (la vraie route) — 32 rouges sur le code d'avant, 164/164 après ;
+  6 mutations `VEP_MUT=mail-ebay` attrapées ; `audit-ventes-email-sites` 34/34 ; `audit-email-formes` (familles alignées) ;
+  banc `ventes-email-sites` : fixture « à vérifier » ajoutée (non lancé : pas de `dist`, machine sans mémoire pour un build).

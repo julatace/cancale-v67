@@ -51,7 +51,13 @@ const LIGNES = (pire) => [
   ve({ site: 'leboncoin', cle: 'c2600123456', commande: '2600123456', annonce: '2789012345', titre: pire ? 'New Balance 550 blanche et verte édition limitée collaboration très longue taille 41 boîte d’origine' : 'New Balance 550 blanche 41', montant: { net: null, prix: eur(pire ? 123456 : 65), total: null }, limite: limite(4), j: 0.2 }),
   ve({ site: 'leboncoin', cle: 'c2600999999', commande: '2600999999', titre: 'Asics Gel-1130 argent T42', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
   ve({ site: 'ebay', cle: 'c12_34567_89012', commande: '12-34567-89012', annonce: '254433221100', titre: 'Nike Air Max 90 blanche 42', montant: { net: null, prix: eur(89), total: null }, limite: limite(3), j: 0.15 }),
-  ve({ site: 'ebay', cle: 'mabc123', titre: '', issue: 'probable', montant: { net: null, prix: null, total: null }, j: 0.4 }),
+  // (28 déc., mail-ebay) « à confirmer » : un titre lu, aucun montant ⇒ « — ». Une ligne SANS titre, SANS montant, SANS commande est
+  // désormais « à vérifier » (ci-dessous) : la fixture d'avant (titre vide) porte un titre pour garder la règle « à confirmer » jugée.
+  ve({ site: 'ebay', cle: 'mabc123', titre: 'Adidas Samba noire 42', issue: 'probable', montant: { net: null, prix: null, total: null }, j: 0.4 }),
+  // (28 déc., mail-ebay — Julien : « Erreur ») la forme mesurée du conseil « pas encore vendu » rangé « sûr » : `_a{objet}`, ni titre,
+  // ni montant, ni commande ⇒ « à vérifier » avec son SUJET, jamais à expédier ni comptée.
+  { id: 'vente_email_ebay_a254400000001', data: { site: 'ebay', commande: '', annonce: '254400000001', titre: '', limite: '', montant: { net: null, prix: null, total: null }, issue: 'sure',
+    evenements: { vente: iso(0.2) }, messages: ['<banc-verif@vep>'], premierAt: iso(0.2), vente: true, venduLe: iso(0.2), sujet: 'Cet objet n’a pas encore été vendu ? Voici quelques idées' } },
   // Même montant (70 €) et même jour que la vente Leboncoin captée, AUCUNE identité commune : « peut-être déjà dans tes ventes ».
   ve({ site: 'leboncoin', cle: 'c2600777777', commande: '2600777777', titre: 'Asics Gel-1130 argent', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
   // Le premier e-mail eBay noté par le serveur ; Vestiaire et Leboncoin : aucun.
@@ -102,10 +108,12 @@ async function un(nav, { W, theme, pire }) {
     const a = await etat(pg);
     await pg.waitForTimeout(1500);
     const b = await etat(pg);
-    dit(a.n === 4 && a.lignes.length === 4, `G ${T} · quatre ventes : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà » — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
+    dit(a.n === 5 && a.lignes.length === 5, `G ${T} · cinq rangées : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà », un e-mail eBay à vérifier — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
     dit(a.lignes.some((x) => x.issue === 'probable' && /en double/i.test(x.texte) && /hors totaux/.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « En double ? · hors totaux »`, JSON.stringify(a.lignes.map((x) => x.texte)));
     dit(a.lignes.every((x) => x.logo), `G ${T} · chaque rangée porte le logo de SON site`);
     dit(a.lignes.some((x) => x.issue === 'probable' && /confirmer|confirm/i.test(x.texte) && /—/.test(x.texte)), `G ${T} · « à confirmer · hors des totaux », montant pas lu ⇒ « — »`, JSON.stringify(a.lignes));
+    // (28 déc., mail-ebay) la ligne vide : « à vérifier », le SUJET de son e-mail à la place du titre, aucun montant, jamais « Vente eBay ».
+    dit(a.lignes.some((x) => x.issue === 'a-verifier' && /pas encore été vendu/.test(x.texte) && /vérifier|check|revisar|verificare|prüfen/i.test(x.texte) && !/Vente eBay|—/.test(x.texte)), `I ${T} · le conseil eBay « pas encore vendu » : « à vérifier » avec son sujet, sans montant`, JSON.stringify(a.lignes.map((x) => [x.issue, x.texte])));
     dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste) && a.gesteMots <= 8, `G ${T} · la phrase du geste, une fois, nomme les sites, 8 mots au plus`, `${a.geste} (${a.gesteMots} mots)`);
     dit(!a.longs.length, `T ${T} · aucun texte de plus de 12 mots dans le groupe`, JSON.stringify(a.longs));
     dit(a.lignes.every((x) => x.h >= 44), `P ${T} · cibles ≥ 44 px`, JSON.stringify(a.lignes.map((x) => x.h)));
