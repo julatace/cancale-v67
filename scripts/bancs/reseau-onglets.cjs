@@ -55,12 +55,13 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
       pg.on('requestfinished', async (rq) => {
         const u = rq.url(); if (!/\/rest\/v1\/|\/api\/(?!_lib\/)/.test(u)) return;
         const t = Date.now(), range = rq.headers().range || '';
+        let action = ''; if (rq.method() !== 'GET' && /\/api\//.test(u)) { try { action = String((JSON.parse(rq.postData() || '{}') || {}).action || ''); } catch (_) {} }
         let n = 0; try { const rs = await rq.response(); n = rs ? (await rs.body()).length : 0; } catch (_) {}
-        vus.push({ t, m: rq.method(), u, range, n });
+        vus.push({ t, m: rq.method(), u: action ? u + (u.includes('?') ? '&' : '?') + '·action=' + action : u, range, n });
       });
     },
     apres: async (pg) => {
-      const calme = async (auMoins) => { const t0 = Date.now(); let n = -1, st = 0; while (Date.now() - t0 < 40000) { await pg.waitForTimeout(500); if (process.env.BANC_MEMOIRE) { const mo = await pg.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1).catch(() => -2); console.log('    mémoire JS ' + mo + ' Mo · ' + vus.length + ' requêtes'); } if (vus.length === n) st++; else { st = 0; n = vus.length; } if (st >= 8 && Date.now() - t0 >= auMoins) break; } };
+      const calme = async (auMoins) => { const t0 = Date.now(); let n = -1, st = 0; while (Date.now() - t0 < 25000) { await pg.waitForTimeout(500); if (process.env.BANC_MEMOIRE) { const mo = await pg.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1).catch(() => -2); console.log('    mémoire JS ' + mo + ' Mo · ' + vus.length + ' requêtes'); } if (vus.length === n) st++; else { st = 0; n = vus.length; } if (st >= 8 && Date.now() - t0 >= auMoins) break; } };
       await calme(4000);   // l'ouverture va jusqu'à SON calme (servie par vite, le premier chargement est lent)
       tApres = Date.now();
       const vu = new Set();

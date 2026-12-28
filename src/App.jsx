@@ -33034,7 +33034,7 @@ const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout,
 // (22 nov., latence-totale) PARTAGÉE : à l'ouverture, cinq lecteurs (porte d'abonnement, propriétaire, cartes d'accueil,
 // note de satisfaction, Paramètres) la demandaient chacun — 5 allers-retours au serveur (une fonction serverless chacun)
 // dans les premières secondes, banc latence-repos. Une lecture EN COURS sert les appels qui arrivent pendant elle, et une
-// réponse LUE (jamais un « pas su ») sert 10 s, pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
+// réponse LUE (jamais un « pas su ») sert 60 s (10 s avant le 28 déc.), pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
 // de Stripe : l'attente du webhook relit toutes les 2 s).
 const ABO_PARTAGE = { cle: null, p: null, v: null, at: 0 };
 const MARGE_WEBHOOK_MS = 90000;   // (23 déc., lancement) une descente prévue est relue 90 s après sa date (le webhook de Stripe)
@@ -33063,7 +33063,8 @@ function lireAbonnement({ frais = false } = {}) {
   const P = ABO_PARTAGE;
   if (!frais && P.cle === cle) {
     if (P.p) return P.p;
-    if (P.v && Date.now() - P.at < 10000) return Promise.resolve(P.v);
+    // (28 déc., vitesse-reseau) 10 s ⇒ 60 s : l'offre ne change que par Stripe, et chaque geste qui en dépend relit `{ frais: true }`.
+    if (P.v && Date.now() - P.at < 60000) return Promise.resolve(P.v);
   }
   const p = lireAbonnementServeur().then((v) => { if (P.p === p) { P.p = null; P.v = v || null; P.at = v ? Date.now() : 0; } return v; });
   P.cle = cle; P.p = p; P.v = null;
