@@ -358,7 +358,10 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         console.log('   vue', JSON.stringify({ sites: V && V.sites.map((x) => x.texte), parSite: V && V.parSite, benef, montants: V && V.montants }));
         if (nom === 'sans prix') {
           dit(V && V.sites.length >= 2 && V.sites.every((x) => x.net === '' && /bénéfice —/.test(x.texte) && x.porte), 'aucun prix connu : chaque site « bénéfice — », porte de la saisie (jamais 0 €)', V && V.sites.map((x) => x.texte).join(' ; '));
-          dit(!!benef && /—/.test(benef) && /prix manquants/.test(benef) && !/\b0 €/.test(benef), 'aucun prix connu : le bénéfice en tête dit « — » et « N prix manquants »', benef);
+          // (28 déc., bancs v18) Depuis la refonte du 27 déc. (e528cd2702, v4-argent.css), à l'ordinateur le « — » du bénéfice inconnu cède la place
+          // à la porte pleine largeur « N prix manquants › » : aucun nombre écrit (ni 0 €), la raison et le geste dits. Au téléphone, le « — ».
+          const porteSeule = await pg.evaluate(() => { const h = document.querySelector('[data-arg-v4] [data-arg-heros][data-arg-heros-inconnu]'); const p = h && h.querySelector('.n-v4a-manque'); return !!(p && p.getBoundingClientRect().width > 0 && !(h.querySelector('[data-arg-heros-cents]') || {}).textContent); });
+          dit(!!benef && (/—/.test(benef) || porteSeule) && /prix manquants/.test(benef) && !/\b0 €/.test(benef) && !/\d,\d\d €/.test(benef.split('|').slice(0, 3).join('|')), 'aucun prix connu : le bénéfice en tête dit « — » (ou, à l’ordinateur, sa seule porte) et « N prix manquants », aucun montant', benef);
           dit(V && !/≥ 0 €/.test(V.tout) && /Achats —/.test(V.tout.replace(/\s+/g, ' ')), 'aucun prix connu : Achats « — », jamais « ≥ 0 € » (au moins 0 ne se dit jamais)', V && (V.tout.match(/Achats[^€—]*[€—]/) || [''])[0]);
         } else {
           dit(V && V.parSite === 'un' && V.sites.length === 0, 'une seule plateforme : pas de « Par site » (ses chiffres seraient ceux de Ventes et Bénéfice)', V && V.parSite);
