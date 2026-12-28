@@ -1,7 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, venteAvecLitige } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { SELECT_LITIGES, litigesParTransaction, txnAvecLitige, ventesEtatRelu } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireValeur } from './memoireLocale.js';
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
@@ -10971,13 +10971,15 @@ const lireLitigesTxn = () => {
   p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) _litigesTxn = null; });
   return p;
 };
-// Les ventes d'une liste lue, avec leur litige (src/litigeFil.js `venteAvecLitige`) ; litiges ou transactions pas lus ⇒ `null`.
-const ventesAvecLitiges = async (items) => {
+// Les ventes d'une liste lue, avec leur litige ET l'état relu de leur transaction (src/litigeFil.js `ventesEtatRelu`, 28 déc.,
+// matrice des états : une liste figée « Bordereau envoyé au vendeur » dont la transaction relue dit 440 n'est ni « à expédier »
+// ni dans le Vendu) ; `uid` : le compte de la liste (l'heure de SA lecture). Litiges ou transactions pas lus ⇒ `null`.
+const ventesAvecLitiges = async (items, uid) => {
   const [lit, rows] = await Promise.all([lireLitigesTxn(), lireTxnMeta()]);
   if (!(lit instanceof Map) || !Array.isArray(rows)) return null;
-  if (!lit.size) return items;
   const parTx = new Map(rows.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
-  return (items || []).map((o) => venteAvecLitige(o, lit, (tx) => parTx.get(tx) || null));
+  const listeMs = uid != null ? _harvestSeen[`${uid}_orders_sold`] : NaN;
+  return ventesEtatRelu(items || [], lit, (tx) => parTx.get(tx) || null, listeMs);
 };
 const lireTxnMeta = () => {
   const qui = AUTH.user?.id || '';
@@ -12530,7 +12532,10 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   if (annuleeTxn) return { label: 'Annulée', color: C.danger, step: 0, aide: "Commande annulée avant l'envoi — l'article n'est jamais parti. Son bordereau ne sert plus." };
   // Litige : la liste montre le statut du colis de RETOUR (« déposé en point
   // relais ») — la transaction dit ce qui se passe vraiment (17 oct.).
-  const et = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  // (28 déc., matrice des états) Une liste FINALISÉE (relue à chaque visite, définitive) n'est pas défaite par une transaction
+  // 430/440 restée figée : le litige s'est clos, l'argent est versé — la MÊME règle que le Vendu (src/litigeFil.js `venteEtatRelu`).
+  const et0 = o.transaction_id != null ? etatTxn(o.transaction_id) : null;
+  const et = et0 && (et0.s === 430 || et0.s === 440) && (/finalis/i.test(s) || tus === 'completed') ? null : et0;
   if (et && et.s === 440) return { label: 'Retour en cours', color: C.warn, step: 0, aide: "L'acheteur a ouvert un retour (litige) : rien à expédier. L'article doit te revenir — marque-le reçu sur Vinted quand il arrive." };
   if (et && et.s === 430) return { label: 'Suspendue', color: C.warn, step: 0, aide: "Vinted vérifie cette transaction (litige ou contrôle) : rien à expédier tant que ce n'est pas réglé." };
   // (7 déc., ventes par la boîte) Annulée APRÈS un envoi parti (510/520, l'expédition a bougé) : remboursée, lu sur le
@@ -12689,7 +12694,7 @@ const fetchVintedOrders = async (account, type, page = 1, statusFilter = 'comple
         // est confronté à sa transaction et au relevé (src/vintedPro.js, `_prixPro`).
         const lus0 = type === 'sold' ? await appliquerPrixProCompte(account.vinted_user_id, h.my_orders) : h.my_orders;
         // (28 déc.) Une vente en LITIGE (lu dans sa conversation) prend l'état qui le dit ; litiges pas lus ⇒ « pas su », jamais « à expédier ».
-        const lus = type === 'sold' ? await ventesAvecLitiges(lus0) : lus0;
+        const lus = type === 'sold' ? await ventesAvecLitiges(lus0, account.vinted_user_id) : lus0;
         if (lus === null) return { ok: false, error: 'lecture', items: [], pagination: null, source: 'harvest-ko' };
         return { ok: true, items: applyStatus(lus), pagination: h.pagination || null, source: 'harvest' };
       }

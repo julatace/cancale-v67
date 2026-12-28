@@ -188,6 +188,7 @@ import { prefixeLike } from '../src/motifLike.js';
 import { gabaritMail } from './_lib/mail-gabarit.js';   // (23 déc.) le préavis des créateurs part dans le gabarit de VRM (audit-gabarit-email G1)
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
+import { SELECT_LITIGES, litigesParTransaction, ventesEtatRelu } from './_lib/litige-fil.js';   // (28 déc.) l'état relu et le litige, la règle de l'app
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -403,6 +404,15 @@ const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 // Lit tout ce que le bilan d'UN vendeur demande. Chaque source vaut `null`
 // quand sa lecture a échoué — jamais `[]` à sa place (« rien lu » ≠ « rien »).
+// (28 déc., matrice des états) Les ventes de chaque compte avec leur litige et l'état relu de leur transaction ; une lecture ratée ⇒ `null`.
+function commandesEtatRelu(commandes, txn, litigesL) {
+  if (!Array.isArray(txn) || !Array.isArray(litigesL)) return null;
+  const lit = litigesParTransaction(litigesL);
+  const parTx = new Map(txn.filter((r) => r && r.tx != null).map((r) => [String(r.tx), r]));
+  const out = {};
+  for (const [u, c] of Object.entries(commandes)) out[u] = { ...c, orders: ventesEtatRelu(c.orders, lit, (tx) => parTx.get(tx) || null, Date.parse(c.cap || '')) };
+  return out;
+}
 async function lireDonneesBilan() {
   const [comptesL, m, panneau, lignes, lbcL, ebayL, txn, vcV, vcL, dep, regle, releveL, versConvL, versMailL, ventesMailSites] = await Promise.all([
     fetchPaginated(scoped('vinted_accounts?select=vinted_user_id,login')),
@@ -414,7 +424,7 @@ async function lireDonneesBilan() {
     getRowProjete('lbc_ventes', ['ventes']),
     lireCommandesEbay(),
     // Les dates de versement : trois scalaires par transaction (§4.4), paginé (§4.5).
-    fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,it:meta->>item_id')),
+    fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,it:meta->>item_id,ti:meta->>status_title,cap:meta->>capturedAt')),   // (28 déc.) + intitulé et heure de lecture : l'état relu (api/_lib/litige-fil.js `ventesEtatRelu`)
     // (1er nov.) Les ventes Vestiaire et les liens de ses annonces (identité).
     getRowProjete('vc_ventes', ['ventes']),
     getRowProjete('vc_listings', ['liens']),
@@ -434,11 +444,13 @@ async function lireDonneesBilan() {
   const departs = Array.isArray(dep) ? departsParSuivi(dep) : null;
   // (8 nov., « à envoyer » prouvé) Les bordereaux (leur n° de suivi) et les preuves de départ :
   // le bilan compte les colis à envoyer avec la règle du widget et de Colis (§11).
-  const [bordsB, preuves, mailsVentes] = await Promise.all([
+  const [bordsB, preuves, mailsVentes, litigesL] = await Promise.all([
     lireBordsAvecRelus(BORD_COLIS),
     lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x))),
     // (8 nov.) Les e-mails de vente récents (scalaires `meta->>`, la requête de l'app).
     fetchPaginated(scoped(reqVentesEmail(Date.now()))),
+    // (28 déc.) Les litiges lus dans les conversations (lignes légères, scalaires) : la même lecture que l'app.
+    fetchPaginated(scoped(`app_data?id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`)),
   ]);
   const comptes = Array.isArray(comptesL)
     ? comptesL.map((c) => ({ uid: String((c && c.vinted_user_id) || ''), login: String((c && c.login) || '') })).filter((c) => c.uid)
@@ -459,6 +471,10 @@ async function lireDonneesBilan() {
   const mm = m === undefined ? null : objet(m);
   // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » est « Commande annulée » pour le bilan, comme dans l'app.
   if (commandes && mm) { const idx = indexDecisions(mm[CLE_ANNULEES_LUI]); if (idx.size) for (const [u, c] of Object.entries(commandes)) c.orders = appliquerDecisions(c.orders, idx, u, c.cap); }
+  // (28 déc., matrice des états) Le litige lu dans la conversation et l'état RELU de la transaction, posés sur chaque vente comme
+  // dans l'app (api/_lib/litige-fil.js `ventesEtatRelu`, copie de src/litigeFil.js) : une vente en litige, en retour ou annulée
+  // n'entre pas dans le Vendu du bilan. Transactions ou litiges pas lus ⇒ les ventes « pas su » (`null`), jamais comptées à l'aveugle.
+  if (commandes) commandes = commandesEtatRelu(commandes, txn, litigesL);
   return {
     comptes, commandes,
     masquesTx: mm ? new Set() : null,   // (29 oct.) une vente ne se masque plus

@@ -113,9 +113,55 @@ function venteAvecLitige(o, litiges, etats) {
   if (e === 'retour') return Object.assign({}, o, { status: 'Retour initié', _litige: 'retour' });
   return o;
 }
+// ── (28 déc., matrice des états) L'ÉTAT RELU DE LA TRANSACTION FACE À UNE LISTE DES VENTES FIGÉE ──
+// Mesuré (sa base, comptes groupés) : des ventes que la liste dit encore vivantes (« Bordereau envoyé au vendeur »,
+// « Commande expédiée… ») alors que leur transaction relue dit 440 « Retour initié » — l'étiquette disait « Retour en cours »,
+// le Vendu, le Reçu et le bilan les comptaient. UNE règle pour toutes les surfaces : la vente prend l'état relu, puis chaque
+// règle existante (PAS_UNE_VENTE, aExpedier, categorieVente, quatreCases, ventesAnnulees) lit le même mot.
+// Codes de Vinted (`status` de la transaction) : 220 paiement échoué et ≥ 500 annulée (définitifs, rien ne les défait) ·
+// 450 finalisée (définitif) · 430 suspendue et 440 retour (en cours). `etat` = { s, ti (intitulé), cap (heure de la lecture) } ;
+// `listeMs` = l'heure de la lecture de la liste (NaN : pas sue).
+//   · la liste dit la vente REVENUE (annulée, remboursée, retour, suspendue, `failed`) : rien ne la ressuscite ;
+//   · la liste dit FINALISÉE (`completed`) : 430/440 ne la défont pas (litige clos, argent versé) ; seule une annulation
+//     relue APRÈS elle (heures sues toutes deux) la défait ;
+//   · sinon (à envoyer, en route, livrée) : 220/≥ 500/450 l'emportent ; 430/440 l'emportent sauf si la liste est PROUVÉE plus
+//     fraîche — « pas su » ne remet jamais une vente « à expédier » ni dans le Vendu.
+const ETAT_RELU_REVENUE = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|[ée]chec\s+du\s+paiement/i;   // = PAS_UNE_VENTE (App.jsx)
+const ETAT_RELU_MOT = { 220: 'Le paiement a échoué', 430: 'Transaction suspendue', 440: 'Retour initié', 450: 'Commande finalisée', 500: 'Commande annulée' };
+const listeFinalisee = (o) => String(o.transaction_user_status || '').toLowerCase() === 'completed' || /finalis/i.test(String(o.status || ''));
+function venteEtatRelu(o, etat, listeMs) {
+  if (!o || !etat || o._litige) return o;
+  const s = Number(etat.s);
+  if (!(s === 220 || s >= 430) || !Number.isFinite(s)) return o;
+  if (ETAT_RELU_REVENUE.test(String(o.status || '')) || String(o.transaction_user_status || '').toLowerCase() === 'failed') return o;
+  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);
+  const listePlusFraiche = Number.isFinite(lu) && Number.isFinite(liste) && liste > lu;
+  const reluPlusFrais = Number.isFinite(lu) && Number.isFinite(liste) && lu > liste;
+  const definitif = s === 220 || s >= 450;
+  if (listeFinalisee(o)) { if (s === 450 || !(s === 220 || s >= 500) || !reluPlusFrais) return o; }
+  else if (!definitif && listePlusFraiche) return o;
+  const mot = ETAT_RELU_MOT[s >= 500 ? 500 : s] || '';
+  const ti = String(etat.ti == null ? '' : etat.ti).trim();
+  // L'intitulé de Vinted s'il dit bien la même chose que le code (sinon le mot de la règle) : le statut brut reste visible.
+  const dit = (x) => (s === 450 ? /finalis/i.test(x) : s === 440 ? /retour/i.test(x) : s === 430 ? /suspend/i.test(x) : ETAT_RELU_REVENUE.test(x));
+  const status = ti && dit(ti) ? ti : mot;
+  if (String(o.status || '') === status) return o;
+  return Object.assign({}, o, { status, _etatRelu: s, _statutListe: String(o.status || '') });
+}
+// Les ventes d'une liste ⇒ avec leur litige (ouvert, retour) puis leur état relu. `etats(tx)` rend la ligne relue
+// ({ s, su, ti, cap }) ou null ; `litiges` : Map (litigesParTransaction), vide si aucune. Une liste finalisée clôt le litige.
+function ventesEtatRelu(items, litiges, etats, listeMs) {
+  const lit = litiges instanceof Map ? litiges : new Map();
+  return (Array.isArray(items) ? items : []).map((o) => {
+    if (!o || o.transaction_id == null) return o;
+    const e = typeof etats === 'function' ? etats(String(o.transaction_id)) : null;
+    const l = listeFinalisee(o) ? o : venteAvecLitige(o, lit, () => e);
+    return l !== o ? l : venteEtatRelu(o, e, listeMs);
+  });
+}
 // </litige-fil-regle>
 
-export { LITIGE_FIL_LIEN, LITIGE_FIL_STATUT, LITIGE_FIL_CODE, litigeFilMs, litigeDuFil, litigesParTransaction, litigeFilEtat, txnAvecLitige, venteAvecLitige };
+export { LITIGE_FIL_LIEN, LITIGE_FIL_STATUT, LITIGE_FIL_CODE, litigeFilMs, litigeDuFil, litigesParTransaction, litigeFilEtat, txnAvecLitige, venteAvecLitige, venteEtatRelu, ventesEtatRelu };
 // La lecture des lignes de litige (légère : des scalaires, jamais `data`).
 export const SELECT_LITIGES = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id';
 // MESSAGES · « Litiges » : les conversations Vinted d'une vente en litige ouvert (ou en retour), par IDENTITÉ — le n° de
