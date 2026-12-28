@@ -26801,13 +26801,14 @@ async function titreFavoriLu(uid, itemId, titre) {
   const lu = await dressingLu(String(uid)).catch(() => null), it = lu && Array.isArray(lu.items) ? lu.items.find((x) => x && String(x.id) === String(itemId)) : null;
   return it && typeof it.title === 'string' ? it.title : '';
 }
-async function noterFaitFavori(uid, nid, quoi) {
+// 28 déc. (prepares) : `parti` (pas rangé) = le texte ENTIER parti, pour le journal de l'IA (jamais le modèle à variables).
+async function noterFaitFavori(uid, nid, quoi, parti) {
   if (typeof nid !== 'string' || !nid || nid.length > 160) return;
   try { const m = (await chrome.storage.local.get(FAITS_FAVORIS))[FAITS_FAVORIS] || {}; const u = m[String(uid)] = m[String(uid)] && typeof m[String(uid)] === 'object' ? m[String(uid)] : {};
     u[nid] = Object.assign({}, u[nid], quoi);
     const cles = Object.keys(u); if (cles.length > 3000) for (const c of cles.slice(0, cles.length - 3000)) delete u[c];
     await chrome.storage.local.set({ [FAITS_FAVORIS]: m }); } catch (_) {}
-  if (quoi && Number(quoi.m) > 0) suiteFavoriIa(nid);   // 5.808 (`iajournal`)
+  if (quoi && Number(quoi.m) > 0) suiteFavoriIa(nid, typeof parti === 'string' && parti.trim() ? parti : typeof quoi.t === 'string' ? quoi.t : '');   // 5.808 (`iajournal`)
 }
 // 5.459.1 (Julien, 28 nov. : « si Vinted refuse, montre son propre message ») : la phrase d'un REFUS de Vinted (`message`, sinon
 //    la 1re erreur de champ), texte seul, borné — rangée sur CE favori (`faits`), dite sur sa rangée du panneau.
@@ -26988,6 +26989,20 @@ function idPersonneFavori(x) {
   if (typeof x === 'number' || typeof x === 'string') return num(x);
   if (!x || typeof x !== 'object') return '';
   return num(x.id) || num(x.user_id) || (x.user && typeof x.user === 'object' ? num(x.user.id) : '');
+}
+// 28 déc. (prepares, Julien : « Bonjour {pseudo} ») — LE PSEUDO DE CETTE PERSONNE dans `opposite_users` : la nouvelle messagerie met la
+//    personne sous `data` (MESURÉ le 26 déc. : `data.id`, `data.login_name` — `personneDeBoite`) ; seul `login` à la racine était lu ⇒
+//    pseudo toujours vide ⇒ le texte de l'IA (« Bonjour {pseudo}, … ») jeté à chaque envoi, le journal « Préparé » pour toujours.
+//    La personne est celle du favori (`recipientId`, son identifiant à la racine OU sous `data`) ; '' = pas su (jamais deviné).
+function loginPersonneFavori(liste, recipientId) {
+  const num = (v) => (v == null ? '' : String(v));
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (!x || typeof x !== 'object') continue;
+    const d = x.data && typeof x.data === 'object' && !Array.isArray(x.data) ? x.data : null;
+    if (!(idPersonneFavori(x) === String(recipientId) || (d && num(d.id) === String(recipientId)))) continue;
+    for (const o of [x, d]) if (o) for (const v of [o.login, o.login_name]) if (typeof v === 'string' && /^[\w.\-]{1,80}$/.test(v)) return v;
+  }
+  return '';
 }
 // Les personnes en face LUES (sans doublon, sans le compte vendeur lui-même) ; une forme inconnue ne donne personne.
 function personnesConvFavori(liste, uid) {
@@ -35829,6 +35844,12 @@ async function ouvrirIaChrome() {
   try { await chrome.tabs.create({ url, active: true }); return { ok: true }; } catch (_) {}
   return { ok: false, code: 'onglet' };
 }
+// La version neutre d'un texte pour un favori dont le pseudo n'est pas lu : {pseudo} / {username} / {prénom} retirés (règle 5.450 de
+//    `choisirMessageFavori`, jamais un autre nom) ; pseudo lu ⇒ le texte tel quel.
+function fpSansPseudo(t, val) {
+  if (val && val.pseudo) return String(t == null ? '' : t);
+  return String(t == null ? '' : t).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');
+}
 async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }) {
   if (!r || !r.ok || !r.version) return null;   // la porte (`messageIa === true`) : l'appelant, puis `messageFavoriFinal` (la règle)
   if (r.version.lot || r.version.defautSansOffre) { noterDiag('favori_ia_lot_modele'); return null; }   // un lot : SON modèle
@@ -35837,9 +35858,11 @@ async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte
   // 27 déc. (Julien : « on fait les 30 messages, on les affiche tous, il peut en régénérer un ») L'ORDRE : SES messages, relus par lui, d'abord ; sans
   //    lot (ou aucun qui convienne : offre, variable pas sue), l'IA de Chrome (gratuite) pour CET article, sinon l'IA en ligne.
   const style = await styleFavoriLu(uid), travailIa = (moteurs, ex) => messageFavoriFinal({ travail: body, modele: r.version.texte, itemId: body.itemId, fav, offre, exemples: ex, style, moteurs, cache: fiaCache });
-  const val0 = fpValeurs(fav, offre), convient = (t) => { if (fpManque(t, val0).length || refusee(t)) return false; const x = fpPreremplir(t, val0); return !!x.trim() && !!sur(x); };
+  // 28 déc. (prepares) : le pseudo pas lu ⇒ la version NEUTRE (« Bonjour {pseudo}, … » ⇒ « Bonjour, … »), la règle 5.450 du modèle — avant,
+  //    SES messages et celui de l'IA étaient jetés (variable manquante), le modèle partait à leur place, le journal restait « Préparé ».
+  const val0 = fpValeurs(fav, offre), neutre = (t) => fpSansPseudo(t, val0), convient = (t) => { const n = neutre(t); if (fpManque(n, val0).length || refusee(t)) return false; const x = fpPreremplir(n, val0); return !!x.trim() && !!sur(x); };
   const pret = await duLotFavori(uid, !!offre, convient).catch(() => null);
-  if (pret) { noterDiag('favori_ia_lot'); await noterEcritParIa(body.itemId, body.recipientId); return { texte: fpPreremplir(pret, val0), modele: pret }; }
+  if (pret) { noterDiag('favori_ia_lot'); await noterEcritParIa(body.itemId, body.recipientId); return { texte: fpPreremplir(neutre(pret), val0), modele: pret }; }
   const chrome1 = await travailIa([fiaMoteurChrome], [r.version.modele]).catch(() => null);
   let exemples = [r.version.modele];
   try {
@@ -35850,9 +35873,10 @@ async function texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte
   const f = chrome1 && chrome1.source === 'ia' ? chrome1 : await travailIa([fiaMoteurEnLigne], exemples.slice(0, FAVORI_IA.exemplesMax));
   noterDiag('favori_ia_' + f.raison);
   if (f.source !== 'ia') return null;
-  const val = fpValeurs(fav, offre);
-  if (fpManque(f.texte, val).length) { noterDiag('favori_ia_variable'); return null; }   // une variable pas sue ⇒ le modèle
-  const texte = fpPreremplir(f.texte, val);
+  const val = fpValeurs(fav, offre), nT = fpSansPseudo(f.texte, val);
+  if (nT !== f.texte) noterDiag('favori_ia_neutre');
+  if (fpManque(nT, val).length) { noterDiag('favori_ia_variable'); return null; }   // une AUTRE variable pas sue ⇒ le modèle
+  const texte = fpPreremplir(nT, val);
   if (!texte.trim() || !sur(texte) || refusee(f.texte)) { noterDiag('favori_ia_texte_refuse'); return null; }
   await noterEcritParIa(body.itemId, body.recipientId);
   await retenirTexteIa(body.notificationId, { item: String(body.itemId), texte: texte.slice(0, 600), titre: String((fav && fav.article) || '').slice(0, 120), pseudo: String((fav && fav.pseudo) || '').slice(0, 40) });
@@ -35971,6 +35995,7 @@ async function envoiParDemande(x) {
   if (texteFinal == null) { noterDiag('favori_texte_repete'); return rep('refuse', 0, 'historique_non_verifie'); }
   if (!texteFinal.trim()) return rep('refuse', 400);
   if (!texteSurVinted(texteFinal).ok) { noterDiag('favori_texte_final_interdit'); return repRien(0, 'texte_interdit'); }
+  { const rv = refusVariableFavori(rep, texteFinal); if (rv) return rv; }
   // La garde du prix de l'offre jugée AVANT le message (suspecte ⇒ rien ne part : le texte peut l'annoncer).
   const garde = async () => gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(body.itemId || ''), prixC: Math.round(Number(op.prix) * 100), actuelC: Number(prixAnnonce) > 0 ? Math.round(Number(prixAnnonce) * 100) : null, mode: 'auto' });
   if (op) { const g0 = await garde(); if (!g0.ok) { noterDiag('favori_offre_garde'); return rep('ignore', 0, 'offre_garde_prix'); } }
@@ -36023,7 +36048,7 @@ async function envoiParDemande(x) {
     noterDiag('favori_demande_message_ok');
     const vN = Number.isInteger(version.n) && version.n > 0 ? version.n : null;
     poserVariante(vN);
-    await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) });
+    await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(vN ? { v: vN } : {}), t: String(texteFinal || '').slice(0, 160) }, texteFinal);
     if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', vN);
     if (!op) { await noterChoixFavori(uid, body, conv || route, version, false); etape('confirmation'); return rep('envoye', r.status); }
   }
@@ -36128,6 +36153,7 @@ async function sequenceFavoriBleam(x) {
   const texte = texteJamaisRepete(brut, pseudo, await textesRecents(uid));
   if (texte == null || !texte.trim()) return { resultat: 'refuse', raison: 'historique_non_verifie' };
   if (!texteSurVinted(texte).ok) { noterDiag('favori_texte_final_interdit'); return { resultat: 'refuse', raison: 'texte_interdit' }; }
+  if (!texteSansVariable(texte)) { noterDiag('favori_texte_variable_litterale'); return { resultat: 'refuse', raison: 'variable_manquante' }; }   // 28 déc. (prepares) : jamais « {pseudo} » envoyé
   // 1. (5.410.5) PLUS de `PUT mark_as_read` : l'export de l'Observateur (20 nov.) montre que Bleam ne marque PAS
   //    lue la conversation qu'il ouvre pour un favori (ses `mark_as_read` vont aux conversations où l'acheteur a écrit).
   // 1 bis. ⚠️ 5.453.2 (Julien, 26 nov. : « quand on appuie sur le favori, ça propose DIRECTEMENT l'offre ») : la page a ouvert
@@ -36155,7 +36181,7 @@ async function sequenceFavoriBleam(x) {
         if (o0.vu === true) await noterFaitFavori(uid, body.notificationId, { o: Date.now(), px: Number(op0.prix) });
         if (o0.messageIncertain) { await noterTexteRecent(uid, texte); return { resultat: 'incertain', status: o0.status, raison: 'reponse_inconnue', offreFaite: true }; }
         if (o0.messageDansOffre) {
-          await noterRegistreFavori(uid, body.itemId, body.recipientId, 'm'); await noterFaitFavori(uid, body.notificationId, { m: Date.now(), t: String(texte || '').slice(0, 160) });
+          await noterRegistreFavori(uid, body.itemId, body.recipientId, 'm'); await noterFaitFavori(uid, body.notificationId, { m: Date.now(), t: String(texte || '').slice(0, 160) }, texte);
           if (version.lot) await noterLotEnvoye(uid, body.recipientId); else await noterVarianteDerniere(uid, 'favori', version.n);
           await noterTexteRecent(uid, texte);
           return { resultat: 'envoye', status: o0.status, variante: version.lot ? null : version.n, offreFaite: true };
@@ -36194,7 +36220,7 @@ async function sequenceFavoriBleam(x) {
     if (!r.ok && [400, 422].includes(r.status) && !freinFavoriAuto(r)) { if (!version.lot) await noterVersionRefusee(uid, version.modele || version.texte); noterDiag('favori_message_refuse_' + r.status); return { resultat: 'refuse', status: r.status, raison: 'texte_refuse' }; }
     return { resultat: !r.ok && r.status >= 400 && r.status < 500 ? 'refuse' : 'incertain', status: r.status };
   }
-  await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(!version.lot && Number.isInteger(version.n) ? { v: version.n } : {}), t: String(texte || '').slice(0, 160) });
+  await noterFaitFavori(uid, body.notificationId, { m: Date.now(), ...(!version.lot && Number.isInteger(version.n) ? { v: version.n } : {}), t: String(texte || '').slice(0, 160) }, texte);
   if (version.lot) { await noterLotEnvoye(uid, body.recipientId); noterDiag('favori_lot_envoye'); }
   else { await noterVarianteDerniere(uid, 'favori', version.n); }
   await noterTexteRecent(uid, texte);
@@ -36625,7 +36651,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //    automatique ») : la règle du manuel — un message ÉCRIT ou une offre faite ⇒ sauté.
     if(cv.messages.length>0){noterDiag('favori_req_messages_systeme');await noterFormeFavori('conversation','types',[...new Set(cv.messages.slice(0,8).map((m)=>String(m&&typeof m==='object'?(m.entity_type||m.type||m.kind||'sans_type'):typeof m).replace(/[^a-z_]/gi,'').slice(0,24)))].join(','));}
     const oppL=(Array.isArray(cv.opposite_users)?cv.opposite_users:[]).find((x)=>x&&typeof x==='object'&&idPersonneFavori(x)===body.recipientId);
-    const login=oppL&&typeof oppL.login==='string'&&/^[\w.\-]{1,80}$/.test(oppL.login)?oppL.login:'';
+    const login=loginPersonneFavori(cv.opposite_users,body.recipientId);   // 28 déc. (prepares) : `data.login_name` de la nouvelle messagerie aussi
     // 5.459.1 : pas de transaction dans la réponse de la demande ⇒ celle de la CONVERSATION relue (la boîte de l'offre).
     let txAutre=false,txDeConv=false;
     if(!tx&&offre&&!repriseMoitie){const t2=txDeConversationFavori(cv,body.itemId);txAutre=t2.autre;if(t2.tx){tx=t2.tx;txDeConv=true;noterDiag('favori_req_tx_conversation');}}
@@ -36697,6 +36723,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     const texteV=texteJamaisRepete(personnaliserMessageFavori(versionV.texte,login,undefined,infosV).slice(0,2000),login,await textesRecents(uid));
     if(texteV==null||!texteV.trim()){noterDiag('favori_texte_repete');return rep('refuse',0,'texte_interdit');}
     if(!texteSurVinted(texteV).ok){noterDiag('favori_texte_final_interdit');return rep('refuse',0,'texte_interdit');}
+    {const rv=refusVariableFavori(rep,texteV,repriseMoitie);if(rv)return rv;}
     // 5.552 (`averifierseul`) : la conversation de CE favori gardée AVANT toute écriture (uuid, texte, article, acheteur) — un envoi
     //    qui finit « à vérifier » est relu SEUL plus tard (`verifierFavorisAVerifier`, la même lecture que la relecture d'après l'envoi).
     dit=ditFavori(login,titre,op?op.prix:repriseMoitie?pxFait:null);
@@ -36746,7 +36773,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));
       await noterTexteRecent(uid,texteV);
       if(!vuR){noterDiag('favori_req_pas_relu');{const idm=idMessageReponse(r.json);if(idm){const fe=((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).envoi;if(fe&&fe.conv===uuid)await noterFaitFavori(uid,body.notificationId,{envoi:Object.assign({},fe,{idm})});}}return rep('incertain',r.status,'reponse_inconnue');}
-      noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
+      noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)},texteV);await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);etape('confirmation');return rep('envoye',r.status);}
     if(r.status>=400&&r.status<500)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // refusé net : pas parti
     {const t=await telephone(r);if(t)return t;}
     if([400,422].includes(r.status)){await noterFaitFavori(uid,body.notificationId,{refus:messageRefusVinted(r.json)||'',refusAt:Date.now()});await noterVersionRefusee(uid,versionV.modele||versionV.texte);noterDiag('favori_message_refuse_'+r.status);return rep('refuse',r.status,'texte_refuse');}
@@ -37075,6 +37102,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   if(!texteFinal.trim())return rep('refuse',400);
   // (5.410) Le texte FINAL (pseudo, titre, prix posés) relu par la même règle : jamais envoyé s'il ne l'est plus.
   if(!texteSurVinted(texteFinal).ok){noterDiag('favori_texte_final_interdit');return rep('refuse',0,'texte_interdit');}
+  {const rv=refusVariableFavori(rep,texteFinal,ecrits>0);if(rv)return rv;}
   // (5.372) L'offre acceptée par Vinted : 8 à 20 s au hasard AVANT d'écrire le message
   // (écrit dans chrome.storage.local, repris après un réveil du worker ; Tout arrêter,
   // captcha, pause, autre compte ou onglet fermé pendant l'attente ⇒ le message ne part pas).
@@ -37108,7 +37136,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   if(r.pause||freinMsg){const y=rep('refuse',r.status||0,r.robot?'vinted_robot':'pause_vinted');if(!r.robot&&prixOffreFait==null&&!repriseMoitie)y.json.aucunEnvoi=true;return y;}
   if(r.incertain)return rep('incertain',0,'reponse_inconnue');
   if(r.ok&&r.json?.code===0&&r.vu!==true){noterDiag('favori_message_pas_vu');await noterTexteRecent(uid,texteFinal);return rep('incertain',r.status,'reponse_inconnue');}
-  if(r.ok&&r.json?.code===0){variante=Number.isInteger(version.n)&&version.n>0?version.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteFinal||'').slice(0,160)});if(version.lot){await noterLotEnvoye(uid,body.recipientId);noterDiag('favori_lot_envoye');}else await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,convId,version,prixOffreFait!=null);await noterTexteRecent(uid,texteFinal);etape('confirmation');return rep('envoye',r.status);}
+  if(r.ok&&r.json?.code===0){variante=Number.isInteger(version.n)&&version.n>0?version.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteFinal||'').slice(0,160)},texteFinal);if(version.lot){await noterLotEnvoye(uid,body.recipientId);noterDiag('favori_lot_envoye');}else await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,convId,version,prixOffreFait!=null);await noterTexteRecent(uid,texteFinal);etape('confirmation');return rep('envoye',r.status);}
   // (5.410) Vinted REFUSE le message lui-même (400/422, sans frein) : CETTE version n'est plus jamais tirée sur ce compte.
   // La forme du refus (clés, code — jamais le texte) est notée pour la passe suivante.
   if(!r.ok&&[400,422].includes(r.status)&&!frein){await noterVersionRefusee(uid,version.modele||version.texte);noterDiag('favori_message_refuse_'+r.status);try{Promise.resolve(echantillonRate('favori_refus_forme',String(r.status),JSON.stringify(formeJson(r.json)).slice(0,600))).catch(()=>{});}catch(_){}return rep('refuse',r.status,'texte_refuse');}
@@ -62896,9 +62924,22 @@ async function retenirTexteIa(nid, x) {
   try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}; m[nid] = Object.assign({ at: Date.now() }, x); const k = Object.keys(m); if (k.length > 300) for (const c of k.sort((a, b) => m[a].at - m[b].at).slice(0, k.length - 300)) delete m[c]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m }); } catch (_) { /* la suite manque, rien d'autre */ }
 }
 // Le message de CE favori est PARTI (dit par `noterFaitFavori`, `m`) : s'il venait de l'IA, son journal le dit.
-async function suiteFavoriIa(nid) {
+// 28 déc. (prepares) : le journal dit le texte TEL QU'IL EST PARTI (`parti`, pseudo et variables remplis) ; jamais une variable littérale —
+//    `retenirTexteIa` garde le texte d'avant l'envoi ({pseudo} encore dedans) : sans le texte parti, il est rempli comme l'envoi le fait.
+const texteSansVariable = (t) => !/\{[^{}\n]{1,60}\}/.test(String(t || ''));
+// 28 déc. (prepares) : JAMAIS une variable littérale envoyée (« Bonjour {pseudo} ») — rien ne part, la raison est dite sur la rangée, le
+//    favori reste envoyable (`aucunEnvoi`). Rend la réponse de la file, ou null quand le texte est entier.
+function refusVariableFavori(rep, texte, quelqueChosePartie = false) {
+  if (texteSansVariable(texte)) return null;
+  noterDiag('favori_texte_variable_litterale');
+  const v = (/\{([a-zà-ÿ_]{2,20})\}/i.exec(String(texte)) || [])[1] || '', y = rep('refuse', 0, 'variable_manquante', /^[a-z]{2,20}$/.test(v) ? 'variable:' + v : '');
+  if (y && y.json && !quelqueChosePartie) y.json.aucunEnvoi = true; return y;
+}
+async function suiteFavoriIa(nid, parti) {
   try { const m = (await chrome.storage.local.get(FAV_IA_TEXTES))[FAV_IA_TEXTES] || {}, x = m[nid]; if (!x) return; delete m[nid]; await chrome.storage.local.set({ [FAV_IA_TEXTES]: m });
-    iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, sortie: JSON.stringify({ message: x.texte }), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
+    const p = String(parti || '').trim(), rempli = personnaliserMessageFavori(String(x.texte || ''), String(x.pseudo || ''), () => 0, { article: x.titre || '' });
+    const texte = p && texteSansVariable(p) ? p : texteSansVariable(rempli) ? rempli : '';
+    iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, ...(texte ? { sortie: JSON.stringify({ message: texte.slice(0, 600) }) } : {}), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
 }
 async function iaJournalVue() {
   const rows = await sbGet('app_data?id=eq.vrm_ia_journal&select=l:data->l,depuis:data->>depuis');
