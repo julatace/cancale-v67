@@ -29,6 +29,16 @@ function monter({ sect = REEL, msgs = [], main = {}, cote = 'seller', cid = N, u
   c.secuGeste = async (...a) => (f.secu ? f.secu(...a) : null); c.membreExclu = async () => (f.exclu === undefined ? false : f.exclu); c.wait = async () => {}; c.iaDansOffre = async () => 'oui'; c.notifierApp = async () => {}; c.negociationPermise = async () => true; c.raEtatIA = async () => 'absente';
   c.vintedPage = async () => ({ ok: true, status: 200, json: { conversation: conv } });
   c.interfaceVinted = async (acc, g, d) => { f.gestes.push({ g, ...d }); return f.reponse ? f.reponse(g, d) : { ok: true, status: 200, vu: true }; };
+  // v18 (28 déc.) la réponse SEULE à une conversation nommée par son uuid part par les requêtes de la page (`raEnvoyerMessage` →
+  //   `repondreMessagerie`) : le même geste est compté, la garde finale confiée par le moteur jouée, la réponse rendue à sa forme.
+  c.repondreMessagerie = async (uuid, texte, o, opts = {}) => {
+    if (typeof opts.gardeFinale === 'function') { const g0 = await opts.gardeFinale({ vinted_user_id: UID, domain: 'www.vinted.fr' }); if (g0) return { ok: false, code: 'garde' }; }
+    f.gestes.push({ g: 'message', conv: String(uuid), texte, page: true });
+    const r = (f.reponse ? f.reponse('message', { conv: String(uuid), texte }) : null) || { ok: true, status: 200, vu: true };
+    const st = Number(r.status) || 0;
+    return r.ok ? { ok: true } : r.incertain ? { ok: false, code: 'incertain' } : st >= 400 && st < 500 && ![401, 403, 429].includes(st) ? { ok: false, code: 'refus' }
+      : { ok: false, code: r.sansPage || 'rien', ...(r.attendreMs ? { attendreMs: r.attendreMs } : {}) };
+  };
   c.creerNotifBureau = async (id, o) => { f.notifs.push([id, o]); };
   return f;
 }
@@ -61,6 +71,8 @@ const du = (f) => { for (const e of (f.lignes['vrm_ra_' + UID] || { j: [] }).j) 
   { const f = monter({ msgs: [deLui('Bonjour, toujours disponible ?', -6 * 86400000)] }); await passer(f, 2); dit(!f.gestes.length && !(await J(f)).length && !f.notifs.length, 'R6 une question vieille de 6 jours ne reçoit rien seule', [f.gestes, await J(f)]); }
   { const msg = [deLui('Bonjour, toujours disponible ?')], f = monter({ msgs: msg }); f.reponse = () => ({ ok: false, status: 422 }); await passer(f, 2); let j = await J(f); dit(j.length === 1 && j[0].etat === 'au_vendeur' && j[0].raison === 'vinted_refuse' && !!j[0].texte && f.notifs.length === 1, 'R7 Vinted refuse (422) : rendue au vendeur, son texte gardé, dite', [j, f.notifs.length]);
     const g = monter({ msgs: msg }); g.reponse = () => ({ ok: false, status: 401 }); await passer(g); j = await J(g); dit(j[0] && j[0].etat === 'prevu' && j[0].du > Date.now(), 'R8 session expirée (401) : rien n’est parti, elle repartira', j);
+    // (28 déc.) une conversation sans uuid connu part encore par le formulaire (`interfaceVinted`) : son 401 aussi est « rien parti ».
+    { const h = monter({ msgs: msg, uuid: null }); h.reponse = () => ({ ok: false, status: 401 }); await passer(h); const jh = await J(h); dit(h.gestes.some((x) => !x.page) && jh[0] && jh[0].etat === 'prevu' && jh[0].du > Date.now(), 'R8 …par le formulaire (conversation sans uuid) aussi', [h.gestes, jh]); }
     const h = monter({ msgs: msg }); await (async () => { h.ctx.delaiOffreMs = () => 600000; await passer(h); h.exclu = null; du(h); await passer(h); })(); j = await J(h); dit(!h.gestes.length && j[0].etat === 'prevu', 'R9 liste d’exclusion pas lue au geste : elle attend, jamais perdue', j); }
   { const f = monter({ msgs: [deLui('Bonjour, toujours disponible ?')] }), jusqua = Date.now() + 3600000; f.secu = () => ({ ok: false, code: 'secu-jour', secu: 'jour', jusqua }); await passer(f); let j = await J(f); dit(j[0].etat === 'prevu' && j[0].attend === 'jour' && j[0].du === jusqua, 'R10 plafond du compte : la raison et l’heure de reprise sont notées', j);
     const g = monter({ msgs: [] }); g.lignes['vrm_ra_' + UID] = { v: 1, rev: 1, j: [{ id: 'r:x', cle: 'x', etat: 'envol', envolAt: Date.now() - 11 * 60000, at: Date.now() - 12 * 60000, conv: String(N), sorte: 'message' }] }; await passer(g, 2); j = await J(g); dit(j[0].etat === 'incertain' && !g.gestes.length, 'R11 un envoi interrompu devient « à vérifier », jamais renvoyé', j); }
@@ -106,7 +118,8 @@ const du = (f) => { for (const e of (f.lignes['vrm_ra_' + UID] || { j: [] }).j) 
 
   console.log('\nP — LE PANNEAU');
   { const ui = fs.readFileSync(process.env.AUDIT_UI || path.join(R, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8'), bloc = (/ {2}const miens17 = \{\};[\s\S]*?\n {2}function chargerFil17/.exec(ui) || [''])[0].replace(/\n {2}function chargerFil17$/, '');
-    let r = null; try { r = new Function('listes', 'chargerFil17', 'let msg17Bas=false;' + bloc + ';return { bulleEnvoyee17, avecMiens17 };')({ messages: { liste: [] } }, () => {}); } catch (_) {}
+    // (28 déc.) le bloc porte maintenant l'écoute des clics de la carte (`carte.addEventListener`) : une carte muette lui est donnée.
+    let r = null; try { r = new Function('listes', 'chargerFil17', 'carte', 'let msg17Bas=false;' + bloc + ';return { bulleEnvoyee17, avecMiens17 };')({ messages: { liste: [] } }, () => {}, { addEventListener() {}, querySelector() { return null; } }); } catch (_) {}
     if (r) { r.bulleEnvoyee17('5', 'Oui, dispo', false); const a = r.avecMiens17('5', [{ deMoi: false, texte: 'Dispo ?', at: Date.now() - 60000 }]), b = r.avecMiens17('5', [{ deMoi: true, texte: 'Oui,  dispo', at: Date.now() }]); dit(a.length === 2 && a[1].deMoi === true && b.length === 1 && /bulleEnvoyee17\(conv, texte, !!r\.code\)/.test(ui), 'P1 le message envoyé se voit tout de suite, une seule fois quand Vinted le rend', [a, b]); } else dit(false, 'P1 le message envoyé se voit tout de suite');
     dit(/plusDeMessages\(1000\)/.test(ui) && /TU\('m_recherche'/.test(ui), 'P2 la recherche regarde toutes les conversations rangées, et le dit pendant qu’elle lit');
     const mot = (/ {2}function motIa9\([\s\S]*?\n {2}const pucesIa9/.exec(ui) || [''])[0].replace(/\n {2}const pucesIa9$/, ''); let m = null; try { m = new Function('TU', 'h17', mot + ';return motIa9;')((k) => k, () => 'h'); } catch (_) {}
@@ -116,8 +129,9 @@ const du = (f) => { for (const e of (f.lignes['vrm_ra_' + UID] || { j: [] }).j) 
   if (process.argv.includes('--prouve') && !ko) {
     const s = fs.readFileSync(SRC, 'utf8'), d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'v18e-')); let mal = 0;
     for (const [n, a, b] of [
+      ['refus de la page pas rendu au vendeur', "  if (code === 'refus') return { ok: false, status: 400, refuse: true, raison: r.raison };", ''],
       ['montant écrit oublié', 'if (propositionC == null && hautC > 0', 'if (false && hautC > 0'], ['offre du vendeur oubliée', "['nego', 'dispo'].includes(plan.type) && offreVendeurApres(", 'false && offreVendeurApres('], ['offre pendant l’attente', "((du.sorte === 'nego' || du.type === 'dispo') && offreVendeurApres(f.brut, f.opp))", 'false'],
-      ['il achète', 'if (f.achat || (!f.vend &&', 'if (false && (!f.vend &&'], ['panne = pas d’IA', "dI.panne ? 'ia_injoignable' : 'ia_absente'", "'ia_absente'"], ['essais sans borne', 'if (n > RA_ATTENTES_MAX) return false;', ''], ['éteinte 10 min', '(_raEnLigne.panne ? 20000 : 10 * 60000)', '(10 * 60000)'],
+      ['il achète', 'if (f.achat || (!f.vend &&', 'if (false && (!f.vend &&'], ['panne = pas d’IA', "dI.panne ? 'ia_injoignable' : _raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente'", "_raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente'"], ['essais sans borne', 'if (n > RA_ATTENTES_MAX) return false;', ''], ['éteinte 10 min', '(_raEnLigne.panne ? 20000 : _raEnLigne.pasSu ? 45000 : 10 * 60000)', '(_raEnLigne.pasSu ? 45000 : 10 * 60000)'],
       ['vieux messages', 'if (maintenant - tq > RA_AGE_MAX_MS)', 'if (false)'], ['refus perdu', "if (etat === 'refuse') await raAJulien(", "if (false) await raAJulien("], ['401 = refus', 'Number(r.status) === 401 || refusDeGardeOffre(r)', 'refusDeGardeOffre(r)'], ['exclusion pas sue', "if (ex === null) return plusTard('exclusion_pas_sue');", "if (ex === null) { await raNoter(uid, { id: du.id, etat: 'saute' }, 'prevu'); return 0; }"],
       ['plafond muet', "attend: String(sc.secu || sc.code || 'garde').slice(0, 20), du: rep", 'du: Number(du.du)'], ['envol sans fin', '> RA_ENVOL_MAX_MS &&', '> Infinity &&'], ['merci dérange', '&& raAccuse(question)) return', '&& false) return'],
       ['uuid refusé (app)', 'const adistConv = (x) => adistNum(x) ||', 'const adistConv = (x) => adistNum(x) || false &&'], ['uuid ignoré (veille)', '.filter((c) => c && SRV_RE_CONV.test(', '.filter((c) => c && SRV_RE_UID.test('], ['un seul nom', 'for (const nom of nomsConv(conv, f && f.alias)) { const x = tousF[nom];', 'for (const nom of [conv]) { const x = tousF[nom];'], ['marge d’une minute', 'k.a > der + 2000', 'k.a > der + 60000'],

@@ -465,8 +465,10 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
 - **28 déc. · Favoris auto continus** : carte en attente ≠ agent bloqué ; arrêt dit (`auto_arret`) ; « N envoyés · M en file » · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Vente du jour en direct** : prise Realtime muette (battement sans réponse 10 s) ⇒ rouverte aussitôt · `2026-12-28-vente-du-jour.md` · geste : aucun.
 - **28 déc. · Bordereau e-mail sans N° par titre** : `findNumeroByTitle` et `pdfTamponneB64` retirés du serveur ; l'app n'admet qu'un N° écrit dans le titre reçu · `historique-numeros.md` · geste : aucun.
 - **28 déc. · Découpe d'App.jsx** : feuilles, écrans rares et 28 pièces à la demande (lot −36 Ko gz) ; audits lisent l'app entière · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
+- **28 déc. · Écrans fixes à l'ouverture (v18-visuel3)** : 8 écrans attendent leurs lectures en une forme ; Messages ordi sans chevauchement · `2026-12-28-v18-visuel3.md` · geste : aucun.
 - **28 déc. · Tampon Leboncoin, Vestiaire, eBay = une règle** : N° par identité (référence, lien, SKU de CHAQUE article eBay « 12 · 15 ») ; offre pas lue ⇒ titre seul, dit (app = extension) · `audit-tampon-sites` · geste : aucun.
 - **28 déc. · Chrome Web Store prêt** : images 5 langues refaites (sombre, exemple seul, extension connectée), fiches relues · `docs/web-store/SOUMETTRE.md` · geste : soumettre.
 - **28 déc. · Panneau en en/es/it/de sans français** : clés `lg_*`/`lw_*`, deux-points et guillemets de la langue, offre = plan/Tarif ; contraste clair ; banc `panneau-langues` · `2026-12-28-langues-panneau.md` · geste : aucun.
@@ -476,8 +478,7 @@ sans la fonction.
 - **28 déc. · Rien ne bouge seul (v18-visuel2)** : places tenues pendant la lecture (Argent, Stock, E-mails, Achats), cases du nombre fixes, têtes fixes à l'entrée · `2026-12-28-v18-visuel2.md` · geste : aucun.
 - **28 déc. · Chiffres d'activité, une règle** : vente par favori = même article, même acheteur, ≤ 14 j (pas lu ⇒ « à vérifier ») partout ; délais en médiane ; republiée = relue · `2026-12-28-attribution.md` · geste : aucun.
 - **28 déc. · Réponses envoyées** : par la page (le formulaire ne s'ouvrait plus) ; bouton « Répondre aux messages » · `audit-reponses-envoyees` · geste : installer.
-- **28 déc. · Favoris : « est-ce que ça part ? »** : une ligne (prochain message ou pourquoi rien, derniers partis), tri 30 s, fin de série en notification (« 15 messages envoyés sur 15 »), un acheteur = un message · `audit-favoris-tri-fond`, `-fin-push` · geste : aucun.
-- **28 déc. · E-mail eBay « pas encore vendu » ≠ vente (mail-ebay)** : négations/conseils 5 langues exclus ; eBay sûre = vrai avis + identité, ou n° de commande ; vide ⇒ « à vérifier » · `historique-ebay.md` · geste : brouillon 085 facultatif.
+- 24 déc. · Décisions du jour (offres, teal, avis, essai 3 j, prix à vie, CGV v10) : `historique-divers.md`, fin.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -4830,9 +4830,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           : pctDe(comparaisonMemePoint({ mode: modeC, cur: vR == null ? null : { valeur: vR, partiel: !!V.recu.partiel },
             recuEntre: (de, a) => { const L = recuAvant(de); return L && !L.some((l) => l.sansDate) ? entre(L, de, a + 1) : { valeur: null }; },
             aDaterEntre: () => (adN == null ? null : adN || (recu && recu.some((l) => l.sansDate) ? 1 : 0)), couvert: (de) => !!tousV && tousV.some((l) => l.ts < de) }));
+        // (28 déc., bancs v18) « — · 36 ventes » : le nombre de ventes sous un montant « pas su » ne vient pas de la même source que lui
+        // (§5 « la phrase qui explique un chiffre vient de la même source que lui ») ; il ne s'écrit que sous un montant lu.
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: !!(V.vendu && V.vendu.partiel), sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, benefice: unCote ? beneficeDuCote(V.R, cote) : null } : null;
         if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);

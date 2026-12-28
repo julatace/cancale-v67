@@ -169,7 +169,11 @@ const rendre = (F, d, o) => { const J = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; 
   });
   await essai('T', async () => {
     const V = lire('vinted-sync-extension/vrm-ui.js'), L = ['fr', 'en', 'es', 'it', 'de'], cles = ['e9_sans_mini', 'e9_sm_t', 'e9_sm_t1', 'e9_sm_sans', 'e9_sm_poser', 'e9_sm_dit', 'e11_ce_lot', 'f6_r_offre_sans_plancher', 'f6_r_vrm_muet', 'f6_r_exclu', 'fa_r_offre_sans_plancher', 'fa_r_vrm_muet', 'fa_r_exclu', 'rf_arret_offre', 'av17_a_offre', 'av17_g_offre', 'av17_a_file', 'av17_g_file', 'av17_a_attente', 'av17_a_vacances', 'av17_g_vacances', 'av17_r_sans_mini', 'av17_r_filtre'];
-    const sans = cles.filter((k) => { const m = new RegExp(`^    ${k}: \\{(.*)\\},$`, 'm').exec(V); return !m || L.some((l) => !new RegExp(`\\b${l}: ["']`).test(m[1])); }); dit(!sans.length, 'T1 chaque raison existe dans les cinq langues (panneau)', sans);
+    // (28 déc., 74af3b56a5) les phrases du robot des favoris (`rf_*`) viennent du bloc <robot-favoris-textes> (RF_MOTS, copie
+    //   refabriquée des fichiers de l'app, `MOTS['rf_' + k]`) : jugées là, dans les cinq langues, jamais vides.
+    let RF = null; try { RF = JSON.parse((/\n  const RF_MOTS = (\{.*\});\n/.exec(V) || [])[1]); } catch (_) { RF = null; }
+    const rfOk = (k) => !!(RF && /\n  for \(const k of Object\.keys\(RF_MOTS\)\) MOTS\['rf_' \+ k\] = RF_MOTS\[k\];/.test(V) && RF[k.slice(3)] && L.every((l) => typeof RF[k.slice(3)][l] === 'string' && RF[k.slice(3)][l].trim()));
+    const sans = cles.filter((k) => { if (/^rf_/.test(k) && rfOk(k)) return false; const m = new RegExp(`^    ${k}: \\{(.*)\\},$`, 'm').exec(V); return !m || L.some((l) => !new RegExp(`\\b${l}: ["']`).test(m[1])); }); dit(!sans.length, 'T1 chaque raison existe dans les cinq langues (panneau)', sans);
     const app = L.flatMap((l) => ['sansMini.texte', 'sousMini', 'filtre', 'exclu', 'indisponible', 'vrmMuet', 'convRefusee', 'repondu', 'offreSansMessage.texte'].filter((k) => !lire(`src/i18n/langues/${l}/favorisSites.js`).includes(`"fav.etat.${k}"`)).map((k) => l + ':' + k)); dit(!app.length, 'T2 et dans l’app', app);
   });
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-favoris : ${ok} vert(s), ${ko} rouge(s)`);

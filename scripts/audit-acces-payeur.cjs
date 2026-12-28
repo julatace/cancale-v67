@@ -83,6 +83,8 @@ const MODES = {
   'commande-etat': ['porte', 'api/_lib/lignes-geste.js', 'prise et issue d’une commande à distance, comparer-et-échanger (accès + offre lus, 23 déc.)'],
   'lignes-tiers': ['porte', 'api/_lib/tiers-comptes.js', 'lignes lues chez Kops / V-Tools / Souk : la porte des gestes pour chaque compte Vinted (accès + offre lus, 24 déc.)'],
   'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
+  // (28 déc., lot v18-mcp) le connecteur Claude (OAuth) : l'accord donne à Claude la lecture de SES données ⇒ l'accès est lu (402 sinon).
+  claude: ['porte', 'api/_lib/claude-acces.js', 'connecteur Claude : l’accord lit l’accès (abonnement coupé ⇒ 402, aucun jeton)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
   commandes: ['base', null, 'ventes et achats légers : jeton du vendeur, fonctions SQL « security invoker » (042)'],

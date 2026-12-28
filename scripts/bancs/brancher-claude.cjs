@@ -51,7 +51,8 @@ const cliche = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { re
         await o.pg.evaluate(() => { const b = document.querySelector('[data-claude-couper="a1b2c3d4e5f6a1b2c3d4e5f6"]'); if (b) b.click(); }).catch(() => {});
         await o.pg.waitForTimeout(900);
         J.dit(vue, 'B3 « Couper » ⇒ { action: couper, id } à etape=connexions', envois.some((x) => { try { const j = JSON.parse(x); return j.action === 'couper' && j.id === 'a1b2c3d4e5f6a1b2c3d4e5f6'; } catch (_) { return false; } }), envois.join(' | ').slice(0, 200));
-        J.dit(vue, 'B1 aucune erreur dans la page', !o.J.erreurs.length, o.J.erreurs.join(' | ').slice(0, 200));
+        { const err = o.J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));   // (28 déc.) l'avertissement du banc (Playwright bloque le service worker), pas une erreur de l'app — comme les autres bancs
+        J.dit(vue, 'B1 aucune erreur dans la page', !err.length, err.join(' | ').slice(0, 200)); }
         await o.ctx.close(); }
       // B2 — une réponse sans `connexions`
       if (vue === 'tel' || vue === 'ordi') { const o = await B.ouvrir(nav, vue, B.fabriquer());
