@@ -423,10 +423,11 @@
     .v4st .ro-ts > .ro-c { flex: 0 0 auto; scroll-snap-align: start; padding: 12px 14px; }
     /* (28 déc., favoris-tel — capture de Julien) Les cadres des favoris TIENNENT dans l'écran : « À écrire » et « Par jour » côte à côte,
        « Les plus aimés » sur toute la largeur dessous (titres entiers jusqu'aux « … »). Plus de rangée qui glisse avec un cadre coupé. */
-    .ro-fav.ro-ts { display: grid !important; grid-template-columns: minmax(0, 112px) minmax(0, 1fr); gap: 10px !important; margin: 0 !important; padding: 0 !important; overflow: visible; }
+    .ro-fav.ro-ts { display: grid !important; grid-template-columns: minmax(0, 132px) minmax(0, 1fr); gap: 10px !important; margin: 0 !important; padding: 0 !important; overflow: visible; }
     .ro-fav.ro-ts:not([data-ro-jours]) { grid-template-columns: minmax(0, 1fr); }
     .ro-fav.ro-ts > .ro-c { min-width: 0; padding: 12px 14px; }
     .ro-fav.ro-ts > .ro-fav-aimes { grid-column: 1 / -1; }
+    .ro-fav.ro-ts .ro-cle > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* « Envoyés » jamais coupé au milieu */
     /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
        premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
     .v4st .ro-ts { min-height: 257px; }

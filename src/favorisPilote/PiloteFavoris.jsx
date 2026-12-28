@@ -277,9 +277,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [toutVoir, setToutVoir] = React.useState(() => { try { return sessionStorage.getItem('vrm_fav_tout_voir') === '1'; } catch (_) { return false; } });
   const poserToutVoir = (v) => { setToutVoir(v); try { sessionStorage.setItem('vrm_fav_tout_voir', v ? '1' : '0'); } catch (_) {} };
   const enCours = !!(p.total || p.actif);
-  // (28 déc., favoris-tel) Au téléphone, Messages → Favoris, rien de choisi : la barre du bas DIT l'envoi en file (ce qu'il fait,
+  // (28 déc., favoris-tel) Messages → Favoris, rien de choisi : la barre du bas DIT l'envoi en file (ce qu'il fait,
   //    « 0 sur 2 ») — le haut ne le répète pas (jamais le même nombre deux fois sur un écran).
-  const barreDit = !ordinateur && vueMessages && !toutVoir && !!(p.total && p.actif) && choixC.size === 0 && !enCommande;
+  const barreDit = vueMessages && !toutVoir && !!(p.total && p.actif) && choixC.size === 0 && !enCommande;
   const etatNoeud = (
     <div className="vfp-tete" role="status" aria-live="polite" data-fp-etat-envoi={p.etat}>
       {/* (17 déc., revue) Deux pilules pour un fait : « 1 sur 3 envoyés » et « Prochain dans 0:44 » (le compte à rebours DANS sa pilule). */}
@@ -368,7 +368,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     // modèles restent dans la feuille du « ⋯ » (9 déc.).
     return (
       <section className="vfp vfp-v4" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
-        {enCours || p.porte ? etatNoeud : null}
+        {(enCours || p.porte) && !(barreDit && !p.porte && !(suivi && suivi.etat === 'refuse')) ? etatNoeud : null}
         {refusNoeud}
         {robotNoeud}
         {centre(null)}

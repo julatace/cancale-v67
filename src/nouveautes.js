@@ -41,6 +41,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'favoris-telephone-lisible', date: '2026-12-28', titre: 'Favoris sur iPhone : tout se lit', phrase: 'Un nombre par jour touché, l’envoi en attente dit pourquoi.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ia-reste-pareil', date: '2026-12-28', titre: 'L’IA : ce qui reste, dit pareil partout', phrase: '« 22 sur 25 restantes », réponses et annonces.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ventes-favoris-meme-acheteur', date: '2026-12-28', titre: 'Ventes par favori : même article, même acheteur', phrase: 'Pas lu ? « À vérifier », jamais compté.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'repondre-aux-messages', date: '2026-12-28', titre: 'Répondre aux messages : un seul bouton', phrase: 'Chaque acheteur qui attend reçoit sa réponse, envoyée et relue.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

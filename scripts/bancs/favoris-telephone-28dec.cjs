@@ -111,7 +111,10 @@ const MESURER = () => {
   const barre = document.querySelector('[data-vmf-barre]');
   const eteints = barre ? [...barre.querySelectorAll('button, .n-bouton')].filter((b) => vis(b) && (b.getAttribute('aria-disabled') === 'true' || b.disabled)).map((b) => b.textContent.trim()) : [];
   const etat = barre ? barre.querySelector('[data-vmf-run-etat]') : null;
-  return { libs, chev, horsCarte, cartes, coupees, titres, comptes, eteints, barreVue: !!(barre && vis(barre)),
+  const legendes = fav ? [...fav.querySelectorAll('.ro-cle > span')].filter(vis).map((e) => Math.round(e.getBoundingClientRect().height)) : [];
+  const deuxFois = !!([...document.querySelectorAll('[data-fp-compteur]')].some(vis) && [...document.querySelectorAll('[data-vmf-run-etat]')].some(vis));
+  const pilulesVides = [...document.querySelectorAll('.vfp-tete')].filter((e) => vis(e) && !e.textContent.trim()).length;
+  return { libs, chev, horsCarte, cartes, coupees, titres, comptes, eteints, legendes, deuxFois, pilulesVides, barreVue: !!(barre && vis(barre)),
     run: etat ? { cle: etat.getAttribute('data-vmf-run-etat'), pq: etat.getAttribute('data-vmf-run-pourquoi') || '', txt: etat.innerText.trim(), raison: ((etat.querySelector('small') || {}).innerText || '').trim() } : null,
     runAttr: barre && barre.querySelector('[data-vmf-run]') ? barre.querySelector('[data-vmf-run]').getAttribute('data-vmf-run') : null,
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -161,6 +164,8 @@ const BANDE = () => {
       dit(touche != null && v2.libs && v2.libs.some((x) => x.txt === '106') && !v2.chev.length && !v2.horsCarte.length, 'T1 toucher un jour écrit SON nombre (106), seul', JSON.stringify(v2.libs && v2.libs.map((x) => x.txt)));
       dit(v.cartes && v.cartes.length === 3 && !v.coupees.length, 'T2 les trois cadres tiennent dans l\'écran (aucun coupé par le bord)', JSON.stringify(v.coupees || v.cartes));
       dit(v.titres && v.titres.length && v.titres.every((x) => !x.dehors && (!x.deborde || x.ellipse)) && v.titres.some((x) => x.deborde), 'T2 « Les plus aimés » : les titres trop longs finissent par « … » dans leur cadre', JSON.stringify(v.titres));
+      dit(v.legendes && v.legendes.length && v.legendes.every((h) => h <= 22), 'T2 la légende de « À écrire » tient sur UNE ligne (aucun mot coupé)', JSON.stringify(v.legendes));
+      dit(!v.deuxFois && !v.pilulesVides, 'T4 « 0 sur 2 » n\'est écrit qu\'une fois, aucune rangée de pastilles vide', JSON.stringify({ deux: v.deuxFois, vides: v.pilulesVides }));
       const C = v.comptes;
       dit(C && (C.deborde ? C.attr && C.masque && C.masque !== 'none' : !C.attr), 'T3 la rangée des comptes qui déborde le montre (fondu du côté qui reste)', JSON.stringify(C));
       dit(v.barreVue && !v.eteints.length, 'T4 la barre du bas : aucun bouton éteint sans raison', JSON.stringify(v.eteints));
