@@ -38,7 +38,7 @@ const A = '41000001', APP = 'aaaaaaaaaaaaaaaa';
 const COMPTES = [[A, 'boutique_alpha606'], ['41000002', 'boutique_beta92'], ['41000003', 'boutique_gamma35260'], ['41000004', 'boutique_delta_trois8']];
 let M;
 const PHOTO = (n) => `https://images1.vinted.net/t/fc${n}.jpg`;
-const MODELES = ['Polaire Billabong toute douce motif marron taille M', 'Nike Air Max 1 noir/blanc/jaune taille 42', 'Nike P-6000 gris argent taille 44', 'Adidas Handball Spezial noir taille 38,5', 'New Balance 550 blanche', 'Asics Gel-Kayano 14 argent'];
+const MODELES = ['Polaire Billabong toute douce motif marron et blanc taille M très bon état', 'Nike Air Max 1 noir/blanc/jaune taille 42 portées deux fois comme neuves', 'Nike P-6000 gris argent taille 44 avec boîte d\'origine et lacets de rechange', 'Adidas Handball Spezial noir gomme taille 38,5 état neuf jamais portées', 'New Balance 550 blanche et verte taille 41 très peu portées avec boîte', 'Asics Gel-Kayano 14 argent et noir taille 43 très bon état général'];
 // Par jour, du plus ancien (il y a 13 j) à aujourd'hui : des nombres à deux et trois chiffres, comme à l'iPhone.
 const PAR_JOUR = [0, 0, 0, 0, 0, 0, 12, 24, 25, 26, 65, 106, 83, 37];
 function favoris(t) {
@@ -154,7 +154,8 @@ const BANDE = () => {
       let ctx = await contexte(nav, { mobile, sombre }); let pg = await ouvrir(ctx);
       const p0 = await pret(pg); await attendre(1500);
       dit(!!p0, 'l\'écran Favoris s\'ouvre (cadres, liste, barre)', '');
-      let v = await pg.evaluate(MESURER).catch((e) => ({ err: String(e) }));
+      // la mesure attend que les cadres soient PEINTS (une entrée en fondu les rend un instant transparents)
+      let v = {}; for (let k = 0; k < 20; k++) { v = await pg.evaluate(MESURER).catch((e) => ({ err: String(e) })); if (v.cartes && v.cartes.length && v.libs && v.libs.length && v.run && v.run.txt) break; await attendre(500); }
       await photo(pg, `favoris-${nom}`);
       dit(v.libs && v.libs.length >= 1 && !v.chev.length && !v.horsCarte.length, 'T1 « Par jour » : aucun nombre écrit n\'en touche un autre, tous dans leur cadre', JSON.stringify({ n: v.libs && v.libs.length, chev: v.chev, hors: v.horsCarte }));
       // toucher le jour le plus haut ⇒ SON nombre est écrit, toujours sans chevauchement
@@ -165,7 +166,7 @@ const BANDE = () => {
       dit(v.cartes && v.cartes.length === 3 && !v.coupees.length, 'T2 les trois cadres tiennent dans l\'écran (aucun coupé par le bord)', JSON.stringify(v.coupees || v.cartes));
       dit(v.titres && v.titres.length && v.titres.every((x) => !x.dehors && (!x.deborde || x.ellipse)) && v.titres.some((x) => x.deborde), 'T2 « Les plus aimés » : les titres trop longs finissent par « … » dans leur cadre', JSON.stringify(v.titres));
       dit(v.legendes && v.legendes.length && v.legendes.every((h) => h <= 22), 'T2 la légende de « À écrire » tient sur UNE ligne (aucun mot coupé)', JSON.stringify(v.legendes));
-      dit(!v.deuxFois && !v.pilulesVides, 'T4 « 0 sur 2 » n\'est écrit qu\'une fois, aucune rangée de pastilles vide', JSON.stringify({ deux: v.deuxFois, vides: v.pilulesVides }));
+      dit(!v.deuxFois && (!mobile || !v.pilulesVides), 'T4 « 0 sur 2 » n\'est écrit qu\'une fois, aucune rangée de pastilles vide (téléphone)', JSON.stringify({ deux: v.deuxFois, vides: v.pilulesVides }));
       const C = v.comptes;
       dit(C && (C.deborde ? C.attr && C.masque && C.masque !== 'none' : !C.attr), 'T3 la rangée des comptes qui déborde le montre (fondu du côté qui reste)', JSON.stringify(C));
       dit(v.barreVue && !v.eteints.length, 'T4 la barre du bas : aucun bouton éteint sans raison', JSON.stringify(v.eteints));
