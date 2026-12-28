@@ -93,7 +93,7 @@ async function controler(remplace = {}) {
     const G = await imp('src/masse/journal.js'); const ar = { id: '1', champs: { prix: '20' }, prixPar: 'lui' };
     const e0 = G.envoyables([ar], {}, { etatDe: () => 'pret', tous: 'plusTard' }), e1 = G.envoyables([ar], {}, { etatDe: () => 'pret', tous: 'plusTard', programme: true });
     dit(!e0.creer.length && !e0.prixAttente.length && e1.creer.length + e1.prixAttente.length === 1, 'A10 « Plus tard » puis « Programmer » : l’article part à SES heures', JSON.stringify(e1));
-    dit(/st === 'ebay' \? x\.ebayItemId \|\| x\.ebayBrouillonId/.test(se), 'A11 une série eBay seule est finie quand ses brouillons eBay existent');
+    dit(/st === 'ebay' \? x\.ebayItemId \|\| x\.ebayBrouillonId/.test(src('src/masse/journal.js')) && /serieFinie\(/.test(se), 'A11 une série eBay seule est finie quand ses brouillons eBay existent');
     const D = await imp('src/depot/regles.js');
     const pd = D.photosDepot({ depot: { photos: ['f-0', 'f-orig-0'] } }, [{ id: 'f-0', img: 'x' }, { id: 'f-orig-0', img: 'y' }]);
     dit(pd.photos.length === 1 && !pd.erreur, 'A1 le dépôt Vinted écarte l’original, même noté dans une ancienne fiche', JSON.stringify(pd));
