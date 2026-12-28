@@ -132,7 +132,6 @@
         var site0 = /^(vinted|ebay|leboncoin|vestiaire)$/.test(s0) ? s0 : (s0 === 'toutes' && (tab === 'ventes' || tab === 'messages')) || tab === 'ventes' || tab === 'messages' ? 'toutes' : 'vinted';
         var tv = JSON.parse(lire('vrm_tetes_vues') || 'null'), v0 = tv ? tv[tab === 'favoris' ? 'favoris' : tab + ':' + site0] : null;
         if (typeof v0 === 'string' && /^(|vinted|ebay|leboncoin|vestiaire)$/.test(v0)) esp = v0;
-        else if (site0 === 'toutes' && tab !== 'favoris') esp = '';
       } catch (e) {}
     }
     var une = !!(E.u || (E.e && (esp || tab !== 'achats')));   // (27 déc.) `u` : Argent, Stock, E-mails portent leur titre sur une ligne aussi

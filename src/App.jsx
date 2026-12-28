@@ -34863,10 +34863,7 @@ function AppCoeur() {
   // arrive après la première image (« propriétaire » se lit au serveur) et la tête de Ventes et de Messages changeait de forme.
   const ebayAjoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && Array.isArray(sitesN1) && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay')
     && !/ebay/.test(String(tab) + ' ' + String(platSub || '') + ' ' + String(tab === 'messages' ? zoneMsgEsp : ''));
-  // (28 déc., v18-visuel2) « Au moins » ne décide pas d'un écran « Toutes » (Ventes, Messages) : il n'est l'espace d'un site qu'avec UN SEUL site,
-  // ce que « au moins Vinted » ne dit pas — la tête passait du niveau 1 à l'espace Vinted, puis revenait (banc boutons-stables-partout S2).
-  const toutesIci = (() => { const r = ongletDeLEcran(tab, platSub, tab === 'messages' ? zoneMsgEsp : ''); return !!r && r.site === 'toutes'; })();
-  const sitesEsp = ebayAjoute && sitesN1Prouves.length ? sitesN1Prouves : Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length && !toutesIci ? sitesAuMoinsN1 : sitesN1);
+  const sitesEsp = ebayAjoute && sitesN1Prouves.length ? sitesN1Prouves : Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length ? sitesAuMoinsN1 : sitesN1);
   React.useEffect(() => { const f = (e) => setZoneMsgEsp((e && e.detail && e.detail.espace) || ''); window.addEventListener('vrm:msg-zone', f); return () => window.removeEventListener('vrm:msg-zone', f); }, []);
   // La page « Plus » d'un espace (Comptes, Réglages Vinted…) garde la barre de CET espace tant qu'elle est montrée.
   const [collantEsp, setCollantEsp] = useState(null);
@@ -34879,10 +34876,9 @@ function AppCoeur() {
   const cleTeteEsp = ordi ? '' : cleTete(tab, platSub, zoneMsgEsp);
   const [stTete] = useState(() => { try { return window.localStorage; } catch (_) { return null; } });
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
-  // (28 déc., v18-visuel2) « Toutes » (Ventes, Messages) jamais vu : le niveau 1, pas l'attente d'un espace (il n'est l'espace d'un site qu'avec UN
-  // seul site) — la forme d'avant l'app pose la même tête (scripts/audit-demarrage-titres.cjs).
-  const ongletTete = ongletDeLEcran(tab, platSub, zoneMsgEsp);
-  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletTete && teteAvant !== '' && !(teteAvant === undefined && ongletTete.site === 'toutes');
+  // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
+  // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
+  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
     if (ordi || !cleTeteEsp || (!espace && !Array.isArray(sitesN1))) return undefined;
     noterTete(stTete, cleTeteEsp, espace ? espace.site : '');

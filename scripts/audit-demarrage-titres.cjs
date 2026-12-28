@@ -269,9 +269,6 @@ function corps() {
         var site0 = /^(vinted|ebay|leboncoin|vestiaire)$/.test(s0) ? s0 : (s0 === 'toutes' && (tab === 'ventes' || tab === 'messages')) || tab === 'ventes' || tab === 'messages' ? 'toutes' : 'vinted';
         var tv = JSON.parse(lire('vrm_tetes_vues') || 'null'), v0 = tv ? tv[tab === 'favoris' ? 'favoris' : tab + ':' + site0] : null;
         if (typeof v0 === 'string' && /^(|vinted|ebay|leboncoin|vestiaire)$/.test(v0)) esp = v0;
-        // (28 déc., v18-visuel2) « Toutes » (Ventes, Messages) jamais vu : le niveau 1 (« Toutes » n'est l'espace d'un site qu'avec UN seul site ;
-        // la règle de l'app, App.jsx `attenteEsp`). Ventes ouvert juste après Aujourd'hui posait « ‹ » et la loupe seule, puis le niveau 1.
-        else if (site0 === 'toutes' && tab !== 'favoris') esp = '';
       } catch (e) {}
     }
     // (26 déc., refonte du téléphone) UNE ligne de 60 px pour les écrans d'un site (src/navigation/espaces.css) : « ‹ », titre, « ? », icônes.
@@ -456,10 +453,10 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const n1 = { ...session, vrm_tetes_vues: JSON.stringify({ 'ventes:toutes': '', 'annonces:vinted': '', 'achats:vinted': '', 'messages:toutes': '' }) };   // la dernière fois, ces écrans n'avaient pas de tête d'espace
   const v1 = executer(code, { ls: n1, search: '?tab=ventes' });
   const va = executer(code, { ls: session, search: '?tab=achats' });
-  dit(v1.titre === D.fr['nav.ventes'] && v1.ronds === 4 && !/bs-egauche/.test(v1.tete0) && v.titre === D.fr['nav.ventes'] && v.ronds === 4 && !/bs-egauche/.test(v.tete0) && !('data-vrm-boot-espace' in v.attrs)
+  dit(v1.titre === D.fr['nav.ventes'] && v1.ronds === 4 && !/bs-egauche/.test(v1.tete0) && v.titre === D.fr['nav.ventes'] && v.ronds === 2 && /bs-egauche/.test(v.tete0) && v.attrs['data-vrm-boot-espace'] === 'attente'
     && va.titre === D.fr['nav.achats'] && va.ronds === 2 && /bs-egauche/.test(va.tete0) && va.attrs['data-vrm-boot-espace'] === 'attente'
     && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
-    'E3 ?tab=ventes ⇒ « Ventes » ; au niveau 1, 4 ronds (loupe, Messages, « ⋯ », Menu), « Toutes » jamais vu aussi (le niveau 1) ; Achats jamais vu ⇒ la place de la tête d’espace et 2 ronds (le scanner, « ⋯ ») ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', { v, va });
+    'E3 ?tab=ventes ⇒ « Ventes » ; au niveau 1, 4 ronds (loupe, Messages, « ⋯ », Menu) ; jamais vu, la place de la tête d’espace et 2 ronds (la loupe, « ⋯ ») ; Achats jamais vu ⇒ la place de la tête d’espace et 2 ronds (le scanner, « ⋯ ») ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', { v, va });
   const rien = executer(code, { ls: session, search: '?tab=ventes', forme: null });
   dit(!rien.tete && !('data-vrm-boot-entete' in rien.attrs), 'E4 sans forme posée ⇒ rien n’est écrit', rien.attrs);
   const de = executer(code, { ls: { ...session, vrm_langue: '"de"' }, search: '?tab=ventes' });
@@ -520,7 +517,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
     if (r.formeHtml !== '' && r.formeEcran(t, 'vinted') !== r.formeHtml) e9.push(t + ' : l’app ne dessine pas la même');
   }
   const abime = executer(code, { ls: { ...session, vrm_formes_vues: '{"ventes":{"r":[["x",9]],"l":"<b>"}}', vrm_annonces_pilules_ch: '[]', vrm_tetes_vues: '{"ventes:toutes":"<i>"}' }, search: '?tab=ventes' });
-  dit(!e9.length && !ordi.formeHtml && !('data-vrm-boot-espace' in abime.attrs) && abime.formeHtml && !/<b>"|NaN|<i>"/.test(abime.formeHtml), 'E9 la forme des écrans d’un site : les vrais noms dans la langue de l’app (téléphone), aucun chiffre, la même pour l’app ; un souvenir abîmé ⇒ le défaut', { e9, abime: abime.attrs });
+  dit(!e9.length && !ordi.formeHtml && abime.attrs['data-vrm-boot-espace'] === 'attente' && abime.formeHtml && !/<b>"|NaN|<i>"/.test(abime.formeHtml), 'E9 la forme des écrans d’un site : les vrais noms dans la langue de l’app (téléphone), aucun chiffre, la même pour l’app ; un souvenir abîmé ⇒ le défaut', { e9, abime: abime.attrs });
   // E9b · la tête de l'espace : la même clé que la coque (src/navigation/tetesVues.js), le site de la reprise compris.
   const { cleTete } = await import(path.join(R, 'src/navigation/tetesVues.js'));
   const e9b = [];
