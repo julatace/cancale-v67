@@ -34,11 +34,11 @@
 }
 :root:root body .vrm-lit .vrm-lit-carte {
   display: flex !important; flex-direction: column !important; gap: 12px !important; margin: 0 !important; padding: 14px !important; min-width: 0 !important;
-  background: var(--lit-carte) !important; color: var(--lit-encre) !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important;
+  background: var(--lit-carte) !important; color: var(--lit-encre) !important; border: 0 !important; border-radius: var(--n-r-carte, 12px) !important; box-shadow: none !important;
 }
 :root:root body .vrm-lit .vrm-lit-haut { display: flex !important; align-items: center !important; gap: 14px !important; min-width: 0 !important; }
-:root:root body .vrm-lit .vrm-lit-photo { display: block; flex: 0 0 72px; width: 72px !important; height: 72px !important; object-fit: cover; border-radius: 16px !important; background: var(--lit-tuile); }
-:root:root body .vrm-lit .vrm-lit-tuile { flex: 0 0 72px; width: 72px; height: 72px; border-radius: 16px; background: var(--lit-tuile); display: inline-flex; align-items: center; justify-content: center; color: var(--lit-gris); }
+:root:root body .vrm-lit .vrm-lit-photo { display: block; flex: 0 0 72px; width: 72px !important; height: 72px !important; object-fit: cover; border-radius: var(--n-r-vignette, 10px) !important; background: var(--lit-tuile); }
+:root:root body .vrm-lit .vrm-lit-tuile { flex: 0 0 72px; width: 72px; height: 72px; border-radius: var(--n-r-vignette, 10px); background: var(--lit-tuile); display: inline-flex; align-items: center; justify-content: center; color: var(--lit-gris); }
 :root:root body .vrm-lit .vrm-lit-tuile svg { width: 28px; height: 28px; }
 :root:root body .vrm-lit .vrm-lit-textes { display: flex !important; flex-direction: column !important; gap: 3px !important; min-width: 0 !important; }
 :root:root body .vrm-lit .vrm-lit-num { font: 700 20px/1.1 var(--vrm-police, system-ui, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--lit-encre); }
@@ -71,7 +71,7 @@
 }
 :root:root body .vrm-lit a.vrm-lit-geste:focus-visible, :root:root body .vrm-lit .vrm-lit-bi-plus:focus-visible { outline: 3px solid var(--w-accent, #16181D) !important; outline-offset: 2px !important; }
 
-:root:root body .vrm-lit .vrm-lit-vide { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 14px !important; padding: 40px 16px 32px !important; text-align: center !important; background: var(--lit-carte) !important; border-radius: 20px !important; box-shadow: none !important; color: var(--lit-gris) !important; }
+:root:root body .vrm-lit .vrm-lit-vide { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 14px !important; padding: 40px 16px 32px !important; text-align: center !important; background: var(--lit-carte) !important; border-radius: var(--n-r-carte, 12px) !important; box-shadow: none !important; color: var(--lit-gris) !important; }
 :root:root body .vrm-lit .vrm-lit-vide-titre { margin: 0 !important; font: 700 22px/1.2 var(--vrm-police, system-ui, sans-serif) !important; letter-spacing: -.02em !important; color: var(--lit-encre) !important; }
 :root:root body .vrm-lit .vrm-lit-anciennes > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 15px/1.2 var(--vrm-police, system-ui, sans-serif); color: var(--lit-gris); }
 :root:root body .vrm-lit .vrm-lit-anciennes > .vrm-lit-grille { margin-top: 8px; }
@@ -79,7 +79,7 @@
 /* Retours par modèle : une ligne par modèle, une barre neutre, « 2 sur 15 ». */
 :root:root body .vrm-lit .vrm-lit-bi { display: flex !important; flex-direction: column !important; gap: 10px !important; }
 :root:root body .vrm-lit .vrm-lit-h2 { margin: 0 2px !important; font: 700 22px/1.15 var(--vrm-police, -apple-system, system-ui, sans-serif) !important; letter-spacing: -.022em !important; color: var(--lit-encre) !important; }
-:root:root body .vrm-lit .vrm-lit-bi-carte { display: flex; flex-direction: column; padding: 6px 14px; border-radius: 20px; background: var(--lit-carte); box-shadow: none; }
+:root:root body .vrm-lit .vrm-lit-bi-carte { display: flex; flex-direction: column; padding: 6px 14px; border-radius: var(--n-r-carte, 12px); background: var(--lit-carte); box-shadow: none; }
 :root:root body .vrm-lit .vrm-lit-bi-ligne { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--w-filet, rgba(60,60,67,.18)); }
 :root:root body .vrm-lit .vrm-lit-bi-ligne:last-of-type { border-bottom: 0; }
 :root:root body .vrm-lit .vrm-lit-bi-nom { font: 600 15px/1.25 var(--vrm-police, system-ui, sans-serif); color: var(--lit-encre); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -99,7 +99,7 @@
 @layer vrm-premium {
 :root:root body button.vrm-lit-entree {
   display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important; min-height: 48px !important; margin: 0 !important; padding: 0 14px !important;
-  border: 0 !important; border-radius: 16px !important; background: var(--lit-carte) !important; box-shadow: none !important; color: var(--lit-encre) !important;
+  border: 0 !important; border-radius: var(--n-r-carte, 12px) !important; background: var(--lit-carte) !important; box-shadow: none !important; color: var(--lit-encre) !important;
   font: 600 15px/1.2 var(--vrm-police, system-ui, sans-serif) !important; text-align: left !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 :root:root body button.vrm-lit-entree:focus-visible { outline: 3px solid var(--w-accent, #16181D) !important; outline-offset: 2px !important; }
