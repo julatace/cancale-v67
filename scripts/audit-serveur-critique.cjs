@@ -175,7 +175,7 @@ const reponseGoogle = (texte, fin = 'STOP') => async () => rep({ candidates: [{ 
     let k = 0; const dem = ctx(async (c) => { gens.push(c.generation); return { ok: true, texte: '{}' }; }, async () => 'absente', async () => true, () => true, (t) => JSON.parse(t), () => 'neuve' + String(++k).padStart(6, '0'), async () => null, () => {});
     await dem('s', 't', null, 'fr', '1', 'commune1234'); await dem('s', 't', null, 'fr', '1', 'commune1234'); await dem('s', 't', null, 'fr', '1');
     dit(gens[0] === 'commune1234' && gens[1] === 'commune1234' && gens[2] && gens[2] !== 'commune1234', 'S5 extension : la génération donnée est celle envoyée ; sans elle, une neuve', gens);
-    dit(/RAC_SCHEMA_MONTANT, plan\.langue, conv, genIa\)/.test(bg) && /raRediger\(\{[^\n]*article: conv, generation: genIa \}\)/.test(bg) && /raDemanderIA\([^\n]*RAC_SCHEMA_REPONSE, plan\.langue, article, generation\)/.test(fn('raRediger')), 'S5 extension : le montant relu et la réponse écrite portent la MÊME génération');
+    dit(/RAC_SCHEMA_MONTANT, plan\.langue, conv, genIa(?:, ditIA)?\)/.test(bg) && /raRediger\(\{[^\n]*article: conv, generation: genIa(?:, dit: ditIA)? \}\)/.test(bg) && /raDemanderIA\([^\n]*RAC_SCHEMA_REPONSE, plan\.langue, article, generation(?:, dI)?\)/.test(fn('raRediger')), 'S5 extension : le montant relu et la réponse écrite portent la MÊME génération');
   });
 
   // ── S6 ────────────────────────────────────────────────────────────────────

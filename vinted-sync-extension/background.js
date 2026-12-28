@@ -37583,7 +37583,10 @@ function quoiAttente(r) {
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
   const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
-  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p), ...(Number(p.limite) > 0 ? { limite: Number(p.limite) } : {}) } : { stop: p.quoi === 'offre' ? (p.raison === 'pas-su' ? 'permis-pas-su' : 'offre') : p.code, ...(p.quoi === 'offre' ? { raison: String(p.raison || ''), error: String(p.error || '').slice(0, 300) } : {}), ...(Number(p.depuis) > 0 ? { depuis: Number(p.depuis) } : {}), ...(p.arret ? { arret: String(p.arret) } : {}) }; }
+  // (28 déc.) VRM muet sur SON offre : la porte donne maintenant une heure de reprise — ce n'est pas pour autant un refus de l'offre. La carte
+  // attend « VRM » et réessaie, comme avant ; elle ne dit jamais « ton offre » sur une réponse pas reçue.
+  if (p && p.quoi === 'offre' && p.raison === 'pas-su') return { stop: 'permis-pas-su' };
+  if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p), ...(Number(p.limite) > 0 ? { limite: Number(p.limite) } : {}) } : { stop: p.quoi === 'offre' ? 'offre' : p.code, ...(p.quoi === 'offre' ? { raison: String(p.raison || ''), error: String(p.error || '').slice(0, 300) } : {}), ...(Number(p.depuis) > 0 ? { depuis: Number(p.depuis) } : {}), ...(p.arret ? { arret: String(p.arret) } : {}) }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
   if (c && c.code === 'stockage') return { stop: 'stockage' };
