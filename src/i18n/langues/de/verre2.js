@@ -3,6 +3,7 @@ export default {
   "verre2.av.sous": "Getätigte Verkäufe, ausstehend",
   "verre2.av.pmLu": "Schon erhalten, zu überweisen · nie zum ausstehenden Geld addiert",
   "verre2.av.pmPasLu": "Nicht gelesen: öffne vinted.fr angemeldet, um es neu zu lesen.",
+  "verre2.av.pmPartiel": "Mindestens: {n} von {m} Konten gelesen. Öffne vinted.fr bei den anderen.",
   "verre2.av.autres": {"one": "+{n} weitere", "other": "+{n} weitere"},
   "verre2.av.moins": "Weniger",
   "verre2.etape.envoyer": "Zu versenden",

@@ -22,17 +22,25 @@ const MUT = {
   'la liste du reçu sans les ventes à dater': [/if \(an\)\s*for \(const l of decl\.aDater \|\| \[\]\)/, 'if (false) for (const l of [])'],
   'la liste du vendu au jour du versement': [/l\.ts >= de && l\.ts < a/, 'l.ts >= de - 864e5 * 20 && l.ts < a'],
   'un prix d’achat manquant retiré du reçu comme une dépense': [/const complet = manque === 0 &&/, 'const complet = true &&'],
+  // (28 déc., constats app-chiffres.json) chaque correctif du 27 déc. affaibli doit rougir.
+  'une vente importée fait compter tout Vinted une 2e fois': [/\(!sansCompte \|\| !l\.compte\) && /, ''],
+  'les bilans oublient les N° vendus sur un autre site': [/,\s*numerosVendusSitesServeur\(\{ ebay/, ', null && ({ ebay'],
+  'les bilans comptent les ventes « affaire personnelle »': [/perso: estPersoDe\(e\.ventesPerso\) \|\| undefined/, 'perso: undefined'],
+  'les bilans oublient la date Leboncoin « Remis »': [/avecDatesLbcServeur\(e\.lbc, e\.datesLbc\)/, 'e.lbc'],
+  'en ligne : un compte pas lu passe pour complet': [/const ko = Array\.isArray\(L\.annPasLus\) \? L\.annPasLus : \[\];/, 'const ko = [];'],
+  'disponible : un porte-monnaie sur deux présenté complet': [/partiel: mq, manque/, 'partiel: false, manque'],
 };
 let REGLES = null;
 async function charger(mut) {
-  const R = REGLES || (REGLES = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'recuDuMois', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs', 'beneficeDuMoisPub', 'beneficePeriode', 'joursAuVersement', 'regimeFiscal', 'regimeValide', 'comptaChargesAnnee', 'urssafConcerne', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'moisPeriodeUrssaf', 'moisDeclare', 'suiviUrssaf']));
+  const R = REGLES || (REGLES = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'recuDuMois', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs', 'beneficeDuMoisPub', 'beneficePeriode', 'joursAuVersement', 'regimeFiscal', 'regimeValide', 'comptaChargesAnnee', 'urssafConcerne', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'moisPeriodeUrssaf', 'moisDeclare', 'suiviUrssaf', 'bilanLignes']));
   let touche = !mut; const mod = (t) => { if (!mut || !mut[0].test(t)) return t; touche = true; return t.replace(mut[0], mut[1]); };
   const e = `export * from 'app-regles'; export { joursBenefice } from './src/ventesJours.js'; export { caAnnee, cotisationsAnnee, jaugeSeuils } from './src/microEntreprise.js'; export { dac7ParPlateforme } from './src/seuilsAnnee.js';
     export { aDaterParAnnee, repartirADater, anneeVersee } from './src/aDaterAnnee.js'; export * as Q from './src/argent/quatre.js'; export { resumePorteMonnaie, porteMonnaieParCompte } from './src/porteMonnaie.js'; export * as X from './src/gestionExt/modele.js';
-    export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export { calculerBilan } from './api/_lib/bilan-semaine.js'; export { parCompteEtSite } from './src/aujourdhui/modele.js'; export { valeurChiffre } from './src/design/carteChiffres.js';`;
+    export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export { calculerBilan } from './api/_lib/bilan-semaine.js'; export { parCompteEtSite } from './src/aujourdhui/modele.js'; export { valeurChiffre } from './src/design/carteChiffres.js'; export { ventesParSite } from './src/aujourdhui/parSite.js';`;
   const r = await esbuild.build({ stdin: { contents: e, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', define: { localStorage: 'undefined' }, logLevel: 'error', plugins: [{ name: 'a', setup(b) {
     b.onResolve({ filter: /^app-regles$/ }, () => ({ path: 'a', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: mod(R.texte), resolveDir: path.join(RACINE, 'src'), loader: 'jsx' }));
-    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/](?:quatre|reste)|gestionExt[\\/]modele)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' })); } }] });
+    b.onLoad({ filter: /[\\/]src[\\/](aDaterAnnee|microEntreprise|porteMonnaie|argent[\\/](?:quatre|reste)|gestionExt[\\/]modele|design[\\/]carteChiffres|aujourdhui[\\/](?:modele|parSite))\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' }));
+    b.onLoad({ filter: /[\\/]api[\\/]_lib[\\/](bilan-semaine|ventes-ailleurs-sites)\.js$/ }, (a) => ({ contents: mod(fs.readFileSync(a.path, 'utf8')), loader: 'js' })); } }] });
   if (!touche) throw new Error('mutation sans prise');
   const m = { exports: {} }; new Function('module', 'exports', 'require', 'Date', r.outputFiles[0].text)(m, m.exports, require, HORLOGE); return m.exports;
 }
@@ -99,6 +107,37 @@ async function controles(A, G) {
   const lundi = Date.parse('2026-12-01T00:00:00+01:00'), fin = Date.parse('2027-01-01T00:00:00+01:00'), com = {}; for (const o of VENTES) { const u = String(o._acc.vinted_user_id); (com[u] || (com[u] = { orders: [], txns: null, cap: '2026-12-31T10:00:00Z' })).orders.push(o); }
   const b = A.calculerBilan({ comptes: [P1, P2, EC].map((x) => ({ uid: String(x.vinted_user_id), login: x.login })), commandes: com, masquesTx: new Set(), masquesComptes: new Set(['33']), roles: {}, exclusAutres: {}, panneau: {}, regle: null, lbc: [], ebay: EBAY, vestiaire: [], versements: VERS, decisions: {}, txItem: {}, importees: [], debut: lundi, fin, seuilCapture: lundi, maintenant: NOW, mailsVentes: [] });
   dit(c(b.vendu.eur) === MAIN.vendu && b.vendu.n === MAIN.venduN && c(b.recu.eur) === MAIN.recu, 'bilans et e-mails : les mêmes Vendu et Reçu', [b.vendu, b.recu]);
+  // ── LES CONSTATS DU 27 DÉC. (audit app-chiffres) : chaque cas joué sur les vraies règles, compté à la main ──
+  const bil = (plus) => A.calculerBilan({ comptes: [P1, P2, EC].map((x) => ({ uid: String(x.vinted_user_id), login: x.login })), commandes: com, masquesTx: new Set(), masquesComptes: new Set(['33']), roles: {}, exclusAutres: {}, panneau: {}, regle: null, lbc: [], ebay: EBAY, vestiaire: [], versements: VERS, decisions: {}, txItem: {}, importees: [], debut: lundi, fin, seuilCapture: lundi, maintenant: NOW, mailsVentes: [], ...plus });
+  // K1 · « Vendu ailleurs » N°12 puis la commande eBay VRM-12 : UNE vente (celle d'eBay) ; le N°13, vendu nulle part ailleurs, reste compté.
+  const E12 = [...EBAY, { ...EBAY[0], orderId: 'E-12', lineItems: [{ title: 'Article eBay 12', sku: 'VRM-12', legacyItemId: '7712' }] }];
+  const dec = { c12: { choix: 'vendu-main', numero: '12', montant: 50, date: '2026-12-14', at: '2026-12-14T10:00:00Z' }, c13: { choix: 'vendu-main', numero: '13', montant: 20, date: '2026-12-14', at: '2026-12-14T10:00:00Z' } };
+  const b12 = bil({ ebay: E12, decisions: dec });
+  dit(c(b12.vendu.eur) === MAIN.vendu + 4500 + 2000 && b12.vendu.n === MAIN.venduN + 2, 'K1 bilans : un N° « vendu ailleurs » puis vu vendu sur eBay compte une fois (eBay), un N° vendu nulle part ailleurs reste', [b12.vendu.eur, b12.vendu.n]);
+  // K2 · une vente « affaire personnelle » sort du Reçu des bilans, comme dans l'app.
+  const bp = bil({ ventesPerso: { 'vinted:2': { at: '2026-12-27T10:00:00Z' } } });
+  dit(c(bp.recu.eur) === MAIN.recu - 6250 && c(bp.vendu.eur) === MAIN.vendu, 'K2 bilans : la vente « affaire personnelle » (62,50 €) sort du Reçu', [bp.recu.eur, bp.vendu.eur]);
+  // K3 · Leboncoin « Remis » : la date qu'IL a donnée (`vrm_lbc_dates`) met la vente dans le Vendu des bilans.
+  const L1 = { txId: 'L1', itemId: '901', isSeller: true, title: 'Article Leboncoin', price: 4000, parcelColor: 'finished' };
+  const bl0 = bil({ lbc: [L1] }), bl = bil({ lbc: [L1], datesLbc: { L1: '2026-12-15' } });
+  dit(bl.vendu.n === MAIN.venduN + 1 && c(bl.vendu.eur) > MAIN.vendu && bl0.vendu.n === MAIN.venduN, 'K3 bilans : la vente Leboncoin « Remis » datée par lui entre dans le Vendu (sans sa date : dehors)', [bl.vendu, bl0.vendu.n]);
+  // K4 · Aujourd'hui « Par site » : une vente Vinted importée (sans compte) ne fait pas compter tout Vinted une deuxième fois.
+  const sem = { de: Date.parse('2026-12-21T00:00:00+01:00'), a: Date.parse('2026-12-28T00:00:00+01:00') }, regC = { bilanLignes: A.bilanLignes };
+  const lig = (plat, compte, ts, eur, tx) => ({ plateforme: plat, compte, ts: Date.parse(ts), eur, tx });
+  const LG0 = [lig('Vinted', 'a', '2026-12-22T10:00:00Z', 20, 'x1'), lig('Vinted', 'b', '2026-12-23T10:00:00Z', 30, 'x2'), lig('eBay', '', '2026-12-23T11:00:00Z', 40, 'E-9')];
+  const parSite = (L) => { const S2 = { vendu: { lignes: L, manque: [], nonComptees: [] } }, val = (id, p, sel) => A.valeurChiffre(id, { id, p: sem }, S2, sel, regC, NOW), R = A.parCompteEtSite({ lignes: L, valeur: val, periodes: ['semaine'] });
+    return { lignes: R.semaine.map((r) => [r.nom, r.v, r.n]), cases: A.ventesParSite({ cases: ['vinted', 'ebay'], semaine: R.semaine }).map((x) => x.n) }; };
+  const ps0 = parSite(LG0), psV = parSite([...LG0, lig('Vinted', '', '2025-11-02T10:00:00Z', 50, 'imp1')]), psN = parSite([...LG0, lig('Vinted', '', '2026-12-24T10:00:00Z', 15, 'imp2')]);
+  dit(JSON.stringify(ps0.cases) === '[2,1]' && JSON.stringify(psV.cases) === '[2,1]' && psV.lignes.length === 3 && JSON.stringify(psN.cases) === '[3,1]' && psN.lignes.some((r) => r[1] === 15 && r[2] === 1) && !psN.lignes.some((r) => r[1] === 65),
+    'K4 Aujourd’hui « Par site » : une vente importée ne compte que pour elle (2 ventes Vinted restent 2 ; une importée de la semaine fait 3, sa ligne à 15 €)', { ps0, psV, psN });
+  // K5 · « En ligne » : un compte dont les annonces n'ont pas pu être lues ⇒ un minimum, le compte nommé ; rien de lu ⇒ « — ».
+  const enl = (live) => A.valeurChiffre('enligne', { id: 'enligne' }, { live: { sitesRelies: { leboncoin: false, ebay: false, vestiaire: false }, ...live } }, null, regC, NOW);
+  const e1 = enl({ online: 54, annAConfirmer: [], annPasLus: ['compte_b'] }), e0 = enl({ online: 54, annAConfirmer: [], annPasLus: [] }), e2 = enl({ online: 0, annAConfirmer: [], annPasLus: ['compte_b'] });
+  dit(e1.valeur === 54 && e1.partiel === true && e1.manque.includes('compte_b') && e0.valeur === 54 && !e0.partiel && e2.valeur == null, 'K5 « En ligne » : un compte pas lu ⇒ « au moins » et son nom ; tout pas lu ⇒ « — »', [e1, e0, e2]);
+  // K6 · « Disponible » : un porte-monnaie lu sur deux ⇒ « au moins », jamais présenté complet.
+  const dp = (live) => A.valeurChiffre('dispo', { id: 'dispo' }, { live }, null, regC, NOW);
+  const d1 = dp({ walletDispo: 6.78, walletComptes: 1, walletSur: 2 }), d2 = dp({ walletDispo: 6.78, walletComptes: 2, walletSur: 2 }), d3 = dp({ walletDispo: 0, walletComptes: 1, walletSur: 2 });
+  dit(d1.valeur === 6.78 && d1.partiel === true && d2.valeur === 6.78 && !d2.partiel && d3.valeur == null, 'K6 « Disponible » : un porte-monnaie sur deux ⇒ « au moins » ; 0 € sur un sur deux ⇒ « — »', [d1, d2, d3]);
 }
 (async () => {
   const livre = fs.readFileSync(SORTIE, 'utf8'), ext = (t) => new Function('Date', t + ';return __vrmGestionRegles;')(HORLOGE);
@@ -111,6 +150,11 @@ async function controles(A, G) {
   const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), app = lire('src/App.jsx');
   dit(/pmLu=resumePorteMonnaie\(/.test(app) && /walletAttente:pmLu\?/.test(app) && /setWidgetBase\(\{enAttente:pmLu/.test(app) && !/base0\.enAttente = /.test(app), 'la coque et le widget : le porte-monnaie lu, une seule somme');
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
+  // (28 déc., constats app-chiffres.json) Ce qui vit dans la coque, la route du widget et l'écran « Argent à venir ».
+  dit(/annPasLus:annKO\.map\(/.test(app), 'K5 la coque publie les comptes aux annonces pas lues (`annPasLus`) avec « en ligne »');
+  { const r = /const relireVentesCompte = async[\s\S]*?\n {4}\};/.exec(app); dit(!!r && /setAnnoncesTick\(/.test(r[0]), 'K7 une vente relue sur un compte relance le calcul de la coque : « Finalisé », le CA par compte et les vendues suivent « Vendu »'); }
+  { const w = lire('api/widget.js'); dit(/photoVieille = Date\.now\(\) - atPhoto > 864e5/.test(w) && /moneyAuMoins: [^\n]*\|\| photoVieille/.test(w) && /Date\.parse\(s\.receivedAt \|\| ''\) > atPhoto/.test(w), 'K8 widget : la photo de plus de 24 h dit « au moins », les ventes reçues par e-mail après elle s’ajoutent'); }
+  { const av = lire('src/App.jsx'), ec = lire('src/ArgentAVenirEcran.jsx'); dit(/partiel: L\.walletSur > L\.walletComptes/.test(av) && /porteMonnaie\.partiel/.test(ec), 'K6 « Argent à venir » : un porte-monnaie lu sur deux y est dit (« au moins », n comptes sur m)'); }
   // L'Année et Déclarer disent « au moins » par LE MÊME verdict : un mois sans vente n'est pas un manque.
   dit(/const partiel = CA && CA\.ca > 0 \? CA\.partiel :/.test(lire('src/ecrans/Compta.jsx')), 'l’Année d’Argent est « au moins » comme Déclarer (caAnnee.partiel)');
   for (const [f, re] of [['src/graphes/pieces.jsx', /export function (Grille|Calendrier|Mosaique)\b/], ['src/graphes/Graphes.jsx', /<(Grille|Calendrier|Mosaique)\b/], ['vinted-sync-extension/vrm-gestion.js', /ge-cg|ge-he\b/], ['src/ebay/stats/StatsEbay.jsx', /ebst-ch-case/]]) dit(!re.test(lire(f)), `plus de cases plus ou moins foncées : ${f}`);

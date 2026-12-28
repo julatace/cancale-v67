@@ -3,6 +3,7 @@ export default {
   "verre2.av.sous": "Sales made, pending",
   "verre2.av.pmLu": "Already received, to transfer · never added to money pending",
   "verre2.av.pmPasLu": "Not read: open vinted.fr signed in to read it again.",
+  "verre2.av.pmPartiel": "At least: {n} of {m} accounts read. Open vinted.fr on the others.",
   "verre2.av.autres": {"one": "+{n} more", "other": "+{n} more"},
   "verre2.av.moins": "Less",
   "verre2.etape.envoyer": "To ship",

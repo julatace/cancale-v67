@@ -3,6 +3,7 @@ export default {
   "verre2.av.sous": "Ventas cerradas, pendientes",
   "verre2.av.pmLu": "Ya recibido, por transferir · nunca sumado al dinero pendiente",
   "verre2.av.pmPasLu": "No leído: abre vinted.fr con tu sesión para volver a leerlo.",
+  "verre2.av.pmPartiel": "Como mínimo: {n} de {m} cuentas leídas. Abre vinted.fr en las demás.",
   "verre2.av.autres": {"one": "+{n} más", "other": "+{n} más"},
   "verre2.av.moins": "Menos",
   "verre2.etape.envoyer": "Por enviar",

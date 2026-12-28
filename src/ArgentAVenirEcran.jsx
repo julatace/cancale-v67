@@ -189,7 +189,7 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
                 <b className="vg-av-groupe-titre">{tr('avenir.trois.dispo')}</b>
                 <b className="vg-av-groupe-eur">{porteMonnaie && porteMonnaie.dispo != null ? montant(porteMonnaie.dispo) : '—'}</b>
               </div>
-              <p className="vg-av-note">{porteMonnaie && porteMonnaie.dispo != null ? tr('verre2.av.pmLu') : tr('verre2.av.pmPasLu')}</p>
+              <p className="vg-av-note" data-av-pm-partiel={porteMonnaie && porteMonnaie.partiel && porteMonnaie.dispo != null ? '1' : undefined}>{porteMonnaie && porteMonnaie.dispo != null ? (porteMonnaie.partiel ? tr('verre2.av.pmPartiel', { n: porteMonnaie.n, m: porteMonnaie.m }) : tr('verre2.av.pmLu')) : tr('verre2.av.pmPasLu')}</p>
             </li>
           </ul>
           {dateCommune ? <p className="vg-av-note vg-av-note-bas" aria-hidden="true">{dateCommune.replace(/^—\s*/, '')}</p> : null}
