@@ -143,7 +143,7 @@ function Exclus({ headers, compte, confirm }) {
   const [l, setL] = React.useState(undefined), [err, setErr] = React.useState(''), [aj, setAj] = React.useState(null);
   const charger = React.useCallback(async () => { setL(undefined); try { const j = await appelCrm('crmexclus', {}, headers, compte); setL(j.exclus); } catch (e) { setErr(e.message); setL(null); } }, []);
   React.useEffect(() => { charger(); }, []);
-  const reintegrer = async (e) => { try { const j = await appelCrm('crmreintegrer', { site: e.site, ...(e.id ? { id: e.id } : { pseudo: e.pseudo || '' }), ...(e.compte ? { portee: e.compte } : {}) }, headers, compte, true);   // (28 déc.) un pseudo Vinted seul : retiré par son pseudo setL(j.exclus); } catch (x) { setErr(tr('crm.erreur', { raison: x.message })); } };
+  const reintegrer = async (e) => { try { const j = await appelCrm('crmreintegrer', { site: e.site, ...(e.id ? { id: e.id } : { pseudo: e.pseudo || '' }), ...(e.compte ? { portee: e.compte } : {}) }, headers, compte, true); setL(j.exclus); } catch (x) { setErr(tr('crm.erreur', { raison: x.message })); } };   // (28 déc.) un pseudo Vinted seul : retiré par son pseudo
   const ajouter = async () => {
     const id = cleExclusion(aj.site, aj.id);
     if (!await confirm({ title: tr('crm.exclus.confirmer.titre', { id }), desc: tr('crm.exclus.confirmer.desc', { site: NOM_SITE[aj.site] }), ok: tr('crm.exclus.confirmer.ok'), cancel: tr('crm.annuler') })) return undefined;
