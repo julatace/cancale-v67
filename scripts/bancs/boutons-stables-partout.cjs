@@ -32,6 +32,7 @@ require('./_porte-banc.cjs');
 if (!process.env.BANC_LENT) process.env.BANC_LENT = '250';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const P = require('./design-passe.cjs');
+const CSS_SOURCE = (process.env.CSS_SOURCE || '').split(',').filter(Boolean).map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8')).join('\n');
 const B = require('./_base-messages-stock.cjs');
 const E = require('./ecrans-verre-2.cjs');
 
@@ -184,6 +185,10 @@ function apres({ tel, mut }) {
         if (!FROID) await P.pret(o.pg).catch(() => {});
         // La seconde ouverture est jugée (service worker et copies d'écran au chaud : le retour d'un vendeur, le cas courant).
         await o.pg.addInitScript(sonde, MUT);
+        // CSS_SOURCE=f1.css,f2.css (machine qui ne peut pas reconstruire) : ces feuilles de src/, telles qu'au disque, reposées
+        // par-dessus un build d'avant (leurs couches sont déjà déclarées : même ordre) — dit au rapport.
+        if (CSS_SOURCE) await o.pg.addInitScript((css) => { const poser = () => { const st = document.createElement('style'); st.setAttribute('data-banc-css-source', ''); st.textContent = css; document.head.appendChild(st); };
+          if (document.head) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true }); }, CSS_SOURCE);
         await o.pg.goto(new URL('/?tab=' + ec, o.pg.url()).href, { waitUntil: 'commit' });
         await o.pg.waitForTimeout(900);
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${ec}-${W}-${th}-tot.png`) }).catch(() => {});
@@ -216,7 +221,7 @@ function apres({ tel, mut }) {
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   if (process.env.SORTIE_JSON) fs.writeFileSync(process.env.SORTIE_JSON, JSON.stringify(res, null, 1));
-  console.log(`\n${res.length} écrans jugés · ${lignes.length} défaut(s)`);
+  console.log(`\n${res.length} écrans jugés · ${lignes.length} défaut(s)${CSS_SOURCE ? " · CSS_SOURCE=" + process.env.CSS_SOURCE : ""}`);
   if (lignes.length) { process.exitCode = 1; console.log('❌ des boutons bougent, tournent sans fin ou sont trop petits.'); }
   else console.log('✅ Sur chaque écran : rien ne bouge au chargement, aucune roue sans fin, chaque cible au doigt.');
 })();

@@ -232,6 +232,10 @@ html body button.vrm-stats-porte.vrm-stats-porte:focus-visible { box-shadow: non
 }
 @layer vrm-ordi { html body .gx .gx-outils { display: flex !important; flex-flow: row nowrap !important; flex: none !important; gap: 0 !important; width: max-content !important; min-width: max-content !important; max-width: none !important; overflow: visible !important; } }
 @layer vrm-ordi { html body .gx .gx-outils > .gx-outil { width: 36px !important; min-width: 36px !important; flex: none !important; } }
+/* (28 déc., v18-visuel) au doigt, la cible fait 44 de LARGE aussi : la règle d'au-dessus (36 !important, toute largeur) gagnait sur
+   celle de `pointer: coarse` (l. 186) — « Explication » et « Voir les chiffres » faisaient 36×44 au téléphone (banc
+   boutons-stables-partout, S4, Statistiques 390). */
+@media (pointer: coarse) { @layer vrm-ordi { html body .gx .gx-outils > .gx-outil { width: 44px !important; min-width: 44px !important; } } }
 
 /* (27 déc., lot v18-iphone) Déclarer, au téléphone : « J’ai déclaré novembre » touchait le bord de son bouton (220 px imposés). Toute la largeur. */
 @layer vrm-ordi {
