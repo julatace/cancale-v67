@@ -1642,3 +1642,10 @@ de toute la visite. (Les deux annonces du 27 au soir n'étaient pas dans la copi
 **Annonces vendues sans fiche** (même copie, compte principal) : 36, dont 34 ont leur N° sur la VENTE (vérifié par la photo exacte) ; 2 pas
 retrouvées parmi les ventes par la photo. L'historique n'est pas renuméroté.
 **Preuve** : `scripts/audit-v18-numeros.cjs` (`--mutations`).
+
+## 28 déc. 2026 — Bordereau reçu par e-mail : plus aucun N° par titre (lot v18-rouges)
+
+- **Cause** : `api/email-inbound.js` rangeait dans `email_bord_*.numero` un N° retrouvé par RESSEMBLANCE de titre (`findNumeroByTitle` : une seule fiche au même titre ⇒ son N°) et tamponnait avec lui une copie du PDF (`pdfTamponneB64`). Plus personne ne lisait la copie (l'extension sert le PDF d'origine depuis le lot tampon2), mais l'app reprenait ce `numero` en repli (`numeroEmailAdmis` : N° du tampon, bordereau d'une annonce ⇒ « vendue », photo, litige) — §5 interdit l'identité par titre.
+- **Correctif** : serveur — `findNumeroByTitle`, le repli `viaTitre`/`parTitre` de `numeroDEmail` et la copie tamponnée retirés ; le N° d'un bordereau est celui qu'IL a écrit dans le titre (« … n12 »), jugé après la remise à zéro, sinon aucun. App — `numeroEmailAdmis` exige `numeroEcritDansArticle(b)` : les anciennes lignes numérotées par titre ne désignent plus rien ; l'identité (transaction → annonce → N°) passe toujours devant.
+- **Notification** : sans copie tamponnée, « Bordereau reçu · à déposer » (plus « déjà tamponné », qui n'était pas ce qui s'imprimait).
+- **Preuves** : `audit-numerotation-lecteurs` (mutations `serveur-repli-titre`, `email-admis-par-titre`), `audit-tampon-sites` I15, `audit-robustesse-serveur` H9 (exécute la route : un seul titre identique ⇒ aucun N° ; mutation qui remet le repli ⇒ rouge), banc `double-vente-push --mutation=titre`.

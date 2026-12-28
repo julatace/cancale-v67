@@ -417,6 +417,7 @@ import {centimes,coutsVente,beneficePaire,champsCharges,poserForfaitEmballage,fo
 import { coutReelVente, netDeVenteRangee, ficheDeLaRegle } from "../coutReel.js";   // (21 nov., lot rentabilite) le coût réel de chaque vente
 // (11 nov., lot ventes-lot) Une vente de plusieurs articles = UNE vente, chaque article à sa place.
 import { resumeVenteLot, titreDitLot } from "../venteLot.js";
+import { numeroTamponEbay } from "../ebay/tamponEbay.js";   // (28 déc., lot tampon2) le N° de l'étiquette eBay : chaque article de SA commande, par identité
 // ⟦← App.jsx #29⟧
 import CoutsVente from "../CoutsVente.jsx";
 // ⟦← App.jsx #30⟧
@@ -2785,7 +2786,12 @@ const facturesDuNumero = (invs, num, m = marqueurNumerotation()) => {
     return isFinite(t) && t >= depuis;
   });
 };
+// ⚠️ (28 déc., v18-rouges — §5) Le serveur rangeait au même endroit (`numero`) un N° retrouvé par RESSEMBLANCE de titre
+// (`findNumeroByTitle`, retiré le 28 déc. ; les anciennes lignes le portent encore). Seul le N° écrit EN TOUTES LETTRES dans le
+// titre reçu (`numeroEcritDansArticle`) est lu dans l'e-mail : tout autre `numero` n'est admis nulle part (N° du tampon,
+// bordereau d'une annonce, photo, litige).
 const numeroEmailAdmis = (b, fiches) => {
+  if (!numeroEcritDansArticle(b)) return false;
   const m = marqueurNumerotation(); const arch = archiveNumeros();
   if (!m || !arch) return true;
   const depuis = Date.parse(m.appliqueLe || m.coupure || '');
@@ -17971,6 +17977,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // de la paire que VRM a publiée). Avant, Colis lisait `vinted_annonce_numeros[id Leboncoin]` — les fiches VINTED, où un
   // identifiant Leboncoin n'est jamais : une vente Leboncoin reliée (lien, référence) partait SANS N°. Annonces pas lues ⇒
   // le lien seul (jamais un N° deviné). </num-vente-lbc>
+  // (28 déc., lot tampon2) LE N° TAMPONNÉ sur l'étiquette eBay d'une commande (src/ebay/tamponEbay.js) : chaque article par SON
+  // identité (`numLigneEbay` ; un lot `VRM-LOT-…` : chacun de ses N°, la même règle), puis le texte d'un lot de Vinted — jamais le
+  // N° de la seule 1re ligne d'une commande à plusieurs articles.
+  const tamponEbay = (o) => { try { return numeroTamponEbay(o, { numLigne: numLigneEbay, numSku: (n, ord) => numEbayLu('VRM-' + n, null, Date.parse((ord && ord.creationDate) || '')) }); } catch (_) { return { tampon: '', nums: [], lot: false }; } };
   const numVenteLbc = (itemId) => { if (itemId == null || itemId === '') return ''; try { return numeroLbcIdentite({ itemId }, lbcItemsBenef && typeof lbcItemsBenef === 'object' ? lbcItemsBenef : null, load('vrm_lbc_liens', {}) || {}) || ''; } catch (_) { return ''; } };
   // `null` tant qu'une source n'est pas lue (ou a raté) : jamais un bénéfice
   // partiel présenté comme complet. Une liste sinon.
@@ -22740,11 +22750,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Vestiaire et Leboncoin cochables même sans PDF (le lot les nomme « sans bordereau »), eBay grisé.
     const imprimesVc = vcCarte('vrm_vc_imprimes') || {}, imprimesEbay = vcCarte('vrm_ebay_imprimes') || {};
     const lbcPdf = extSait('lbcpdf') === 'ok';
-    const numD = load('vinted_annonce_numeros', {}) || {};
-    const numLbc = (x) => { const f = x.x && x.x.itemId ? numD[x.x.itemId] : null; return (f && f.numero != null && String(f.numero).trim()) ? String(f.numero).trim() : ''; };
+    // (28 déc., lot tampon2) Le N° tamponné d'un colis Leboncoin = LA règle d'identité de Leboncoin (`numVenteLbc` →
+    // `numeroLbcIdentite` : lien posé à la main, référence « VRM-n » de SON annonce, N° de l'article que VRM a publié) — la même
+    // que la rangée d'à côté. Avant : les fiches VINTED lues avec l'identifiant LEBONCOIN (`vinted_annonce_numeros[itemId]`) —
+    // un N° relié partait sans N°, et un identifiant Leboncoin égal à un identifiant Vinted aurait tamponné le N° d'un AUTRE article.
+    const numLbc = (x) => numVenteLbc((x.x && x.x.itemId) != null ? x.x.itemId : (x.o && x.o.itemId));
     ranges.forEach((x, i) => {
       if (!x.__autre) return;
-      const extra = x.__autre === 'lbc' ? { photo: photoArticle(x.o || {}) } : x.__autre === 'eb' ? { num: x.x && x.x.ordre ? (numLigneEbay(x.x.ordre, (x.x.ordre.lineItems || [])[0]) || '') : '', photo: x.x && x.x.ordre ? photoCommande(x.x.ordre) : null } : {};
+      const extra = x.__autre === 'lbc' ? { photo: photoArticle(x.o || {}) } : x.__autre === 'eb' ? { ...(() => { const te = x.x && x.x.ordre ? tamponEbay(x.x.ordre) : { tampon: '', nums: [] }; return { num: te.tampon || '', ...(te.nums.length > 1 ? { nums: te.nums } : {}) }; })(), photo: x.x && x.x.ordre ? photoCommande(x.x.ordre) : null } : {};
       const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, imprimesEbay, lbcPdf, numLbc, classer: classerEnvoi });   // (9 déc.) PDF · QR · pas su
       if (l) L.push(l);
     });
@@ -24835,10 +24848,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return { vendu: m.vendu, pourToi: m.recu, portAcheteur: pv, etapes: null }; };
   // (28 nov., ebay-livraison) Imprimer L'ÉTIQUETTE eBAY reçue par e-mail (`email_bordebay_{n° de commande}`), tamponnée de SON N° —
   // la voie des bordereaux Vinted (`processBordereau`). Le PDF est lu au toucher seulement (§4.4).
-  const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne) => {
+  const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne, nums = null) => {
     const lu = await lirePdfLigne(idLigne || idEtiquetteEbay(orderId));
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-    if (await processBordereau(num, titre, lu.octets)) bordApres.current = () => marquerVc('vrm_ebay_imprimes', orderId, true);
+    // (28 déc., lot tampon2) `site: 'ebay'` et, pour une commande à plusieurs articles, CHACUN de ses N° vérifié (comme un lot Vinted).
+    if (await processBordereau(num, titre, lu.octets, { site: 'ebay', ...(Array.isArray(nums) && nums.length > 1 ? { numeros: nums } : {}) })) bordApres.current = () => marquerVc('vrm_ebay_imprimes', orderId, true);
   };
   const bordApres = useRef(null);   // ce que « Imprimer » de « Bordereau prêt » note une fois le PDF ouvert (étiquette eBay)
   // (4 déc., F3 bordereau-ebay) « Récupérer le bordereau » : l'extension de CE navigateur (5.538, `etiquetteebay`) lit la page
@@ -24848,7 +24862,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const recupererBordereauEbay = (orderId, compte) => recupererEtiquetteEbay({ orderId, domaine: (marcheEbayDeRef(compte) || {}).domaine || 'www.ebay.fr',
     envoyer: (m, ms) => vmrCmd(m, ms), attendreFin: attendreJobExt, dire: (t) => toast(t),
     relire: () => { try { window.dispatchEvent(new Event('vrm:ebay-maj')); } catch (_) {} } });
-  const rangsEnvoyerNatif = (Ltous, coches) => {
+  const rangsEnvoyerNatifDe = (Ltous, coches, prets = new Map()) => {
     const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));
     // (30 nov., apparition fluide — vidéos de Julien : une case en POINTILLÉS « sans bordereau » puis pleine) Tant que les
     // bordereaux se lisent, une vente sans ligne de lot n'est pas « sans bordereau » : pas su ⇒ case en attente, sans pointillés.
@@ -24858,21 +24872,38 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // modèle, même taille LUE, autre N° — une ressemblance qui informe, jamais une liaison) et le MÊME ACHETEUR sur deux ventes
     // séparées (deux bordereaux, deux colis). Annonces pas lues ⇒ aucune jumelle dite (rien n'est inventé).
     const stockJumelles = Array.isArray(listings.items) && !listings.error ? stockPourModele : null;
-    return avecAlertesEnvoi(rangsEnvoyerBruts(lotPar, lotEnLecture, telImpr, coches), { stock: stockJumelles, marqueDe: extractBrand, modeleDe: extractModel, couleursDe: extractColors, cleNum,
+    return avecAlertesEnvoi(rangsEnvoyerBruts(lotPar, lotEnLecture, telImpr, coches, prets), { stock: stockJumelles, marqueDe: extractBrand, modeleDe: extractModel, couleursDe: extractColors, cleNum,
       textes: { jumelle: (nums, plus) => tr('envoi.jumelle', { nums: nums.map((n) => tr('natif.plaque.prefixe') + n).join(', ') + (plus > 0 ? ' +' + plus : '') }), memeAcheteur: (n) => tr('envoi.memeAcheteur', { n }) } });
   };
-  const rangsEnvoyerBruts = (lotPar, lotEnLecture, telImpr, coches) => {
+  // (28 déc., vitesse-ventes) Les rangées « À envoyer » de l'écran natif, refaites à CHAQUE rendu de Ventes (~300 ms au volume de sa base) :
+  // gardées PAR VERSION DES DONNÉES (`useCalculParVersion`), comme `cartesColis` et `listeEnvoyes` — la liste `cle()` est vérifiée par
+  // scripts/audit-calcul-par-version.cjs (une donnée lue absente ⇒ rouge). Le même calcul qu'avant, sur les MÊMES lignes du lot et cases.
+  const rangsEnvoyerNatifCalc = () => { const Ltous = lignesLotTous(); const prets = new Map(); return { rangs: rangsEnvoyerNatifDe(Ltous, cochesEffectives(Ltous, cochesVentes), prets), prets }; };
+  const rangsEnvoyerGardes = useCalculParVersion(() => rangsEnvoyerNatifCalc(), () => [VENTE_LOT_MAX_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsSansNum, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesVentes, colisAutres, colisDans, colisEb, colisEmailSources, comptesM, comptesPersoS, conflitsNum, datesLbc, doutesEnvoi, ebayAchats, emailBords, emailBordsKO, envoisVinted, fillBuyAchats, formatLot, hiddenAccts, hiddenSales, identitesBornees, imprBusy, imprimante, labelsCaptes, labelsPrets, labelsTentes, lbcItemsBenef, lbcVentes, listings, lotLiens, lotsTx, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onColisLeboncoin, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, rechargerLabels, registreLiens, retoursAchatRes, saleOv, sales, setBordResult, setBordsHidden, setBordsPrinted, setBordsSansNum, setChoixPapier, setGlisserOuvert, setImprBusy, setImprEtat, setLinkPickFor, setLinkSearch, setPickerFor, setPickerQ, setPrepVu, setPurchasesPick, setSaleOv, shipDone, shippedSuivis, siteColis, soldByTxn, stockPourModele, suggAnnul, tamponsPerso, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM, ecranCalcul], 'rangsEnvoyerNatif', ecranCalcul);
+  // « Son PDF prêt d'avance » (téléphone, 19 déc.) : la ligne du lot de la rangée (`lignePret`, la même règle qu'avant : la ligne d'une
+  // vente Vinted sans facture pro, ou la ligne du lot d'une autre plateforme qui a son PDF), jugée à CHAQUE rendu — le PDF préparé vit
+  // dans une `ref` (`prepsRef`) que la garde ne voit pas. Une rangée inchangée garde son identité.
+  const rangsEnvoyerNatif = () => {
+    const { rangs: L, prets } = rangsEnvoyerGardes(); const tel = estIOS() || estAndroid();
+    let change = false;
+    const R = L.map((r) => { const lp = r ? prets.get(String(r.cle)) : null; const v = !!(lp && tel && pretPour(sigLigne(lp)));
+      if (!r || !r.gestes || r.gestes.imprimerPret === v) return r; change = true; return { ...r, gestes: { ...r.gestes, imprimerPret: v } }; });
+    return change ? R : L;
+  };
+  const rangsEnvoyerBruts = (lotPar, lotEnLecture, telImpr, coches, prets) => {
     return colisAEnvoyerRanges().map((e) => {
       if (e.__autre) {
         const site = { vc: 'vestiaire', eb: 'ebay', lbc: 'leboncoin' }[e.__autre] || e.__autre;
         const x = e.x || {}, v = e.v || {}, o = e.o || {};
         let num = '';
-        try { if (e.__autre === 'eb') num = x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '';
+        let numsEb = null;   // (28 déc., lot tampon2) les N° d'une commande eBay à plusieurs articles, chacun vérifié avant le tampon
+        try { if (e.__autre === 'eb') { const te = x.ordre ? tamponEbay(x.ordre) : { tampon: '', nums: [] }; num = te.tampon || ''; numsEb = te.nums.length > 1 ? te.nums : null; }
           else if (e.__autre === 'lbc') num = numVenteLbc(x.itemId);
           else num = v.num || ''; } catch (_) { num = ''; }
         const titre = e.__autre === 'vc' ? (v.titre || '') : (x.titre || o.title || '');
         const photo = e.__autre === 'eb' ? (x.ordre ? photoCommande(x.ordre) : null) : e.__autre === 'lbc' ? photoArticle(o) : (v.photo || null);
         const cle = String(e.key);
+        { const ll = lotPar.get(cle); if (ll && ll.pdf) prets.set(cle, ll); }   // (28 déc.) sa ligne du lot avec PDF (« prêt d'avance », lu hors garde)
         // (21 nov.) L'achat de CETTE vente (Relier, prix d'achat) — les règles de son site (`achatAutreSiteDe`) ; la marque pour la ligne.
         const annonceA = e.__autre === 'eb' ? (((x.ordre && x.ordre.lineItems) || [])[0] || {}).legacyItemId : e.__autre === 'lbc' ? (x.itemId || null) : null;
         // (9 déc., lot photo-preuve) l'identité de SA vente pour la « Photo du colis » : id Vestiaire, n° de transaction Leboncoin, n° de commande eBay.
@@ -24925,13 +24956,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
           gestes: {
             lien: e.__autre === 'eb' ? { sorte: 'etiquette-ebay', url: lienEtiquetteEbay(x.orderId, x.compte) } : e.__autre === 'lbc' && !(o.label && o.label.voucherUrl) && x.txId ? { sorte: 'generer-lbc', url: `https://www.leboncoin.fr/compte/part/transaction/${encodeURIComponent(x.txId)}` } : null,
-            imprimer: vcBord ? (ev) => occuperPendant(ev && ev.currentTarget, async () => { const r = await imprimerBordereauVc({ bordId: vcBord.id, num, titre, venteId: v.id }); if (r && r.etat && r.etat !== 'ok' && r.etat !== 'annule') toast(r.texte || tr('vcventes.bord.ouvrir')); }) : e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette && lotPar.get(cle) && lotPar.get(cle).pdf ? (ev) => imprimerLigne(lotPar.get(cle).cle, ev) : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId)) : null,
+            imprimer: vcBord ? (ev) => occuperPendant(ev && ev.currentTarget, async () => { const r = await imprimerBordereauVc({ bordId: vcBord.id, num, titre, venteId: v.id }); if (r && r.etat && r.etat !== 'ok' && r.etat !== 'annule') toast(r.texte || tr('vcventes.bord.ouvrir')); }) : e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette && lotPar.get(cle) && lotPar.get(cle).pdf ? (ev) => imprimerLigne(lotPar.get(cle).cle, ev) : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId, numsEb)) : null,
             // ⚠️ (10 déc. soir, Julien : « eBay est directement connecté dans l'application, donc ne mets pas d'extension pour eBay »)
             // « Récupérer le bordereau » passait par l'extension (aucune route d'API eBay ne rend le PDF d'une étiquette gérée par eBay) :
             // retiré de l'écran. Restent l'étiquette arrivée par e-mail (ou déjà rangée) et le lien vers la page d'expédition eBay.
             recupererEbay: null,
-            imprimerLigne: (() => { const ll = lotPar.get(cle); return ll && ll.pdf ? (ev) => imprimerLigne(ll.cle, ev) : null; })(),
-            imprimerPret: (() => { const ll = lotPar.get(cle); return !!(ll && ll.pdf && telImpr && pretPour(sigLigne(ll))); })(),
+            imprimerLigne: lotPar.get(cle) && lotPar.get(cle).pdf ? (ev) => imprimerLigne(lotPar.get(cle).cle, ev) : null,
+            // (28 déc.) « Prêt d'avance » se lit À CHAQUE RENDU, hors de la garde (`pretsEnvoyer` : le PDF préparé est une `ref`).
+            imprimerPret: false,
             commandeEbay: e.__autre === 'eb' ? lienCommandeEbay(x.orderId, x.compte) : null,
           } });
       }
@@ -24956,6 +24988,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // facture, le chemin d'avant).
       const ligneLotV = lotPar.get(String(e.txn || e.key)) || null;
       const ligneDirecte = ligneLotV && ligneLotV.pdf !== false && !(b && b.hasPdf && inv) ? ligneLotV : null;
+      if (pdf && ligneDirecte) prets.set(cle, ligneDirecte);   // (28 déc.) « prêt d'avance », lu hors garde (`rangsEnvoyerNatif`)
       const pv = o ? preuvesFriseDe(o) : null;
       const prix = o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : '';
       const dv = o && o.date ? new Date(o.date) : null;
@@ -24988,7 +25021,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           }) : null,
           facture: !!(pdf && inv),
           imprimerLigne: pdf && ligneDirecte ? (ev) => imprimerLigne(ligneDirecte.cle, ev) : null,
-          imprimerPret: !!(pdf && ligneDirecte && telImpr && pretPour(sigLigne(ligneDirecte))),   // (19 déc.) son PDF prêt d'avance (téléphone)
+          imprimerPret: false,   // (28 déc.) lu à chaque rendu, hors de la garde (`pretsEnvoyer`)   // (19 déc.) son PDF prêt d'avance (téléphone)
           depose: null,   // (20 nov., chasse-bugs-2 — décision « 4 oui ») plus de « Marquer déposé » : le suivi du transporteur le constate
           marquerImprime: b ? () => toggleBordPrinted(b) : null, imprimeMarque: !!(b && isBordPrinted(b)),
           jaiLePdf: !pdf ? () => startBordereau(num, titre, acc, o && o.transaction_id) : null,
@@ -25117,7 +25150,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return { gr: groupesEnvois(items), items };
   };
-  const routeNatif = () => {
+  const routeNatifCalc = () => {
     if (voitSite('vinted') && !Array.isArray(sales.items)) return { lu: false, erreur: !!sales.error, rangs: [], total: null };
     if (siteColis === 'ebay' && !Array.isArray(ebayCmd)) return { lu: false, erreur: ebayCmd === null, rangs: [], total: null };
     const retoursTx = new Set(((retoursSuivis && retoursSuivis.etat === 'lu') ? [...retoursSuivis.lignes, ...retoursSuivis.remises] : []).filter((l) => l.plateforme === 'vinted').map((l) => String(l.tx)));
@@ -25130,6 +25163,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (meN && Array.isArray(meN.gr[groupeEnvoi])) return { lu: true, erreur: false, rangs: rangsRouteNatif(meN.gr[groupeEnvoi].map((it) => it.x), (x) => sousEnvoye(x, plusieurs)), total: L.length, groupe: groupeEnvoi };
     return { lu: true, erreur: false, rangs: rangsRouteNatif(rangerEnvoyes(LF), (x) => sousEnvoye(x, plusieurs)), total: L.length };
   };
+  // (28 déc., vitesse-ventes) « En route » (la piste de chaque envoi, ~400 ms par rendu au volume d'un gros vendeur, processeur ×4) :
+  // gardée par version des données, comme « À envoyer » (liste vérifiée par scripts/audit-calcul-par-version.cjs).
+  const routeNatif = useCalculParVersion(() => routeNatifCalc(), () => [LIMITE_ENVOYES_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesNonPartis, colisDans, colisEmailSources, comptesM, datesLbc, doutesEnvoi, ebayAchats, ebayCmd, ecranCalcul, emailBords, emailsParSuiviFrise, fillBuyAchats, filtreEnvoyes, groupeEnvoi, hiddenAccts, hiddenSales, identitesBornees, imgMortes, labelsCaptes, labelsTentes, lbcLu, lbcVentes, litigesSuivis, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, recuesVentes, registreLiens, reglesNumeros(), retoursSuivis, saleOv, sales, setBordsShipped, setGlisserOuvert, setPickerFor, setPickerQ, setPurchasesPick, setSaleOv, setShipDone, shipDone, shippedSuivis, siteColis, soldByTxn, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM], 'routeNatif', ecranCalcul);
   // « En route » : la MÊME liste (`listeEnvoyes`, rangée par `rangerEnvoyes` : le plus récent en haut), ses étapes prouvées.
   const rangsRouteNatif = (LT, sousDe) => (LT || []).map((x) => {
     const o = x.o || null; const cle = String(x.cle); const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
@@ -33935,7 +33971,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   // `vrm_colis_aposter`, envoyés), les rangées-objets, le lot (cases, plein, papier) et les gestes — les fonctions d'avant.
                   const choixNV = cochesEffectives(Ltous, cochesVentes), defNV = memeQueDefaut(Ltous, cochesVentes == null ? null : choixNV);
                   const choixNR = cochesEffectives(Lret, cochesRetours), nNR = selectionImprimable(Lret, choixNR).length, defNR = memeQueDefaut(Lret, cochesRetours == null ? null : choixNR);
-                  const rangsNV = rangsEnvoyerNatif(Ltous, choixNV);
+                  const rangsNV = rangsEnvoyerNatif();
                   ventesNatifRef.current = {
                     m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: siteColis === 'ebay' ? Array.isArray(ebayCmd) /* (27 déc.) l'espace eBay disait « Rien à envoyer » avant d'avoir lu eBay */ : !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: siteColis === 'ebay' ? ebayCmd === null : !!(voitSite('vinted') && sales.error && !(sales.items || []).length),

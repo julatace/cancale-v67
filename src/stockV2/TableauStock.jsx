@@ -11,6 +11,26 @@ import { cx } from '../natif/outils.js';
 import { INCONNUE } from '../idees29/tailles.js';
 import '../natif/refonte-onglets.css';
 
+// (28 déc., v18-visuel2 — Julien : « ça bouge dans tous les sens ») La PLACE du tableau pendant la lecture du stock, à l'ordinateur :
+// sa hauteur et son nombre de cadres la dernière fois sur cet appareil (une commodité d'affichage, jamais un chiffre), 210 px et
+// deux cadres sinon. Avant, rien n'était posé pendant la lecture et « Meubles · Articles », la recherche, la liste descendaient
+// de 232 px à l'arrivée (banc boutons-stables-partout S2, Stock 1512).
+const CLE_PLACE = 'vrm_stock_tableau_place';
+const placeVue = () => { try { const v = JSON.parse(localStorage.getItem(CLE_PLACE) || 'null'); return v && Number.isFinite(v.h) && v.h >= 0 ? { h: v.h, n: Math.max(1, Math.min(3, v.n | 0)) } : null; } catch (_) { return null; } };
+const noterPlace = (el) => {
+  if (!el || typeof ResizeObserver !== 'function') return;
+  const ecrire = () => { try { const h = Math.round(el.getBoundingClientRect().height); if (h > 0) localStorage.setItem(CLE_PLACE, JSON.stringify({ h, n: el.children.length })); } catch (_) { /* rien */ } };
+  try { new ResizeObserver(ecrire).observe(el); } catch (_) { /* rien */ }
+};
+export function PlaceTableauStock() {
+  const v = placeVue() || { h: 210, n: 2 };
+  if (!v.h) return null;
+  return (
+    <div className="ro-ts" data-ro-stock-attente="" aria-hidden="true" style={{ height: v.h }}>
+      {Array.from({ length: v.n }, (_, i) => <section key={`os-${i}`} className="ro-c" style={{ height: v.h }}><span className="n-os" style={{ display: 'block', width: 90, height: 14 }}/></section>)}
+    </div>);
+}
+
 const pc = (n, t) => (t > 0 ? Math.min(100, (n / t) * 100) : 0).toFixed(2) + '%';
 
 export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut = null, meubles = [], ouvrirMeuble, tailles = [], taille = '', setTaille = null, tete = null }) {
@@ -21,7 +41,7 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
   const max = Math.max(1, ...connues.map((g) => g.n));
   const nLues = connues.reduce((s, g) => s + g.n, 0);
   return (
-    <div className="ro-ts" data-ro-stock="">
+    <div className="ro-ts" data-ro-stock="" ref={noterPlace}>
       {tete || (total ? (
         <section className="ro-c ro-ts-art" aria-label={tr('ro.stock.articles')}>
           <h2 className="ro-c-nom">{tr('ro.stock.articles')}</h2>

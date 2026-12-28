@@ -28,7 +28,8 @@ let RACINE = path.join(__dirname, '..', '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 if (MUT) {
   const MUTS = {
-    titre: ['api/email-inbound.js', "numeroLu = jn.parTitre ? '' : jn.numero;", 'numeroLu = jn.numero;'],
+    // (28 déc.) Le repli par titre (`findNumeroByTitle`) est retiré du serveur : la mutation le remet (la fiche au même titre donne son N°).
+    titre: ['api/email-inbound.js', "numeroLu = jn.numero; }", "numeroLu = jn.numero; if (!numeroLu) { const f = (await fichesVendeur()) || {}; const t = String(data.modele || data.article || '').toLowerCase().trim(); const e = Object.values(f).find((x) => x && String(x.title || '').toLowerCase().trim() === t); if (e) numeroLu = String(e.numero); } }"],
     passu: ['api/email-inbound.js', "    if (!r.ok) return null;\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);",
       "    if (!r.ok) return [];\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);"],
     dedup: ['api/email-inbound.js', "const envoye = await pushOnce({ ...notif, site: venduSur }, 'doublevente');", 'const envoye = await sendPushToAll(notif);'],

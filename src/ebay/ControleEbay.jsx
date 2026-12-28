@@ -63,7 +63,7 @@ export function PhotosApresPublication({ itemId, voulues = [], envoyees = null, 
   const [lues, setLues] = React.useState(undefined);   // undefined en cours · null pas su · [adresses]
   const [renvoi, setRenvoi] = React.useState(null);    // null · 'envoi' · { ok, n } · { err }
   const cleCorps = JSON.stringify(corpsCompte && typeof corpsCompte === 'object' ? corpsCompte : {});   // un objet neuf à chaque rendu : la clé, pas l'objet
-  const corps = React.useMemo(() => JSON.parse(cleCorps), [cleCorps]);
+  const corps = React.useMemo(() => { try { return JSON.parse(cleCorps); } catch (_) { return {}; } }, [cleCorps]);
   const relire = React.useCallback(async () => {
     if (!appel || !itemId) { setLues(null); return; }
     setLues(undefined);

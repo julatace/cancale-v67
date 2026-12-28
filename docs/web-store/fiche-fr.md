@@ -1,6 +1,6 @@
 # Fiche Chrome Web Store — les textes à coller (français)
 
-> 15 déc. 2026 (28 déc. : relue pour la 5.818.0 — Vinted et eBay ouverts, Leboncoin et Vestiaire Collective « bientôt ») · extension **5.818.0** (24 déc. : relue contre le manifeste : 11 autorisations, 26 sites, 11 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
+> 15 déc. 2026 (28 déc. : relue pour la 5.818.0 — Vinted et eBay ouverts, Leboncoin et Vestiaire Collective « bientôt ») · extension **5.818.0** (24 déc. : relue contre le manifeste : 11 autorisations, 24 sites, 16 sites facultatifs) · paquet `public/VRM-extension-webstore.zip` (fabriqué par
 > `node scripts/paquet-web-store.cjs`, vérifié par `node scripts/audit-web-store.cjs`).
 > Pas à pas : `LISEZMOI.md` (ce dossier). Anglais : `fiche-en.md`.
 > ⚠️ Chaque autorisation et chaque site du manifeste a SA ligne ci-dessous, entre accents graves :
@@ -12,7 +12,7 @@
 
 **Nom** (lu dans le paquet, `_locales/fr`, rien à taper) : VRM — outil du revendeur
 
-**Résumé** (lu dans le paquet — `_locales/fr/messages.json`, 118 caractères sur 132 permis) :
+**Résumé** (lu dans le paquet — `_locales/fr/messages.json`, 102 caractères sur 132 permis) :
 <!-- resume -->
 Relie tes comptes Vinted et eBay à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.
 <!-- /resume -->
@@ -42,7 +42,7 @@ Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'exten
 
 Les conditions de Vinted n'autorisent pas les outils externes sans son accord : Vinted peut limiter ou suspendre un compte. Tu allumes les automatismes toi-même et tu acceptes ce risque.
 
-VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
+VRM est un outil indépendant, ni affilié ni approuvé par Vinted, eBay, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
 
 **Catégorie** : « Productivité » → **« Outils »** (*Tools*). Si elle n'est pas proposée : « Flux de travail et
@@ -75,7 +75,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Lebonco
 
 | autorisation | justification à coller |
 |---|---|
-| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons sont rangés dans l'espace VRM de l'utilisateur pour exécuter les actions qu'il commande. Aucun autre cookie n'est lu. |
+| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons ne sont rangés dans l'espace VRM de l'utilisateur que s'il l'accepte (« Autoriser » dans l'extension ; sinon ils ne quittent pas le navigateur), pour exécuter les actions qu'il commande. Aucun autre cookie n'est lu. |
 | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond d'actions par heure, commandes en attente, dates des tâches. |
 | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein : une écriture refusée ferait oublier une pause ou un plafond de sécurité. Rien n'est envoyé ailleurs pour autant. |
 | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente, renouvellement de la session VRM. |

@@ -63,6 +63,7 @@ import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';
 import { Pourquoi } from '../Actions.jsx';   // (22 déc.) « Pourquoi ? » replié : la date ou le lieu pas lus
 import { lieuExactDuPoint, ouvertureLueDuPoint, heureDite } from '../../colis/lieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d'un point : nom, adresse, horaires, source, écart, Itinéraire
 import { enteteDuPoint } from '../../colis/enteteRetrait.js';   // (22 déc.) l'en-tête d'un point : la ville · le commerce   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
+import { carteAchatsAttendue, noterFormeVue } from '../../attente/formesVues.js';   // (28 déc., v18-visuel2) la place de la carte, par case
 
 const PAR_PAGE = 30;
 // « ven. 26 » (le jour et son nom) ; au-delà d'une semaine, le mois aussi (« lun. 5 janv. ») — jamais une date à deviner.
@@ -570,6 +571,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   React.useEffect(() => { if (typeof IntersectionObserver !== 'function') return undefined; const vus = new Map();
     const o = new IntersectionObserver((L) => { for (const e of L) vus.set(e.target, e.isIntersecting ? e.intersectionRatio : 0); let m = null, q = 0; for (const [el, v] of vus) if (v > q + 0.01) { m = el; q = v; } if (m) setActifGeo(m.getAttribute('data-av-point') || m.getAttribute('data-av-arrivee') || ''); }, { threshold: [0, .25, .5, .75, 1] });
     for (const el of document.querySelectorAll('.av3 [data-av-point], .av3 [data-av-arrivee]')) o.observe(el); return () => o.disconnect(); }, [vue, attente, (P.retirer || []).length, voir]);
+  // (28 déc., v18-visuel2) La place de la ligne des cases, notée pour CETTE case une fois posée (src/attente/formesVues.js `carteAchatsAttendue`).
+  React.useEffect(() => { if (ordi || attente) return undefined; const t = setTimeout(() => { try { noterFormeVue('achats'); } catch (_) { /* rien */ } }, 1800); return () => clearTimeout(t); }, [vue, attente, ordi]);
   const [afaOuvert, setAfaOuvert] = React.useState(false);   // (22 déc.) le panneau des filtres en tuiles, à l'ordinateur
   const optCarte = { Photo, plusieursComptes, plusieursSites };
   const liste = (l, cle, mode = '') => (l.length ? (enTableau ? (
@@ -658,7 +661,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
   const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
-    : attente && !ordi ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;
+    : attente && !ordi && carteAchatsAttendue(vue) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   // (27 déc., « pas de photo, je sais pas ce qu'il y a dedans ») Un colis qu'aucun achat ne porte, et des achats au point dont le n° n'est pas encore lu : le geste, UNE fois.
   const direNumeros = !!(numerosALire || []).length && O.comptes.some((c) => c && !c.tx);

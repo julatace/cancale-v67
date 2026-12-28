@@ -20,6 +20,7 @@
   const LANGUE = UI ? UI.langue() : 'fr';
   const MOTS = {
     // 5.782 (23 déc., `photosavant`) : « Tes photos » — mesurées sans IA (sombre, floue, petite), un conseil, jamais bloquant.
+    dp: { fr: ' : ', en: ': ', es: ': ', it: ': ', de: ': ' },
     ph_titre: { fr: "Tes photos", en: "Your photos", es: "Tus fotos", it: "Le tue foto", de: "Deine Fotos" },
     ph_calcul: { fr: "Je regarde tes photos…", en: "Checking your photos…", es: "Revisando tus fotos…", it: "Controllo le tue foto…", de: "Fotos werden geprüft…" },
     ph_ok: { fr: "Nettes, claires, bonne taille.", en: "Sharp, bright, good size.", es: "Nítidas, claras, buen tamaño.", it: "Nitide, chiare, buona misura.", de: "Scharf, hell, gute Größe." },
@@ -349,7 +350,7 @@
         + (x.photo ? `<img class="pb-ph" src="${esc(x.photo)}" alt="" loading="lazy">` : '<i class="pb-ph" aria-hidden="true"></i>')
         + `<span class="pb-txt"><b>${esc(x.titre || 'N° ' + x.numero)}</b><small data-fa-compte-nom>${x.nom ? `<span class="fa-qui">${x.avatar ? `<img class="fa-av" src="${esc(x.avatar)}" alt="" referrerpolicy="no-referrer">` : `<i class="fa-av" aria-hidden="true">${esc(String(x.nom).replace(/^n°\s*/, '').charAt(0).toUpperCase())}</i>`}${esc(x.nom)}</span> · ` : ''}${esc(nomSite(x.site))}</small><small${FORTS.includes(x.etat.code) ? ' data-fort' : ''} data-fa-dit-etat>${esc(etatFile(x))}</small></span>`
         + (x.prix != null ? `<span class="fa-prix">${esc(euros(x.prix))}</span>` : '')
-        + (fileSel ? '' : x.gestes.length ? `<button type="button" class="fa-plus" data-fa-plus="${esc(x.cle)}" aria-expanded="${filePan === x.cle ? 'true' : 'false'}" aria-label="${esc(T('fa_gestes', { t: x.titre || 'N° ' + x.numero }))}">⋯</button>` : x.lien ? `<a class="fa-plus" style="display:grid;place-items:center;text-decoration:none" href="${esc(x.lien)}" target="_blank" rel="noopener" aria-label="${esc(T('fa_voir') + ' : ' + (x.titre || x.numero))}">›</a>` : '<span style="width:12px"></span>')
+        + (fileSel ? '' : x.gestes.length ? `<button type="button" class="fa-plus" data-fa-plus="${esc(x.cle)}" aria-expanded="${filePan === x.cle ? 'true' : 'false'}" aria-label="${esc(T('fa_gestes', { t: x.titre || 'N° ' + x.numero }))}">⋯</button>` : x.lien ? `<a class="fa-plus" style="display:grid;place-items:center;text-decoration:none" href="${esc(x.lien)}" target="_blank" rel="noopener" aria-label="${esc(T('fa_voir') + T('dp') + (x.titre || x.numero))}">›</a>` : '<span style="width:12px"></span>')
         + '</div>' + (!fileSel && filePan === x.cle ? panHtml([x.cle], x) : '') + '</li>';
     }
     function fileHtml() {

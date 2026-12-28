@@ -26,16 +26,30 @@ export const JUMELLES_MAX = 3;
 // `cleNum` : la clé d'un N° de l'app (« 007 » = « 7 »). Rend les N° des jumelles (triés, sans doublon), [] si aucune.
 export function jumellesEnvoi(vente, stock, { marqueDe, modeleDe = null, couleursDe = null, cleNum = (x) => str(x).toUpperCase() } = {}) {
   if (!vente || typeof marqueDe !== 'function' || !Array.isArray(stock)) return [];
+  return jumellesDansIndex(vente, indexStockJumelles(stock, cleNum), { marqueDe, modeleDe, couleursDe, cleNum });
+}
+// (28 déc., vitesse-ventes) LE STOCK RANGÉ PAR TAILLE, une fois pour toutes les rangées (avant : chaque rangée relisait tout le stock,
+// N rangées × 600 annonces). Les mêmes annonces que la boucle d'avant, dans le MÊME ordre (celui du stock) : une annonce sans N°,
+// sans clé ou sans taille lue n'entre dans aucun tiroir (elle était écartée de la même façon). Même règle, même résultat.
+export function indexStockJumelles(stock, cleNum = (x) => str(x).toUpperCase()) {
+  const parTaille = new Map();
+  for (const s of Array.isArray(stock) ? stock : []) {
+    if (!s || !str(s.num)) continue;
+    const kS = cleNum(s.num); if (!kS) continue;
+    const tS = tailleDe(s); if (!tS) continue;
+    const L = parTaille.get(tS); const e = { s, kS };
+    if (L) L.push(e); else parTaille.set(tS, [e]);
+  }
+  return parTaille;
+}
+function jumellesDansIndex(vente, parTaille, { marqueDe, modeleDe = null, couleursDe = null, cleNum = (x) => str(x).toUpperCase() } = {}) {
+  if (!vente || typeof marqueDe !== 'function' || !(parTaille instanceof Map)) return [];
   const kV = str(vente.num) ? cleNum(vente.num) : '';
   const tV = tailleDe(vente);
   if (!kV || !tV) return [];
   const out = new Map();
-  for (const s of stock) {
-    if (!s || !str(s.num)) continue;
-    const kS = cleNum(s.num);
-    if (!kS || kS === kV || out.has(kS)) continue;
-    const tS = tailleDe(s);
-    if (!tS || tS !== tV) continue;
+  for (const { s, kS } of parTaille.get(tV) || []) {
+    if (kS === kV || out.has(kS)) continue;
     if (!memeModele(vente, s, { marqueDe, modeleDe, couleursDe })) continue;
     out.set(kS, str(s.num));
   }
@@ -70,9 +84,10 @@ export function memeAcheteurEnvois(rangs) {
 export function avecAlertesEnvoi(rangs, { stock = null, marqueDe, modeleDe = null, couleursDe = null, cleNum, textes = {} } = {}) {
   const L = Array.isArray(rangs) ? rangs : [];
   const meme = memeAcheteurEnvois(L);
+  const parTaille = Array.isArray(stock) && typeof marqueDe === 'function' ? indexStockJumelles(stock, cleNum || ((x) => str(x).toUpperCase())) : null;   // une fois pour toutes les rangées
   return L.map((r) => {
     if (!r) return r;
-    const jum = Array.isArray(stock) && !r.depose ? jumellesEnvoi(r, stock, { marqueDe, modeleDe, couleursDe, cleNum }) : [];
+    const jum = parTaille && !r.depose ? jumellesDansIndex(r, parTaille, { marqueDe, modeleDe, couleursDe, cleNum: cleNum || undefined }) : [];
     const n = meme.get(str(r.cle)) || 0;
     if (!jum.length && !n) return r;
     const notes = (Array.isArray(r.notes) ? r.notes : []).slice();

@@ -7,6 +7,10 @@
 > Compte **une heure** la première fois, puis l'attente de l'examen de Google (souvent 1 à 3 jours, parfois 2 à 3 semaines
 > pour une première extension qui lit des cookies sur plusieurs sites).
 
+> ⚠️ **28 déc. : pour soumettre, suis `SOUMETTRE.md` (ce dossier)** — UNE page, clic par clic, avec chaque texte à
+> coller dans un cadre et chaque image nommée ; elle est fabriquée à partir des fiches (`node scripts/soumettre-web-store.cjs`).
+> Ce qui suit reste le détail (pourquoi, et que répondre à un refus).
+
 Ce dont tu as besoin, tout est ici :
 
 | quoi | où |
@@ -86,11 +90,11 @@ Seule la **Description** change d'une langue à l'autre (le bloc `<!-- descripti
 l'icône est la même. Les légendes des captures sont traduites, l'app y reste **en français** (elle s'ouvre en français au
 lancement : la montrer dans une autre langue tromperait) — chaque description étrangère le dit (« l'app VRM est en
 français pour l'instant »). L'onglet « Pratiques de confidentialité » est UNIQUE pour toutes les langues : colle la
-version française (étape 4).
+version ANGLAISE (`fiche-en.md`, la langue des personnes de Google qui examinent ; `SOUMETTRE.md` la donne déjà).
 
 ## Étape 4 — Onglet « Pratiques de confidentialité »
 
-`fiche-fr.md`, section 2 :
+`fiche-en.md`, section 2 (les mêmes textes en anglais que `fiche-fr.md` ; `SOUMETTRE.md` §4 les donne case par case) :
 1. **Objectif unique** : le bloc entre `<!-- objectif -->` et `<!-- /objectif -->`.
 2. **Une case par autorisation** (11 : `cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`,
    `downloads`, `contextMenus`, `power`, `notifications`, `offscreen`) : la phrase de la ligne qui porte son nom.

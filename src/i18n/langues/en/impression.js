@@ -67,6 +67,7 @@ export default {
   "impr.retour.dont": {"one": "incl. {n} return", "other": "incl. {n} returns"},
   "impr.retour.pdfHaut": "RETURN",
   "impr.retour.pdfBas": "Purchase sent back · not a sale",
+  "impr.offrePasLue": "Plan not read: title only, no number",
   "impr.retour.pdfPied": "VRM return label · you are sending back a purchase",
   "impr.retour.titreBouton": {"one": "+ {n} return label (a purchase you send back), stamped RETURN", "other": "+ {n} return labels (purchases you send back), stamped RETURN"},
   "impr.raison.retourSansPdf": "return label not here yet: open Vinted’s e-mail",

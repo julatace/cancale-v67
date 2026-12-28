@@ -66,7 +66,7 @@ async function contexte(nav, W, theme, gardes = null) {
     const h = await rq.allHeaders(); const rep = repondre(rq.url(), h.range, base);
     await attendre(RTT); return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {}); });
   await ctx.route('**/api/**', (r) => { const u = r.request().url();
-    const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true } : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true } : { pret: true, devices: 1 };
+    const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true } : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true, plan: null /* (28 déc.) paiements pas exigés : Argent ouvert, mesuré */ } : { pret: true, devices: 1 };
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }).catch(() => {}); });
   return ctx;
 }
