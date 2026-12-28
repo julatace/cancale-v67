@@ -360,7 +360,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const placeRangee = !route ? textePlace(r.place) : '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" role="img" aria-label={tr('v2.pt.sansBordereau')}>{tr('envoi.aGenerer')}</span>}</span>}
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu" data-vr-transport-pas-su={r.bordExiste ? 'a-identifier' : 'sans-bordereau'}>{r.bordExiste ? tr('v2.pt.aIdentifier') : <span className="n-vn-a-generer" data-vn-pas-encore-bord="">{tr('v2.pt.sansBordereau')}</span>}</span>}
       {/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la place du Stock, lue par son N° (la MÊME source que la fiche,
           `textePlace(r.place)`), discrète, après le transporteur ; pas de place connue ⇒ rien. */}
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
@@ -390,7 +390,10 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (24 déc., propositions 102 et 103) UNE ligne discrète sous la vente : une jumelle présente (« Identique à N°87 ») ou le même
   // acheteur sur deux ventes séparées (« 2 colis séparés ») — le détail (le geste) est dans les notes de SA fiche. Rien n'est relié.
   const alerteEnvoi = !route ? texteAlerteEnvoi(r, false, true) : null;
-  const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
+  // (28 déc., Julien : « Donc là, il y a pas encore de bordereau ») Sans bordereau, la ligne du transport le dit EN CLAIR, en entier
+  // (« Bordereau pas encore généré », plus « À générer » seul) : « · En attente » ne le redit pas, plus vague, à côté. Aucun bouton (rien à imprimer).
+  const ditParTransport = !!sel && !sel.rond && sel.raison === 'attente' && !r.bordExiste && !trNom;
+  const etatChoix = cleMot && !sel.rond && !ditParTransport ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
@@ -858,6 +861,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const toutVoir = () => { poserSites([]); poserComptes([]); };
   const nCaches = filtreP && surEnvoyer ? E.rangs.length - eRangsP.length : 0;
   const caches = <CachesParFiltre n={nCaches} cle="envoyer" onToutVoir={toutVoir}/>;
+  // (28 déc., audit v18) Une liste vide SANS recherche tapée ne dit plus « Aucun colis pour «  » » (guillemets vides) : c'est le filtre
+  // (site ou compte) qui la vide ⇒ dit, avec « Tout voir » (sauf si la rangée « N cachés · Tout voir » est déjà là).
+  const videListe = () => (q.trim() ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/>
+    : <Vide phrase={tr('v2v.vide.filtre')} action={filtreP && !nCaches ? <Bouton variante="teinte" onClick={toutVoir} attrs={{ 'data-vn-vide-tout-voir': '' }}>{tr('fsc.toutVoir')}</Bouton> : null} className="n-vn-vide-filtre"/>);
   const fp = { eff: effP, filtre: filtreP, garder, barre, caches, phrase: phraseP, texte: texteP, retours: avecRetoursP, texteComptes: comptesP.length ? texteFiltre([], comptesP, optionsComptes(Array.isArray(baseP) ? baseP : [])) : '',
     // Filtré sans la fonction du lot restreint : le plein se tait (jamais imprimer un colis caché par le filtre).
     plein: filtreP ? (parmi ? parmi.plein : { ...E.plein, n: 0, occupe: false, dispo: false }) : null, imprimer: parmi ? parmi.imprimer : null };
@@ -1212,7 +1219,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   <ParPaquets items={ensuite} rendre={rendreV}/>
                   {retoursTel}
                 </ListeGroupee> : null}
-                {!liste.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
+                {!liste.length ? videListe() : null}
                 {caches}
               </>}
             {!E.rangs.length && E.retours.length ? <ListeGroupee attrs={{ 'data-vn-retours': String(E.retours.length) }}>{retoursTel}</ListeGroupee> : null}
@@ -1224,7 +1231,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
-                  {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
+                  {!rangs.length ? videListe() : null}
                 </ListeGroupee>}
             {groupeAutres(false)}
           </> : null}
@@ -1325,7 +1332,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               <Groupe titre={communEchTel ? joint(teteListe, tr('vt.limiteCommune', { t: communEchTel })) : pointAVerifierTel ? <>{teteSeule ? '' : teteListe + ' · '}<span className="n-vn-legende" data-vn-legende-a-verifier={String(nAVerifierTel)}><PointDit texte={tr('vn.aVerifier.point')}/>{tr('vn.aVerifier.n', { n: nAVerifierTel })}</span></> : teteSeule ? '' : teteListe}
                 niveau={teteSeule && !communEchTel && !pointAVerifierTel ? 2 : 0} action={<>{pointAVerifierTel ? <Pourquoi attrs={{ 'data-vn-pourquoi-a-verifier': '' }}>{tr('vn.aVerifier.pourquoi')}</Pourquoi> : null}<BoutonScannerColis depuis="envoyer"/></>} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-vn-au-moins': auMoinsIci ? '1' : undefined, 'data-vn-manque': auMoinsIci && manqueEnv.length ? manqueEnv.join(',') : undefined, 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie} communEch={communEchTel} pointAVerifier={pointAVerifierTel} sansDit={nSansP > 0}/>}/>
-                {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
+                {!rangs.length ? videListe() : null}
                 {retoursTel}
               </Groupe>{caches}</>}
           {!E.rangs.length && filtre ? <Groupe nu>{filtre}</Groupe> : null}
@@ -1338,7 +1345,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={rangs} rendre={(r) => <RangeeRoute key={r.cle} r={r} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
-                {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
+                {!rangs.length ? videListe() : null}
               </Groupe>}
         </> : null}
         {surListe && filtre ? <Groupe nu>{filtre}</Groupe> : null}

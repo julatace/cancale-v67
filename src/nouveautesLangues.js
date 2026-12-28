@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["L’estensione dice l’account di ogni cifra", "«Questo account» o «Tutti i tuoi account», come nell’app."],
     de: ["Die Erweiterung nennt das Konto jeder Zahl", "„Dieses Konto“ oder „Alle deine Konten“, wie in der App."],
   },
+  'ventes-sans-bordereau': {
+    en: ['Sales: “no label yet” said clearly', 'On the row and in the sale, no button that does nothing.'],
+    es: ['Ventas: «aún sin etiqueta», dicho claro', 'En la línea y en la ficha, sin botón que no hace nada.'],
+    it: ['Vendite: «ancora nessuna etichetta», detto chiaro', 'Sulla riga e nella scheda, nessun pulsante inutile.'],
+    de: ['Verkäufe: „noch kein Etikett“ klar gesagt', 'In der Zeile und im Verkauf, kein Knopf ohne Wirkung.'],
+  },
   'risque-plateformes': {
     en: ["Terms of sale and privacy updated", "The risk with Vinted is stated, and accepted once."],
     es: ["Condiciones de venta y privacidad actualizadas", "El riesgo con Vinted se dice y se acepta una vez."],

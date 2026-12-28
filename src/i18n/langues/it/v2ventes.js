@@ -25,6 +25,7 @@ export default {
   "v2v.sansBordereau": "senza etichetta",
   "v2v.vide.lecture": "Leggo le tue vendite…",
   "v2v.vide.recherche": "Nessun pacco per «{q}»",
+  "v2v.vide.filtre": "Nessun pacco con questo filtro",
   "v2v.vide.envoyer": "Niente da spedire",
   "v2v.vide.route": "Nessun pacco in viaggio negli ultimi 45 giorni",
   "v2v.outils.titre": "Pacchi",

@@ -4,6 +4,8 @@
 //  puis, dans « ⋯ », « Relier un achat », la saisie des prix en série, « Choisir la vente de ce bordereau ». Jugé : ce qui est au
 //  CENTRE de l'écran (`elementFromPoint`) n'est ni la fiche ni son « ⋯ » — l'écran demandé est devant, pas dessous.
 //  Et : le rond Messages n'est pas montré quand la conversation de la vente n'est pas connue (V8) ; aucune erreur.
+//  (28 déc.) « sans-bordereau » (Julien : « Donc là, il y a pas encore de bordereau ») : une vente SANS bordereau, à 390 et 1512, clair et
+//  sombre — sa ligne écrit « Bordereau pas encore généré » une fois, sans « Imprimer » ; sa fiche le dit, sans bouton éteint.
 //  Base inventée (aucune donnée réelle). BANC_DIST : le build jugé. SORTIE : les captures.
 // ═════════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -13,7 +15,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'v18-ve
 fs.mkdirSync(SORTIE, { recursive: true });
 const { dit, fin } = B.journal('v18-ventes-feuilles');
 const T_SANS = 'Asics gel kayano gris taille 41', T_PRO = 'Autry reelwind low noir taille 36';
-const TX_SANS = 24999100041, TX_PRO = 24999100036, ID_PRO = 10924600262;
+const TX_SANS = 24999100041, TX_PRO = 24999100036, ID_PRO = 10924600262, TX_NUL = 24999100077, T_NUL = 'Veja campo blanc taille 40';
 const ph = (f) => `https://images1.vinted.net/${f}/05_000df_Banc001V18FeuillesAbCdEf/${f === 'tc' ? '' : '150x210/'}7a1d4701.jpeg?s=${(f === 'tc' ? '5ca53aa8' : 'e2eda205').repeat(5)}`;
 
 function poser(base) {
@@ -30,6 +32,8 @@ function poser(base) {
   m.vinted_annonce_numeros[ID_PRO] = { num: '262', numero: '262', title: T_PRO, photo: ph('tc'), photoK: '05_000df_banc001v18feuillesabcdef/7a1d4701', size: '36', price: '84.0', accountId: uid, numberedAt: new Date(Date.now() - 72e6).toISOString() };
   m.vinted_invoices = [{ id: 'fac-262', number: 'F-2026-001', productId: '262', product: T_PRO, name: T_PRO, sellPrice: 77, date: new Date().toISOString().slice(0, 10), createdAt: new Date().toISOString(), buyer: 'Acheteur de banc' }];
   m.vrm_imprimante = { format: 'a4', v: 'a4' };
+  // (28 déc.) Une 3e vente, SANS bordereau (aucun e-mail de bordereau, aucune étiquette captée).
+  base.rows.push({ id: `email_sale_tx${TX_NUL}`, data: { type: 'vente', transaction: String(TX_NUL), uid: String(uid), receivedAt: new Date(Date.now() - 30 * 6e4).toISOString(), designation: T_NUL, prix: '61.00', photo: '' } });
   for (const [tx, titre, taille, photo, min] of [[TX_SANS, T_SANS, '41', '', 50], [TX_PRO, T_PRO, '36', ph('t'), 45]]) {
     base.rows.push({ id: `email_sale_tx${tx}`, data: { type: 'vente', transaction: String(tx), uid: String(uid), receivedAt: new Date(Date.now() - min * 6e4).toISOString(), designation: titre, prix: '77.00', photo, pro: true } });
     base.rows.push({ id: `email_bord_${tx}`, data: { type: 'bordereau', filename: `bordereau-${tx}.pdf`, transaction: String(tx), uid: String(uid), receivedAt: new Date(Date.now() - (min - 20) * 6e4).toISOString(), article: titre, modele: titre, taille,
@@ -48,7 +52,7 @@ const devant = (pg) => pg.evaluate(() => { const v = [[195, 420], [195, 300], [1
 async function main() {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
-    const voulus = String(process.env.SCENARIOS || 'bordereau,relier-achat,saisie-serie,choisir-vente').split(',');
+    const voulus = String(process.env.SCENARIOS || 'bordereau,sans-bordereau,relier-achat,saisie-serie,choisir-vente').split(',');
     const scenario = async (nom, T, geste, jugeEnPlus = null) => {
       if (!voulus.includes(nom)) return;
       const base = B.fabriquer({}); poser(base); await B.bordereauxLisibles(base);
@@ -82,6 +86,26 @@ async function main() {
         await pg.screenshot({ path: path.join(SORTIE, 'bordereau-pret.png') });
         dit('tel', 'bordereau : « Bordereau prêt » est là, DEVANT la fiche', pret.la && pret.devant, JSON.stringify({ ...pret, ...r }));
       });
+    if (voulus.includes('sans-bordereau')) for (const prof of ['tel', 'tel-sombre', 'ordi', 'ordi-sombre']) {
+      const base = B.fabriquer({}); poser(base); await B.bordereauxLisibles(base);
+      const { ctx, pg, J } = await B.ouvrir(nav, prof, base);
+      try {
+        await B.demarrer(pg, ICI, 'annonces'); await pg.waitForTimeout(5000); await B.aller(pg, 'ventes', 7000);
+        const sel = `[data-vn-rang="v:${TX_NUL}"]`;
+        await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+        const L = await pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; e.scrollIntoView({ block: 'center' }); const t = (e.innerText || '').replace(/\s+/g, ' ');
+          return { t, dit: (t.match(/Bordereau pas encore généré|Sans bordereau/g) || []).length, attente: /En attente/.test(t), impr: !!e.querySelector('[data-vn-imprimer-ligne], [data-imprime]'), eteint: !!e.querySelector('button[disabled], [aria-disabled="true"]') }; }, sel);
+        await pg.waitForTimeout(500); await pg.screenshot({ path: path.join(SORTIE, `sans-bordereau-${prof}-liste.png`) });
+        dit(prof, 'sans bordereau : la ligne le dit UNE fois, sans « En attente », sans « Imprimer » ni bouton éteint', !!L && L.dit === 1 && !L.attente && !L.impr && !L.eteint, JSON.stringify(L));
+        if (prof.startsWith('tel')) {
+          const ok = await ouvrirFiche(pg, TX_NUL);
+          const F = await pg.evaluate(() => { const f = document.querySelector('[data-vn-v4-fiche]'); return f ? { dit: !!f.querySelector('[data-vn-v4-sans-bordereau]'), impr: !!f.querySelector('[data-vn-v4-imprimer="1"]'), eteint: !!f.querySelector('button[disabled]') } : null; });
+          await pg.screenshot({ path: path.join(SORTIE, `sans-bordereau-${prof}-fiche.png`) });
+          dit(prof, 'sans bordereau : la fiche dit « Pas encore de bordereau », aucun « Imprimer », aucun bouton éteint', ok && F && F.dit && !F.impr && !F.eteint, JSON.stringify(F));
+        }
+        dit(prof, 'sans bordereau : aucune erreur', !J.erreurs.filter((x) => !/Service Worker|language detection/.test(x)).length, J.erreurs.slice(0, 2).join(' ¦ '));
+      } catch (e) { dit(prof, 'sans-bordereau', false, String(e.message || e)); } finally { await ctx.close(); }
+    }
     await scenario('relier-achat', TX_SANS, plusPuis('[data-vl-ligne="achat"]'));
     await scenario('saisie-serie', TX_SANS, plusPuis('[data-vn-geste="saisie-serie"]'));
     await scenario('choisir-vente', TX_SANS, plusPuis('[data-vn-geste="relier"]'));

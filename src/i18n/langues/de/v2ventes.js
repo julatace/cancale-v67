@@ -25,6 +25,7 @@ export default {
   "v2v.sansBordereau": "ohne Etikett",
   "v2v.vide.lecture": "Deine Verkäufe werden gelesen…",
   "v2v.vide.recherche": "Kein Paket für „{q}“",
+  "v2v.vide.filtre": "Kein Paket mit diesem Filter",
   "v2v.vide.envoyer": "Nichts zu versenden",
   "v2v.vide.route": "Kein Paket unterwegs in den letzten 45 Tagen",
   "v2v.outils.titre": "Pakete",

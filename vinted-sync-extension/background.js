@@ -6791,6 +6791,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     // 5.376 (14 nov.) : et, si c'est une de SES ventes finalisée, la date du versement
     // (« Ta vente est finalisée. », par le n° de transaction que la conversation porte).
     if (ecrit !== false) { try { const v = versementDeConversation(brut); if (v) await rangerVersementConversation(uid, v, domain); } catch (_) {} }
+    // 5.818 (28 déc.) : et, si Vinted y a signalé un problème (lien `/issue_details/{n°}`), le LITIGE de cette vente.
+    if (ecrit !== false) { try { const l = litigeDuFil(brut); if (l) await rangerLitigeConversation(uid, l, domain); } catch (_) {} }
   }
 
   // Une fiche d'annonce vient d'arriver → on la met au COFFRE (texte complet +
@@ -18954,15 +18956,24 @@ async function capterConfirmations(uid) {
 //    posé pour le widget et les rappels les exclut. Lecture ratée ⇒ `null` :
 //    on n'exclut RIEN (sur-exclure cacherait un vrai colis à poster).
 function TXN_NE_S_EXPEDIE_PLUS(st) { const n = parseInt(String(st == null ? '' : st), 10); return Number.isFinite(n) && (n === 220 || n >= 430); }
+const SELECT_LITIGES_EXT = 'id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id,at:data->payload->>signale_le,at2:data->payload->complaint->>created_at,cid:data->payload->>conversation_id,cote:data->payload->>cote';   // = src/litigeFil.js SELECT_LITIGES
 async function transactionsQuiNeSExpedientPlus(uid) {
   if (!uid) return null;
-  const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,st:meta->>status`);
+  const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,st:meta->>status,su:meta->>status_updated_at`);
   if (!Array.isArray(rows)) return null;
-  const out = new Set();
+  // 5.818 (28 déc.) : une vente en LITIGE (lu dans sa conversation, <litige-fil-regle>) ne s'expédie plus — un bordereau arrivé
+  //    après le signalement est celui du retour. Litiges pas lus ⇒ pas su (null), jamais « aucun ».
+  const lit = await sbGet(`app_data?id=like.harvest_${uid}_litige_*&select=${SELECT_LITIGES_EXT}`);
+  if (!Array.isArray(lit)) return null;
+  const litiges = litigesParTransaction(lit);
+  const out = new Set(), vus = new Set();
   for (const r of rows) {
     const tx = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
-    if (tx && TXN_NE_S_EXPEDIE_PLUS(r.st)) out.add(tx);
+    if (!tx) continue;
+    vus.add(tx);
+    if (TXN_NE_S_EXPEDIE_PLUS(r.st) || litigeFilEtat(litiges.get(tx), { s: r.st, su: r.su })) out.add(tx);
   }
+  for (const [tx, l] of litiges) if (!vus.has(tx) && litigeFilEtat(l, null)) out.add(tx);   // transaction jamais relue : le litige tient
   return out;
 }
 function retirerDuResume(resume, exclues) {
@@ -48868,13 +48879,23 @@ async function carteListes(msg, sender) {
     try {
       const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
       const lotsT = []; for (let i = 0; i < txs0.length; i += 100) lotsT.push(txs0.slice(i, i + 100));   // l'adresse d'une requête reste courte
-      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`)))).flatMap((x) => (Array.isArray(x) ? x : []));
-      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap }]));
+      const tr = (await Promise.all(lotsT.map((l) => lireAffiche(sbGet, `app_data?id=in.(${l.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt,ss:meta->>ship_status_title,su:meta->>status_updated_at`)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap, ship_status_title: r.ss, status_updated_at: r.su }]));
+      // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
+      const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
+      const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
+      if (!Array.isArray(litL)) ventes.litigesPasSus = true;
       const capL = ventes.lu || 0, mt = Date.now();
       for (const x of lignes) {
         const o = os.find((y) => String(y.transaction_id) === x.tx);
         const e = etatVenteFrais(o, parTx.get(x.tx) || null, capL, mt);
         { const t0 = parTx.get(x.tx); const ct = t0 ? Date.parse(t0.capturedAt || '') : NaN; if (t0 && Number.isFinite(ct)) x._lect.push({ source: 'transaction', at: ct, titre: t0.status_title, code: Number(t0.status) || null }); }
+        // 5.818 (28 déc., capture de Julien : une vente LIVRÉE le 26, en litige le 28, dite « Bordereau prêt ») : l'EXPÉDITION relue
+        //    est une lecture elle aussi (« Commande livrée ! » ne recule pas devant la copie figée « Bordereau envoyé au vendeur ») ;
+        //    et un litige ouvert (ou un retour) passe devant tout — un bordereau arrivé après lui est celui du retour.
+        { const t0 = parTx.get(x.tx); const ct = t0 ? Date.parse(t0.capturedAt || '') : NaN; if (t0 && Number.isFinite(ct) && String(t0.ship_status_title || '').trim()) x._lect.push({ source: 'expedition', at: ct, titre: t0.ship_status_title }); }
+        { const l0 = litiges.get(x.tx), t0 = parTx.get(x.tx); const e0 = litigeFilEtat(l0, t0 ? { s: t0.status, su: t0.status_updated_at } : null);
+          if (e0) x._lect.push({ source: 'litige', at: Number.isFinite(l0.at) ? l0.at : Date.now(), titre: e0 === 'retour' ? 'Retour initié' : LITIGE_FIL_STATUT, code: e0 === 'retour' ? 440 : LITIGE_FIL_CODE }); }
         if (e.etat !== x.etat) { x.etat = e.etat; x.vendue = e.etat === 'a_expedier' || e.etat === 'en_route' || e.etat === 'livree' || e.etat === 'finalisee'; if (e.etat !== 'a_expedier') x.bordereau = null; x.etatSource = 'transaction'; }
         if (e.aConfirmer) x.aConfirmer = e.aConfirmer;
         if (e.source === 'transaction') { const t0 = parTx.get(x.tx); x._frais = { status: String((t0 && t0.status_title) || ''), tus: Number(t0 && t0.status) === 450 ? 'completed' : '' }; }
@@ -56682,6 +56703,130 @@ function versementDeConversation(json) {
   if (!at || jours.size !== 1) return null;
   const cid = c.id != null && /^\d{1,20}$/.test(String(c.id)) ? String(c.id) : '';
   return { tx, at: at.slice(0, 40), cid };
+}
+// 5.818 (28 déc., Julien : « le manteau est un litige […] ne doit pas être considéré comme une vente ») LE LITIGE LU DANS LA
+// CONVERSATION. Mesuré : la transaction relue n'en dit rien (230, « Commande livrée ! », aucun champ de litige) ; seul le message
+// système « Problème signalé » / « Problème après la livraison » le dit, par le lien de Vinted `/issue_details/{n°}` (une
+// identité). La règle partagée (src/litigeFil.js, recopiée par `node scripts/recopie-litige-fil.cjs`) :
+// <litige-fil-regle>
+const LITIGE_FIL_LIEN = /\/issue_details\/(\d{1,20})(?!\d)/;
+const LITIGE_FIL_STATUT = 'Litige en cours - transaction suspendue';
+const LITIGE_FIL_CODE = 430;
+// Un horodatage de Vinted : secondes (nombre ou chaîne de chiffres) ou date ISO ⇒ ms ; illisible ⇒ NaN.
+function litigeFilMs(v) {
+  if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? (v < 1e12 ? v * 1000 : v) : NaN;
+  const s = String(v == null ? '' : v).trim();
+  if (/^\d{9,13}$/.test(s)) { const n = Number(s); return n < 1e12 ? n * 1000 : n; }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : NaN;
+}
+// La réponse de Vinted pour UNE conversation (`{ conversation }`, ou la conversation elle-même) ⇒ { tx, at, cid } ou null.
+// Seulement les messages SYSTÈME (jamais le texte d'une personne) qui portent le lien `/issue_details/{n°}` ; deux n°
+// différents, ou un n° qui contredit la transaction de la conversation ⇒ null (doute) ; vue du côté ACHETEUR ⇒ null
+// (un litige sur un achat n'est pas une vente qui revient).
+function litigeDuFil(json) {
+  const c = json && typeof json === 'object' ? (json.conversation && typeof json.conversation === 'object' ? json.conversation : json) : null;
+  if (!c || !Array.isArray(c.messages)) return null;
+  const t = c.transaction && typeof c.transaction === 'object' ? c.transaction : null;
+  const cote = t ? String(t.current_user_side || t.user_side || '') : '';
+  if (cote && cote !== 'seller') return null;
+  const txConv = t && t.id != null ? String(t.id) : '';
+  let tx = '', at = NaN;
+  for (const m of c.messages) {
+    if (!m || typeof m !== 'object' || m.entity_type === 'message') continue;
+    const e = m.entity && typeof m.entity === 'object' ? m.entity : {};
+    const k = LITIGE_FIL_LIEN.exec([e.title, e.subtitle, e.body].map((x) => (typeof x === 'string' ? x : '')).join(' '));
+    if (!k) continue;
+    if (tx && k[1] !== tx) return null;
+    tx = k[1];
+    const ms = litigeFilMs(m.created_at_ts != null ? m.created_at_ts : m.created_at);
+    if (Number.isFinite(ms) && !(ms >= at)) at = ms;
+  }
+  if (!tx || (txConv && txConv !== tx)) return null;
+  const cid = c.id != null && /^\d{1,20}$/.test(String(c.id)) ? String(c.id) : '';
+  // `cote` : 'seller' seulement si la transaction de la conversation le DIT ; sinon '' (à prouver par l'appelant, par identité).
+  return { tx, at: Number.isFinite(at) ? new Date(at).toISOString() : null, cid, cote: cote === 'seller' ? 'seller' : '' };
+}
+// Les lignes `harvest_{uid}_litige_*` lues (projection `id, tx, tx2, at, at2, cid, cote`) ⇒ Map n° de transaction → { at (ms|NaN), cid }.
+// (28 déc., Julien : « on reçoit un bordereau seulement si c'est un litige sur un ACHAT ») Seules les lignes d'une VENTE PROUVÉE
+// (`cote: 'seller'`, établi par la transaction elle-même) comptent : un litige d'achat (son bordereau à lui, Achats → Retours et
+// litiges) n'est jamais posé sur une vente, et une ligne au côté pas su ne compte pas. Une ligne sans n° lisible ne compte pas ;
+// deux lignes du même n° : le signalement le plus ANCIEN.
+function litigesParTransaction(lignes) {
+  const out = new Map();
+  for (const r of Array.isArray(lignes) ? lignes : []) {
+    if (!r || String(r.cote || '') !== 'seller') continue;
+    const suffixe = (/_litige_(\d{1,20})$/.exec(String(r.id || '')) || [])[1] || '';
+    const tx = [r.tx, r.tx2, suffixe].map((x) => String(x == null ? '' : x).trim()).find((x) => /^\d{1,20}$/.test(x));
+    if (!tx) continue;
+    const at = [r.at, r.at2].map(litigeFilMs).find((x) => Number.isFinite(x));
+    const a = out.get(tx), ms = Number.isFinite(at) ? at : NaN;
+    if (!a) out.set(tx, { at: ms, cid: String(r.cid || '') });
+    else if (Number.isFinite(ms) && !(ms >= a.at)) a.at = ms;
+  }
+  return out;
+}
+// L'état d'un litige face à la transaction relue (`etat` = { s, su } ou null) : 'litige' (ouvert) · 'retour' (440) ·
+// null (pas de litige, ou clos : 450 / ≥ 500 relu APRÈS le signalement, ou signalement non daté).
+function litigeFilEtat(lit, etat) {
+  if (!lit) return null;
+  const s = Number(etat && etat.s);
+  if (s === 440) return 'retour';
+  if (s === 450 || s >= 500) {
+    const su = litigeFilMs(etat && etat.su);
+    if (!Number.isFinite(lit.at) || !Number.isFinite(su) || su >= lit.at) return null;
+  }
+  return 'litige';
+}
+// Une ligne d'état de transaction ({ tx, s, su, ss, ti… }) avec son litige : ouvert ⇒ l'état d'une vente suspendue.
+function txnAvecLitige(row, litiges) {
+  if (!row || !(litiges instanceof Map)) return row;
+  const lit = litiges.get(String(row.tx == null ? '' : row.tx));
+  return litigeFilEtat(lit, row) === 'litige' ? Object.assign({}, row, { s: String(LITIGE_FIL_CODE), ti: LITIGE_FIL_STATUT, litige: 'conversation' }) : row;
+}
+// Une vente de la liste ({ transaction_id, status… }) : litige ouvert (ou retour, 440) ⇒ l'état de Vinted qui le dit ;
+// `etats(tx)` rend { s, su } (la transaction relue) ou null.
+function venteAvecLitige(o, litiges, etats) {
+  if (!o || o.transaction_id == null || !(litiges instanceof Map)) return o;
+  const tx = String(o.transaction_id), lit = litiges.get(tx);
+  if (!lit) return o;
+  const e = litigeFilEtat(lit, typeof etats === 'function' ? etats(tx) : null);
+  if (!e) return o;
+  // une COPIE qui garde tout, champs cachés compris (`_acc`, le compte de la vente, est posé non énumérable par ses lecteurs)
+  const c = Object.defineProperties({}, Object.getOwnPropertyDescriptors(o));
+  Object.defineProperty(c, 'status', { value: e === 'retour' ? 'Retour initié' : LITIGE_FIL_STATUT, enumerable: true, writable: true, configurable: true });
+  Object.defineProperty(c, '_litige', { value: e === 'retour' ? 'retour' : 'conversation', enumerable: true, writable: true, configurable: true });
+  return c;
+}
+// </litige-fil-regle>
+// La ligne légère `harvest_{uid}_litige_{tx}` : `true` rangée · `null` notre base a refusé · `false` rien à ranger. Le PREMIER
+// signalement lu est gardé (une ligne déjà là n'est pas réécrite : `signale_le` ne recule jamais vers une date plus récente).
+// (28 déc., Julien : « c'est l'ACHETEUR qui reçoit le bordereau ; nous, seulement si c'est un litige sur un ACHAT ») Le CÔTÉ vient
+// de la transaction elle-même, jamais d'un mot : la conversation qui le dit, sinon SA transaction relue (`user_side`), sinon SA
+// présence dans les ventes lues de CE compte. Pas prouvé VENDEUR ⇒ rien n'est rangé (un litige d'achat reste aux Achats).
+async function coteLitigeVendeur(uid, tx) {
+  const t = await sbGet(`app_data?id=eq.harvest_${uid}_txn_${tx}&select=cote:data->payload->transaction->>user_side`).catch(() => null);
+  if (t === null) return null;
+  const c = Array.isArray(t) && t[0] ? String(t[0].cote || '') : '';
+  if (c) return c === 'seller';
+  const v = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(tx) }]))}&select=id`).catch(() => null);
+  if (v === null) return null;
+  return Array.isArray(v) && v.length > 0;
+}
+async function rangerLitigeConversation(uid, v, domain) {
+  if (!uid || !v || !/^\d{1,20}$/.test(String(v.tx || ''))) return false;
+  const vendeur = v.cote === 'seller' ? true : await coteLitigeVendeur(uid, String(v.tx));
+  if (vendeur !== true) { noterDiag(vendeur === null ? 'litige_conv_cote_pas_su' : 'litige_conv_achat'); return vendeur === null ? null : false; }
+  const id = `harvest_${uid}_litige_${v.tx}`;
+  const deja = await sbGet(`app_data?id=eq.${id}&select=at:data->payload->>signale_le`).catch(() => null);
+  if (deja === null) return null;
+  const avant = Array.isArray(deja) && deja[0] ? litigeFilMs(deja[0].at) : NaN;
+  if (Array.isArray(deja) && deja[0] && (!v.at || (Number.isFinite(avant) && avant <= litigeFilMs(v.at)))) return true;
+  const ok = await supabaseUpsert('app_data', [{ id, data: {
+    type: 'litige', uid: String(uid), domain: domain || 'www.vinted.fr', capturedAt: new Date().toISOString(),
+    payload: { transaction_id: String(v.tx), signale_le: v.at || null, source: 'conversation', cote: 'seller', ...(v.cid ? { conversation_id: v.cid } : {}) } } }], 'id');
+  noterDiag(ok === false ? 'litige_conv_ecriture_ratee' : 'litige_conv_ecrit');
+  return ok === false ? null : true;
 }
 // La ligne légère : `true` rangée · `null` notre base a refusé.
 async function rangerVersementConversation(uid, v, domain) {

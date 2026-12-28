@@ -266,6 +266,7 @@ export default {
   "gt.envoye": "Copiado",
   "gt.rappel": "Recordármelo",
   "gt.trajetCherche": "Buscando tu posición…",
+  "gt.procheSansPosition": "Ubicación no encontrada: permítela en los ajustes del teléfono.",
   "gt.trajetOuvrir": "Abrir la ruta",
   "gt.trajet": "Ruta",
   "gt.bon": "Todo bien",
