@@ -82,7 +82,8 @@
 
 /* La barre du bas, au pouce */
 .vmf-barre { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: 16px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--n-fond) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); border-top: 1px solid var(--n-bord); }
+  /* (28 déc., favoris-tel) OPAQUE : à 88 % les rangées qui passent dessous se lisaient à travers « Ouvre Vinted sur ton ordinateur » (capture). */
+  background: var(--n-fond); border-top: 1px solid var(--n-bord); }
 .vmf-barre-sel { flex: 1; min-width: 0; font-size: 13px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vmf-barre .n-bouton, .vmf-barre button { min-height: 44px; }
 .vmf-barre .n-bouton:active:not([aria-disabled="true"]) { transform: scale(.97); }

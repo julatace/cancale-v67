@@ -14,7 +14,8 @@
 //      « en cours » quand rien ne peut partir (pas su ≠ oui) ;
 //   T5 en défilant, ce qui passe sous le grand titre est caché par lui (le titre est au-dessus, opaque) : aucun texte du contenu
 //      ne se peint dans la bande du titre ;
-//   T6 aucun débordement horizontal de la page.
+//   T6 aucun débordement horizontal de la page ;
+//   T7 (téléphone) la barre du bas est opaque : aucune rangée ne se lit à travers sa phrase.
 //    BANC_DIST=… BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-telephone-28dec.cjs
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -179,6 +180,9 @@ const BANDE = () => {
         const b = await pg.evaluate(BANDE).catch((e) => ({ err: String(e) }));
         await photo(pg, `defile-${nom}`);
         dit(b.titre && b.collee && !b.fautes.length && b.opaque, 'T5 en défilant, rien du contenu ne se peint dans la bande du grand titre', JSON.stringify(b));
+        // T7 : la barre du bas est OPAQUE (à 88 % les rangées dessous se lisaient à travers sa phrase, capture du 28 déc.)
+        const fb = await pg.evaluate(() => { const e = document.querySelector('.vmf-barre[data-vmf-barre]'); if (!e) return null; const c = getComputedStyle(e).backgroundColor; const m = c.match(/\/\s*([\d.]+)\s*\)$/) || c.match(/^rgba\([^)]*,\s*([\d.]+)\)$/); return { c, a: m ? Number(m[1]) : (/^(rgb|color)\(/.test(c) ? 1 : 0) }; }).catch((e) => ({ err: String(e) }));
+        dit(fb && fb.a >= 0.99, 'T7 la barre du bas est opaque : rien de la liste ne se lit à travers', JSON.stringify(fb));
       }
       await ctx.close();
       // ── T4 bis : le navigateur MÈNE l'envoi ⇒ « en cours »
