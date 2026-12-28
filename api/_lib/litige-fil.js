@@ -221,6 +221,16 @@ export function ventesAvecLitigesLues(orders, lignesLitiges, txns, listeMs) {
   return orders.map((o) => ventesEtatRelu([o], lit, etats, listeMs(o))[0]);
 }
 
+// LES ACHATS D'UNE LISTE LUE ET L'ÉTAT RELU DE LEUR TRANSACTION (28 déc., matrice des états) : la même décision que pour une vente
+// (`venteEtatRelu`, « la liste garde son état ») — un achat que la liste dit encore « Commande livrée ! » dont la transaction relue
+// dit 440 est À RENVOYER (le bordereau du retour est le sien : Achats → Retours et litiges), 430 suspendu, ≥ 500 annulé, 450
+// arrivé. Jamais un litige de conversation (`_litige`) : un litige lu n'est posé que sur une VENTE au côté prouvé.
+// `etats(tx)` ⇒ { s, ti, cap } ou null ; rien de relu ⇒ l'achat tel quel (pas su : la liste garde son état).
+export function achatsEtatRelu(items, etats, listeMs) {
+  return (Array.isArray(items) ? items : []).map((o) => (o && o.transaction_id != null && typeof etats === 'function'
+    ? venteEtatRelu(o, etats(String(o.transaction_id)), listeMs) : o));
+}
+
 // ── (28 déc., réunion) LES LITIGES DÉJÀ DANS LA BASE : LES CONVERSATIONS RANGÉES AVANT LA 5.818 ──
 // Mesuré (lecture seule, sa base, comptes groupés) : des conversations `harvest_{uid}_conv_{n°}` déjà rangées portent le lien
 // `/issue_details/{n°}` — le manteau en est une, sans ligne `harvest_*_litige_*` (l'extension qui la range n'est pas encore

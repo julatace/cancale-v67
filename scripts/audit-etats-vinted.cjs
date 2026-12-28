@@ -50,6 +50,14 @@ const MUTATIONS = {
   // l'étiquette d'une vente suspendue redevient « Annulée »
   'suspendue-annulee': ['src/App.jsx', "  if (/suspend/i.test(s) && !/annul|rembours|cancel|refund/i.test(s)) return { label: 'Suspendue',", "  if (false) return { label: 'Suspendue',"],
   // le litige de la conversation pris pour une lecture de Vinted (son heure n'est plus celle du signalement)
+  // (réunion) un achat garde la liste figée face à SA transaction relue (440 ⇒ « À renvoyer » jamais dit)
+  'achat-relu-ignore': ['src/litigeFil.js', '    ? venteEtatRelu(o, etats(String(o.transaction_id)), listeMs) : o));', '    ? o : o));'],
+  // (réunion) un paiement échoué relu sur un achat n'est plus « Annulé »
+  'achat-paiement-echoue': ['src/App.jsx', '|paiement\\s+a\\s+[ée]chou|[ée]chec\\s+du\\s+paiement|payment\\s+failed/i.test(s) || tusDe(o)', '/i.test(s) || tusDe(o)'],
+  // (réunion) une date de versement « finalise » une vente en retour ou en litige (le Reçu la compte)
+  'recu-versement-litige': ['api/_lib/ventes-regle.js', "  if (o._litige || /suspend|retour\\s+initi|return\\s+initi/i.test(String(o.status || ''))) return false;", ''],
+  // (réunion) le serveur pose le litige sans l'état relu (l'ancienne pose à part)
+  'serveur-pose-a-part': ['src/litigeFil.js', '  if (typeof listeMs !== \'function\') return ventesEtatRelu(orders, lit, etats, listeMs);', '  if (typeof listeMs !== \'function\') return orders.map((o) => venteAvecLitige(o, lit, etats));'],
   'litige-heure-lecture': ['src/litigeFil.js', "  const lu = etat.litige === 'conversation' ? Number(etat.litigeAt) : litigeFilMs(etat.cap), liste = Number(listeMs);", "  const lu = litigeFilMs(etat.cap), liste = Number(listeMs);"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -72,7 +80,9 @@ if (argMut) {
   const s = fs.readFileSync(path.join(R, M[0]), 'utf8');
   if (!s.includes(M[1])) { console.log('mutation introuvable : ' + argMut); process.exit(2); }
   const d = path.join(tmp, path.basename(M[0]).replace(/\.js$/, '.mjs'));
-  fs.writeFileSync(d, s.split(M[1]).join(M[2]));
+  // les imports relatifs du fichier muté pointent sur les vrais fichiers (la copie vit dans un dossier temporaire)
+  const absolu = (x) => x.replace(/from '(\.\.?\/[^']+)'/g, (m0, p) => `from '${pathToFileURL(path.resolve(path.dirname(path.join(R, M[0])), p)).href}'`);
+  fs.writeFileSync(d, absolu(s.split(M[1]).join(M[2])));
   FICHIER[M[0]] = d;
   if (M[0] === 'src/litigeFil.js') {   // la règle est recopiée : la mutation vaut pour ses copies (serveur, extension)
     const api = path.join(tmp, 'litige-fil.mjs'); fs.writeFileSync(api, fs.readFileSync(d, 'utf8')); FICHIER['api/_lib/litige-fil.js'] = api;
@@ -196,7 +206,7 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   console.log('Matrice des états Vinted — une vente, un état, sur toutes les surfaces');
   // ── Les règles, chargées de LEURS fichiers ──
   const LIT = await imp('src/litigeFil.js'), LITAPI = await imp('api/_lib/litige-fil.js');
-  const VR = await import(pathToFileURL(path.join(R, 'api/_lib/ventes-regle.js')).href);
+  const VR = await imp('api/_lib/ventes-regle.js');
   const CE = await imp('src/commandeEtat.js');
   const QC = await import(pathToFileURL(path.join(R, 'src/ventes/quatreCases.js')).href);
   const VE = await import(pathToFileURL(path.join(R, 'src/ventesEcran.js')).href);
@@ -317,24 +327,42 @@ const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
   ];
   const ecA = [];
   let nA = 0;
-  for (const L of ACHATS) {
-    const st = L[1];
-    // l'oracle (côté acheteur) : fini (finalisée, remboursée, livrée à lui) · à renvoyer (retour : le bordereau du retour est
-    // le SIEN) · litige (suspendue) · à retirer (au point relais) · en route
-    const attendu = L[0] === 'failed' || /rembours|finalis/i.test(st) || L[0] === 'completed' ? 'fini' : /retour\s+initi/i.test(st) ? 'a_renvoyer'
-      : /suspend/i.test(st) ? 'litige' : /pr[êe]t\s+à\s+[êe]tre\s+retir|d[ée]pos[ée].*(point\s+relais|bureau\s+de\s+poste)/i.test(st) ? 'a_retirer' : 'en_route';
+  // (28 déc., réunion) l'état RELU de la transaction d'un achat (430 suspendu, 440 retour, 450 finalisé, ≥ 500 annulé, 220 paiement
+  // échoué), relu avant ou après la liste — la même décision que pour une vente (`achatsEtatRelu`, src/litigeFil.js).
+  const TXNS_A = [null, { s: 230, ti: 'Le paiement a été validé' }, { s: 220, ti: 'Le paiement a échoué' }, { s: 430, ti: 'Transaction suspendue - en attente de vérification.' },
+    { s: 440, ti: 'Retour initié' }, { s: 450, ti: "Transaction finalisée - L'acheteur a validé la commande" }, { s: 510, ti: 'Commande annulée' }];
+  const baseAchat = (tus, st) => (tus === 'failed' || /rembours|finalis/i.test(st) || tus === 'completed' ? 'fini' : /retour\s+initi/i.test(st) ? 'a_renvoyer'
+    : /suspend/i.test(st) ? 'litige' : /pr[êe]t\s+à\s+[êe]tre\s+retir|d[ée]pos[ée].*(point\s+relais|bureau\s+de\s+poste)/i.test(st) ? 'a_retirer' : 'en_route');
+  const oracleAchat = (L, T) => {
+    const e = baseAchat(L[0], L[1]);
+    if (!T || T.s === 230) return e;
+    const frais = T.cap > LISTE_MS, enCours = e === 'a_retirer' || e === 'en_route', rembL = L[0] === 'failed' || /rembours/i.test(L[1]), finL = e === 'fini' && !rembL;
+    if (rembL) return 'fini';
+    if (T.s === 220 || T.s >= 500) return 'fini';
+    const v = T.s === 440 ? 'a_renvoyer' : T.s === 430 ? 'litige' : 'fini';
+    if (enCours) return v;
+    if (finL) return T.s === 450 || !frais ? 'fini' : v;
+    return frais ? v : e;   // en retour / suspendu : la plus fraîche gagne
+  };
+  for (const L of ACHATS) for (const TA of TXNS_A) for (const cap of (TA ? [AVANT, APRES] : [null])) {
+    const T = TA ? Object.assign({}, TA, { cap }) : null;
+    if (T && T.s === 220 && (L[0] === 'completed' || /finalis/i.test(L[1]))) continue;   // impossible chez Vinted
+    const attendu = oracleAchat(L, T);
     app.TXN_ETATS.clear();
-    const o = { transaction_id: TX, status: st, transaction_user_status: L[0] };
+    const o0 = { transaction_id: TX, status: L[1], transaction_user_status: L[0] };
+    const rowA = T ? { tx: TX, s: String(T.s), ti: T.ti, su: new Date(T.cap).toISOString(), cap: new Date(T.cap).toISOString() } : null;
+    const o = T && typeof LIT.achatsEtatRelu === 'function' ? LIT.achatsEtatRelu([o0], (tx) => (tx === TX ? rowA : null), LISTE_MS)[0] : o0;
+    const st = String(o.status || '');
     const lab = String((appComp.etapeAchat(o, null, {}) || {}).label || '');
-    const ret = { app: !!app.isAtRelayStatus(st), extension: !!ext.AT_RELAY(st), serveur: !!SR.isAtRelayStatus(st) };
+    const ret = T ? { app: !!app.isAtRelayStatus(st) } : { app: !!app.isAtRelayStatus(st), extension: !!ext.AT_RELAY(st), serveur: !!SR.isAtRelayStatus(st) };
     nA++;
-    const nom = `achat [${L[0]} « ${st.trim().slice(0, 44)} »] ⇒ ${attendu}`;
+    const nom = `achat [${L[0]} « ${L[1].trim().slice(0, 44)} »] × [txn ${T ? `${T.s} relue ${cap === APRES ? 'après' : 'avant'}` : 'aucune'}] ⇒ ${attendu}`;
     for (const [qui, v] of Object.entries(ret)) if (v !== (attendu === 'a_retirer')) ecA.push(`${nom} — « à retirer » (${qui}) ${v}`);
     const labOk = attendu === 'a_renvoyer' ? /renvoyer/i.test(lab) : attendu === 'litige' ? /litige|suspend|attente|cours/i.test(lab) && !/retirer/i.test(lab)
-      : attendu === 'fini' ? !/retirer|renvoyer/i.test(lab) : attendu === 'a_retirer' ? /retirer|relais|point/i.test(lab) : !/retirer|renvoyer/i.test(lab);
+      : attendu === 'fini' ? /arriv|annul|rembours|termin/i.test(lab) && !/retirer|renvoyer/i.test(lab) : attendu === 'a_retirer' ? /retirer|relais|point/i.test(lab) : !/retirer|renvoyer|annul/i.test(lab);
     if (!labOk) ecA.push(`${nom} — étiquette « ${lab} »`);
   }
-  dit(ecA.length === 0, `M11 Achats : à retirer, litige, à renvoyer — un seul état (${nA} cellules, ${ecA.length} en désaccord)`, ecA.slice(0, 10).join('\n'));
+  dit(ecA.length === 0, `M19 Achats (liste et transaction relue) : à retirer, litige, à renvoyer — un seul état (${nA} cellules, ${ecA.length} en désaccord)`, ecA.slice(0, 10).join('\n'));
   dit(String(ext.SS_EXPEDIE_EXT) === String(app.SS_EXPEDIE), 'M15 « colis parti » : la même expression dans l\'extension et l\'app (`SS_EXPEDIE`)', `${ext.SS_EXPEDIE_EXT} ≠ ${app.SS_EXPEDIE}`);
   { const w = sansCom(fs.readFileSync(path.join(R, 'api/widget.js'), 'utf8')); dit(/const txSold = txSold0 \? await txSoldAJour\(txSold0\)/.test(w) && /!rc\.txnBloqueEnvoi\(t\) && !rc\.txnPartiPlusFrais\(t, null\)/.test(w), 'M16 le widget relit les transactions du résumé de l\'extension (règle de l\'app)'); }
 
