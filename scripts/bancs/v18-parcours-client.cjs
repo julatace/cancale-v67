@@ -308,9 +308,18 @@ async function parcours(nav, vueNom) {
       }
       dit(fermee || !(await visible(pg, sel)), `[${vueNom}] « ${nom} » : chaque « Suivant » avance, la dernière ferme (${n} touchers)`);
     }
+    // La visite du robot vient pour TOUT nouveau, et rien ne se pose par-dessus (mesuré à 1512 sombre : l'étape « La communauté
+    // VRM » s'ouvrait 1,5 s après l'arrivée, pendant la visite, qui disparaissait sous elle).
+    dit(vues.has('visite-robot'), `[${vueNom}] la visite du robot est jouée (rien ne l'a couverte)`, [...vues].join(', ') || 'aucune');
     // L'onglet « Aujourd'hui » de la barre (en bas au téléphone, à gauche à l'ordinateur), comme le toucherait un nouveau.
     dit(await toucher(pg, '[data-n-onglet="journee"], [data-n-entree="journee"]'), `[${vueNom}] l'onglet « Aujourd'hui » se touche depuis les Premiers pas`);
     await E('aujourdhui', { attendu: '.vrm-main h1' });
+    // L'étape « La communauté VRM » (26 déc., une fois, sur Aujourd'hui) : regardée, puis « Plus tard » (rien ne part).
+    if (await attendre(pg, () => visible(pg, '[data-rc-etape]'), 4000)) {
+      await E('communaute', { attendu: '[data-rc-etape]' });
+      dit(await toucher(pg, '[data-rc-plus-tard]'), `[${vueNom}] « La communauté VRM » : « Plus tard » la ferme`);
+      await pg.waitForSelector('[data-rc-etape]', { state: 'detached', timeout: 6000 }).catch(() => {});
+    }
     const nAide = await pg.evaluate(() => [...document.querySelectorAll('[data-aide-ouvrir="journee"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
     dit(nAide === 1, `[${vueNom}] Aujourd'hui : UN « ? » (jamais deux fois le même geste)`, nAide);
     // 7. La première annonce. Ordinateur : le « + » d'en haut ⇒ « Nouveau » ⇒ « Créer » ⇒ les photos. Téléphone (12 déc.,
