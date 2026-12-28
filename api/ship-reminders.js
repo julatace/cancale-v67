@@ -139,6 +139,12 @@ import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
 // webhook, la règle d'api/_lib/plan-regle.js) : bilans et rappel des offres au prix mini.
 import { regleDuVendeur, moteurEbayOuvert } from './_lib/plan-vendeur.js';
+// (28 déc., lot v18-mcp) « Brancher Claude » : le serveur MCP en LECTURE SEULE (api/_lib/claude-mcp.js), servi ici parce que les
+// lectures du bilan (`lireDonneesBilan`) vivent ici — aucune fonction `api/` de plus (12 au plus). L'accès : api/_lib/claude-acces.js.
+import { verifierAcces, enteteNonAutorise } from './_lib/claude-acces.js';
+import { traiterMcp } from './_lib/claude-mcp.js';
+import { calculsOuverts, porteeApp, routeAppOuverte, OFFRE_CIBLE_CALCULS } from './_lib/plan-regle.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
 // pas. Le plan est celui de la ligne `abonnements` rangée par le webhook (`regleDuVendeur`) ; pas su ⇒ rien n'est coupé.
@@ -2400,12 +2406,69 @@ export function cronAutorise(authorization, env = process.env) {
 }
 
 // (24 déc., moment-inconnu) les seuls `?moment=` que cette route sait servir ('' = absent = le matin).
-export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues']);
+// ── (28 déc., lot v18-mcp) LE CONNECTEUR CLAUDE : POST /mcp (vercel.json → `?moment=mcp`) ──────────────────────────────────
+// Public (ce sont les serveurs de Claude qui appellent), gardé par SON jeton OAuth : vérifié AVANT toute lecture ; le vendeur
+// est celui du jeton (signé ET retrouvé dans SA ligne `vrm_claude`), jamais un argument. Sans jeton valable ⇒ 401 et l'en-tête
+// `WWW-Authenticate` qui dit où s'autoriser. Débit : par jeton (avant la base) et par connexion. Les lectures : celles du bilan,
+// au nom de CE vendeur (`contexteVendeur`), gardées 60 s (Claude enchaîne plusieurs outils sur une question : une lecture).
+const memoClaude = new Map();
+function lecteursClaude(owner) {
+  const vu = memoClaude.get(owner);
+  if (vu && Date.now() - vu.t < 60000) return vu.l;
+  // Une lecture par source ; une lecture RATÉE (`undefined`) n'est pas gardée : l'outil suivant relit.
+  const une = (f) => { let p = null; return () => p || (p = Promise.resolve().then(f).catch(() => undefined).then((x) => { if (x === undefined) p = null; return x; })); };
+  const L = {};
+  L.donnees = une(async () => (await lireDonneesBilan()) || undefined);
+  L.pub = une(async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; });
+  L.main = une(async () => { const m = await getRowProjete('main', MAIN_RESUME_MOIS); return m === undefined ? null : m; });
+  L.relecture = (m) => relectureRetraits(m).catch(() => null);
+  L.colis = une(async () => { const d = await L.donnees(); if (!d) return null; const n = colisAExpedier(d); if (!Number.isInteger(n)) return null; const manque = colisManque(txsAExpedier(d)); return { n, auMoins: manque.length > 0, manque }; });
+  L.widget = une(() => getRow('widget_stats'));
+  L.favoris = une(() => fetchPaginated(scoped('app_data?id=like.favoris_reponses_%25&select=id,e:data->e')));
+  memoClaude.delete(owner);
+  if (memoClaude.size >= 20) memoClaude.delete(memoClaude.keys().next().value);
+  memoClaude.set(owner, { t: Date.now(), l: L });
+  return L;
+}
+async function routeClaudeMcp(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const repondreMcp = (r) => { for (const [k, v] of Object.entries(r.entetes || {})) res.setHeader(k, v); res.status(r.status); return r.corps == null ? res.end() : res.json(r.corps); };
+  const refus = (status, error) => { if (status === 401) res.setHeader('WWW-Authenticate', enteteNonAutorise()); return res.status(status).json({ error }); };
+  const brut = String((req.headers && req.headers.authorization) || '');
+  const jeton = /^Bearer\s+/i.test(brut) ? brut.replace(/^Bearer\s+/i, '').trim() : '';
+  if (!jeton || jeton.length > 4000) return refus(401, 'invalid_token');
+  { const d = prendreDebit('claude-jeton', jeton.slice(-24)); if (!d.ok) return refuserTropVite(res, d); }
+  const v = await verifierAcces({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, jeton });
+  if (!v.ok) return v.status === 401 ? refus(401, 'invalid_token') : refus(503, 'temporarily_unavailable');
+  { const d = prendreDebit('claude', `${v.owner}:${v.x}`); if (!d.ok) return refuserTropVite(res, d); }
+  const corps = await new Promise((ok) => {
+    if (req.body != null) return ok(req.body);
+    const parts = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n <= 100000) parts.push(c); });
+    req.on('end', () => ok(n > 100000 ? '' : Buffer.concat(parts).toString('utf8')));
+    req.on('error', () => ok(''));
+  });
+  // L'offre : abonnement coupé ⇒ rien ; 9,99 € Vinted ⇒ rien (l'app est fermée) ; sans les calculs ⇒ pas d'argent ni de ventes.
+  // « Pas su » (null) ne coupe pas, comme le widget.
+  const [acces, regle] = await Promise.all([accesVendeur(v.owner).catch(() => null), regleDuVendeur(v.owner).catch(() => null)]);
+  const plan = regle ? regle.plan : null;
+  const droits = { acces, extensionSeule: !!(regle && !routeAppOuverte(porteeApp(regle.plan, regle.plateforme), 'widget')),
+    calculs: plan == null ? null : calculsOuverts(plan), offreCalculs: OFFRE_CIBLE_CALCULS };
+  return contexteVendeur.run({ owner: v.owner }, async () => {
+    const r = await traiterMcp({ methode: req.method, entetes: req.headers || {}, corps, lecteurs: lecteursClaude(v.owner), droits, maintenant: Date.now() });
+    return repondreMcp(r);
+  });
+}
+
+export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille', 'ebayprevues', 'mcp']);
 
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.
   // (Vercel envoie « Authorization: Bearer <CRON_SECRET> » sur les crons).
   res.setHeader?.('Cache-Control','no-store');
+  // (28 déc., lot v18-mcp) Le connecteur Claude : SA porte (le jeton OAuth du vendeur), jamais la clé du cron. Rien d'autre
+  // ne se fait par ce chemin (aucun envoi, aucune écriture : api/_lib/claude-mcp.js n'a que des lectures).
+  if (String((req.query && req.query.moment) || '') === 'mcp') return routeClaudeMcp(req, res);
   const autorise = cronAutorise(req.headers?.authorization);
   if (autorise === null) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
   if (!autorise) { res.status(401).json({error:'clé invalide'});return; }

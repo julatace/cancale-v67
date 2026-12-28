@@ -41,6 +41,12 @@ export const DEBITS = {
   'ia-en-ligne': { parMinute: 20, parHeure: 400 },
   // (27 déc.) les dépôts au journal de l'IA (ia-journal.js) : de petites écritures, une par action de l'IA de Chrome ou par envoi.
   'ia-journal': { parMinute: 40, parHeure: 600 },
+  // (28 déc., lot v18-mcp) LE CONNECTEUR CLAUDE (POST /mcp, api/ship-reminders.js) : chaque appel d'outil relit les lectures du
+  // bilan (gardées 60 s). Par CONNEXION (vendeur + connexion) : une conversation enchaîne quelques outils, pas des centaines.
+  // `claude-jeton` : par jeton présenté, AVANT toute lecture de base (les appels de Claude partagent les adresses IP de ses
+  // serveurs : jamais de frein par adresse ici, il bloquerait tous les vendeurs ensemble).
+  claude: { parMinute: 20, parHeure: 300 },
+  'claude-jeton': { parMinute: 30, parHeure: 400 },
   // ── (24 déc., prop. 43 « charge », lancement — accord de Julien : « balance les 50 ») LES ROUTES COÛTEUSES QUI N'AVAIENT
   // AUCUN FREIN PAR VENDEUR. Plafonds LARGES : un usage réel (plusieurs Chrome, l'app, le téléphone, comptes illimités) reste
   // loin dessous ; seule une boucle (onglet dupliqué qui s'emballe, script, extension dans dix profils) les touche.
