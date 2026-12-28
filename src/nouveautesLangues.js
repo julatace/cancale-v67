@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Grafici più semplici: punti collegati", "Venduto e ricevuto in linea, i marchi a torta."],
     de: ["Einfachere Diagramme: verbundene Punkte", "Verkauft und erhalten als Linie, Marken als Torte."],
   },
+  'brancher-claude': {
+    en: ["Ask Claude about your figures", "Connect Claude to VRM, read-only."],
+    es: ["Pregunta tus cifras a Claude", "Conecta Claude a VRM, solo lectura."],
+    it: ["Chiedi i tuoi numeri a Claude", "Collega Claude a VRM, in sola lettura."],
+    de: ["Frag Claude nach deinen Zahlen", "Verbinde Claude mit VRM, nur lesend."],
+  },
   'chiffres-compte': {
     en: ["The extension names the account of each figure", "“This account” or “All your accounts”, as in the app."],
     es: ["La extensión dice la cuenta de cada cifra", "«Esta cuenta» o «Todas tus cuentas», como en la app."],

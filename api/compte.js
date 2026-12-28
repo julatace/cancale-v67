@@ -114,7 +114,10 @@ import { traiterAppareils, lireJournal } from './_lib/securite-compte.js';
 import { verifierNouvelAppareil } from './_lib/appareil-nouveau.js';   // (10 nov., lot H)
 import { traiterAgenda } from './_lib/agenda-ics.js';
 import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
-import { traiterAidant } from './_lib/aidant-lien.js';   // (16 nov., lot partage-aidant) le stock en lecture seule pour un aidant sans compte
+import { traiterAidant } from './_lib/aidant-lien.js';
+// (28 déc., lot v18-mcp) « Brancher Claude » : l'OAuth 2.1 + PKCE du connecteur (api/_lib/claude-acces.js) ; le serveur MCP lui-même
+// est servi par api/ship-reminders.js (`?moment=mcp`), où vivent les lectures du bilan.
+import { metaRessource, metaServeur, inscrireClient, autoriser, voirDemande, accorder, jeton as jetonClaude, revoquer as revoquerClaude, connexionsVendeur, cleSignature as cleClaude } from './_lib/claude-acces.js';   // (16 nov., lot partage-aidant) le stock en lecture seule pour un aidant sans compte
 import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
@@ -2370,6 +2373,75 @@ async function comptable(req, res) {
 // (16 nov., lot partage-aidant) Le lien de l'aidant : `j` = le jeton (sans session, GET seulement, le stock
 // projeté, débit limité par adresse ET par jeton) ; sinon la session du vendeur (créer, publier, couper).
 // Règle : api/_lib/aidant-lien.js.
+// (28 déc., lot v18-mcp) « BRANCHER CLAUDE » — l'OAuth du connecteur. Étapes publiques (métadonnées, inscription, autorisation,
+// jeton, révocation : ce sont les serveurs de Claude qui appellent, sans session VRM) et étapes à SESSION (l'accord du vendeur,
+// SES connexions). Règle : api/_lib/claude-acces.js ; tenu par scripts/audit-claude-mcp.cjs.
+async function claudeOauth(req, res) {
+  const etape = String((req.query && req.query.etape) || '');
+  const m = req.method;
+  const cle = process.env.SUPABASE_SERVICE_KEY || '';
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const sig = cleClaude(process.env);
+  if (etape === 'ressource' || etape === 'serveur') {
+    if (m !== 'GET' && m !== 'HEAD') return repondre(res, 405, { error: 'method_not_allowed' });
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return repondre(res, 200, etape === 'ressource' ? metaRessource() : metaServeur());
+  }
+  if (!cle || !sig) return repondre(res, 503, { error: 'temporarily_unavailable' });
+  // Le corps : JSON (inscription, app) ou formulaire (jeton, révocation — RFC 6749). Illisible ⇒ 400.
+  const corpsDe = async () => {
+    const b = await corpsBrut(req);
+    const t = b && b.length ? b.toString('utf8') : '';
+    if (t.length > 20000) return null;
+    const type = String((req.headers && req.headers['content-type']) || '');
+    if (/application\/x-www-form-urlencoded/i.test(type)) return Object.fromEntries(new URLSearchParams(t));
+    if (!t) return {};
+    try { const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; }
+  };
+  if (etape === 'inscrire') {
+    if (m !== 'POST') return repondre(res, 405, { error: 'method_not_allowed' });
+    const c = await corpsDe();
+    if (!c) return repondre(res, 400, { error: 'invalid_client_metadata' });
+    const r = inscrireClient(c, sig);
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'autoriser') {
+    if (m !== 'GET') return repondre(res, 405, { error: 'method_not_allowed' });
+    const r = autoriser(req.query || {}, sig);
+    if (r.status === 302) { res.setHeader('Location', r.location); res.status(302); return res.end(); }
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'jeton' || etape === 'revoquer') {
+    if (m !== 'POST') return repondre(res, 405, { error: 'method_not_allowed' });
+    const c = await corpsDe();
+    if (!c) return repondre(res, 400, { error: 'invalid_request' });
+    const r = etape === 'jeton' ? await jetonClaude({ base: SUPABASE_URL, cle, env: process.env, corps: c }) : await revoquerClaude({ base: SUPABASE_URL, cle, env: process.env, corps: c });
+    res.setHeader('Pragma', 'no-cache');
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'voir') {
+    if (m !== 'GET') return repondre(res, 405, { ok: false });
+    const r = voirDemande(String((req.query && req.query.d) || ''), sig);
+    return repondre(res, r.status, r.body);
+  }
+  if (etape === 'accord' || etape === 'connexions') {
+    const user = await vendeurExige(req, res);
+    if (!user) return;
+    const corps = m === 'POST' ? await corpsDe() : null;
+    if (m === 'POST' && !corps) return repondre(res, 400, { ok: false, erreur: 'corps-invalide' });
+    if (etape === 'accord') {
+      if (m !== 'POST') return repondre(res, 405, { ok: false });
+      const r = await accorder({ base: SUPABASE_URL, cle, env: process.env, user, corps, acces: accesVendeur });
+      return repondre(res, r.status, r.body);
+    }
+    const r = await connexionsVendeur({ base: SUPABASE_URL, cle, env: process.env, user, methode: m, corps });
+    return repondre(res, r.status, r.body);
+  }
+  return repondre(res, 404, { error: 'not_found' });
+}
+
 async function aidant(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
   let user = null, corps = null;
@@ -3699,6 +3771,7 @@ export default async function handler(req, res) {
   if (mode === 'catalogue') return (m === 'GET' || m === 'POST') ? catalogue(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'agenda') return (m === 'GET' || m === 'POST') ? agenda(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'comptable') return (m === 'GET' || m === 'POST') ? comptable(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'claude') return claudeOauth(req, res);   // (28 déc., lot v18-mcp) le connecteur Claude (OAuth)
   if (mode === 'aidant') return (m === 'GET' || m === 'POST') ? aidant(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'journal') return m === 'GET' ? journalVrm(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   // (5 nov.) Les e-mails de l'essai gratuit : état, choix, lien de désinscription.

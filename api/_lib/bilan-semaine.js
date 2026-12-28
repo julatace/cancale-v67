@@ -205,7 +205,13 @@ export function calculerBilan(e) {
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).
-  for (const l of vf.lignes) if (dansSemaine(l.ts, debut, fin)) { n += 1; eur += l.eur; if (!meilleure || l.eur > meilleure.eur) meilleure = { eur: l.eur, plateforme: l.plateforme, tx: l.tx || '' }; }
+  // (28 déc., lot v18-mcp) + LA PART DE CHAQUE SITE : les MÊMES lignes, triées par `plateforme` (l'outil « ventes » de
+  // Claude, api/_lib/claude-mcp.js) — aucune règle de plus ; la somme des parts = `n` / `eur`.
+  const parPlateforme = {};
+  for (const l of vf.lignes) if (dansSemaine(l.ts, debut, fin)) {
+    n += 1; eur += l.eur; if (!meilleure || l.eur > meilleure.eur) meilleure = { eur: l.eur, plateforme: l.plateforme, tx: l.tx || '' };
+    const pp = parPlateforme[l.plateforme] || (parPlateforme[l.plateforme] = { n: 0, c: 0 }); pp.n += 1; pp.c += Math.round(l.eur * 100);
+  }
   const manqueVendu = [...manque];
   if (vf.sansDate) manqueVendu.push(`${vf.sansDate} vente${vf.sansDate > 1 ? 's' : ''} Leboncoin sans date`);
   manqueVendu.push(...phraseNc((vf.nonComptees || []).filter((x) => x.ts == null || dansSemaine(x.ts, debut, fin))));
@@ -216,6 +222,7 @@ export function calculerBilan(e) {
   // (9 déc.) La part eBay : les MÊMES lignes, triées (src/ebay/recapSemaine.js) ; eBay illisible ⇒ « pas su ».
   out.ebay = partEbaySemaine({ lignes: vf.lignes, nonComptees: vf.nonComptees, ebayLu: Array.isArray(e.ebay), debut, fin });
   out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure,
+    parPlateforme: Object.fromEntries(Object.entries(parPlateforme).map(([k, v]) => [k, { n: v.n, eur: v.c / 100 }])),
     comptesPasRelus, mailsVente, ...(vintedLisible ? {} : { vintedIllisible: true }) };
 
   // ── REÇU : `ventesDeclarables`, au jour du VERSEMENT ──

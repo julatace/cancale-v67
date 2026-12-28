@@ -546,6 +546,7 @@ import { poseEgale, useEtatEgal, useIdentiteStable } from "./poseEgale.js";
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
+import { demandeClaude, oublierDemandeClaude, ecouterDemandeClaude } from './claudeDemande.js';   // (28 déc., lot v18-mcp) brancher Claude
 import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
 const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.) « Tâches », en bas à droite, à l'ordinateur seulement
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
@@ -1367,6 +1368,9 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 // (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
+// (28 déc., lot v18-mcp) « Brancher Claude » : l'écran d'accord, à la demande (src/BrancherClaude.jsx). La demande de l'adresse
+// (`?claude=`) est captée au chargement par src/claudeDemande.js (un petit module : retirée de l'adresse, gardée dans l'onglet).
+const AccordClaude = lazySur(() => import("./BrancherClaude.jsx").then((m) => ({ default: m.AccordClaude })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
@@ -17665,6 +17669,7 @@ const ICON_PATHS = {
   copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
   doc: <><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></>,
   chat: <><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></>,
+  prise: <><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></>,   // (28 déc.) brancher Claude
   home: <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>,
   receipt: <><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></>,
   mail: <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
@@ -21067,6 +21072,14 @@ function BandeauSuppressionPrevue({ tab }) {
       <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={annuler} chargement={occupe} attrs={{'data-bandeau-suppression-annuler':''}}>{occupe ? tr('popups.suppr.enCours') : tr('popups.suppr.annuler')}</Natif.Bouton>
     </div>
   );
+}
+// (28 déc., lot v18-mcp) Claude demande à se brancher (`?claude=`) : l'écran d'accord, une fois connecté (monté sous la session).
+function AccordClaudeEnAttente() {
+  const [, force] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => ecouterDemandeClaude(force), []);
+  const d = demandeClaude();
+  if (!d) return null;
+  return <React.Suspense fallback={null}><AccordClaude demande={d} enTete={enTeteSession} aller={(u) => { try { window.location.assign(u); } catch (_) {} }} fermer={oublierDemandeClaude} Bouton={Bouton} SheetShell={SheetShell} z={Z_CONFIRMATION}/></React.Suspense>;
 }
 function BandeauConfirmationAdresse({ onVoir }) {
   const [, force] = React.useReducer((n) => n + 1, 0);
@@ -39911,6 +39924,7 @@ function AppCoeur() {
         <BandeauAnnonce/>
         {!baseKO && <BandeauStatut/>}
         <BandeauConfirmationAdresse onVoir={() => { ouvrirEmailsRelier('adresses'); setTab('emails'); }}/>
+        {authState.user && <AccordClaudeEnAttente/>}
         <DemandeCodeDiscord/>
         {/* Les photos de Vinted qui ne s'affichent pas ICI : dit UNE fois,
             sur la coque, pour tous les écrans (src/photosVinted.js). */}

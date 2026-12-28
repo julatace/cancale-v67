@@ -66,6 +66,38 @@
   ],
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "/api/ship-reminders?moment=mcp"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/compte?mode=claude&etape=ressource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "/api/compte?mode=claude&etape=ressource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/compte?mode=claude&etape=serveur"
+    },
+    {
+      "source": "/oauth/register",
+      "destination": "/api/compte?mode=claude&etape=inscrire"
+    },
+    {
+      "source": "/oauth/authorize",
+      "destination": "/api/compte?mode=claude&etape=autoriser"
+    },
+    {
+      "source": "/oauth/token",
+      "destination": "/api/compte?mode=claude&etape=jeton"
+    },
+    {
+      "source": "/oauth/revoke",
+      "destination": "/api/compte?mode=claude&etape=revoquer"
+    },
+    {
       "source": "/f/:jeton([A-Za-z0-9_.-]{40,80})",
       "destination": "/api/compte?mode=facture-lien&j=:jeton"
     },
