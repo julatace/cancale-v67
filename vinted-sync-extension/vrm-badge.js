@@ -116,6 +116,14 @@ function vrmVerifVisible(sel) {
     } catch (_) {}
     return n;
   }
+  // (28 déc., v18-boutons) <pourquoi-garde-regle> Un « Pourquoi ? » (une explication, un journal) ouvert par SON toucher restait ouvert
+  //    jusqu'au rendu suivant — 1,5 s plus tard, à la capture suivante de Vinted, il se refermait : « le bouton ne marche pas ».
+  //    Ces volets-là ne sont jamais refermés par le panneau lui-même : ouverts avant le rendu, ils le restent après (même classe,
+  //    mêmes attributs, même titre). Les menus et les volets que le panneau ouvre ou ferme selon SON état ne sont pas concernés.
+  const PQ16 = 'details:is(.pq5, .pq6, .pq7, .rr3-pq, .rq9-pq, .or9-p, .ag6-j, .prog6-j, .refus, .et10-sautes, .fav-haut-pq, .aide6-q)';
+  const clePq16 = (x) => { const s = x.querySelector(':scope > summary'); return x.className + '|' + Array.from(x.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value).sort().join(',') + '|' + (s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : ''); };
+  function pqOuverts16(el) { const m = new Map(); try { for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); } } catch (_) {} return m; }
+  function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; } } catch (_) {} }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -129,7 +137,9 @@ function vrmVerifVisible(sel) {
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
     garderImages(d.body, imgsAvant);   // avant d'entrer dans la page : l'image chargée y est posée telle quelle
+    const ouverts = pqOuverts16(el);
     el.replaceChildren(...Array.from(d.body.childNodes));
+    pqRouvrir16(el, ouverts);
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];

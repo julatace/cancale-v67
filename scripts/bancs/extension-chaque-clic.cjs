@@ -249,7 +249,9 @@ const compte = (l) => l.reduce((o, a) => { o[a] = (o[a] || 0) + 1; return o; }, 
           if (A.absent) { R.perdus.push(nom + ' (introuvable dans un monde neuf)'); continue; }
           noter(nom, A, 'clic');
           ligne.A = { ecran: A.ecran, ecritures: A.ecritures, ouvert: A.ouvert, adresse: A.adresse, ecriture: A.ecriture };
-          if (effet(A, false)) R.perdus.push(`${nom} — clic perdu quand le panneau se redessine pendant l'appui${B.rerendu ? '' : ' (rendu pas tombé)'}`);
+          // Un clic dont le SEUL effet est d'écrire le stockage (le choix déjà courant rangé à nouveau) : B l'a écrit aussi ⇒ il a porté.
+          const seulStockage = A.ecriture && !A.ecran && !A.ecritures.length && !A.ouvert && !A.adresse;
+          if (effet(A, false) && !(seulStockage && B.ecriture)) R.perdus.push(`${nom} — clic perdu quand le panneau se redessine pendant l'appui${B.rerendu ? '' : ' (rendu pas tombé)'}`);
           else if (!c.courant) R.morts.push(`${nom} [${c.s}]`);
         }
         const X = A && effet(A, false) ? A : B;
