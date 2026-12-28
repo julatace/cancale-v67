@@ -26,7 +26,7 @@ export default {
   "claude.accord.demande": "{hote} demande à lire ton compte VRM.",
   "claude.accord.lecture": "Lecture seule : rien n’est envoyé, modifié ni supprimé.",
   "claude.accord.quoi": "Ventes, argent, colis, annonces en ligne, messages non lus.",
-  "claude.accord.couper": "Tu coupes quand tu veux : Paramètres → Mon compte → Brancher Claude.",
+  "claude.accord.couper": "Tu coupes quand tu veux : Paramètres → Compte et abonnement → Brancher Claude.",
   "claude.accord.autoriser": "Autoriser",
   "claude.accord.refuser": "Refuser",
   "claude.accord.retour": "Retour vers Claude…",
