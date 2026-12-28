@@ -6,7 +6,8 @@
 // l'extension par scripts/recopier-gardes-extension.cjs.
 // ⚠️ L'annonce est donnée par l'appelant, trouvée par IDENTIFIANT (jamais un titre qui ressemble) ; pas lue ⇒ le titre de la
 // vente, et c'est dit (`repli`). Sans rien à écrire, le bordereau sort tel quel.
-import { reglageTampons, aEcrire, avecEtiquetage, avecCasesEtiquetage, texteDuCartouche, etiquetageDe, titreCourt, MOTS_SKU } from '../impression/tampons.js';
+import { reglageTampons, aEcrire, avecEtiquetage, avecCasesEtiquetage, texteDuCartouche, etiquetageDe, titreCourt, etiquetteSansNum, MOTS_SKU } from '../impression/tampons.js';
+import { motsTamponRetour } from '../impression/retoursLot.js';
 import { numeroDuVendeur, valeurValide, cleAnnonceVendeur } from './numeroVendeur.js';
 
 export const CHOIX_ETIQUETTE = Object.freeze(['titre', 'mots_titre', 'mots_desc', 'numero', 'rien', 'vrm']);
@@ -33,7 +34,14 @@ export function avecChoixEtiquette(brut, choix, mots) {
 // `numeroVrm` : le N° de VRM de CETTE annonce ; `ranges` : `vrm_numeros_vendeur` ; `reglageNumero` : `vrm_numero_vendeur`.
 // Rend { choix, grand, petit, repli } — `repli` : pourquoi ce n'est pas ce qu'il a choisi (annonce-pas-lue · numero-pas-trouve ·
 // numero-ambigu · numero-vrm-absent · offre · ''). Rien à écrire ⇒ grand et petit vides.
-export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '', ranges = null, reglageNumero = null, site = 'vinted', support = 'a4', vrmPermis = false } = {}) {
+// (28 déc., lot tampon — Julien : « l'extension, il n'y a pas de tamponnage […] dans l'application, il y a ») LE N° DE VRM
+// s'écrit COMME DANS L'APP (src/ecrans/Impression.js `poserBordereau`, src/abonnement/numerosOffre.js `numeroDuTampon`) :
+//   · offre qui donne les N° de VRM (19,99 € et plus) et N° connu par IDENTITÉ ⇒ « N° 124 » et le titre ;
+//     pas de N° sûr ⇒ « <titre> · N° ? » (`sansNum(titre)`, le libellé traduit de l'app, `etiquetteSansNum`) — jamais deviné ;
+//   · offre sans N° de VRM (9,99 €) ⇒ SON numéro écrit dans SON annonce (`numeroEcrit` : SA règle `vrm_numero_ecrit`,
+//     `lireNumeroEcrit`), sinon le TITRE seul — jamais « N° ? », jamais un N° du pool ;
+//   · offre PAS LUE (`offreLue: false`) ⇒ le titre seul et c'est dit (`repli: 'offre-pas-lue'`) : rien d'inventé.
+export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '', ranges = null, reglageNumero = null, site = 'vinted', support = 'a4', vrmPermis = false, offreLue = true, numeroEcrit = '', sansNum = null } = {}) {
   const { choix } = choixEtiquette(brut, support);
   const net = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
   const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
@@ -43,9 +51,13 @@ export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '
   if (choix === 'titre') return { choix, grand: titreCourt(titre, MAX_LIGNE), petit: '', repli: annonce ? '' : 'annonce-pas-lue' };
   const r = reglageTampons(brut), c = support === 'th' ? r.th : r.a4;
   if (choix === 'vrm') {
-    if (!vrmPermis) return auTitre('offre');
-    const n = net(numeroVrm);
-    if (!n) return auTitre('numero-vrm-absent');
+    if (!vrmPermis && offreLue === false) return auTitre('offre-pas-lue');
+    const n = net(vrmPermis ? numeroVrm : numeroEcrit);
+    if (!n && !vrmPermis) return auTitre('offre');
+    if (!n) {
+      const q = etiquetteSansNum(titreVente || titre, { avec: typeof sansNum === 'function' ? sansNum : null, seul: typeof sansNum === 'function' ? sansNum('') : '' });
+      return q ? { choix, grand: q, petit: '', repli: 'numero-vrm-absent' } : auTitre('numero-vrm-absent');
+    }
     const t = texteDuCartouche({ ...c, taille: false }, { numero: n, titre: titreCourt(titre, MAX_LIGNE) });
     return { choix, grand: `N° ${t.numero}`, petit: t.titre || '', repli: '' };
   }
@@ -62,4 +74,16 @@ export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '
   const sku = etiquetageDe(r, c, { titre, description });
   if (!sku || sku.etat !== 'lu') return auTitre('annonce-pas-lue');
   return { choix, grand: sku.sku, petit: '', repli: choix === 'mots_titre' && !annonce ? 'annonce-pas-lue' : '' };
+}
+
+// (28 déc., lot tampon) LE BORDEREAU DE RETOUR d'un achat, comme l'app (`cartoucheTampon`, retour) : « RETOUR » en grand, cerné,
+// le N° de l'article relié à CET achat (`numerosParAchat`, par SON n° de transaction) selon la MÊME porte de l'offre que les
+// ventes, le titre, « Achat renvoyé · pas une vente ». Quel que soit le réglage des ventes (« Rien » compris), comme l'app.
+// `t(cle)` : les mots de l'app (impr.retour.pdfHaut / pdfBas). Rend { lignes, cadre: true, repli }.
+export function texteRetour({ num = '', titre = '', vrmPermis = false, offreLue = true, numeroEcrit = '' } = {}, t = null) {
+  const net = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+  const n = vrmPermis ? net(num) : offreLue === false ? '' : net(numeroEcrit);
+  const m = motsTamponRetour({ num: n }, t), tt = titreCourt(net(titre), MAX_LIGNE);
+  const repli = !vrmPermis && offreLue === false ? 'offre-pas-lue' : '';
+  return { lignes: [{ t: m.haut, g: true, k: 'tres' }, ...(m.num ? [{ t: m.num, g: true, k: 'grand' }] : []), ...(tt ? [{ t: tt, g: false, k: 'petit' }] : []), { t: m.bas, g: true, k: 'petit' }], cadre: true, repli, grand: m.haut };
 }

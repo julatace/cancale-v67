@@ -37,7 +37,10 @@ function monter({ casse = null } = {}) {
     dit(!f.ctx.lus.some((q) => /select=data(&|$)/.test(q) && /bordretour|label/.test(q)) && !f.ctx.lus.some((q) => /pdfB64/.test(q)), 'A6 la liste ne lit jamais les PDF'); }
   { const l = await achats(monter({ casse: (q) => /bordretour|retourdemande/.test(q) })), r = (l.get('700001') || {}).retour; dit(r && r.pasLu === true && r.pdf === false, 'A7 lecture ratée ⇒ « pas pu lire », jamais « pas de bordereau »', r); }
   { const f = monter(), B = f.ctx.bordereauRetour; if (typeof B !== 'function') dit(false, 'B1 imprimer le bordereau de retour'); else {
-      const r = await B({ tx: '700002', compte: UID }, S); dit(r && r.ok && r.pdfs.length === 1 && r.pdfs[0].b64 === PDF && !r.pdfs[0].etiquette, 'B1 SON PDF, tel quel, sans N° tamponné', r && r.code);
+      const r = await B({ tx: '700002', compte: UID }, S); // (28 déc., lot tampon — Julien : « même pour les retours, il n'y a pas de tamponnage ») SON PDF, et le cartouche RETOUR de l'app
+      //    par-dessus (audit-tampon-extension) ; aucun article relié à CET achat ⇒ aucun N° (jamais deviné).
+      const et = r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette, lg = (et && et.lignes || []).map((x) => x.t);
+      dit(r && r.ok && r.pdfs.length === 1 && r.pdfs[0].b64 === PDF && lg[0] === 'RETOUR' && !lg.some((t) => /N°/.test(t)), 'B1 SON PDF, le cartouche RETOUR, aucun N° inventé', JSON.stringify(et || (r && r.code)));
       dit((await B({ tx: '700001', compte: UID }, S)).code === 'manque', 'B2 pas encore créé ⇒ « manque »'); dit((await B({ tx: 'abc', compte: UID }, S)).code === 'invalide' && (await B({ tx: '700002', compte: UID }, { tab: { id: 9, url: 'https://exemple.test/' } })).ok === false, 'B3 refusé hors du panneau ou sans n°');
       const g = monter({ casse: (q) => /pdfB64/.test(q) }); dit((await g.ctx.bordereauRetour({ tx: '700002', compte: UID }, S)).code === 'pas-su', 'B4 lecture ratée ⇒ « pas su »'); dit(!f.j.vinted.some((v) => v.methode !== 'GET'), 'B5 rien n’est envoyé à Vinted'); } }
   const ui = fs.readFileSync(UI, 'utf8'); dit(/on === 'retours' \? \(L\.retours\.length \? cartesRetour11\(L\.retours\)/.test(ui) && /data-retour-bord=/.test(ui) && /action: 'bordereauRetour'/.test(ui) && /data-retour-obtenir/.test(ui), 'C1 l’onglet Retours : une carte par retour, « Imprimer » ou « Obtenir le bordereau »');

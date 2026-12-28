@@ -72,7 +72,9 @@ export { qualiteDePixels, jugerTaille, avisPhotos, COTE_QUALITE } from './src/qu
 export { ventesFaites, classifyOrderStatus, montantCommandeLu, compteEcarteChoix } from './api/_lib/ventes-regle.js';   // (28 déc., v18-stats) VENDU d'un compte au panneau = la règle de l'app (miroir d'App.jsx, audit-bilan-semaine)
 export { comptesHorsTotaux } from './src/rolesComptes.js';   // (28 déc., v18-stats) les comptes hors des totaux : écartés ET personnels
 export { annoncesStagnantes, selectionStagnantes, PLAFOND_UN_COUP as STAGNANTES_PLAFOND } from './src/republier/stagnantes.js';   // (24 déc., train ext 19, stagpanneau) « Ces N annonces stagnent » : la règle de l'app (quoiRepublier)
-export { avecChoixEtiquette, texteEtiquette, choixEtiquette, CHOIX_ETIQUETTE } from './src/etiquetage/etiquetteBordereau.js';   // (26 déc.) ce qui s'écrit sur le bordereau : le réglage de l’app (vrm_tampons)
+export { avecChoixEtiquette, texteEtiquette, texteRetour, choixEtiquette, CHOIX_ETIQUETTE } from './src/etiquetage/etiquetteBordereau.js';   // (26 déc.) ce qui s'écrit sur le bordereau : le réglage de l’app (vrm_tampons)
+export { numerosDouteux, numerosParAchat } from './src/impression/numerosDouteux.js';   // (28 déc., lot tampon) les N° qui demandent avant le tampon ; le N° d'un retour par SON achat
+export { lireNumeroEcrit, lireReglageNumeroEcrit as reglageNumeroEcrit } from './src/numeroEcrit.js';   // (28 déc., lot tampon) SON numéro écrit (9,99 €), comme numeroDuTampon
 export { reglageTampons, aEcrire as tamponsAEcrire, MOTS_SKU } from './src/impression/tampons.js';
 export { jugerConversation, reglageGarde, motsDeFamille, motAffiche, FAMILLES_GARDE } from './src/bordereaux/gardeConversation.js';   // (26 déc.) les mots qui arrêtent le bordereau automatique
 export { pbLibre, pbGestesDe, pbListe, pbNombre, pbPeutBouger, pbGeste, pbPourCompte } from './src/enAttente/publications.js';   // (27 déc.) la liste « Publications en attente »

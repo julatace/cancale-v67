@@ -3493,3 +3493,15 @@ sauf `vrm_banc_aide_recto`) ; banc `aide-recto-une-fois`.
 
 **En passant** : `audit-impression` rendait « 0 au rouge » SANS rien contrôler (un morceau vide comptait comme absent,
 `R` nul) : il exécute de nouveau ses 36 contrôles.
+
+## 28 déc. 2026 · Le tampon de l'extension = celui de l'app, ventes ET retours (lot tampon)
+Julien : « l'extension, il n'y a pas de tamponnage de bordereau, je crois. Et même pour les retours, il n'y a pas de tamponnage. Dans l'application, il y a. »
+**Ce qui manquait (code d'avant, 5c9c93a777)** : `bordereauxUnPdf` ne tamponnait que si la question « quoi écrire » avait reçu une réponse (`pose = ctx.vu`) — jamais choisi ⇒ le PDF brut ; `bordereauRetour` rendait le PDF tel quel (« aucun N° tamponné ») ; Pro sans N° ⇒ le titre seul (l'app écrit « titre · N° ? ») ; 9,99 € ⇒ jamais SON numéro écrit (`vrm_numero_ecrit`) ; aucune question avant un N° douteux.
+**Ce qui est fait** : une règle, recopiée par script (`scripts/recopier-gardes-extension.cjs` : `texteEtiquette`/`texteRetour`, `numerosDouteux`, `numerosParAchat`, `lireNumeroEcrit` ; `scripts/recopier-tampon-extension.cjs` : bloc `<fiche-a-verifier>` d'App.jsx, mots du cartouche et de la question en 5 langues, `--verifie`). `confirmerNumerosAVerifier` (App.jsx) et `buyNumByTxn` (Comptabilité) appellent la même règle (`src/impression/numerosDouteux.js`).
+- Vente, offre « numéros de VRM » (Pro) : le N° de L'ANNONCE de cette transaction (jamais le titre ; deux n° d'annonce ⇒ aucun), sinon « titre · N° ? ».
+- 9,99 € : ce que SON choix (`vrm_tampons`) donne ; sans choix ⇒ le réglage de l'app : SON numéro marqué dans SON annonce (`lireNumeroEcrit`, comme l'app), sinon le titre.
+- Offre pas lue : le titre seul, jamais de N°, « Offre pas lue : titre seul, sans N° » (l'app, elle, traite `plan == null` comme permis — écart signalé, pas changé).
+- Retour : cartouche encadré « RETOUR · N° · titre · Achat renvoyé · pas une vente » ; le N° seulement par la fiche reliée à CET achat (`buyFromId`) et seulement en Pro ; sinon sans N°.
+- N° douteux (deux articles, ou donné pendant la panne et pas vérifié) ⇒ la question de l'app dans le panneau, « Annuler » n'imprime rien. « J'ai vérifié » vaut pour cette impression (l'extension n'écrit pas `main`, donc pas `cartonVerifie`).
+- Rendu : une bande blanche en haut de la page 1, le contenu réduit de 3 à 20 % (jamais un code couvert) — pas le moteur de zones blanches de l'app (pdf.js), trop lourd pour l'extension.
+**Preuves** : `audit-tampon-extension.cjs` (le vrai background.js + vrm-pdf.js, PDF inventés ; 30 verts ; 20 rouges sur le code d'avant ; `--mutations` 12/12 rouges ; `--captures <dossier>` rend les PNG). Audits ajustés (même règle, prouvée par mutation) : `audit-bordereau-extension` (« jamais choisi »), `audit-retours-panneau` B1, `audit-impression-une-face` D4b, `audit-impression-carton` (exécute la règle partagée).
