@@ -3493,3 +3493,28 @@ sauf `vrm_banc_aide_recto`) ; banc `aide-recto-une-fois`.
 
 **En passant** : `audit-impression` rendait « 0 au rouge » SANS rien contrôler (un morceau vide comptait comme absent,
 `R` nul) : il exécute de nouveau ses 36 contrôles.
+
+## 28 déc. · Colis à retirer : l'e-mail de chaque preuve (lot mailpreuve)
+
+Julien : « sur les colis à retirer, je veux bien le lien à chaque fois du mail. Tu vois, quand on clique dessus et qu'on
+fait détail, mettre le lien du mail qui a permis de voir que c'était bien ça. Comme ça, si on a un doute, on vérifie. »
+
+**Mesuré dans le code** : une ligne `email_track_*` est réécrite par chaque e-mail du même colis (en route, disponible,
+rappels, retiré) ; elle ne gardait que `emailRecu` = l'e-mail qui l'a écrite EN DERNIER (souvent un rappel), et la ligne
+Vinted « ton achat t'attend » (`ligneArrivee`) n'en gardait aucun. Le détail (comptoir → « Détails », la feuille `qrView`)
+ne montrait aucun e-mail.
+
+**Fait** :
+- serveur (`api/_lib/preuves-email-colis.js`, appelé par `api/email-inbound.js` et `ligneArrivee`) : la ligne garde
+  l'identité (`email_reception_{empreinte du Message-ID}`) de l'e-mail de CHAQUE preuve — `emailArrivee` (le premier
+  « disponible », un rappel ne le remplace pas), `emailCode` (l'e-mail qui écrit le code montré ; un code plus récent ⇒
+  SON e-mail), `emailFin` (retiré / renvoyé). Sans Message-ID ou sans réception : rien n'est posé. Des scalaires de premier
+  niveau ⇒ portés par `meta` (aucune lecture de l'app ne change, jamais `select=data`) ;
+- app (`src/preuvesEmailRetrait.js`) : la feuille du détail a « Preuves », une ligne par e-mail (rôles réunis) et
+  « Voir l'e-mail » qui ouvre CET e-mail dans la lecture de la boîte (`LectureEmailPreuve`, src/BoiteEmails.jsx, route
+  `lire=` filtrée par SON owner, portail + `FermeAuRetour`, ni geste ni « lu ») ; disparu ⇒ « E-mail introuvable » ;
+  ligne d'avant le 28 déc. ⇒ « Dernier e-mail de ce colis » (dit tel quel) ; code lu dans la conversation ⇒ « Lu sur
+  Vinted par l'extension » (jamais l'e-mail d'un autre code) ; la ligne réunie (`fusionLignesMemeSuivi`) prend l'e-mail du
+  code de la moitié qui donne le code.
+- Contrôles : `scripts/audit-mail-preuve.cjs` (exécute la vraie route sur la vie d'un colis), banc
+  `scripts/bancs/colis-mail-preuve.cjs` (390/1512, clair/sombre). Les colis rangés AVANT ce lot n'ont que le dernier e-mail.

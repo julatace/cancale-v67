@@ -45,7 +45,7 @@ async function ouvrir(nav, vp, sombre) {
   const ctx = await nav.newContext({ serviceWorkers: 'block', viewport: vp, ...(tel ? { isMobile: true, hasTouch: true } : {}), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage(); const err = [], lus = []; pg.on('pageerror', (e) => err.push(String(e.message).slice(0, 160)));
   await pg.addInitScript(([uid, sombre]) => { const s = { access_token: 'j', refresh_token: 'r', expires_at: Date.now() + 36e5, user: { id: uid, email: 'v@exemple.test' } };
-    for (const [k, v] of Object.entries({ vrm_session: JSON.stringify(s), vrm_local_owner: uid, vinted_dark: String(!!sombre), vrm_apparence: sombre ? 'sombre' : 'clair', vrm_design_v2: '1', vrm_banc_vends: '1' })) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries({ vrm_session: JSON.stringify(s), vrm_local_owner: uid, vinted_dark: String(!!sombre), vrm_apparence: JSON.stringify(sombre ? 'sombre' : 'clair'), vrm_design_v2: '1', vrm_banc_vends: '1' })) localStorage.setItem(k, v);
     localStorage.removeItem('vrm_banc_dom_ancien'); }, [UID, sombre]);
   const base = async (r) => { const q = r.request(), u = decodeURIComponent(q.url()), m = q.method();
     if (/\/rpc\//.test(u)) return r.fulfill(J(null)); if (m !== 'GET' && m !== 'HEAD') return r.fulfill(J([]));
