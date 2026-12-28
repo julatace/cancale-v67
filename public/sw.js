@@ -73,6 +73,12 @@ self.addEventListener('message', event => {
     event.waitUntil(noterPage(event.source.id, event.data.version, event.data.fichiers).catch(() => {}));
     return;
   }
+  // (28 déc., vitesse-ouverture) La page a vu une NOUVELLE version en ligne sans recharger (« Mettre à jour » proposé) :
+  // ses fichiers d'ouverture sont rangés maintenant, la coquille en dernier (`prechaufferVersion`).
+  if (event.data && event.data.type === 'VRM_PRECHAUFFER_VERSION') {
+    event.waitUntil(prechaufferVersion(event.data.index).catch(() => {}));
+    return;
+  }
   if (event.data && event.data.type === 'STORE_PDF') {
     pdfStore[event.data.id] = event.data.base64;
     if (event.ports[0]) event.ports[0].postMessage({ ok: true });
@@ -215,6 +221,62 @@ async function relireDemarrageGardes() {
     const res = await fetch(p, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
     if (res && res.status === 200 && res.type === 'basic') await ranger(cache, p, res);
   }
+}
+// ── (28 déc., vitesse-ouverture — Julien : « l'application doit être beaucoup plus rapide ») LA NOUVELLE VERSION RANGÉE AVANT
+// D'ÊTRE OUVERTE. Une mise en ligne pendant que l'app est ouverte : la page la voit (src/main.jsx, `autoUpdate`, chaque minute)
+// et propose « Mettre à jour » ; elle se recharge au prochain retour au premier plan (src/miseAJour.js). Ce rechargement
+// partait au RÉSEAU : la coquille gardée était l'ancienne (`versionEnLigne` ≠), et chaque fichier de la nouvelle version
+// (≈ 1,8 Mo compressés : App, sa feuille, Comptabilite…) était téléchargé PENDANT l'écran de démarrage. Ici, dès que la page la
+// voit, ses fichiers d'ouverture sont rangés un par un (jamais une rafale), puis la coquille en DERNIER : l'ouverture suivante
+// la trouve complète et à jour (règle 2 : servie tout de suite), ses fichiers viennent de la réserve.
+// Les MÊMES fichiers que cette ouverture aurait téléchargés de toute façon, plus tôt. Garde-fous : seulement le nom d'un
+// script principal ; seulement si le serveur sert ENCORE cette version (sinon rien) ; une version à la fois ; un fichier qui
+// manque ou un réseau coupé ⇒ la coquille n'est PAS rangée (l'ouverture suivante passe au réseau, comme avant) ; jamais la
+// page d'accueil publique (`data-js-accueil`) ; au plus PRECHAUFFE_MAX fichiers. Rien n'est purgé ici (la page ouverte garde
+// les siens, `VRM_GARDER_VERSION`) : le ménage reste celui de la navigation suivante.
+const RE_PRINCIPAL = /^\/assets\/index-[A-Za-z0-9_-]+\.js$/;
+const PRECHAUFFE_MAX = 300;
+let _prechauffe = null;
+function fichiersOuverture(html) {
+  const sansAccueil = String(html).replace(/\sdata-js-accueil="[^"]*"/g, '');
+  return [...new Set(sansAccueil.match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) || [])].slice(0, PRECHAUFFE_MAX);
+}
+function prechaufferVersion(index) {
+  if (typeof index !== 'string' || !RE_PRINCIPAL.test(index)) return Promise.resolve(false);
+  if (_prechauffe && _prechauffe.index === index) return _prechauffe.p;
+  if (_prechauffe) return _prechauffe.p.then(() => prechaufferVersion(index));
+  const etat = { index, arret: false, p: null };
+  const p = (async () => {
+    const cache = await caches.open(CACHE);
+    const gardee = await cache.match('/');
+    if (gardee && (await principalDe(gardee)) === index && (await coquilleComplete(cache))) return true;   // déjà rangée
+    const fresh = await fetch('/', { cache: 'no-store', credentials: 'same-origin' });
+    if (!fresh || !fresh.ok || fresh.type !== 'basic') return false;
+    const html = await fresh.clone().text();
+    if ((html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0] !== index) return false;   // une AUTRE version est en ligne
+    for (const n of fichiersOuverture(html)) {
+      if (etat.arret) return false;   // une navigation est partie : elle télécharge elle-même ce qui manque
+      if (await cache.match(n)) continue;
+      const r = await fetch(n, { credentials: 'same-origin' });   // réseau coupé : lève, la coquille n'est pas rangée
+      if (!r || r.status !== 200 || r.type !== 'basic') return false;
+      await ranger(cache, n, r);
+    }
+    // Les scripts de démarrage et la coquille se rangent ENSEMBLE, à la fin : jamais une coquille d'une version avec les scripts
+    // d'une autre (audit-demarrage-a-jour).
+    const demarrage = [];
+    for (const n of nomsDemarrage(html)) {
+      const r = await fetch(n, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+      if (!r || r.status !== 200 || r.type !== 'basic') return false;
+      demarrage.push([n, r]);
+    }
+    if (etat.arret) return false;
+    for (const [n, r] of demarrage) await ranger(cache, n, r);
+    await ranger(cache, '/', fresh);
+    return true;
+  })().catch(() => false);
+  etat.p = p.finally(() => { if (_prechauffe === etat) _prechauffe = null; });
+  _prechauffe = etat;
+  return etat.p;
 }
 const DEMARRAGE_AU_RESEAU = new Set();
 async function relireDemarrage(cache) {
@@ -650,6 +712,7 @@ self.addEventListener('fetch', event => {
   //    elle va au réseau, comme les pages légales.
   if (req.mode === 'navigate' && !estCoquille(url)) return;
   if (req.mode === 'navigate') {
+    if (_prechauffe) _prechauffe.arret = true;   // (28 déc.) la navigation télécharge elle-même : le préchauffage s'arrête
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       // (11 nov.) OUVERTURE INSTANTANÉE au 2e lancement : la coquille gardée est

@@ -195,7 +195,7 @@ function PorteInstallation({ children }) {
   const installee = installeeIci();
   return children({ maj, aide: !installee && (iphoneIci() || invite), installee });
 }
-import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
+import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE, doitPrechauffer } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
 // qui la propose UNE fois (src/aideInstallation.js). Plus de mini-bandeau surprise.
@@ -555,6 +555,7 @@ if ('serviceWorker' in navigator) {
   // src/miseAJour.js décide (recharger si rien n'est en cours, sinon « Mettre à
   // jour » discret, une fois par version).
   let cacheeA = null;
+  let prechauffee = null;
   const check = async () => {
     if (reloading) return;
     const fp = await fingerprint();
@@ -580,6 +581,12 @@ if ('serviceWorker' in navigator) {
       reloading = true;
       if (await rechargerVersNouvelle({ cible: fp, raison: 'version' })) return;
       reloading = false;
+    }
+    // (28 déc., vitesse-ouverture) Une nouvelle version vue sans recharger (ou dont le rechargement n'a pas pu partir) : ses
+    // fichiers d'ouverture sont rangés maintenant, une fois par version et par page ; le rechargement suivant (retour au premier
+    // plan, « Mettre à jour ») les trouve sur l'appareil (public/sw.js, `prechaufferVersion`).
+    if (doitPrechauffer({ actuelle: current, serveur: fp, decision: d === 'recharger' ? 'proposer' : d }) && prechauffee !== fp) {
+      try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) { sw.postMessage({ type: 'VRM_PRECHAUFFER_VERSION', index: '/' + fp }); prechauffee = fp; } } catch (_) {}
     }
     if (d === 'recharger' || d === 'proposer') {
       if (window.__vrmMajDispo !== fp) {
