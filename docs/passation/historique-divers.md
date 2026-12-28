@@ -4779,3 +4779,4 @@ Une ligne par chantier.
 
 <!-- déplacé tel quel de CLAUDE.md §9 le 28 déc. -->
 - 24 déc. (Offres, IA, eBay, Migrations, Extension 5.804, Serveur, Compta et interface, Reportés) : `historique-divers.md`, fin. ⚠️ L'IA en ligne reste FERMÉE aux clients jusqu'au banc qualité relancé par Julien.
+- **26 déc. · Julien : « refonte totale dans le style de Vintex, en noir, sobre, minimaliste », app ET extension** ; ⚠️ **puis : « Ne modifie pas sur iPhone, mais sur l'ordi »** ⇒ refonte à l'ORDINATEUR seul, l'iPhone garde son design ; fenêtre Republication refaite, vinted.com, IA (modèle retiré), Observateur 2.3 · `2026-12-26-vintex-et-pannes.md`.

@@ -57700,9 +57700,14 @@ async function importerHistoriqueUn(uid, opts) {
   const horizon = st.tout ? null : Date.now() - IMPORT_HORIZON_MS;
   let n = 0, relance = false;
   delete st.pause;
+  // 28 déc. (rapport de l'observateur du 28 déc. : 4 × 404 sur `my_orders` en 6 h, XHR de la page = `vintedGet` de cet import,
+  //    le seul appelant qui ne lisait pas la pause) : un type dont la liste a répondu 404 depuis moins de 24 h
+  //    (`commandesEnPause`, 5.485) n'est plus demandé ici non plus — un essai par jour, comme la moisson ; l'autre type continue.
+  const enPause = {};
+  for (const [k] of IMPORT_TYPES) enPause[k] = await commandesEnPause(k);
   while (n < IMPORT_PAGES_PAR_PASSAGE) {
-    const ent = IMPORT_TYPES.find(([k]) => !typeImportFini(st[k]));
-    if (!ent) break;
+    const ent = IMPORT_TYPES.find(([k]) => !typeImportFini(st[k]) && !enPause[k]);
+    if (!ent) { if (IMPORT_TYPES.some(([k]) => !typeImportFini(st[k]) && enPause[k])) noterDiag('import_commandes_en_pause'); break; }
     const [k, type, nom] = ent;
     const ty = st[k];
     const p = Math.max(1, Number(ty.page) || 1);
