@@ -133,7 +133,7 @@ réponse ou la correction (voir « Ce qui peut faire refuser » plus bas).
    de la boutique ; l'autre lit encore mais ne fait aucun geste, et la fenêtre de l'icône le dit (« Une seule extension
    VRM »). Supprime quand même l'ancienne. Fais-le quand aucune republication ni envoi aux favoris n'est en cours (une
    mise en ligne déjà commencée par l'ancienne se termine).
-3. **Reconnecte-toi une fois** dans l'extension (carte du logo ou clic droit sur l'icône → « Connexion à VRM »). Tes
+3. **Reconnecte-toi une fois** dans l'extension (la fenêtre de l'icône VRM, ou la carte du logo sur vinted.fr). Tes
    réglages (cadence, automatismes, prix minimum, et depuis 5.775 le rythme de republication et le détail du robot) sont
    dans ton compte VRM : ils reviennent seuls. La fenêtre de l'icône dit ensuite « Prête ✓ » ou le geste qui manque. Ce que l'extension
    gardait seulement sur l'ordinateur (sa session, ses compteurs de l'heure) repart de zéro.

@@ -11,6 +11,7 @@ import frApp from '../../i18n/langues/fr.js';   // tout le français : une scèn
 import { useLangue } from '../../i18n/react.js';
 import { lazySur } from '../../chargementSur.js';
 import { animationDe } from './catalogue.js';
+import { commeAnimation } from '../parcoursClient/etapes.js';   // (28 déc.) Administration → « Parcours client » : ses étapes « app » se jouent ici
 import './scenes.css';
 
 ajouterSourceApp(frApp);
@@ -203,7 +204,7 @@ const Lancee = () => { React.useEffect(() => { document.documentElement.setAttri
 
 export default function Scenes({ id }) {
   useLangue();
-  const a = animationDe(id);
+  const a = animationDe(id) || commeAnimation(id);
   const finir = React.useCallback(() => { try { window.parent.postMessage({ vrmAnimation: 'fini', id }, window.location.origin); } catch (_) {} }, [id]);
   React.useEffect(() => { document.documentElement.setAttribute('data-anim-scene', id); }, [id]);
   if (!a) return <p className="an-sc-erreur" role="alert">{tr('anim.rate')}</p>;

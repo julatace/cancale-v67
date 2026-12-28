@@ -1,0 +1,22 @@
+// es · Administration → « Parcours client » (28 déc., src/admin/parcoursClient/). La source : fr/parcoursClient.js. Mêmes clés, mêmes {variables} (audit-traduction).
+export default {
+  "adm.s.parcours-client": "Recorrido del cliente",
+  "adm.s.parcours-client.sous": "Del registro al primer anuncio",
+  "pcl.intro": "Cada pantalla de un vendedor nuevo, en orden. Comprobado el {date}, con una cuenta inventada.",
+  "pcl.bilan.ok": "Todos los pasos funcionan.",
+  "pcl.bilan.defauts": "{n} paso(s) por corregir.",
+  "pcl.ok": "OK",
+  "pcl.n.vitrine": "La página de inicio",
+  "pcl.n.inscription": "Crear la cuenta",
+  "pcl.n.code-email": "El código recibido por correo",
+  "pcl.n.robot-bienvenue": "La bienvenida del robot",
+  "pcl.n.parcours-sommaire": "Empezar bien",
+  "pcl.n.parcours-plateformes": "Sus sitios",
+  "pcl.n.parcours-extension": "La extensión",
+  "pcl.n.parcours-comptes": "Sus cuentas",
+  "pcl.n.parcours-etiquetage": "Los números",
+  "pcl.n.parcours-pret": "Todo listo",
+  "pcl.n.aujourdhui": "Hoy",
+  "pcl.n.nouveau": "El botón «+»",
+  "pcl.n.premiere-annonce": "Su primer anuncio",
+};

@@ -1,0 +1,22 @@
+// en · Administration → « Parcours client » (28 déc., src/admin/parcoursClient/). La source : fr/parcoursClient.js. Mêmes clés, mêmes {variables} (audit-traduction).
+export default {
+  "adm.s.parcours-client": "Customer journey",
+  "adm.s.parcours-client.sous": "From sign-up to the first listing",
+  "pcl.intro": "Every screen a new seller sees, in order. Checked on {date}, on a made-up account.",
+  "pcl.bilan.ok": "Every step works.",
+  "pcl.bilan.defauts": "{n} step(s) to fix.",
+  "pcl.ok": "OK",
+  "pcl.n.vitrine": "The home page",
+  "pcl.n.inscription": "Creating the account",
+  "pcl.n.code-email": "The code sent by email",
+  "pcl.n.robot-bienvenue": "The robot’s welcome",
+  "pcl.n.parcours-sommaire": "Getting started",
+  "pcl.n.parcours-plateformes": "Their sites",
+  "pcl.n.parcours-extension": "The extension",
+  "pcl.n.parcours-comptes": "Their accounts",
+  "pcl.n.parcours-etiquetage": "The numbers",
+  "pcl.n.parcours-pret": "All set",
+  "pcl.n.aujourdhui": "Today",
+  "pcl.n.nouveau": "The “+” button",
+  "pcl.n.premiere-annonce": "Their first listing",
+};

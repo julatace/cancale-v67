@@ -34,14 +34,15 @@ const Statistiques = lazySur(() => import('./Statistiques.jsx'));
 const RetractationsAdmin = lazySur(() => import('../abonnement/Retractation.jsx').then((m) => ({ default: m.RetractationsAdmin })));   // (26 déc.) à rendre, sur SON toucher
 const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
 const EcranAnimations = lazySur(() => import('./animations/EcranAnimations.jsx'));   // (27 déc., Julien) toutes les animations d'un utilisateur, à rejouer
+const EcranParcoursClient = lazySur(() => import('./parcoursClient/EcranParcoursClient.jsx'));   // (28 déc., Julien) le parcours d'un nouveau client, étape par étape
 const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
 // (23 déc., parametres-coherence — Julien : « un onglet admin en vrai », « que tout soit clair ») Des SECTIONS nommées par ce qu'on
 // vient y voir (comme Réglages d'iPhone) au lieu de six onglets aux noms techniques : l'ordre, le nom et l'icône de chacune. Les
 // panneaux montés sont les mêmes (aucune lecture ajoutée) ; `data-admin-onglet` garde la clé d'hier (liens, bancs).
 // (23 déc., lancement) + « Demandes » : les demandes « Écrire à VRM » (texte masqué, diagnostic, capture sur SON accord).
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'paiements', 'stats', 'affiliation', 'usage', 'animations', 'technique']);
-const ICONE_SECTION = Object.freeze({ pilotage: 'users', demandes: 'chat', paiements: 'euro', stats: 'chart', affiliation: 'cadeau', usage: 'usage', animations: 'play', technique: 'pulse' });
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'paiements', 'stats', 'affiliation', 'usage', 'animations', 'parcours-client', 'technique']);
+const ICONE_SECTION = Object.freeze({ pilotage: 'users', demandes: 'chat', paiements: 'euro', stats: 'chart', affiliation: 'cadeau', usage: 'usage', animations: 'play', 'parcours-client': 'nouveauCompte', technique: 'pulse' });
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
 // L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
 const ongletMemorise = () => {
@@ -95,6 +96,7 @@ export default function EcranAdministration() {
         {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
         {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}
         {onglet === 'animations' ? <EcranAnimations/> : null}
+        {onglet === 'parcours-client' ? <EcranParcoursClient/> : null}
         {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
         {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
       </React.Suspense>
