@@ -130,6 +130,7 @@ import { PasConnectee as PasConnecteeE } from '../agir/Agir.jsx';
 import { DEPS_FACTURE, MicDictee, DEMANDE_RETOUR_EBAY, lireComptesEbay, montantRecuEbay } from '../App.jsx';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { lienApresPublication } from '../ebay/lienPublication.js';
+import { brouillonsPublies } from '../ebay/brouillonPublie.js';   // (28 déc.) le brouillon du même article sort à la publication prouvée
 // (9 déc., lot ebay-lot-boite-defauts) Vendre un lot · boîte et accessoires · défauts (règles pures + morceaux du formulaire).
 import { CLE_DETAILS_EBAY, detailsDe, avecDetails, skuLot, numerosDeSkuLot, photosDuLot, aspectsAccessoires, aspectsAvecAccessoires, composerDescription } from '../ebay/lotDetails.js';
 import { ChoixLotEbay, ResumeLotEbay, PlancherLotEbay, DetailsArticleEbay } from '../ebay/LotDetailsEbay.jsx';
@@ -955,7 +956,7 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
   if (repris && !j.ok && r.code === 409 && /^deja-/.test(String(j.reason || '')) && j.itemId) j = { ok: true, itemId: String(j.itemId), retrouvee: true };
   if (j.ok && j.itemId) {
     const prog = !!quandIso;
-    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) { const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: prog ? 'programme' : 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || (prog ? quandIso : null), fin: j.fin || null, demande: prog ? quandIso : null, sku, enLigneMaintenant: !prog, at: Date.now(), compte, pseudo: '', ...(items[brouillonId].prevu && Number.isFinite(Number(items[brouillonId].prevu.ms)) ? { depuisPrevue: Number(items[brouillonId].prevu.ms) } : {}) }, envoi: { ok: true, at: Date.now() } }; } return items; });
+    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) { const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: prog ? 'programme' : 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || (prog ? quandIso : null), fin: j.fin || null, demande: prog ? quandIso : null, sku, enLigneMaintenant: !prog, at: Date.now(), compte, pseudo: '', ...(items[brouillonId].prevu && Number.isFinite(Number(items[brouillonId].prevu.ms)) ? { depuisPrevue: Number(items[brouillonId].prevu.ms) } : {}) }, envoi: { ok: true, at: Date.now() } }; } brouillonsPublies(items, { pairId: d.pairId || '', numero: (Array.isArray(d.lot) && d.lot.length) ? '' : (d.numero || ''), itemId: String(j.itemId), sku: sku || '', programmee: prog, cle: cleNum }); return items; });   // (28 déc.) les autres brouillons du même article sortent aussi
     try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId || '', numero: d.numero || '', fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
     return prog ? { etat: 'programmee', itemId: String(j.itemId), ms: Date.parse(quandIso) } : { etat: 'en-ligne', itemId: String(j.itemId) };
   }
@@ -1918,7 +1919,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       }
       setRes({ ok: true, url: j.url, itemId: j.itemId, sku: j.sku || null, compte: plusieursPub ? nomComptePub : '', offreMsg: mo ? mo.msg : '', offreOk: !!(mo && mo.ok), offreIssue: mo ? mo.issue : '', avertissements: avert, sponsorMsg, programme: prog && j.demande && !j.enLigneMaintenant ? (j.debut || j.demande) : '' }); if (onPublie) onPublie(comptePub);
       // Publiée depuis un brouillon : il sort de la liste des brouillons.
-      if (brouillonId) { const id = brouillonId; modifierBrouillonsEbay((items) => { if (items[id]) items[id] = { ...items[id], etatBrouillon: prog && j.demande && !j.enLigneMaintenant ? 'programmee' : 'en-ligne', programme: { itemId: j.itemId, debut: (prog && j.debut) || null, fin: (prog && j.fin) || null, demande: (prog && j.demande) || null, sku: j.sku || null, enLigneMaintenant: !!j.enLigneMaintenant, at: Date.now() } }; return items; }).then((w) => { if (w.ok && onBrouillon) onBrouillon(w.items); }); }
+      // (28 déc., v18-ebay) …et les AUTRES brouillons de CE même article (import, « Publier partout », un « Enregistrer » d'avant),
+      // par identité (son annonce Vinted, son N°) et sur PREUVE seulement (l'ItemID rendu) : jamais deux fois en ligne (src/ebay/brouillonPublie.js).
+      const pidPub = String((b && b.pairId) || pairId || ''), numPub = (b && b.item && b.item.numero) || '';
+      if (brouillonId || (j.itemId && (pidPub || numPub))) { const id = brouillonId; modifierBrouillonsEbay((items) => { let n = 0; if (id && items[id]) { n++; items[id] = { ...items[id], etatBrouillon: prog && j.demande && !j.enLigneMaintenant ? 'programmee' : 'en-ligne', programme: { itemId: j.itemId, debut: (prog && j.debut) || null, fin: (prog && j.fin) || null, demande: (prog && j.demande) || null, sku: j.sku || null, enLigneMaintenant: !!j.enLigneMaintenant, at: Date.now() } }; }
+        if (j.itemId) n += brouillonsPublies(items, { pairId: pidPub, numero: numPub, itemId: j.itemId, sku: j.sku || '', programmee: !!(prog && j.demande && !j.enLigneMaintenant), cle: cleNum }).length;
+        return n ? items : false; }).then((w) => { if (w.ok && !w.inchange && onBrouillon) onBrouillon(w.items); }); }
     }
     else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) setRes({ err: (j && j.error) || tr('ebm.pub.incertain') });
     else setRes({ err: (j && j.error) || tr('ebm.pub.refusee'), ebay: erreurEbay(j) });
@@ -3677,7 +3683,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
         const { code, j } = await appelEbay({ action: 'publish', item: b.item, confirme: true, uuid, ...corpsCompteEbay(ref) });   // posé après SON toucher
         if (j && j.ok) {
           try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId, numero: d.numero || (j.sku ? numDeSkuEbay(j.sku) : ''), fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
-          await modifierBrouillonsEbay((items) => { if (items[d.id]) items[d.id] = { ...items[d.id], etatBrouillon: 'en-ligne', programme: { itemId: j.itemId, debut: null, demande: null, at: Date.now(), compte: ref }, envoi: { ok: true, at: Date.now() } }; return items; });
+          await modifierBrouillonsEbay((items) => { if (items[d.id]) items[d.id] = { ...items[d.id], etatBrouillon: 'en-ligne', programme: { itemId: j.itemId, debut: null, demande: null, at: Date.now(), compte: ref }, envoi: { ok: true, at: Date.now() } }; brouillonsPublies(items, { pairId: d.pairId || '', numero: (Array.isArray(d.lot) && d.lot.length) ? '' : (d.numero || ''), itemId: String(j.itemId || ''), cle: cleNum }); return items; });
           return { ok: true, itemId: j.itemId };
         }
         if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) {

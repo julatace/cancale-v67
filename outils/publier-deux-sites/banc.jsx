@@ -13,7 +13,7 @@ import frP2 from '../../src/i18n/langues/fr/publierDeux.js';
 import { poserIcone } from '../../src/natif/index.js';
 import PublierDeuxSites from '../../src/publier/PublierDeuxSites.jsx';
 import { EVT_PUBLICATION, EVT_PUBLICATION_LANCEE, ouvrirPublication } from '../../src/publier/ouvrirPublication.js';
-import { poserProprioPlateformes } from '../../src/plateformesOuvertesApp.js';
+import { poserProprioPlateformes, poserOuvertesServeur } from '../../src/plateformesOuvertesApp.js';
 import { faLigne, faDemande } from '../../src/enAttente/fileAussi.js';
 import { poserFaitsAgir } from '../atelier-publier/porte-banc.js';
 
@@ -71,6 +71,8 @@ const M = {
 };
 window.__poserPorte = (p) => { window.__porte = p; poserFaitsAgir(); };
 window.__proprio = (v) => poserProprioPlateformes(v);
+// (28 déc.) Ce que le SERVEUR dit ouvert pour cette session (`ouvertes` de l'abonnement) : un site fermé au client se joue ainsi.
+window.__ouvertesServeur = (l) => poserOuvertesServeur(l, '');
 window.__plan = undefined;
 M.planCourant = () => window.__plan;
 window.__ouvrir = (o) => ouvrirPublication(o);

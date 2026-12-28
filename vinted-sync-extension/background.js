@@ -12079,8 +12079,11 @@ function articleMaigre(it) {
   // à chacune dans la note d'annonce et conseillait « ajoute des photos » à
   // des annonces qui en ont six. Un entier par article coûte trois octets et
   // rend le diagnostic honnête. Les URL, elles, vont au coffre (archiverLot).
+  // ⚠️ (28 déc., v18-ebay — Julien : « une seule photo téléchargée sur eBay ») Une réponse qui ne porte que la COUVERTURE
+  //    (`photo`, sans liste : `/api/v2/items?user_id=…`, une lecture d'un autre outil) ne dit PAS combien l'annonce en a.
+  //    Avant : `nPhotos = 1` ⇒ l'app croyait l'annonce à une photo, coupait ses 14 photos enregistrées à 1 et la disait
+  //    « complète » : eBay recevait la couverture seule, sans un mot. Pas su ⇒ aucun nombre (l'app lit alors l'annonce enregistrée).
   if (Array.isArray(it.photos)) o.nPhotos = it.photos.length;
-  else if (o.photo) o.nPhotos = 1;
   // ⚠️ MÊME PROBLÈME QUE LES PHOTOS, POUR LA DESCRIPTION (mesuré le 23 août).
   // L'allègement ne garde pas `description` (elle pèse), donc `descLen` était
   // TOUJOURS nul dans l'app : la note d'annonce ne pouvait jamais juger la
@@ -48475,15 +48478,35 @@ async function exportPreparer(u) {
   const enLigne = new Set(r.enLigne.map((it) => String(it.id)));
   const idsC = items.map((it) => String(it.id)), infos = {};
   for (let i = 0; i < idsC.length; i += 400) Object.assign(infos, infosDuCompte(d, u, idsC.slice(i, i + 400)));   // infosDuCompte lit 400 ids au plus par appel
+  // (28 déc., v18-ebay — « photos manquantes dans l'export ZIP ») La fiche captée (`vinted_item_details`) n'existe que pour les
+  // annonces ouvertes une fois ; pour les autres, le dressing rangé ne garde que la COUVERTURE : le ZIP n'avait qu'une photo par
+  // annonce. Toutes les adresses sont dans l'annonce ENREGISTRÉE (`coffre_{compte}_{id}`, `archiverLot`) : lue, projetée (ses
+  // photos seules), par paquets de 60. La plus longue liste gagne, à condition de commencer par la couverture de CETTE annonce
+  // (même fichier) ; une lecture ratée ⇒ comme avant (la couverture, les autres comptées « manquantes »), jamais inventé.
+  const coffrePh = {};
+  const aLire = items.map((it) => String(it && it.id)).filter((id) => /^\d{4,15}$/.test(id) && !(D[id] && Array.isArray(D[id].photos) && D[id].photos.length > 1));
+  for (let i = 0; i < aLire.length; i += 60) {
+    let rows; try { rows = await sbGet(`app_data?id=in.(${aLire.slice(i, i + 60).map((id) => `coffre_${u}_${id}`).join(',')})&select=id,ph:data->photos`); } catch (_) { rows = null; }
+    for (const x of (Array.isArray(rows) ? rows : [])) { const m = /^coffre_\d+_(\d+)$/.exec(String((x && x.id) || '')); if (m && Array.isArray(x.ph)) coffrePh[m[1]] = x.ph; }
+  }
+  const fichierPh = (url) => { const raw = String(url || '').split('?')[0].split('#')[0]; const segs = raw.replace(/^https?:\/\/[^/]+/i, '').split('/').filter(Boolean).filter((x) => !/^(f\d{2,4}|\d{2,4}x\d{2,4}|thumbnails?|t|tc)$/i.test(x));
+    return segs.length ? segs.slice(-2).join('/').replace(/\.(jpe?g|png|webp|gif|avif)$/i, '').toLowerCase() : raw; };
+  const urlsDe = (l) => { const out = [], vus = new Set(); for (const p of (Array.isArray(l) ? l : [])) { const v = typeof p === 'string' ? p : (p && (p.url || p.full_size_url)) || ''; const f = fichierPh(v); if (urlImageVinted(v) && f && !vus.has(f)) { vus.add(f); out.push(v); } } return out; };
+  const photosDe = (id, x, couv) => {
+    let l = urlsDe(x && x.photos);
+    const c = urlsDe(coffrePh[id]);
+    if (c.length > l.length && (!couv || !c.length || fichierPh(c[0]) === fichierPh(couv) || (l.length && fichierPh(c[0]) === fichierPh(l[0])))) l = c;
+    return l.length ? l : (urlImageVinted(couv) ? [couv] : []);
+  };
   const statut = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendue' : it.is_closed === true ? 'fermee' : it.is_hidden === true ? 'masquee' : it.is_reserved === true ? 'reservee' : enLigne.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
   const txt = (v) => (v == null ? '' : typeof v === 'object' ? String(v.title || v.name || '') : String(v));
   const annonces = items.filter((it) => it && /^\d{4,15}$/.test(String(it.id))).map((it) => {
     const id = String(it.id), x = D[id] && typeof D[id] === 'object' ? D[id] : null, inf = infos[id] || {};
-    const photos = (x && Array.isArray(x.photos) ? x.photos : []).map((p) => (typeof p === 'string' ? p : (p && (p.url || p.full_size_url)) || '')).filter(urlImageVinted);
     const couv = it.photo && typeof it.photo === 'object' ? String(it.photo.url || '') : '';
+    const photos = photosDe(id, x, couv);
     return { id, compte: u, numero: inf.numero || '', titre: txt(it.title), description: x && typeof x.description === 'string' ? x.description : null, price: it.price,
       marque: txt(it.brand_title || it.brand), taille: txt(it.size_title || it.size), etat: txt(it.status), statut: statut(it), url: typeof it.url === 'string' ? it.url : `https://www.vinted.fr/items/${id}`,
-      depuis: inf.depuis || null, lu: isFinite(capL) ? capL : null, nPhotos: it.nPhotos, photos: photos.length ? photos : (urlImageVinted(couv) ? [couv] : []) };
+      depuis: inf.depuis || null, lu: isFinite(capL) ? capL : null, nPhotos: it.nPhotos, photos };
   }).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
   return GARDES_APP.lignesExport(annonces, 'vinted');
 }

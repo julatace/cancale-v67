@@ -57,7 +57,7 @@ function itemV(id, o = {}) {
     view_count: 20, favourite_count: 3, is_draft: false, is_hidden: false, is_closed: false, is_reserved: false, url: `https://www.vinted.fr/items/${id}-nike`,
     photo: { url: PH(id), high_resolution: { timestamp: Math.floor((T0 - 30 * J) / 1000) } }, nPhotos: 1 }, o);
 }
-function monde({ cap = 20 * 60000, cdn = null } = {}) {
+function monde({ cap = 20 * 60000, cdn = null, coffres = null } = {}) {
   const items = [
     itemV(111001, { view_count: 400, favourite_count: 0, nPhotos: 2 }),                       // ne plaît pas
     itemV(111002, { photo: { url: PH(111001), high_resolution: { timestamp: Math.floor((T0 - 10 * J) / 1000) } } }),   // même photo EXACTE que 111001
@@ -81,6 +81,8 @@ function monde({ cap = 20 * 60000, cdn = null } = {}) {
     studio_photos_124: { photos: [{ img: 'data:image/jpeg;base64,TkVUVEU=' }, { img: 'data:image/jpeg;base64,U09NQlJF' }] },
     studio_photos_124_s2: { photos: [{ img: 'data:image/jpeg;base64,UEVUSVRF' }, { img: 'data:image/jpeg;base64,Q0FTU0VF' }, { img: 'pas-une-image' }] },
   };
+  // (28 déc., v18-ebay) Les annonces ENREGISTRÉES (`coffre_{compte}_{id}`, toutes leurs photos), seulement pour le cas F6.
+  if (coffres) for (const [id, ph] of Object.entries(coffres)) lignes[`coffre_111_${id}`] = { id, uid: '111', photos: ph };
   const f = faireFond({ src: SRC, connecte: '111', lignes, comptes: [{ vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => '111';
   f.ctx.retourSurVinted = async () => ({ ok: true });
@@ -301,6 +303,30 @@ async function tout() {
     dit(!!r3 && r3.ok === false && r3.code === 'lecture' && f3.images.length === 0, 'lecture de la base ratée ⇒ rien ne part (code « lecture »), jamais un export vide présenté comme complet', r3);
   });
 
+  // (28 déc., v18-ebay — dossier : « photos manquantes dans l'export ZIP ») Une annonce jamais ouverte n'a que sa couverture dans
+  // le dressing rangé : ses autres photos sont dans l'annonce enregistrée (coffre). Toutes partent, dans l'ordre ; un coffre qui
+  // ne commence pas par la couverture de CETTE annonce n'est pas pris (identité par le fichier, jamais une ressemblance).
+  await essai('F6', async () => {
+    const f = monde({ coffres: {
+      111004: [PH(111004), PH('111004b'), PH('111004c'), PH('111004d')],          // jamais ouverte : 4 photos enregistrées
+      111003: [PH(111003), PH('111003b'), PH('111003c')],                          // la fiche captée n'en a qu'une
+      111005: [PH('etrangere1'), PH('etrangere2'), PH('etrangere3')],              // ne commence pas par SA couverture : écarté
+    } });
+    await f.envoyer({ from: 'vrm-badge', action: 'exportAnnonces', quoi: 'demarrer' }, ONGLET);
+    await jusquA(f, () => (etatExport(f) || {}).etat === 'fait');
+    const Z = f.telecharges[0] ? zipDe(f.telecharges[0]) : null;
+    const noms = Z ? Z.map((x) => x.nom) : [];
+    const de = (id) => noms.filter((n) => new RegExp('^photos/(N\\w+_)?' + id + '_').test(n)).sort();
+    const p4 = Z && Z.find((x) => /111004_.*\/02\.jpg$/.test(x.nom)), p44 = Z && Z.find((x) => /111004_.*\/04\.jpg$/.test(x.nom));
+    dit(de(111004).length === 4 && !!p4 && p4.data.toString() === 'JPEG:' + PH('111004b') && !!p44 && p44.data.toString() === 'JPEG:' + PH('111004d'),
+      'une annonce jamais ouverte : ses 4 photos enregistrées sont dans le zip, dans leur ordre (pas la couverture seule)', de(111004));
+    dit(de(111003).length === 3, 'la fiche captée n’en a qu’une, l’annonce enregistrée trois : les trois', de(111003));
+    dit(de(111005).length === 1 && !f.images.some((x) => /etrangere/.test(x.url)), 'un enregistrement qui ne commence pas par SA couverture n’est jamais pris', de(111005));
+    const J0 = (() => { const j = Z && Z.find((x) => x.nom === 'annonces.json'); return j ? JSON.parse(j.data.toString('utf8')) : null; })();
+    const l3 = J0 && J0.annonces.find((x) => x.id === '111003');
+    dit(!!l3 && l3.photos === 3 && l3.photos_manquantes === 0, 'plus aucune photo dite « manquante » quand elle est connue', l3 && [l3.photos, l3.photos_manquantes]);
+  });
+
   console.log('G. « Tes photos » dans la fiche À publier (le fond mesure le dossier studio)');
   await essai('G', async () => {
     const f = monde();
@@ -333,6 +359,8 @@ async function prouver() {
     ['les photos rangées ne sont plus effacées', (s) => s.replace('  await exportEffacerPhotos(st);\n  await exportPoser({ etat: \'fait\',', '  await exportPoser({ etat: \'fait\',')],
     ['« à confirmer » juge quand même', (s) => s.replace('    annonces.froides = null; annonces.deuxFois = null;\n    if (!aConfirmer) {', '    annonces.froides = null; annonces.deuxFois = null;\n    if (true) {')],
     ['seuil « petite » à 300 px', (s) => s.replace(/var TAILLE_MIN = 600;/g, 'var TAILLE_MIN = 300;')],
+    ['l’export oublie l’annonce enregistrée', (s) => s.replace('if (c.length > l.length && (', 'if (false && (')],
+    ['l’export prend un enregistrement étranger', (s) => s.replace('(!couv || !c.length || fichierPh(c[0]) === fichierPh(couv) ||', '(true ||')],
   ];
   let bons = 0;
   for (const [nom, fn] of MUT) {

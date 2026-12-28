@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ["Il segno invisibile, mostrato sulla tua foto", "Prima, dopo e la prova che viene riletto."],
     de: ["Die unsichtbare Markierung auf deinem Foto", "Vorher, nachher und der Beweis, dass sie lesbar ist."],
   },
+  'ebay-toutes-photos': {
+    en: ['To eBay: every photo of the item', 'The ZIP export too; a published draft leaves the list.'],
+    es: ['A eBay: todas las fotos del artículo', 'También la exportación ZIP; el borrador publicado sale de la lista.'],
+    it: ['Verso eBay: tutte le foto dell’articolo', 'Anche l’esportazione ZIP; la bozza pubblicata esce dalla lista.'],
+    de: ['Zu eBay: alle Fotos des Artikels', 'Auch der ZIP-Export; ein veröffentlichter Entwurf verlässt die Liste.'],
+  },
   'extension-simple': {
     en: ['The extension, easier to understand', '“Search” finds everything; “?” explains the page.'],
     es: ['La extensión, más fácil de entender', '«Buscar» lo encuentra todo; «?» explica la página.'],

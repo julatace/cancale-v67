@@ -12,6 +12,8 @@
 // peut lire. Une description que VRM n'a pas lue reste vide et c'est DIT (« pas su »
 // ≠ « rien »). Règle PURE, exécutée par scripts/audit-copie-annonces.cjs.
 
+import { fichierPhotoAnnonce } from './photosAnnonce.js';
+
 export const slugCompte = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'compte';
 const jourIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const dossierCopie = (login, quand = new Date()) => `VRM-annonces-${slugCompte(login)}-${jourIso(quand)}`;
@@ -31,6 +33,17 @@ export const urlsPhotos = (it) => {
   else if (it && it.photo) ajoute(it.photo);
   return out.slice(0, 20);
 };
+// (28 déc., v18-ebay) Les photos de l'annonce ENREGISTRÉE (`{ [id]: [adresses] }`, src/photosAnnonce.js `lirePhotosEnregistrees`) :
+// prises quand elles sont plus nombreuses ET commencent par la même photo (même fichier) que celle que l'app connaît — l'identité
+// par le fichier, jamais une ressemblance. `null` (pas su) ⇒ rien ne change.
+export function avecPhotosEnregistrees(annonces, enreg) {
+  if (!enreg || typeof enreg !== 'object') return annonces;
+  return (Array.isArray(annonces) ? annonces : []).map((a) => {
+    const c = urlsPhotos({ photos: enreg[a.id] });
+    if (c.length <= a.photos.length || (a.photos.length && fichierPhotoAnnonce(c[0]) !== fichierPhotoAnnonce(a.photos[0]))) return a;
+    return { ...a, photos: c };
+  });
+}
 export const etatAnnonce = (it, aConfirmer) => (aConfirmer ? 'pas revue récemment' : it && it.is_closed ? 'fermée' : it && it.is_hidden ? 'masquée' : it && it.is_draft ? 'brouillon' : 'en ligne');
 
 // Les annonces du compte : en ligne d'abord, puis le reste ; une annonce une fois (par identifiant).
