@@ -112,8 +112,10 @@ async function largeur(nav, W, erreurs) {
     if (onglet === 'annonces') {
       dit(v.ebay > 0, `${t} eBay · Annonces montre ses annonces eBay`, v.texte);
       // P1 : le N° (identité, SKU VRM-{n°}) est dit sur l'annonce reliée.
-      const n1 = await pg.evaluate((n) => { const m = document.querySelector('.vrm-main'); const tx = m ? m.innerText : ''; return new RegExp('N°\\s?' + n + '\\b').test(tx); }, NUM_RELIE);
-      dit(n1, `P1 ${t} l'annonce eBay reliée par son SKU montre son N° ${NUM_RELIE}`);
+      // (le N° montré est celui que la règle d'identité lit sur le SKU, `numeroExterne` : un SKU d'avant la coupure du 11 oct. désigne
+      // l'ancienne paire — on exige un N°, pas sa valeur.)
+      const n1 = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const tx = m ? m.innerText : ''; const i = tx.indexOf('EBAYSEUL annonce reliee'); return i >= 0 && /N°\s?[A-Z]?\d+/.test(tx.slice(i, i + 80)); });
+      dit(n1, `P1 ${t} l'annonce eBay reliée par son SKU montre son N°`);
     }
     if (onglet === 'commandes') {
       if (SANS_VENTE) {
@@ -128,7 +130,9 @@ async function largeur(nav, W, erreurs) {
     }
   }
   // Les pages du « Plus » de l'espace eBay, par leur lien (Performances, Réglages eBay) et l'onglet eBay lui-même.
-  for (const [nom, q] of [['performances', '/?tab=plat_ebay&section=sante'], ['onglet-ebay', '/?tab=ebay']]) {
+  // (et par les LIENS profonds d'eBay — une notification, le widget, le retour du navigateur : `?tab=plat_ebay&section=…`)
+  for (const [nom, q] of [['lien-messages', '/?tab=plat_ebay&section=messages'], ['lien-annonces', '/?tab=plat_ebay&section=annonces'], ['lien-ebay-messages', '/?tab=ebay_messages'],
+    ['performances', '/?tab=plat_ebay&section=sante'], ['onglet-ebay', '/?tab=ebay']]) {
     await pg.goto(`http://localhost:${PORT}${q}`, { waitUntil: 'domcontentloaded' }); await pret(pg); await pg.waitForTimeout(2500);
     await juger(pg, t, nom);
   }
