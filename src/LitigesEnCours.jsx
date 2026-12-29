@@ -284,10 +284,10 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
 // recompté ici (§11) ; pas su ⇒ pas de nombre (jamais « 0 »).
 // (16 déc., tri des PR — #2103) Dans Ventes v4, la case « Retours et litiges » est L'entrée : la rangée ne vit plus que DANS
 // cette case, et y dit ce qu'elle ouvre de plus (`libelle` : « Délais et preuves »), jamais le même nom deux fois sur l'écran.
-export function EntreeLitiges({ ligne, onOuvrir, libelle = null }) {
+export function EntreeLitiges({ ligne, onOuvrir, libelle = null, site = '' }) {
   const n = ligne && Number.isInteger(ligne.n) ? ligne.n : null;
   return (
-    <button type="button" className="vrm-lit-entree" data-entree-litiges={n == null ? '' : n} onClick={onOuvrir}>
+    <button type="button" className="vrm-lit-entree" data-entree-litiges={n == null ? '' : n} data-entree-litiges-site={site || undefined} onClick={onOuvrir}>
       <span className="vrm-lit-entree-icone" aria-hidden="true">{ICONES.carton}</span>
       <span className="vrm-lit-entree-mot">{libelle || tr('ventes.litigesRetours')}</span>
       {n > 0 ? <span className="vrm-lit-entree-n">{n}</span> : null}

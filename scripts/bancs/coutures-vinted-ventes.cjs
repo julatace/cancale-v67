@@ -107,6 +107,24 @@ async function ventes(pg, ICI, vue) {
   const somme = ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'].reduce((s, k) => (s == null || N[k] == null ? null : s + N[k]), 0);
   J.dit(vue, 'C2 · la somme des six cases = Toutes', somme != null && somme === N.toutes, `somme ${somme} · Toutes ${N.toutes}`);
 
+  // C1 · Sous la case « Litiges », l'entrée « Litiges et retours en cours » : l'écran des litiges de VINTED, sans quitter l'espace (avant :
+  // l'écran de tous les sites, eBay compris, et la barre du niveau 1).
+  await cliquer(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1500);
+  const lit = await cliquer(pg, '[data-entree-litiges]');
+  if (!lit) J.dit(vue, 'C1 · « Litiges et retours en cours » présent sous la case Litiges', false, 'absent');
+  else {
+    await pg.waitForFunction(() => document.querySelector('#vrm-contenu')?.dataset.ecran === 'litiges', null, { timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(2500);
+    const el = await etat(pg);
+    const sitesLit = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-litiges-site]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-litiges-site')))]);
+    J.dit(vue, 'C1 · « Litiges et retours en cours » ouvre les litiges de Vinted, dans l’espace Vinted', el.ecran === 'litiges' && el.espaceVinted && !el.espaceAutre.length && !sitesLit.some((s) => AUTRES_SITES.includes(s)),
+      JSON.stringify({ ecran: el.ecran, vinted: el.espaceVinted, autre: el.espaceAutre, sitesLitiges: sitesLit }));
+    await photo(pg, vue + '-litiges');
+    await B.demarrer(pg, ICI, 'ventes&site=vinted');
+    await pg.waitForFunction(() => [...document.querySelectorAll('[data-vq-case]')].some((e) => e.getClientRects().length && e.getAttribute('data-colis-onglet-n')), null, { timeout: 90000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+  }
+
   // C4 · Une rangée de Terminées ouvre SA fiche, dans l'espace.
   await cliquer(pg, '[data-vq-case="terminees"]'); await pg.waitForTimeout(1800);
   const r1 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vt-rang], tr[data-toutes-id]')].find((x) => x.getClientRects().length); if (!e) return null; const id = e.getAttribute('data-toutes-id'); const cible = e.querySelector('td:nth-child(2)') || e; cible.click(); return id; });

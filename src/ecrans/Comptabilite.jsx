@@ -412,7 +412,8 @@ const RetoursAVerifier = aLaDemandeDiscret(() => chargerRetours().then((m) => ({
 import { lireBordereauRetour, lireDemandeRetourAchat, estBordereauRetour, PREFIXE_DEMANDE_RETOUR } from '../../api/_lib/retour-email.js';   // (15 nov., lot retours) LA règle du serveur, relue ici
 import { pasAPasVente } from "../retourPasAPas.js";
 import { casRetoursLitiges } from "../retoursLitigesCas.js";   // (17 déc., retours-litiges) un cas par vente, tous sites
-import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
+import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, nombreLitigesSite, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
+import { LITIGES_PAR_SITE } from '../litiges/litigesParSite.js';
 // ⟦← App.jsx #28⟧
 import {centimes,coutsVente,beneficePaire,champsCharges,poserForfaitEmballage,forfaitEmballagePose} from "../beneficePaire.js";
 import { coutReelVente, netDeVenteRangee, ficheDeLaRegle } from "../coutReel.js";   // (21 nov., lot rentabilite) le coût réel de chaque vente
@@ -22547,6 +22548,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) { return 'passu'; }
   };
   useEffect(() => {
+    // (29 déc., coutures) l'entrée de Ventes dans l'espace d'un site compte CE site (src/litiges/litigesParSite.js)
+    LITIGES_PAR_SITE.n = litigesVentesEcran ? { vinted: nombreLitigesSite(litigesVentesEcran, 'vinted'), ebay: nombreLitigesSite(litigesVentesEcran, 'ebay') } : null;
     const n = nombreLitigesPublie(litigesVentesEcran);
     if (n == null) return;
     publierATrancher('litiges-en-cours', n, litigesVentesEcran.cartes.slice(0, 4).map((c) => ({ id: c.cle, num: c.num, photo: c.preuves && c.preuves.photo && c.preuves.photo.etat === 'ok' ? c.preuves.photo.src : '' })));
