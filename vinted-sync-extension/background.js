@@ -91593,13 +91593,23 @@ async function bienvenueInstalle(d) {
 }
 try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(bienvenueInstalle(d), 'bienvenue'); }); } catch (_) {}
 const PAGE_DESINSTALLEE = APP_URL_VRM + '/extension-desinstallee.html';
-function poserPageDesinstallation() {
+// 29 déc. (Julien : « laisse tomber ça ») : la page ne s'ouvre QUE pour une extension du Chrome Web Store (`installType`
+//    'normal'), et ne propose que SA fiche du Store (`store=<id de l'extension>`), jamais un zip. Un dossier chargé à la main
+//    ('development'), installée autrement ou « pas su » ⇒ adresse vide : rien ne s'ouvre quand il la retire.
+function typeInstallation() {
+  return new Promise((ok) => { try { const m = chrome.management; if (!m || typeof m.getSelf !== 'function') return ok('');
+    const p = m.getSelf((x) => { try { void chrome.runtime.lastError; } catch (_) {} ok(String((x && x.installType) || '')); });
+    if (p && typeof p.then === 'function') p.then((x) => ok(String((x && x.installType) || '')), () => ok('')); } catch (_) { ok(''); } });
+}
+async function poserPageDesinstallation() {
   let v = '';
   try { v = String((chrome.runtime.getManifest() || {}).version || ''); } catch (_) {}
-  const url = PAGE_DESINSTALLEE + (/^\d+(?:\.\d+){0,3}$/.test(v) ? '?v=' + v : '');
+  const type = await typeInstallation();
+  const id = String((chrome.runtime && chrome.runtime.id) || '');
+  const url = type === 'normal' && /^[a-p]{32}$/.test(id) ? PAGE_DESINSTALLEE + '?store=' + id + (/^\d+(?:\.\d+){0,3}$/.test(v) ? '&v=' + v : '') : '';
   try { const p = chrome.runtime.setUninstallURL(url, () => { try { void chrome.runtime.lastError; } catch (_) {} }); if (p && typeof p.catch === 'function') p.catch(() => {}); return url; } catch (_) { return ''; }
 }
-poserPageDesinstallation();
+sansRejet(poserPageDesinstallation(), 'desinstallation');
 // </installation-regle>
 
 // ══ (23 déc., Julien, 16 h 05 : « tout doit pouvoir se faire directement depuis l'extension, le paiement, absolument tout »)
