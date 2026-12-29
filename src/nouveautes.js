@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., lot v18-repubvisuel — Julien : « la série a l'air buguée », « le design de la pause pue ») La série Republier du
+  // panneau en une carte : la photo, la frise qui se remplit, « 3/6 », la prochaine dans m min s, les Faites avec leur prix.
+  { id: 'serie-republier-carte', date: '2026-12-29', titre: 'Republier : la série en une carte', phrase: 'La photo, chaque étape, la prochaine et son compte à rebours.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (29 déc., lot kops-achats — Julien : « tout doit être parfait avec Kops ») L'état d'un achat Kops suit SON colis (n° de suivi lu
   // chez le transporteur, retrait prouvé ⇒ « À confirmer ») ; « Achat via Kops · <état> » sur ses e-mails ; sur Kops, le petit logo seul.
   { id: 'kops-achats-suivis', date: '2026-12-29', titre: 'Achats Kops : l’état suit le colis', phrase: 'Suivi par son numéro, et « via Kops » sur tes e-mails.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },

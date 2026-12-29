@@ -292,6 +292,27 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .fav-l[data-ouvert] .lr { display: block; }
   .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
+  /* ══ 29 déc. (<serie-visuel>) — L'ONGLET DE TRAVAIL d'une REPUBLICATION, comme la carte de la série du panneau : segments
+     teal (le fait se remplit, l'en cours se remplit en boucle), le point « en direct » qui bat doucement, la photo dans un
+     anneau teal, « Pause après celle-ci » devant, « Tout arrêter » en lien discret (même geste, même garde délibérée).
+     Présentation seule ; les favoris (.fav) gardent leur dessin. */
+  .boite:not(.fav):has([data-action-quoi="republier"]) { --sr-t: var(--vrm-vif, #5EC8CF); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point { background: var(--sr-t); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sr-t) 22%, transparent); animation: sr18-pouls 2s ease-in-out infinite; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs { height: 6px; gap: 4px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i { position: relative; overflow: hidden; border-radius: 3px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="fait"] { background: var(--sr-t); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"] { background: var(--n-carte-2, #202024); animation: none; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { content: ''; position: absolute; inset: 0; background: var(--sr-t); transform-origin: left center; animation: sr18-remplit 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .photo::after { content: ''; position: absolute; inset: -5px; border-radius: 16px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sr-t) 55%, transparent); pointer-events: none; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-pause-apres] { order: -1; flex: 1 1 200px; background: var(--n-encre, #F5F5F7) !important; color: var(--n-carte, #0B0B0D) !important; box-shadow: none !important; font-weight: 600; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-reduire] { flex: 0 0 auto; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, #A0A0A8) !important; font-weight: 500; }
+  @media (hover: hover) { .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret:hover { color: var(--vu-encre, #F5F5F7); text-decoration: underline; text-underline-offset: 3px; } }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { transform: scale(.97); }
+  @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
+  @keyframes sr18-remplit { 0% { transform: scaleX(.08); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point, .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { animation: none; } .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { transform: scaleX(.5); } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
