@@ -83,7 +83,26 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   const v4 = fs.readFileSync(path.join(R, 'src/natif/ecrans/AujourdhuiV4Plus.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   const m = /const versVentesSite = \(cle\) => \{([\s\S]*?)\n  \};/.exec(v4) || /const versVentesSite = \(cle\) => \{([^\n]*)\};/.exec(v4);
   const corps = m ? m[1] : '';
-  t('C6 la case ouvre le lien du site (vrm:aller + lienVentesSite), jamais « Ventes » de tous les sites', /lienVentesSite\(cle\)/.test(corps) && /'vrm:aller'/.test(corps) && !/onVentes/.test(corps) && !/choisirPlateformeDe/.test(corps), corps.slice(0, 200));
+  // (29 déc., coutures-aujourdhui) le chemin est partagé (`allerVentesSite`, src/aujourdhui/parSite.js) avec les vignettes des ventes et
+  // les rangées de comptes : la case l'appelle, et le chemin partagé ouvre le lien du site (vrm:aller + lienVentesSite).
+  const ps = fs.readFileSync(path.join(R, 'src/aujourdhui/parSite.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+  const ma = /export function allerVentesSite\([^)]*\)[^{]*\{([\s\S]*?)\n\}/.exec(ps);
+  const corpsA = ma ? ma[1] : '';
+  const parChemin = /allerVentesSite\(cle\b/.test(corps) && /lienVentesSite\(cle\)/.test(corpsA) && /'vrm:aller'/.test(corpsA) && !/onVentes|choisirPlateformeDe/.test(corpsA);
+  const direct = /lienVentesSite\(cle\)/.test(corps) && /'vrm:aller'/.test(corps);
+  t('C6 la case ouvre le lien du site (vrm:aller + lienVentesSite), jamais « Ventes » de tous les sites', (parChemin || direct) && !/onVentes/.test(corps) && !/choisirPlateformeDe/.test(corps), corps.slice(0, 200));
+  // C7 le chemin partagé, EXÉCUTÉ : eBay ⇒ le lien eBay ; un site fermé ⇒ son écran Bientôt ; un nom inconnu ⇒ rien.
+  if (typeof PS.allerVentesSite === 'function') {
+    const envoyes = []; const avant = global.window; global.window = { dispatchEvent: (e) => envoyes.push(e.detail) };
+    if (typeof global.CustomEvent !== 'function') global.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
+    const navs = [];
+    PS.allerVentesSite('ebay', { onNav: (x) => navs.push(x), estBientot: () => false });
+    PS.allerVentesSite('vestiaire', { onNav: (x) => navs.push(x), estBientot: (c) => c === 'vestiaire' });
+    const r3 = PS.allerVentesSite('Inconnu', { onNav: (x) => navs.push(x) });
+    global.window = avant;
+    t('C7 allerVentesSite : eBay ⇒ ?tab=ventes&site=ebay ; fermé ⇒ espace_<site> ; inconnu ⇒ rien', envoyes.length === 1 && envoyes[0] === '?tab=ventes&site=ebay' && navs.join() === 'espace_vestiaire' && r3 === false, JSON.stringify({ envoyes, navs }));
+    t('C8 cleDeSite : « eBay » ⇒ ebay, « Vinted » ⇒ vinted, inconnu ⇒ null', PS.cleDeSite('eBay') === 'ebay' && PS.cleDeSite('Vinted') === 'vinted' && PS.cleDeSite('Leboncoin') === 'leboncoin' && PS.cleDeSite('Vestiaire') === 'vestiaire' && PS.cleDeSite('Depop') === null);
+  }
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);

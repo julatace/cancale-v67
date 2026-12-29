@@ -60,6 +60,8 @@ import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.j
 import { formaterMontantEbay } from '../../montantsEbay.js';   // (29 déc., revue) une vente eBay en £ / $ dite dans SA devise, comme Ventes   // (17 déc.) le chiffre d'affaires à expédier
 import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
+import { allerVentesSite, cleDeSite } from '../../aujourdhui/parSite.js';   // (29 déc., coutures-aujourdhui) un compte ouvre les ventes de SON site
+import { estBientotIci } from '../../plateformesOuvertesApp.js';
 // Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
 const departPossible = () => { try { const p = JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); const d = JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); return !(Array.isArray(p) && p.length) && !(d && d.choix); } catch (_) { return false; } };
 const DepartEtiquetage = lazySur(() => import('../../accueilReste/AccueilReste.jsx').then((m) => ({ default: m.DepartEtiquetageJournee })));   // (24 déc.) le départ de l'étiquetage   // sa place, tenue avant l'arrivée (rien ne saute)
@@ -753,7 +755,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         <Carte titre={tr('v2.comptes.titre')} sousTitre={tr('v2.stats.' + p)} attrs={{ 'data-v2-bloc': 'comptes', 'data-v2-comptes': L.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') }}>
           {L.length ? L.map((x) => (
             <Rangee key={x.cle} titre={x.nom} sousTitre={[x.site !== x.nom ? x.site : '', x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''].filter(Boolean).join(' · ')}
-              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={onVentes}/>
+              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte
+              // (29 déc., coutures-aujourdhui) la rangée d'un compte eBay ouvrait Ventes · Vinted (`onVentes` = cat_ventes) : les ventes de SON site.
+              onClick={() => { const cs = cleDeSite(x.site); if (!(cs && allerVentesSite(cs, { onNav, estBientot: estBientotIci })) && onVentes) onVentes(); }}
+              attrs={{ 'data-v2-compte-site': cleDeSite(x.site) || '' }}/>
           )) : <Rangee titre={comptes ? tr('v2.comptes.vide') : tr('v2.jour.pasSu')}/>}
         </Carte>
       );

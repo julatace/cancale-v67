@@ -10,7 +10,7 @@ import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.
 import IndicateursPeriodes from './IndicateursJournee.jsx';
 import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
 import { lazySur } from '../../chargementSur.js';
-import { ventesParSite, lienVentesSite } from '../../aujourdhui/parSite.js';
+import { ventesParSite, allerVentesSite, enLigneParSite, NOM_SITE_SEMAINE } from '../../aujourdhui/parSite.js';
 import { estBientotIci } from '../../plateformesOuvertesApp.js';   // (19 déc., revue-logique) « — » pour un site pas lu
 // (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
 const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
@@ -40,13 +40,10 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // (29 déc., semaine-site — Julien : « quand j'appuie sur la vente eBay ça me ramène sur Vinted ») La case d'un site ouvre les ventes
   // DE CE SITE par le lien que la coque sait ouvrir (`lienVentesSite` : eBay ⇒ l'espace eBay, Commandes) — plus « Ventes » avec un
   // filtre posé à côté (la coque ouvrait les ventes Vinted). Un site fermé à ce compte ⇒ son écran « Arrive bientôt ».
-  const versVentesSite = (cle) => {
-    if (estBientotIci(cle)) { if (onNav) onNav('espace_' + cle); return; }
-    const l = lienVentesSite(cle);
-    if (!l) return;
-    try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: l })); } catch (_) { /* rien : aucun écran deviné */ }
-  };
+  const versVentesSite = (cle) => { allerVentesSite(cle, { onNav, estBientot: estBientotIci }); };   // (29 déc.) le chemin partagé (src/aujourdhui/parSite.js)
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
+  const elSites = enLigneParSite({ cases: ordre.cases, parSite: stats2 && stats2.stock ? stats2.stock.enLigneParSite : null });
+  const versAnnoncesSite = (cle) => { allerVentesSite(cle, { onNav, estBientot: estBientotIci, tache: 'annonces' }); };
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
   const ligne = (cle, icone, cleTexte, v, onClick) => ({ cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : nombre(v), onClick: onClick || undefined, attrs: { 'data-v4-info': cle, 'data-v4-info-icone': icone, 'data-v4-info-n': v == null ? '' : String(v) } });
   // une rangée dont la valeur SUE est 0 se tait (sauf En ligne) ; pas su ⇒ « — ».
@@ -55,7 +52,11 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     n == null || (n > 0 && n !== nGeste) ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
     nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits) : null,
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
-    ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
+    // (29 déc., coutures-aujourdhui) « En ligne » compte TOUS les sites ; Annonces n'en montre qu'un. Un seul site ⇒ la rangée ouvre
+    // SES annonces ; plusieurs ⇒ la rangée se tait et « En ligne » devient une rangée de sites (chaque case ouvre les annonces de SON
+    // site, son nombre = celui de la liste qu'elle ouvre). Répartition pas sue ⇒ la rangée d'avant, sans geste deviné.
+    elSites && elSites.length > 1 ? null : ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne,
+      elSites && elSites.length === 1 ? () => versAnnoncesSite(elSites[0].cle) : null),
   ].filter(Boolean);
   return (
     <>
@@ -68,6 +69,9 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
       {parSiteUtile.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
         sites={parSiteUtile.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
+      {pret && elSites && elSites.length > 1 ? <><Lab>{tr('v4.aj.enLigne')}</Lab><RangeeSites libelle={tr('v4.aj.enLigne')} onChoisir={versAnnoncesSite}
+        attrs={{ 'data-v4-enligne-sites': elSites.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-enligne-total': enLigne == null ? '' : String(enLigne) }}
+        sites={elSites.map((s) => ({ cle: s.cle, libelle: (NOM_SITE_SEMAINE[s.cle] || s.cle) + ' · ' + tr('v4.aj.enLigne') + ' · ' + (s.n == null ? '—' : nombre(s.n)), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
     </>
   );
 }

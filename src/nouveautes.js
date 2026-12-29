@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (29 déc., v18-ebay-beau — Julien : « Fait plus beau et en raccord avec VRM pour eBay ») les rangées et les cadres d'Annonces · Vinted.
   { id: 'ebay-comme-vinted', date: '2026-12-29', titre: 'eBay : le même look que Vinted', phrase: 'Mêmes rangées, mêmes coins, un seul groupe sous la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.
+  { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'retiree-partout-ebay', date: '2026-12-28', titre: 'Vendu ailleurs : retiré d’eBay aussi', phrase: 'Vinted et eBay, avec l’état réel d’eBay.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-auto-carte="retirerEbay"]' },

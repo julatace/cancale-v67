@@ -20114,7 +20114,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites).filter((id) => !horsOffre.has(id));
     return hors.length ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: hors.map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
-  const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
+  // (29 déc., coutures-aujourdhui — Julien : « ça marche pas quand je clique sur les boutons ») Sans extension qui répond ICI
+  // (téléphone, ou ordinateur sans elle), le panneau était refusé par la porte : l'entrée du Menu n'ouvrait rien. Elle ouvre alors
+  // l'écran des automatisations de l'app (`?tab=automatisations`), comme la rangée de Réglages ; le panneau quand l'extension répond.
+  const ouvrirAutomatismes = () => (vmrExtPresent() ? ouvrirPanneau({ site: 'vinted', page: 'automatisations' }) : setTab('automatisations'));
   // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
   // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
   const scannerFiligrane = { cle: 'scanner-filigrane', libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
