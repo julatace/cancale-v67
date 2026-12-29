@@ -63,23 +63,30 @@ export const ONGLET_SEGMENT = Object.freeze({ resume: 'argent', stats: 'stats', 
 // `raisonCourte` (la règle des cases, carteChiffres.js), `mois` (« novembre »),
 // `dateCourte` (ms → « 30 nov. »).
 const pluriel = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
+// (29 déc., revue argent-resume n° 13 à 15) Les textes passent par le crochet de traduction de l'app (`__vrmTrOu`, posé par src/i18n) ;
+// sans lui (un audit qui exécute ce module seul), leur français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
+// Des jetons de la règle qui ne sont NI un site NI un compte : dits par leur phrase, jamais « sans lecture en cours ».
+const JETONS_MANQUE = { 'lecture en cours': ['rvr.m.enLecture', 'encore en lecture'], 'ventes au montant pas lu': ['rvr.m.montantPasLu', 'des montants pas lus'] };
+const noteManque = (m) => (JETONS_MANQUE[m] ? dit(JETONS_MANQUE[m][0], JETONS_MANQUE[m][1]) : dit('cc.sans', 'sans {x}', { x: m }));
 export function questionsArgent({ vendu, recu, benefice, prevision, profil, raisonCourte, mois = '', dateCourte = (t) => String(t) }) {
   const rc = typeof raisonCourte === 'function' ? raisonCourte : () => '';
   const chiffre = (x) => {
-    if (!x) return { valeur: null, partiel: false, note: 'pas lu', raison: 'pasSu' };
-    if (x.valeur == null) return { valeur: null, partiel: false, note: rc(x) || 'pas lu', raison: x.raison || 'pasSu' };
-    const note = x.aDater > 0 ? rc(x) : x.partiel && x.manque && x.manque.length ? `sans ${x.manque[0]}` : '';
+    if (!x) return { valeur: null, partiel: false, note: dit('rvr.pasLu', 'pas lu'), raison: 'pasSu' };
+    if (x.valeur == null) return { valeur: null, partiel: false, note: rc(x) || dit('rvr.pasLu', 'pas lu'), raison: x.raison || 'pasSu' };
     // (16 nov., capture de Julien : « Reçu · au moins 1 062 € » puis « au moins » une 2e fois dessous) Le minimum se
-    // dit UNE fois, sur le montant (`partiel`) : la note ne le répète pas.
-    if (note === 'au moins') return { valeur: x.valeur, partiel: true, note: '', raison: '' };
+    // dit UNE fois, sur le montant (`partiel`) : la note ne le répète pas. (29 déc.) Comparé au « au moins » de la LANGUE choisie (la règle
+    // des cases le rend traduit) : comparé au français, il ne l'égalait jamais hors du français et « at least » s'écrivait deux fois.
+    const note = x.aDater > 0 ? rc(x) : x.partiel && x.manque && x.manque.length ? noteManque(x.manque[0]) : '';
+    if (x.aDater > 0 && (note === dit('cc.auMoins', 'au moins') || note === 'au moins')) return { valeur: x.valeur, partiel: true, note: '', raison: '' };
     return { valeur: x.valeur, partiel: !!x.partiel, note, raison: '' };
   };
   const Q = [
-    { id: 'vendu', libelle: `Vendu en ${mois}`, question: 'Combien j’ai vendu ce mois ?', aller: 'stats', ...chiffre(vendu) },
-    { id: 'recu', libelle: `Reçu en ${mois}`, question: 'Combien j’ai reçu ?', aller: 'compta-ca', ...chiffre(recu) },
-    { id: 'benefice', libelle: `Bénéfice en ${mois}`, question: 'Mon bénéfice ?', aller: 'compta-benefice', ...chiffre(benefice) },
+    { id: 'vendu', libelle: dit('rvr.l.vendu', 'Vendu en {mois}', { mois }), question: dit('rvr.q.vendu', 'Combien j’ai vendu ce mois ?'), aller: 'stats', ...chiffre(vendu) },
+    { id: 'recu', libelle: dit('rvr.l.recu', 'Reçu en {mois}', { mois }), question: dit('rvr.q.recu', 'Combien j’ai reçu ?'), aller: 'compta-ca', ...chiffre(recu) },
+    { id: 'benefice', libelle: dit('rvr.l.benefice', 'Bénéfice en {mois}', { mois }), question: dit('rvr.q.benefice', 'Mon bénéfice ?'), aller: 'compta-benefice', ...chiffre(benefice) },
   ];
-  Q.push({ id: 'declarer', libelle: 'À déclarer', question: 'Combien je dois déclarer, et quand ?', aller: 'declarer', ...declarerDe(prevision, profil, dateCourte) });
+  Q.push({ id: 'declarer', libelle: dit('rvr.l.declarer', 'À déclarer'), question: dit('rvr.q.declarer', 'Combien je dois déclarer, et quand ?'), aller: 'declarer', ...declarerDe(prevision, profil, dateCourte) });
   return Q;
 }
 
@@ -87,21 +94,21 @@ export function questionsArgent({ vendu, recu, benefice, prevision, profil, rais
 export function declarerDe(P, profil, dateCourte = (t) => String(t)) {
   const etat = profil && profil.etat;
   const vide = (note, raison, texte = null) => ({ valeur: null, partiel: false, note, raison, texte });
-  if (!profil || etat === 'encours') return vide('lecture…', 'encours');
-  if (etat === 'aChoisir' || etat === 'inconnu') return vide('choisis ton statut', 'statut');
-  if (etat === 'particulier') return vide('particulier : pas d’URSSAF', 'particulier', 'Rien');
-  if (etat === 'societe' || etat === 'marge') return vide('pour ton comptable', 'societe', 'Export');
+  if (!profil || etat === 'encours') return vide(dit('rvr.d.lecture', 'lecture…'), 'encours');
+  if (etat === 'aChoisir' || etat === 'inconnu') return vide(dit('rvr.d.statut', 'choisis ton statut'), 'statut');
+  if (etat === 'particulier') return vide(dit('rvr.d.particulier', 'particulier : pas d’URSSAF'), 'particulier', dit('rvr.d.rien', 'Rien'));
+  if (etat === 'societe' || etat === 'marge') return vide(dit('rvr.d.comptable', 'pour ton comptable'), 'societe', dit('rvr.d.export', 'Export'));
   // Micro-entrepreneur : la prochaine déclaration.
-  if (!P || P.etat === 'encours') return vide('lecture…', 'encours');
-  if (P.etat === 'rythme') return vide('choisis ton rythme', 'rythme');
-  if (P.etat === 'aucune') return vide('aucune échéance', 'aucune');
-  if (P.etat === 'statut') return vide('choisis ton statut', 'statut');
-  if (P.etat === 'horsMicro') return vide('pas d’URSSAF', 'horsMicro');
-  const quand = P.dueDate ? `avant le ${dateCourte(P.dueDate)}` : '';
+  if (!P || P.etat === 'encours') return vide(dit('rvr.d.lecture', 'lecture…'), 'encours');
+  if (P.etat === 'rythme') return vide(dit('rvr.d.rythme', 'choisis ton rythme'), 'rythme');
+  if (P.etat === 'aucune') return vide(dit('rvr.d.aucune', 'aucune échéance'), 'aucune');
+  if (P.etat === 'statut') return vide(dit('rvr.d.statut', 'choisis ton statut'), 'statut');
+  if (P.etat === 'horsMicro') return vide(dit('rvr.d.horsMicro', 'pas d’URSSAF'), 'horsMicro');
+  const quand = P.dueDate ? dit('rvr.d.avant', 'avant le {d}', { d: dateCourte(P.dueDate) }) : '';
   // (15 nov., 5.390) Plus « N ventes à dater » : le montant dit « au moins » (P.partiel), rien d’autre.
-  const aDater = P.aDater > 0 && !(P.ca > 0) ? 'dates de réception en lecture' : '';
-  if (P.etat !== 'lu' || P.ca == null) return { ...vide([quand, 'ouvre Ventes'].filter(Boolean).join(' · '), 'passu'), echeance: P.dueDate || null };
+  const aDater = P.aDater > 0 && !(P.ca > 0) ? dit('rvr.d.datesLecture', 'dates de réception en lecture') : '';
+  if (P.etat !== 'lu' || P.ca == null) return { ...vide([quand, dit('rvr.d.ouvreVentes', 'ouvre Ventes')].filter(Boolean).join(' · '), 'passu'), echeance: P.dueDate || null };
   // « Au moins 0 » ne se dit jamais (§5).
-  if (P.partiel && !(P.ca > 0)) return { ...vide([quand, aDater || 'pas tout lu'].filter(Boolean).join(' · '), 'partiel'), echeance: P.dueDate || null };
+  if (P.partiel && !(P.ca > 0)) return { ...vide([quand, aDater || dit('rvr.d.pasToutLu', 'pas tout lu')].filter(Boolean).join(' · '), 'partiel'), echeance: P.dueDate || null };
   return { valeur: P.ca, partiel: !!P.partiel, note: [quand, aDater].filter(Boolean).join(' · '), raison: '', texte: null, echeance: P.dueDate || null, periode: P.label || '' };
 }

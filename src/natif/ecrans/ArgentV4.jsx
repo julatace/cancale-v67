@@ -311,7 +311,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
         </div>
       </div>
       {/* (27 déc.) Les autres graphiques : rangés derrière « Plus de graphiques », montés seulement quand on les demande (la page s'ouvre plus vite). */}
-      {V && V.gx ? <button type="button" className="q4-plus" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
+      {V && V.gx ? <button type="button" className="q4-plus sb-lien" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
       {plusGx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={plusGx && V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
       </>}

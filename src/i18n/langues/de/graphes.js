@@ -31,7 +31,7 @@ export default {
   "q4.parJour": "Verkauft und erhalten, pro Tag",
   "q4.ouvreVinted": "Vinted öffnen",
   "q4.parMois": "Verkauft und erhalten, pro Monat",
-  "q4.comptesSur": "{n} von {m} Konten",
+  "q4.comptesSur": { one: "{n} von {m} Konten", other: "{n} von {m} Konten" },
   "q4.plusGraphes": "Mehr Diagramme",
   "q4.moinsGraphes": "Weniger Diagramme",
   "q4.plusAnalyses": "Mehr Analysen",
