@@ -137,7 +137,7 @@ export function entreeIle(g) {
     const suite = (def && def.ensuite) || null;
     const libSuite = suite ? t2(`acc.${g.geste}.ensuite`, vars) : '';
     // (29 déc.) « Ce que je viens de faire » : le résumé du VRAI résultat (les nombres que l'écran a donnés), la coche qui se dessine.
-    return { t0: tr('mv.vientDeFaire'), t1: g.texte || t2(`acc.${g.geste}.apres`, vars) || tr('acc.fait'), icone: 'check', coche: true, sorte: 'acc', enPlace: true, duree: DUREE_APRES,
+    return { t0: tr('mv.vientDeFaire'), t1: g.texte || t2(`acc.${g.geste}.apres`, vars) || tr('acc.fait'), icone: 'check', coche: true, compteur: null, t2: '', sorte: 'acc', enPlace: true, duree: DUREE_APRES,
       actions: suite && libSuite ? [{ libelle: tr('acc.ensuite', { geste: libSuite }), faire: () => allerVers(suite.lien), attrs: { 'data-acc-ensuite': suite.lien || '' } }] : [],
       attrs: { 'data-acc-apres': g.geste } };
   }
@@ -147,7 +147,7 @@ export function entreeIle(g) {
   const actions = reparer.reessayer && typeof g.reessayer === 'function'
     ? [{ libelle: tr('acc.reessayer'), faire: g.reessayer, attrs: { 'data-acc-reparer': 'reessayer' } }]
     : reparer.lien ? [{ libelle: tr(`acc.geste.${code}`), faire: () => allerVers(reparer.lien), attrs: { 'data-acc-reparer': reparer.lien } }] : [];
-  return { t1: tr('acc.pasFait', { raison }), icone: 'alert', sorte: 'acc', enPlace: true, duree: DUREE_ECHEC_ACC, actions,
+  return { t1: tr('acc.pasFait', { raison }), icone: 'alert', coche: false, compteur: null, t2: '', sorte: 'acc', enPlace: true, duree: DUREE_ECHEC_ACC, actions,
     attrs: { 'data-acc-echec': g.geste, 'data-acc-raison': code } };
 }
 export function AccHote() {
