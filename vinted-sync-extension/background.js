@@ -43525,7 +43525,7 @@ async function veilleRepubTick(maintenant = Date.now()) {
       const moi = await idNavigateur();
       const pris = await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.prendreDepart(x, p.uid, p.id, moi, Date.now())));
       if (pris !== true) { faits.push({ id: p.id, etat: 'pas-pris' }); continue; }
-      faits.push(Object.assign({ id: p.id }, await executerProgrammeRepub(p, { ...(attendreA > 0 ? { attendreA, raisonAttente } : {}), ...(tient != null ? { tient, plafondJour } : {}) })));
+      faits.push(Object.assign({ id: p.id }, await executerProgrammeRepub(p, { ...(attendreA > 0 ? { attendreA, raisonAttente } : {}), ...(tient != null ? { tient, plafondJour, jourAvant: Number(jour) } : {}) })));
     }
     return { etat: 'ok', faits };
   } finally { _veilleRepubEnVol = false; }
@@ -43534,8 +43534,11 @@ async function veilleRepubTick(maintenant = Date.now()) {
 async function favorisOccupent(uid) { const fc = await lireEtatFavorisCarte(); return !!(fc && fc.actif && !(fc.attente === 'autre_compte' && String(fc.uid) !== String(uid))); }
 // (29 déc., contresens #12) L'heure où une place se libère dans les republications du jour (24 h glissantes, la base du compte) ;
 //    « pas su » ⇒ dans une heure (re-mesuré alors, rien ne part sans place).
-async function finFenetreJourRepub(uid, plafond) {
-  const l = await republieesEnBase(uid).catch(() => null);
+//    `auMoins` : les republications déjà comptées (celles du départ + celles qui viennent de partir) — une base pas encore à jour
+//    ne fait jamais repartir trop tôt (les manquantes comptent comme faites à l'instant).
+async function finFenetreJourRepub(uid, plafond, auMoins = 0) {
+  const l0 = await republieesEnBase(uid).catch(() => null);
+  const l = Array.isArray(l0) ? l0.concat(Array.from({ length: Math.max(0, Number(auMoins) - l0.length) }, () => Date.now())) : null;
   const ms = Array.isArray(l) ? libreDansMs(l, Math.max(1, Number(plafond) || 1), 86400000) : 3600000;
   return Date.now() + Math.max(60000, ms) + tirerEntre(20000, 90000);
 }
@@ -43659,7 +43662,7 @@ async function executerProgrammeRepub(p, opts = {}) {
     const id = partent[k];
     // (29 déc., contresens #12) Les republications du jour : ce qui tient est parti, le reste attend la fenêtre suivante (dit).
     if (Number.isInteger(opts.tient) && n - (Number(opts.deja) || 0) >= opts.tient) {
-      const at = await finFenetreJourRepub(p.uid, opts.plafondJour);
+      const at = await finFenetreJourRepub(p.uid, opts.plafondJour, (Number(opts.jourAvant) || 0) + n - (Number(opts.deja) || 0));
       if (await garderRepriseProgramme(p, partent.slice(k), n, at, at, 'jour')) {
         const txt = phraseAttenteProgramme('jour', { n: partent.length - k, k: n - (Number(opts.deja) || 0), max: opts.plafondJour, at });
         logActivity('⏳ ' + txt); noterDiag('repub_prog_suite_jour');
