@@ -1151,7 +1151,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <PlaceGardee cle="journee-manque" pret={nbV != null} rayon={8}>{manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}</PlaceGardee>
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
-          <LigneAEnvoyer pub={pubEnvoyer} memeQue={V && V.valeur != null && !manqueV ? Math.round(Number(V.valeur) * 100) : null}/>
+          {/* (29 déc., vague 2) `memeQue` = le grand chiffre AFFICHÉ, partiel ou non (« il manque 2 comptes ») : le même montant ne s'écrit jamais deux fois. */}
+          <LigneAEnvoyer pub={pubEnvoyer} memeQue={V && V.valeur != null ? Math.round(Number(V.valeur) * 100) : null}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
