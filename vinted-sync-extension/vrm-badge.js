@@ -3142,6 +3142,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fa14 { display: grid; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa14-r { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 16px; } .fa14-r + .fa14-r { border-top: 1px solid color-mix(in srgb, var(--n-encre) 7%, transparent); } .fa14-r > span { font: 500 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa14-r > span small { display: block; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
   .carte .fa14-seg { display: flex; flex-wrap: wrap; justify-self: start; gap: 8px; padding: 0 !important; background: transparent !important; border: 0 !important; } .carte .fa14-seg button { flex: none; min-height: 36px; padding: 0 14px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent) !important; border-radius: 8px !important; background: transparent !important; color: var(--n-encre-2) !important; font: 500 13.5px/18px var(--n-police, system-ui) !important; box-shadow: none !important; } .carte .fa14-seg button[aria-pressed="true"] { border-color: var(--vrm-vif, #5EC8CF) !important; color: var(--n-encre) !important; background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 12%, transparent) !important; }
   .fa14-o, .fa14-p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .fa14-pct { display: inline-flex; align-items: center; gap: 6px; } .carte .fa14-pct input { width: 84px; } .fa14-pct i { font-style: normal; color: var(--n-encre-2); } .carte .fa14 input { box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--n-encre) 16%, transparent); border-radius: 8px; background: transparent; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); } .fa14-p input { flex: 1 1 220px; min-width: 0; } .carte .fa14-p .vu-btn { width: auto !important; flex: none; } .fa14-dit { margin: 0; padding: 0 16px 12px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .fa19 { display: grid; gap: 8px; } .fa19 > small { color: var(--n-gris, #6E6E76); font-size: 13px; line-height: 18px; } .fa19 textarea { width: 100%; box-sizing: border-box; min-height: 96px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--n-trait, rgba(127,127,127,.35)); background: transparent; color: inherit; font: 400 14px/20px var(--n-police, system-ui); resize: vertical; } .fa19 small[data-ko] { color: var(--n-encre); font-weight: 600; }
   .fa16 > h3 small[data-fa18-qui] { display: block; margin-top: 2px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-gris, #6E6E76); } .fa11-reg { border: 0; }
   .fa16 { display: grid; gap: 14px; padding: 18px 16px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); } .fa16 > h3 { margin: 0; padding: 0; font: 600 16px/22px var(--n-police, system-ui); color: var(--n-encre); }
   .fa18-e { display: grid; gap: 12px; padding: 16px; border: 1px solid color-mix(in srgb, var(--n-encre) 12%, transparent); border-radius: 8px; min-width: 0; } .fa18-e > h4 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); } .fa18-e > h4 i { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--n-encre) 22%, transparent); border-radius: 6px; font: 600 12.5px/1 var(--n-police, system-ui); font-style: normal; }
@@ -5266,10 +5267,29 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const etape18 = (n, titre, corps) => `<section class="fa18-e" data-fa18-etape="${n}" aria-labelledby="fa18-t${n}"><h4 id="fa18-t${n}"><i aria-hidden="true">${n}</i>${esc(TU(titre))}</h4>${corps}</section>`;
   // (29 déc., Julien : « les réglages, qu'est-ce qu'ils font dans les favoris ? ») `vue` : 'liste' (la page Favoris : SES messages, rien à régler)
   //    · 'choix' (Automatisations : qui écrit, le style et l'offre). Rien choisi ⇒ les messages écrits par VRM (`ecrit`).
+  // (29 déc., Julien : « je veux écrire mes exemples, et qu'on en prépare une trentaine dans le même style ») SES exemples, un par ligne (1 à 5) :
+  //    écrits par VRM ⇒ par règles, tout de suite ; une IA choisie ⇒ elle écrit, l'avancée « 3 / 30 » se lit sur la page Favoris. Chacun vérifié.
+  let ex19 = null, ex19Dit = null;
+  function exemplesHtml19(ia) {
+    const v = ex19 != null ? ex19 : ((lot16 && Array.isArray(lot16.exemples)) ? lot16.exemples.join('\n') : ''), vol = lot16Vol === 'exemples' || lot16Vol === 'generer';
+    return `<div class="fa19" data-fa19><small>${esc(TU(ia === 'ecrit' ? 'fa19_n_e' : 'fa19_n_ia'))}</small><textarea data-fa19-saisie rows="4" maxlength="1400" aria-label="${esc(TU('fa19_t'))}" placeholder="${esc(TU('fa19_ph'))}">${esc(v)}</textarea>`
+      + `<div class="fa11-mb"><small role="status" data-fa19-dit${ex19Dit && ex19Dit.ko ? ' data-ko' : ''}>${esc(ex19Dit ? ex19Dit.t : '')}</small><button type="button" class="vu-btn" data-fa18-exemples${vol ? ' disabled aria-busy="true"' : ''}>${esc(TU(vol ? 'fa19_cours' : 'fa19_b'))}</button></div></div>`;
+  }
+  function exemples19(texte) {
+    const l = String(texte || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 5); ex19 = String(texte || '');
+    if (!l.length) { ex19Dit = { ko: true, t: TU('fa19_vide') }; return rendre16('[data-fa19-saisie]'); }
+    if (lot16Vol || lot16Un) return; const ia = (ia18 && ia18.ia) || 'ecrit'; lot16Vol = ia === 'ecrit' ? 'exemples' : 'generer'; ex19Dit = { t: TU('fa19_cours') };
+    if (ia !== 'ecrit') { lot16Cours = { n: 0, total: 30, textes: [], ia }; suivre16(false); }
+    rendre16('[data-fa18-exemples]');
+    dire16({ quoi: 'exemples', exemples: l }, (r) => { lot16Vol = ''; lot16Cours = null; clearTimeout(sui18T); quota16(r);
+      if (r.ok) { lot16 = r.lot || null; ex19Dit = { t: TU('fa19_fini', { n: lot16 ? lot16.textes.length : 0 }) }; }
+      else ex19Dit = { ko: true, t: r.code === 'exemples-peu' ? TU('fa19_peu') : r.code === 'exemples-vides' ? TU('fa19_vide') : ko16(r).t };
+      rendre16('[data-fa19-dit]'); });
+  }
   function lotHtml16(offre, style, reglages, parHeure, vue) {
     lireLot16(); lireIa18(); const L = lot16 && Array.isArray(lot16.textes) ? lot16.textes : [], n = L.length, enVol = lot16Vol === 'generer', x = ia18, ia = (x && x.ia) || 'ecrit', K = lot16Cours || { n: 0, total: 30, textes: [] };
     const vieux = n && ia !== 'ecrit' && (lot16.offre !== offre || JSON.stringify(lot16.style || {}) !== JSON.stringify(style || {})), etat = ia === 'ecrit' ? 'prete' : x ? x[ia].etat : '', pret = etat === 'prete' || etat === 'pas-su', autre = ia === 'chrome' ? 'vrm' : 'chrome', autreOk = ia !== 'ecrit' && x && x[autre].etat === 'prete', ecrit = ia === 'ecrit';
-    if (vue === 'choix') return `<div class="fa16" data-fa16="choix">${etape18(1, 'fa18_qui', choixIa18())}${etape18(2, 'fa18_2', reglages)}</div>`;
+    if (vue === 'choix') return `<div class="fa16" data-fa16="choix">${etape18(1, 'fa18_qui', choixIa18())}${etape18(2, 'fa18_2', reglages)}${etape18(3, 'fa19_t', exemplesHtml19(ia))}</div>`;
     const non = !x || pret ? '' : TU(ia === 'chrome' ? 'fa18_k_chrome' : etat === 'epuise' ? 'fa18_k_quota' : etat === 'offre' ? 'fa18_k_vrm_offre' : 'fa18_k_vrm_fermee');
     let corps;
     if (enVol) corps = `<div class="fa18-v" data-fa18-avance tabindex="-1"><p role="status"><b>${esc(TU('fa18_avance', { n: K.n, t: K.total || 30 }))}</b><small>${esc(TU('fa18_ecrit'))}</small></p><div class="fa18-b" role="progressbar" aria-valuemin="0" aria-valuemax="${K.total || 30}" aria-valuenow="${K.n}" aria-label="${esc(TU('fa18_3'))}"><i style="width:${Math.round(100 * K.n / (K.total || 30))}%"></i></div></div>${K.textes.length ? `<ol class="fa16-l">${K.textes.map((t, i) => message18(t, i, true)).join('')}</ol>` : ''}`;
@@ -5289,6 +5309,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     dire16({ quoi: 'choisir', ia: k }, (r) => { lot16Vol = ''; if (!r.ok) { ia18.ia = avant; lot16Ko = ko16({ code: 'ecriture' }); } else lireLot16(true); rendre16(`[data-fa18-ia="${k}"]`); });
   }
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa18-saisie') || !lot16Edit) return; lot16Edit.v = c.value; const b = c.parentElement.querySelector('[data-fa18-garder]'); if (b) b.disabled = !c.value.trim() || c.value.trim() === lot16Edit.texte; }, true);
+  carte.addEventListener('input', (ev) => { const c = ev.target; if (c && c.hasAttribute && c.hasAttribute('data-fa19-saisie')) { ex19 = c.value; ex19Dit = null; } });
   carte.addEventListener('keydown', (ev) => { const c = ev.target; if (ev.key !== 'Escape' || !lot16Edit || !c || !c.hasAttribute || !c.hasAttribute('data-fa18-saisie')) return; ev.preventDefault(); ev.stopPropagation(); fermerEdition16(); }, true);
   function fermerEdition16() { const t = lot16Edit && lot16Edit.texte, i = lot16 ? lot16.textes.indexOf(t) : -1; lot16Edit = null; rendre16(`[data-fa18-n="${i + 1}"] [data-fa18-modifier]`); }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-fa16] button') : null; if (!b) return; const a = (k) => b.hasAttribute(k), v = (k) => b.getAttribute(k);
@@ -5297,6 +5318,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     else if (a('data-fa18-installer')) { ia18Attend = Date.now() + 10 * 60000; dire16({ quoi: 'installer' }, () => lireIa18(true)); }
     else if (a('data-fa16-generer')) { if (lot16 && Array.isArray(lot16.mains) && lot16.mains.length) { lot16Conf = true; rendre16('[data-fa18-conf-non]'); } else generer16(); }
     else if (a('data-fa18-conf-oui')) generer16(); else if (a('data-fa18-conf-non')) { lot16Conf = false; rendre16('[data-fa16-generer]'); }
+    else if (a('data-fa18-exemples')) { const z = b.closest('[data-fa19]'), x = z && z.querySelector('[data-fa19-saisie]'); exemples19(x ? x.value : ''); }
     else if (a('data-fa18-un')) unGeste16('regenerer', v('data-fa18-un')); else if (a('data-fa16-retirer')) unGeste16('retirer', v('data-fa16-retirer'));
     else if (a('data-fa18-modifier')) { lot16UnKo = null; lot16Edit = { texte: v('data-fa18-modifier'), v: v('data-fa18-modifier'), ko: '' }; rendre16('[data-fa18-saisie]'); }
     else if (a('data-fa18-annuler')) fermerEdition16(); else if (a('data-fa18-garder') && lot16Edit) { lot16Edit.ko = ''; unGeste16('modifier', lot16Edit.texte, { nouveau: lot16Edit.v }); }
