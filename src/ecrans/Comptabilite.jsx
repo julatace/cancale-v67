@@ -898,6 +898,19 @@ const publierSiNeuf = (k, v) => publierSiNeufPur(k, v, { lire: load, ecrire: sav
 const SITES_DERNIERES = ['vinted', 'leboncoin', 'vestiaire'];
 const siteDeVente = (p) => { const s = String(p || '').toLowerCase(); return s.startsWith('vestiaire') ? 'vestiaire' : s; };
 let _dernieresVues = '';
+// (29 déc., revue « vitesse ») La dernière lecture des commandes eBay, en mémoire de la page, PAR VENDEUR, 5 minutes au plus.
+const _ebayCmdGardeM = { uid: '', at: 0, v: undefined, luA: null };
+function ebayCmdGarde() {
+  const uid = (AUTH.user && AUTH.user.id) || '';
+  const g = _ebayCmdGardeM;
+  return uid && g.uid === uid && Array.isArray(g.v) && Date.now() - g.at < 5 * 60000 ? g : null;
+}
+function garderEbayCmd(v, luA) {
+  const uid = (AUTH.user && AUTH.user.id) || ''; if (!uid) return;
+  if (_ebayCmdGardeM.uid !== uid) { _ebayCmdGardeM.uid = uid; _ebayCmdGardeM.v = undefined; _ebayCmdGardeM.luA = null; }
+  if (v !== undefined) { _ebayCmdGardeM.v = Array.isArray(v) ? v : undefined; _ebayCmdGardeM.at = Date.now(); }
+  if (luA !== undefined) _ebayCmdGardeM.luA = luA;
+}
 function publierDernieresParSite(brutes, dejaFaites, versLigne) {
   try {
     const faites = new Map((dejaFaites || []).map((l) => [l.cle, l]));
@@ -6306,7 +6319,9 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
   // Branche.jsx) : l'app ne lui donne que la question au propriétaire (`valeurSel` = `valeurChiffre` avec une sélection).
   const valeurSel = (id, p, sel) => sansCompteSur(valeurChiffre(id, { id, p }, S, sel, REGLES_CARTE, maintenant), S);
   const objectif = { mois: objectifMois, brut: objectifBrut, poser: poserObjectif, valeur: (o) => valeurObjectif(o, S, REGLES_CARTE, maintenant) };
-  return { chiffres, aVenir: null, plus: { valeurSel, objectif, live, maintenant, regles: REGLES_CARTE, beneficeMois: M.mois.benefice } };
+  // (29 déc., revue « vitesse ») `cle` : les sources STABLES de ces nombres (S est mémorisé par useSourcesCarte) — Branche ne
+  // recalcule les cartes en plus que lorsqu'elles changent (ou à la minute), plus à chaque rendu.
+  return { chiffres, aVenir: null, plus: { valeurSel, objectif, live, maintenant, regles: REGLES_CARTE, beneficeMois: M.mois.benefice, cle: [S, objectifMois, objectifBrut, baseKO] } };
   };
   // Les cartes (« Personnaliser », `vrm_aujourdhui_cartes`) et les lectures du journal se font DANS le morceau d'Aujourd'hui
   // (src/aujourdhui/Branche.jsx) : l'app ne lui passe que ses outils de lecture et d'écriture (budget de démarrage).
@@ -7460,9 +7475,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [lbcVentes, setLbcVentes] = useState({ ventes: [], inconnues: 0 });
   // Trois états pour le CA déclaré : `undefined` en cours · `null` pas su · lu.
   const [lbcLu, setLbcLu] = useState(undefined);
-  const [ebayCmd, setEbayCmd] = useState(undefined);
+  // (29 déc., revue « vitesse ») La dernière lecture des commandes eBay de CE vendeur, gardée en mémoire de la page 5 min
+  // (`_ebayCmdGarde`) : un retour sur Aujourd'hui montre tout de suite le nombre d'eBay au lieu de « 4 » puis « 7 » ; la relecture
+  // part quand même et la remplace. Jamais sur l'appareil, jamais d'un autre vendeur.
+  const [ebayCmd, setEbayCmdBrut] = useState(() => { const g = ebayCmdGarde(); return g ? g.v : undefined; });
+  const setEbayCmd = React.useCallback((v) => { setEbayCmdBrut(v); garderEbayCmd(Array.isArray(v) ? v : null, undefined); }, []);   // une lecture ratée (null) vide la mémoire : jamais un ancien nombre gardé
   const [ebayMsg, setEbayMsg] = useState(undefined);   // messages eBay sans réponse (Ma journée) — voir `etatMessagesEbay`
-  const [ebayLuA, setEbayLuA] = useState(null);       // la plus ancienne capture des commandes eBay (ms)
+  const [ebayLuA, setEbayLuABrut] = useState(() => { const g = ebayCmdGarde(); return g && g.luA != null ? g.luA : null; });       // la plus ancienne capture des commandes eBay (ms)
+  const setEbayLuA = React.useCallback((t) => { setEbayLuABrut(t); garderEbayCmd(undefined, t); }, []);
   // (27 oct., 5.240) VESTIAIRE dans Ma journée et Colis : ce que l'extension a
   // rangé (`vc_ventes`, `vc_messages`, `vc_achats`, `vc_listings.liens`), lu
   // DANS la même vague que les commandes eBay (aucun rendu de plus). Trois
@@ -7548,23 +7568,32 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // route : `ebay_versements{suffixe}`, la seule carte `dates`, §4.4) est posée sur la commande
     // (`_versementEbay`, une annotation jamais réécrite en base) : le CA déclaré la date au versement.
     // Une ligne illisible ou absente ⇒ la commande reste datée comme avant (sa date de commande).
+    // (29 déc., revue « vitesse ») Les quatre lectures qui suivent partent EN MÊME TEMPS (chacune garde sa panne : ratée ⇒ rien posé).
+    const okE = !!(r && !r.illisibles.length);
+    const [rv2P, rsP, leP, rmP] = okE ? await Promise.all([
+      lireEbayParCompte('ebay_versements', 'd:data->dates', r.comptes).then((x) => ({ x }), (e) => ({ e })),
+      lireEbayParCompte('ebay_suivis', 'p:data->parCommande', r.comptes).then((x) => ({ x }), (e) => ({ e })),
+      lireTout(REQUETE_ETIQUETTES_EBAY, { strict: true }).then((x) => ({ x }), (e) => ({ e })),
+      lireEbayParCompte('ebay_marques', 'm:data->marques', r.comptes).then((x) => ({ x }), (e) => ({ e })),
+    ]) : [null, null, null, null];
+    const deP = (P) => { if (!P || P.e) throw (P && P.e) || new Error('pas lu'); return P.x; };
     let datesV = {};
-    if (r && !r.illisibles.length) { try { const rv2 = await lireEbayParCompte('ebay_versements', 'd:data->dates', r.comptes); datesV = datesVersementEbay(rv2 && rv2.lignes); } catch (_) { datesV = {}; } }
+    if (okE) { try { const rv2 = deP(rv2P); datesV = datesVersementEbay(rv2 && rv2.lignes); } catch (_) { datesV = {}; } }
     // (28 nov., ebay-livraison) Les n° de suivi lus chez eBay (`ebay_suivis{suffixe}`, rangés par la relecture, scalaires) et
     // les étiquettes reçues par e-mail (`email_bordebay_{n° de commande}`, projetées : le PDF n'est lu qu'à l'impression)
     // sont posés sur la commande (`_suivisEbay`, `_etiquetteEbay`) — par SON n° de commande, jamais par le titre.
     // Une ligne illisible ⇒ rien n'est posé (la commande reste comme avant : « pas su » n'est pas « aucun suivi »).
     let suivisE = {}, etiqE = {}, marquesE = {};
     if (r && !r.illisibles.length) {
-      try { const rs = await lireEbayParCompte('ebay_suivis', 'p:data->parCommande', r.comptes);
+      try { const rs = deP(rsP);
         for (const { compte, ligne } of ((rs && rs.lignes) || [])) { const pc = ligne && ligne.p && typeof ligne.p === 'object' ? ligne.p : null; if (pc) for (const [k, v] of Object.entries(pc)) if (v && Array.isArray(v.suivis)) suivisE[compte.ref + ':' + k] = v.suivis; }
       } catch (_) { suivisE = {}; }
       // (4 déc., F3 bordereau-ebay) Les DEUX sources : l'e-mail (`email_bordebay_`) puis l'extension (`ebay_label_`, ext. 5.538),
       // par le seul n° de commande ; l'e-mail gagne (src/etiquetteEbay.js).
-      try { const le = await lireTout(REQUETE_ETIQUETTES_EBAY, { strict: true }); etiqE = etiquettesEbayDesLignes(le) || {}; } catch (_) { etiqE = {}; }
+      try { const le = deP(leP); etiqE = etiquettesEbayDesLignes(le) || {}; } catch (_) { etiqE = {}; }
       // (17 déc., stats-tous-sites) La marque LUE de chaque annonce (caractéristique « Marque » de eBay, gardée après la
       // vente : `ebay_marques{suffixe}`, api/_lib/marque-lue.js), posée sur la commande par SES n° d'annonce — jamais le titre.
-      try { const rm = await lireEbayParCompte('ebay_marques', 'm:data->marques', r.comptes);
+      try { const rm = deP(rmP);
         if (rm && Array.isArray(rm.lignes)) for (const { ligne } of rm.lignes) if (ligne && ligne.m && typeof ligne.m === 'object') Object.assign(marquesE, ligne.m);
       } catch (_) { marquesE = {}; }
     }
@@ -28494,7 +28523,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // aussi dans les ventes e-mail (`ventesListe`), puis l'ANNONCE par l'identité de la transaction (`txnItem` → sa
               // fiche, son annonce lue) — jamais par le titre. Rien de su ⇒ « détail en cours de lecture », jamais un faux.
               const parTx = new Map(); for (const o of (ventesListe || sales.items || [])) { const tx = o && (o.transaction_id != null ? o.transaction_id : o.id); if (tx != null) parTx.set(String(tx), o); }
-              const annonceDe = (item) => { if (item == null) return null; const id = String(item); return (listings.items || []).find((a) => a && String(a.id) === id) || null; };
+              // (29 déc., revue « vitesse ») les annonces indexées UNE fois par leur identifiant (17 recherches linéaires par rendu avant).
+              let parIdAnnonce = null;
+              const annonceDe = (item) => { if (item == null) return null; if (!parIdAnnonce) { parIdAnnonce = new Map(); for (const a of (listings.items || [])) if (a && a.id != null && !parIdAnnonce.has(String(a.id))) parIdAnnonce.set(String(a.id), a); } return parIdAnnonce.get(String(item)) || null; };
               const versLigne = (x) => {
                 const o = x.plateforme === 'Vinted' ? parTx.get(x.tx) : null;
                 const bd = o ? bordsParTxn[x.tx] : null; const en = o ? effEntry(o) : null;
@@ -28525,11 +28556,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num, marque,
                   ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
               };
-              const lignes = (Mo.dernieresVentes(liveStats.venduLignes, 5) || []).map(versLigne);
+              // (29 déc., revue « vitesse ») UN tri des ventes : les 5 dernières sont le début des 60 (la même règle, `dernieresVentes`).
+              const brutes60 = Mo.dernieresVentes(liveStats.venduLignes, 60) || [];
+              const lignes = brutes60.slice(0, 5).map(versLigne);
               // (17 déc. soir, onglet-vinted-mieux) « DERNIÈRES VENTES » EST PUBLIÉE PAR SITE pour l'onglet d'un site : les 4 plus récentes
               // de CHAQUE site (Vinted, Leboncoin, Vestiaire), les MÊMES lignes (photo, N°, prix : `versLigne`), sans la fonction
               // `ouvrir` ; écrite après le rendu et seulement si elle change (`publierSiNeuf`). Lecture pas finie ⇒ rien écrit.
-              publierDernieresParSite(Mo.dernieresVentes(liveStats.venduLignes, 60) || [], lignes, versLigne);
+              publierDernieresParSite(brutes60, lignes, versLigne);
               return { etat: 'lu', lignes, pasRelues: ventesPasReluesL };
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };
