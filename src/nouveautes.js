@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») Statistiques : choisir une marque, chaque carte dit sa période.
+  { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'retiree-partout-ebay', date: '2026-12-28', titre: 'Vendu ailleurs : retiré d’eBay aussi', phrase: 'Vinted et eBay, avec l’état réel d’eBay.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-auto-carte="retirerEbay"]' },

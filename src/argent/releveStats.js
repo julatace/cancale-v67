@@ -8,7 +8,7 @@
 // Leboncoin et Vestiaire (`lireAutresSitesStats`) ; les lignes par la règle unique `lignesDuReleve` (src/lignesReleve.js).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { AUTH, load, lireReleveVentes, lireBeneficeJours, lireExtrasRepartition, clesVenteStats, dateMiseEnLigneMs } from '../App.jsx';
+import { AUTH, load, lireReleveVentes, lireBeneficeJours, lireExtrasRepartition, clesVenteStats, datePremiereMiseEnLigneMs } from '../App.jsx';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { lireAutresSitesStats } from '../lectureAutresSites.js';
 
@@ -42,6 +42,6 @@ export function useReleveStats() {
   const [autres, setAutres] = React.useState(() => { const m = autresFrais(); return m ? m.v : undefined; });
   React.useEffect(() => { let mort = false; lireAutresMemo().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
   // (9 déc., lot ebay-chiffres) La règle vit dans src/lignesReleve.js (pure) : « Ce qui part vite sur eBay » la lit aussi.
-  const lignes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }), [releve, extras, autres]);
+  const lignes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs }), [releve, extras, autres]);
   return { releve, stock, benef, extras, lignes, autres };
 }

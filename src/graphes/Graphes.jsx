@@ -20,7 +20,7 @@ import { useReleveStats } from '../argent/releveStats.js';
 import { useValeurStock } from '../CascadeVente.jsx';
 import { stockDe } from '../argent/analyses.js';
 import { objectifDuMoisYm, lireObjectif, CLE_OBJECTIF, ymDe } from '../objectifMois.js';
-import { dateMiseEnLigneMs, enTeteSession, load } from '../App.jsx';
+import { datePremiereMiseEnLigneMs, enTeteSession, load } from '../App.jsx';
 import { lireTableFamilles } from '../categoriesLecture.js';
 import { createPortal } from 'react-dom';
 import { sujetsArgent } from './argentPlus.jsx';
@@ -149,7 +149,7 @@ const BLOCS = {
     const f = R.fort;
     return lu('semaine', { nom: nomDe('semaine', x), val: f ? maj(nomJour(f.j)) : tr('gx.pareil'), couv: f ? nV(f.n) : '', aide: [], mini: { t: 'barres', v: R.jours.map((d) => d.n), i: f ? f.j : -1 },
       table: { tetes: [tr('gx.t.jour'), tr('gx.t.ventes'), tr('gx.t.vendu'), '%'], lignes: R.jours.map((d) => ({ k: d.j, c: [maj(nomJour(d.j)), nombre(d.n), mC(d.c), pc((d.n / R.n) * 100)] })) },
-      corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.n.semaine')} court={(v) => nombre(v)} attrs={{ 'data-gx-semaine': R.jours.map((d) => d.n).join(',') }} lire={(g) => lie(maj(nomJour(g.d.j)), nV(g.d.n), mC(g.d.c))} groupes={R.jours.map((d) => ({ k: d.j, d, lib: maj(nomJour(d.j, 'short')), barres: [{ v: d.n, couleur: f && f.j === d.j ? VIF : DOUX }] }))}/> });
+      corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.n.semaine')} court={(v) => nombre(v)} attrs={{ 'data-gx-semaine': R.jours.map((d) => d.n).join(',') }} lire={(g) => lie(maj(nomJour(g.d.j)), nV(g.d.n), mC(g.d.c))} groupes={R.jours.map((d) => ({ k: d.j, d, lib: maj(nomJour(d.j, 'short')), barres: [{ v: d.n, couleur: f && f.j === d.j ? VIF : DOUX }] }))}/> });
   },
   categorie(x) {
     if (x.E === undefined || x.familles === undefined) return lecture('categorie', x);
@@ -162,7 +162,7 @@ const BLOCS = {
     const nom = (c) => (c.a === Infinity ? `${c.de}\u00a0€ +` : `${c.de}–${c.a}\u00a0€`);
     return lu('prix', { nom: nomDe('prix', x), val: mC(R.moyen), couv: tr('gx.enMoyenne'), aide: [R.fort ? tr('gx.prix.fort', { q: R.fort.a === Infinity ? tr('gx.etPlus', { v: R.fort.de }) : tr('gx.entrePrix', { a: R.fort.de, b: R.fort.a }) }) : ''], mini: { t: 'barres', v: R.classes.map((c) => c.n), i: R.fort ? R.classes.indexOf(R.fort) : -1 },
       table: { tetes: [tr('gx.t.prix'), tr('gx.t.ventes'), '%'], lignes: R.classes.map((c) => ({ k: c.de, c: [nom(c), nombre(c.n), pc((c.n / R.n) * 100)] })) },
-      corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.prix.titre')} court={(v) => nombre(v)} attrs={{ 'data-gx-prix': R.classes.map((c) => c.n).join(',') }} lire={(g) => lie(nom(g.c), nV(g.c.n))}
+      corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.prix.titre')} court={(v) => nombre(v)} attrs={{ 'data-gx-prix': R.classes.map((c) => c.n).join(',') }} lire={(g) => lie(nom(g.c), nV(g.c.n))}
         groupes={R.classes.map((c) => ({ k: c.de, lib: c.a === Infinity ? `${c.de}+` : String(c.de), c, barres: [{ v: c.n, couleur: R.fort === c ? VIF : DOUX }] }))}/> });
   },
   cascade(x) { const y = new Date(x.now).getFullYear() - 1, lim = new Date(y, 0, 1).getTime(); if (x.benefice !== null) return dBenefice(x.benefice, x.onPrix); return dCascade(x.Ap, { onPrix: x.onPrix, depuis: x.b.de < lim ? y : 0, hors: x.b.a <= lim }); },
@@ -178,7 +178,18 @@ const BLOCS = {
   marque(x) {
     if (x.E === undefined) return lecture('marque', x);
     const R = x.Ep && K.rangs(x.Ep, (a) => a.marque, 5); if (!R || !R.L.length) return passu('marque', x, tr(R ? 'gx.marque.rien' : 'gx.passu'));
-    return parCamembert('marque', x, R, (k) => k, tr('gx.t.marque'), tr('gx.marque.titre'));
+    const d = parCamembert('marque', x, R, (k) => k, tr('gx.t.marque'), tr('gx.marque.titre'));
+    // (29 déc., v18-stats — « dans les marques, j'aimerais bien pouvoir choisir ») toucher une marque : SES chiffres, par sa marque LUE.
+    const choisie = x.mq && R.L.some((g) => g.k === x.mq) ? x.mq : '', F = choisie ? K.chiffresMarque(x.Ep, x.Ap, choisie) : null;
+    const choix = x.setMq ? <div className="gx-annee-choix gx-marques-choix" role="group" aria-label={tr('gx.marque.choisir')}>{R.L.map((g) => <button key={g.k} type="button" className="gx-choix" aria-pressed={g.k === choisie ? 'true' : 'false'} data-gx-marque={g.k} onClick={() => x.setMq(g.k === choisie ? '' : g.k)}>{g.k}</button>)}</div> : null;
+    if (!F) return { ...d, choix };
+    const brut = F.brut == null ? '—' : `${F.brut < 0 ? '−' : ''}${mC(Math.abs(F.brut))}`;
+    return { ...d, choix, val: F.lus ? (F.lus < F.n ? tr('gx.auMoinsV', { v: mC(F.c) }) : mC(F.c)) : '—', couv: lie(choisie, nV(F.n), x.periode),
+      corps: () => <Barres aria={tr('gx.marque.de', { k: choisie })} attrs={{ 'data-gx-fiche-marque': choisie, 'data-gx-n': String(F.n), 'data-gx-c': String(F.c), 'data-gx-kb': String(F.kb), 'data-gx-brut': F.brut == null ? '' : String(F.brut) }} L={[
+        { k: 'n', nom: tr('gx.t.ventes'), v: 0, ecrit: nombre(F.n), neutre: true },
+        { k: 'c', nom: tr('gx.t.vendu'), v: 0, ecrit: F.lus ? mC(F.c) : '—', sous: F.lus < F.n ? tr('dg.t.prix', { k: nombre(F.lus), n: nombre(F.n) }) : '', neutre: true },
+        { k: 'moyen', nom: tr('gx.marque.moyen'), v: 0, ecrit: F.moyen == null ? '—' : mC(F.moyen), neutre: true },
+        { k: 'brut', nom: tr('gx.n.cascade'), v: 0, ecrit: brut, sous: F.kb ? tr('gx.marque.surPrix', { k: nombre(F.kb), n: nombre(F.nReleve == null ? F.n : F.nReleve) }) : tr('gx.marque.aucunPrix'), neutre: true }]}/> };
   },
   taille(x) {
     if (x.E === undefined) return lecture('taille', x);
@@ -186,7 +197,7 @@ const BLOCS = {
     const L = K.ordreTailles(R.L), f = R.fort;
     return lu('taille', { nom: nomDe('taille', x), val: f ? f.k : R.L[0].k, couv: lie(nV((f || R.L[0]).n), sur(R.n - R.sans, R.n)), aide: [R.autres ? tr('gx.taille.autres', { n: R.autres.n }) : '', R.sans ? tr('gx.taille.sans', { n: R.sans }) : ''], mini: { t: 'barres', v: L.map((g) => g.n), i: f ? L.findIndex((g) => g.k === f.k) : -1 },
       table: { tetes: [tr('gx.t.taille'), tr('gx.t.ventes'), tr('gx.t.vendu')], lignes: L.map((g) => ({ k: g.k, c: [g.k, nombre(g.n), g.lus ? mC(g.c) : '—'] })) },
-      corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.taille.titre')} court={(v) => nombre(v)} lire={(g) => lie(tr('gx.taille.de', { k: g.k }), nV(g.g.n), g.g.lus ? mC(g.g.c) : '')}
+      corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.taille.titre')} court={(v) => nombre(v)} lire={(g) => lie(tr('gx.taille.de', { k: g.k }), nV(g.g.n), g.g.lus ? mC(g.g.c) : '')}
         groupes={L.map((g) => ({ k: g.k, lib: g.k.length > 6 ? g.k.slice(0, 5) + '…' : g.k, g, barres: [{ v: g.n, couleur: f && f.k === g.k ? VIF : DOUX }] }))}/> });
   },
   pays(x) {
@@ -230,7 +241,11 @@ function parCamembert(id, x, R, nom, tete, titre) {
   const val = (p) => (!p.lus ? '—' : p.lus < p.n ? tr('gx.auMoinsV', { v: mC(p.c) }) : mC(p.c)), vente = (p) => lie(nV(p.n), val(p));
   // (28 déc.) au repos, le grand chiffre est le TOTAL du camembert (le montant de ses parts) ; une part touchée dit son nom.
   const partiel = Q.parts.some((p) => p.lus < p.n), tot = Q.parts.some((p) => p.lus) ? (partiel ? tr('gx.auMoinsV', { v: mC(Q.c) }) : mC(Q.c)) : '—';
-  return lu(id, { nom: nomDe(id, x), val: tot, couv: lie(nV(Q.n), sur(Q.n, Q.sur)), aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
+  // (29 déc., v18-stats — Julien : « 40 000 € ont disparu ») le montant d'un classement n'est PAS le vendu de la période : il dit sur combien
+  // de ventes sa clé est connue, et le vendu en tout à côté. Jamais un nombre qui se lit comme le total quand il ne l'est pas.
+  const toutC = (x.Ep || []).reduce((t, a) => t + (a.eur != null && Number.isFinite(Number(a.eur)) ? Math.round(Number(a.eur) * 100) : 0), 0);
+  const couv = Q.n < Q.sur ? lie(tr('gx.cle.connue.' + (id === 'pays' ? 'pays' : id === 'categorie' ? 'categorie' : 'marque'), { k: nombre(Q.n), n: nombre(Q.sur) }), tr('gx.cle.enTout', { v: mC(toutC) })) : nV(Q.n);
+  return lu(id, { nom: nomDe(id, x), val: tot, couv, aide: [R.sans && id !== 'categorie' ? tr(id === 'pays' ? 'gx.pays.sans' : 'gx.marque.sans', { n: R.sans }) : '', id === 'categorie' ? tr('gx.categorie.aide') : ''], mini: { t: 'parts', v: L },
     table: { tetes: [tete, tr('gx.t.ventes'), '%', tr('gx.t.vendu')], lignes: L.map((p) => ({ k: p.k, c: [p.nom, nombre(p.n), `${p.pct}\u00a0%`, val(p)] })) },
     corps: (h) => <Anneau taille={h > 300 ? 280 : 184} aria={tr('gx.parts.aria', { t: titre, n: Q.n })} parts={L.map((p) => ({ ...p, v: p.n }))} centre={nombre(Q.n)} sousCentre={tr('gx.t.ventes')} valeurDe={vente} attrs={{ 'data-gx-camembert': id, 'data-gx-camembert-n': String(Q.n) }}/> });
 }
@@ -241,7 +256,7 @@ function dChaleur(V) {
   const H = Array.from({ length: 8 }, (_, k) => ({ k, n: R.grille.reduce((t, l) => t + l[k], 0) })), T = H.slice().sort((a, b) => b.n - a.n), f = R.n >= K.MIN_PHRASE && T[0].n > T[1].n ? T[0] : null, h3 = (k) => `${tr('gx.heure', { h: k * 3 })}–${tr('gx.heure', { h: k * 3 + 3 })}`;
   return lu('chaleur', { nom: nomDe('chaleur'), val: f ? h3(f.k) : tr('gx.pareil'), couv: f ? nV(f.n) : sur(R.n, R.n + R.sansHeure),
     table: { tetes: [tr('gx.n.chaleur'), tr('gx.t.ventes'), '%'], lignes: H.map((d) => ({ k: d.k, c: [h3(d.k), nombre(d.n), pc((d.n / R.n) * 100)] })) }, aide: [R.sansHeure ? tr('gx.chaleur.sans', { n: R.sansHeure }) : ''], mini: { t: 'barres', v: H.map((d) => d.n), i: f ? f.k : -1 },
-    corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.n.chaleur')} court={(v) => nombre(v)} attrs={{ 'data-gx-heures': H.map((d) => d.n).join(',') }} lire={(g) => lie(h3(g.k), nV(g.d.n))}
+    corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.n.chaleur')} court={(v) => nombre(v)} attrs={{ 'data-gx-heures': H.map((d) => d.n).join(',') }} lire={(g) => lie(h3(g.k), nV(g.d.n))}
       groupes={H.map((d) => ({ k: d.k, lib: tr('gx.heure', { h: d.k * 3 }), d, barres: [{ v: d.n, couleur: f && f.k === d.k ? VIF : DOUX }] }))}/> });
 }
 // `depuis` : le relevé des prix d'achat ne remonte qu'à cette année (l'année d'avant et celle-ci) ; `hors` : la période est plus ancienne.
@@ -251,7 +266,7 @@ function dCascade(A, { onPrix = null, depuis = 0, hors = false } = {}) {
   const R = K.cascade(A), geste = onPrix ? <button type="button" className="gx-choix" onClick={onPrix} data-gx-prix-achat="">{tr('gx.casc.saisir')}</button> : null;
   if (!R || !R.k) return { ...passu('cascade', null, tr(!R ? 'gx.passu' : R.n ? 'gx.casc.rien' : 'gx.aucune'), R && R.n ? geste : null), couv: R && R.n ? `0\u00a0/\u00a0${nombre(R.n)}` : '' };
   const p = (c) => (R.vente > 0 ? pc((c / R.vente) * 100) : '');
-  return lu('cascade', { nom: nomDe('cascade'), val: `${R.reste < 0 ? '−' : ''}${mC(Math.abs(R.reste))}`, couv: lie(R.sur100 == null ? '' : pc(R.sur100), sur(R.k, R.n)), geste: R.k < R.n ? geste : null, mini: { t: 'jauge', v: R.vente > 0 ? R.reste / R.vente : 0 },
+  return lu('cascade', { nom: nomDe('cascade'), val: `${R.reste < 0 ? '−' : ''}${mC(Math.abs(R.reste))}`, couv: lie(R.sur100 == null ? '' : pc(R.sur100), R.k < R.n ? tr('gx.casc.surK', { k: nombre(R.k), n: nombre(R.n) }) : ''), geste: R.k < R.n ? geste : null, mini: { t: 'jauge', v: R.vente > 0 ? R.reste / R.vente : 0 },
     aide: [R.reste >= 0 ? tr('gx.casc.phrase', { n: R.sur100 }) : tr('gx.casc.perte', { n: Math.abs(R.sur100) }), tr('gx.casc.sur', { k: R.k, n: R.n }), depuis ? tr('gx.casc.depuis', { a: String(depuis) }) : '', R.fraisInconnus ? tr('gx.casc.fraisPasLus', { n: R.fraisInconnus }) : '', tr('gx.casc.avant')],
     corps: (h) => <Cascade h={h} aria={tr('gx.casc.titre')} montant={mC} court={court} etapes={[{ k: 'v', nom: tr('gx.casc.vente'), lib: tr('gx.casc.venteC'), v: R.vente, total: true, couleur: DOUX, part: pc(100) }, { k: 'a', nom: tr('gx.casc.achat'), lib: tr('gx.casc.achatC'), v: R.achat, couleur: GRIS, part: p(R.achat) },
       { k: 'f', nom: tr('gx.casc.frais'), lib: tr('gx.casc.fraisC'), v: R.frais, couleur: GRIS, part: p(R.frais) }, { k: 'r', nom: tr('gx.casc.reste'), lib: tr('gx.casc.resteC'), v: R.reste, total: true, couleur: VIF, part: p(R.reste) }]}/> });
@@ -277,8 +292,8 @@ function dDelai(A) {
   return lu('delai', { nom: nomDe('delai'), val: R.mediane == null ? '—' : R.mediane < 1 ? `<\u00a0${tr('gx.jN', { n: 1 })}` : tr('gx.jN', { n: nombre(Math.round(R.mediane)) }), couv: sur(R.k, R.n), mini: { t: 'barres', v: R.classes.map((c) => c.n), i: med },
     aide: [R.mediane == null ? '' : R.mediane < 1 ? tr('gx.delai.phrase1') : tr('gx.delai.phrase', { n: Math.round(R.mediane) }), tr('gx.delai.sur', { k: R.k, n: R.n }), tr('gx.jours')],
     table: { tetes: [tr('gx.t.delai'), tr('gx.t.ventes'), '%'], lignes: R.classes.map((c) => ({ k: c.de, c: [nom(c), nombre(c.n), pc((c.n / R.k) * 100)] })) },
-    corps: (h) => <Colonnes h={h} axeEntier aria={tr('gx.delai.titre')} court={(v) => nombre(v)} attrs={{ 'data-gx-delai': R.classes.map((c) => c.n).join(',') }} lire={(g) => lie(nom(g.c), nV(g.c.n))}
-      groupes={R.classes.map((c, i) => ({ k: c.de, lib: c.a === Infinity ? `${c.de}+` : c.de === 0 ? '<1' : String(c.de), c, barres: [{ v: c.n, couleur: i === med ? VIF : DOUX }] }))}/> });
+    corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.delai.titre')} court={(v) => nombre(v)} attrs={{ 'data-gx-delai': R.classes.map((c) => c.n).join(',') }} lire={(g) => lie(nom(g.c), nV(g.c.n))}
+      groupes={R.classes.map((c, i) => ({ k: c.de, lib: c.a === Infinity ? `${c.de} j +` : c.de === 0 ? '< 1 j' : `${c.de} j`, c, barres: [{ v: c.n, couleur: i === med ? VIF : DOUX }] }))}/> });
 }
 // ── Partagés avec « Mes chiffres » (src/natif/ecrans/StatsVendeur.jsx), sur les articles FILTRÉS. ──
 export const BlocChaleur = ({ V }) => <Cadre d={dChaleur(V)} h={250}/>;
@@ -288,6 +303,11 @@ export const BlocDelai = ({ A }) => <Cadre d={dDelai(A)} h={210}/>;
 Object.assign(BLOCS, sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, lie, nV, nomCompte, moisCourt, maj }));
 const AVEC_RELEVE = new Set(['categorie', 'meilleurs', 'margeMarque', 'margeAchat', 'auPlus', 'comptes', 'stock', 'cascade', 'entonnoir', 'delai', 'marque', 'taille', 'pays']);
 const AVEC_COLIS = new Set(['transporteurs', 'points']);
+// (29 déc., v18-stats — Julien : « 2021 ventes » sur un compte, « 1373 » ailleurs) Chaque carte de la période DIT sa période dans sa
+// couverture (« Depuis le début », « 2026 », « Décembre 2026 ») : un nombre ne se compare qu'à un nombre de la même période. Les colis
+// (4 mois), l'à-venir, le stock, la fin du mois et les années ont la leur, déjà écrite.
+const SANS_PERIODE = new Set(['transporteurs', 'points', 'avenir', 'stock', 'finMois', 'annees', 'comparer']);
+const avecPeriode = (k, d, p) => (!d || d.etat !== 'lu' || SANS_PERIODE.has(k) || !p || String(d.couv || '').includes(p) ? d : { ...d, couv: [d.couv, p].filter(Boolean).join(' · ') });
 // L'ORDRE ET LES NOMS DES SUJETS sont ceux de la page Statistiques de l'extension (vrm-gestion.js), dans le même ordre ; ce que l'app sait en plus suit.
 export const GROUPES_STATS = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'points', 'transporteurs', 'compte', 'site']]];
 export const BLOCS_STATS = GROUPES_STATS.flatMap(([, L]) => L);
@@ -332,7 +352,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   const d0 = new Date(now);
   const [type, setType] = React.useState(lireP);
   const [quand, setQuand] = React.useState({ annee: d0.getFullYear(), mois: d0.getMonth() });
-  const [site, setSite] = React.useState(''), [anC, setAnC] = React.useState(0), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
+  const [site, setSite] = React.useState(''), [mq, setMq] = React.useState(''), [anC, setAnC] = React.useState(0), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
   const journal = useJournal(blocs.includes('vrm')), valeurStock = useValeurStock(owner), stock = React.useMemo(() => stockDe(valeurStock, stockPub), [valeurStock, stockPub]);
   const avecCat = blocs.includes('categorie'), [familles, setFamilles] = React.useState(undefined);
   React.useEffect(() => { if (!avecCat) return undefined; let vivant = true; lireTableFamilles().then((t) => { if (vivant) setFamilles(t || null); }, () => { if (vivant) setFamilles(null); }); return () => { vivant = false; }; }, [avecCat]);
@@ -350,15 +370,15 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   const onPrixS = React.useMemo(() => (aPrix ? (...a) => gestes.current.onPrix && gestes.current.onPrix(...a) : onPrix), [aPrix]);   // eslint-disable-line react-hooks/exhaustive-deps
   const x = React.useMemo(() => {
     if (!Array.isArray(V)) return null;
-    const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, dateMiseEnLigneMs);
+    const Vs = K.ventesValides(V, site), As = Array.isArray(A) ? (site ? A.filter((a) => a.plateforme === site) : A) : A, b = K.bornesG(P, Vs, now), Es = extras === undefined || A === undefined ? undefined : K.articlesDuVendu(Vs, As, extras, datePremiereMiseEnLigneMs);
     const nomP = P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
     return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats: onAchatsS, onPrix: onPrixS, site, benefice };
   }, [V, A, extras, P.type, P.annee, P.mois, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
   const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
-  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => BLOCS[k]({ ...x, pub, anC, setAnC, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }))),
-    [x, V, pub, anC, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecPeriode(k, BLOCS[k]({ ...x, pub, anC, setAnC, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode))),
+    [x, V, pub, anC, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const choisir = (t) => { setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
   const aller = (s) => { const n = K.voisine(P, s, V, now); if (n) setQuand((q) => ({ ...q, annee: n.annee, ...(n.mois != null ? { mois: n.mois } : {}) })); };
   const fleche = (s) => { const n = Array.isArray(V) ? K.voisine(P, s, V, now) : null; return <button type="button" className="gx-fleche" disabled={!n} onClick={() => aller(s)} aria-label={tr(s < 0 ? 'gx.avant' : 'gx.apres')} data-gx-aller={s}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={s < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>; };

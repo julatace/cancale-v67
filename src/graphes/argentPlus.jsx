@@ -43,7 +43,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const L = (semaines.length ? semaines.map(([k, g]) => ({ k, nom: tr('gx.s.' + k), g })) : E.map((e) => ({ k: e.k, nom: tr('gx.e.' + e.k), g: e.g })));
       return lu('avenir', { nom: nomDe('avenir', x), val: mC(Math.round(T.valeur * 100)), couv: lie(nV(T.n), T.partiel ? tr('gx.partielC') : ''), aide: [tr('gx.avenir.aide'), T.partiel ? T.manque.join(', ') : ''], mini: { t: 'barres', v: E.map((e) => e.g.eur), i: E.findIndex((e) => e.g.eur === Math.max(...E.map((q) => q.g.eur))) },
         table: { tetes: [tr('gx.t.article'), tr('gx.t.etape'), tr('gx.t.montant')], lignes: [...A.lignes].sort((p, q) => ETAPES.indexOf(q.etape) - ETAPES.indexOf(p.etape) || q.eur - p.eur).map((l) => ({ k: l.id, c: [l.titre || '—', lie(tr('gx.e.' + (ETAPES.includes(l.etape) ? l.etape : 'autre')), l.prevu ? moisJour(l.prevu) : ''), mC(Math.round(l.eur * 100))] })) },
-        corps: () => <Barres aria={tr('gx.n.avenir')} attrs={{ 'data-gx-avenir': String(Math.round(T.valeur * 100)) }} L={L.map((e) => ({ k: e.k, nom: e.nom, v: e.g.eur, ecrit: `${mC(Math.round(e.g.eur * 100))} · ${nombre(e.g.n)} · ${pc((e.g.eur / total) * 100)}` }))}/> });
+        corps: () => <Barres aria={tr('gx.n.avenir')} attrs={{ 'data-gx-avenir': String(Math.round(T.valeur * 100)) }} L={L.map((e) => ({ k: e.k, nom: e.nom, v: e.g.eur, ecrit: lie(mC(Math.round(e.g.eur * 100)), tr('gx.avenir.n', { n: e.g.n }), L.length > 1 ? tr('gx.avenir.part', { p: pc((e.g.eur / total) * 100) }) : '') }))}/> });
     },
     finMois(x) {
       const P = previsionMois({ vendu: x.V, manque: x.manqueV, nonComptees: x.nonCompteesV, maintenant: x.now });
@@ -93,9 +93,10 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
         corps: () => <Barres aria={tr('gx.n.auPlus')} L={M.L.slice(0, 8).map((g) => ({ k: g.k, nom: g.nom, v: g.max, ecrit: `${tr('gx.auPlusV', { m: mC(g.max).replace(/[.,]00/, '') })} · ${nombre(g.n)}` }))}/> });
     },
     comptes(x) {
-      const C = K.comparerComptes(x.Vp, x.Ap);   // (29 déc., revue argent n° 4) le RELEVÉ (compte, achat, frais, mise en ligne), pas `Ep` qui ne les porte pas if (!C || !C.length) return passu('comptes', x);
+      const C = K.comparerComptes(x.Vp, x.Ap);   // (29 déc., revue argent n° 4) le RELEVÉ (compte, achat, frais, mise en ligne), pas `Ep` qui ne les porte pas
+      if (!C || !C.length) return passu('comptes', x);   // (29 déc., v18-stats) la garde était restée dans le commentaire
       return lu('comptes', { nom: nomDe('comptes', x), val: nombre(C.length), couv: '', aide: [tr('gx.comptes.aide')], mini: { t: 'barres', v: C.map((c) => c.panier), i: C.findIndex((c) => c.panier === Math.max(...C.map((q) => q.panier))) },
-        corps: () => <Comparatif tetes={[tr('gx.t.ventes'), tr('gx.t.panier'), tr('gx.t.delaiC'), tr('gx.n.cascade')]} L={C.slice(0, 12).map((c) => ({ k: c.k, nom: nomCompte(c.k), v: [[c.n, nombre(c.n)], [c.panier, mC(c.panier)], [c.delai, c.delai == null ? '—' : c.delai < 1 ? `<\u00a0${tr('gx.jN', { n: 1 })}` : tr('gx.jN', { n: nombre(Math.round(c.delai)) })], [c.brut, c.brut == null ? '—' : lie(mC(c.brut))]] }))}/> });
+        corps: () => <Comparatif tetes={[tr('gx.t.ventes'), tr('gx.t.panier'), tr('gx.t.delaiC'), tr('gx.n.cascade')]} L={C.slice(0, 12).map((c) => ({ k: c.k, nom: nomCompte(c.k), v: [[c.n, nombre(c.n)], [c.panier, mC(c.panier)], [c.delai, c.delai == null ? '—' : c.delai < 1 ? `<\u00a0${tr('gx.jN', { n: 1 })}` : tr('gx.jN', { n: nombre(Math.round(c.delai)) })], [c.brut, c.brut == null ? '—' : lie(mC(c.brut), c.kb < c.n ? tr('gx.comptes.surPrix', { k: nombre(c.kb), n: nombre(c.n) }) : '')]] }))}/> });
     },
     vrm(x) {
       if (x.journal === undefined) return lecture('vrm', x);

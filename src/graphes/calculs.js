@@ -188,7 +188,7 @@ export function delaisClasses(A) {
   const C = classes(BORNES_DELAI); let k = 0;
   for (const a of A) { const e = Number(a.enLigne); if (a.enLigne == null || !Number.isFinite(e) || e <= 0 || a.ts < e) continue; ranger(C, (a.ts - e) / J); k += 1; }
   const D = delaisPar(A, () => '');   // la règle de la médiane, telle quelle
-  return { classes: C, k, n: A.length, mediane: D && k >= MIN_PHRASE ? D.mediane : null };
+  return { classes: sansQueue(C), k, n: A.length, mediane: D && k >= MIN_PHRASE ? D.mediane : null };   // (29 déc.) jamais une dernière colonne « Plus de 90 jours · 0 vente »
 }
 
 // ── LES CLASSEMENTS (marque, taille, pays) : chaque article vendu dans UNE barre, « autres » ou « pas renseigné » ──────
@@ -224,7 +224,7 @@ export function articlesDuVendu(V, A, extras, miseEnLigne = () => null) {
     const t = l.plateforme === 'Vinted' && tx && X.txn ? X.txn[tx] || null : null, it = !lot && t && t.item && X.items ? X.items[t.item] || null : null, a = !lot && R.length === 1 ? R[0] : null;
     return { plateforme: l.plateforme, ts: Number(l.ts), eur: Number(l.eur), item: lot ? '' : (t && t.item ? String(t.item) : ''),
       marque: String((it && it.brand) || (!lot && t && t.marque) || (a && a.marque) || '').trim(), taille: String((it && it.size) || (a && a.taille) || '').trim(),
-      pays: t && t.cc ? String(t.cc) : (a && a.pays) || '', enLigne: (it && miseEnLigne(it, X.dates || null)) || (a && a.enLigne) || null };
+      pays: t && t.cc ? String(t.cc) : (a && a.pays) || '', enLigne: it ? miseEnLigne(it, X.dates || null, X.items || null) : (a && a.enLigne) || null };   // (29 déc.) l'annonce reliée et pas datée (ou sa chaîne) : « pas su », jamais la date d'une autre source
   });
 }
 
@@ -233,10 +233,12 @@ export function articlesDuVendu(V, A, extras, miseEnLigne = () => null) {
 // pas est nommé (`fraisInconnus`). Jamais les cotisations ni les autres dépenses : le mot « bénéfice » reste à sa règle.
 export function cascade(A) {
   if (!Array.isArray(A)) return null;
-  const L = A.filter((a) => a.eur != null && a.achat != null);
-  let v = 0, h = 0, f = 0, sansFrais = 0;
-  for (const a of L) { v += cents(a.eur); h += cents(a.achat); if (a.frais == null) sansFrais += 1; else f += cents(a.frais); }
-  return { k: L.length, n: A.length, vente: v, achat: h, frais: f, fraisInconnus: sansFrais, reste: v - h - f, sur100: v > 0 ? Math.round(((v - h - f) / v) * 100) : null };
+  // (29 déc., v18-stats) Frais PAS LUS ⇒ la vente sort de la cascade (la règle de `brutC`, revue argent n° 3) et elle est NOMMÉE
+  // (`fraisInconnus`) : jamais « Frais −0 € » qui voudrait dire « aucun frais ».
+  const P = A.filter((a) => a.eur != null && a.achat != null), L = P.filter((a) => a.frais != null);
+  let v = 0, h = 0, f = 0;
+  for (const a of L) { v += cents(a.eur); h += cents(a.achat); f += cents(a.frais); }
+  return { k: L.length, n: A.length, vente: v, achat: h, frais: f, fraisInconnus: P.length - L.length, reste: v - h - f, sur100: v > 0 ? Math.round(((v - h - f) / v) * 100) : null };
 }
 
 // Le bénéfice d'ARGENT découpé, en centimes : la base (les ventes au prix d'achat connu) − leurs achats − tout ce que SA règle retire encore
@@ -334,3 +336,13 @@ export function partsDeRangs(R) {
 // ── LA SÉRIE D'UNE COURBE À POINTS : une valeur par case, `null` quand elle n'est pas sue — pas encore arrivée, avant la première vente
 // connue, ou un zéro sous une lecture partielle (« au moins 0 » ne se dit jamais). La somme des valeurs = le total de la période.
 export const serieCases = (C, partiel = false) => C.map((x) => (x.futur || x.avant || (partiel && !x.c) ? null : x.c));
+// ── (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») LES CHIFFRES D'UNE MARQUE : la marque LUE de
+// chaque vente (jamais un titre), égalité exacte. `E` : les ventes de la période (articlesDuVendu) ; `A` : le relevé (prix d'achat, frais).
+// n ventes, c vendu (centimes, sur `lus` montants lus), prix moyen ; bénéfice brut sur les `kb` ventes au prix d'achat ET aux frais connus.
+export function chiffresMarque(E, A, marque) {
+  if (!Array.isArray(E) || !marque) return null;
+  const k = String(marque).trim(), de = (a) => String((a && a.marque) || '').trim() === k;
+  const V = E.filter(de); let c = 0, lus = 0; for (const a of V) if (a.eur != null && Number.isFinite(Number(a.eur))) { c += cents(a.eur); lus += 1; }
+  const R = Array.isArray(A) ? A.filter(de) : null; let brut = 0, kb = 0; if (R) for (const a of R) { const b = brutC(a); if (b != null) { brut += b; kb += 1; } }
+  return { k, n: V.length, c, lus, moyen: lus ? Math.round(c / lus) : null, brut: R && kb ? brut : null, kb, nReleve: R ? R.length : null };
+}

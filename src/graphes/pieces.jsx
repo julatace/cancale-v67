@@ -105,7 +105,7 @@ export function Points({ series, libs, lire, court, aria, h = 230, legende = nul
 
 // ── DES COLONNES : une ou deux par groupe (l'année d'avant en gris derrière, la nôtre devant), ou empilées par site. ──
 // groupes : [{ k, lib, barres: [{ v, couleur, creux }] | piles: [[{ v, couleur }…]…], ecrit }] ; `lire(g)` : la phrase touchée.
-export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, libs = null, axeEntier = false, attrs: extra = null }) {
+export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = null, libs = null, axeEntier = false, attrs: extra = null, unite = '' }) {
   const [ref, w] = useLargeur();
   const h = h0;
   const n = groupes.length, sousL = groupes.some((g) => g.sous), m = { g: axeEntier ? 34 : 52, d: 6, h: 22, b: sousL ? 44 : 26 };
@@ -130,6 +130,8 @@ export function Colonnes({ groupes, court, lire, aria, h: h0 = 230, legende = nu
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} {...(extra || {})}>
           {groupes.some((g) => g.barres.some((b) => b.hachure)) ? <defs><pattern id={idH} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--gx-doux)' }}/><rect width="2.5" height="6" style={{ fill: 'var(--gx-carte)' }}/></pattern></defs> : null}
           <AxeY G={G} y={Y} x0={m.g} x1={w - m.d} court={court}/>
+          {/* (29 déc., v18-stats — « 500 / 400 / 300 : des ventes ou des euros ? ») l'axe dit son unité, en haut à gauche. */}
+          {unite ? <text x={2} y={11} textAnchor="start" className="gx-axe" data-gx-unite={unite}>{unite}</text> : null}
           {groupes.map((g, k) => {
             const larg = g.barres.length * lar + (g.barres.length - 1) * 2, x0 = m.g + pas * k + (pas - larg) / 2;
             return (
@@ -212,8 +214,9 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
             <g key={p.k} className={cx('gx-groupe', i != null && i !== k && 'is-eteint')}>
               <rect x={x} y={y} width={lar} height={hh} rx="3" style={{ fill: p.couleur }}/>
               {k < n - 1 ? <line x1={x + lar} x2={x + pas} y1={Y(p.fin)} y2={Y(p.fin)} className="gx-lien"/> : null}
-              {/* (29 déc., revue argent n° 22) La dernière marche est le chiffre de la carte (son en-tête) : ni sa valeur ni sa part n'y sont répétées. */}
-              {fin ? null : <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur">{p.total ? '' : '−'}{court(p.v / 100)}</text>}
+              {/* (29 déc., v18-stats — Julien : « Il reste » sans montant) Chaque marche dit SON montant, la dernière aussi (dans la grille, la carte
+                  ne porte pas d'en-tête chiffré) ; une marche pas sue (`ecrit`) dit « — », jamais « −0 € ». */}
+              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur" data-gx-marche={p.k}>{p.ecrit != null ? p.ecrit : `${p.total ? (p.v < 0 ? '−' : '') : '−'}${court(Math.abs(p.v) / 100)}`}</text>
               <text x={x + lar / 2} y={h - 22} textAnchor="middle" className="gx-axe is-fort">{p.lib}</text>
               {p.part && !fin ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
             </g>); })}
