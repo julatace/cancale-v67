@@ -29,3 +29,5 @@
 .vrm-veille-txt > small { color: var(--d-gris, #6E6E73); font-size: 13px; }
 .vrm-veille-ligne > .vrm-b { flex: 0 0 auto; min-height: 44px; }
 .vrm-veille-passu { margin: 6px 0 4px; font-size: 13px; line-height: 1.4; color: var(--d-gris, #6E6E73); overflow-wrap: anywhere; }
+/* (29 déc., revue) « C'est vérifié » pas enregistré : dit sous les gestes */
+.vrm-veille-erreur { margin: 8px 0 0; font-size: 13px; color: var(--vrm-warn); }

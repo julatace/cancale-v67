@@ -262,4 +262,6 @@ export default {
   "rt.lit.pasLu": "pas lu : {quoi}",
   "rt.lit.ebayPasLu": "pas pu être lu",
   "rt.lit.jamaisVu": "pas encore lu par VRM",
+  "rva.veille.vu": "C’est vérifié",
+  "rva.veille.pasEnregistre": "Pas enregistré. Réessaie dans un instant.",
 };
