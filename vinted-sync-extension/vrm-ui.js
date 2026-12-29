@@ -3626,8 +3626,6 @@
     // 29 déc. (<fv29>) — le dessin de la page Favoris : la ligne de résumé, la bannière de l'envoi, les replis, les étiquettes.
     fv29_auto_on: { fr: "Automatique allumé", en: "Automatic on", es: "Automático activado", it: "Automatico attivo", de: "Automatik an" },
     fv29_auto_off: { fr: "Automatique éteint", en: "Automatic off", es: "Automático desactivado", it: "Automatico spento", de: "Automatik aus" },
-    fv29_par_h: { fr: "{n} par heure", en: "{n} per hour", es: "{n} por hora", it: "{n} all’ora", de: "{n} pro Stunde" },
-    fv29_par_j: { fr: "{n} par jour au plus", en: "{n} per day at most", es: "{n} al día como máximo", it: "{n} al giorno al massimo", de: "höchstens {n} pro Tag" },
     fv29_auj: { fr: "Aujourd’hui : {n} envoyés", en: "Today: {n} sent", es: "Hoy: {n} enviados", it: "Oggi: {n} inviati", de: "Heute: {n} gesendet" },
     fv29_dernier_min: { fr: "dernier il y a {n} min", en: "last {n} min ago", es: "último hace {n} min", it: "ultimo {n} min fa", de: "letzter vor {n} Min." },
     fv29_dernier_h: { fr: "dernier il y a {n} h", en: "last {n} h ago", es: "último hace {n} h", it: "ultimo {n} h fa", de: "letzter vor {n} Std." },

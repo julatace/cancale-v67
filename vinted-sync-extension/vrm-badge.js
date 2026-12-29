@@ -5763,6 +5763,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const o = x ? offreFav6(x, a) : null, p = eurosFav(x && x.prix);
     return o && !o.sans ? `<s>${esc(p)}</s><i aria-hidden="true">→</i><b>${esc(eurosFav(o.v))}</b>` : `<b>${esc(p || '—')}</b>`;
   }
+  // Copie de `parHeureAuto` (src/favorisAuto.js) : 15 par défaut ; l'ancien 12 jamais choisi devient le défaut (borné par l'ancien parJour, 30 par défaut).
+  const parHeureAuto29 = (r) => { const n = Number(r && r.parHeure) || 15, j = Number(r && r.parJour) || 30; return n === 12 && !(r && r.heureChoisie === true) ? Math.max(1, Math.min(15, j)) : n; };
   // La ligne de résumé : allumé ou non, le rythme, aujourd'hui, l'âge des favoris (« réglable » ouvre ses réglages).
   function resume29() {
     const r = autoFavResume(); if (!r) return '';
@@ -5773,7 +5775,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const der = jr.length ? Math.max(...jr.map((j) => Number(j.at))) : 0, auj = der && new Date(der).toDateString() === new Date().toDateString();
     const min = auj ? Math.max(0, Math.round((Date.now() - der) / 60000)) : null;
     const quand = min == null ? '' : ' · ' + (min < 60 ? TU('fv29_dernier_min', { n: min }) : TU('fv29_dernier_h', { n: Math.floor(min / 60) }));
-    const rythme = [r.parHeure ? TU('fv29_par_h', { n: r.parHeure }) : '', Number(fa.parJour) > 0 ? TU('fv29_par_j', { n: Number(fa.parJour) }) : ''].filter(Boolean).join(' · ');
+    // 29 déc. (Julien, 20:55 : « Pas de limite du jour ») : `parJour` ne limite plus rien (`limiteJourAuto` = Infinity) — jamais un chiffre par jour ici.
+    //    Le nombre par heure : la règle `parHeureAuto` (src/favorisAuto.js), appliquée à SES réglages rangés.
+    const rythme = fa && typeof fa === 'object' && Object.keys(fa).length ? TU('au_par_sans_jour', { h: parHeureAuto29(fa) }) : '';
     const item = (k, ic, html, plus) => `<li class="fv29-r" data-fv29-r="${k}"${plus || ''}><i aria-hidden="true">${ic}</i><span>${html}</span></li>`;
     return `<ul class="fv29-res" data-fv29-resume="${on ? 'on' : 'off'}">`
       + item('auto', `<b class="fv29-diode"${on ? ' data-on' : ''}></b>`, `<b>${esc(TU(on ? 'fv29_auto_on' : 'fv29_auto_off'))}</b>`)
@@ -5809,7 +5813,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function reglages29Html() {
     const r = autoFavResume(); if (!r) return '';
     const fa = (listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto) || {};
-    const lignes = [[TU('fa14_offre'), r.taux != null ? '−' + r.taux + ' %' : TU('fa14_sans')], [TU('av17_par_heure'), r.parHeure ? String(r.parHeure) : '—'], [TU('fa11_fen_t'), TU(fa.anciens === true ? 'fv29_fen_tous' : 'fv29_fen_3s')]];
+    const lignes = [[TU('fa14_offre'), r.taux != null ? '−' + r.taux + ' %' : TU('fa14_sans')], [TU('av17_par_heure'), Object.keys(fa).length ? String(parHeureAuto29(fa)) : '—'], [TU('fa11_fen_t'), TU(fa.anciens === true ? 'fv29_fen_tous' : 'fv29_fen_3s')]];
     const corps = `<dl class="fv29-dl">${lignes.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button type="button" class="vu-btn fv29-ouvrir" data-fav-ecrire data-onglet-b="automatisations">${esc(TU('fv29_reglages_ouvrir'))}</button>`;
     return pli29Html('reglages', IC29.reglages, TU('fv29_reglages'), lignes.map((x) => x[1]).join(' · '), corps);
   }

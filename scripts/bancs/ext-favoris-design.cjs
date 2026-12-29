@@ -157,7 +157,7 @@ const toucherPli = (pg, k) => pg.evaluate(([r, k]) => { const s = eval(r).queryS
       dit(m.suivants === 3 && m.suivantsPhotos === 3, `${T} B1 — les 3 suivants en petites cartes (photo)`, JSON.stringify({ n: m.suivants, ph: m.suivantsPhotos }));
       dit(m.banIle, `${T} Q1 — « VRM travaille dans un onglet » monte dans la bannière du haut`, '');
       const res = m.resume.join(' | ');
-      dit(/auto=Automatique allumé/.test(res) && /15 par heure/.test(res) && /Aujourd’hui : 4 envoyés · dernier il y a \d+ min/.test(res) && /Favoris de moins de 3 semaines · réglable/.test(res), `${T} R1 — la ligne de résumé (allumé · 15 par heure · aujourd'hui · 3 semaines)`, res);
+      dit(/auto=Automatique allumé/.test(res) && /rythme=15 par heure · pas de limite par jour(?: |$)/.test(res) && !/\d+ par jour|par 24 h/.test(res) && /Aujourd’hui : 4 envoyés · dernier il y a \d+ min/.test(res) && /Favoris de moins de 3 semaines · réglable/.test(res), `${T} R1 — la ligne de résumé (allumé · 15 par heure · pas de limite par jour · aujourd'hui · 3 semaines) — aucun chiffre par jour`, res);
       dit(['messages:ferme', 'reglages:ferme', 'exclus:ferme'].every((x) => m.plis.includes(x)), `${T} P1 — messages, réglages, exclusions : repliés d'abord`, JSON.stringify(m.plis));
       const p = m.puces;
       const rv = await t.pg.evaluate((r) => { const ra = eval(r), vis = (el) => el && el.getBoundingClientRect().height > 0;
