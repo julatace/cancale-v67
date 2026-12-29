@@ -51,7 +51,7 @@ export const CLE_SEUIL_DORMENT = 'vrm_qd_seuil';            // le seuil partagé
 export const CLE_PAR_JOUR = 'vrm_repub_priorite_n';          // le nombre par jour (cet appareil)
 export const CLE_PUBLICATION_PRIO = 'vrm_repub_priorite';    // ce qu'Annonces publie pour Aujourd'hui (cet appareil)
 export const EVT_REPUB_PRIORITE = 'vrm:repub-priorite';
-export const EXCLUSIONS = ['vendue', 'masquee', 'reservee', 'litige', 'bloque', 'perso'];
+export const EXCLUSIONS = ['vendue', 'masquee', 'reservee', 'litige', 'bloque', 'perso', 'decote'];
 export const POIDS = Object.freeze({ zeroFavori: 14, parFavori: 7, favorisMax: 4, baisse: 14, peuVue: 7 });
 
 const str = (v) => (v == null ? '' : String(v).trim());
@@ -113,7 +113,9 @@ export function republierEnPriorite(articles, opts = {}) {
   const bloques = ensemble(opts.comptesBloques), perso = ensemble(opts.comptesPersonnels), horsVente = ensemble(opts.comptesHorsVente);
   const litige = opts.enLitige && typeof opts.enLitige === 'object' ? { nums: ensemble(opts.enLitige.nums), ids: ensemble(opts.enLitige.ids) } : null;
   const J = opts.journalVues && typeof opts.journalVues === 'object' ? opts.journalVues : {};
-  const exclues = { vendue: 0, masquee: 0, reservee: 0, litige: 0, bloque: 0, perso: 0 };
+  const exclues = { vendue: 0, masquee: 0, reservee: 0, litige: 0, bloque: 0, perso: 0, decote: 0 };
+  // (29 déc., revue) Mis de côté par lui (`vrm_de_cote`, par SON N°) : jamais proposé à republier (règle du 24 déc.).
+  const deCote = typeof opts.deCote === 'function' ? opts.deCote : () => false;
   const proposables = [];
   let sansCompteur = 0;
   const C = opts.courbes && typeof opts.courbes === 'object' ? opts.courbes : null;
@@ -128,6 +130,7 @@ export function republierEnPriorite(articles, opts = {}) {
     if (litige && (litige.ids.has(str(x.id)) || (cle(a.numero) && litige.nums.has(cle(a.numero))))) return 'litige';
     if (bloques.has(compte) || a.annonces.some((y) => y.etat === 'bloque')) return 'bloque';
     if (perso.has(compte) || horsVente.has(compte)) return 'perso';
+    if (str(a.numero) && deCote(a.numero)) return 'decote';
     return '';
   };
   // L'annonce essoufflée d'un article (la plus longue à plat parmi ses annonces Vinted EN LIGNE), ou null ; compte les « pas su ».

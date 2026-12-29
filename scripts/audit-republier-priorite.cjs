@@ -32,6 +32,7 @@ const BR = fs.readFileSync(F('aujourdhui/Branche.jsx'), 'utf8');
 
 // [cible, avant, après] — chaque défaut remis exprès : il faut du ROUGE.
 const MUTATIONS = {
+  'decote-propose': ['src', "    if (str(a.numero) && deCote(a.numero)) return 'decote';\n", ''],
   'age-recopie': ['src', "if (!filtrerArticles([a], { site: 'vinted', etat: 'dorment', seuil: reglage.jours, maintenant, cle }).length) {", "if (!a.annonces.some((y) => y.site === 'vinted' && y.etat === 'enligne')) {"],
   'tous-sites': ['src', "etat: 'dorment', seuil: reglage.jours, maintenant, cle }).length) {", "etat: 'dorment', site: 'tous', seuil: reglage.jours, maintenant, cle }).length) {"],
   'vendue-oubliee': ['src', "if (a.annonces.some((y) => y.etat === 'vendue')) return 'vendue';", "if (false) return 'vendue';"],
@@ -113,7 +114,10 @@ async function audit(sources, bavard) {
   dit(r60 && r60.liste.map((l) => l.annonce.id).join(',') === '2', 'R1 âge mini 60 j ⇒ p2 seule (90 j)', r60 && r60.liste.map((l) => l.annonce.id));
   dit(/CLE_SEUIL_DORMENT = 'vrm_qd_seuil'/.test(sources.src) && /localStorage\.getItem\(CLE_SEUIL_DORMENT\)/.test(EG) && /const seuil = regPrio\.jours;/.test(EG), 'R1 l\'âge mini EST le seuil de « Dorment » (`vrm_qd_seuil`), un seul réglage pour les deux');
   // R2
-  dit(r && JSON.stringify(r.exclues) === JSON.stringify({ vendue: 1, masquee: 1, reservee: 0, litige: 1, bloque: 1, perso: 1 }), 'R2 écartées, chacune comptée : vendue 1 · masquée 1 · litige 1 · bloqué 1 · personnel 1', r && r.exclues);
+  { // R2b (29 déc., revue) un article MIS DE CÔTÉ par lui (par SON N°) n'est jamais proposé, compté à part.
+    const rd = M.republierEnPriorite(articles, { ...opts, enLitige: null, parJour: 50, deCote: (n) => String(n) === '9' });
+    dit(rd && rd.exclues.decote === 1 && rd.exclues.litige === 0 && !rd.classees.some((l) => l.annonce.id === '9'), 'R2b mis de côté (N° 9) : jamais proposé, compté « mis de côté »', rd && rd.exclues); }
+  dit(r && JSON.stringify(r.exclues) === JSON.stringify({ vendue: 1, masquee: 1, reservee: 0, litige: 1, bloque: 1, perso: 1, decote: 0 }), 'R2 écartées, chacune comptée : vendue 1 · masquée 1 · litige 1 · bloqué 1 · personnel 1', r && r.exclues);
   dit(r && !['5', '6', '7', '8', '9'].some((x) => ids.includes(x)), 'R2 aucune écartée dans la liste', ids.filter((x) => ['5', '6', '7', '8', '9'].includes(x)));
   const rId = M.republierEnPriorite(articles, { ...opts, enLitige: { nums: new Set(), ids: new Set(['2']) } });
   dit(rId && !rId.liste.some((l) => l.annonce.id === '2') && rId.exclues.litige === 1, 'R2 un litige par l\'IDENTIFIANT de l\'annonce l\'écarte aussi', rId && rId.exclues);

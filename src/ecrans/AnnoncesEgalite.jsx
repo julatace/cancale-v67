@@ -120,6 +120,7 @@ import { lireCourbesEssoufflement } from '../essoufflementLecture.js';
 import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/FiltrePlateformes.jsx';
 import { useOrdinateur as useOrdiAE } from '../natif/Coque.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
 import { optionsSites, sitesEffectifs, comptesEffectifs } from '../filtrePlateforme.js';
+import { deCoteDuNumero, CLE_DE_COTE } from '../argent/constatsDecisions.js';   // (29 déc., revue) mis de côté : jamais proposé à republier
 import { lireSupprimes } from '../comptesSupprimes.js';   // (21 nov.) un compte supprimé pour de bon n'est jamais relu   // (20 nov.) la pause Leboncoin : dans l'extension
 
 const JOUR = 24 * 3600 * 1000;
@@ -197,6 +198,8 @@ const ventesLuesBientot = () => new Promise((ok) => {
   const t = setTimeout(() => { if (fin) return; fin = true; window.removeEventListener('vrm:ventes-coque', f); ok(null); }, 20000);
   window.addEventListener('vrm:ventes-coque', f);
 });
+// (29 déc., revue) Le registre des mis de côté (par SON N°, une identité) : la même lecture que Comptabilité.
+const deCoteIci = () => { const reg = load(CLE_DE_COTE, {}) || {}; return (n) => !!deCoteDuNumero(reg, n, cleNum); };
 export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis = new Set() } = {}) {
   const horsCompte = comptesStockEcartes();
   const retirees = (() => { try { const m = load(ANNONCES_RETIREES, {}); return new Set(m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m).map(String) : []); } catch (_) { return new Set(); } })();
@@ -468,7 +471,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     let tr2 = 0; const h = () => { clearTimeout(tr2); tr2 = setTimeout(() => setTic((t) => t + 1), 300); };
     // (29 déc., revue annonces) Les enregistrements locaux et les signes de l'extension passent par le MÊME minuteur (une rafale = une
     // relecture) ; une étape de republication, un message, l'état du compte ne changent aucune annonce : ils ne relisent rien.
-    const f = (e) => { const k = e && e.detail && e.detail.k; if ([CLE_ARTICLES, LIENS_VENTE_MAIL, 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_lbc_liens', 'vrm_ebay_liens', 'vrm_vc_liens', 'vrm_slots', CLE_PHOTO_DOUBLE_NON, 'vinted_bleam'].includes(k)) h(); };
+    const f = (e) => { const k = e && e.detail && e.detail.k; if ([CLE_ARTICLES, LIENS_VENTE_MAIL, 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_lbc_liens', 'vrm_ebay_liens', 'vrm_vc_liens', 'vrm_slots', CLE_PHOTO_DOUBLE_NON, 'vinted_bleam', CLE_DE_COTE].includes(k)) h(); };
     const SANS_ANNONCE = ['repub', 'messages', 'etatcompte', 'capteReglage'];
     const g = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && !SANS_ANNONCE.includes(d.quoi)) h(); };
     // (16 déc., Julien : « comment l'app sait, sans que je recharge, que la vente par mail c'est le bon article et le retire des
@@ -695,7 +698,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const jv = load(CLE_VUES_LUES, null);
     return republierEnPriorite(modele.articles, { jours: regPrio.jours, parJour: regPrio.parJour, maintenant: Date.now(), cle: cleNum,
       comptesBloques: new Set([...(pauseCB || []), ...(bannisCB || [])].map(String)), comptesPersonnels: comptesPersonnels(roles), comptesHorsVente: horsVente,
-      enLitige: enLitigeConnus(), journalVues: jv && jv.a && typeof jv.a === 'object' ? jv.a : null, courbes: courbesEss });
+      enLitige: enLitigeConnus(), journalVues: jv && jv.a && typeof jv.a === 'object' ? jv.a : null, courbes: courbesEss, deCote: deCoteIci() });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, regPrio.jours, regPrio.parJour, cleBloques, nLitiges, courbesEss]);
   React.useEffect(() => { if (prio && lectureUtile(lu) && AUTH.user?.id) publierPriorite(prio, { owner: AUTH.user.id }); }, [prio, lu]);
@@ -823,7 +826,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
     const exclus = new Set([...Object.keys(roles).filter((u) => roles[u] === 'achats' || roles[u] === 'perso'), ...(pauseCB || []), ...(bannisCB || [])].map(String));
     let reglage = null; try { reglage = JSON.parse(localStorage.getItem(CLE_REGLAGE_STAG) || 'null'); } catch (_) { reglage = null; }
-    return annoncesStagnantes(modele.articles, { reglage, maintenant: Date.now(), comptesExclus: exclus });
+    return annoncesStagnantes(modele.articles, { reglage, maintenant: Date.now(), comptesExclus: exclus, deCote: deCoteIci() });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, cleBloques]);
   const republierStagnantes = (sel) => { if (Array.isArray(sel) && sel.length) demanderActionAnnonces('republier', sel); };
