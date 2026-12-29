@@ -7421,6 +7421,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // <photo-repub-regle> 29 déc. (Julien : « photo 12 refusée », « arrêtée avant de commencer » ET « le site n'a pas répondu » sur la
   //    même rangée) : l'étiquette vient du MÊME arrêt que la phrase et le pop-up (`p.code`, `p.derniere`). Arrêtée sur une photo ⇒
   //    « Arrêtée à l'envoi des photos » ; la sauvegarde faite ⇒ jamais « avant de commencer ».
+  // Le nom d'un article de la série, de plusieurs sources PAR IDENTITÉ : une valeur vide (« titre: '' » rangé) n'efface jamais
+  //    celle qu'une autre source connaît (le N° de l'ancienne + le titre de l'annonce née).
+  function fusionNom6(...l) { const o = {}; for (const x of l) for (const [k, v] of Object.entries(x || {})) if (v != null && v !== '') o[k] = v; return o; }
   function etatArret6(p) {
     if (p && /^photo-/.test(String(p.code || ''))) return TU('rs_arretee_photos');
     if (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere)) return TU('rs_arretee', { e: TU('rs_e_' + p.derniere) });
@@ -7439,7 +7442,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
     const l = a.ids.map((id) => { const p0 = a.paires && a.paires[id], nid = p0 && /^\d{4,15}$/.test(String(p0.nouvelId || '')) ? String(p0.nouvelId) : '';
       // l'annonce NÉE de la republication (par SON identifiant rangé) prête son titre et son N° quand l'ancienne n'est plus lue
-      const x = Object.assign({}, (nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente'; if (!x.titre) { x.titre = TU(et === 'fait' ? 'rs_annonce_republiee' : 'ar_article'); x.sansNom = true; }
+      const x = fusionNom6((nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente'; if (!x.titre) { x.titre = TU(et === 'fait' ? 'rs_annonce_republiee' : 'ar_article'); x.sansNom = true; }
       const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
         : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
@@ -7471,7 +7474,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
   function suiviCoursHtml6(id, toutes, live, a) {
-    const x = Object.assign({}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {});
+    const x = fusionNom6((a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {});
     const enDirect = live && String(live.modif.id) === String(id);
     const pr = Object.assign({}, (a.paires[id] && a.paires[id].preuves) || {}, (enDirect && live.modif.preuves) || {});
     const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : a.paires[id] && Number(a.paires[id].du) > Date.now() ? Number(a.paires[id].du) : 0;

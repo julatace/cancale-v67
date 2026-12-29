@@ -33,13 +33,14 @@ const PHOTO_SEULE = img('seule');
 // L'ancienne annonce n'est plus lue (supprimée) ; ce que l'écran sait, par IDENTITÉ seulement :
 //   0 : l'annonce NÉE (nouvelId) est dans le dressing · 1 : le nom rangé au lancement (noms) · 2 : rien du tout
 //   3 : seulement la vignette rangée · 4 : l'ancienne encore lue · 5 : arrêtée sur la photo 12 (code `photo-sans-reponse`).
-const ANN = [{ id: NOUV(0), titre: 'Nike Air Max 1 lemonade jaune 43', prix: 70, photo: img('n0'), num: '281', statut: 'en_vente' },
+// 0 : l'annonce NÉE est lue SANS N° encore (le N° reporté n'est pas encore rangé) : le N° de l'ancienne (nom rangé) s'affiche tout de suite.
+const ANN = [{ id: NOUV(0), titre: 'Nike Air Max 1 lemonade jaune 43', prix: 70, photo: img('n0'), num: '', statut: 'en_vente' },
   { id: ID(4), titre: 'Nike P-6000 noir 39', prix: 65, photo: img('a4'), num: '277', statut: 'en_vente' }];
 const TITRE_SOSIE = 'Adidas Handball Spezial vert 38';   // un titre identique ailleurs : jamais pris pour une autre
 const IDS = [0, 1, 2, 3, 4, 5].map(ID);
 const MIN_ = 60000;
 const ATELIER = { v: 1, etat: 'arretee', uid: '111', ids: IDS, i: 5, espacement: { mode: 'fixe', min: 2, max: 2 }, prochain: T0, finLe: T0,
-  noms: { [ID(1)]: { titre: TITRE_SOSIE, num: '284', photo: img('n1') }, [ID(3)]: { titre: '', num: '', photo: PHOTO_SEULE }, [ID(5)]: { titre: 'Adidas Handball Spezial chunky Brown 35,5', num: '269', photo: img('n5') } },
+  noms: { [ID(0)]: { titre: '', num: '281', photo: '' }, [ID(1)]: { titre: TITRE_SOSIE, num: '284', photo: img('n1') }, [ID(3)]: { titre: '', num: '', photo: PHOTO_SEULE }, [ID(5)]: { titre: 'Adidas Handball Spezial chunky Brown 35,5', num: '269', photo: img('n5') } },
   paires: Object.assign({}, ...[0, 1, 2, 3, 4].map((k) => ({ [ID(k)]: { etape: 'fait', at: T0 - (40 - k * 5) * MIN_, nouvelId: NOUV(k) } })),
     { [ID(5)]: { etape: 'arret', at: T0 - MIN_, code: 'photo-sans-reponse', derniere: 'coffre', preuves: { coffre: T0 - 2 * MIN_ },
       raison: "Vinted n'a pas répondu à l'envoi de la photo 12 (deux essais) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre »." } }),
@@ -133,7 +134,8 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         const nus = r.rangs.filter((x) => x.absente || /\b\d{8,15}\b/.test(x.texte));
         dit(!nus.length && !/\b\d{8,15}\b/.test(r.tout), `${T} · S1 aucune rangée n’écrit un identifiant d’annonce`, JSON.stringify(nus));
         const [a, b, c, d, e, f] = r.rangs;
-        dit(/281/.test(a.texte) && a.b.includes('Nike Air Max 1 lemonade'), `${T} · S1 l’annonce NÉE (nouvelId) nomme la rangée (N°281)`, JSON.stringify(a));
+        dit(/281/.test(a.texte) && a.b.includes('Nike Air Max 1 lemonade'), `${T} · S1 l’annonce NÉE (nouvelId), lue sans N° encore, montre tout de suite le N° de l’ancienne (281)`, JSON.stringify(a));
+        dit(r.rangs.slice(0, 5).every((x) => /En ligne ✓/.test(x.texte) && !/refus|pas accepté|n'a pas répondu/i.test(x.texte)), `${T} · S1 une republication réussie dit « En ligne ✓ », jamais un refus`, JSON.stringify(r.rangs.slice(0, 5).map((x) => x.texte)));
         dit(/284/.test(b.texte) && b.b.includes(TITRE_SOSIE), `${T} · S1 le nom rangé au lancement nomme la rangée (N°284)`, JSON.stringify(b));
         dit(c.b.trim() === 'Annonce republiée' && !c.img, `${T} · S1 rien de su ⇒ « Annonce republiée »`, JSON.stringify(c));
         dit(d.b.trim() === 'Annonce republiée' && d.img, `${T} · S1 seulement la vignette ⇒ « Annonce republiée » + la vignette`, JSON.stringify(d));
