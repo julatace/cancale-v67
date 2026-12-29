@@ -33547,7 +33547,7 @@ function AppCoeur() {
     // (29 déc., coutures-coque) « Demandée » : l'écran PAS ENCORE monté (Favoris touché depuis Ma journée, la colonne de l'ordinateur)
     // n'entendait pas l'événement et s'ouvrait sur les conversations, « Messages » allumé au lieu de « Favoris ». La zone voulue est aussi
     // posée là où l'écran la lit à son montage (`__vrmMsgZoneEspace`, comme `?tab=favoris`). Banc coutures-coque L2.
-    if (site === 'vinted' && (o.id === 'messages' || o.id === 'favoris')) { try { window.__vrmMsgZoneEspace = o.id === 'favoris' ? 'favoris' : ''; window.__vrmMsgZone = o.id === 'favoris' ? 'favoris' : ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone-poser', { detail: o.id === 'favoris' ? 'favoris' : 'conversations' })); } catch (_) {} }
+    if (site === 'vinted' && (o.id === 'messages' || o.id === 'favoris')) { try { window.__vrmMsgZoneEspace = o.id === 'favoris' ? 'favoris' : ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone-poser', { detail: o.id === 'favoris' ? 'favoris' : 'conversations' })); } catch (_) {} }
     if (c.section) { subVoulue.current = c.section; setTab(c.tab); } else setTab(c.tab);
   };
   // « ‹ » (et le glisser du bord) : le retour du navigateur si l'espace a été EMPILÉ depuis le niveau 1, sinon le dernier écran du niveau 1.
