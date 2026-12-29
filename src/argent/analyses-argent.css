@@ -38,7 +38,7 @@
 .argan-chiffre { margin: 0; display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
 .argan-chiffre-n { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--n-encre, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .argan-chiffre-u { font-size: 17px; font-weight: 600; color: var(--n-encre-2, inherit); }
-.argan-chiffre[data-argan-pas-su] .argan-chiffre-n { color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-chiffre[data-argan-pas-su] .argan-chiffre-n { color: var(--n-encre-2, inherit); }   /* (28 déc.) « — » est un texte : jamais l'encre 3 (contraste AA, banc argent-analyses A7) */
 .argan-ligne { margin: -6px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
 .argan-sous { margin: 6px 0 -2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-2, inherit); }
 .argan-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--n-encre-2, inherit); }
@@ -47,13 +47,16 @@
 .argan-duo { display: grid; grid-template-columns: repeat(var(--argan-n, 2), minmax(0, 1fr)); gap: 8px; }
 .argan-duo-case { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--argan-piste); min-width: 0; }
 .argan-duo-case b { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.argan-duo-case b[data-argan-pas-su] { color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-duo-case b[data-argan-pas-su] { color: var(--n-encre-2, inherit); }   /* (28 déc.) « — » est un texte : jamais l'encre 3 (contraste AA, banc argent-analyses A7) */
 .argan-duo-case span { font-size: 12px; line-height: 16px; color: var(--n-encre-2, inherit); }
 
 /* Colonnes : une teinte, la valeur au-dessus de la colonne choisie seulement. */
-.argan-cols { display: grid; grid-template-columns: repeat(var(--argan-n, 12), minmax(0, 1fr)); gap: 0; height: 128px; padding-top: 22px; }
-/* (29 déc., revue argent n° 24) Plus d'espace mort entre deux mois : chaque colonne se touche sur TOUTE sa largeur (l'écart est dessiné dans la piste). */
-.argan-col-piste { margin: 0 2px; }
+.argan-cols { display: grid; grid-template-columns: repeat(var(--argan-n, 12), minmax(0, 1fr)); gap: 4px; height: 128px; padding-top: 22px; }
+/* (28 déc., v18-defauts — banc argent-analyses A6) Chaque mois se touche sur toute sa part de la ligne (24 px de large au moins à 360 px) :
+   plus d'écart ENTRE les colonnes, chacune garde 2 px de chaque côté de sa barre, et la grille déborde de 2 px de chaque côté —
+   barres et lettres restent exactement à leur place d'avant (largeur, position), seule la zone touchable grandit. */
+.argan-cols { gap: 0; margin-inline: -2px; }
+.argan-cols > .argan-col > :is(.argan-col-piste, .argan-col-l) { margin-inline: 2px; }
 .argan-col { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* (26 déc., capture iPhone de Julien) La règle générale des boutons nommés (44 px de large au moins) élargissait chaque mois : 12 colonnes qui se
    chevauchaient et décembre hors du cadre. La colonne a sa largeur à elle ; sa hauteur, elle, se touche bien. */
@@ -136,6 +139,12 @@
 @media (min-width: 900px) {
   .argan-chiffre-n { font-size: 34px; line-height: 40px; }
 }
+/* (28 déc., v18-defauts — banc argent-analyses A6) Sous 380 px (Samsung 360), un montant à six chiffres (« 122 573,50 € ») était coupé
+   dans sa case : le chiffre suit la largeur de l'écran, jamais en dessous de 24 px (15 px dans les cases à deux) ; à 390 px et plus, rien ne change. */
+@media (max-width: 380px) {
+  .argan-chiffre-n { font-size: max(24px, min(32px, 7.4vw)); }
+  .argan-duo-case b { font-size: max(15px, min(20px, 4.6vw)); }
+}
 
 /* (26 déc., Julien : « noir, carré, encadré », « de vraies couleurs ») Les analyses dans le style des graphiques : cartes noires encadrées,
    choix carrés à filet de couleur, les séries à la palette commune. Aucune carte, aucun chiffre ne change. */
@@ -149,7 +158,7 @@
 .argan-corps { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .argan-corps[hidden] { display: none !important; }
 :root:root body .argan .argan-q-bouton { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; cursor: pointer; font: inherit; color: inherit; }
-.argan-q-bouton > b { flex: none; font-weight: 600; color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-q-bouton > b { flex: none; font-weight: 600; color: var(--n-encre-2, inherit);   /* (28 déc.) « — » est un texte : l’encre 2 (contraste AA) */ }
 .argan-q-bouton:focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; border-radius: 6px; }
 html:root:root body .argan .argan-carte[data-argan-vide-carte] { padding-block: 4px !important; }
 html:root:root body .argan .argan-carte[data-argan-vide-carte="repliee"] .argan-q { font-weight: 500; }

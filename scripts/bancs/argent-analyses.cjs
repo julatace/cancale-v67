@@ -119,6 +119,12 @@ async function contexte(b, M, C) {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     if (route.request().method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    // (28 déc., v18-defauts) Le relevé est POSÉ tel que Ventes le publie ; la base du banc n'a pas ces ventes. Sans cette garde, Ventes
+    // (monté derrière Argent) relisait ses dates de versement, puis REPUBLIAIT son relevé, vide, ~8 s après l'ouverture (mesuré : une
+    // écriture `vrm_stats_ventes` à 0 ligne, à 7,6–10 s) — « Ce mois » et « Tout » passaient à 0 selon le moment où on les lisait, ce
+    // qui ressemblait à une affaire de largeur. La lecture des dates de versement reste EN COURS (la requête n'est jamais servie) :
+    // Ventes ne republie rien (src/ecrans/Comptabilite.jsx : « versements en cours : la publication d'avant reste »).
+    if (/ss:meta->>ship_status_title/.test(decodeURIComponent(route.request().url()))) return;
     if (/select=owner&limit=1/.test(u)) return j([{ owner: 'x' }]);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
@@ -148,7 +154,7 @@ const lire = (pg) => pg.evaluate(() => {
     while (pile.length) { const c = pile.pop(); base = base.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); } return base; };
   const contraste = (e) => { const c = rgb(getComputedStyle(e).color); if (!c) return null; const f = fond(e); const t = c.slice(0, 3).map((v, i) => v * c[3] + f[i] * (1 - c[3])); const a = lum(t), b = lum(f); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
   const textes = [...S.querySelectorAll('.argan-titre, .argan-q, .argan-ligne, .argan-chiffre-n, .argan-sous, .argan-barre-nom, .argan-barre-v, .argan-duo-case b, .argan-duo-case span, .argan-col-l, .argan-legende li span, .argan-pourquoi > summary, .argan-note')].filter(vis);
-  const faibles = textes.map((e) => ({ t: e.textContent.trim().slice(0, 30), c: contraste(e) })).filter((x) => x.c != null && x.c < 4.5);
+  const faibles = textes.map((e) => ({ t: e.textContent.trim().slice(0, 30), k: String(e.className || e.tagName).slice(0, 40), c: contraste(e) })).filter((x) => x.c != null && x.c < 4.5);
   const cibles = [...S.querySelectorAll('.argan-periode, .argan-axe, .argan-col, .argan-geste, .argan-pourquoi > summary')].filter(vis);
   const petites = cibles.map((e) => { const r = e.getBoundingClientRect(); return { t: (e.textContent || '').trim().slice(0, 20), h: Math.round(r.height), w: Math.round(r.width) }; }).filter((x) => x.h < 44 || x.w < 24);
   const sortent = [];
@@ -236,6 +242,10 @@ const nPeriode = (rel, p) => {
           if (Number(L.n) > 0) {
             await tap('[data-argan-carte="panier"] .argan-pourquoi > summary');
             dit(await pg.evaluate(() => !!document.querySelector('[data-argan-carte="panier"] .argan-pourquoi[open]')), 'A5 « Pourquoi ? » s’ouvre');
+            // (28 déc., v18-defauts) Une carte sans chiffre sur la période se replie en une ligne (26 déc., « que des données ») : sur
+            // « Ce mois », la rotation peut l'être — on l'ouvre comme Julien (sa question), puis on choisit l'axe. Avant, le banc touchait
+            // un bouton caché (jamais vu tant que « Ce mois » valait 0).
+            if (await pg.locator('[data-argan-carte="rotation"][data-argan-vide-carte="repliee"] .argan-q-bouton').count()) await tap('[data-argan-carte="rotation"] .argan-q-bouton');
             if (await pg.locator('[data-argan-axe="prix"]').count()) { await tap('[data-argan-axe="prix"]'); dit(await pg.evaluate(() => (document.querySelector('[data-argan-axe="prix"]') || {}).getAttribute('aria-checked') === 'true'), 'A5 l’axe « Prix » se choisit'); }
           }
           if (CAP) await captureEntiere(pg, M, path.join(CAP, `argan-${cas}-${mode}-mois.png`));
