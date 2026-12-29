@@ -183,6 +183,7 @@ import ecran_etat_comptes from './fr/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './fr/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
+import ecran_mouvement29 from './fr/mouvementActions.js';   // (29 déc.) le mouvement des actions
 import ecran_secours from './fr/secours.js';   // (22 déc.) le mode secours
 import ecran_messages_favoris from './fr/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './fr/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -3125,4 +3126,5 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM a du mal à répondre",
   ...ecran_revue_achats29,
+  ...ecran_mouvement29,
 };
