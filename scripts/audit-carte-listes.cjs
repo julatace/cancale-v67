@@ -107,7 +107,10 @@ function monde(capAnnonces = 20 * 60000) {
     dit(parTx['11100000'] && parTx['11100000'].etat === 'a_expedier' && parTx['11100000'].bordereau === true && parTx['11100003'].bordereau === false, 'à expédier : bordereau rangé (par n° de transaction) / pas encore', JSON.stringify(v.map((x) => [x.tx, x.etat, x.bordereau])));
     dit(v.every((x) => /^[1-9]\d*$/.test(x.conv) && x.conv === String(Number(x.tx) + 5000000000)), '5.379 : chaque vente porte SON n° de conversation (ouvre /inbox/{n°} sur Vinted)', JSON.stringify(v.map((x) => [x.tx, x.conv])));
     dit(parTx['11100002'] && parTx['11100002'].etat === 'annulee' && parTx['11100002'].vendue === false, 'l’annulée n’est jamais « vendue »', JSON.stringify(parTx['11100002']));
-    dit(r.autres === null && !f.j.vinted.length, 'sans « Tous les comptes » : les autres comptes ne sont pas lus ; aucune requête Vinted', JSON.stringify({ a: r.autres, v: f.j.vinted.length }));
+    // 29 déc. (<relu-a-l-ouverture>) : le panneau ouvert sur un dressing lu il y a plus de 15 min (ici 20) relance UNE relecture du
+    //   dressing du compte DE L'ONGLET (profil, puis ses pages) ; la seule lecture Vinted permise ici est celle-là — jamais un autre compte.
+    const propres = f.j.vinted.every((x) => x.methode === 'GET' && (/^\/api\/v2\/users\/current$/.test(x.chemin) || /^\/api\/v2\/wardrobe\/111\//.test(x.chemin)));
+    dit(r.autres === null && propres && !f.j.vinted.some((x) => /222/.test(x.chemin)), 'sans « Tous les comptes » : les autres comptes ne sont pas lus ; aucune requête Vinted sauf la relecture du compte de l’onglet', JSON.stringify({ a: r.autres, v: f.j.vinted.map((x) => x.methode + ' ' + x.chemin) }));
     const r2 = await f.envoyer({ from: 'vrm-badge', action: 'carteListes', tous: true }, ONGLET);
     const a2 = (r2 && r2.autres) || [];
     dit(a2.length === 1 && a2[0].id === '222' && a2[0].lectureSeule === true && a2[0].nom === 'julien_kicks', '« Tous les comptes » : 222 rendu en LECTURE SEULE', JSON.stringify(a2));
