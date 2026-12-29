@@ -2,7 +2,9 @@
 export default {
   "ar.titre": "Por guardar",
   "ar.g.enligne": "En línea · {n}",
+  "ar.g.enligne.seul": "En línea",
   "ar.g.aposter": "Fichas por publicar · {n}",
+  "ar.g.aposter.seul": "Fichas por publicar",
   "ar.l.enligne": "En venta, sin hueco.",
   "ar.l.aposter": "Preparados, aún sin publicar.",
   "ar.ranger": "Guardar",

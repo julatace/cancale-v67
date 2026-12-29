@@ -22,5 +22,6 @@ export default {
   "stx.aVerifier": "À vérifier · {n}",
   "stx.raison.remise-en-ligne": "Vendu sous ce N°, remis en ligne depuis",
   "stx.raison.envoi-pas-lu": "Vendu, envoi pas lu",
+  "stx.raison.autre-annonce": "Vendu sous ce N°, une autre annonce le porte",
   "stx.raison.vinted-sans-preuve": "Vinted dit vendu, aucune vente lue"
 };

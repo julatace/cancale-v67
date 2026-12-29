@@ -22,5 +22,6 @@ export default {
   "stx.aVerifier": "Zu prüfen · {n}",
   "stx.raison.remise-en-ligne": "Unter dieser Nr. verkauft, seitdem neu eingestellt",
   "stx.raison.envoi-pas-lu": "Verkauft, Versand nicht gelesen",
+  "stx.raison.autre-annonce": "Unter dieser Nr. verkauft, eine andere Anzeige trägt sie",
   "stx.raison.vinted-sans-preuve": "Vinted sagt verkauft, kein Verkauf gelesen"
 };

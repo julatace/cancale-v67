@@ -5814,7 +5814,7 @@ const sortirPartisDuStock = async (candidats) => {
     // Les cases sont dans `main` (synchronisé) : `isCloudReady()` ci-dessus ⇒
     // la copie de l'appareil est celle du nuage ; elle ne dépend pas du plan 3D.
     {
-      const r = libererCasesPartis({ slots: load('vrm_slots', {}) || {}, meubles: load('vrm_meubles', []) || [], candidats: liste, garder, cle: cleNum });
+      const r = libererCasesPartis({ slots: chargerPublie('vrm_slots', {}) || {},   /* (29 déc.) la valeur EN ATTENTE de `save` d'abord */ meubles: load('vrm_meubles', []) || [], candidats: liste, garder, cle: cleNum });
       if (r.sortis.length) {
         saveTout('vrm_slots', r.slots);
         const lim = Date.now() - STOCK_SORTIS_JOURS * 86400000;
@@ -13534,10 +13534,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const nomPorteur = (p) => p.type === 'garage' ? `la case ${String(p.id)} du stock` : `« ${String(p.titre || '').slice(0, 40)} » (${p.type === 'vente' ? 'à envoyer' : p.type === 'annulee' ? 'vente annulée, encore là' : p.masquee ? 'masquée par Vinted, toujours chez toi' : 'en ligne'})`;
   // Donner un numéro NEUF à une paire (jamais un numéro déjà servi) — sur SON clic.
+  // (29 déc., revue stock) Le N° neuf d'UN article, à son toucher : SON modèle de numérotation (comme les doublons et Vestiaire),
+  // jamais la série par défaut de `nextNumero` — le même écran ne donne plus des numéros de deux séries.
+  const numeroNeufPour = (it) => { const t = new Set(takenNums), k = new Set(takenCles); ajouterNumerosHorsEcran(t, k);
+    return typeof prochainSelonModele === 'function' ? prochainSelonModele(t, k, prefNum, { titre: (it && it.title) || '', uid: String(it?._acc?.vinted_user_id ?? '') }) : prochainLibre(t, k, prefNum); };
   const donnerNumeroNeuf = async (it, pourquoi) => {
     if (refusHorsLigne('numero')) return;
     const f = numeros[String(it.id)] || {};
-    const prov = String(nextNumero);
+    const prov = String(numeroNeufPour(it));
     const ok = await askConfirm({
       title: `Nouveau numéro pour « ${it.title} »`,
       desc: `${pourquoi}\n\nElle prend le N°${prov} (jamais servi). Écris N°${prov} sur SON étiquette, à la place du N°${f.numero}.`,
@@ -13593,9 +13597,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <span aria-hidden="true" style={{flexShrink:0,color:C.muted,display:'flex'}}><Icon name="eye" size={17}/></span>
               <span style={{flex:1,minWidth:0}}>
                 <span style={{display:'block',fontSize:13,fontWeight:600,color:C.text}}>{masqueesBloc.presentes.length > 0
-                  ? `${motArticle(masqueesBloc.presentes.length)} masqué${motsVendeur().e}${masqueesBloc.presentes.length>1?'s':''} par Vinted, compté${motsVendeur().e}${masqueesBloc.presentes.length>1?'s':''} sur ton étagère`
-                  : `${motArticle(masqueesBloc.parties.length)} masqué${motsVendeur().e}${masqueesBloc.parties.length>1?'s':''} par Vinted, déclaré${motsVendeur().e}${masqueesBloc.parties.length>1?'s':''} partie${masqueesBloc.parties.length>1?'s':''}`}</span>
-                <span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>Plus en vente, mais leur numéro reste protégé. Si l'une n'est plus chez toi, dis-le.</span>
+                  ? tr('masq.presentes', { n: masqueesBloc.presentes.length })
+                  : tr('masq.parties', { n: masqueesBloc.parties.length })}</span>
+                <span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>{tr('masq.sous')}</span>
               </span>
               <span style={{color:C.muted,fontSize:17}}>{masqOpen?'▾':'▸'}</span>
             </button>
@@ -13608,11 +13612,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     </div>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:12,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>N°{(numeros[it.id]||{}).numero} · {it.title||'—'}</div>
-                      <div style={{fontSize:11,color:C.muted,marginTop:1}}><AcctTag acc={it._acc} name={accNameOf(it._acc)}/>{partie?' · déclarée partie':''}</div>
+                      <div style={{fontSize:11,color:C.muted,marginTop:1}}><AcctTag acc={it._acc} name={accNameOf(it._acc)}/>{partie?tr('masq.declare'):''}</div>
                     </div>
                     {partie
-                      ? <button type="button" data-masquee-encore={String(it.id)} onClick={()=>masqueeEncoreLa(it)} style={{flexShrink:0,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'6px 10px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Elle est encore là</button>
-                      : <button type="button" data-masquee-partie={String(it.id)} onClick={()=>masqueePlusLa(it)} style={{flexShrink:0,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'6px 10px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Elle n'est plus là</button>}
+                      ? <button type="button" data-masquee-encore={String(it.id)} onClick={()=>masqueeEncoreLa(it)} style={{flexShrink:0,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'6px 10px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('masq.encore')}</button>
+                      : <button type="button" data-masquee-partie={String(it.id)} onClick={()=>masqueePlusLa(it)} style={{flexShrink:0,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'6px 10px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('masq.plusLa')}</button>}
                   </div>
                 ))}
               </div>
@@ -13709,7 +13713,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // la panne : son N° est donc probablement faux lui aussi. Elle reçoit un
       // numéro NEUF (jamais un numéro déjà servi) et reste dans la liste.
       if (refusHorsLigne('numero')) return;
-      const prov = String(nextNumero);
+      const prov = String(numeroNeufPour(autre));
       const ok = await askConfirm({
         title: `Le N°${n} est sur « ${autre.title} »`,
         desc: `Cet article a aussi été renuméroté pendant la panne : son N°${n} est sans doute faux.\n\nIl prend le N°${prov} en attendant que tu regardes SON étiquette (il reste dans la liste), et « ${it.title} » prend le N°${n}.`,

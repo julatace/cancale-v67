@@ -41,7 +41,8 @@ export const ETATS_VENTE_STOCK = Object.freeze(['aexpedier', 'vendue', 'expedie'
 // numeros   : { [idAnnonce]: { numero } } — la fiche de chaque annonce Vinted
 // publies   : Set des clés de `vrm_stock_vendus` (Annonces : Vinted + Leboncoin, eBay, Vestiaire, par identité)
 // aExpPub   : Set des clés à expédier publiées par Ventes (`vrm_colis_aposter`, fraîche seulement)
-// actuelles : Map clé → { ids: Set<idAnnonce Vinted>, depuis: ms|null } — les annonces présentes (en ligne, masquées)
+// actuelles : Map clé → { ids: Set<idAnnonce Vinted>, depuis: ms|null, depuisAutre?: ms|null } — les annonces présentes (en ligne, masquées) ;
+//             `depuisAutre` : la plus récente mise en ligne sous ce N° sur eBay ou Leboncoin
 // fermeesVendues : Set<idAnnonce> fermées « vendue » par Vinted dans le dressing lu
 // aExpedier(o), parti(o), annulee(o) : les règles de l'app (injectées, jamais recopiées ici)
 export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, actuelles, fermeesVendues, aExpedier, parti, annulee, cle = cleDefaut } = {}) {
@@ -93,8 +94,15 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
     const d = etat.get(k); if (!d) continue;
     const ids = a && a.ids instanceof Set ? a.ids : aSet(a && a.ids);
     if ([...d.items].some((it) => ids.has(it))) continue;                         // SON annonce est celle vendue : vendue
-    const depuis = a && Number.isFinite(a.depuis) ? a.depuis : null;
-    if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); }
+    // (29 déc.) `depuisAutre` : la mise en ligne la plus récente sous ce N° sur un AUTRE site (eBay, Leboncoin) — remis en vente là-bas
+    // après la vente Vinted, il reste « à vérifier », jamais sorti du Stock en silence.
+    const dv = a && Number.isFinite(a.depuis) ? a.depuis : null, da = a && Number.isFinite(a.depuisAutre) ? a.depuisAutre : null;
+    const depuis = dv == null ? da : da == null ? dv : Math.max(dv, da);
+    if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); continue; }
+    // (29 déc., revue stock) Le colis vendu est PARTI, mais une AUTRE annonce présente porte ce N° et rien ne prouve qu'elle est
+    // plus récente (dates inconnues, ou plus ancienne : deux articles sous un N°, ou le même sur deux comptes) : jamais retirée
+    // en silence — « à vérifier ». Seule une clé dont on sait ce qui a été vendu (`items`) et ce qui est présent (`ids`) est jugée.
+    if (d.etat === 'expedie' && d.items.size && ids.size) { etat.delete(k); aVerifier.set(k, 'autre-annonce'); }
   }
   // Vinted dit « vendue » (annonce fermée) sans transaction qui le prouve : à vérifier, jamais retirée.
   for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k)) aVerifier.set(k, 'vinted-sans-preuve'); }

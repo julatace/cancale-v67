@@ -19,8 +19,10 @@
 //   S14 « Depuis ta dernière visite » : 1 retiré, 1 revenu ; première visite ⇒ rien ; pendant l'écran : sorti, revenu, vendu
 //   S16 (27 déc.) Vinted a fermé l'ancienne annonce « vendue », une annonce PLUS RÉCENTE sous ce N° est présente ⇒ en vente, rien « à vérifier » ;
 //       une annonce plus ANCIENNE ⇒ toujours « à vérifier »
+//   S18 (29 déc.) vendue et PARTIE, mais une AUTRE annonce présente porte ce N°, sans date ou plus ancienne ⇒ « à vérifier », jamais retirée
+//   S19 (29 déc.) vendu sur Vinted et parti, remis en vente sur Leboncoin/eBay APRÈS la vente (`depuisAutre`) ⇒ « à vérifier » ; avant ⇒ sorti
 //   S17 (27 déc.) la liste des ventes pas lue mais SA transaction dit « livrée » ⇒ `partisDit` ; l'état reste 'vendue' (aucune case libérée)
-// Preuve : `--mutation=X` réaffaiblit la règle ⇒ au moins un rouge (absence|titre|annulee|remise|envoi|visite|defait).
+// Preuve : `--mutation=X` réaffaiblit la règle ⇒ au moins un rouge (absence|titre|annulee|remise|autre|ailleurs|envoi|visite|defait).
 // Lancer : node scripts/audit-stock-sans-vendus.cjs [--mutation=…]
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -36,7 +38,9 @@ if (MUT) {
   if (MUT === 'absence') mod("for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k && !etat.has(k) && !aVerifier.has(k) && !revenus.has(k)) aVerifier.set(k, 'vinted-sans-preuve'); }", "for (const id of aSet(fermeesVendues)) { const k = numDe(id); if (k) poser(k, 'expedie', '', NaN, id); }");
   if (MUT === 'titre') mod("const numDe = (id) => { const f = fiches[str(id)]; return f && f.numero != null ? cle(f.numero) : ''; };", "const numDe = (id) => { const f = fiches[str(id)]; const t = f && f.title; const g = t ? Object.values(fiches).find((x) => x.title === t) : f; return g && g.numero != null ? cle(g.numero) : ''; };");
   if (MUT === 'annulee') mod("if (o && typeof annulee === 'function' && annulee(o)) continue;", '');
-  if (MUT === 'remise') mod("if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); }", '');
+  if (MUT === 'remise') mod("if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); continue; }", '');
+  if (MUT === 'ailleurs') mod("const depuis = dv == null ? da : da == null ? dv : Math.max(dv, da);", 'const depuis = dv;');
+  if (MUT === 'autre') mod("if (d.etat === 'expedie' && d.items.size && ids.size) { etat.delete(k); aVerifier.set(k, 'autre-annonce'); }", '');
   if (MUT === 'envoi') mod("for (const k of aexp) { if (!k) continue; if (etat.has(k)) { const d = etat.get(k); if (d.etat !== 'aexpedier') d.etat = 'aexpedier'; } else poser(k, 'aexpedier', '', NaN, null); }", '');
   if (MUT === 'defait') mod("...[...aSet(avant.vendus)].filter((k) => !aSet(apres.vendus).has(k) && !e1.has(k) && !p1.has(k))", '');
   if (MUT === 'remis-en-vente') mod("if ([...ids].some((x) => Number(x) > max)) aVerifier.delete(k);", '');
@@ -101,6 +105,13 @@ const code = `
   // S16 : N°10, annonce 9010 fermée « vendue » ; une annonce 9910 (plus récente) puis 8010 (plus ancienne) présente sous ce N°.
   const avec = (id) => M.etatsVenteStock({ ...base, numeros: { ...numeros, [id]: { numero: '10' } }, actuelles: new Map([...actuelles, ['10', { ids: new Set([id]), depuis: null }]]) });
   r.s16 = !avec('9910').aVerifier.has('10') && !avec('9910').vendus.has('10') && avec('8010').aVerifier.get('10') === 'vinted-sans-preuve';
+  // S18 : N°6 vendu (annonce 9006) et parti ; une AUTRE annonce 8006 présente sous le N°6, date inconnue puis plus ancienne.
+  const autre = (depuis) => M.etatsVenteStock({ ...base, numeros: { ...numeros, '8006': { numero: '6' } }, actuelles: new Map([...actuelles, ['6', { ids: new Set(['8006']), depuis }]]) });
+  r.s18 = [null, AUJ - 60 * J].every((dp) => { const x = autre(dp); return !x.expedies.has('6') && !x.vendus.has('6') && x.aVerifier.get('6') === 'autre-annonce'; })
+    && e('6') === 'expedie';
+  // S19 : N°6 vendu sur Vinted (il y a 3 j) et parti ; sur Leboncoin sous le N°6, mis en ligne il y a 1 j (après) puis il y a 30 j (avant).
+  const ailleurs = (depuisAutre) => M.etatsVenteStock({ ...base, actuelles: new Map([...actuelles, ['6', { ids: new Set(), depuis: null, depuisAutre }]]) });
+  r.s19 = ailleurs(AUJ - 1 * J).aVerifier.get('6') === 'remise-en-ligne' && !ailleurs(AUJ - 1 * J).expedies.has('6') && ailleurs(AUJ - 30 * J).expedies.has('6');
   // S17 : la vente 6 absente de la liste ; sa transaction dit « livrée », puis « bordereau envoyé ».
   const dit6 = (etat) => M.etatsVenteStock({ ...base, ventes: ventes.filter((v) => String(v.transaction_id) !== '6'), parti: (o) => /livr|achemin|finalis/i.test(o.status), preuves: { ...preuves, paires: paires.map((p) => (p.tx === '6' ? { ...p, etat } : p)) } });
   r.s17 = !!dit6('Commande livrée !').partisDit && dit6('Commande livrée !').partisDit.has('6') && dit6('Commande livrée !').etat.get('6').etat === 'vendue' && !dit6('Bordereau envoyé au vendeur').partisDit.has('6');
@@ -130,6 +141,8 @@ const LIB = {
   s15: 'S15 vendue, envoi pas lu : « à vérifier », jamais « à expédier » (le nombre de Colis)',
   s12: 'S12 50 articles au même titre : seul le N° dont l’ANNONCE est vendue', s13: 'S13 la publication de Ventes « à expédier » l’emporte sur « parti »',
   s16: 'S16 remis en vente sous une annonce plus récente : rien « à vérifier »', s17: 'S17 la transaction dit « livrée » : envoi su, aucune case libérée là-dessus',
+  s19: 'S19 vendu sur Vinted, remis en vente sur Leboncoin/eBay après la vente : « à vérifier », jamais sorti en silence',
+  s18: 'S18 vendu et parti, une AUTRE annonce présente sous ce N° (date inconnue ou plus ancienne) : « à vérifier », jamais retiré',
   s14a: 'S14 depuis la dernière visite : 1 retiré', s14b: 'S14 depuis la dernière visite : 1 revenu', s14c: 'S14 première visite : rien dit', s14d: 'S14 pendant l’écran : sorti, vendu', s14e: 'S14 vente défaite (annulée) avant la relecture : « revenu », jamais disparu en silence',
 };
 for (const [k, l] of Object.entries(LIB)) { const ok = out[k] === true; if (!ok) ko++; console.log((ok ? 'OK  ' : 'KO  ') + l); }

@@ -30,7 +30,7 @@ import { vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions et
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
 import { Pourquoi } from '../natif/Actions.jsx';   // (19 déc., stock-a-ranger) la règle « À ranger » repliée
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce, useOrdinateur, ListeGroupee, LigneListe } from '../natif/index.js';
-import StockV4, { SitesARanger, ARangerApart } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
+import StockV4, { SitesARanger, ARangerApart, placesMeuble } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
 import { lettresMeubles, dimsMeuble, estPortant, numeroVoisin, libelleCase } from './casesV4.js';
 import { plancheSous, planchesVues, planchesParDefaut } from './meubleVue.js';   // (27 déc.) la planche sous chaque case
 import { ReglesMeuble } from './ReglesMeuble.jsx';
@@ -305,7 +305,9 @@ function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null, section = '
   if (!m || !brouillon) return null;
   const forme = formeDe(brouillon);
   const b = bornesDe(forme);
-  const changer = (ch) => setBrouillon((x) => {
+  // (29 déc., revue stock) Le nombre de cases change ⇒ la case choisie (un index à plat) désignerait une AUTRE case : elle se défait.
+  const changer = (ch) => { if (ch && (ch.cols != null || ch.rows != null || ch.type)) setCaseChoisie(null); return changerBrouillon(ch); };
+  const changerBrouillon = (ch) => setBrouillon((x) => {
     const t = ch.type || formeDe(x);
     const extra = ch.type ? { gravite: t === 'pile' ? true : (formeDe(x) === 'pile' ? false : x.gravite) } : {};
     let n = meubleRegle(x, { ...ch, ...extra });
@@ -1072,7 +1074,7 @@ export default function StockV2({ s: sRecu }) {
               { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || (!statutsVus && !s.barreSC)) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>);
   const tableau = litStock ? <PlaceTableauStock/> : !s.lignes.length && !s.meubles.length ? null : <TableauStock statuts={statutsVus ? statutsMontres(nStatuts, statut) : []} n={nStatuts} statut={statut} setStatut={setStatut}
-    meubles={s.meubles.map((m) => { const c = s.compteMeuble(m); if (m.type === 'portant') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { id: String(m.id), nom: m.name, n: q.n, t: q.t }; } return { id: String(m.id), nom: m.name, n: c.pleines, t: c.total }; })}
+    meubles={s.meubles.map((m) => { if (m.type === 'portant') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { id: String(m.id), nom: m.name, n: q.n, t: q.t }; } return { id: String(m.id), nom: m.name, ...placesMeuble(s, m) }; })}
     ouvrirMeuble={(id) => { s.setQ(''); setVue('meubles'); setZoom(id); setVise(null); }} tailles={groupesP} taille={vueVue === 'articles' ? pointureVue : ''} setTaille={(t) => { if (t) { s.setQ(''); setVue('articles'); } setPointure(t); }}/>;
   const file = (<>
         <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
@@ -1089,7 +1091,7 @@ export default function StockV2({ s: sRecu }) {
         {nonRangees.length ? (
           <div className="sm-ar" data-sr-groupe="aranger" data-sm-a-ranger={nonRangees.length} data-ar="" data-ar-n={String(nonRangees.length)}>
             {['enligne', 'aposter'].map((g) => { const L = aRangerVus.filter((l) => l.groupe === g); const nT = nonRangees.filter((l) => l.groupe === g).length; if (!nT) return null; return (
-              <Groupe key={g} titre={<>{tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
+              <Groupe key={g} titre={<>{nT === nonRangees.length ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
                 {L.map(ligneARanger)}
                 {L.map(dansFiche)}
               </Groupe>); })}
