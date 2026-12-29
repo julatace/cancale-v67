@@ -64,7 +64,9 @@ export default function PauseTout({ presences, base, entetes, Icon = null }) {
   return (
     <>
       <Rangee icone={Icon ? <Icon name={on ? 'play' : 'sleep'} size={22}/> : null} titre={titre} lignes={2} sousTitre={sous} sousLignes={2} ton="neutre"
-        fin={<BoutonAgir site="vinted" compte={compte} geste="pauseTout" par="file" taille="compact" variante={on ? 'plein' : 'teinte'} onClick={() => partir(!on)}
+        // (29 déc., capture iPhone : « Tout mettre en pause » écrit lettre par lettre) Le bouton et SA raison (« Extension pas
+        // connectée… ») en bout de rangée écrasaient le titre à une colonne : ils passent SOUS le corps (`pied`), le titre garde la largeur.
+        pied={<BoutonAgir site="vinted" compte={compte} geste="pauseTout" par="file" taille="compact" variante={on ? 'plein' : 'teinte'} onClick={() => partir(!on)}
           attrs={{ 'data-pt-app-geste': on ? 'reprendre' : 'pause' }}>{on ? tr('pt.reprendre') : tr('pt.pause')}</BoutonAgir>}
         attrs={{ 'data-pt-app': lu === undefined ? 'lecture' : lu === null ? 'passu' : on ? 'on' : 'off', 'data-pt-app-n': on && lu.n != null ? String(lu.n) : undefined, 'aria-label': [titre, sous].join(' · ') }}/>
       {issue ? <div style={{ padding: '0 16px 8px' }}><IssueOuSuivi issue={issue} onVue={null} beau={{ forme: 'ligne' }}/></div> : null}
