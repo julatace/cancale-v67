@@ -21,7 +21,10 @@ const MUTATIONS = {
   'pause-fixe': ['bg', "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };", "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 20, repubJour: 30 };"],
   'plafond-30': ['bg', 'const FAVORIS_HEURE_MAX = 15;', 'const FAVORIS_HEURE_MAX = 30;'],
   '403-sans-pause': ['bg', "  if (r.status === 403) return 'vinted_frein';", ''],
-  'ecriture-hors-file': ['bg', "  return requeteVinted('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {", "  return (async (_, f) => f())('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {"],
+  'ecriture-hors-file': ['bg', "  return requeteVinted(estMsg ? 'message' : 'favori', async () => {\n    filsPartageOublier();", "  return (async (_, f) => f())(estMsg ? 'message' : 'favori', async () => {\n    filsPartageOublier();"],
+  // (29 déc.) le mode auto n'attend plus la carte, ou la relâche quand l'état de son lot n'est pas su
+  'auto-sans-attente': ['bg', 'if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {', 'if (false && carte && (await carteRetientAgent(carte, maintenant))) {'],
+  'pas-su-relache': ['bg', 'if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return true;', 'if (!g.ok || !g.json || !g.json.vue || g.json.vue.active) return false;'],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
@@ -89,7 +92,13 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   const lancer = src.slice(src.indexOf("if (quoi === 'lancer') {"), src.indexOf("if (quoi === 'arreter') {"));
   // 5.459.1 : une 2ᵉ sélection du MÊME compte s'AJOUTE à la file menée (une seule file, une requête à la fois) ; un AUTRE compte
   //    est refusé tant qu'une file est menée ; le mode auto attend.
-  dit(/if \(avant && avant\.actif && avant\.uid !== o\.uid\) return refuse\('deja'/.test(lancer) && /if \(carte && carte\.actif\) return fin\('occupe'\)/.test(src), 'D6 un compte à la fois : une file menée sur un compte refuse un envoi d’un autre compte (le même compte s’y ajoute) ; le mode auto attend');
+  // (29 déc.) Le mode auto attend tant que la file de la carte VIT : `carteRetientAgent` la garde quand c'est « pas su » ou que son lot
+  //    est encore actif chez VRM ; seule une série FINIE chez VRM la relâche (lot 7aedea9198, l'agent ne reste plus bloqué par une carte figée).
+  const retient = src.slice(src.indexOf('async function carteRetientAgent('), src.indexOf('async function signalerArretAuto('));
+  const autoAttend = /if \(carte && carte\.actif && \(await carteRetientAgent\(carte, maintenant\)\)\) \{[^}]*?return fin\('occupe'/.test(src)
+    && /if \(!carte \|\| !carte\.actif\) return false;/.test(retient) && /if \(!g\.ok \|\| !g\.json \|\| !g\.json\.vue \|\| g\.json\.vue\.active\) return true;/.test(retient)
+    && (retient.match(/return false;/g) || []).length === 3 && /st\.actif = false;[\s\S]*return false;\s*\}\s*$/.test(retient);
+  dit(/if \(avant && avant\.actif && avant\.uid !== o\.uid\) return refuse\('deja'/.test(lancer) && autoAttend, 'D6 un compte à la fois : une file menée sur un compte refuse un envoi d’un autre compte (le même compte s’y ajoute) ; le mode auto attend');
   // D7 : rien de ce que le §3 refuse
   const man = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8'));
   const tous = fs.readdirSync(path.join(RACINE, 'vinted-sync-extension')).filter((x) => x.endsWith('.js') && !/pdf-lib/.test(x)).map((x) => fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', x), 'utf8')).join('\n');
