@@ -20909,7 +20909,10 @@ function relectureFondTick(source) {
   if (_relectureFondEnVol) return _relectureFondEnVol;
   _relectureFondEnVol = (async () => {
     const out = {};
-    try { if ((await toutArreteDepuis(null)) > 0) return { saute: 'arret' }; } catch (_) { return { saute: 'stockage' }; }
+    // 29 déc. (Julien : « j'ai encore les articles d'il y a 3 heures ») : « Tout arrêter » arrête les GESTES, pas les lectures de
+    //    SES propres données (décision du 23 déc., `2026-12-23-arret-fantome.md` §2). Avant, cette relecture s'arrêtait sur lui :
+    //    arrêté à 14:09, dressing figé depuis. Les gardes de LECTURE restent toutes (anti-robot, pause 403/429, compte de l'onglet,
+    //    prudence, budget de lecture, recul de la base, une à la fois).
     if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin']) await noterRelectureSite(s, 'session'); return { saute: 'session' }; }
     out.vinted = await relectureVintedTick(source).catch(() => ({ erreur: true }));
     out.vestiaire = await relectureVcTick(source).catch(() => ({ erreur: true }));
@@ -20984,6 +20987,20 @@ async function relectureVintedUn(domaine, tab, source) {
   noterDiag('relecture_fond_vinted_lu');
   return { lu: true, n: ids.length, nouvelles: neufs ? neufs.length : null };
 }
+// <relu-a-l-ouverture> 29 déc. : le panneau ouvert sur un dressing pas relu depuis la cadence de fond ⇒ la relecture de CE compte,
+//    depuis SON onglet, maintenant (`relectureVintedUn` 'forcer' : toutes ses gardes, son budget). Rend vrai si elle part.
+async function relireDepuisPanneau(sender, uid) {
+  const tab = sender && sender.tab; let dom = '';
+  try { dom = new URL(String((tab && tab.url) || '')).host; } catch (_) { dom = ''; }
+  if (!tab || tab.id == null || !VINTED_DOMAINS.includes(dom) || !/^\d{1,20}$/.test(String(uid || ''))) return false;
+  const etat = await lireRelectureFond(); if (!etat) return false;
+  const e0 = etat.s['vinted:' + uid] || {};
+  if (Date.now() - (Number(e0.essai) || 0) < RELECTURE_REESSAI_MS) return false;
+  if (_relectureFondEnVol || _moissonEnCours) return false;
+  sansRejet(relectureVintedUn(dom, tab, 'forcer'), 'relu_panneau');
+  return true;
+}
+// </relu-a-l-ouverture>
 // ── VESTIAIRE : « Mes articles » du compte de l'onglet, par SA page ──
 async function relectureVcTick(source) {
   const compte = await compteVcOuvert();
@@ -49352,6 +49369,10 @@ async function carteListes(msg, sender) {
     } catch (_) {}
     // Lue il y a plus d'une heure ⇒ relue, dans le budget de LECTURE, depuis l'onglet.
     if (!o.fenetre && (!isFinite(capL) || maintenant - capL > CARTE_RELIRE_MS)) { annonces.relecture = true; retourSurVinted(sender).catch(() => {}); }
+    // 29 déc. (<relu-a-l-ouverture>) : le panneau s'ouvre sur une lecture plus vieille que la cadence de la relecture de fond
+    //    (10–15 min, `RELECTURE_VINTED_MS`) ⇒ UNE relecture du dressing du compte de l'onglet part tout de suite (mêmes gardes,
+    //    même budget de lecture, jamais deux à la suite : 2 min). La liste d'avant reste affichée ; « relecture en cours » le dit.
+    else if (!o.fenetre && isFinite(capL) && maintenant - capL > RELECTURE_VINTED_MS[1]) { if (await relireDepuisPanneau(sender, u)) annonces.relecture = true; }
   }
   // ── ventes
   let ventes = null;

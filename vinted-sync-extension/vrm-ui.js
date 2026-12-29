@@ -855,6 +855,7 @@
     lw_bord_pret: { fr: "bordereau prêt", en: "label ready", es: "etiqueta lista", it: "etichetta pronta", de: "Etikett bereit" },
     lw_bord_pas: { fr: "bordereau pas encore là", en: "label not there yet", es: "etiqueta aún no disponible", it: "etichetta non ancora disponibile", de: "Etikett noch nicht da" },
     lw_en_ligne: { fr: "{n} en ligne · lues {d}", en: "{n} online · read {d}", es: "{n} en línea · leídos {d}", it: "{n} online · letti {d}", de: "{n} online · gelesen {d}" },
+    ann29_lu: { fr: "lu {d}", en: "read {d}", es: "leído {d}", it: "letto {d}", de: "gelesen {d}" },
     lw_relecture: { fr: " · relecture en cours", en: " · reading again", es: " · releyendo", it: " · rilettura in corso", de: " · wird neu gelesen" },
     lw_aucune_ligne: { fr: "Aucune annonce en ligne dans la dernière lecture de ton dressing.", en: "No listing online in the last reading of your wardrobe.", es: "Ningún anuncio en línea en la última lectura de tu armario.", it: "Nessun annuncio online nell’ultima lettura del tuo guardaroba.", de: "Keine Anzeige online beim letzten Lesen deines Kleiderschranks." },
     lw_annonce: { fr: "Annonce", en: "Listing", es: "Anuncio", it: "Annuncio", de: "Anzeige" },

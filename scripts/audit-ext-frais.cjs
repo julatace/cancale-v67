@@ -1,0 +1,110 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  audit-ext-frais — 29 déc. (Julien : « j'ai encore les articles d'il y a 3 heures », « j'ai rien arrêté »)
+//
+//  On EXÉCUTE le vrai `background.js` (`_fond-vm.cjs`) et le vrai bloc <geste-delibere> de vrm-ui.js :
+//   L1 · « Tout arrêter » posé : la relecture de fond de SES annonces part quand même (les GESTES s'arrêtent, pas les lectures) ;
+//   L2 · l'arrêt, lui, reste posé (rien ne le lève seul) ;
+//   L3 · le panneau ouvert sur un dressing pas relu depuis la cadence de fond ⇒ UNE relecture du compte de l'onglet ('forcer') ;
+//   L4 · une relecture essayée il y a moins de 2 min ⇒ rien de plus (jamais en rafale) ;
+//   G1 · « Tout arrêter » venu de la carte SANS la preuve du geste voulu ⇒ rien n'est arrêté ;
+//   G2 · avec la preuve (SON appui) ⇒ arrêté ;
+//   G3 · l'écran d'action sans la preuve ⇒ rien n'est arrêté ;
+//   G4 · « Reprendre » sans preuve ⇒ levé (lever n'est jamais gardé) ;
+//   D1 · le geste voulu : appui puis clic sur le bouton visible depuis 400 ms ⇒ oui ;
+//   D2 · bouton apparu sous le doigt (< 400 ms avant l'appui) ⇒ non ; D3 · clic livré en retard (page gelée) ⇒ non ;
+//   D4 · clic sans appui sur CE bouton (rendu entre-temps) ⇒ non ; D5 · Entrée sur un focus posé par VRM ⇒ non ;
+//   D6 · Entrée après SON Tab ⇒ oui ; D7 · événement fabriqué (isTrusted faux) ⇒ non ;
+//   F1 · l'écran d'action ne donne JAMAIS le focus à « Tout arrêter ».
+//  `--src chemin` : une autre copie de background.js (preuve sur le code d'avant, §6.1). `--ui chemin` : une autre vrm-ui.js.
+//  `--mutation relecture|delibere|focus` : la règle réaffaiblie ⇒ l'audit DOIT être rouge.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const { faireFond, cheminSource } = require('./_fond-vm.cjs');
+const RACINE = path.join(__dirname, '..');
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+const MUT = arg('--mutation');
+let src = cheminSource();
+let uiSrc = path.resolve(arg('--ui') || path.join(RACINE, 'vinted-sync-extension', 'vrm-ui.js'));
+let actionSrc = path.resolve(arg('--action') || path.join(path.dirname(src), 'vrm-action.js'));
+const ecrire = (nom, t) => { const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'frais-')), nom); fs.writeFileSync(p, t); return p; };
+if (MUT === 'relecture') { const t = fs.readFileSync(src, 'utf8'); const m = t.replace("    if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin'])", "    try { if ((await toutArreteDepuis(null)) > 0) return { saute: 'arret' }; } catch (_) {}\n    if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin'])"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } src = ecrire('background.js', m); }
+if (MUT === 'delibere') { const t = fs.readFileSync(src, 'utf8'); const m = t.replace("if (msg.on === true && msg.delibere !== true)", "if (false)"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } src = ecrire('background.js', m); }
+if (MUT === 'focus') { const t = fs.readFileSync(actionSrc, 'utf8'); const m = t.replace("const b = racine.querySelector('[data-reduire], [data-pause-apres], [data-modif-fermer]');", "const b = racine.querySelector('[data-arreter]');"); if (m === t) { console.error('mutation introuvable'); process.exit(2); } actionSrc = ecrire('vrm-action.js', m); }
+
+let ko = 0;
+const dit = (ok, quoi, detail) => { console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || detail === undefined ? '' : '  — ' + detail)); if (!ok) ko++; };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 'complete' }, frameId: 0, url: 'https://www.vinted.fr/member/111' };
+
+(async () => {
+  console.log('Lectures malgré « Tout arrêter »');
+  {
+    const f = faireFond({ src, store: { vrmToutArrete: { on: true, at: Date.now() - 3 * 3600e3 } } });
+    const { ctx } = f;
+    const appels = [];
+    ctx.sansSessionPourEcrire = async () => false;
+    ctx.relectureVintedTick = async (s) => { appels.push('vinted:' + s); return { faits: [] }; };
+    ctx.relectureVcTick = async () => ({ saute: 'onglet' });
+    ctx.relectureLbcTick = async () => ({ saute: 'onglet' });
+    let r = null; try { r = await ctx.relectureFondTick('alarme'); } catch (e) { r = { erreur: e.message }; }
+    dit(appels.length === 1, 'L1 · « Tout arrêter » posé : la relecture de SES annonces part', JSON.stringify(r));
+    let ta = 0; try { ta = await ctx.toutArreteDepuis(null); } catch (_) {}
+    dit(ta > 0, 'L2 · l’arrêt reste posé (rien ne le lève seul)', String(ta));
+  }
+  {
+    const f = faireFond({ src });
+    const { ctx } = f;
+    const un = [];
+    ctx.relectureVintedUn = async (d, t, s) => { un.push([d, t && t.id, s]); return { lu: true }; };
+    let a = null; try { a = typeof ctx.relireDepuisPanneau === 'function' ? await ctx.relireDepuisPanneau(SENDER, '111') : 'absente'; } catch (e) { a = 'erreur ' + e.message; }
+    await attendre(20);
+    dit(a === true && un.length === 1 && un[0][0] === 'www.vinted.fr' && un[0][1] === 7 && un[0][2] === 'forcer', 'L3 · panneau ouvert sur un dressing ancien : une relecture du compte de l’onglet', JSON.stringify({ a, un }));
+    try { await ctx.majRelectureFond((st) => { st.s['vinted:111'] = { essai: Date.now() - 30000 }; }); } catch (_) {}
+    let b = null; try { b = typeof ctx.relireDepuisPanneau === 'function' ? await ctx.relireDepuisPanneau(SENDER, '111') : 'absente'; } catch (e) { b = 'erreur ' + e.message; }
+    await attendre(20);
+    dit(b === false && un.length === 1, 'L4 · relecture essayée il y a 30 s : rien de plus', JSON.stringify({ b, n: un.length }));
+  }
+  console.log('« Tout arrêter » : seulement SON geste voulu');
+  {
+    const f = faireFond({ src });
+    const sender = { tab: { id: 7, url: 'https://www.vinted.fr/' }, frameId: 0, url: 'https://www.vinted.fr/' };
+    const on = () => !!(f.store.vrmToutArrete && f.store.vrmToutArrete.on === true);
+    await f.envoyer({ from: 'vrm-badge', action: 'toutArreter', on: true }, sender); await attendre(30);
+    dit(!on(), 'G1 · carte, sans preuve du geste : rien n’est arrêté', JSON.stringify(f.store.vrmToutArrete));
+    await f.envoyer({ from: 'vrm-badge', action: 'toutArreter', on: true, delibere: true }, sender); await attendre(30);
+    dit(on(), 'G2 · carte, SON appui : arrêté', JSON.stringify(f.store.vrmToutArrete));
+    await f.envoyer({ from: 'vrm-badge', action: 'toutArreter', on: false }, sender); await attendre(30);
+    dit(!on(), 'G4 · « Reprendre » sans preuve : levé', JSON.stringify(f.store.vrmToutArrete));
+    await f.envoyer({ from: 'vrm-action', action: 'arreter' }, sender); await attendre(60);
+    dit(!on(), 'G3 · écran d’action, sans preuve : rien n’est arrêté', JSON.stringify(f.store.vrmToutArrete));
+  }
+  console.log('Le geste voulu (vrm-ui.js <geste-delibere>)');
+  {
+    const ui = fs.readFileSync(uiSrc, 'utf8');
+    const m = /\/\/ ══ 29 déc\.[^\n]*<geste-delibere>[\s\S]*?\/\/ <\/geste-delibere>/.exec(ui);
+    if (!m) dit(false, 'D0 · le bloc <geste-delibere> existe dans vrm-ui.js');
+    else {
+      let maint = 1000; const ecoutes = { window: {} };
+      const win = { addEventListener: (t, fn) => { ecoutes.window[t] = fn; } };
+      const ctx = vm.createContext({ window: win, performance: { now: () => maint }, Date, WeakMap, Number });
+      vm.runInContext(m[0] + '\nthis.armer = armerDelibere; this.geste = gesteDelibere;', ctx);
+      const bouton = () => { const l = {}; return { l, addEventListener: (t, fn) => { l[t] = fn; } }; };
+      const clic = (o = {}) => ({ isTrusted: true, timeStamp: maint, detail: 1, ...o });
+      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic()) === true, 'D1 · appui puis clic sur le bouton visible : oui'); }
+      { const b = bouton(); ctx.armer(b); maint += 100; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic()) === false, 'D2 · bouton apparu sous le doigt 100 ms avant : non'); }
+      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); const ts = maint; maint += 3000; dit(ctx.geste(b, clic({ timeStamp: ts })) === false, 'D3 · clic livré 3 s plus tard (page gelée) : non'); }
+      { const b = bouton(); ctx.armer(b); maint += 900; dit(ctx.geste(b, clic()) === false, 'D4 · clic sans appui sur CE bouton : non'); }
+      { const b = bouton(); ctx.armer(b); maint += 900; b.l.focus(); dit(ctx.geste(b, clic({ detail: 0 })) === false, 'D5 · Entrée sur un focus posé par VRM : non'); }
+      { const b = bouton(); ctx.armer(b); maint += 900; ecoutes.window.keydown({ isTrusted: true, key: 'Tab' }); maint += 50; b.l.focus(); maint += 300; dit(ctx.geste(b, clic({ detail: 0 })) === true, 'D6 · Entrée après SON Tab : oui'); }
+      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic({ isTrusted: false })) === false, 'D7 · événement fabriqué : non'); }
+    }
+  }
+  {
+    const a = fs.readFileSync(actionSrc, 'utf8').replace(/\/\/[^\n]*/g, '');
+    const focusArret = /querySelector\(\s*'\[data-arreter\]'\s*\)\s*;?\s*if\s*\(\s*b\b[^)]*\)\s*b\.focus/.test(a) || /\[data-pause-apres\], \[data-fav-reprendre\], \[data-arreter\]'/.test(a) || /const b = racine\.querySelector\('\[data-arreter\]'\);/.test(a);
+    dit(!focusArret, 'F1 · l’écran d’action ne donne jamais le focus à « Tout arrêter »');
+  }
+  console.log(ko ? `\n❌ ${ko} contrôle(s) en échec` : '\n✅ tout est vert');
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
