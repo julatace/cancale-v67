@@ -146,12 +146,12 @@ export function resumeSerie({ faits = [], pasFaits = [] } = {}, mot = { un: 'fai
   if (P.length) {
     const raisons = new Map();
     // (29 déc., revue Ventes n° 20) `mot.pasFait` / `mot.pasFaits` / `mot.pasPossible` : les mots dans la langue de l'écran (français sinon)
-    const pf = S(mot && mot.pasFait) || 'pas fait', pfs = S(mot && mot.pasFaits) || 'pas faits', pp = S(mot && mot.pasPossible) || 'pas possible';
-    for (const p of P) { const r = S(p && p.raison).trim() || pp; raisons.set(r, (raisons.get(r) || 0) + 1); }
+    const dits = !!(mot && mot.pasFait && mot.pasFaits);
+    for (const p of P) { const r = S(p && p.raison).trim() || S(mot && mot.pasPossible) || 'pas possible'; raisons.set(r, (raisons.get(r) || 0) + 1); }
     const R = [...raisons.entries()];
     parts.push(R.length === 1
-      ? `${P.length} ${P.length > 1 ? pfs : pf} : ${R[0][0]}`
-      : `${P.length} ${pfs} : ` + R.map(([r, n]) => `${n} ${r}`).join(', '));
+      ? `${P.length} ${dits ? (P.length > 1 ? mot.pasFaits : mot.pasFait) : `pas ${P.length > 1 ? 'faits' : 'fait'}`} : ${R[0][0]}`
+      : `${P.length} ${dits ? mot.pasFaits : 'pas faits'} : ` + R.map(([r, n]) => `${n} ${r}`).join(', '));
   }
   return parts.join(' · ');
 }

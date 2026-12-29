@@ -21645,11 +21645,11 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   const glob = raisonExtGlobale(sansSouris);
   let raison = glob ? glob.texte : null, distingue = null, court = null;
   if (!raison && etat) {
-    const ou = etat.relais ? 'dans le navigateur de ton ordinateur' : NAV.dans;
+    const ou = etat.relais ? tr('rv29.bord.ouOrdi') : NAV.dans;   // (29 déc., revue Ventes n° 39) les textes du bouton par tr()
     // (16 nov., lot ventes-clair) Sous la ligne, une PUCE courte (« Ouvre vendeurx_a sur vinted.fr ») ; la phrase entière
     // (qui est connecté, où basculer) est dite sous « Pourquoi ? » et reste le titre du bouton.
-    if (!etat.vinted) { raison = `Connecte-toi sur vinted.fr avec ${login || 'ce compte'} ${ou}.`; distingue = raison; court = tr('ventes.connecteCourt', { login: login || 'ce compte' }); }
-    else if (String(etat.vinted.uid) !== String(uid)) { raison = `${etat.relais ? 'Le navigateur de ton ordinateur' : NAV.Ce} est connecté sur ${etat.vinted.login || 'un autre compte'} — bascule sur ${login || 'ce compte'} sur vinted.fr${etat.relais ? ', sur l’ordinateur' : ''}.`; distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || 'ce compte' }); }
+    if (!etat.vinted) { raison = tr('rv29.bord.connecte', { login: login || tr('rv29.bord.ceCompte'), ou }); distingue = raison; court = tr('ventes.connecteCourt', { login: login || tr('rv29.bord.ceCompte') }); }
+    else if (String(etat.vinted.uid) !== String(uid)) { raison = etat.relais ? tr('rv29.bord.basculeOrdi', { actif: etat.vinted.login || tr('rv29.bord.autreCompte'), login: login || tr('rv29.bord.ceCompte') }) : tr('rv29.bord.bascule', { qui: NAV.Ce, actif: etat.vinted.login || tr('rv29.bord.autreCompte'), login: login || tr('rv29.bord.ceCompte') }); distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || tr('rv29.bord.ceCompte') }); }
   }
   const enCours = jobEnCours(job);
   const ko = job && (job.etape === 'echec' || job.etape === 'genere_sans_pdf' || job.etape === 'relais-inconnu');
@@ -21664,9 +21664,9 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
     //    CE colis arrive (voir `refusVu`).
     if (!r) { setRefus(tr('ventes.extensionReponduTemps')); __vmrRates = 1; battementExt(); return; }
     if (!r.accepte) {
-      setRefus(r.code === 'vinted-autre' ? `${NAV.Ce} est connecté sur ${r.actifLogin || 'un autre compte'} — bascule sur ${login || 'ce compte'} sur vinted.fr.`
-        : r.code === 'vinted-absent' ? `Connecte-toi sur vinted.fr avec ${login || 'ce compte'} ${NAV.dans}.`
-        : (r.raison || 'Refusé par l\'extension.'));
+      setRefus(r.code === 'vinted-autre' ? tr('rv29.bord.bascule', { qui: NAV.Ce, actif: r.actifLogin || tr('rv29.bord.autreCompte'), login: login || tr('rv29.bord.ceCompte') })
+        : r.code === 'vinted-absent' ? tr('rv29.bord.connecte', { login: login || tr('rv29.bord.ceCompte'), ou: NAV.dans })
+        : (r.raison || tr('rv29.bord.refuse')));
       return;
     }
     __vmrJobs[r.jobId] = { etape: r.etape, at: Date.now(), vivant: !!r.vivant };
@@ -21677,13 +21677,13 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   const refusVu = refus && !(job && Number(job.at || 0) >= refusAt - 1000) ? refus : null;
   const relaisLib = job ? libelleRelais(job.etape) : '';
   const libelle = relaisLib ? relaisLib
-    : envoi ? 'Envoi…'
-    : enCours ? (job.etape === 'pdf' ? 'Récupération du PDF…' : job.etape === 'generation' ? 'Génération chez Vinted…' : 'En file…')
-    : ko ? 'Réessayer'
+    : envoi ? tr('rv29.bord.envoi')
+    : enCours ? (job.etape === 'pdf' ? tr('rv29.bord.pdf') : job.etape === 'generation' ? tr('rv29.bord.generation') : tr('rv29.bord.file'))
+    : ko ? tr('rv29.bord.reessayer')
     // Sur téléphone le bouton est forcément grisé (l'extension tourne sur
     // l'ordinateur) : le libellé long écrasait le titre de la paire (vu à la
     // capture, 390 px). La raison est dite au-dessus de la liste.
-    : (sansSouris && !grand) ? 'Bordereau' : 'Générer le bordereau';
+    : (sansSouris && !grand) ? tr('rv29.bord.court') : tr('rv29.bord.generer');
   const grise = !!raison;
   // Le repli sur Vinted, propre à CETTE vente (son adresse distingue la ligne,
   // §7) : la conversation de la vente porte le bouton « Imprimer le bordereau ».
