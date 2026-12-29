@@ -2448,7 +2448,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
     // illisible ⇒ null (« dépenses pas lues », jamais 0). Jamais notée ⇒ {} (lue : aucune dépense).
     let compta = null;
     try { const c = load('vrm_compta', null); compta = c == null ? {} : (typeof c === 'object' && !Array.isArray(c) ? c : null); } catch (_) { compta = null; }
-    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef });
+    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef });
   }, [pret, calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER, achats, recus, panelOff, ligne, regime, facturesJointes, releveV]);
   const [enCours, setEnCours] = React.useState('');
   const telecharger = async (forme) => {
@@ -2567,7 +2567,7 @@ function ExportUrssafCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   const U = React.useMemo(() => {
     if (calc.etat === 'encours' || versements === undefined || regime === undefined || ligne === undefined || !rythme || !periode) return undefined;
     const recettes = calc.etat === 'lu' ? recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) : null;
-    const D = donneesExportComptable({ periode, recettes, achats: null, ligne, regime, taux: tauxUrssaf(), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime });
+    const D = donneesExportComptable({ periode, recettes, achats: null, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime });
     const an = Number(periode.slice(0, 4));
     const precompte = precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve })(moisDePeriode(periode));
     return donneesExportUrssaf(D, { rythme, caAn: caAnneeLigne(ligne, an), seuils: seuilsDe(an), dac7: dac7ParPlateforme({ ligne, annee: an }), precompte, aPayer: aPayerUrssaf });
@@ -3689,7 +3689,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // (22 oct.) La MÊME règle que le rappel de Ma journée et la notification du 1er
   // (`montantPeriodeUrssaf`, §11) : des ventes sans date de versement, ou une
   // ligne publiée avant la fin de la période ⇒ le montant est un MINIMUM (§5).
-  const montantEcheance = montantPeriodeUrssaf(urssafDue, v, TAUX_URSSAF * 100);
+  const montantEcheance = montantPeriodeUrssaf(urssafDue, v, tauxUrssaf);   // (29 déc., revue argent n° 18) le taux de la période, pas celui du jour
   // (3 nov.) LA PRÉVISION de la prochaine échéance (`previsionUrssaf`,
   // src/previsionUrssaf.js) : les MÊMES règles d'argent (passées en argument),
   // plus — un rythme jamais choisi ⇒ « — » et le geste (jamais « trimestriel »
@@ -3698,7 +3698,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // lecture d'avant (`montantEcheance`), sans rien retirer.
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
-  const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: TAUX_URSSAF * 100,
+  const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: tauxUrssaf,
     regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
@@ -4175,7 +4175,7 @@ function usePrevisionUrssaf() {
   React.useEffect(() => onCloudReady(() => setRythme(load('vinted_urssaf_freq', null))), []);
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
   const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
-  const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf(),
+  const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf,   // (29 déc., revue argent n° 18) la RÈGLE du taux daté : la période prend le taux de SON premier mois
     regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   return { P, ligne, regLu, regPret };
 }
