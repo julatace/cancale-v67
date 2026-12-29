@@ -262,7 +262,9 @@ function dCascade(A, { onPrix = null, depuis = 0, hors = false } = {}) {
 function dBenefice(H, onPrix) {
   const nom = tr(H && H.notion === 'brut' ? 'gx.n.cascade' : 'gx.n.benefice'), geste = onPrix && H && H.manque > 0 ? <button type="button" className="gx-choix" onClick={onPrix} data-gx-prix-achat="">{tr('gx.casc.saisir')}</button> : null;
   if (H === undefined) return { ...lecture('cascade'), nom };
-  if (H.valeur == null) return { ...passu('cascade', null, tr(H.manque > 0 ? 'gx.casc.rien' : 'gx.passu'), geste), nom, couv: H.n ? sur(H.nCout || 0, H.n) : '' };
+  // (29 déc., revue argent n° 15) La raison de LA règle (`herosBenefice`) : aucune vente ⇒ « aucune vente » ; frais ou montant pas lus ⇒
+  // le geste qui les relit ; « pas encore rangé » seulement quand la publication manque.
+  if (H.valeur == null) return { ...passu('cascade', null, tr(H.manque > 0 ? 'gx.casc.rien' : H.raison === 'rien' ? 'gx.aucune' : H.raison === 'frais' ? 'gx.benef.frais' : H.raison === 'cotisations' ? 'gx.benef.ventes' : 'gx.passu'), geste), nom, couv: H.n ? sur(H.nCout || 0, H.n) : '' };
   const e = K.etapesBenefice(H), p = (c) => (e && e.vente > 0 ? pc((c / e.vente) * 100) : '');
   return lu('cascade', { nom, val: `${H.valeur < 0 ? '−' : ''}${mC(Math.abs(Math.round(H.valeur * 100)))}`, couv: lie(e && e.vente > 0 ? p(e.reste) : '', H.n ? tr('dg.t.prix', { k: nombre(H.nCout || 0), n: nombre(H.n) }) : ''), geste, mini: { t: 'jauge', v: e && e.vente > 0 ? e.reste / e.vente : 0 }, aide: [tr('gx.casc.sur', { k: H.nCout || 0, n: H.n || 0 }), H.notion === 'brut' ? tr('gx.casc.avant') : ''],
     corps: (h) => (e ? <Cascade h={h} aria={tr('gx.casc.titre')} montant={mC} court={court} etapes={[{ k: 'v', nom: tr('gx.casc.vente'), lib: tr('gx.casc.venteC'), v: e.vente, total: true, couleur: DOUX, part: pc(100) }, { k: 'a', nom: tr('gx.casc.achat'), lib: tr('gx.casc.achatC'), v: e.achat, couleur: GRIS, part: p(e.achat) },

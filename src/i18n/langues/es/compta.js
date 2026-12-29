@@ -174,6 +174,8 @@ export default {
   "compta.jeRelisAbord": "Primero releo los números de factura ya emitidos — reintenta en un momento.",
   "compta.statutReluChez": "Estado releído en Super PDP para {numero}.",
   "compta.superPdpRepondu": "Super PDP no respondió: estado no releído.",
+  "compta.benef.urssafPasLu": "importe de las ventas no leído: abre Ventas",
+  "compta.benef.urssafTaux": "{t} % de las mismas ventas ({ca})",
   "compta.relirePasArrive": "La respuesta del servidor no llegó: estado no comprobado. Vuelve a intentarlo en un momento.",
   "compta.facture.montantPasLu": "El importe de esta venta no se ha leído: abre Ventas para volver a leerlo.",
   "compta.facture.pasPreparee": "No se pudo preparar la factura. Vuelve a intentarlo; si vuelve a pasar, escríbenos.",

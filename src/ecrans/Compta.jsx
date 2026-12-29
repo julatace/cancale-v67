@@ -5263,7 +5263,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
                 data={{ 'data-benef-ligne': 'charges' }} />
               {B.sansCotis ? <div className="vrm-set-ligne" data-benef-ligne="cotis" data-benef-sans-cotis=""><span className="vrm-set-lib"><small style={{ color: C.muted, marginTop: 0 }}>{tr('compta.aucuneCotisationUrssaf')} {regimeFiscal() ? tr('compta.statut', { libelleRegime: String(libelleRegime(regimeFiscal())) }) : tr('compta.statutEncoreChoisi')}.</small></span></div> :
               <Ligne lib="− URSSAF" val={B.cotis}
-                sous={B.cotis == null ? 'ton chiffre d\'affaires déclaré se calcule dans l\'écran Ventes' : `${String(tauxUrssaf()).replace('.', ',')}\u00a0% des mêmes ventes (${fmt(B.ca)})`}
+                sous={B.cotis == null ? tr('compta.benef.urssafPasLu') : tr('compta.benef.urssafTaux', { t: String(tauxUrssaf()).replace('.', ','), ca: fmt(B.ca) })}   // (29 déc., revue argent n° 28) la VRAIE cause : le montant des ventes pas lu
                 data={{ 'data-benef-ligne': 'cotis' }} />}
               <div className="vrm-set-ligne" data-benef-ligne="net"><span className="vrm-set-lib"><b style={{ color: C.text }}>= {titreNet.toLowerCase()}</b></span><span className="vrm-set-lib" style={{ flex: '0 0 auto', textAlign: 'right' }}><small style={{ color: C.muted, marginTop: 0 }}>{tr('compta.chiffreDessus')}</small></span></div>
             </div>

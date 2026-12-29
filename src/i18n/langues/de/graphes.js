@@ -207,6 +207,8 @@ export default {
   "gx.aucune": "Kein Verkauf in diesem Zeitraum.",
   "gx.partiel": "ein Teil noch nicht gelesen",
   "gx.passu": "VRM hat deine abgeschlossenen Verkäufe noch nicht sortiert. Öffne einmal Verkäufe.",
+  "gx.benef.frais": "Einige Verkaufsgebühren sind nicht gelesen: Öffne Verkäufe.",
+  "gx.benef.ventes": "Der Betrag der Verkäufe ist nicht gelesen: Öffne Verkäufe.",
   "gx.passuVentes": "Die Diagramme kommen zurück, sobald VRM deine Verkäufe liest.",
   "gx.quatreMois": "Die letzten 4 Monate",
   "gx.ouvrirAchats": "Käufe öffnen",

@@ -174,6 +174,8 @@ export default {
   "compta.jeRelisAbord": "I’m first re-reading the invoice numbers already issued — try again in a moment.",
   "compta.statutReluChez": "Status re-read at Super PDP for {numero}.",
   "compta.superPdpRepondu": "Super PDP didn’t reply: status not re-read.",
+  "compta.benef.urssafPasLu": "sales amount not read: open Sales",
+  "compta.benef.urssafTaux": "{t} % of the same sales ({ca})",
   "compta.relirePasArrive": "The server's reply did not arrive: status not checked. Try again in a moment.",
   "compta.facture.montantPasLu": "This sale's amount is not read: open Sales to read it again.",
   "compta.facture.pasPreparee": "The invoice could not be prepared. Try again; if it happens again, write to us.",
