@@ -2,7 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
-import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
+import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
@@ -10792,13 +10792,16 @@ const lireLitigesTxn = () => {
   // une lecture ratée (délai de la base) reprend la DERNIÈRE réponse complète de CETTE requête (6 h au plus, même compte) — les
   // conversations rangées avant la 5.818 ne changent plus — au lieu de rendre toute la famille des transactions « pas su » ;
   // sans réponse connue, « pas su » (null) comme avant. Et un échec n'est relancé qu'après 30 s (jamais à chaque écran).
-  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).then((r) => litigeLuOuDernier(qui, q, r), () => litigeLuOuDernier(qui, q, null)))
+  // Les conversations rangées lues il y a moins de 10 min ne se relisent pas (un litige NEUF arrive par sa ligne légère, que l'écoute
+  // `harvest_%_litige_%` signale) : la requête lourde part au plus une fois par 10 min, plus à chaque minute.
+  const p = lireLignesLitiges((q) => lireTout(q, { strict: true }).then((r) => litigeLuOuDernier(qui, q, r), () => litigeLuOuDernier(qui, q, null)), { convsGardees: () => convsLitigeFraiches(qui) })
     .then((r) => (Array.isArray(r) ? litigesParTransaction(r) : null)).catch(() => null);
   const e = { qui, at: Date.now(), p }; _litigesTxn = e;
   p.then((m) => { if (!(m instanceof Map) && _litigesTxn === e) e.at = Date.now() - ROW_TTL_MS + 30 * 1000; });
   return p;
 };
 const _litigesDerniers = new Map();
+const convsLitigeFraiches = (qui) => { const d = _litigesDerniers.get(qui + '|' + FILTRE_LITIGES_CONV + '&select=' + SELECT_LITIGES_CONV); return d && Date.now() - d.at < 10 * 60 * 1000 ? d.r : undefined; };
 const litigeLuOuDernier = (qui, q, r) => {
   const k = qui + '|' + q;
   if (Array.isArray(r)) { _litigesDerniers.set(k, { at: Date.now(), r }); return r; }

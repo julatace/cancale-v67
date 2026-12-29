@@ -295,10 +295,13 @@ export async function coteDesLitiges(lignes, lire) {
 }
 // LA lecture des litiges — l'app (`lireLitigesTxn`), le bilan, le widget : les lignes rangées par l'extension ET les conversations
 // déjà rangées qui le disent (côté prouvé). `lire(requête sans « app_data? »)` ⇒ lignes ou null. Une lecture ratée ⇒ `null`.
-export async function lireLignesLitiges(lire) {
+// (29 déc., revue « ventes ») `convsGardees()` (facultatif) : les conversations rangées déjà lues, encore fraîches (un tableau) — la
+// passe LOURDE (un filtre sur `data` de chaque conversation) n'est alors pas relancée ; sinon `undefined` (lue comme avant).
+export async function lireLignesLitiges(lire, { convsGardees = null } = {}) {
+  const convsDeja = typeof convsGardees === 'function' ? convsGardees() : undefined;
   const [rangees, convs] = await Promise.all([
     lire(`id=like.harvest_%25_litige_%25&select=${SELECT_LITIGES}`),
-    lire(`${FILTRE_LITIGES_CONV}&select=${SELECT_LITIGES_CONV}`),
+    Array.isArray(convsDeja) ? convsDeja : lire(`${FILTRE_LITIGES_CONV}&select=${SELECT_LITIGES_CONV}`),
   ]);
   if (!Array.isArray(rangees) || !Array.isArray(convs)) return null;
   const deja = new Set(rangees.map((r) => String((r && r.id) || '')));
