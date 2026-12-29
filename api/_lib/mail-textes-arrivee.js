@@ -37,7 +37,7 @@ export const TEXTES_ARRIVEE = {
     'lm.autres': 'Et {n} autres nouveautés.',
     'desinsc.lettreTitre': 'Ne plus recevoir les nouvelles de VRM ?',
     'desinsc.lettre': 'Un seul geste : le bouton ci-dessous. La lettre des nouveautés et les « préviens-moi » s’arrêtent.',
-    'desinsc.lettreFait': 'C’est fait : plus de lettre des nouveautés ni de « préviens-moi ». Vous pouvez les rallumer dans VRM : Réglages → Notifications.',
+    'desinsc.lettreFait': 'C’est fait : plus de lettre des nouveautés ni de « préviens-moi ». Tu peux les rallumer dans VRM : Réglages → Notifications.',
   },
   en: {
     'b0.l1': 'Connect the extension: tap its icon, then “Sign in” with this VRM account.',
@@ -109,7 +109,7 @@ export const TEXTES_ARRIVEE = {
     'lm.autres': 'Y {n} novedades más.',
     'desinsc.lettreTitre': '¿Dejar de recibir las noticias de VRM?',
     'desinsc.lettre': 'Un solo gesto: el botón de abajo. La carta de novedades y los «avísame» se detienen.',
-    'desinsc.lettreFait': 'Hecho: ni carta de novedades ni «avísame». Puede reactivarlos en VRM: Ajustes → Notificaciones.',
+    'desinsc.lettreFait': 'Hecho: ni carta de novedades ni «avísame». Puedes reactivarlos en VRM: Ajustes → Notificaciones.',
   },
   it: {
     'b0.l1': 'Colleghi l’estensione: tocchi la sua icona, poi «Accedi» con questo account VRM.',
@@ -145,7 +145,7 @@ export const TEXTES_ARRIVEE = {
     'lm.autres': 'E altre {n} novità.',
     'desinsc.lettreTitre': 'Non ricevere più le notizie di VRM?',
     'desinsc.lettre': 'Un solo gesto: il pulsante qui sotto. La lettera delle novità e gli «avvisami» si fermano.',
-    'desinsc.lettreFait': 'Fatto: niente più lettera delle novità né «avvisami». Può riattivarli in VRM: Impostazioni → Notifiche.',
+    'desinsc.lettreFait': 'Fatto: niente più lettera delle novità né «avvisami». Puoi riattivarli in VRM: Impostazioni → Notifiche.',
   },
   de: {
     'b0.l1': 'Erweiterung verbinden: auf ihr Symbol tippen, dann „Anmelden“ mit diesem VRM-Konto.',
@@ -181,6 +181,6 @@ export const TEXTES_ARRIVEE = {
     'lm.autres': 'Und {n} weitere Neuigkeiten.',
     'desinsc.lettreTitre': 'Keine VRM-Neuigkeiten mehr?',
     'desinsc.lettre': 'Ein Schritt: die Schaltfläche unten. Der Monatsbrief und die „Sag mir Bescheid“-E-Mails enden.',
-    'desinsc.lettreFait': 'Erledigt: kein Monatsbrief und keine „Sag mir Bescheid“-E-Mails mehr. In VRM wieder einschalten: Einstellungen → Benachrichtigungen.',
+    'desinsc.lettreFait': 'Erledigt: kein Monatsbrief und keine „Sag mir Bescheid“-E-Mails mehr. Du kannst sie in VRM wieder einschalten: Einstellungen → Benachrichtigungen.',
   },
 };

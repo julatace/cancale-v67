@@ -148,7 +148,7 @@ export async function retourDiscord(req, res, f = fetchAvecDelai) {
     // dispensé du code).
     const codeMontre = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
     const range = await rangerAttente(owner, etat.ticket, pseudo, ou, f, codeMontre, ju);
-    return pageAilleurs(res, range, frag, ou, codeMontre);
+    return pageAilleurs(res, range, frag, ou, codeMontre, langueDemandee(req));
   } catch (_) { return versApp(res, 'discord-erreur=discord', ou); }
 }
 
@@ -223,7 +223,22 @@ export async function attenteDiscord(req, res, utilisateur, corps, f = fetchAvec
 // La page vue dans l'AUTRE navigateur : elle dit de revenir dans VRM. Si ce
 // navigateur a, lui aussi, une session VRM du même compte, « Ouvrir ici » finit
 // le geste (la preuve est liée au compte). Aucun script, une politique stricte.
-function pageAilleurs(res, range, frag, ou, code) {
+// (29 déc., revue api) La page dans la langue du navigateur (Accept-Language, comme les pages de désinscription), une phrase
+// courte, et le style de VRM : la surface sombre du kit (#0d0d0f), un cadre net sans ombre, LE bouton = la pilule blanche
+// au mot noir — plus le bleu ni la carte blanche d'un autre produit.
+const TEXTES_DISCORD = {
+  fr: { ok: 'Discord vérifié — retourne dans VRM', presque: 'Presque fini', okTexte: 'Tape ce code dans VRM. Ne le donne à personne.', presqueTexte: 'Ouvre VRM ici, ou relance « Se connecter avec Discord ».', ouvrir: 'Ouvrir VRM ici' },
+  en: { ok: 'Discord verified — go back to VRM', presque: 'Almost done', okTexte: 'Type this code in VRM. Never share it.', presqueTexte: 'Open VRM here, or start “Sign in with Discord” again.', ouvrir: 'Open VRM here' },
+  es: { ok: 'Discord verificado — vuelve a VRM', presque: 'Casi listo', okTexte: 'Escribe este código en VRM. No se lo des a nadie.', presqueTexte: 'Abre VRM aquí, o vuelve a «Conectar con Discord».', ouvrir: 'Abrir VRM aquí' },
+  it: { ok: 'Discord verificato — torna su VRM', presque: 'Quasi fatto', okTexte: 'Scrivi questo codice in VRM. Non darlo a nessuno.', presqueTexte: 'Apri VRM qui, o rilancia «Accedi con Discord».', ouvrir: 'Apri VRM qui' },
+  de: { ok: 'Discord bestätigt — zurück zu VRM', presque: 'Fast fertig', okTexte: 'Gib diesen Code in VRM ein. Gib ihn niemandem weiter.', presqueTexte: 'Öffne VRM hier oder starte „Mit Discord anmelden“ erneut.', ouvrir: 'VRM hier öffnen' },
+};
+function langueDemandee(req) {
+  const al = String((req && req.headers && req.headers['accept-language']) || '').toLowerCase();
+  for (const part of al.split(',')) { const l = part.trim().slice(0, 2); if (TEXTES_DISCORD[l]) return l; }
+  return 'fr';
+}
+function pageAilleurs(res, range, frag, ou, code, langue = 'fr') {
   // Rangée : le lien n'ouvre que VRM (sans la preuve) — c'est le code qui la libère.
   // Pas rangée : le lien porte la preuve, liée au compte VRM qui a demandé (seule
   // une session de CE compte peut s'en servir).
@@ -231,19 +246,17 @@ function pageAilleurs(res, range, frag, ou, code) {
     : (ou === 'compte' ? '/?tab=settings&vue=compte#' + frag + '&ou=compte' : '/?tab=communaute#' + frag);
   const lien = brut.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const codeLu = range && /^\d{6}$/.test(String(code)) ? String(code).slice(0, 3) + ' ' + String(code).slice(3) : '';
-  const titre = range ? 'Discord vérifié — retourne dans VRM' : 'Presque fini';
-  const texte = range
-    ? 'Reviens dans l’application VRM (l’écran d’accueil de ton téléphone) et tape ce code. Ne le donne à personne : il relie ce compte Discord au compte VRM qui l’a demandé.'
-    : 'VRM n’a pas pu le noter pour ton application. Ouvre le lien ci-dessous ; si ça ne marche pas, relance « Se connecter avec Discord » depuis VRM.';
+  const L = TEXTES_DISCORD[langue] ? langue : 'fr', T = TEXTES_DISCORD[L];
+  const titre = range ? T.ok : T.presque;
+  const texte = range ? T.okTexte : T.presqueTexte;
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'");
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.end('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRM · Discord</title>'
-    + '<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F4F6FA;color:#10151B;font:16px/1.5 -apple-system,system-ui,sans-serif;padding:16px}'
-    + '@media (prefers-color-scheme:dark){body{background:#07090D;color:#E8ECF2}.c{background:#10141B;border-color:#1E2430}}'
-    + '.c{max-width:420px;background:#fff;border:1px solid #E3E7EE;border-radius:12px;padding:28px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)}'
-    + 'h1{font-size:20px;margin:0 0 10px}p{margin:0 0 20px;opacity:.85}.code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;margin:0 0 20px}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;background:#2458E6;color:#fff;text-decoration:none;font-weight:600}</style></head>'
-    + '<body><div class="c" data-discord-ailleurs="' + (range ? 'range' : 'pas-range') + '"><h1>' + titre + '</h1><p>' + texte + '</p>' + (codeLu ? '<div class="code" data-discord-code="">' + codeLu + '</div>' : '') + '<a href="' + lien + '">Ouvrir VRM ici</a></div></body></html>');
+  res.end('<!doctype html><html lang="' + L + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>VRM · Discord</title>'
+    + '<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0d0f;color:#d6d6db;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:16px}'
+    + '.c{max-width:420px;background:#0d0d0f;border:1px solid #2d2d30;border-radius:16px;padding:28px 24px}'
+    + 'h1{font-size:20px;margin:0 0 10px;color:#fff}p{margin:0 0 20px}.code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;margin:0 0 20px;color:#fff}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:28px;background:#fff;color:#0d0d0f;text-decoration:none;font-weight:600}</style></head>'
+    + '<body><div class="c" data-discord-ailleurs="' + (range ? 'range' : 'pas-range') + '"><h1>' + titre + '</h1><p>' + texte + '</p>' + (codeLu ? '<div class="code" data-discord-code="">' + codeLu + '</div>' : '') + '<a href="' + lien + '">' + T.ouvrir + '</a></div></body></html>');
   return res;
 }
