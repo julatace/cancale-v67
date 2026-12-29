@@ -43503,17 +43503,53 @@ async function veilleRepubTick(maintenant = Date.now()) {
       const c3 = await compterAction(String(p.uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, GARDES_APP.GESTES_PAR_REPUB, true).catch(() => null);
       const jauge = c3 == null || c3.code === 'stockage' ? null : c3.ok ? { n: 0, pourApp: GARDES_APP.GESTES_PAR_REPUB } : { n: Number(c3.n) || 0, pourApp: Number(c3.n) || 0 };
       const jour = GARDES_APP.ACTIONS_QUOTA.includes(p.action) ? await republieesEnBase(p.uid).then((l) => (Array.isArray(l) ? l.length : null)).catch(() => null) : 0;
-      let occupe = false; try { const fc = await lireEtatFavorisCarte(); occupe = !!(fc && fc.actif && !(fc.attente === 'autre_compte' && String(fc.uid) !== String(p.uid))) || (c3 && (c3.code === 'verification' || c3.code === 'tout-arrete')); } catch (_) { occupe = true; }
+      // (29 déc., contresens #11) Une série de FAVORIS en cours n'est pas un arrêt : la programmation attend son tour (une requête à la
+      //    fois reste la règle) — jamais « pas partie ». Un captcha ou « Tout arrêter » (c3) reste un arrêt.
+      const arretGestes = !!(c3 && (c3.code === 'verification' || c3.code === 'tout-arrete'));
+      let favEnCours = false; try { favEnCours = await favorisOccupent(p.uid); } catch (_) { favEnCours = true; }
+      const occupe = favEnCours || arretGestes;
       const plafondJour = await plafondRepubJour(p.uid);   // (23 déc.) SA cadence : 30 par défaut, jusqu'à 50
       const manques = GARDES_APP.conditionsDepart({ prog: p, ext, jauge, jour, occupe, maintenant, plafondJour }).manques.slice();
-      if (manques.length) { await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.marquerPasPartie(x, p.uid, p.id, manques, Date.now()))); noterDiag('repub_prog_pas_partie'); faits.push({ id: p.id, etat: 'pas-partie', manques }); continue; }
+      // (29 déc., contresens #11 #12) Les empêchements qui FINISSENT SEULS — une série de favoris en cours, l'heure pleine (ou les
+      //    actions du jour), les republications du jour pleines ou trop peu de place — ne font plus « pas partie » : ce qui tient part
+      //    maintenant, le reste attend la fenêtre suivante (dit au journal). Aucun plafond n'est dépassé : chaque article repasse par
+      //    `executerCommande` et toutes ses gardes (50/h, 30/jour, frein, pause 403/429).
+      const passagers = manques.filter((m) => (m.cle === 'occupe' && !arretGestes) || m.cle === 'plafond' || m.cle === 'jour');
+      const bloquants = manques.filter((m) => !passagers.includes(m));
+      if (bloquants.length) { await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.marquerPasPartie(x, p.uid, p.id, bloquants, Date.now()))); noterDiag('repub_prog_pas_partie'); faits.push({ id: p.id, etat: 'pas-partie', manques: bloquants }); continue; }
+      let attendreA = 0, raisonAttente = '';
+      if (passagers.some((m) => m.cle === 'occupe')) { attendreA = maintenant + tirerEntre(120000, 240000); raisonAttente = 'occupe'; }
+      if (passagers.some((m) => m.cle === 'plafond')) { const a = maintenant + Math.max(60000, Number(c3 && c3.resteMs) || 600000) + tirerEntre(20000, 90000); if (a > attendreA) { attendreA = a; raisonAttente = 'plafond'; } }
+      const tient = GARDES_APP.ACTIONS_QUOTA.includes(p.action) && Number.isFinite(Number(jour)) ? Math.max(0, plafondJour - Number(jour)) : null;
+      if (tient === 0) { const a = await finFenetreJourRepub(p.uid, plafondJour); if (a > attendreA) { attendreA = a; raisonAttente = 'jour'; } }
       const moi = await idNavigateur();
       const pris = await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.prendreDepart(x, p.uid, p.id, moi, Date.now())));
       if (pris !== true) { faits.push({ id: p.id, etat: 'pas-pris' }); continue; }
-      faits.push(Object.assign({ id: p.id }, await executerProgrammeRepub(p)));
+      faits.push(Object.assign({ id: p.id }, await executerProgrammeRepub(p, { ...(attendreA > 0 ? { attendreA, raisonAttente } : {}), ...(tient != null ? { tient, plafondJour } : {}) })));
     }
     return { etat: 'ok', faits };
   } finally { _veilleRepubEnVol = false; }
+}
+// (29 déc., contresens #11) Une série de favoris tourne sur CE compte (ou sur le seul compte du Chrome) : la programmation attend.
+async function favorisOccupent(uid) { const fc = await lireEtatFavorisCarte(); return !!(fc && fc.actif && !(fc.attente === 'autre_compte' && String(fc.uid) !== String(uid))); }
+// (29 déc., contresens #12) L'heure où une place se libère dans les republications du jour (24 h glissantes, la base du compte) ;
+//    « pas su » ⇒ dans une heure (re-mesuré alors, rien ne part sans place).
+async function finFenetreJourRepub(uid, plafond) {
+  const l = await republieesEnBase(uid).catch(() => null);
+  const ms = Array.isArray(l) ? libreDansMs(l, Math.max(1, Number(plafond) || 1), 86400000) : 3600000;
+  return Date.now() + Math.max(60000, ms) + tirerEntre(20000, 90000);
+}
+// (29 déc., contresens #11 #12) Ranger la suite d'une programmation pour plus tard (`vrmProgVerif`, la reprise que `progVerifTick`
+//    relance seule) et le DIRE. Rend true si c'est rangé.
+async function garderRepriseProgramme(p, restants, deja, at, depuis, code) {
+  let tout = {}; try { tout = (await chrome.storage.local.get(PROG_VERIF))[PROG_VERIF] || {}; } catch (_) { return false; }
+  tout[String(p.id)] = { p, restants: restants.slice(), deja, reprise: { at, depuis, code: String(code || '').slice(0, 40) } };
+  try { await chrome.storage.local.set({ [PROG_VERIF]: tout }); } catch (_) { return false; }
+  return true;
+}
+function phraseAttenteProgramme(code, v) {
+  const h = GARDES_APP.rjHeure(Number(v.at), RJ_LOCALES[langueFond()] || 'fr-FR', Date.now());
+  return cs29(code === 'jour' ? 'prog_attend_jour' : code === 'plafond' ? 'prog_attend_plafond' : 'prog_attend_occupe', { n: v.n, k: v.k || 0, max: v.max || '', h });
 }
 const sansRefusRepub = (x) => (x && x.data ? Object.assign({}, x.data, GARDES_APP.indexAttentes(x.data)) : x ? Object.assign({}, x, GARDES_APP.indexAttentes(x)) : undefined);
 // ══ 5.437 — LA PROGRAMMATION D'AVANT (`vrm_repub_programme`) : LA MÊME PAUSE « EN VÉRIFICATION » QUE LA SÉRIE ══════════
@@ -43530,6 +43566,9 @@ async function progVerifTick(maintenant = Date.now()) {
     // (27 déc.) Une série programmée retenue par un empêchement PASSAGER (heure pleine, pause, frein) repart seule à l'heure dite.
     if (e && e.reprise && !v) {
       if (Number(e.reprise.at) > maintenant) continue;
+      // (29 déc., contresens #11) une série de favoris tourne encore : la suite attend son tour (jamais deux travaux à la fois).
+      let occ = false; try { occ = await favorisOccupent(e.p && e.p.uid); } catch (_) { occ = true; }
+      if (occ) { e.reprise = Object.assign({}, e.reprise, { at: maintenant + tirerEntre(120000, 240000) }); tout[k] = e; faits.push({ id: k, etat: 'attente-favoris' }); continue; }
       delete tout[k];
       try { await chrome.storage.local.set({ [PROG_VERIF]: tout }); } catch (_) { continue; }
       noterDiag('repub_prog_reprise');
@@ -43583,10 +43622,13 @@ async function progVerifReprendre(msg, sender) {
 }
 // L'heure où un refus PASSAGER finit (rien parti : `accepte` faux) ; 0 = pas passager, la série s'arrête.
 const PROG_PASSAGERS = new Set(['tour', 'onglet-vinted', 'vinted-absent', 'vinted-autre', 'lecture', 'quota-base', 'permis-pas-su', 'pas-su', 'discretion']);
-async function repriseProgrammeLe(r) {
+async function repriseProgrammeLe(r, p = null) {
   if (!r || r.accepte !== false) return 0;
   const t = Date.now();
+  // (29 déc., contresens #12) la limite du JOUR atteinte en route : la suite attend la place suivante (24 h glissantes), jamais perdue.
+  if (String(r.code || '') === 'quota-jour' && p) return finFenetreJourRepub(p.uid, Number(r.plafond) || await plafondRepubJour(p.uid));
   if (['tout-arrete', 'verification', 'secu-robot', 'a-reprendre', 'quota', 'quota-jour'].includes(String(r.code || ''))) return 0;
+  if (String(r.code || '') === 'plafond' && Number(r.resteMs) > 0) return t + Number(r.resteMs) + tirerEntre(20000, 90000);   // l'heure pleine
   if (Number(r.attendreMs) > 0) return t + Number(r.attendreMs) + tirerEntre(20000, 90000);
   if (Number(r.jusqua) > t) return Number(r.jusqua) + tirerEntre(20000, 90000);
   if (r.code === 'vinted-pause') { const ps = await pauseVinted().catch(() => null); return (ps && Number(ps.jusqua) > t ? Number(ps.jusqua) : t + 5 * 60000) + tirerEntre(20000, 90000); }
@@ -43600,12 +43642,31 @@ async function executerProgrammeRepub(p, opts = {}) {
   const proposables = items.filter((it) => it && it.id != null && it.is_hidden !== true && it.is_closed !== true && it.is_draft !== true).map((it) => ({ id: String(it.id) }));
   // 5.437 : une reprise après une vérification repart des paires RESTANTES (son ordre), jamais d'une nouvelle sélection.
   const partent = Array.isArray(opts.restants) ? opts.restants.map(String) : GARDES_APP.pairesAuDepart(p, proposables).partent;
+  // (29 déc., contresens #11 #12) Rien ne peut partir MAINTENANT (série de favoris, heure pleine, jour plein) : TOUT attend la fenêtre suivante.
+  if (Number(opts.attendreA) > 0 && partent.length) {
+    const at = Number(opts.attendreA);
+    if (await garderRepriseProgramme(p, partent, Number(opts.deja) || 0, at, opts.raisonAttente === 'jour' ? at : (Number(opts.depuis) || Date.now()), opts.raisonAttente)) {
+      const txt = phraseAttenteProgramme(opts.raisonAttente, { n: partent.length, k: 0, max: opts.plafondJour, at });
+      logActivity('⏳ ' + txt); noterDiag('repub_prog_attend_' + String(opts.raisonAttente || 'occupe'));
+      return { etat: 'reportee', parties: 0, jusqua: at, attente: String(opts.raisonAttente || 'occupe'), texte: txt };
+    }
+  }
   const nums = m.vinted_annonce_numeros || {};
   const cmd = p.action === 'modifier' ? 'republierVinted' : p.action === 'enLigne' ? 'publierBrouillon' : 'recreerVinted';
   let n = Number(opts.deja) || 0, arret = null, reste = [];
   const total = n + partent.length;
   for (let k = 0; k < partent.length; k++) {
     const id = partent[k];
+    // (29 déc., contresens #12) Les republications du jour : ce qui tient est parti, le reste attend la fenêtre suivante (dit).
+    if (Number.isInteger(opts.tient) && n - (Number(opts.deja) || 0) >= opts.tient) {
+      const at = await finFenetreJourRepub(p.uid, opts.plafondJour);
+      if (await garderRepriseProgramme(p, partent.slice(k), n, at, at, 'jour')) {
+        const txt = phraseAttenteProgramme('jour', { n: partent.length - k, k: n - (Number(opts.deja) || 0), max: opts.plafondJour, at });
+        logActivity('⏳ ' + txt); noterDiag('repub_prog_suite_jour');
+        return { etat: 'reportee', parties: n, jusqua: at, attente: 'jour', texte: txt };
+      }
+      arret = 'stockage'; reste = partent.slice(k); break;
+    }
     const it = items.find((x) => String(x.id) === id) || {};
     const fiche = nums[id] || {};
     const prixLu = it.price && typeof it.price === 'object' ? Number(it.price.amount) : Number(it.price);
@@ -43634,8 +43695,8 @@ async function executerProgrammeRepub(p, opts = {}) {
       continue;
     }
     // (27 déc.) Rien n'est parti pour CETTE annonce et l'empêchement finit seul ⇒ elle et la suite attendent son heure (24 h au plus).
-    const at = await repriseProgrammeLe(r);
-    const depuis = Number(opts.depuis) || Date.now();
+    const at = await repriseProgrammeLe(r, p);
+    const depuis = r && r.code === 'quota-jour' ? at : (Number(opts.depuis) || Date.now());   // (29 déc.) une fenêtre du jour : ses 24 h à elle
     if (at && at - depuis < 24 * 3600000) {
       let tout = {}; try { tout = (await chrome.storage.local.get(PROG_VERIF))[PROG_VERIF] || {}; } catch (_) {}
       tout[String(p.id)] = { p, restants: partent.slice(k), deja: n, reprise: { at, depuis, code: String(r.code || '').slice(0, 40) } };
