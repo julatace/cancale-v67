@@ -6,8 +6,10 @@
 //  ce sont les vraies `lotFavoriLu`, `duLotFavori`, `choisirDuLot`, `texteFavoriIa`, `personnaliserMessageFavori` qui choisissent.
 //   L1  chaque texte envoyé est UN des 30 du lot (jamais un autre) ;
 //   L2  jamais deux fois le même de suite ; les 30 servent avant qu'un revienne ; sur 90 envois, chacun exactement 3 fois ;
-//   L3  {pseudo} / {article} / {prix_offre} remplis depuis CE favori ; une valeur pas sue ⇒ le modèle qui la demande est laissé,
-//       un autre du lot part ; aucun ne convient ⇒ rien du lot (jamais une valeur inventée, jamais une accolade envoyée) ;
+//   L3  {pseudo} / {article} / {prix_offre} remplis depuis CE favori ; le pseudo pas lu ⇒ la version NEUTRE du modèle
+//       (« Salut {pseudo}, … » ⇒ « Salut, … », décision du 28 déc., règle 5.450 du modèle) ; une AUTRE valeur pas sue
+//       ({marque}…) ⇒ le modèle qui la demande est laissé, un autre du lot part ; aucun ne convient ⇒ rien du lot (jamais une
+//       valeur inventée, jamais une accolade envoyée) ;
 //       un lot sans offre ne sert pas un envoi avec offre (et l'inverse) ;
 //   L4  la règle « jamais deux fois » : la file du serveur ne reprépare jamais un même article + acheteur, et le mode auto
 //       n'écrit plus à une personne contactée ces 30 jours (api/_lib) ;
@@ -22,7 +24,10 @@ const RACINE = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const MUTATIONS = {
   'sans-tour': ["const d = (Array.isArray(derniers) ? derniers : []).filter((t) => L.includes(t)), servis = L.length > 1 ? d.slice(-(L.length - 1)) : []", 'const d = [], servis = []'],
-  'variable-ignoree': ['const val0 = fpValeurs(fav, offre), convient = (t) => { if (fpManque(t, val0).length || refusee(t)) return false;', 'const val0 = fpValeurs(fav, offre), convient = (t) => { if (refusee(t)) return false;'],
+  // (28 déc.) Une variable du lot autre que {pseudo} {article} {prix_offre} est refusée à la LECTURE du lot (validerMessageFavoriIa) : la
+  //   mutation d'avant (retirer `fpManque` de `convient`) ne peut plus rien laisser passer ; L3 « {marque} » garde la lecture, celle-ci la neutralité.
+  'convient-sans-neutre': ['convient = (t) => { const n = neutre(t); if (fpManque(n, val0).length', 'convient = (t) => { const n = t; if (fpManque(n, val0).length'],
+  'pseudo-pas-neutre': ['return { texte: fpPreremplir(neutre(pret), val0), modele: pret }', 'return { texte: fpPreremplir(pret, val0), modele: pret }'],
 };
 if (args.includes('--prouve')) {
   let rate = 0;
@@ -49,6 +54,8 @@ const CORPS = ['merci pour ton favori sur {article}', 'ravi que {article} te pla
 const FIN = [' !', ', belle journée !', ', à bientôt !'];
 // 30 textes : les pairs nomment {pseudo}, les impairs non.
 const LOT = Array.from({ length: 30 }, (_, i) => `${SAL[i % 10]}${i % 2 ? '' : ' {pseudo}'}, ${CORPS[i % 4]}${FIN[Math.floor(i / 10)]}`);
+// 30 textes : les pairs demandent {marque} (pas sue dans ce banc), les impairs non.
+const LOT_MARQUE = Array.from({ length: 30 }, (_, i) => `${SAL[i % 10]}, ${CORPS[i % 4]}${i % 2 ? '' : ' ({marque})'}${FIN[Math.floor(i / 10)]}`);
 const LOT_OFFRE = Array.from({ length: 10 }, (_, i) => `${SAL[i]} {pseudo}, je te propose {article} à {prix_offre}${FIN[i % 3]}`);
 
 (async () => {
@@ -72,8 +79,20 @@ const LOT_OFFRE = Array.from({ length: 10 }, (_, i) => `${SAL[i]} {pseudo}, je t
     const final = (x, fav, prix) => C.personnaliserMessageFavori(x.texte, fav.pseudo, () => 0, { article: fav.article, prix }).trim();
     const sansPseudo = [];
     for (let i = 0; i < 15; i++) { const x = await C.texteFavoriIa({ uid: UID, body, fav: { pseudo: '', article: 'Air Max 90', prix: 80 }, op: null, r, sur: () => true, refusee: () => false }); sansPseudo.push(x); }
-    dit(sansPseudo.every((x) => x && !/\{pseudo\}/.test(x.modele) && LOT.includes(x.modele)), 'L3 pseudo pas su : seuls les modèles SANS {pseudo} partent', sansPseudo.map((x) => x && x.modele).filter((m) => !m || /\{pseudo\}/.test(m)).slice(0, 2));
-    dit(new Set(sansPseudo.map((x) => x && x.modele)).size === 15, 'L3 … et ils tournent aussi entre eux (15 différents)', new Set(sansPseudo.map((x) => x && x.modele)).size);
+    const propre = (t) => typeof t === 'string' && !!t.trim() && !/\{pseudo\}/.test(t) && !/ [,.]/.test(t) && !/^[,\s]/.test(t);
+    dit(sansPseudo.every((x) => x && LOT.includes(x.modele) && propre(x.texte) && propre(final(x, { pseudo: '', article: 'Air Max 90' }, 80)) && !/[{}]/.test(final(x, { pseudo: '', article: 'Air Max 90' }, 80))),
+      'L3 pseudo pas su : le modèle du lot part en version NEUTRE (« Salut, … »), jamais {pseudo} ni une virgule orpheline', sansPseudo.filter((x) => !x || !propre(x.texte)).map((x) => x && x.texte).slice(0, 2));
+    dit(sansPseudo.some((x) => x && /\{pseudo\}/.test(x.modele)) && sansPseudo.some((x) => x && !/\{pseudo\}/.test(x.modele)), 'L3 … les modèles avec et sans {pseudo} servent tous les deux', sansPseudo.map((x) => x && x.modele).slice(0, 4));
+    dit(new Set(sansPseudo.map((x) => x && x.modele)).size === 15, 'L3 … et ils tournent entre eux (15 différents)', new Set(sansPseudo.map((x) => x && x.modele)).size);
+    const Cm = monter({ at: 1, offre: false, textes: LOT_MARQUE });
+    const sansMarque = [];
+    for (let i = 0; i < 15; i++) sansMarque.push(await Cm.texteFavoriIa({ uid: UID, body, fav: { pseudo: 'lea_banc', article: 'Air Max 90', prix: 80 }, op: null, r, sur: () => true, refusee: () => false }));
+    const luM = await Cm.lotFavoriLu(UID, true);
+    dit(luM && luM.textes.length === 15 && luM.textes.every((t) => !/\{marque\}/.test(t)), 'L3 une autre variable ({marque}) n’entre jamais dans le lot : les 15 autres sont lus', luM && luM.textes.length);
+    dit(sansMarque.every((x) => x && !/\{marque\}/.test(x.modele) && LOT_MARQUE.includes(x.modele) && !/[{}]/.test(final(x, { pseudo: 'lea_banc', article: 'Air Max 90' }, 80))), 'L3 … seuls les modèles qui ne la demandent pas partent', sansMarque.map((x) => x && x.modele).filter((m) => !m || /\{marque\}/.test(m)).slice(0, 2));
+    const Cm2 = monter({ at: 1, offre: false, textes: LOT_MARQUE.filter((t) => /\{marque\}/.test(t)) });
+    const aucunM = await Cm2.texteFavoriIa({ uid: UID, body, fav: { pseudo: 'lea_banc', article: 'Air Max 90', prix: 80 }, op: null, r, sur: () => true, refusee: () => false });
+    dit(aucunM === null, 'L3 aucun modèle ne convient (tous demandent {marque}, pas sue) ⇒ rien du lot, l’IA ou SON modèle prennent le relais', aucunM);
     const avec = await C.texteFavoriIa({ uid: UID, body, fav: { pseudo: 'lea_banc', article: 'Air Max 90', prix: 80 }, op: null, r, sur: () => true, refusee: () => false });
     const fa = avec && final(avec, { pseudo: 'lea_banc', article: 'Air Max 90' }, 80);
     dit(fa && !/[{}]/.test(fa) && fa.includes('Air Max 90') && (!/\{pseudo\}/.test(avec.modele) || fa.includes('lea_banc')), 'L3 favori connu : pseudo et article de CE favori, aucune accolade envoyée', fa);
@@ -83,8 +102,9 @@ const LOT_OFFRE = Array.from({ length: 10 }, (_, i) => `${SAL[i]} {pseudo}, je t
     const ao = await Co.texteFavoriIa({ uid: UID, body, fav: { pseudo: 'lea_banc', article: 'Air Max 90', prix: 80 }, op: { prix: 72 }, r, sur: () => true, refusee: () => false });
     const fo = ao && Co.personnaliserMessageFavori(ao.texte, 'lea_banc', () => 0, { article: 'Air Max 90', prix: 72 }).trim();
     dit(fo && /72/.test(fo) && !/[{}]/.test(fo) && fo.includes('lea_banc'), 'L3 avec offre : {prix_offre} = le prix de l’offre de CE favori', fo);
-    const aucun = await Co.texteFavoriIa({ uid: UID, body, fav: { pseudo: '', article: 'Air Max 90', prix: 80 }, op: { prix: 72 }, r, sur: () => true, refusee: () => false });
-    dit(aucun === null, 'L3 aucun modèle ne convient (tous demandent le pseudo, pas su) ⇒ rien du lot, l’IA ou SON modèle prennent le relais', aucun);
+    const neutreO = await Co.texteFavoriIa({ uid: UID, body, fav: { pseudo: '', article: 'Air Max 90', prix: 80 }, op: { prix: 72 }, r, sur: () => true, refusee: () => false });
+    const fn = neutreO && Co.personnaliserMessageFavori(neutreO.texte, '', () => 0, { article: 'Air Max 90', prix: 72 }).trim();
+    dit(neutreO && LOT_OFFRE.includes(neutreO.modele) && propre(neutreO.texte) && fn && /72/.test(fn) && !/[{}]/.test(fn) && propre(fn), 'L3 avec offre, pseudo pas su : la version neutre, le prix de CE favori, aucune accolade', fn || neutreO);
     // L4 : jamais deux fois (la règle du serveur).
     const F = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-file.js')).href), A = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'favoris-auto.js')).href);
     const T = Date.parse('2026-12-28T15:00:00Z'), cb = { notificationId: 'x1', itemId: '5001', recipientId: '7001', initiator: 'want_it' };
