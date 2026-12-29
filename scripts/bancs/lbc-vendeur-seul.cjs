@@ -53,7 +53,9 @@ function base(cas) {
   for (const vue of VUES) for (const cas of CAS) {
     const nom = `${vue} ${cas}`;
     const tel = /tel/.test(vue);
-    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(cas));
+    // (29 déc., coutures-sites-bientot) Un vendeur qui UTILISE Leboncoin : Leboncoin lui est OUVERT (`proprio`). Fermé (un client), ses ventes ne
+    // sont plus montrées (`lbcOuvertCoque`, src/App.jsx) — jugé par coutures-sites-bientot.
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(cas), { proprio: true });
     try {
       await B.demarrer(pg, ICI, 'ventes');
       await pg.waitForSelector('[data-vq-case], [data-colis-sans-compte]', { timeout: 30000 }).catch(() => {});

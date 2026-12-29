@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { estBientotIci } from '../plateformesOuvertesApp.js';   // (29 déc., coutures-sites-bientot) un site fermé n'est pas cherché
 import { motifRecherche } from '../parcoursQuotidien.js';
 import { motsVendeur } from '../profilVendeur.js';
 import { lireNumeroCherche } from '../rechercheNumero.js';
@@ -100,7 +101,9 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // Vestiaire : le N° de la vente lue) — jamais par le titre.
         const autres = memoSur('gs-autres', [numData && numData.ebayCommandes, numData && numData.lbcVentes, numData && numData.lbcItems, gsData && gsData.vcVentes], () => ventesAutresPourRecherche(
           { ebay: numData && numData.ebayCommandes, lbc: numData && numData.lbcVentes, vc: gsData && gsData.vcVentes },
-          { numEbay: (c, li) => numLigneEbay(c, li) || '', numLbc: (v) => numeroLbcIdentite(v, (numData && numData.lbcItems) || null, load('vrm_lbc_liens', {}) || {}) }));
+          { numEbay: (c, li) => numLigneEbay(c, li) || '', numLbc: (v) => numeroLbcIdentite(v, (numData && numData.lbcItems) || null, load('vrm_lbc_liens', {}) || {}) })
+          // (29 déc., coutures-sites-bientot) un site fermé à ce compte (« Bientôt ») : ses ventes ne sont pas cherchées.
+          .filter((x) => !estBientotIci(x.site)));
         // (15 nov., vendre plus) LE STOCK : chaque N° rangé (le plan, par `cleNum`) et son lieu ; le garage aussi.
         let brutPlan = null; try { brutPlan = localStorage.getItem('vrm_room_plan'); } catch (_) {}
         // (16 nov., lot ecrans-restes) + les paires IMPORTÉES d'un autre outil (`vrm_stock_importe`), par leur N°.
