@@ -236,8 +236,8 @@ function etatCarte(c, now0) {
   return { cle: 'lecture', tag: 'a-deposer', titre: tr('rt.etat.lecture'), droite: '', court: '' };
 }
 // Le TON de l'état : un point devant la ligne d'état (plus de pastille qui redisait le mot). Gris = en attente, contour d'encre =
-// délai dépassé, teal = en route, vert = livré / remboursé. Jamais orange, jamais rouge.
-const TONS = { 'a-deposer': 'gris', depassee: 'contour', route: 'teal', depose: 'gris', livre: 'vert', rembourse: 'vert' };
+// délai dépassé, teal = en route, encre (point plein) = livré / remboursé — (29 déc.) jamais vert : vert = hausse seule (5 déc.). Jamais orange, jamais rouge.
+const TONS = { 'a-deposer': 'gris', depassee: 'contour', route: 'teal', depose: 'gris', livre: 'encre', rembourse: 'encre' };
 
 // Sans PDF rangé : POURQUOI (replié), en une phrase courte.
 function sansPdfCourt(c) {
