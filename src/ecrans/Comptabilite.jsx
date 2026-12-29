@@ -22942,7 +22942,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (`lbcOuvertCoque`, src/App.jsx). Le propriétaire, qui utilise Leboncoin, l'a ouvert : ses vraies ventes restent toutes là.
   const ferme = (s) => colisDans === 'ventes' && estBientotIci(s);
   const voitSite = (s) => (siteColis === 'toutes' || siteColis === s) && !ferme(s);
-  const voitCapte = voitSite;
+  const voitCapte = (s) => voitSite(s);   // (vague 2) une flèche : audit-calcul-par-version suit ce qu’elle lit (siteColis, ferme ⇒ clePlateformes)
   const clePlateformes = colisDans === 'ventes' ? plateformesOuvertesIci().join(',') : '';
   // (20 nov., bugs-terrain) Calculée UNE fois par rendu (comme `expeditions`) : appelée jusqu'à 4 fois dans le même rendu
   // (profil de Ventes au volume de sa base : ~1 à 2 s).

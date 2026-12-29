@@ -43,7 +43,7 @@ export function sansMontantSemaine(nonComptees, de, maintenant) {
 // `vueDuSite` : eBay ⇒ l'espace eBay sur Commandes ; Leboncoin, Vestiaire ⇒ leur vue ; Vinted ⇒ les ventes Vinted). Jamais Ventes
 // de tous les sites (la case eBay ouvrait les ventes Vinted). Un site inconnu ⇒ null.
 export function lienVentesSite(cle) {
-  return Object.prototype.hasOwnProperty.call(NOM_SITE_SEMAINE, cle) ? '?tab=ventes&site=' + cle : null;
+  return Object.prototype.hasOwnProperty.call(NOM_SITE_SEMAINE, cle) ? '?' + new URLSearchParams({ tab: 'ventes', site: cle }) : null;
 }
 
 // (29 déc., coutures-aujourdhui) La clé d'un site depuis le NOM que portent les lignes de VENDU (`plateforme` : 'Vinted', 'eBay',
@@ -70,7 +70,7 @@ export function allerVentesSite(cle, { onNav = null, estBientot = null, tache = 
 // (29 déc., coutures-aujourdhui) Les ANNONCES d'un site (la rangée « En ligne » d'Aujourd'hui) : `?tab=annonces&site=…`
 // (src/liensEcrans.js `vueDuSite` : eBay, Leboncoin, Vestiaire ⇒ leur vue ; Vinted ⇒ Annonces · Vinted). Un site inconnu ⇒ null.
 export function lienAnnoncesSite(cle) {
-  return Object.prototype.hasOwnProperty.call(NOM_SITE_SEMAINE, cle) ? '?tab=annonces&site=' + cle : null;
+  return Object.prototype.hasOwnProperty.call(NOM_SITE_SEMAINE, cle) ? '?' + new URLSearchParams({ tab: 'annonces', site: cle }) : null;
 }
 
 // (29 déc., coutures-aujourdhui) « En ligne » d'Aujourd'hui compte TOUS les sites (src/enLigneSites.js `enLigneTousSites`), et Annonces

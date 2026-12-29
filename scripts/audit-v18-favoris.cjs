@@ -68,7 +68,7 @@ const ecrits = (w, re) => w.f.j.vinted.filter((v) => v.methode === 'POST' && re.
 // Une file dont le premier favori est réservé, autorisé, puis rendu avec CE résultat.
 const file = (F, { auto = false, plus = [], reglages, suivants = [] } = {}) => {
   let d = F.initialiserFile(null); const g = { jobs: [], active: true, prochain: 0, lot: 'L1', ...(reglages ? { auto: { reglages, allumeLe: T - 864e5, journal: [] } } : {}) };
-  const job = (i, a, o = {}) => ({ ...cible(i), id: 'j' + i, etat: 'attente', lot: a ? 'auto' : 'L1', message: 'Bonjour', intervalleMinutes: 0, ...(a ? { auto: true } : {}), ...o });
+  const job = (i, a, o = {}) => ({ ...cible(i), id: 'j' + i, etat: 'attente', lot: a ? 'auto' : 'L1', message: 'Bonjour', intervalleMinutes: 0, ...(a ? { auto: true, le: new Date(T - 3600000).toISOString() } : {}), ...o });   // (29 déc., vague 2) un favori automatique DATÉ (1 h) : sans date, jamais d'envoi automatique (src/favorisAge.js, favoris-liste)
   g.jobs = [job(0, auto), ...suivants.map((i) => job(i, false)), ...plus]; d.groupes = { [OWNER]: g }; d.proprietaires = [OWNER]; return d;
 };
 const rendre = (F, d, o) => { const J = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; let r = F.reserverFile(d, { owner: OWNER, maintenant: T, jeton: J, suivi: 's' }); d = r.data || d; const trav = r.valeur.travail; r = F.consommerFile(d, { owner: OWNER, jeton: J, maintenant: T + 10 }); d = r.data || d; d = F.terminerFile(d, Object.assign({ owner: OWNER, jeton: J, maintenant: T + 20 }, o)).data; return { d, trav, g: d.groupes[OWNER], j: d.groupes[OWNER].jobs.find((x) => trav && x.id === trav.id) }; };
