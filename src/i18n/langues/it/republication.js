@@ -52,7 +52,7 @@ export default {
   "rep.verif.retirer": "Togli dalla coda",
   "rep.verif.bloque": {"one": "{n} annuncio da correggere prima di avviare", "other": "{n} annunci da correggere prima di avviare"},
   "rep.verif.toutesAbsentes": "Nessuno di questi annunci esiste più su Vinted",
-  "rep.arret.vrm": "Hai raggiunto il tuo limite di azioni VRM: puoi riprendere tra {n} min (Impostazioni → Ritmo)",
+  "rep.arret.vrm": "Hai raggiunto il tuo limite di azioni VRM: puoi riprendere tra {n} min (pannello dell’estensione: Impostazioni → Questo account → Ritmo di questo account)",
   "rep.arret.vrmCourt": "Hai raggiunto il tuo limite di azioni VRM",
   "rep.arret.vinted": "Vinted chiede di aspettare: puoi riprendere tra {n} min",
   "rep.arret.vintedCourt": "Vinted chiede di aspettare",

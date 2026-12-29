@@ -52,7 +52,7 @@ export default {
   "rep.verif.retirer": "Remove from the queue",
   "rep.verif.bloque": {"one": "{n} listing to fix before starting", "other": "{n} listings to fix before starting"},
   "rep.verif.toutesAbsentes": "None of these listings exists on Vinted any more",
-  "rep.arret.vrm": "Your VRM action limit is reached: you can resume in {n} min (Settings → Pace)",
+  "rep.arret.vrm": "Your VRM action limit is reached: you can resume in {n} min (extension panel: Settings → This account → Pace for this account)",
   "rep.arret.vrmCourt": "Your VRM action limit is reached",
   "rep.arret.vinted": "Vinted asks you to wait: you can resume in {n} min",
   "rep.arret.vintedCourt": "Vinted asks you to wait",

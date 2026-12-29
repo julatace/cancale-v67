@@ -52,7 +52,7 @@ export default {
   "rep.verif.retirer": "Aus der Warteschlange nehmen",
   "rep.verif.bloque": {"one": "{n} Anzeige vor dem Start zu korrigieren", "other": "{n} Anzeigen vor dem Start zu korrigieren"},
   "rep.verif.toutesAbsentes": "Keine dieser Anzeigen gibt es noch auf Vinted",
-  "rep.arret.vrm": "Dein VRM-Aktionslimit ist erreicht: Fortsetzen in {n} Min. möglich (Einstellungen → Tempo)",
+  "rep.arret.vrm": "Dein VRM-Aktionslimit ist erreicht: Fortsetzen in {n} Min. möglich (Panel der Erweiterung: Einstellungen → Dieses Konto → Tempo dieses Kontos)",
   "rep.arret.vrmCourt": "Dein VRM-Aktionslimit ist erreicht",
   "rep.arret.vinted": "Vinted bittet zu warten: Fortsetzen in {n} Min. möglich",
   "rep.arret.vintedCourt": "Vinted bittet zu warten",
