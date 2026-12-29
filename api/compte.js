@@ -212,7 +212,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
-import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif, lieuDeEntetes } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -2585,6 +2585,8 @@ async function qrConnexion(req, res) {
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
   const r = await routeQrConnexion({
     corps, jeton: jetonDe(req), cle: cleSignature('QR_CONNEXION_SECRET'),
+    // (29 déc., revue sécurité) Ce que le SERVEUR constate : User-Agent et lieu (en-têtes Vercel).
+    ua: String((req.headers && req.headers['user-agent']) || ''), lieu: lieuDeEntetes(req.headers || {}),
     depot: depotPostgrest({ url: SUPABASE_URL, entetes: sbCle(SERVICE), owner: PROPRIETAIRE_NEUTRE, fetcher: fetchAvecDelai }),
     auth: { utilisateur: utilisateurAvecFacteurs, session: sessionNeuvePour },
   });

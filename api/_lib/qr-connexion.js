@@ -29,6 +29,13 @@
 //   Rejoué (déjà consommé) ⇒ refusé. Expiré ⇒ refusé. Mauvais secret ⇒ refusé.
 //   Refusé sur l'iPhone ⇒ l'ordinateur le dit, rien n'est créé.
 //
+// ⚠️ (29 déc., revue sécurité — QRLjacking) Le demandeur ne choisit plus RIEN de ce que l'iPhone
+// affiche : l'appareil (navigateur · système) vient de SON en-tête User-Agent, le lieu (ville, pays)
+// et l'heure sont CONSTATÉS par le serveur (en-têtes Vercel) et signés dans le ticket. L'ordinateur
+// montre un CODE à deux chiffres qui n'est PAS dans le QR (seule son empreinte HMAC y est) : l'iPhone
+// doit le taper (correspondance de nombre — approuver suppose d'avoir vu CET écran). Un mauvais code
+// ou un pays différent de celui de l'iPhone ⇒ le ticket est BRÛLÉ (refusé), rien n'est connecté.
+//
 // Pur à l'injection près : `routeQrConnexion` reçoit le dépôt (la base) et
 // l'authentification (Supabase) en paramètres — scripts/audit-confort-securite.cjs
 // l'EXÉCUTE avec des doublures, api/compte.js avec les vraies.
@@ -48,30 +55,49 @@ export function nomAppareilPropre(v) {
   return t || 'Ordinateur';
 }
 
+// L'appareil tel que le SERVEUR le voit (User-Agent), jamais un texte du demandeur.
+export function appareilDeUa(ua) {
+  const u = String(ua || '');
+  const nav = /Edg\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\/|CriOS/.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '';
+  const sys = /iPad/.test(u) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Macintosh|Mac OS X/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /CrOS/.test(u) ? 'ChromeOS' : /Linux/.test(u) ? 'Linux' : '';
+  return [nav, sys].filter(Boolean).join(' · ') || 'Ordinateur';
+}
+// Le lieu CONSTATÉ (en-têtes posés par Vercel, jamais par le navigateur) : pays ISO à 2 lettres, ville.
+export function lieuDeEntetes(h = {}) {
+  const g = (k) => { const v = h && (h[k] != null ? h[k] : h[k.toLowerCase()]); return Array.isArray(v) ? v[0] : v; };
+  const p = String(g('x-vercel-ip-country') || '').trim().toUpperCase();
+  let v = String(g('x-vercel-ip-city') || '');
+  try { v = decodeURIComponent(v); } catch (_) { /* tel quel */ }
+  v = v.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  return { pays: /^[A-Z]{2}$/.test(p) ? p : '', ville: v };
+}
+const empreinteCode = (cle, i, code) => b64u(createHmac('sha256', cle).update(`vrm:qr-code:${i}:${String(code)}`).digest()).slice(0, 22);
+
 // ── LE TICKET (signé, sans état) ────────────────────────────────────────────
-export function creerTicket({ cle, appareil, maintenant = Date.now(), alea = randomBytes } = {}) {
+export function creerTicket({ cle, ua = '', lieu = {}, maintenant = Date.now(), alea = randomBytes } = {}) {
   if (!cle) return null;
   const i = b64u(alea(16));
   const secret = b64u(alea(32));
-  const corps = { i, e: maintenant + QR_DUREE_MS, a: nomAppareilPropre(appareil), h: sha(secret) };
+  const code = String(10 + (Buffer.from(alea(2)).readUInt16BE(0) % 90));   // 10 à 99, jamais dans le QR
+  const corps = { i, e: maintenant + QR_DUREE_MS, a: appareilDeUa(ua), h: sha(secret), t: maintenant, p: String(lieu.pays || ''), v: String(lieu.ville || ''), k: empreinteCode(cle, i, code) };
   const charge = b64u(JSON.stringify(corps));
   const sig = b64u(createHmac('sha256', cle).update(charge).digest());
-  return { ticket: `${charge}.${sig}`, secret, exp: corps.e, appareil: corps.a };
+  return { ticket: `${charge}.${sig}`, secret, code, exp: corps.e, appareil: corps.a };
 }
 
 // Rend le contenu du ticket, ou { refus } : 'ticket' (abîmé / signature) · 'expire'.
 export function lireTicket(ticket, { cle, maintenant = Date.now() } = {}) {
   const t = String(ticket || '');
-  if (!cle || t.length > 600 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)) return { refus: 'ticket' };
+  if (!cle || t.length > 900 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)) return { refus: 'ticket' };
   const [charge, sig] = t.split('.');
   const attendu = b64u(createHmac('sha256', cle).update(charge).digest());
   if (!egal(sig, attendu)) return { refus: 'ticket' };
   let c = null;
   try { c = JSON.parse(deB64u(charge).toString('utf8')); } catch (_) { return { refus: 'ticket' }; }
-  if (!c || !ID_OK.test(String(c.i)) || !Number.isFinite(c.e) || typeof c.h !== 'string') return { refus: 'ticket' };
+  if (!c || !ID_OK.test(String(c.i)) || !Number.isFinite(c.e) || typeof c.h !== 'string' || typeof c.k !== 'string') return { refus: 'ticket' };
   if (!(maintenant < c.e)) return { refus: 'expire' };
   if (c.e - maintenant > QR_DUREE_MS + 5000) return { refus: 'ticket' };   // une expiration plus longue que permise
-  return { id: c.i, exp: c.e, appareil: nomAppareilPropre(c.a), h: c.h };
+  return { id: c.i, exp: c.e, appareil: nomAppareilPropre(c.a), h: c.h, k: c.k, creeAt: Number.isFinite(c.t) ? c.t : null, pays: /^[A-Z]{2}$/.test(String(c.p || '')) ? c.p : '', ville: String(c.v || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 30) };
 }
 
 export const ligneQr = (id) => PREFIXE_LIGNE_QR + String(id);
@@ -93,13 +119,14 @@ export const aDoubleVerif = (u) => (Array.isArray(u && u.factors) ? u.factors : 
 // auth  : { utilisateur(jeton) → { id, email, emailConfirme, factors } | null (refusé) | undefined (pas su),
 //           session(uid, email) → { access_token, refresh_token, expires_in, user } | null }
 // Rend { status, body }.
-export async function routeQrConnexion({ corps = {}, jeton = '', cle, depot, auth, maintenant = Date.now(), alea } = {}) {
+// ua, lieu : ce que le SERVEUR constate de la requête en cours (User-Agent, en-têtes Vercel).
+export async function routeQrConnexion({ corps = {}, jeton = '', cle, depot, auth, maintenant = Date.now(), alea, ua = '', lieu = {} } = {}) {
   const action = String((corps && corps.action) || '');
   if (!cle) return { status: 503, body: { erreur: 'non-configure' } };
 
   if (action === 'creer') {
-    const t = creerTicket({ cle, appareil: corps.appareil, maintenant, alea });
-    return { status: 200, body: { ok: true, ticket: t.ticket, secret: t.secret, exp: t.exp, appareil: t.appareil } };
+    const t = creerTicket({ cle, ua, lieu, maintenant, alea });   // corps.appareil n'est plus lu
+    return { status: 200, body: { ok: true, ticket: t.ticket, secret: t.secret, code: t.code, exp: t.exp, appareil: t.appareil } };
   }
 
   const tk = lireTicket(corps.ticket, { cle, maintenant });
@@ -113,12 +140,24 @@ export async function routeQrConnexion({ corps = {}, jeton = '', cle, depot, aut
     if (action === 'voir') {
       const l = await depot.lire(id);
       if (l === undefined) return { status: 503, body: { erreur: 'pas-su' } };
-      return { status: 200, body: { ok: true, appareil: tk.appareil, exp: tk.exp, deja: !!l } };
+      const ici = String((lieu && lieu.pays) || '');
+      return { status: 200, body: { ok: true, appareil: tk.appareil, exp: tk.exp, creeAt: tk.creeAt, pays: tk.pays, ville: tk.ville, memePays: tk.pays && ici ? tk.pays === ici : null, deja: !!l } };
     }
     if (action === 'approuver') {
       if (!u.email || !u.emailConfirme) return { status: 409, body: { erreur: 'email' } };
       // La double vérification : approuver demande le même niveau qu'entrer dans l'app.
       if (aDoubleVerif(u) && aalDe(jeton) !== 'aal2') return { status: 403, body: { erreur: 'mfa' } };
+      // Le code affiché sur l'ordinateur, tapé sur l'iPhone ; le pays de la demande = celui de l'iPhone.
+      // Raté ⇒ le ticket est BRÛLÉ (ligne « refusé »), un second essai est impossible.
+      const code = String((corps && corps.code) || '').replace(/\D/g, '').slice(0, 2);
+      const ici = String((lieu && lieu.pays) || '');
+      const raison = !egal(empreinteCode(cle, tk.id, code), tk.k) ? 'code' : (tk.pays && ici && tk.pays !== ici) ? 'pays' : '';
+      if (raison) {
+        const b = await depot.inserer(id, { etat: 'refuse', raison, uid: '', email: '', at: maintenant, exp: tk.exp, appareil: tk.appareil, rev: 1 });
+        if (b === null) return { status: 503, body: { erreur: 'pas-su' } };
+        if (b === false) return { status: 409, body: { erreur: 'deja' } };
+        return { status: 403, body: { erreur: raison } };
+      }
     }
     const etat = action === 'approuver' ? 'approuve' : 'refuse';
     const r = await depot.inserer(id, { etat, uid: action === 'approuver' ? u.id : '', email: action === 'approuver' ? u.email : '', at: maintenant, exp: tk.exp, appareil: tk.appareil, rev: 1 });
