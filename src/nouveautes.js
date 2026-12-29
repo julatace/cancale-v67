@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., lot numero-auto — Julien : « la veste en jean n'a pas eu de numéro », « une vraie animation ») Chaque nouvel article
+  // reçoit son N° (une vieille fiche en attente ne retient plus les annonces), et le N° donné tout seul se grave une fois.
+  { id: 'numero-auto-frappe', date: '2026-12-29', titre: 'Chaque nouvel article reçoit son N°', phrase: 'Le N° donné par VRM se grave sous tes yeux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-frappe]' },
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },

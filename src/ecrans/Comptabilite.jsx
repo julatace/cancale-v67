@@ -993,6 +993,7 @@ import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-repons
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { attributionPermise } from '../abonnement/numerosOffre.js';
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
+import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
@@ -3045,7 +3046,11 @@ function direNouveauxNumeros(liste) {
     // (11 déc., Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire ») L'information seule
     // (« 2 nouveaux articles numérotés · N°8, 9 ») : plus de liste « à écrire » (`vrm_numeros_a_ecrire` n'est plus remplie), plus
     // de « à écrire là où ils sont rangés » dans la notification.
-    poserToastNumeros({ id: Date.now(), message: `${titre} · ${nums}` });
+    // (29 déc., Julien : « une vraie animation quand le numéro est attribué par VRM automatiquement ») La plaque de chaque N° neuf se
+    // grave une fois (src/natif/frappeNumero.js) ; un seul article ⇒ « N° 128 donné à <titre> ».
+    annoncerFrappe(l);
+    const un = l.length === 1 && String(l[0].title || '').trim();
+    poserToastNumeros({ id: Date.now(), message: un ? tr('nn.toast.un', { numero: String(l[0].numero), titre: un.length > 60 ? un.slice(0, 59) + '…' : un }) : `${titre} · ${nums}` });
     alerteLocale(titre, nums, '?tab=journee').catch(() => {});
     if (extSait('numerotes') !== 'ok') return;
     const ext = String((__vmrEtat && __vmrEtat.ok && __vmrEtat.ext) || '');

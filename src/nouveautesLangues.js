@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'numero-auto-frappe': {
+    en: ['Every new item gets its number', 'The number VRM gives is engraved before your eyes.'],
+    es: ['Cada artículo nuevo recibe su número', 'El número que da VRM se graba ante tus ojos.'],
+    it: ['Ogni nuovo articolo riceve il suo numero', 'Il numero dato da VRM si incide sotto i tuoi occhi.'],
+    de: ['Jeder neue Artikel bekommt seine Nummer', 'Die Nummer von VRM wird vor deinen Augen graviert.'],
+  },
   'notif-retraits': {
     en: ['Parcel picked up: VRM says where it saw it', 'One notification per pickup, and pickups per day.'],
     es: ['Paquete recogido: VRM dice dónde lo vio', 'Una notificación por recogida, y las recogidas por día.'],
