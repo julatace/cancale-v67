@@ -208,7 +208,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfc-e-apercu { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.1)); font-size: 14px; line-height: 1.4; color: var(--n-encre, inherit); white-space: pre-wrap; overflow-wrap: anywhere; }
 .vfc-e-pied { display: flex; flex-direction: column; gap: 6px; }
 .vfc-e-refus { margin: 0; font-size: 13px; font-weight: 600; color: var(--n-encre, inherit); }
-[data-fc-ton="fait"] .n-rangee-valeur { color: var(--n-vert, inherit); }
+[data-fc-ton="fait"] .n-rangee-valeur { color: var(--n-encre, inherit); }   /* (29 déc.) fait : l'encre, le vert ne dit qu'une hausse (§3) */
 @media (max-width: 1099px) { .vfc-ordi { grid-template-columns: 220px minmax(0, 1fr); } .vfc-volet-detail { grid-column: 1 / -1; position: static; max-height: none; } }
 
 /* (17 déc., revue) Chaque rangée garde la place de la case (une case absente = « déjà écrit », « en file »…) : les photos s'alignent.

@@ -19,6 +19,7 @@ export default {
   "excl.vide": "No excluded member",
   "excl.portee.tous": "All accounts",
   "excl.portee.compte": "Account {nom}",
+  "excl.passu": "List not read: try again in a moment.",
   "excl.erreur": "Not saved: try again.",
   "excl.membre": "Member no. {id}",
   "excl.pq": "Your choice, reversible. Recognised by their Vinted member number; a typed username is linked to its number as soon as a favourite shows it.",

@@ -52,6 +52,7 @@ export default {
   "mf.issue.pasSu": {"one": "Conversation pas relue pour {n} personne : rien envoyé, on réessaie.", "other": "Conversations pas relues pour {n} personnes : rien envoyé, on réessaie."},
   "mf.issue.parti": {"one": "Programme lancé : {n} message en file.", "other": "Programme lancé : {n} messages en file."},
   "mf.issue.refus": "L'extension n'a pas pris le programme : rien envoyé.",
+  "mf.issue.indispo": {"one": "{n} personne n'est plus à écrire : retirée du programme.", "other": "{n} personnes ne sont plus à écrire : retirées du programme."},
   "mf.issue.perime": "Programme de plus de 7 jours retiré : rien envoyé.",
   "mo.taOffre": "Ton offre",
   "mo.sonOffre": "Son offre",

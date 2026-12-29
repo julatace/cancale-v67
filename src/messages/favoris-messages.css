@@ -64,6 +64,7 @@
 .vmf-ton-teal { background: var(--n-teal-fond); color: var(--n-teal); }
 .vmf-ton-ambre { background: var(--n-ambre-fond); color: var(--n-ambre); }
 .vmf-ton-gris { background: var(--n-gris-fond); color: var(--n-gris); }
+.vmf-ton-encre { background: var(--n-gris-fond); color: var(--n-encre); }   /* (29 déc.) envoyé : l'encre, jamais le vert (§3) */
 .vmf-vide, .vmf-note { margin: 0; padding: 16px; font-size: 14px; color: var(--n-encre-2); }
 .vmf-note { padding: 8px 4px 0; font-size: 13px; }
 .vmf-tout-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 14px; }

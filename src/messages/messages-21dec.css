@@ -31,6 +31,7 @@
 .vmo-ton-teal { background: var(--n-teal-fond); color: var(--n-teal); }
 .vmo-ton-ambre { background: var(--n-ambre-fond); color: var(--n-ambre); }
 .vmo-ton-gris { background: var(--n-gris-fond); color: var(--n-gris); }
+.vmo-ton-encre { background: var(--n-gris-fond); color: var(--n-encre); }   /* (29 déc.) acceptée : l'encre, jamais le vert (§3) */
 .vmo-prix { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .vmo-prix b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
 .vmo-avant { font-size: 14px; color: var(--n-encre-2); }

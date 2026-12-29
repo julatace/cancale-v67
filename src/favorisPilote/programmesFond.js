@@ -28,7 +28,9 @@ export async function tourProgrammes({ load, save, ouverte, passer, prevenir = (
       let x = {}; try { x = { ...(load(CLE_PROGRAMME, {}) || {}) }; } catch (_) { continue; }
       if (x[uid]) {
         const partis = new Set(r.partis || []);
-        const reste = r.suite ? x[uid].cibles.filter((c) => !partis.has(c.id)) : [];
+        // (29 déc., revue messages) Toujours par `partis`, jamais « suite vide ⇒ tout effacer » : une personne ajoutée PENDANT le
+        // passage reste.
+        const reste = x[uid].cibles.filter((c) => !partis.has(c.id));
         if (reste.length) x[uid] = { ...x[uid], cibles: reste }; else delete x[uid];
         try { save(CLE_PROGRAMME, x); } catch (_) {}
         prevenir(x);

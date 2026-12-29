@@ -52,6 +52,7 @@ export default {
   "mf.issue.pasSu": {"one": "Conversazione non riletta per {n} persona: niente inviato, si riprova.", "other": "Conversazioni non rilette per {n} persone: niente inviato, si riprova."},
   "mf.issue.parti": {"one": "Programmazione avviata: {n} messaggio in coda.", "other": "Programmazione avviata: {n} messaggi in coda."},
   "mf.issue.refus": "L'estensione non ha preso la programmazione: niente inviato.",
+  "mf.issue.indispo": {"one": "{n} persona non è più da contattare: tolta dalla programmazione.", "other": "{n} persone non sono più da contattare: tolte dalla programmazione."},
   "mf.issue.perime": "Programmazione di oltre 7 giorni rimossa: niente inviato.",
   "mo.taOffre": "La tua offerta",
   "mo.sonOffre": "La sua offerta",

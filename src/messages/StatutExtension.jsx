@@ -15,7 +15,15 @@ export function useStatutExtension({ verifier = false } = {}) {
   const faits = useFaitsAgir();
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [enCours, setEnCours] = React.useState(false);
-  React.useEffect(() => { const off = onVmrExt(maj); const t = setInterval(maj, 5000); return () => { clearInterval(t); if (typeof off === 'function') off(); }; }, []);
+  // (29 déc., revue messages) Le tic de 5 s ne redessine que si le statut CHANGE (et jamais onglet caché) : Messages entier ne se
+  //    refait plus toutes les 5 s pour rien. Un message de l'extension (`onVmrExt`) redessine toujours.
+  const dernier = React.useRef({ faits: null, sig: '' });
+  dernier.current.faits = faits;
+  React.useEffect(() => { const off = onVmrExt(maj);
+    const tic = () => { if (typeof document !== 'undefined' && document.hidden) return; const v = extensionVerifiee(); const f = dernier.current.faits;
+      let sig = ''; try { sig = JSON.stringify(statutExtension({ faits: f, at: v.at, essai: v.essai, maintenant: Date.now(), comptes: (f && f.noms && f.noms.vinted) || {} })); } catch (_) { sig = String(Date.now()); }
+      if (sig !== dernier.current.sig) maj(); };
+    const t = setInterval(tic, 5000); return () => { clearInterval(t); if (typeof off === 'function') off(); }; }, []);
   const revoir = React.useCallback(async () => { setEnCours(true); try { await reverifierExtension(2500); } finally { setEnCours(false); maj(); } }, []);
   React.useEffect(() => {
     if (!verifier) return undefined;
@@ -28,6 +36,7 @@ export function useStatutExtension({ verifier = false } = {}) {
   const v = extensionVerifiee();
   const comptes = (faits && faits.noms && faits.noms.vinted) || {};
   const s = statutExtension({ faits, at: v.at, essai: v.essai, maintenant: Date.now(), comptes });
+  try { dernier.current.sig = JSON.stringify(s); } catch (_) { dernier.current.sig = ''; }
   return { ...s, enCours, revoir };
 }
 

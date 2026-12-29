@@ -48,7 +48,7 @@ async function verifier(M, V, S) {
   // C.
   dit(M.coteOffre({ sens: 'envoyee' }) === 'moi' && M.coteOffre({ sens: 'recue' }) === 'eux' && M.coteOffre({}) === 'milieu', 'C1 le côté : la tienne à droite, l\'acheteur à gauche, inconnu au milieu', '');
   dit(M.ecartOffre(41, 50) === 18 && M.ecartOffre(60, 50) === null && M.ecartOffre(40, null) === null, 'C2 l\'écart : −18 %, rien au-dessus ni sans prix', '');
-  dit(Object.keys(M.TON_OFFRE).sort().join() === [...M.ETATS_OFFRE].sort().join() && M.TON_OFFRE.proposee === 'ambre' && M.TON_OFFRE.acceptee === 'vert' && !Object.values(M.TON_OFFRE).some((t) => /orange|violet|rouge/.test(t)), 'C3 chaque état a son ton (ambre = geste, vert = fait ; ni orange, ni violet, ni rouge)', JSON.stringify(M.TON_OFFRE));
+  dit(Object.keys(M.TON_OFFRE).sort().join() === [...M.ETATS_OFFRE].sort().join() && M.TON_OFFRE.proposee === 'ambre' && M.TON_OFFRE.acceptee === 'encre' && !Object.values(M.TON_OFFRE).some((t) => /orange|violet|rouge|vert/.test(t)), 'C3 chaque état a son ton (ambre = geste, vert = fait ; ni orange, ni violet, ni rouge)', JSON.stringify(M.TON_OFFRE));
   // D. le rendu
   const compta = sansCommentaires(S.compta);
   dit(/<BulleOffre offre=\{m\.offre\}/.test(compta) && !/className="vrm-chat-offer-event"/.test(compta), 'D1 le fil rend chaque offre en carte (BulleOffre), plus la ligne d\'événement', '');

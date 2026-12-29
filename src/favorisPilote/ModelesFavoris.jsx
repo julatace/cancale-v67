@@ -9,6 +9,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Icon, AUTH, SUPABASE_URL, sbAuth, load } from '../App.jsx';
 import { Bouton, BoutonIcone } from '../natif/Bouton.jsx';
 import { messageAutoPermis } from '../messageSur.js';
+import { risqueDit } from './risqueDit.js';
 import { MODELES_MAX, MODELE_TEXTE_MAX, VARIABLES_MODELE, modelesInitiaux, insererVariable, apercuModele, verifierModeles, variablesDe, nouvelIdModele } from '../favorisModeles.js';
 import { lireModelesFavoris, rangerModelesFavoris } from '../favorisModelesLigne.js';
 import { iaOuverte } from '../abonnement/porteIa.js';   // (24 déc., favoris-ia) 19,99 € et plus : chaque message écrit par l'IA
@@ -30,6 +31,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
   const uidRef = React.useRef(uid);
   uidRef.current = uid;
 
+  const [essai, setEssai] = React.useState(0);   // (29 déc., revue messages) « Réessayer » relit les modèles
   React.useEffect(() => {
     let vivant = true; setLu(undefined); setModeles([]); setActif(0); setModifie(false);
     if (!uid) { setLu(null); return undefined; }
@@ -41,7 +43,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
       setLu({ source: m.source });
     });
     return () => { vivant = false; };
-  }, [uid]);
+  }, [uid, essai]);
 
   React.useLayoutEffect(() => {
     const c = curseur.current; if (!c) return;
@@ -75,7 +77,8 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
   };
 
   if (lu === undefined) return <section className="vfm" data-fpm-editeur="" data-fpm-lecture="oui" aria-busy="true"><div className="vfm-squelette" aria-hidden="true"/></section>;
-  if (lu === null) return <section className="vfm" data-fpm-editeur="" data-fpm-passu=""><span className="vfp-pilule"><Icon name="cloudOff" size={14}/>—</span></section>;
+  if (lu === null) return <section className="vfm" data-fpm-editeur="" data-fpm-passu=""><p className="vfp-pilule" role="status"><Icon name="cloudOff" size={14}/>{tr('fpm.passu')}</p>
+    {uid ? <Bouton variante="texte" icone={<Icon name="sync" size={18}/>} onClick={() => setEssai((n) => n + 1)} attrs={{ 'data-fpm-relire': '' }}>{tr('fpm.relire')}</Bouton> : null}</section>;
 
   const pleins = modeles.filter((v) => String(v.texte).trim()).length;
   const i0 = actif >= 0 && actif < modeles.length ? actif : 0;
@@ -110,7 +113,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
               {modeles.length > 1 ? <BoutonIcone libelle={tr('fpm.retirerN', { n: i + 1 })} icone={<Icon name="close" size={18}/>} onClick={() => retirer(i)} attrs={{ 'data-fpm-retirer': i + 1 }}/> : null}
             </div>
             {i === i0 ? puces : null}
-            {!verif.ok && verif.index === i && verif.code !== 'sure' && verif.code !== 'aucun' && String(v.texte).trim() ? <span className="vfp-pilule vfp-pilule-ambre" data-fpm-faute={verif.code}><Icon name="alert" size={14}/>{tr('fpm.faute.' + verif.code)}</span> : null}
+            {!verif.ok && verif.index === i && verif.code !== 'sure' && verif.code !== 'aucun' && String(v.texte).trim() ? <span className="vfp-pilule vfp-pilule-ambre" data-fpm-faute={verif.code}><Icon name="alert" size={14}/>{(verif.code === 'interdit' && risqueDit(v.texte)) || tr('fpm.faute.' + verif.code)}</span> : null}
           </li>
         ))}
       </ol>
@@ -124,7 +127,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
         {!favori ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-vide="">—</p>
           : ap.ok ? <p className="vfm-bulle" data-fpm-apercu-texte="">{ap.texte}</p>
           : ap.raison === 'variable' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-manque={ap.manque.join(',')}>{tr('fpm.nePartPas', { v: ap.manque.map(nomVariable).join(' · ') })}</p>
-          : ap.raison === 'interdit' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-interdit="">{tr('fpm.faute.interdit')}</p>
+          : ap.raison === 'interdit' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-interdit="">{risqueDit(modeles[i0] ? modeles[i0].texte : '') || tr('fpm.faute.interdit')}</p>
           : <p className="vfm-bulle vfm-bulle-vide">—</p>}
       </div>
       <div className="vfm-pied">

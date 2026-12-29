@@ -497,7 +497,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (28 déc., Julien : un litige ouvert doit se retrouver) « Litiges » : les conversations d'une vente en litige ouvert (ou en
   // retour) — la MÊME règle que Ventes → Litiges (src/litigeFil.js), par identité (n° de conversation, n° de transaction).
   const [litIds, setLitIds] = React.useState(null);
-  React.useEffect(() => { let vivant = true; lireLitigesTxn().then((m) => { if (vivant) setLitIds(identitesEnLitige(m, (tx) => etatTxn(tx))); }).catch(() => {}); return () => { vivant = false; }; }, [vinted]);
+  // (29 déc., revue messages) relu quand les conversations CHANGENT (`vintedGarde`, stable d'un rendu à l'autre), pas à chaque rendu du
+  //    parent ; les mêmes identités gardent la même valeur (aucun rendu de plus).
+  const memeIds = (a, b) => a === b || (a instanceof Set && b instanceof Set && a.size === b.size && [...a].every((k) => b.has(k)));
+  React.useEffect(() => { let vivant = true; lireLitigesTxn().then((m) => { if (vivant) { const n = identitesEnLitige(m, (tx) => etatTxn(tx)); setLitIds((av) => (memeIds(av, n) ? av : n)); } }).catch(() => {}); return () => { vivant = false; }; }, [vintedGarde]);
   const nLitigesDe = (l) => (litIds ? l.filter((f) => filEnLitige(f, litIds)).length : 0);
   const filsMontres = vue === 'litiges' ? filsCompte.filter((f) => filEnLitige(f, litIds)) : vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => filNonLu(f) || (anciennesVues && filNonLuAncien(f))) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
   useNouveautes('messages', filsCompte.map((f) => ({ id: f.cle, t: f.at })));   // (21 déc.) le nombre au menu

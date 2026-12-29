@@ -52,6 +52,7 @@ export default {
   "mf.issue.pasSu": {"one": "Unterhaltung für {n} Person nicht neu gelesen: nichts gesendet, neuer Versuch.", "other": "Unterhaltungen für {n} Personen nicht neu gelesen: nichts gesendet, neuer Versuch."},
   "mf.issue.parti": {"one": "Plan gestartet: {n} Nachricht in der Warteschlange.", "other": "Plan gestartet: {n} Nachrichten in der Warteschlange."},
   "mf.issue.refus": "Die Erweiterung hat den Plan nicht übernommen: nichts gesendet.",
+  "mf.issue.indispo": {"one": "{n} Person muss nicht mehr angeschrieben werden: aus dem Plan entfernt.", "other": "{n} Personen müssen nicht mehr angeschrieben werden: aus dem Plan entfernt."},
   "mf.issue.perime": "Plan älter als 7 Tage entfernt: nichts gesendet.",
   "mo.taOffre": "Dein Angebot",
   "mo.sonOffre": "Ihr Angebot",

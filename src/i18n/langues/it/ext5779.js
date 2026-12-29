@@ -19,6 +19,7 @@ export default {
   "excl.vide": "Nessun membro escluso",
   "excl.portee.tous": "Tutti gli account",
   "excl.portee.compte": "Account {nom}",
+  "excl.passu": "Elenco non letto: riprova tra un momento.",
   "excl.erreur": "Non salvato: riprova.",
   "excl.membre": "Membro n. {id}",
   "excl.pq": "Scelto da te, reversibile. Riconosciuto dal numero di membro Vinted; un nome utente digitato viene collegato al suo numero appena un preferito lo mostra.",

@@ -34,6 +34,8 @@ export default {
   "iaJ.passu": "Registro no leído",
   "iaJ.depuis": "Anotado desde el {d}, 30 días",
   "iaJ.effacer": "Borrar",
+  "iaJ.effacerRate": "No borrado: vuelve a intentarlo.",
+  "iaJ.cetArticle": "este artículo",
   "iaJ.effacer_t": "¿Borrar este registro?",
   "iaJ.aujourdhui": "Hoy",
   "iaJ.plus": "Ver más",

@@ -76,7 +76,7 @@ async function verifier(M, S, bgCtx) {
   dit(/passerProgramme\(\{ programme, conversations: conv, cochables:/.test(pf) && /trierProgramme\(programme,\s*conversations,/.test(S.regle) && /const ids = t\.envoyer\.filter/.test(S.regle) && /lotsParTexte\(programme, ids\)/.test(S.regle), 'D3 la commande ne part qu\'aux personnes que la règle laisse passer', '');
   dit(/if \(!vueMessages \|\| !programme \|\| p\.porte/.test(pf), 'D4 porte fermée ⇒ le programme attend (rien ne part)', '');
   dit(/indisponible=\{!porteOk \|\| /.test(fm) && /'data-vmf-permis': porteOk && n \? 'oui' : 'non'/.test(fm), 'D5 extension pas connectée ⇒ « Envoyer » visible, éteint, la raison dite', '');
-  dit(/x\.etat === 'envoye'/.test(fm) && /some\(\(id\) => !vus\.has\(id\)\)/.test(fm) && /etatBouton === 'envoye'/.test(fm), 'D6 « Envoyé » et l\'avion seulement quand la file RELIT un envoi', '');
+  dit(/const relus = S\.envoyes\.filter\(\(x\) => x\.etat === 'envoye'\)/.test(fm) && /some\(\(id\) => !vus\.has\(id\)\)/.test(fm) && /etatBouton === 'envoye'/.test(fm), 'D6 « Envoyé » et l\'avion seulement quand la file RELIT un envoi', '');
   dit(S.file.includes('export const RYTHMES_FAVORIS=Object.freeze({normal:Object.freeze([40000,90000]),prudent:Object.freeze([120000,240000])});') && S.file.includes('export const PLAGE_BORNES_MS=Object.freeze([20000,240000]);')
     && /pauseMin:\s*20\b/.test(S.cadence) && /pauseMax:\s*60\b/.test(S.cadence), 'D7 rythmes et bornes inchangés (file : 40–90 s / 2–4 min, plage 20 s–4 min ; cadence par défaut 20–60 s)', '');
   return res;
@@ -106,7 +106,7 @@ async function verifier(M, S, bgCtx) {
       ['programme sans la règle', { regle: S.regle.replace('const ids = t.envoyer.filter', 'const ids = programme.cibles.map((c) => c.id).filter') }, /^D3/],
       ['bouton allumé sans porte', { fm: S.fm.replace('indisponible={!porteOk || ', 'indisponible={') }, /^D5/],
       ['porte ignorée', { pf: S.pf.replace('if (!vueMessages || !programme || p.porte', 'if (!vueMessages || !programme') }, /^D4/],
-      ['« Envoyé » au toucher', { fm: S.fm.replace("x.etat === 'envoye'", "x.etat === 'attente'") }, /^D6/],
+      ['« Envoyé » au toucher', { fm: S.fm.replace("const relus = S.envoyes.filter((x) => x.etat === 'envoye')", "const relus = S.envoyes.filter((x) => x.etat === 'attente')") }, /^D6/],
       ['l\'acheteur ne compte plus (extension)', { bgMut: true }, /^C1/],
     ];
     for (const [nom, o, attendu] of sMut) {

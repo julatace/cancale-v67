@@ -21,3 +21,11 @@
 .iaa-c { display: grid; min-width: 0; } .iaa-c b { font-weight: 600; font-size: 14.5px; line-height: 21px; overflow-wrap: anywhere; } .iaa-c small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, var(--n-gris)); overflow-wrap: anywhere; } .iaa-c .iaa-pq { color: var(--n-encre); }
 .iaa-e { display: flex; align-items: center; justify-content: flex-end; gap: 12px; } .iaa-q { display: grid; justify-items: end; gap: 1px; text-align: right; } .iaa-q em { font: 600 13.5px/19px var(--n-police); font-style: normal; color: var(--n-encre); font-variant-numeric: tabular-nums; } .iaa-q em[data-iaa-etat="envoyee"] { color: var(--vrm-vif, var(--n-teal)); } .iaa-q em:is([data-iaa-etat="pasenvoyee"], [data-iaa-etat="essai"]) { color: var(--n-encre-2, var(--n-gris)); } .iaa-q time { font-size: 12.5px; line-height: 17px; color: var(--n-encre-2, var(--n-gris)); font-variant-numeric: tabular-nums; } .iaa a.ij-b { display: inline-grid; place-items: center; flex: none; text-decoration: none; }
 @media (max-width: 743px) { .iaa-l { grid-template-columns: 44px minmax(0, 1fr); } .iaa-ph { width: 44px; height: 44px; } .iaa-e { grid-column: 2; justify-content: space-between; } .iaa-q { justify-items: start; text-align: left; } }
+
+/* (29 déc., revue messages) La teinte reste RARE (§7) : seule la marque « envoyé » du journal la porte. Les nombres des filtres, les
+   heures, les titres d'une action ouverte, les réglages allumés et « envoyée » d'Activité passent à l'encre ; le filtre choisi est plein
+   d'encre. (Préfixé `.ij` : plus précis que les règles de journalIa.css.) */
+.ij .ij-f i, .ij .iav-c li time, .ij .ij-d h4, .ij .iav-o i[data-on="true"] { color: var(--n-encre); }
+.ij .ij-f button[aria-pressed="true"] { border-color: var(--n-encre); background: var(--n-encre); color: var(--n-carte, #fff); }
+.ij .ij-f button[aria-pressed="true"] i { color: inherit; }
+.ij .iaa-q em[data-iaa-etat="envoyee"] { color: var(--n-encre); }

@@ -77,6 +77,16 @@ export function raisonPorte(v) {
   if (r === 'tout-arrete') return 'toutArrete';
   if (r === 'captcha') return 'verification';
   if (r === 'pause') return 'pauseVinted';
+  // (29 déc., revue messages) la vraie raison, courte — jamais « pas connectée » pour un compte restreint ou une session expirée.
+  if (r === 'pas-ouvert') return 'pasOuvert';
+  if (r === 'session') return 'session';
+  if (r === 'compte-restreint' || r === 'compte-restreint-sans-date') return 'restreint';
+  if (r === 'compte-suspendu' || r === 'compte-banni') return 'bloque';
+  if (r === 'page-vinted') return 'pageVinted';
+  if (r === 'passu') return 'passu';
+  if (r === 'nav-plusieurs') return 'deuxExt';
+  if (r === 'nav-vrm' || r === 'nav-autre-vrm') return 'vrm';
+  if (r === 'ici-seulement') return 'ordi';
   return 'connexion';
 }
 
@@ -142,7 +152,7 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     else if (prochain > maintenant) { etat = 'prochain'; jusqua = prochain; }
     else etat = 'attente';
   } else if (total) {
-    etat = (live && live.fin === 'arret') || jobsLot.some((j) => j.etat === 'annule') ? 'arrete' : 'fini';
+    etat = (live && live.fin === 'arret') || jobsLot.some((j) => j.etat === 'annule' && str(j.raison) !== 'exclu') ? 'arrete' : 'fini';   // (29 déc.) un membre exclu en route n'« arrête » pas l'envoi
   }
 
   const ok = !!(porte && porte.ok);

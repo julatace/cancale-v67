@@ -34,6 +34,8 @@ export default {
   "iaJ.passu": "Journal pas lu",
   "iaJ.depuis": "Noté depuis le {d}, gardé 30 jours",
   "iaJ.effacer": "Effacer",
+  "iaJ.effacerRate": "Pas effacé : réessaie.",
+  "iaJ.cetArticle": "cet article",
   "iaJ.effacer_t": "Effacer ce journal ?",
   "iaJ.aujourdhui": "Aujourd’hui",
   "iaJ.plus": "Voir la suite",
