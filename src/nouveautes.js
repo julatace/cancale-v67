@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 déc., lot ebay-achats — Julien : « eBay, ça doit être plus beau, en raccord avec VRM » ; « Retours, améliorer un peu le design »)
+  { id: 'ebay-plus-beau', date: '2026-12-29', titre: 'L’espace eBay, redessiné', phrase: 'Vignettes, états en couleur douce, tout aligné.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'achats-retours-frise', date: '2026-12-29', titre: 'Retours : où en est chacun', phrase: 'Demandé, renvoyé, reçu, remboursé : en un coup d’œil.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ru-pas]' },
   // (29 déc., lot kops-achats — Julien : « tout doit être parfait avec Kops ») L'état d'un achat Kops suit SON colis (n° de suivi lu
   // chez le transporteur, retrait prouvé ⇒ « À confirmer ») ; « Achat via Kops · <état> » sur ses e-mails ; sur Kops, le petit logo seul.
   { id: 'kops-achats-suivis', date: '2026-12-29', titre: 'Achats Kops : l’état suit le colis', phrase: 'Suivi par son numéro, et « via Kops » sur tes e-mails.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
