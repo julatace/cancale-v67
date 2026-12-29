@@ -124,7 +124,7 @@ function Reste({ T, montant }) {
   // (27 déc., Julien : « aucune rigueur ») Un prix d'achat qui manque n'est pas une dépense : le reste attend, ce qui est sûr tient dans des carrés.
   if (!R.complet) return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': '', 'data-dg-recu': String(C(R.recu)) }}><p className="gx-val"><b>—</b><span className="gx-couv">{tr('q4.pasCalculable')}</span></p>
     <Carres attrs={{ 'data-dg-achats-an': AA && AA.total != null ? String(Math.round(AA.total * 100)) : '' }} L={[[tr('dg.t.recuC'), eur(C(R.recu)), tr('q4.nVentes', { n: R.n })], ...(R.sansCotis ? [] : [[tr('dg.t.cotis'), R.cotisations == null ? '—' : '≈ ' + eur(C(R.cotisations)), '']]), achatsCarre,
-      ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.n)}` : '']]}/></CadreT>;
+      ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.nBenef != null ? R.nBenef : R.n)}` : '']]}/></CadreT>;
   const ca = C(R.recu), fin = C(R.reste), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('q4.nVentes', { n: R.n }), a: 0, b: ca }];
   let x = ca; const moins = (k, t, v) => { if (!(v > 0)) return; L.push({ k, t, v: -v, a: x - v, b: x }); x -= v; };
   // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel. (29 déc., revue) Les trois retraits suivants étaient

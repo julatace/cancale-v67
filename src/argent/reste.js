@@ -16,7 +16,7 @@ export function cascadeDe(B, base = null) {
   const cotis = B.sansCotis ? null : base ? (base.cotis == null ? null : base.cotis) : B.cotis;
   const complet = manque === 0 && memes && B.nCout > 0 && B.net != null && (B.sansCotis || cotis != null);
   const reste = complet ? (c(recu) - c(B.cout) - c(frais || 0) - c(B.charges) - c(cotis || 0)) / 100 : null;
-  return { recu, n, manque, achats: B.nCout ? B.cout : null, frais, charges: B.charges, cotisations: cotis, sansCotis: !!B.sansCotis, reste, complet, connus: B.nCout,
+  return { recu, n, manque, achats: B.nCout ? B.cout : null, frais, charges: B.charges, cotisations: cotis, sansCotis: !!B.sansCotis, reste, complet, connus: B.nCout, nBenef: Number(B.n) || 0,
     sur: B.netConnu == null ? null : { n: B.nCout, v: B.netConnu }, raison: complet ? '' : manque ? 'achats' : !memes ? 'ventes' : B.net == null ? 'frais' : 'cotisations', memes, fraisInconnus: Number(B.fraisInconnus) || 0 };
 }
 

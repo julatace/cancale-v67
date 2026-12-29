@@ -36855,7 +36855,8 @@ function AppCoeur() {
         const freqU = load('vinted_urssaf_freq', null);
         const rythmeU = freqU === 'mensuel' || freqU === 'trimestriel' ? freqU : null;
         const r=urssafConcerne() && rythmeU ? rappelUrssaf({ freq: rythmeU, declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
-        if(urssafConcerne() && !rythmeU) items.push({icon:'🧾', ic:'receipt', text:tr('dg.nj.rythme'), sub:tr('dg.nj.rythmeSous'), n:1, tab:'argent_declarer', jr:true, job:'urssaf'});
+        // Pas une carte de reproche (§2.10) : la question ne vient qu'aux jours où un rappel MENSUEL viendrait (début de mois, échéance proche).
+        if(urssafConcerne() && !rythmeU && rappelUrssaf({ freq: 'mensuel', declare: lireDeclarations(), ligne: ligneU })) items.push({icon:'🧾', ic:'receipt', text:tr('dg.nj.rythme'), sub:tr('dg.nj.rythmeSous'), n:1, tab:'argent_declarer', jr:true, job:'urssaf'});
         else if(r) {
           const ymsU = Array.isArray(r.mois) ? r.mois : [];
           const periodeU = ymsU.length > 1 ? `${tr('dg.trimestreCourt', { q: String(Math.floor((Number(ymsU[0].slice(5, 7)) - 1) / 3) + 1) })} ${ymsU[0].slice(0, 4)}`
