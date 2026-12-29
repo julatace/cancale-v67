@@ -58,7 +58,7 @@ import { RangeePublications } from '../enAttente/publicationsEntree.jsx';   // (
 import PlaceDossier from '../enAttente/PlaceDossier.jsx';   // (8 déc., cases-fixes) sa place, tenue pendant l'import
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
-import { sitesProposes, estBientotIci } from '../plateformesOuvertesApp.js';
+import { sitesProposes, estBientotIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
 import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { BoutonBlanc } from '../natif/v4.jsx';
@@ -390,7 +390,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // et des totaux (`lireAnnoncesEgalite` : en pause ⇒ « bloque »), aucune action proposée.
   const { pause: pauseCB, bloques: bannisCB } = useComptesBloques();
   const accounts = accountsTous || [];
-  const cleBloques = [...(pauseCB || [])].sort().join(',') + '|' + [...(bannisCB || [])].sort().join(',');
+  // (29 déc., contre-revue) La lecture écarte les sites « Bientôt » (`lireAnnoncesEgalite`) : tant que le propriétaire n'est pas lu,
+  // « pas su » = Vinted seul. La liste ouverte fait donc partie de la clé de lecture — lue ensuite (Julien sur un appareil neuf),
+  // Annonces RELIT au lieu de garder (et publier comme complète) une lecture faite sans Leboncoin, eBay, Vestiaire.
+  const { ouvertes: ouvertesPO } = usePlateformesOuvertes();
+  const cleBloques = [...(pauseCB || [])].sort().join(',') + '|' + [...(bannisCB || [])].sort().join(',') + '|' + [...(ouvertesPO || [])].sort().join(',');
   const cleComptes = (accounts || []).map((a) => String((a && a.vinted_user_id) || '')).sort().join(',');
   // (intégration 21 nov.) La mémoire de la dernière lecture tient aussi compte des comptes bloqués (une pause change la liste).
   const memo = _derniereLecture.cle && _derniereLecture.cle === cleLecture(cleComptes + '|' + cleBloques) ? _derniereLecture : null;
