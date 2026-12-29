@@ -662,6 +662,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (23 déc., navigation par espaces) Dans l'ESPACE d'un site, la plateforme EST l'espace : la rangée ne propose que CE site (une
   // pilule seule, cachée par `seulCache`) — les comptes restent. Hors espace, rien ne change.
   const sitesBarreVus = siteEspAE ? sitesBarre.filter((o) => o.cle === siteEspAE) : sitesBarre;
+  // (29 déc., coutures — Julien : « la vente eBay qui renvoyait sur Vinted… tout doit être irréprochable ») Dans l'ESPACE d'un site, le
+  // « ⋯ » d'Annonces ne propose JAMAIS l'écran d'un AUTRE site : « Écran eBay » / « Tout eBay » posaient l'espace eBay depuis
+  // Vinted · Annonces (un toucher qui atterrissait chez un autre site). Les outils d'un site restent dans SON espace ; hors espace
+  // (Annonces tous sites), rien ne change. Banc : scripts/bancs/coutures-vinted-annonces.cjs (E3).
+  const ecransReliesVus = siteEspAE ? (Array.isArray(ecransRelies) ? ecransRelies : []).filter((s) => s === siteEspAE) : ecransRelies;
+  const onEcranSiteVu = !onEcranSite ? null : siteEspAE ? (s) => { if (s === siteEspAE) onEcranSite(s); } : onEcranSite;
   const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
@@ -1221,7 +1227,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
-      onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
+      onEcranSite={onEcranSiteVu} ecransRelies={ecransReliesVus} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
