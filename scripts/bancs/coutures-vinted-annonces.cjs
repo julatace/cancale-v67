@@ -22,7 +22,7 @@ require('./_porte-banc.cjs');
 'use strict';
 process.env.BANC_DESIGN_V2 = 'defaut';
 const path = require('path'), fs = require('fs');
-const { ouvrir, base, srv, PORT, chromium } = require('./design-passe.cjs');
+const { ouvrir, base, srv, PORT, chromium, UID } = require('./design-passe.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let ok = 0, ko = 0;
@@ -82,14 +82,15 @@ const entrees = (pg) => pg.evaluate(() => {
 const fermer = async (pg) => { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
 const capt = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 
-async function largeur(nav, W, erreurs) {
+async function largeur(_nav, W, erreurs) {
   const tel = W < 700, t = `[${W}]`;
   // La machine des bancs est partagée : un onglet qui tombe au chargement (mémoire) est rouvert, jusqu'à trois fois.
   let o = null, pg = null;
   const rouvrir = async () => {
     if (o) { erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close().catch(() => {}); o = null; }
     for (let essai = 0; essai < 3 && !o; essai++) {
-      const x = await ouvrir(nav, { W, sombre: tel, b: donnees(), url: '/?tab=journee' });
+      const x = await ouvrir(await navigateur(), { W, sombre: tel, b: donnees(), url: '/?tab=journee' }).catch((e) => { console.log(`  ℹ️ ${t} contexte refusé (${String(e.message).slice(0, 50)})`); return null; });
+      if (!x) continue;
       x.pg.setDefaultTimeout(120000);
       try { await pret(x.pg); await x.pg.evaluate(() => 1); o = x; } catch (e) { console.log(`  ℹ️ ${t} onglet tombé au chargement (${String(e.message).slice(0, 60)}), rouvert`); await x.ctx.close().catch(() => {}); }
     }
@@ -293,6 +294,21 @@ async function largeur(nav, W, erreurs) {
     }
   }
   });
+  // ── E8 « À régler » en tête d'Annonces : dans l'espace Vinted, aucun groupe d'un AUTRE site (son geste ouvrait l'espace eBay). Le
+  // résumé gardé sur l'appareil (src/designV2/aRegler.js, la forme réelle) porte un groupe eBay et un groupe Vinted — le témoin.
+  await phase('a-regler', async () => {
+    const at = Date.now();
+    await pg.evaluate(({ uid, at }) => { localStorage.setItem('vrm_a_regler_v1:' + uid, JSON.stringify({ at, g: [
+      { id: 'banc-ebay', titre: 'Banc eBay', detail: '', n: 2, onglet: 'annonces', ambre: true, tab: 'plat_ebay', gesteTxt: '', site: 'ebay' },
+      { id: 'banc-vinted', titre: 'Banc Vinted', detail: '', n: 1, onglet: 'annonces', ambre: true, tab: 'annonces', gesteTxt: '', site: 'vinted' }] })); }, { uid: UID, at });
+    await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=garage', { waitUntil: 'domcontentloaded' }); await pret(pg);
+    await aller('vinted', 'annonces'); await pg.waitForTimeout(2500);
+    const g = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-regler-groupe]')].filter((x) => x.getClientRects().length && !x.closest('[inert]')).map((x) => x.getAttribute('data-v2-regler-groupe')));
+    await capt(pg, `${W}-a-regler`);
+    console.log(`  ℹ️ ${t} à régler : ${JSON.stringify(g)}`);
+    if (g.includes('banc-vinted')) dit(!g.includes('banc-ebay'), `E8 ${t} « À régler » de Vinted · Annonces ne montre aucun groupe eBay`, g);
+    else console.log(`  ℹ️ ${t} E8 : le témoin Vinted n'est pas montré (résumé remplacé par Aujourd'hui) — rien jugé`);
+  });
   await phase('plus-espace', async () => {
   // Le « Plus » de l'espace : Comptes, Réglages Vinted — l'espace Vinted reste (page collante).
   for (const id of ['comptes', 'reglages']) {
@@ -305,13 +321,21 @@ async function largeur(nav, W, erreurs) {
   });
   if (o) { erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close().catch(() => {}); }
 }
+// Le navigateur : relancé s'il est tombé (machine partagée, mémoire).
+let nav = null;
+async function navigateur() {
+  if (nav && nav.isConnected()) return nav;
+  if (nav) await nav.close().catch(() => {});
+  nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  return nav;
+}
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  await navigateur();
   const erreurs = [];
   try { for (const W of (process.env.LARGEUR ? process.env.LARGEUR.split(',').map(Number) : [390, 1512])) await largeur(nav, W, erreurs); }
   catch (e) { dit(false, 'le banc va au bout', String(e && e.stack || e).slice(0, 600)); }
   dit(!erreurs.length, 'Z aucune erreur de page', erreurs.slice(0, 5));
-  await nav.close(); try { srv.close(); } catch (_) {}
+  if (nav) await nav.close().catch(() => {}); try { srv.close(); } catch (_) {}
   console.log(`\ncoutures-vinted-annonces : ${ok} ✅ · ${ko} ❌`); process.exit(ko ? 1 : 0);
 })();
