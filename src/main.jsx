@@ -243,6 +243,9 @@ const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathn
 import { suivreRangeesDefilantes } from './rangeesDefilantes.js';
 import './abonnement/porteIa.js';   // (23 déc.) pose la porte de l'IA (plan courant, règle unique) dans iaNavigateur
 if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilantes(); else document.addEventListener('DOMContentLoaded', suivreRangeesDefilantes); }
+// (29 déc., revue coque) L'app s'est ouverte : la page « Pas de réseau » du service worker (public/sw.js) pourra de nouveau
+// réessayer seule une fois, à la prochaine coupure.
+try { sessionStorage.removeItem('vrm_sw_reessai'); } catch (_) {}
 
 // ⚠️ DERNIER FILET : même si l'application entière tombe (erreur AVANT que le
 // garde-fou d'écran soit monté), on ne laisse jamais une page blanche. Une page

@@ -759,16 +759,27 @@ self.addEventListener('fetch', event => {
         // qui rend l'app inaccessible est pire que pas de secours. On renvoie
         // une petite page qui explique et propose de réessayer — jamais un
         // cul-de-sac. Elle réessaie une fois toute seule, sans boucler.
+        // (29 déc., revue coque) Elle dit CE qui manque (le réseau) et le geste ; sombre comme l'app (clair seulement si
+        // c'est SON choix, mêmes réglages que public/demarrage-theme.js) ; elle réessaie UNE fois (marque de l'onglet), puis
+        // au retour du réseau (`online`) — plus un rechargement toutes les 4 s, sans fin.
         return new Response(
           '<!doctype html><html lang="fr"><head><meta charset="utf-8">' +
           '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<title>VRM</title></head>' +
-          '<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f6f7f9;color:#14181d;display:flex;min-height:100vh;align-items:center;justify-content:center">' +
+          '<meta name="theme-color" content="#0B0B0D">' +
+          '<title>VRM</title><style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0B0B0D;color:#F4F4F5;display:flex;min-height:100vh;align-items:center;justify-content:center}' +
+          '.d{color:#A1A1AA}.b{border:none;background:#F4F4F5;color:#0B0B0D;border-radius:12px;min-height:44px;padding:0 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}' +
+          'html.c body{background:#F2F2F7;color:#1C1C1E}html.c .d{color:#636366}html.c .b{background:#1C1C1E;color:#fff}</style></head>' +
+          '<body data-vrm-sw-secours="">' +
           '<div style="max-width:360px;padding:24px;text-align:center">' +
-          '<div style="font-size:17px;font-weight:700;margin-bottom:8px">Connexion en cours…</div>' +
-          '<div style="font-size:13px;color:#5b6675;line-height:1.5;margin-bottom:16px">La page n\'a pas pu se charger. Tes données sont intactes.</div>' +
-          '<button onclick="location.reload()" style="border:none;background:#14181d;color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer">Réessayer</button>' +
-          '<script>setTimeout(function(){location.reload()},4000)</script>' +
+          '<div style="font-size:17px;font-weight:700;margin-bottom:8px">Pas de réseau</div>' +
+          '<div class="d" style="font-size:13px;line-height:1.5;margin-bottom:16px">Reconnecte-toi à Internet, puis touche « Réessayer ». Tes données sont intactes.</div>' +
+          '<button class="b" onclick="location.reload()">Réessayer</button>' +
+          '<script>(function(){function l(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}' +
+          'try{var m=l("vrm_apparence"),a=l("vinted_dark"),h=new Date().getHours(),s=false;try{s=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}' +
+          'if(m!=="clair"&&m!=="sombre"&&m!=="auto"&&m!=="soir")m=a===false?"clair":"sombre";' +
+          'var c=m==="clair"||(m==="auto"&&!s)||(m==="soir"&&h>=7&&h<19);if(c){document.documentElement.className="c";var t=document.querySelector("meta[name=theme-color]");if(t)t.setAttribute("content","#F2F2F7")}}catch(e){}' +
+          'addEventListener("online",function(){location.reload()});' +
+          'try{if(!sessionStorage.getItem("vrm_sw_reessai")){sessionStorage.setItem("vrm_sw_reessai","1");setTimeout(function(){location.reload()},4000)}}catch(e){}})()</script>' +
           '</div></body></html>',
           { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
         );
