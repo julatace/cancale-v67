@@ -7124,7 +7124,9 @@ const _indexBordsListeVide = [];
 // (23 nov.) La demande « ouvre Relier » d'Aujourd'hui, prise par Achats à son arrivée (voir `ouvrirGlisser`).
 const DEMANDE_GLISSER = { at: 0 };
 function demanderRelier(onNav) { DEMANDE_GLISSER.at = Date.now(); if (onNav) onNav('achats'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 0); }
-const VENT_PAR_RECU = new WeakMap();   // (29 déc., revue achats) la ventilation d'une ligne de reçu, lue une fois
+const VENT_PAR_RECU = new WeakMap();
+// (29 déc., revue achats) Un contenu calculé seulement quand il est rendu (un menu fermé ne le rend pas).
+function RenduDiffere({ rendre }) { return rendre(); }   // (29 déc., revue achats) la ventilation d'une ligne de reçu, lue une fois
 const INFOS_ACHATS_AUCUNE = Object.freeze({});   // (24 nov.) « rien à lire » : un seul objet vide, jamais modifié
 // (30 nov., bugs-iphone — « ça vibre de partout ») LA PLACE DES ALERTES DE TÊTE DE MA JOURNÉE. Elles viennent de la cloche
 // (`alertesLues`), souvent 1 à 3 s après le reste de l'écran : posées en tête, elles poussaient tout l'écran de 74 à 88 px
@@ -19524,8 +19526,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const importesParTx = useMemo(() => new Map((Array.isArray(achatsIdentite) ? achatsIdentite : []).filter((a) => a && a._importe).map((a) => [String(a.transaction_id), a])), [achatsIdentite]);
   // (29 déc., revue achats) La ventilation d'un reçu se lit UNE fois par ligne lue (`VENT_PAR_RECU`, oubliée avec la ligne) : elle
   // repassait tout le texte de l'e-mail à chaque proposition, à chaque rendu de Ventes. Une copie rendue : personne ne touche la mise en mémoire.
-  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); if (!r) return ventilationImport(importesParTx.get(String(tx)) || null);
-    let v = VENT_PAR_RECU.get(r); if (!v) { v = ventilationRecuAchat(r.texte); VENT_PAR_RECU.set(r, v); } return v ? { ...v, lignes: Array.isArray(v.lignes) ? v.lignes.slice() : v.lignes } : v; };
+  const ventilationLue = (r) => { let v = VENT_PAR_RECU.get(r); if (!v) { v = ventilationRecuAchat(r.texte); VENT_PAR_RECU.set(r, v); } return v ? { ...v, lignes: Array.isArray(v.lignes) ? v.lignes.slice() : v.lignes } : v; };
+  const ventilationDeTx = (tx) => { const r = indexRecusAchat.get(String(tx)); return r ? ventilationLue(r) : ventilationImport(importesParTx.get(String(tx)) || null); };
   // (19 nov., décision de Julien « 2 oui ») LE PRIX D'ACHAT SE POSE SEUL, DEPUIS LE REÇU — la règle : src/prixAchatRecu.js
   // (un article relié à SON achat, prix vide, pas un lot, reçu lu et juste). Ne part que sur des lectures COMPLÈTES :
   // le nuage chargé, les achats lus, les reçus lus, les lots su (`infosAchatsLues`) ; une saisie n'est jamais écrasée
@@ -31365,7 +31367,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return v;
             };
             const nFiltres = nombreChoisis(choixF) + (filtreAchatsT.periode !== 'tout' ? 1 : 0);
-            const corpsFiltres = Array.isArray(lignesP) ? (
+            // (29 déc., revue achats) Les options des 7 filtres (et leurs nombres) ne se comptent que quand « Filtres » est OUVERT :
+            // le menu et la feuille ne rendent leur contenu qu'ouverts — avant, chaque rendu d'Achats les recomptait sur toute la liste.
+            const corpsFiltres = Array.isArray(lignesP) ? <RenduDiffere rendre={() => (
               <div className="ac-filtres" data-ac-filtres="">
                 <div className="ac-filtre" data-ac-filtre="periode">
                   <p className="ac-filtre-titre">{tr('tableau.filtre.periode')}</p>
@@ -31380,7 +31384,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         <span>{libelleOption(cle, x.valeur)}</span><span className="ac-puce-n">{x.n.toLocaleString(localeCourante())}</span></button>))}</div>
                   </div>; })}
                 {nFiltres ? <button type="button" className="n-tt-lien" data-ac-filtres-effacer="" onClick={() => { setFiltreAchatsT((f) => ({ ...f, periode: 'tout' })); setFiltresAchatsArt((f) => { const n = { ...f, choix: {} }; ecrireChoixFiltres('achats', n); return n; }); }}>{tr('tableau.effacerFiltres')}</button> : null}
-              </div>) : null;
+              </div>)}/> : null;
             const menusA = [{ cle: 'filtres', droite: true, libelle: nFiltres ? tr('ac.filtresN', { n: nFiltres }) : tr('ac.filtres'), corps: corpsFiltres, actif: nFiltres > 0, icone: <Icon name="filter" size={16}/>, attrs: { 'data-ac-filtres-n': String(nFiltres) } }];
             // (17 déc., lot lots-achetes) La rangée d'un achat EN LOT ouvre « Suivi du lot » ; « Détails » y rouvre la fiche de l'achat.
             const ouvrirA = (l) => { if (l && l.o && suivisLots.has(String(l.o.transaction_id))) { setLotSuiviTx(String(l.o.transaction_id)); return; } ouvrirDetailA(l); };
