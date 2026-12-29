@@ -1,4 +1,4 @@
-// (Ces composants vivent dans App.jsx lui-même : lu tel quel, sans recoller src/ecrans/*.jsx.)
+// (CompteVente vit dans App.jsx, LigneVenteCompacte dans src/ecrans/PiecesEcrans.jsx depuis le 29 déc. : chacun lu tel quel.)
 // LA MÊME ENTRÉE VERS LA FICHE DEPUIS LES TROIS PLATEFORMES (Vinted, Leboncoin, eBay).
 // (14 nov., proposition 62) Toucher la ligne d'une vente ouvre LA fiche de la paire (src/ficheLigne.js), désignée par les N°
 // trouvés PAR IDENTITÉ (`numerosArticle`) — avant, le toucher ouvrait un tiroir puis « Fiche article N°… → ». Le vrai
@@ -11,7 +11,10 @@ const racine=path.resolve(__dirname,'../..');
  const bout=(debut)=>{const a=s.indexOf(debut);assert.ok(a>=0,'introuvable : '+debut);const b=s.indexOf('\nfunction ',a+10);return s.slice(a,b);};
  const compte=s.slice(s.indexOf('const TEXTE_COMPTE_PAS_SU ='),s.indexOf('\nfunction ',s.indexOf('function CompteVente(')+10));
  assert.ok(compte.includes('function CompteVente(')&&compte.includes('const compteFourni'),'CompteVente introuvable');
- const composant=bout('function LigneVenteCompacte(');
+ // (29 déc.) `LigneVenteCompacte` est sorti d'App.jsx vers src/ecrans/PiecesEcrans.jsx (« Vitesse : pièces d'écrans sorties d'App.jsx »,
+ // code inchangé) : lu là, tel quel ; CompteVente et cleNum restent dans App.jsx.
+ const pieces=fs.readFileSync(path.join(racine,'src/ecrans/PiecesEcrans.jsx'),'utf8');
+ const composant=(()=>{const a=pieces.indexOf('function LigneVenteCompacte(');assert.ok(a>=0,'introuvable : function LigneVenteCompacte( (src/ecrans/PiecesEcrans.jsx)');assert.ok(!s.includes('function LigneVenteCompacte('),'LigneVenteCompacte en double (App.jsx et PiecesEcrans.jsx)');return pieces.slice(a,pieces.indexOf('\nfunction ',a+10));})();
  const cleNum=s.slice(s.indexOf('const cleNum = (v) => {'),s.indexOf('\n};\n',s.indexOf('const cleNum = (v) => {'))+4);assert.ok(cleNum.length>20);
  const bundle=await esbuild.build({stdin:{resolveDir:path.join(racine,'src'),loader:'jsx',contents:`
  import React from 'react';import ReactDOM from 'react-dom/client';import {createPortal} from 'react-dom';
