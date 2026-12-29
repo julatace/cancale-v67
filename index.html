@@ -514,6 +514,8 @@
     .vrm-pastille-presentation svg { opacity: .55; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vrm-pastille-presentation { background: #18181B; color: #F4F4F5; border-color: #3F3F46; } :root:not([data-theme="light"]) .vrm-pastille-presentation-pt { background: #3FD49A; } }
     [data-theme="dark"] .vrm-pastille-presentation, .vrm-dark .vrm-pastille-presentation { background: #18181B; color: #F4F4F5; border-color: #3F3F46; }
+    /* (29 déc., revue coque) Le point suit aussi le CHOIX de l'app (sombre par défaut), pas seulement celui du système. */
+    [data-theme="dark"] .vrm-pastille-presentation-pt, .vrm-dark .vrm-pastille-presentation-pt { background: #3FD49A; }
 </style>
   <!-- (6 nov.) L'ÉCRAN DE DÉMARRAGE — avant tout JavaScript. Julien : « je veux qu'il y
        ait de vrais écrans de chargement ». Il couvre le téléchargement de l'app, la

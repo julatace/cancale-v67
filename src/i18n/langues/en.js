@@ -1206,6 +1206,8 @@ export default {
   "reglages.sms.actif": "On",
   "reglages.sms.coupe": "Off",
   "reglages.sombre.desc": "Dark background, easier in the evening.",
+  "reglages.sombre.descAuto": "Automatic: like your iPhone or computer.",
+  "reglages.sombre.descSoir": "In the evening: dark from 7 pm to 7 am, light by day.",
   "reglages.sombre.lib": "Dark mode",
   "reglages.statut.desc": "Are the database, emails and notifications working?",
   "reglages.statut.lib": "VRM status",

@@ -1211,6 +1211,8 @@ export default {
   "reglages.sms.actif": "Activé",
   "reglages.sms.coupe": "Coupé",
   "reglages.sombre.desc": "Fond sombre, plus doux le soir.",
+  "reglages.sombre.descAuto": "Automatique : comme ton iPhone ou ton ordinateur.",
+  "reglages.sombre.descSoir": "Le soir : sombre de 19 h à 7 h, clair le jour.",
   "reglages.sombre.lib": "Mode sombre",
   "reglages.statut.desc": "La base, les e-mails et les notifications fonctionnent-ils ?",
   "reglages.statut.lib": "État de VRM",
