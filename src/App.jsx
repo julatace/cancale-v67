@@ -20058,7 +20058,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // (9 déc., maquette v4 — deux ronds au plus en haut) Au téléphone, le « + » (Nouveau) et Messages quittent la barre du haut des
   // onglets validés : le « + » est en tête de Gestion du Menu (le « ⋯ » de la barre l'ouvre) ; Messages reste la bulle d'Aujourd'hui
   // (maquettes 01 et 23 : le Menu du téléphone ne le porte pas, rien en double avec la barre du haut).
-  const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
+  const nouveauV4 = { cle: 'nouveau-v4', sansPage: true, libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
   // (12 déc., onglets-justes — regard extérieur P3) « Favoris » s'ouvrait seulement dans le panneau de l'extension : sans elle,
   // un message et rien d'autre (au téléphone), la barre latérale allumée sur Aujourd'hui (à l'ordinateur). L'extension prête ⇒
   // son panneau, comme avant (décision du 1er déc.) ; sinon l'écran Favoris de VRM (Messages › Favoris), en lecture seule, qui
@@ -20090,10 +20090,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
   // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
   // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
-  const scannerFiligrane = { cle: 'scanner-filigrane', libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
+  const scannerFiligrane = { cle: 'scanner-filigrane', sansPage: true, libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
   // (21 déc., scanner-colis) « Scanner colis » À CÔTÉ de « Scanner photo » : le scanner de colis (src/ScannerRetrouver.jsx, le même
   // que le « + », la barre du haut, Ventes et Achats — aucun second scanner). Ouvert d'ici, la fiche trouvée RESTE à l'écran.
-  const scannerColis = { cle: 'scanner-colis', libelle: tr('scc.menu'), icone: <Icon name="box" size={taille}/>, onChoisir: () => ouvrirRetrouver('menu'), attrs: { 'data-n-plus-entree': 'scanner-colis', 'data-scc-menu': '' } };
+  const scannerColis = { cle: 'scanner-colis', sansPage: true, libelle: tr('scc.menu'), icone: <Icon name="box" size={taille}/>, onChoisir: () => ouvrirRetrouver('menu'), attrs: { 'data-n-plus-entree': 'scanner-colis', 'data-scc-menu': '' } };
   // ⚠️ (22 déc., admin-visible — Julien : « plutôt dans les 3 petits points pour moi ») « Administration » : au PROPRIÉTAIRE de
   // l'installation seul (`proprio` = une réponse LUE de la base, `useEstProprietaire`), en TÊTE des Outils du Menu « ⋯ » au
   // téléphone et des Outils de la colonne à l'ordinateur. Ouvre `?tab=administration` (src/admin/EcranAdministration.jsx).
@@ -20102,7 +20102,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // (27 déc.) « Ce que l'IA a fait » : à côté des Automatismes, au téléphone comme à l'ordinateur (src/ia/JournalIA.jsx).
   const journalIa = { cle: 'ia', libelle: tr('iaC.nom'), icone: <Icon name="spark" size={taille}/>, actif: tab === 'ia', onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('ia'); }, attrs: { 'data-n-plus-entree': 'ia', 'data-nav-entree': 'ia' } };
   // (27 déc., publications) « Publications en attente » et leur nombre (pas su ⇒ rien d'écrit).
-  const publications = { cle: 'publications', libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
+  const publications = { cle: 'publications', sansPage: true, libelle: tr('pubf.court'), icone: <Icon name="send" size={taille}/>, pastille: nPub || undefined, libellePastille: nPub ? tr('pubf.n', { n: nPub }) : '', onChoisir: ouvrirPublications, attrs: { 'data-n-plus-entree': 'publications', 'data-pub-menu': nPub == null ? '' : String(nPub) } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE
@@ -20112,13 +20112,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
       { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
-        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
+        { cle: 'automatisations-ext', sansPage: true, libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
         { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
         scannerColis, scannerFiligrane].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
-        { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
+        { cle: 'question', sansPage: true, libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
@@ -20136,9 +20136,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // État des actions) — « Dans l'extension » (UNE entrée) disparaît. Mes comptes, Brancher VRM, Paramètres, Communauté,
   // Parrainage et Aide passent dans le MENU de la carte du compte, au pied (`MenuCompteLateral`), avec les outils d'hier
   // (Scanner, Montants, Présentation, Stream), nommés : chaque destination reste à deux clics. Le Menu du téléphone ne change pas.
-  const automatismes = { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } };
+  const automatismes = { cle: 'automatisations-ext', sansPage: true, libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } };
   // « État des actions » (MULTI_USER) : son panneau (EtatActions, monté muet dans la coque) ; un point ambre quand un geste est à faire.
-  const etatActions = MULTI_USER ? { cle: 'etat-actions', libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
+  const etatActions = MULTI_USER ? { cle: 'etat-actions', sansPage: true, libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
     // (24 déc.) Messages (tous sites) n'est plus en tête de la colonne (décision « rien de mélangé dans la barre ») : il est ici, à l'ordinateur aussi.

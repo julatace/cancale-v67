@@ -56,8 +56,9 @@ function profil(b0) {
   return b;
 }
 
-// L'état de la coque, lu dans le DOM (data-* seulement).
-const etat = (pg) => pg.evaluate(() => {
+// L'état de la coque, lu dans le DOM (data-* seulement). Une page qui ne répond pas en 8 s rend `{ gelee: true }` (jamais un banc pendu).
+const etat = (pg) => Promise.race([etatBrut(pg), new Promise((r) => setTimeout(() => r({ gelee: true }), 8000))]);
+const etatBrut = (pg) => pg.evaluate(() => {
   const vis = (x) => !!x && x.getClientRects().length > 0;
   const m = document.querySelector('.vrm-main');
   const lat = document.querySelector('[data-n-laterale]');
@@ -104,17 +105,20 @@ async function colonne(nav, b0, erreursTout) {
   for (let i = 0; i < 6; i++) { const n = await pg.$$('[data-lat-pli][aria-expanded="false"]'); if (!n.length) break; await n[0].click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(300); }
   const entrees = await pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] .n-laterale-entree')].filter((e) => e.getClientRects().length).map((e, i) => ({
     i, cle: e.getAttribute('data-n-entree') || '', nav: e.getAttribute('data-nav-entree') || '', site: e.getAttribute('data-espace-site') || '', onglet: e.getAttribute('data-espace-onglet') || '',
-    n1site: e.getAttribute('data-n1-site') || '' })));
+    n1site: e.getAttribute('data-n1-site') || '', sansPage: e.hasAttribute('data-n-sans-page') })));
   dit(entrees.length >= 10, `L0 la colonne porte ${entrees.length} entrées (≥ 10)`, entrees);
   await pg.screenshot({ path: path.join(SHOTS, 'colonne-1512-clair.png') });
     // L'écran commun que sert chaque onglet d'espace (la vue d'un site est l'écran commun filtré sur lui, `redirigerOnglet`).
   const ESP = { vinted: { annonces: 'annonces', ventes: 'ventes', achats: 'achats', messages: 'messages', favoris: 'messages' }, ebay: { annonces: 'annonces', commandes: 'ventes', messages: 'messages', offres: 'ventes', retours: 'ventes', performances: 'ventes' } };
-  for (const e of entrees) {
+  const SEULES = String(process.env.ENTREES || '').split(',').filter(Boolean);
+  for (const e of entrees.filter((x) => !SEULES.length || SEULES.includes(x.cle) || SEULES.includes(x.site + '·' + x.onglet))) {
     // Repartir de Ma journée (un geste à la fois, chaque entrée jugée seule).
-    await pg.evaluate((k) => { const x = [...document.querySelectorAll('[data-n-laterale] .n-laterale-entree')].filter((y) => y.getClientRects().length)[k]; if (x) x.setAttribute('data-banc-cible', '1'); }, e.i);
-    await pg.click('[data-banc-cible="1"]', { timeout: 4000 }).catch(() => {});
-    await pg.evaluate(() => { const x = document.querySelector('[data-banc-cible]'); if (x) x.removeAttribute('data-banc-cible'); });
-    const s = await pose(pg, e.cle === 'journee' ? null : 'journee');
+    const selE = e.site ? `[data-n-laterale] .n-laterale-entree[data-espace-site="${e.site}"][data-espace-onglet="${e.onglet}"]` : `[data-n-laterale] .n-laterale-entree[data-n-entree="${e.cle}"]:not([data-espace-site])`;
+    // Le groupe de ce site replié (par un passage d'avant) : déplié d'abord.
+    if (e.site) await pg.click(`[data-lat-pli="${e.site}"][aria-expanded="false"]`, { timeout: 2000 }).catch(() => {});
+    await pg.click(selE, { timeout: 4000 }).catch(() => {});
+    const s = await pose(pg, e.cle === 'journee' || e.sansPage ? null : 'journee');
+    dit(!s.gelee, `L7 [${e.site ? e.site + '·' + e.onglet : e.cle}] la page répond après le toucher`);
     const nom = e.site ? `${e.site}·${e.onglet}` : (e.cle || e.nav);
     if (e.site) {
       const attendu = (ESP[e.site] || {})[e.onglet];
@@ -122,6 +126,9 @@ async function colonne(nav, b0, erreursTout) {
       dit(s.espaceLat === e.site || (s.latActSite.length === 1 && s.latActSite[0] === `${e.site}:${e.onglet}`), `L1 [${nom}] mène dans l'espace de ${e.site}`, s);
       dit(s.latActSite.length === 1 && s.latActSite[0] === `${e.site}:${e.onglet}`, `L2 [${nom}] l'entrée touchée est la SEULE allumée`, s);
       if (attendu) dit(s.ecran === attendu, `L3 [${nom}] l'écran ouvert est ${attendu}`, s);
+    } else if (e.sansPage) {
+      // Une entrée qui ouvre une feuille ou un panneau (jamais un écran) : l'écran reste Ma journée, et c'est LUI qui reste allumé.
+      dit(s.ecran === 'journee' && s.latAct.length === 1 && s.latAct[0] === 'journee', `L8 [${nom}] (feuille) l'écran reste Ma journée, toujours allumé`, s);
     } else {
       dit(!s.espaceLat, `L4 [${nom}] aucun espace de site allumé`, s);
       dit(s.latAct.length === 1 && (s.latAct[0] === e.cle), `L2 [${nom}] l'entrée touchée est la SEULE allumée`, s);
@@ -129,7 +136,7 @@ async function colonne(nav, b0, erreursTout) {
       dit(s.ecran && (s.ecran === ecranAttendu || ecranAttendu === 'journee' && s.ecran === 'journee'), `L3 [${nom}] l'écran ouvert est le sien (${ecranAttendu})`, s);
     }
     await pg.keyboard.press('Escape').catch(() => {}); await pg.keyboard.press('Escape').catch(() => {});
-    await pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }); await pg.waitForTimeout(900);
+    await Promise.race([pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }), new Promise((r) => setTimeout(r, 8000))]); await pg.waitForTimeout(900);
   }
   // La roue de chaque groupe de site : Paramètres de CE site.
   for (const site of await pg.evaluate(() => [...document.querySelectorAll('[data-lat-reglages]')].map((x) => x.getAttribute('data-lat-reglages')))) {
@@ -137,7 +144,7 @@ async function colonne(nav, b0, erreursTout) {
     const s = await pose(pg);
     dit(s.ecran === 'settings' && s.catReglages === 'site-' + site, `L5 la roue du groupe ${site} : Paramètres de ${site}`, s);
     dit(!s.latAct.length || s.latActSite.every((x) => x.startsWith(site + ':')), `L6 la roue du groupe ${site} n'allume aucune entrée d'un autre site`, s);
-    await pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }); await pg.waitForTimeout(900);
+    await Promise.race([pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }), new Promise((r) => setTimeout(r, 8000))]); await pg.waitForTimeout(900);
   }
   // M : le menu du compte.
   await pg.click('[data-nav-compte]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(600);
