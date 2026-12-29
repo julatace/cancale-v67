@@ -76,7 +76,9 @@ const etatBrut = (pg) => pg.evaluate(() => {
     barreAct: bAct ? bAct.getAttribute('data-n-onglet') : '',
     bandeau: (() => { const b = document.querySelector('[data-esp-bandeau]'); return vis(b) ? b.getAttribute('data-esp-bandeau') : ''; })(),
     racine: document.documentElement.getAttribute('data-vrm-espace') || '',
-    catReglages: reg ? reg.getAttribute('data-categorie-ouverte') : null,
+    // La catégorie de Paramètres montrée : au téléphone la page poussée (`data-categorie-ouverte`), à l'ordinateur le volet de droite
+    // (la section `data-categorie-ecran` visible) — les deux règles de l'écran, lues telles quelles.
+    catReglages: reg ? (reg.getAttribute('data-categorie-ouverte') || ([...reg.querySelectorAll('[data-categorie-ecran]')].filter(vis).map((x) => x.getAttribute('data-categorie-ecran'))[0] || '')) : null,
     menuCompte: vis(document.getElementById('vrm-menu-compte')),
     feuilles: [...document.querySelectorAll('[role="dialog"]')].filter(vis).length,
     q: location.search,
@@ -90,7 +92,9 @@ async function pose(pg, depart = null) {
   const t0 = Date.now(); let der = '', depuis = Date.now();
   while (Date.now() - t0 < 14000) {
     await pg.waitForTimeout(400);
-    const s = await etat(pg).catch(() => null); if (!s || s.gelee) continue; const k = JSON.stringify(s);
+    const s = await etat(pg).catch(() => null); if (!s || s.gelee) continue;
+    if (s.ecran === 'settings' && !s.catReglages && Date.now() - t0 < 12000) continue;   // Paramètres pas encore monté (son morceau arrive)
+    const k = JSON.stringify(s);
     if (depart && s && s.ecran === depart && Date.now() - t0 < 6000) { der = k; depuis = Date.now(); continue; }
     if (k !== der) { der = k; depuis = Date.now(); continue; }
     if (Date.now() - depuis > 1600) return s;
@@ -144,20 +148,22 @@ async function colonne(nav, b0, erreursTout) {
   // La roue de chaque groupe de site : Paramètres de CE site.
   for (const site of await pg.evaluate(() => [...document.querySelectorAll('[data-lat-reglages]')].map((x) => x.getAttribute('data-lat-reglages')))) {
     await pg.click(`[data-lat-reglages="${site}"]`, { timeout: 4000 }).catch(() => {});
-    const s = await pose(pg);
+    const s = await pose(pg, 'journee');
     dit(s.ecran === 'settings' && s.catReglages === 'site-' + site, `L5 la roue du groupe ${site} : Paramètres de ${site}`, s);
     dit(!s.latAct.length || s.latActSite.every((x) => x.startsWith(site + ':')), `L6 la roue du groupe ${site} n'allume aucune entrée d'un autre site`, s);
     await Promise.race([pg.evaluate(() => { const j = document.querySelector('[data-n-laterale] .n-laterale-entree[data-n-entree="journee"]'); if (j) j.click(); }), new Promise((r) => setTimeout(r, 8000))]); await pg.waitForTimeout(900);
   }
   // M : le menu du compte.
-  await pg.click('[data-nav-compte]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(600);
+  await pg.click('[data-nav-compte]', { timeout: 4000 }).catch(() => {});
+  await pg.waitForSelector('#vrm-menu-compte [data-nav-entree]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400);
   await pg.screenshot({ path: path.join(SHOTS, 'menu-compte-1512-clair.png') });
   const lignes = await pg.evaluate(() => [...document.querySelectorAll('#vrm-menu-compte [data-nav-entree]')].map((e) => e.getAttribute('data-nav-entree')));
   dit(lignes.length >= 4, `M0 le menu du compte porte ${lignes.length} lignes nommées`, lignes);
   for (const id of lignes) {
-    if (!(await pg.evaluate(() => { const m = document.getElementById('vrm-menu-compte'); return !!m && m.getClientRects().length > 0; }))) { await pg.click('[data-nav-compte]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); }
+    if (!(await pg.evaluate(() => { const m = document.getElementById('vrm-menu-compte'); return !!m && m.getClientRects().length > 0; }))) { await pg.click('[data-nav-compte]', { timeout: 4000 }).catch(() => {}); await pg.waitForSelector('#vrm-menu-compte [data-nav-entree]', { timeout: 8000 }).catch(() => {}); }
+    const av = (await etat(pg)).ecran;
     await pg.click(`#vrm-menu-compte [data-nav-entree="${id}"]`, { timeout: 4000 }).catch(() => {});
-    const s = await pose(pg);
+    const s = await pose(pg, av);
     dit(s.ecran === id, `M1 [${id}] du menu ouvre son écran`, s);
     dit(!s.menuCompte, `M2 [${id}] le menu se referme`, s);
     dit(!s.espaceLat && !s.latActSite.some((x) => x.split(':')[0]), `M3 [${id}] aucun espace de site allumé`, s);
