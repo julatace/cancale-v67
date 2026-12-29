@@ -7285,7 +7285,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   setInterval(() => { const a = modifDuCompte6(); if (!a || !a.actif || !a.enCours) return; const tp = ombre.querySelector('[data-modif6-temps]'); if (tp) tp.textContent = tempsModif6(a); }, 1000);
   function suiviModif6Html(sansRepublier) {
     const a = modifDuCompte6(); if (!a || !U.MODIF) return '';
-    const enCours = a.actif === true && a.enCours === true && !a.modif.fin;
+    // 29 déc. (Julien : « Republication terminée » à 3 sur 6) : entre deux articles (délai au hasard), l'action est ACTIVE sans être
+    //    « en cours » — ce n'est pas fini : « Prochaine : 17:46 · dans 9 min », et « Tout arrêter » reste. « Terminée » : action finie.
+    const enCours = a.actif === true && (a.enCours === true ? !a.modif.fin : true);
+    const entre = a.actif === true && a.enCours !== true;
     const bilan = (Array.isArray(a.bilan) ? a.bilan : []).filter((b) => b && b.sorte === a.sorte);
     if (sansRepublier && a.sorte === 'republier') return '';
     if (!enCours && (!bilan.length || modifFermeDebut === cleBilan6(a))) return '';
@@ -7298,12 +7301,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const i = Math.min(Number(a.total) || 0, (Number(a.fait) || 0) + (enCours ? 1 : 0));
     const rs = a.sorte === 'republier' && U.resteSerie ? U.resteSerie(listes && listes.atelier) : null;   // 29 déc. (<serie-reste>)
     const tete = rs && (rs.reste > 0 || rs.echecs > 0) ? TU('m3_serie_reste', { f: rs.faites, n: rs.n, r: rs.reste }) + (rs.echecs ? ' · ' + TU('m3_serie_echec', { k: rs.echecs }) : '')
+      : entre ? (() => { const at = listes && listes.atelier, t = Number((at && at.etat === 'cours' && at.prochain) || a.prochain) || 0; return t > Date.now() ? TU('m3_serie_prochaine', { t: heureRq9(t), e: TU('m3_dans', { d: U.duree(t - Date.now()) }) }) : TU('m3_suivi', { i: Math.max(1, i), n: Math.max(1, i, Number(a.total) || 1) }); })()
       : enCours ? TU('m3_suivi', { i: Math.max(1, i), n: Math.max(1, i, Number(a.total) || 1) }) : TU(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin');
     const cours = enCours ? `<div class="rg6 modif6-cours" data-modif6-cours="${esc(it.id || '')}">${/^https:\/\/[\w.-]*vinted\.net\//.test(String(it.photo || '')) ? `<img class="vu-aa-img" src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="vu-aa-img" aria-hidden="true"></span>'}<span style="flex:1;min-width:0"><b>${it.num ? plaque(it.num) + ' ' : ''}${esc(it.titre || '—')}</b></span></div>${U.MODIF.friseHtml(a.modif)}<p class="note5" data-modif6-temps>${esc(tempsModif6(a))}</p>` : '';
     return `<section class="geste6 modif6" data-modif6="${esc(a.sorte)}" data-modif6-etat="${enCours ? 'cours' : 'fin'}"${rs ? ` data-serie-reste="${rs.reste}" data-serie-faites="${rs.faites}" data-serie-echecs="${rs.echecs}"` : ''}><h3>${esc(tete)}</h3>${cours}${U.MODIF.bilanHtml(bilan, { domaine: location.hostname })}${modifReprise ? `<p class="note5" role="status" data-modif6-reprise-ko>${esc(modifReprise)}</p>` : ''}<div class="pied6">${enCours ? `<button type="button" class="vu-btn vu-plein" data-modif6-arreter>${esc(TU('c_tout_arreter'))}</button>` : `<span></span><button type="button" class="vu-btn" data-modif6-fermer>${esc(TU('m3_fermer'))}</button>`}</div></section>`;
   }
   function brancherModif6(R) {
-    const ar = R.querySelector('[data-modif6-arreter]'); if (ar) ar.addEventListener('click', () => { ar.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => { void chrome.runtime.lastError; lireModif6(); }); } catch (_) {} });
+    // 29 déc. : l'arrêt du panneau est SON geste voulu (<geste-delibere>) — sans `delibere`, le fond le refusait : bouton mort.
+    const ar = R.querySelector('[data-modif6-arreter]'); if (ar && U.armerDelibere) U.armerDelibere(ar);
+    if (ar) ar.addEventListener('click', (ev) => { if (!(U.gesteDelibere && U.gesteDelibere(ar, ev))) return; ar.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => { void chrome.runtime.lastError; lireModif6(); }); } catch (_) {} });
     const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? cleBilan6(a) : ''; modifReprise = ''; rendre(); });
     R.querySelectorAll('.modif6 [data-modif-reprendre]').forEach((b) => b.addEventListener('click', () => {
       b.disabled = true; modifReprise = '';

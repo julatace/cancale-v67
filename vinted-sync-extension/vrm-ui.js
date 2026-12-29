@@ -5087,6 +5087,7 @@
     ar_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
     m3_serie_reste: { fr: 'Republication · {f} faites sur {n} · {r} à venir', en: 'Relisting · {f} of {n} done · {r} to come', es: 'Republicación · {f} de {n} hechas · {r} por venir', it: 'Ripubblicazione · {f} di {n} fatte · {r} in arrivo', de: 'Neu einstellen · {f} von {n} erledigt · {r} folgen' },
     m3_serie_echec: { fr: '{k} arrêtée(s) : « Reprendre » sur chacune', en: '{k} stopped: “Resume” on each', es: '{k} detenida(s): «Retomar» en cada una', it: '{k} fermata/e: «Riprendi» su ognuna', de: '{k} angehalten: bei jeder „Fortsetzen“' },
+    m3_dans: { fr: 'dans {d}', en: 'in {d}', es: 'en {d}', it: 'tra {d}', de: 'in {d}' },
     m3_serie_prochaine: { fr: 'Prochaine : {t} · {e}', en: 'Next: {t} · {e}', es: 'Siguiente: {t} · {e}', it: 'Prossima: {t} · {e}', de: 'Nächste: {t} · {e}' },
     m3_suivi_fin_republier: { fr: 'Republication terminée', en: 'Relisting finished', es: 'Republicación terminada', it: 'Ripubblicazione terminata', de: 'Neu einstellen fertig' },   // 18 déc. : le titre d'une republication
     // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS.
@@ -6630,6 +6631,9 @@
   const _delVu = new WeakMap(), _delBas = new WeakMap(); let _delTab = -1e9;
   const _delMaint = () => { try { return performance.now(); } catch (_) { return Date.now(); } };
   try { window.addEventListener('keydown', (ev) => { if (ev && ev.isTrusted && ev.key === 'Tab') _delTab = _delMaint(); }, true); } catch (_) {}
+  // 29 déc. (banc ext-cocher-pendant-repub E2 : « Tout arrêter » du panneau mort) : un parent du panneau arrête le `pointerdown` avant
+  //    le bouton ; l'appui est donc noté au tout premier passage (fenêtre, capture), sur chaque bouton armé de son chemin.
+  try { window.addEventListener('pointerdown', (ev) => { if (!ev || !ev.isTrusted) return; let ch = []; try { ch = ev.composedPath ? ev.composedPath() : []; } catch (_) {} for (const n of ch) if (n && _delVu.has(n)) _delBas.set(n, { t: _delMaint() }); }, true); } catch (_) {}
   function armerDelibere(el) {
     if (!el || typeof el.addEventListener !== 'function' || _delVu.has(el)) return el;
     _delVu.set(el, _delMaint());
