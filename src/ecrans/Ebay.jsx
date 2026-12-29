@@ -62,7 +62,7 @@ import { ficheSite } from '../correspondances.js';
 // ⟦← App.jsx #6⟧
 import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
 // (11 nov., lot ebay-complet) Tous les réglages de publication, les questions, les fenêtres guidées.
-import { tr, date as dateTr, monnaie as monnaieTr, langueCourante, aCle as aCleTr, localeCourante } from '../i18n/index.js';
+import { tr, date as dateTr, monnaie as monnaieTr, langueCourante, aCle as aCleTr, localeCourante, nombre as nombreTr } from '../i18n/index.js';
 import { messageServeurEbay } from '../ebay/erreurServeur.js';   // (12 déc., lot ebay)
 import { noterAnnonceEbayRetiree, oublierAnnonceEbayRetiree, estAnnonceEbayRetiree, useAnnoncesEbayRetirees } from '../ebay/annoncesRetirees.js';   // (23 déc., fiche eBay) un seul état « supprimée »
 import { remettreSurEbay } from '../ebayParite.js';   // (23 déc., fiche eBay) « Remettre en vente » d'une annonce supprimée
@@ -2903,7 +2903,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
   const pilulesEtat = ranges ? (
     <Natif.Compteurs libelle={tr('ebe.v.libelle')} valeur={etatCourant} onChange={setEtatVu} attrs={{ 'data-ebe-ventes-etats': etatCourant }}
-      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length || (k === 'retours' && parEtat && retours) ? null : ranges[k].length,   /* (29 déc., revue) la case « Retours » montre aussi les demandes LUES par sa liste : son nombre n'est pas celui des seuls remboursements partiels */
+      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length ? null : (k === 'retours' && parEtat && retours) ? (ranges[k].length ? nombreTr(ranges[k].length) + '+' : null) : ranges[k].length,   /* (29 déc., revue) la case « Retours » montre aussi les demandes LUES par sa liste : ses remboursements partiels sont un « au moins » (N+), jamais un 0 au-dessus d'une demande */
         attrs: { 'data-ebe-ventes-etat': k, 'data-n': illisibles.length ? 'pas-su' : ranges[k].length } }))}/>
   ) : null;
   const noteIllisibles = parEtat && illisibles.length ? <p role="status" className="vrm-ebe-note" data-ebe-ventes-illisibles={illisibles.length}>{tr(illisibles.length > 1 ? 'ebm.ventes.illisiblesPl' : 'ebm.ventes.illisibles1', { comptes: illisibles.map(nomCompteEbay).join(', ') })}</p> : null;

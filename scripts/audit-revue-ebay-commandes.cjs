@@ -211,7 +211,7 @@ const { pathToFileURL } = require('url');
   // ── J. retours comptés juste, Pourquoi replié, petits défauts ──
   {
     const eb = sansCom(lire('src/ecrans/Ebay.jsx'));
-    dit(/n: illisibles\.length \|\| \(k === 'retours' && parEtat && retours\) \? null : ranges\[k\]\.length/.test(eb) && /tr\(etatCourant === 'retours' && listeRetours \? 'ebrv\.vide\.partiels' : 'ebe\.v\.vide\.' \+ etatCourant\)/.test(eb), 'J. « Retours et litiges » : ni 0 ni « Aucun retour » au-dessus d\'une demande lue');
+    dit(/n: illisibles\.length \? null : \(k === 'retours' && parEtat && retours\) \? \(ranges\[k\]\.length \? nombreTr\(ranges\[k\]\.length\) \+ '\+' : null\) : ranges\[k\]\.length/.test(eb) && /tr\(etatCourant === 'retours' && listeRetours \? 'ebrv\.vide\.partiels' : 'ebe\.v\.vide\.' \+ etatCourant\)/.test(eb), 'J. « Retours et litiges » : ni 0 ni « Aucun retour » au-dessus d\'une demande lue');
     const au = sansCom(lire('src/ebay/AutomatismesEbay.jsx'));
     dit(!/pied=\{tr\('eauto\.' \+ m \+ '\.pied'\)\}/.test(au) && !/pied=\{tr\('eauto\.plancher\.pied'\)\}/.test(au) && /<Pourquoi attrs=\{\{ 'data-eauto-pourquoi': m \}\}>/.test(au), 'J. Automatismes : l\'explication longue des moteurs et du plancher est sous « Pourquoi ? »');
     dit(!/'eauto\.plancher\.ok'[^\n]*\{ n: nombre\(/.test(au), 'J. « Plancher posé sur {n} article(s) » reçoit un nombre (le pluriel juste au-delà de 999)');
@@ -240,6 +240,7 @@ const { pathToFileURL } = require('url');
     const es = sansCom(lire('src/ecrans/EspaceEbay.jsx'));
     dit(/<span>\{tr\(k === 'echanges' \? 'ebe\.tuile\.echanges' : 'ebe\.s\.' \+ k\)\}<\/span>/.test(es), 'K. l\'onglet de la partie Échanges dit « Offres et messages » (il ouvre Offres)');
     dit(/interesses: \['echanges', 'interesses'\]/.test(es) && /onAnnonces=\{\(\)=>allerSec\(opts\.aller\?'interesses':'annonces'\)/.test(sansCom(lire('src/App.jsx'))), 'K. « Proposer aux observateurs » mène au geste voisin (Intéressés), plus à Annonces');
+    dit(!/sousTitre=\{tr\('ebf2\.boutique\.pourquoi'\)\}/.test(ge) && /<Pourquoi attrs=\{\{ 'data-ebg-pourquoi': 'boutique' \}\}>/.test(ge), 'K. Gérer sans boutique : l\'explication sous « Pourquoi ? », plus en sous-titre de 2 lignes');
     dit(/if \(publier\) \{ ev\.preventDefault\(\); ouvrir\(null\); return; \}/.test(es), 'K. le rond ‹ ferme « Publier pas à pas » (plus le Menu, puis l\'assistant rouvert)');
   }
 

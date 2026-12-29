@@ -373,7 +373,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           <Rangee titre={b.boutique.nom || tr('ebg.boutique')} href={b.boutique.url || ''} fin="chevron" attrs={{ 'data-ebg-boutique': '1' }}/>
           {b.boutique.rayons.map((r) => <Rangee key={r.id} titre={'\u2003'.repeat(r.niveau) + r.nom} fin="chevron" onClick={() => rayon('renommer', r)} attrs={{ 'data-ebg-rayon': r.id }}/>)}
           <Rangee titre={tr('ebg.rayon.ajouter')} fin="chevron" onClick={() => rayon('ajouter')} attrs={{ 'data-ebg-geste': 'rayon-ajouter' }}/>
-        </> : <Rangee titre={tr('ebg.boutique.aucune')} sousTitre={tr('ebf2.boutique.pourquoi')} sousLignes={2} attrs={{ 'data-ebg-boutique': '0' }}/>}</Lecture>
+        </> : <><Rangee titre={tr('ebg.boutique.aucune')} attrs={{ 'data-ebg-boutique': '0' }}/><Pourquoi attrs={{ 'data-ebg-pourquoi': 'boutique' }}>{tr('ebf2.boutique.pourquoi')}</Pourquoi></>}</Lecture>{/* (29 déc., revue) l'explication de 17 mots sous « Pourquoi ? » */}
         <Rangee titre={tr('ebg.pro')} valeur={pro.manque ? tr('ebg.pro.manque', { n: pro.manque }) : pro.pasSu ? TIRET : tr('ebg.pro.ok')} attrs={{ 'data-ebg-pro': pro.manque }}/>
         {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
         <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"
