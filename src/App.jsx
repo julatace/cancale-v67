@@ -1287,6 +1287,15 @@ const ArgentEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => 
 const TraficEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.TraficEbay })));
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » (lecture seule, sauf SON toucher).
 const AnalyseEbay = aLaDemande(() => import('./ebay/AnalyseEbay.jsx'));
+// (29 déc., revue eBay) STABLES d'un rendu à l'autre (l'analyse de l'écran ne se recalcule plus à chaque rendu de l'app) :
+// le N° d'une annonce par identité, et la fiche de SON N° (une seule fiche porte ce N°, sinon rien — §5).
+const numDeAnalyseEbay = (a) => numEbayLu(a && a.sku, a && a.itemId, null, null) || '';
+let _ficheDeAnalyse = { inv: undefined, f: null };
+const ficheDeAnalyseEbay = (inventory) => {
+  if (_ficheDeAnalyse.f && _ficheDeAnalyse.inv === inventory) return _ficheDeAnalyse.f;
+  const f = (num) => { const k = cleNum(num); if (!k) return null; const fs = Object.entries(fichesPourEbay() || {}).filter(([, x]) => x && x.numero != null && cleNum(x.numero) === k); if (fs.length !== 1) return null; const it = (Array.isArray(inventory) ? inventory : []).find((x) => x && String(x.id) === fs[0][0]); if (!it) return null; return { marque: it.brand || '', taille: it.size || '', couleur: '', reference: '' }; };
+  _ficheDeAnalyse = { inv: inventory, f }; return f;
+};
 const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.SanteEbay })));
 // (9 déc., lot ebay-chiffres) eBay → Chiffres : où la paire rapporte le plus, ce qui part vite, le relevé du mois.
 const ChiffresEbay = aLaDemande(() => import('./ebay/ChiffresEbay.jsx'));
@@ -37577,9 +37586,7 @@ function AppCoeur() {
           {sec==='analyse'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
-            const numDe=(a)=>numEbayLu(a&&a.sku,a&&a.itemId,null,null)||'';
-            const ficheDe=(num)=>{ const k=cleNum(num); if(!k) return null; const fs=Object.entries(fichesPourEbay()||{}).filter(([,f])=>f&&f.numero!=null&&cleNum(f.numero)===k); if(fs.length!==1) return null; const it=(Array.isArray(inventory)?inventory:[]).find((x)=>x&&String(x.id)===fs[0][0]); if(!it) return null; return { marque: it.brand||'', taille: it.size||'', couleur: '', reference: '' }; };
-            return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDe} ficheDe={ficheDe} onReconnecter={allerComptesEbay}/>;
+            return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDeAnalyseEbay} ficheDe={ficheDeAnalyseEbay(inventory)} onReconnecter={allerComptesEbay}/>;
           }}</EbayActionCompte>)}
                     {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={opts.cible?opts.cible:(ebayCible?.section==='ventes'?ebayCible:null)} onClearCible={opts.onClearCible||(()=>setEbayCible(null))} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}

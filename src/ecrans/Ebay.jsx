@@ -2822,9 +2822,13 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const [lu,setLu]=React.useState(undefined);
   React.useEffect(()=>{if(comptesEbay===undefined)return;let stop=false;(async()=>{
     if(comptesEbay===null){if(!stop)setLu(null);return;}
+    // (29 déc., revue eBay) les deux lectures EN MÊME TEMPS ; les ventes s'affichent dès qu'elles arrivent (les annonces ne
+    // servent qu'aux vignettes, elles suivent).
+    const pPhotos=lireEbayTous('ebay_listings',SEL_EBAY_ANNONCES,'items',comptesEbay).catch(()=>null);
     const r=await lireEbayTous('ebay_orders',SEL_EBAY_COMMANDES,'orders',comptesEbay);
-    const photos=await lireEbayTous('ebay_listings',SEL_EBAY_ANNONCES,'items',comptesEbay);
-    if(!stop){setLu(r);setAnnonces(photos?.items || []);setLectureAnnonces(photos);}
+    if(!stop)setLu(r);
+    const photos=await pPhotos;
+    if(!stop){setAnnonces(photos?.items || []);setLectureAnnonces(photos);}
   })();return()=>{stop=true;};},[comptesEbay]);
   const illisibles=lu?lu.illisibles.filter(c=>dansVueEbay({_compte:c.ref},vue)):[];
   const orders=lu===undefined?undefined:lu===null?null:lu.items.filter(o=>dansVueEbay(o,vue));
