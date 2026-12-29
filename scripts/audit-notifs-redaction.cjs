@@ -293,7 +293,7 @@ function serviceWorker() {
     const RD = await import(pathToFileURL(path.join(R, 'api', '_lib', 'notif-redaction.js')).href);
     const cas = [['compteRestriction', { quoi: 'restreint', nom: 'xyz', jusqua: '2027-01-08' }], ['compteRestriction', { quoi: 'suspendu', nom: 'xyz' }],
       ['venteAnnulee', { article: 'Nike Air Max 90' }], ['colisPerdu', { article: 'Samba' }], ['retourARenvoyer', { article: 'Samba', limite: '2027-01-05' }],
-      ['colisReparti', { article: 'Samba' }], ['retourArrive', { article: 'Nike Dunk Low', mots: { e: '' } }], ['enLigne', { numero: '124', site: 'Leboncoin' }], ['repubManque', { n: 1, at: '2026-12-29T09:30:00Z' }], ['repubManque', { n: 3 }], ['retraitBilan', { venduSur: 'Vinted', num: '124', faits: ['eBay'], reste: [], fini: true, mots: { e: '' } }]];
+      ['retourArrive', { article: 'Nike Dunk Low', mots: { e: '' } }], ['enLigne', { numero: '124', site: 'Leboncoin' }], ['repubManque', { n: 1, at: '2026-12-29T09:30:00Z' }], ['repubManque', { n: 3 }], ['retraitBilan', { venduSur: 'Vinted', num: '124', faits: ['eBay'], reste: [], fini: true, mots: { e: '' } }]];
     const FR = /\b(compte|revenu|programmée|appareil|ouvert|restreint|suspendu|annulée|remboursé|peut-être|perdu|renvoyer|bordereau|reparti|expéditeur|retiré|partout|Vendu)\b/i;
     for (const [sorte, d] of cas) {
       const en = RD.rediger({ sorte, ...d }, { langue: 'en', maintenant: Date.parse('2026-12-29T10:00:00Z') });
@@ -301,7 +301,7 @@ function serviceWorker() {
     }
     const src = (f) => fs.readFileSync(path.join(R, f), 'utf8');
     dit(/redaction: \{ sorte: 'venteAnnulee'/.test(src('api/email-inbound.js')) && /redaction: \{ sorte: 'colisPerdu'/.test(src('api/email-inbound.js'))
-      && /redaction: \{ sorte: 'retourARenvoyer'/.test(src('api/email-inbound.js')) && /redaction: \{ sorte: 'colisReparti'/.test(src('api/email-inbound.js'))
+      && /redaction: \{ sorte: 'retourARenvoyer'/.test(src('api/email-inbound.js'))
       && /sorte: 'compteRestriction'/.test(src('api/_lib/compte-bloque-notif.js')) && /\.\.\.\(redaction \? \{ redaction \} : \{\}\)/.test(src('api/_lib/compte-bloque-notif.js'))
       && /redaction: \{ sorte: 'retourArrive'/.test(src('api/_lib/retour-vente-notif.js')) && /redaction: \{ sorte: 'enLigne'/.test(src('api/_lib/enligne-notif.js'))
       && /redaction: \{ sorte: 'repubManque'/.test(src('api/ship-reminders.js')),

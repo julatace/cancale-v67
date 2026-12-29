@@ -3787,7 +3787,7 @@ export async function traiterEmail(req, res) {
         // remboursé — « Ta vente revient », le geste et l'écran de la VENTE, jamais Achats ni « le remboursement ».
         : (track.status === 'retour' ? (sensLigne === 'sortant'
           ? { title: '↩️ Ta vente revient', body: bodyNotifColis({ ...track, sens: 'sortant' }, carrier), redaction: { sorte: 'venteRevient', article: track.artTitle || '' } }
-          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier), redaction: { sorte: 'colisReparti', article: artLie || track.artTitle || '' } }) : null);
+          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) }) : null);
       // (7 déc.) L'arrivée se refait dans la langue du vendeur (lieu et code déjà courts et propres).
       const redColis = notifColis && notifColis.redaction ? notifColis.redaction
         : arriveeIci ? { sorte: 'arrivee', article: artLie || track.artTitle || '', transporteur: nomTransporteur(carrier), lieu: lieuCourtNotif(track.lieu), code: codeAffichable(codeNotif(track.code)), code2: codeAffichable(codeNotif(track.code2)), limite: track.limite || '' } : null;
