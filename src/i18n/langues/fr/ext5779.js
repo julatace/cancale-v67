@@ -19,6 +19,7 @@ export default {
   "excl.vide": "Aucun membre exclu",
   "excl.portee.tous": "Tous les comptes",
   "excl.portee.compte": "Compte {nom}",
+  "excl.passu": "Liste pas lue : réessaie dans un moment.",
   "excl.erreur": "Pas enregistré : réessaie.",
   "excl.membre": "Membre n° {id}",
   "excl.pq": "Choisi par toi, réversible. Reconnu par son numéro de membre Vinted ; un pseudo tapé est relié à son numéro dès qu’un favori le montre.",
