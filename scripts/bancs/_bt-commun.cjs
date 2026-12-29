@@ -64,7 +64,9 @@ async function bordereauxLisibles(base) {
   return n;
 }
 
-async function ouvrir(nav, nom, base, { erreursIgnorees = null } = {}) {
+// (29 déc., coutures-sites-bientot) `proprio` : le serveur dit « propriétaire » (les quatre plateformes ouvertes) — un vendeur qui UTILISE
+// Leboncoin ou Vestiaire. Sans lui, le compte « pas su » est un client : Leboncoin et Vestiaire « Bientôt », leurs ventes ni montrées ni comptées.
+async function ouvrir(nav, nom, base, { erreursIgnorees = null, proprio = false } = {}) {
   const V = VUES[nom];
   const ctx = await nav.newContext({ viewport: { width: V.W, height: V.H }, isMobile: V.t && !/webkit/i.test(process.env.NAVIGATEUR || '') ? true : V.t, hasTouch: V.t, deviceScaleFactor: V.t ? 2 : 1, locale: 'fr-FR', colorScheme: V.s ? 'dark' : 'light', serviceWorkers: 'block' });
   const pg = await ctx.newPage();
@@ -86,7 +88,7 @@ async function ouvrir(nav, nom, base, { erreursIgnorees = null } = {}) {
     const rep = repondre(url, h.range, base);
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? (proprio ? '{"ok":true,"acces":true,"statut":"active","configure":true,"proprietaire":true,"ouvertes":["vinted","leboncoin","vestiaire","ebay"]}' : '{"ok":true,"acces":true,"statut":"active","configure":true}') : proprio && /mode=proprietaire/.test(r.request().url()) ? '{"ok":true,"proprietaire":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, J, V };
 }
 

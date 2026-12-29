@@ -57,6 +57,12 @@ async function ouvrirToutes(pg) {
     if (await l.count()) { await l.click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(2200); return; }
   }
 }
+// La loupe : ouverte, « inventée » tapé (le mot de chaque titre de la base), les sites des résultats (data-recherche-logo).
+async function chercher(pg) {
+  await pg.evaluate(() => window.dispatchEvent(new Event('vrm:recherche-ouvrir'))); await pg.waitForTimeout(1500);
+  await pg.keyboard.type('inventée', { delay: 40 }); await pg.waitForTimeout(3500);
+  return pg.evaluate(() => [...document.querySelectorAll('[data-recherche-logo]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-recherche-logo')));
+}
 const aller = async (pg, q) => { await pg.evaluate((t) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: t })); } catch (_) {} }, q); await pg.waitForTimeout(3200); };
 
 // Tout ce qui est VISIBLE et porte un site fermé : un attribut data-* égal au site (ou « site:… »), hors des marques « Bientôt ».
@@ -123,6 +129,9 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
           dit(e === site || (!f.length && !m.length), `C3 ${t} ${q} : « Arrive bientôt » ou rien du site fermé`, { bientot: e, montants: m, fuites: f.slice(0, 6) });
           await pg.screenshot({ path: path.join(SHOTS, `client-lien-${q.replace(/[^a-z_]+/gi, '-')}-${W}.png`) });
         }
+        { const logos = await chercher(pg); const f = await pg.evaluate(fuites, FERMES);
+          dit(logos.length > 0 && !logos.some((x) => FERMES.includes(x)) && !f.length, `C5 ${t} la loupe ne trouve rien d'un site fermé`, { logos, fuites: f.slice(0, 6) });
+          await pg.screenshot({ path: path.join(SHOTS, `client-loupe-${W}.png`) }); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); }
         dit(!errs.length, `E ${t} client : aucune erreur de page`, errs);
         await ctx.close();
       }
@@ -164,6 +173,9 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
           if (c == null || p == null) { console.log(`  · ${k} absent (${a}: ${c}, ${b2}: ${p}) — pas jugé`); continue; }
           dit(Number(p) - Number(c) === ferme, `C4 ${t} ${k} : client = propriétaire − Leboncoin − Vestiaire du mois (${ferme / 100} €)`, { client: c, proprio: p });
         }
+        { const logos = await chercher(pg);
+          dit(logos.includes('leboncoin') && logos.includes('vinted'), `O4 ${t} la loupe du propriétaire trouve ses ventes Leboncoin (logo du site)`, logos);
+          await pg.screenshot({ path: path.join(SHOTS, `proprio-loupe-${W}.png`) }); }
         dit(!errs.length, `E ${t} propriétaire : aucune erreur de page`, errs);
         await ctx.close();
       }

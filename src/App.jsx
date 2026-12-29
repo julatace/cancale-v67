@@ -18019,6 +18019,7 @@ function rechercheParNumero(q, numData, comptes) {
   const liensLbc = load('vrm_lbc_liens', {}) || {};
   const series = [prefixeNumeros(), archiveNumeros()];
   const lu = (v) => (v === undefined ? null : v);
+  const lbcFermeIci = estBientotIci('leboncoin'), vcFermeIci = estBientotIci('vestiaire');
   const rn = toutSurLeNumero(q, {
     fiches: fichesLues, pool: cloud ? load('vinted_used_numeros', null) : null,
     enLigne: lu(nd.enLigne), aConfirmer: nd.aConfirmer || null, masquees: nd.masquees || null, venduesMail: nd.venduesMail || null,
@@ -18027,9 +18028,11 @@ function rechercheParNumero(q, numData, comptes) {
     saleOv: load('vinted_sale_overrides', {}) || {},
     bordereaux: lu(nd.bordereaux),
     imprimes: load('vinted_bords_printed', {}) || {}, postes: shipDone,
-    lbcVentes: lu(nd.lbcVentes), ebayCommandes: lu(nd.ebayCommandes), ebayAnnonces: lu(nd.ebayAnnonces),
+    // (29 déc., coutures-sites-bientot) Un site FERMÉ à ce compte (« Bientôt ») : ni ses ventes ni ses annonces dans « Tout sur le N° », et
+    // jamais nommé parmi ce qui manque (« tes ventes Leboncoin » pas lues) — la même porte que la coque (`lbcOuvertCoque`).
+    lbcVentes: lbcFermeIci ? [] : lu(nd.lbcVentes), ebayCommandes: lu(nd.ebayCommandes), ebayAnnonces: lu(nd.ebayAnnonces),
     // (4 déc., lot parite-app) Vestiaire et les annonces Leboncoin, comme Vinted et eBay : par identité (§5, §2.11).
-    vcVentes: lu(nd.vcVentes), lbcAnnonces: lu(nd.lbcItems), vcAnnonces: lu(nd.vcItems),
+    vcVentes: vcFermeIci ? [] : lu(nd.vcVentes), lbcAnnonces: lbcFermeIci ? {} : lu(nd.lbcItems), vcAnnonces: vcFermeIci ? {} : lu(nd.vcItems),
     // « Mes meubles » d'abord (rangement que Julien tient à la main, synchronisé),
     // puis la pièce 3D. Un N° rangé dans un meuble est TROUVÉ même si la pièce
     // n'est pas lue.
@@ -34154,11 +34157,13 @@ function AppCoeur() {
       lbcListingsSession().catch(()=>null),
       sb('app_data?id=eq.vc_listings&select=liens:data->liens').catch(()=>null),
     ]);
-    const messagesA=messagesAutresSitesPourRecherche({ lbcFils:lbcF, lbcItems:lbcL?lbcL.items||{}:null, vcFils:vcF, vcConvs:Array.isArray(vcM)&&vcM[0]?vcM[0].conversations:null, vcLiens:Array.isArray(vcLiensR)&&vcLiensR[0]?vcLiensR[0].liens:null },
+    const messagesALus=messagesAutresSitesPourRecherche({ lbcFils:lbcF, lbcItems:lbcL?lbcL.items||{}:null, vcFils:vcF, vcConvs:Array.isArray(vcM)&&vcM[0]?vcM[0].conversations:null, vcLiens:Array.isArray(vcLiensR)&&vcLiensR[0]?vcLiensR[0].liens:null },
       { numLbc:(ad,id)=>numeroLbcIdentite({ itemId:id },{ [id]:ad },load('vrm_lbc_liens',{})||{}), numVc:(pid,ref,liens)=>cleNum((pid&&liens[pid])||(/VRM/i.test(String(ref||''))?refVRMDe(ref):'')||'') });
+    // (29 déc., coutures-sites-bientot) Un site fermé à ce compte (« Bientôt ») : ses conversations ne sont pas cherchées.
+    const messagesA=Array.isArray(messagesALus)?messagesALus.filter((m)=>!estBientotIci(m&&m.site)):messagesALus;
     // Vinted pas lu ⇒ la source « Messages » reste « pas lue » ; les autres sites s'ajoutent à ce qui est lu.
     const messages=messagesV===null?null:messagesV.concat(messagesA||[]);
-    let vcVentes=null; try{ vcVentes=vcBrut?ventesVcDe(avecNumerosVc(vcBrut)):null; }catch(_){ vcVentes=null; }
+    let vcVentes=null; try{ vcVentes=estBientotIci('vestiaire')?[]:vcBrut?ventesVcDe(avecNumerosVc(vcBrut)):null; }catch(_){ vcVentes=null; }   // (29 déc.) Vestiaire fermé : rien cherché
     // (15 nov., vendre plus) LES RETOURS D'ACHAT (la lecture PARTAGÉE de l'écran Achats, projetée, cache 5 min) :
     // trouvés par leur n° de transaction et le n° de suivi du bordereau de retour. Lecture ratée ⇒ `null` (dit).
     const retR=await fetchRetoursAchat().catch(()=>null);
