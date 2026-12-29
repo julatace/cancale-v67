@@ -4930,3 +4930,5 @@ Une ligne par chantier.
 - **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
 
 - **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
+
+- 29 déc. · Baisse de prix par règle : 20 par jour (Julien : « c'est quoi la limite de 12 par jour ? On peut faire plus, genre je pense 20 »), `REGLE_PAR_JOUR`.
