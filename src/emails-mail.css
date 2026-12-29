@@ -71,7 +71,6 @@
   .n-mail-arelier-rangee { position: relative; }
   .n-mail-arelier-rangee + .n-mail-arelier-rangee::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--n-trait); transform: scaleY(.5); transform-origin: top; pointer-events: none; }
   .n-mail-arelier-ic { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-carte-2); color: var(--n-encre-2); }
-  .n-mail-arelier-point { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--n-ambre); box-shadow: 0 0 0 2px var(--n-carte-2); }
   .n-mail-arelier-qui { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
   .n-mail-arelier-titre, .n-mail-arelier-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-corps-fort); color: var(--n-encre); }
   .n-mail-arelier-pourquoi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }

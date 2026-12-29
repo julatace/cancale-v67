@@ -452,11 +452,10 @@ export function txDuTexteEmail(texte) {
 // L'identité d'un e-mail de finalisation (versement) : `{ cle, transaction, via }`.
 // Fonction PURE (scripts/audit-robustesse-serveur.cjs).
 export function cleFinalisation({ texte, messageId, sujet, corps }) {
-  const t = String(texte || '');
-  const m = t.match(/N[°ºo]?\s*de\s*(?:la\s+)?transaction\s*:?\s*#?\s*(\d{6,})/i)
-    || t.match(/\/transactions?\/(\d{6,})/i)
-    || t.match(/transaction_id=(\d{6,})/i);
-  if (m) return { cle: 'tx' + m[1], transaction: m[1], via: 'transaction' };
+  // (29 déc., revue e-mails #39) UNE règle du n° de transaction (`txDuTexteEmail`, UNIQUE) : deux n° différents ⇒ aucun,
+  // jamais le premier — c'est ce n° qui date le VERSEMENT (le mois du CA déclaré).
+  const tx = txDuTexteEmail(texte);
+  if (tx) return { cle: 'tx' + tx, transaction: tx, via: 'transaction' };
   const mid = String(messageId || '').trim();
   if (mid) return { cle: 'm' + crypto.createHash('sha256').update(mid).digest('hex').slice(0, 20), transaction: '', via: 'message-id' };
   return { cle: shortHash(String(sujet || '') + '|' + String(corps || '').slice(0, 400)), transaction: '', via: 'texte' };
@@ -4193,7 +4192,7 @@ export async function traiterEmail(req, res) {
           (textAll.match(/offre\s+(?:de\s+)?(\d+[,.]?\d*)\s*€/i) || [])[1]
        || (textAll.match(/(\d+[,.]?\d*)\s*€\s*(?:pour|au lieu de)/i) || [])[1]
        || (textAll.match(/(?:propose|propos[ée]e?)\s*(?:de\s*)?(\d+[,.]?\d*)\s*€/i) || [])[1]
-       || (textAll.match(/(\d+[,.]?\d*)\s*€/) || [])[1] || '';
+       || '';   // (29 déc., revue #38) plus de repli sur « le premier € du message » : pas lu ⇒ l'offre sans montant, jamais le prix
       // Le pseudo de l'acheteur : plusieurs tournures selon les emails Vinted.
       // ⚠️ Mesuré sur les 184 offres archivées : il était vide sur TOUTES —
       // l'unique motif ne couvrait pas la formulation réellement envoyée (et,

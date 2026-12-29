@@ -195,6 +195,19 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
     verifie('D17 (#34) une écriture à la fois', maxEnCours === 1, 'en même temps : ' + maxEnCours);
   }
 
+  // ── E. Mineurs (#38 #39 #41 #44 #52) ────────────────────────────────────────────────────────────────────────────────
+  {
+    const inb = sansCommentaires(lire('api/email-inbound.js')).replace(/\s+/g, ' ');
+    const cf = inb.slice(inb.indexOf('export function cleFinalisation'), inb.indexOf('export function cleFinalisation') + 400);
+    verifie('E1 (#39) le versement prend LE n° de transaction unique (txDuTexteEmail), jamais le premier', /txDuTexteEmail\(texte\)/.test(cf));
+    const off = inb.slice(inb.indexOf("LE MONTANT DE L'OFFRE") > 0 ? inb.indexOf('const montant = (textAll.match(/offre') : 0);
+    verifie('E2 (#38) plus de repli « premier € du message » pour une offre', !/\|\| \(textAll\.match\(\/\(\\d\+\[,\.\]\?\\d\*\)\\s\*€\/\) \|\| \[\]\)\[1\]/.test(inb));
+    const bx = sansCommentaires(lire('src/BoiteEmails.jsx')).replace(/\s+/g, ' ');
+    verifie('E3 (#41) liste vide : la rubrique avant le compte', /aVerif && !rubrique \? 'rien-a-verifier' : rubrique \? 'rubrique-vide' : adresse \? 'compte-vide'/.test(bx));
+    verifie('E4 (#44) plus de point sur « Comptes à relier »', !/n-mail-arelier-point/.test(bx));
+    verifie('E5 (#52) « Tout marquer lu » remet le compteur des non-lus à ce qui reste', /setToutLuJusqua\(pages\.dernierAt\)/.test(bx));
+  }
+
   console.log(`audit-emails-revue-29dec : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

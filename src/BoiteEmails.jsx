@@ -522,7 +522,7 @@ function ARelier({ comptes, onRelier }) {
     <button type="button" className="n-mail-arelier" data-boite-a-relier={n} data-boite-a-relier-compte={seul ? seul.uid : undefined} data-boite-relier-compte={seul ? seul.uid : undefined}
       aria-label={seul ? decrit(seul) : tr('emails.arelier.ligne', { n })} aria-haspopup={seul ? undefined : 'dialog'}
       onClick={() => (seul ? onRelier(seul.uid) : setFeuille(true))}>
-      <span className="n-mail-arelier-ic" aria-hidden="true"><Glyphe nom="mail" taille={20}/><span className="n-mail-arelier-point"/></span>
+      <span className="n-mail-arelier-ic" aria-hidden="true"><Glyphe nom="mail" taille={20}/></span>{/* (29 déc., revue #44) plus de point : le seul point de l’app est « Nouveau » */}
       <span className="n-mail-arelier-qui">
         <span className="n-mail-arelier-titre">{seul ? <span className="vrm-sensible" data-stream-type="compte">{seul.login}</span> : tr('emails.arelier.ligne', { n })}</span>
         <span className="n-mail-arelier-pourquoi">{seul ? courtARelier(seul) : tr('emails.arelier.sous')}</span>
@@ -622,12 +622,16 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const parR = c && c.parRubrique && typeof c.parRubrique === 'object' ? c.parRubrique : null;
   const lusSus = !!(pages && pages.lus === 'lu');
   const luDe = useCallback((e) => (lusLocaux.has(e.id) ? lusLocaux.get(e.id) : (typeof e.lu === 'boolean' ? e.lu : null)), [lusLocaux]);
+  // (29 déc., revue #52) « Tout marquer lu » sans filtre marque TOUT jusqu'au plus récent : le compteur ne garde pas les non-lus
+  // pas chargés — seuls comptent ceux remis en non lu depuis.
+  const [toutLuJusqua, setToutLuJusqua] = useState('');
   const nNonLus = useMemo(() => {
+    if (toutLuJusqua && pages && pages.dernierAt === toutLuJusqua) return ((pages && pages.emails) || []).filter((e) => lusLocaux.get(e.id) === false).length;
     if (!c || !Number.isFinite(c.nonLus)) return null;
     let n = c.nonLus;
     for (const e of (pages && pages.emails) || []) if (lusLocaux.has(e.id) && typeof e.lu === 'boolean' && lusLocaux.get(e.id) !== e.lu) n += lusLocaux.get(e.id) ? -1 : 1;
     return Math.max(0, n);
-  }, [c, pages, lusLocaux]);
+  }, [c, pages, lusLocaux, toutLuJusqua]);
   const ecrire = useRef(ecrireLus); ecrire.current = ecrireLus;
   const poserLu = useCallback((liste, valeur, gestes) => {
     setLusLocaux((m) => { const n = new Map(m); for (const e of liste) n.set(e.id, valeur); return n; });
@@ -639,7 +643,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const filtreActif = !!(rubrique || adresse || aVerif || cherche || nonLus);
   const toutMarquerLu = () => {
     const charges = ((pages && pages.emails) || []).filter((e) => luDe(e) === false);
-    if (!filtreActif && pages && pages.dernierAt) poserLu(charges, true, [{ k: 'tout', jusqua: pages.dernierAt }]);
+    if (!filtreActif && pages && pages.dernierAt) { poserLu(charges, true, [{ k: 'tout', jusqua: pages.dernierAt }]); setToutLuJusqua(pages.dernierAt); }
     else if (charges.length) poserLu(charges, true, charges.map((e) => ({ k: 'lu', id: e.id, at: e.at })));
     setAvis(filtreActif ? tr('mail.marquesLus', { n: charges.length }) : tr('mail.toutLu'));
   };
@@ -851,12 +855,12 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
         <div className="n-mail-liste-col" data-boite-liste-col="">
           {pages === undefined ? <div className="n-mail-attente" data-boite-chargement="" role="status" aria-busy="true"><span className="n-mail-sr">{tr('emails.lectureBoite')}</span><Attente forme="rangees" n={7} vignette={44} titre/></div> : null}
           {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => charger(0)} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
-          {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
+          {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif && !rubrique ? 'rien-a-verifier' : rubrique ? 'rubrique-vide' : adresse ? 'compte-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
             {cherche ? <Vide icone={<Glyphe nom="search" taille={40}/>} phrase={tr('emails.aucunEMail', { cherche: String(cherche) })} detail={tr('mail.vide.rechercheDetail')} action={<Bouton onClick={() => { setSaisie(''); setCherche(''); }} attrs={{ 'data-boite-etat-geste': 'effacer' }}>{tr('mail.vide.effacer')}</Bouton>}/>
               : nonLus ? <Vide icone={Ic.lu} phrase={tr('emails.toutLu')} action={<Bouton onClick={() => setNonLus(false)} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
               : aVerif && !rubrique ? <Vide icone={Ic.lu} phrase={tr('mail.vide.rienATraiter')} detail={tr('mail.vide.rienATraiterDetail')} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
-              : adresse ? <Vide icone={Ic.lu} phrase={tr('mail.vide.compte', { compte: nomCompte(adresse) })} action={<Bouton onClick={() => setAdresse('')} attrs={{ 'data-boite-etat-geste': 'comptes' }}>{tr('achats.tousComptes')}</Bouton>}/>
               : rubrique ? <Vide icone={Ic.lu} phrase={tr('emails.aucunEMail2', { motRubrique: String(motRubrique) })} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
+              : adresse ? <Vide icone={Ic.lu} phrase={tr('mail.vide.compte', { compte: nomCompte(adresse) })} action={<Bouton onClick={() => setAdresse('')} attrs={{ 'data-boite-etat-geste': 'comptes' }}>{tr('achats.tousComptes')}</Bouton>}/>   {/* (29 déc., revue #41) la rubrique vide la liste avant le compte */}
               : <Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('emails.boiteVrmVide')} detail={tr('mail.vide.relierDetail')} action={<Bouton variante="plein" onClick={onRelier} attrs={{ 'data-boite-etat-geste': 'relier' }}>{tr('v2.mail.relier')}</Bouton>}/>}
           </div> : null}
           {enTete.length ? <section className="ro-mcs" data-ro-codes={String(enTete.length)} aria-label={tr('ro.mail.codes')}>
