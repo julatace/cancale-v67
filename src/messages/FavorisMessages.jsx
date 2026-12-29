@@ -14,7 +14,8 @@ import { Vignette } from '../natif/Rangee.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
-import { sectionsFavoris, PROGRAMME_MAX, cochablesParDefaut, groupesParArticle } from './favorisMessages.js';
+import { sectionsFavoris, PROGRAMME_MAX, groupesParArticle } from './favorisMessages.js';
+import { marquerAge, cochablesParDefaut } from '../favorisAge.js';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import { FavorisChiffres } from './FavorisChiffres.jsx';   // (26 déc.) à écrire, par jour, les plus aimés
 import { LigneTableau, PERIODES } from './FavorisTableau.jsx';   // (26 déc.) à l'ordinateur : le tableau
@@ -128,7 +129,7 @@ function GroupeArticle({ g, i = 0, choix, basculer, programmes, aConfTous }) {
 
 export default function FavorisMessages({ comptes = [], uid = '', setUid, personnes = [], lecture = false, pasSu = false, porte = '', choix, poserChoix,
   onEcrire, envoi = null, programme = null, onProgrammer, onAnnulerProgramme, issue = null, onToutVoir, Icon }) {
-  const S = React.useMemo(() => sectionsFavoris(personnes), [personnes]);
+  const S = React.useMemo(() => sectionsFavoris(marquerAge(personnes, Date.now())), [personnes]);
   const groupesNouveaux = React.useMemo(() => groupesParArticle(S.nouveaux), [S]);
   const groupesEnvoyes = React.useMemo(() => groupesParArticle(S.envoyes), [S]);
   // Toutes les annonces « à confirmer » (dernière lecture de plus de 24 h) : UNE phrase en tête, pas une étiquette sur chaque rangée.

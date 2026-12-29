@@ -46,4 +46,13 @@ export function favoriAutoPermis(v, maintenant, anciens = false) {
   if (vieux === null) return false;
   return vieux === false || anciens === true;
 }
+// Les rangées de la liste Favoris, marquées pour l'écran : `ancien` (plus de 3 semaines) ; `dateInconnue` (heure pas lue, jamais devinée).
+export function marquerAge(lignes, maintenant = Date.now()) {
+  return (Array.isArray(lignes) ? lignes : []).map((l) => { if (!l) return l; const v = favoriTropAncien(l.recu, maintenant); return { ...l, ancien: v === true, dateInconnue: v === null }; });
+}
+// « Tout cocher » ne prend que les favoris cochables DATÉS de moins de 3 semaines dont l'annonce est sûre ; un plus ancien, un sans
+// date ou un « en ligne ? à confirmer » ne se coche que par SON toucher, rangée par rangée.
+export function cochablesParDefaut(lignes, maintenant = Date.now()) {
+  return (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.cochable === true && l.aConfirmer !== true && favoriAutoPermis(l.recu, maintenant, false));
+}
 // </favoris-age-regle>

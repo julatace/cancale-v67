@@ -54,11 +54,11 @@ function etat({ le, auto = true, anciens = false }) {
     dit(!!G && G.favoriTropAncien(Date.parse('2026-12-07T22:30:00Z'), Date.parse('2026-12-28T23:30:00Z')) === true && G.favoriTropAncien(Date.parse('2026-12-08T00:30:00Z'), Date.parse('2026-12-29T22:30:00Z')) === false,
       'règle : l’âge se compte en jours de Paris (minuit de Paris, pas UTC)'); }
   // 6. L'app : « Tout cocher » ne prend jamais un favori de plus de 3 semaines ni une date inconnue (son toucher seul le peut).
-  { let M = null; try { M = await import(path.join(RACINE, 'src/messages/favorisMessages.js')); } catch (_) { M = null; }
+  { let M = null, A6 = null; try { M = await import(path.join(RACINE, 'src/messages/favorisMessages.js')); } catch (_) { M = null; } try { A6 = await import(path.join(RACINE, 'src/favorisAge.js')); } catch (_) { A6 = null; }
     const L = [{ id: 'a', cle: 'a', etat: 'choisir', cochable: true, recu: T0 - 2 * J }, { id: 'b', cle: 'b', etat: 'choisir', cochable: true, recu: T0 - 30 * J }, { id: 'c', cle: 'c', etat: 'choisir', cochable: true, recu: null }];
-    const pris = M && typeof M.cochablesParDefaut === 'function' ? M.cochablesParDefaut(L, T0).map((x) => x.id) : null;
+    const pris = A6 && typeof A6.cochablesParDefaut === 'function' ? A6.cochablesParDefaut(L, T0).map((x) => x.id) : null;
     dit(Array.isArray(pris) && pris.join(',') === 'a', 'app : « Tout cocher » ne prend que les favoris de moins de 3 semaines', JSON.stringify(pris));
-    const S = M && M.sectionsFavoris ? M.sectionsFavoris(L, T0) : null;
+    const S = M && M.sectionsFavoris && A6 && typeof A6.marquerAge === 'function' ? M.sectionsFavoris(A6.marquerAge(L, T0)) : null;
     const b = S && S.nouveaux.find((x) => x.id === 'b');
     dit(!!b && b.ancien === true && b.cochable === true, 'app : un favori de 30 jours reste visible et cochable À LA MAIN, marqué « plus de 3 semaines »', JSON.stringify(b)); }
   // 6 bis. Une personne, un article, une rangée (« hele_rdgs » deux fois, le 19 et le 20 nov.) — le plus récent gardé, un contact

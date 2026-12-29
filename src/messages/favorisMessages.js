@@ -23,8 +23,6 @@
 //  Exécutée par scripts/audit-favoris-programme.cjs (rouge par mutation sans la règle).
 // ═════════════════════════════════════════════════════════════════════════════
 
-import { favoriTropAncien, favoriAutoPermis } from '../favorisAge.js';
-
 export const ETATS_NOUVEAUX = Object.freeze(['choisir', 'attente', 'cours', 'pas', 'exclu']);   // (28 déc.) « Exclu » : vu, jamais cochable
 export const ETATS_ENVOYES = Object.freeze(['envoye', 'deja', 'verifier']);
 export const PROGRAMME_MAX = 15;                 // la borne d'un envoi (PILOTE_MAX, jamais relevée ici)
@@ -34,10 +32,9 @@ export const LISTE_FRAICHE_MS = 30 * 60000;      // la liste des conversations d
 const str = (v) => String(v == null ? '' : v);
 const t = (x) => (Number.isFinite(Number(x)) && x != null ? Number(x) : -Infinity);
 
-export function sectionsFavoris(lignes, maintenant = Date.now()) {
-  // 29 déc. : `ancien` — favori de plus de 3 semaines (jours de Paris, src/favorisAge.js) : visible, cochable à la main, jamais coché
-  //    d'office ; `dateInconnue` — heure du favori pas lue (jamais devinée).
-  const L = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.id).map((l) => { const v = favoriTropAncien(l.recu, maintenant); return { ...l, ancien: v === true, dateInconnue: v === null }; });
+export function sectionsFavoris(lignes) {
+  // 29 déc. : les rangées arrivent marquées `ancien` / `dateInconnue` par `marquerAge` (src/favorisAge.js) — ce module reste une règle pure.
+  const L = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.id);
   const ordre = (a, b) => (t(b.recu) - t(a.recu)) || (t(b.heure) - t(a.heure));
   const nouveaux = L.filter((l) => ETATS_NOUVEAUX.includes(l.etat)).sort(ordre);
   const envoyes = L.filter((l) => ETATS_ENVOYES.includes(l.etat)).sort((a, b) => (t(b.heure) - t(a.heure)) || ordre(a, b));
@@ -45,11 +42,6 @@ export function sectionsFavoris(lignes, maintenant = Date.now()) {
   return { nouveaux, envoyes, indispo, cochables: nouveaux.filter((l) => l.cochable === true).length };
 }
 
-// 29 déc. (Julien : pas de message que l'extension envoie seule à un favori de plus de 3 semaines) — « Tout cocher » ne prend que les
-// favoris cochables DATÉS de moins de 3 semaines ; un plus ancien (ou sans date) ne se coche que par SON toucher, rangée par rangée.
-export function cochablesParDefaut(lignes, maintenant = Date.now()) {
-  return (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.cochable === true && l.aConfirmer !== true && favoriAutoPermis(l.recu, maintenant, false));   // « en ligne » à confirmer : jamais coché d'office non plus
-}
 // 29 déc. (capture de Julien : le même article répété rangée après rangée) — les favoris rangés PAR ARTICLE (identité : le compte +
 // l'annonce), l'article au favori le plus récent d'abord, ses personnes du plus récent au plus ancien. Une rangée sans annonce lue
 // reste seule (jamais regroupée par titre).
