@@ -6647,7 +6647,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    AVANT de confirmer : « Republier 6 paires ce soir à 20:00, espacées de 4 à 8 min ».
   // (27 déc.) La raison du FOND est écrite en français : hors français, sa traduction par CODE, sinon '' (l'appelant met sa phrase). En français,
   //    « vinted.fr » devient le site où il est.
-  const RAISONS_CODES = { 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session' };
+  const RAISONS_CODES = { 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
   function raisonIci(r) {
     if (!r || !r.raison) return '';
     if (LANGUE_P() === 'fr') { const h = String(location.hostname || '').replace(/^www\./, ''); return String(r.raison).replace(/\bvinted\.fr\b/g, () => (/^vinted\.[a-z.]+$/.test(h) ? h : 'vinted.fr')); }
@@ -7418,6 +7418,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         + `<button type="button" class="vu-btn vu-sec" data-repub-laisser="${esc(x.id)}">${esc(TU('rs8_laisser'))}</button></span></div>`; }).join('');
     return `<section class="geste6 rs8" data-repub-afinir-liste="${l.length}"><div class="rs8-h"><b data-afin7-phrase>${esc(titre)}</b><small>${esc(TU('rs8_dit'))}</small></div>${lignes}${st}</section>`;
   }
+  // <photo-repub-regle> 29 déc. (Julien : « photo 12 refusée », « arrêtée avant de commencer » ET « le site n'a pas répondu » sur la
+  //    même rangée) : l'étiquette vient du MÊME arrêt que la phrase et le pop-up (`p.code`, `p.derniere`). Arrêtée sur une photo ⇒
+  //    « Arrêtée à l'envoi des photos » ; la sauvegarde faite ⇒ jamais « avant de commencer ».
+  function etatArret6(p) {
+    if (p && /^photo-/.test(String(p.code || ''))) return TU('rs_arretee_photos');
+    if (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere)) return TU('rs_arretee', { e: TU('rs_e_' + p.derniere) });
+    return TU('rs_arretee_avant');
+  }
   function atelierEtatHtml() {
     const a = listes && listes.atelier;
     const pr = atelierProgHtml() + repubAFinirHtml();
@@ -7431,16 +7439,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    jamais l'identifiant brut à l'écran (« Article » et son N° si rien n'est su).
     const l = a.ids.map((id) => { const p0 = a.paires && a.paires[id], nid = p0 && /^\d{4,15}$/.test(String(p0.nouvelId || '')) ? String(p0.nouvelId) : '';
       // l'annonce NÉE de la republication (par SON identifiant rangé) prête son titre et son N° quand l'ancienne n'est plus lue
-      const x = Object.assign({}, (nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); if (!x.titre) x.titre = TU('ar_article'); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente';
+      const x = Object.assign({}, (nid && toutes.find((y) => y.id === nid)) || {}, (a.noms && a.noms[id]) || {}, toutes.find((y) => y.id === id) || {}); const p = a.paires && a.paires[id]; const et = p ? p.etape : 'attente'; if (!x.titre) { x.titre = TU(et === 'fait' ? 'rs_annonce_republiee' : 'ar_article'); x.sansNom = true; }
       const fr = !U.MODIF ? '' : live && String(live.modif.id) === String(id) && !live.modif.fin && et === 'cours' ? U.MODIF.friseHtml(live.modif)
         : p && p.preuves && (et === 'fait' || et === 'arret' || et === 'planifiee') ? U.MODIF.friseHtml({ sorte: 'republier', preuves: p.preuves, fin: 1, ...(et === 'arret' ? { erreur: p.erreur || { raison: p.raison || '' } } : {}) }) : '';
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
       // 5.464 (`repubsansrisque`) : l'état en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape (la dernière
       //    PROUVÉE, lue dans le coffre) ; « Reprendre » est LE bouton d'une paire arrêtée (le premier, plein).
       const etatTxt = et === 'fait' ? TU('rs_en_ligne') : et === 'planifiee' ? TU('g6_e_planifiee') : et === 'cours' ? (live && String(live.modif.id) === String(id) ? TU('rs_cours', { e: TU('rs_e_' + etapeEnCours6(live.modif.preuves)) }) : TU('g6_e_cours'))
-        : et === 'arret' ? (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere) && p.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + p.derniere) }) : TU('rs_arretee_avant')) : TU('rs_a_faire');
+        : et === 'arret' ? etatArret6(p) : TU('rs_a_faire');
       const plein = et === 'arret' && !premierArret ? (premierArret = true) : false;
-      return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
+      return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span>${x.sansNom && /^https:\/\/[^\s"'<>]{1,500}$/.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-rs-vignette>` : ''}<b${x.sansNom ? ' data-rs-sans-nom' : ''}>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
     const vfH = vf ? `<div class="conf5${vf.aToi ? '' : ' pz8'}" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}">${vf.aToi ? '' : `<span class="pz8-anneau" aria-hidden="true"></span>`}<p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="${esc(VINTED_ICI)}/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
