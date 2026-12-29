@@ -70,7 +70,31 @@ export const LIBELLES = Object.freeze(Object.fromEntries([
 const NEUTRES = new Set(['toutes', 'tout', 'tous', 'all', 'toutes les commandes', 'all orders', 'commandes', 'orders', 'achats', 'purchases']);
 const neutre = (v) => NEUTRES.has(normLibelle(v));
 // L'état d'un enregistrement : { etat, source: 'outil' | 'vinted' | 'page' | '', brut }.
+// ⚠️ (29 déc., lot kops-achats — Julien : « il y a des articles marqués en cours de livraison alors qu'ils sont retirés ») MESURÉ
+// (base, lecture seule, scalaires) : Kops range ses commandes en GROUPES (`groupe` : in_progress · completed · canceled) et écrit
+// à côté la phrase de Vinted (`formulation` : « Paiement validé », « Retour initié », « Transaction suspendue… »). « in_progress »
+// est un groupe, pas un état : il valait « en_cours », qui court-circuitait TOUTES les règles d'un achat (`etapeAchat` rend
+// « En cours » avant le suivi, le point relais, le retrait prouvé) — 85 achats « in_progress / Paiement validé » sur 87 portaient
+// un n° de suivi, aucun ne pouvait jamais devenir « à retirer » ni « retiré ». Un état VAGUE (« en_cours ») cède donc à la phrase
+// de Vinted quand elle est reconnue exactement (table `LIBELLES`) ; non reconnue, `commandeDeRec` la passe telle quelle aux règles
+// des achats Vinted (`phraseVintedDe`). Un état précis (« completed », « canceled »…) ne change pas.
+const enCoursVague = (e) => e && e.etat === 'en_cours';
 export function etatKops(rec) {
+  const e = etatKopsBrut(rec);
+  if (!enCoursVague(e)) return e;
+  const r = rec && typeof rec === 'object' ? rec : {};
+  const l = normLibelle(r.formulation);
+  if (l && LIBELLES[l] && LIBELLES[l] !== 'en_cours') return { etat: LIBELLES[l], source: 'page', brut: l };
+  return e;
+}
+// La phrase de Vinted d'un achat dont l'outil ne dit qu'un état vague : `formulation` (la phrase de SA commande, lue sur l'outil),
+// sinon ''. `commandeDeRec` la pose comme statut : les règles des achats Vinted la lisent (suspendue, retour, finalisée…).
+export function phraseVintedDe(rec, e = etatKops(rec)) {
+  if (!enCoursVague(e)) return '';
+  const f = String((rec && rec.formulation) || '').replace(/\s+/g, ' ').trim();
+  return f.length >= 4 && !neutre(f) ? f.slice(0, 140) : '';
+}
+function etatKopsBrut(rec) {
   const r = rec && typeof rec === 'object' ? rec : {};
   const code = normCode(r.codeStatut);
   if (code && CODES_OUTIL[code]) return { etat: CODES_OUTIL[code], source: 'outil', brut: code };

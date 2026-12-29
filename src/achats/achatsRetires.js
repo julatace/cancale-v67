@@ -38,3 +38,16 @@ export function retiresParMois(liste) {
   for (const t of liste || []) { const k = t.ligne.retrait.ms ? moisDe(t.ligne.retrait.ms) : ''; if (!m.has(k)) m.set(k, []); m.get(k).push(t); }
   return [...m.entries()].map(([mois, l]) => ({ mois, l }));
 }
+
+// ⚠️ (29 déc., lot kops-achats — Julien : « des articles marqués en cours de livraison alors qu'ils sont censés être retirés ») UN
+// RETRAIT PROUVÉ GAGNE SUR UN ÉTAT EN CHEMIN PLUS ANCIEN. Le statut d'un achat lu sur un outil d'achat (Kops) est celui du jour où sa
+// page a été lue ; le transporteur, l'e-mail du même n° ou SON toucher « Retiré » le disent ensuite retiré : « l'état le plus frais
+// gagne » (§5). Un achat payé ou en route (step 1-2, ni retour, ni litige, ni reparti, ni annulé) dont le retrait est PROUVÉ (`preuve`,
+// `preuveDuRetrait` ci-dessus) devient « Arrivé » (step 4, sans `valide` : « À confirmer » tant que Vinted ne l'a pas finalisé).
+// Sans preuve : rien ne change (« pas su » ne devient jamais « retiré »). Même règle que l'extension (background.js `caseDAchat` :
+// payé / expédié + retrait ⇒ « confirmer »).
+export function etapeAvecRetrait(st, preuve) {
+  if (!st || !preuve || (preuve.source !== 'transporteur' && preuve.source !== 'email' && preuve.source !== 'clic' && preuve.source !== 'regle' && preuve.source !== 'vinted')) return st;
+  if (!(st.step === 1 || st.step === 2) || st.retour || st.litige || st.nonRetire || st.suspendue || st.inconnu || st.aVerifier) return st;
+  return { ...st, label: 'Arrivé', cleLabel: undefined, step: 4, color: st.color, valide: false, parRetrait: preuve.source };
+}

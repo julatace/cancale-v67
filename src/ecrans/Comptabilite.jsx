@@ -336,7 +336,7 @@ import { sorteRetrait } from "../retraitSorte.js";
 import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';
 import { destinationAchat, gesteDestination } from '../destinationAchat.js';
 import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
-import { preuveDuRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
+import { preuveDuRetrait, etapeAvecRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
 import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';   // (29 déc.) + le suivi Vinted, et les retraits par jour
 import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
@@ -25434,12 +25434,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return buys.error && !buysBase.length ? null : !Array.isArray(buys.items) ? undefined : buysBase.filter((o) => (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && compteAchatVu(o)
               && (depuis == null || ((quandCommandeVinted(o) || 0) >= Date.now() - depuis * 86400000))).map((o) => {
               const tx = String(o.transaction_id);
-              const tk = trackForBuy(o); const st = etapeFraiche(achatStage(o, tk), fraicheurDe(o)); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
+              const tk = trackForBuy(o); let st = etapeFraiche(achatStage(o, tk), fraicheurDe(o)); const su = (tk && tk.suivi ? String(tk.suivi) : '') || suivisAchat(o, indexSuivisAchats)[0] || '';
               // (29 nov., lot achats-suivi) Le transporteur ÉCRIT par une source reliée PAR IDENTITÉ ; « autre » n'en est pas un (`transporteurDAchat`).
               // (1er déc., achats-suivi-complet — « je veux vraiment tous les transporteurs ») LA règle d'un achat (src/transporteurAchat.js)
               // part de ce transporteur écrit et le complète par SON n° (le transporteur qui a répondu, l'e-mail du même n°, la forme) ;
               // rien ⇒ « Transporteur pas encore dit » et SA raison, jamais une case vide.
               const e = entreeSuiviAchat(o);
+              // (26 déc.) LE RETRAIT PROUVÉ de CET achat (src/achats/achatsRetires.js) : SES n° de suivi chez le transporteur ou dans son
+              // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
+              // (29 déc., lot notif-retraits) + le SUIVI VINTED de CET achat (« Ton colis a été récupéré », daté) : src/achats/retraitsParJour.js.
+              const retraitA = st.step === 0 || st.retour || st.nonRetire ? null : avecPreuveVinted(preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
+                  fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }), preuveRetraitVinted(e && e.nv, (e && e.livraison) || ''));
+              // (29 déc., lot kops-achats) Un retrait PROUVÉ gagne sur un « payé / en route » plus ancien (un achat Kops lu avant son
+              // retrait restait « en route ») : « Arrivé », à confirmer (src/achats/achatsRetires.js `etapeAvecRetrait`).
+              st = etapeAvecRetrait(st, retraitA);
               // (20 déc., Julien : « on ne doit pas avoir transporteur inconnu ») + le transporteur que VINTED nomme sur le trajet de CETTE
               // commande (`transporteursVinted`, codes lus par l'extension) quand il n'en nomme qu'UN — deux ⇒ rien n'est choisi.
               const trV = e && Array.isArray(e.transporteursV) ? [...new Set(e.transporteursV.map((c) => cleTransporteur(c)).filter((c) => c && c !== 'autre'))] : [];
@@ -25485,8 +25493,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // (26 déc.) LE RETRAIT PROUVÉ de CET achat (src/achats/achatsRetires.js) : SES n° de suivi chez le transporteur ou dans son
                 // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
                 // (29 déc., lot notif-retraits) + le SUIVI VINTED de CET achat (« Ton colis a été récupéré », daté) : src/achats/retraitsParJour.js.
-                retrait: st.step === 0 || st.retour || st.nonRetire ? null : avecPreuveVinted(preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
-                  fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }), preuveRetraitVinted(e && e.nv, (e && e.livraison) || '')),
+                retrait: retraitA,
                 pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, avec: x.avec || '', luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
                 periode: (e && e.periode) || null,   // l'arrivée écrite par Vinted (« 28 déc. - 30 déc. »), dite telle quelle
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée

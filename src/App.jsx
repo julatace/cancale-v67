@@ -2441,7 +2441,7 @@ import { modifierLigneCas, ecrireDifference } from "./ligneCas.js";
 import { LIGNE_IMPORT, donneesApresImport, fusionAchatsImportes } from "./importAchatsCsv.js";
 import { liensKopsDeLignes } from "./venteAchatKops.js";   // (21 déc., lot vente-achat-kops) les liens Kops ↔ Vinted de SON toucher   // (3 déc., lot import-achats-csv)
 import { poserComptesDirects, poserComptesTiers } from "./comptesKopsSeul.js";   // (11 déc., ext. 5.619 `kopsbilan`) « Kops · achats »
-import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers, lecteurKops, liensAdressesKops, emailsComptesAvecKops, adressesADeclarer } from "./kopsCapte.js";   // (7 déc., ext. 5.577 `kopscapte`)
+import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers, lecteurKops, liensAdressesKops, emailsComptesAvecKops, adressesADeclarer, suivisKopsASuivre, ID_KOPS_ASUIVRE } from "./kopsCapte.js";   // (7 déc., ext. 5.577 `kopscapte`)
 import { SELECT_EMAIL_ACHAT, SELECT_EMAIL_REMB, SELECT_EMAIL_TRACK, emailsPropres, relierEmailsTiers } from "./achatsTiersEmails.js";   // (7 déc., ext. 5.578) achats d'un outil ⇒ leurs e-mails, par identité
 import { MOTIF_SUIVI_TIERS, SELECT_SUIVI_TIERS, suiviDeLignes } from "./outilSuivi.js";   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion
 import { fabriquerModifierCle } from "./modifierCle.js";
@@ -6251,6 +6251,25 @@ const adopterPaysDuCompte = () => {
 onCloudReady(adopterPaysDuCompte);
 // (7 déc.) L'e-mail de chaque compte d'achat lu sur l'outil : relié par identité (`relierAdressesKops`, plus haut).
 onCloudReady(() => { relierAdressesKops().catch(() => {}); });
+// (29 déc., lot kops-achats) Les n° de suivi des achats Kops encore en chemin, publiés pour que le serveur les suive chez le
+// transporteur (src/kopsCapte.js `suivisKopsASuivre`, api/_lib/transporteurs-lecture.js). Une fois par ouverture, après la session ;
+// achats ou ligne pas lus ⇒ rien n'est écrit ; liste inchangée ⇒ rien n'est écrit.
+let _kopsASuivreFait = false;
+async function publierKopsASuivre() {
+  if (_kopsASuivreFait) return null;
+  _kopsASuivreFait = true;
+  const lt = await lireLignesTiers().catch(() => null);
+  const liste = suivisKopsASuivre(achatsDeLignesTiers(lt));
+  if (!Array.isArray(liste)) return null;
+  const lu = await lireTout(`id=eq.${ID_KOPS_ASUIVRE}&select=s:data->suivis`, { strict: true }).catch(() => null);
+  if (!Array.isArray(lu)) return null;
+  const avant = lu[0] && Array.isArray(lu[0].s) ? lu[0].s : (lu.length ? null : []);
+  if (avant && JSON.stringify(avant) === JSON.stringify(liste)) return { inchange: true, n: liste.length };
+  if (!lu.length && !liste.length) return { inchange: true, n: 0 };
+  const ok = await ecrireLigneAMoi(ID_KOPS_ASUIVRE, { type: 'kops_asuivre', v: 1, at: new Date().toISOString(), suivis: liste });
+  return { ecrit: !!ok, n: liste.length };
+}
+onCloudReady(() => { publierKopsASuivre().catch(() => {}); });
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)

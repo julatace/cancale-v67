@@ -19,6 +19,7 @@
 import { fusionnerRec, identitesRec, indexAchats } from './importAchatsCsv.js';
 import { estAdresseCollectrice } from '../api/_lib/proprietaire-email.js';
 import { conflitAdresseCompte } from './receptionEmail.js';
+import { etatKops } from './kopsEtats.js';
 
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
@@ -296,4 +297,34 @@ export function comptesAdressesKops(lignes, via = 'kops') {
   const achats = Object.values(achatsDeLignesTiers(L) || {});
   const nAchats = (id, pseudo) => achats.filter((a) => (id && a.compteId === id) || (!a.compteId && pseudo && a.compte && a.compte.toLowerCase() === pseudo.toLowerCase())).length;
   return { rangs: r.liens.map((l) => ({ ...l, nAchats: nAchats(l.id, l.pseudo) })), doubles: r.doubles, comptesDoubles: r.comptesDoubles };
+}
+
+// ⚠️ (29 déc., lot kops-achats — Julien : « il faut bien que tu suives le statut avec le numéro de suivi ») LES N° DE SUIVI DES ACHATS
+// KOPS À SUIVRE CHEZ LE TRANSPORTEUR. MESURÉ (base, lecture seule) : 492 achats lus sur Kops portaient un n° de suivi, 6 seulement
+// étaient lus chez le transporteur — la sélection du serveur (api/_lib/transporteurs-lecture.js `lireBaseTransp`) ne connaissait
+// que les e-mails, les suivis Vinted et les n° saisis. Un achat Kops lu « en route » le restait donc tant que sa page n'était pas
+// relue. L'app publie ici, dans SA ligne `kops_asuivre` (au nom du vendeur), la liste compacte { s: n°, c: transporteur lu, tx } des
+// achats Kops encore en chemin (ni annulés, ni remboursés, ni finalisés), par IDENTITÉ (le n° écrit sur CET achat par l'outil) ; le
+// serveur la lit en scalaires (`data->suivis`, jamais `select=data`) et les suit comme un suivi Vinted. `null` (achats pas lus) ⇒ rien.
+export const ID_KOPS_ASUIVRE = 'kops_asuivre';
+export const KOPS_ASUIVRE_MAX = 400;
+const ETATS_FINIS = new Set(['annule', 'rembourse', 'termine']);
+export function suivisKopsASuivre(achats, etatDe = (r) => etatKops(r).etat) {
+  if (!achats || typeof achats !== 'object') return null;
+  const out = [], vus = new Set();
+  const recs = Object.values(achats).filter((r) => r && r.via === 'kops' && r.suivi)
+    .sort((a, b) => (Date.parse(b.commandee || '') || 0) - (Date.parse(a.commandee || '') || 0) || String(a.cle).localeCompare(String(b.cle)));
+  for (const r of recs) {
+    const s = String(r.suivi).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,24}$/.test(s) || vus.has(s)) continue;
+    const e = typeof etatDe === 'function' ? etatDe(r) : '';
+    if (ETATS_FINIS.has(e)) continue;
+    vus.add(s);
+    const o = { s };
+    const c = String(r.transporteur || '').trim().slice(0, 40); if (c) o.c = c;
+    if (/^\d{5,20}$/.test(String(r.tx || ''))) o.tx = String(r.tx);
+    out.push(o);
+    if (out.length >= KOPS_ASUIVRE_MAX) break;
+  }
+  return out;
 }
