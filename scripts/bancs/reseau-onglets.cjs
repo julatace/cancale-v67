@@ -112,7 +112,7 @@ const court = (u) => decodeURIComponent(u.replace(/^https?:\/\/[^/]+/, '')).repl
     for (const x of gets) { const k = cle(x); dansEtape.set(k, (dansEtape.get(k) || 0) + 1); if (dansEtape.get(k) > 1) doubles++; else if (dejaLu.has(k)) relus++; }
     for (const x of gets) dejaLu.set(cle(x), (dejaLu.get(cle(x)) || 0) + 1);
     const lourdes = gets.filter((x) => { const s = /[?&]select=([^&]*)/.exec(x.u); const sel = s ? decodeURIComponent(s[1]) : '*'; return /(^|,)\s*(?:[^:,]+:)?(data|\*)\s*(,|$)/.test(sel) && LOURDE.test(decodeURIComponent(x.u)); });
-    lignes.push({ etape: e.nom, base: gets.length, ecritures: base.length - gets.length, octets, api: api.length, doubles, relus, lourdes: lourdes.map((x) => court(x.u)), tombe: !!e.tombe, retour: !!e.retour, repos: !!e.repos, adresses: DETAIL ? [...base, ...api].sort((a, b) => a.t - b.t).map((x) => '+' + ((x.t - (e.req[0] || x).t) / 1000).toFixed(1) + 's ' + (x.m === 'GET' ? '' : x.m + ' ') + court(x.u) + (x.range ? ' [' + x.range + ']' : '') + ' ' + x.n) : undefined });
+    lignes.push({ etape: e.nom, base: gets.length, ecritures: base.length - gets.length, octets, api: api.length, doubles, relus, lourdes: lourdes.map((x) => court(x.u)), tombe: !!e.tombe, retour: !!e.retour, repos: !!e.repos, adresses: DETAIL ? [...base, ...api].sort((a, b) => a.t - b.t).map((x) => '+' + ((x.t - (e.req[0] || x).t) / 1000).toFixed(1) + 's ' + String(x.n).padStart(7) + ' o ' + (x.m === 'GET' ? '' : x.m + ' ') + court(x.u) + (x.range ? ' [' + x.range + ']' : '')) : undefined });
     tot.base += gets.length; tot.octets += octets; tot.api += api.length; tot.ecrit += base.length - gets.length; tot.doubles += doubles;
   }
   const ko2 = (n) => (n / 1024).toFixed(0) + ' Ko';

@@ -23,7 +23,7 @@ import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) 
 import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
-import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
+import { contexteGestion, planifierGestion, reprendreGestion, REPRISE_RECENTE_MS } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
 import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats } from '../App.jsx';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
 import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
@@ -12555,7 +12555,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const comptesEbayG = useComptesEbay(), typesVintedG = useTypesVinted();
   // Ce que le panneau a posé (« J'ai déclaré », le statut, le rythme) entre dans le registre de l'app : à l'arrivée du nuage et au retour ici.
   useEffect(() => {
-    const f = () => { if (document.visibilityState === 'visible') reprendreGestion(); }, off = onCloudReady(f);
+    // (29 déc.) Au montage : une reprise réussie de moins de 30 s suffit (src/gestionExt/app.js) ; au retour au premier plan, toujours relue.
+    const f = () => { if (document.visibilityState === 'visible') reprendreGestion(); }, off = onCloudReady(() => { if (document.visibilityState === 'visible') reprendreGestion({ recente: REPRISE_RECENTE_MS }); });
     document.addEventListener('visibilitychange', f);
     return () => { document.removeEventListener('visibilitychange', f); if (typeof off === 'function') off(); };
   }, []);
