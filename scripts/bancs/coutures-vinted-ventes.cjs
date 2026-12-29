@@ -76,6 +76,8 @@ const etat = (pg) => pg.evaluate((autres) => {
   };
 }, AUTRES_SITES);
 const cliquer = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]')); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.click(); return { n: e.getAttribute('data-colis-onglet-n'), texte: (e.textContent || '').replace(/\s+/g, ' ').trim() }; }, sel);
+// Un geste « pendant » se juge sur son résultat, jamais sur un délai fixe (§6.5) : on attend (10 s au plus) qu'une feuille ou un volet soit là.
+const attendreOuvert = (pg) => pg.waitForFunction(() => [...document.querySelectorAll('.n-feuille, [role="dialog"], [aria-modal="true"], #vrm-contenu [aria-current=page], #vrm-contenu [aria-current=true], [data-vn-v4-fiche], [data-fiche-vente]')].some((e) => { const b = e.getBoundingClientRect(); return b.width > 40 && b.height > 40 && !e.closest('[hidden],[inert]'); }), null, { timeout: 10000 }).catch(() => {});
 const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { if (!(await B.feuilleOuverte(pg))) return; await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); } };
 const photo = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.jpg'), type: 'jpeg', quality: 55 }).catch(() => {});
 const hoteVinted = (u) => { try { return /(^|\.)vinted\.[a-z.]+$/.test(new URL(u, 'http://localhost').hostname) || /^blob:|^about:|^http:\/\/localhost/.test(u); } catch (_) { return false; } };
@@ -134,7 +136,7 @@ async function ventes(pg, ICI, vue) {
   // C4 · Une rangée de Terminées ouvre SA fiche, dans l'espace.
   await cliquer(pg, '[data-vq-case="terminees"]'); await pg.waitForTimeout(1800);
   const r1 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vt-rang], tr[data-toutes-id]')].find((x) => x.getClientRects().length); if (!e) return null; const id = e.getAttribute('data-toutes-id'); const cible = e.querySelector('td:nth-child(2)') || e; cible.click(); return id; });
-  await pg.waitForTimeout(1500);
+  await attendreOuvert(pg); await pg.waitForTimeout(400);
   const ef = await etat(pg);
   J.dit(vue, 'C4 · une rangée de Terminées ouvre SA fiche, sans quitter Vinted', !!r1 && (ef.feuille || ef.ficheVolet > 0) && ef.ecran === 'ventes' && !ef.ebayEcran && ef.espaceVinted, JSON.stringify({ id: r1, feuille: ef.feuille, volet: ef.ficheVolet, ecran: ef.ecran, ebay: ef.ebayEcran }));
   await photo(pg, vue + '-fiche');
@@ -144,7 +146,7 @@ async function ventes(pg, ICI, vue) {
   await cliquer(pg, '[data-vq-case="route"]'); await pg.waitForTimeout(1800);
   const a1 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vq-autre]')].find((x) => x.getClientRects().length); if (!e) return null; e.click(); return e.getAttribute('data-vq-autre'); });
   if (a1) {
-    await pg.waitForTimeout(2200);
+    await attendreOuvert(pg); await pg.waitForTimeout(600);
     const ea = await etat(pg);
     const vue_ = await pg.evaluate((cle) => { const id = String(cle).split(':').pop(); const ligne = document.querySelector(`[data-toutes-id="${id}"]`); return { ligne: !!ligne, choisie: !!(ligne && (ligne.getAttribute('aria-current') || ligne.closest('[aria-current]'))) }; }, a1);
     J.dit(vue, 'C4 · une vente « Autres en cours » ouvre SA fiche dans Toutes, sans quitter Vinted', ea.onglet === 'toutes' && (ea.feuille || ea.ficheVolet > 0 || vue_.choisie) && ea.espaceVinted && !ea.ebayEcran, JSON.stringify({ cle: a1, onglet: ea.onglet, feuille: ea.feuille, volet: ea.ficheVolet, ...vue_ }));
@@ -157,7 +159,7 @@ async function ventes(pg, ICI, vue) {
   if (pa) {
     const attendu = N.toutes != null && N.annulees != null ? N.toutes - N.annulees : null;
     J.dit(vue, 'C2 · « Coût d’achat · N/M » : M = les ventes non annulées de l’espace', pa.m != null && pa.m === attendu, `M ${pa.m} · Toutes ${N.toutes} − Annulées ${N.annulees} = ${attendu}`);
-    await cliquer(pg, '[data-saisie-serie-ouvrir="ventes"]'); await pg.waitForTimeout(2000);
+    await cliquer(pg, '[data-saisie-serie-ouvrir="ventes"]'); await attendreOuvert(pg); await pg.waitForTimeout(400);
     const es = await etat(pg);
     J.dit(vue, 'C4 · « Coût d’achat » ouvre la saisie des prix d’achat', es.feuille && es.ecran === 'ventes', JSON.stringify({ feuille: es.feuille, ecran: es.ecran }));
     await photo(pg, vue + '-saisie');
@@ -166,7 +168,7 @@ async function ventes(pg, ICI, vue) {
 
   // C4 · Scanner : la feuille du scanner.
   const sc = await cliquer(pg, '[data-scc-groupe="envoyer"], [data-vn-outil="scanner"]');
-  await pg.waitForTimeout(1500);
+  if (sc) await attendreOuvert(pg); await pg.waitForTimeout(400);
   const esc = await etat(pg);
   J.dit(vue, 'C4 · « Scanner » ouvre le scanner, dans Ventes', !!sc && esc.feuille && esc.ecran === 'ventes', JSON.stringify({ trouve: !!sc, feuille: esc.feuille, ecran: esc.ecran }));
   await fermerFeuilles(pg);
