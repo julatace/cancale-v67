@@ -11,7 +11,7 @@ import { FaitsAchat, NoteTailleAchats } from '../FaitsAchat.jsx';   // (17 nov.,
 import { sansTailleLue } from '../faitsAchat.js';
 import { texteDejaRelieTr } from '../relierAutreAchat.js';
 import { metaDistincte } from '../achatDistinct.js';   // (23 nov., revue UX #10) n° court + date et heure : deux achats ne se ressemblent jamais   // (17 nov., lot relier-tout-achat)
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
 import { tr, localeCourante, monnaie } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { pairesDuModele } from '../dejaEnStock.js';
@@ -695,8 +695,9 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
           </div>}
           {/* (10 nov., lot BH) La référence de l'achat : c'est ELLE (jamais le nom ni le prix) qui dit qu'un achat est saisi deux fois. */}
           {champ(tr('achats.commandeFactureFacultatif'), <input data-champ="ref" value={form.ref || ''} onChange={e => setForm(d => ({ ...d, ref: e.target.value }))} placeholder={tr('achats.exTransactionVinted')} autoComplete="off" spellCheck={false} maxLength={40} style={inp} />)}
-          {!enLot && <details data-achat-hors-relier style={{ fontSize: 13, color: C.text }} >
-            <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('achats.relierAnnonceFacultatif')}</summary>
+          {/* (29 déc., revue vinted-achats n° 29) À PLAT dans « Plus de détails » : jamais un tiroir dans un tiroir */}
+          {!enLot && <div data-achat-hors-relier="" style={{ fontSize: 13, color: C.text }} >
+            <div style={{ minHeight: 28, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('achats.relierAnnonceFacultatif')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 4 }}>
               {Array.isArray(paires) && paires.length > 0 && champ(tr('achats.annoncesLigne'),
                 <select value="" onChange={e => { const p = paires.find(x => String(x.id) === e.target.value); if (!p) return; setForm(d => ({ ...d, numero: p.num, title: d.title.trim() ? d.title : (p.title || '') })); }} style={inp}>
@@ -705,7 +706,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
                 </select>)}
               <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{tr('rv2a.hors.prixCout')}<Pourquoi>{tr('achats.avecPrixDevient')}</Pourquoi></div>
             </div>
-          </details>}
+          </div>}
             </div>
           </details>
           {erreur && <div role="alert" data-achat-hors-erreur style={{ fontSize: 13, color: C.warn, lineHeight: 1.4 }}>{erreur}</div>}
@@ -835,9 +836,11 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, refus = undefined
   // (relecture du 5 nov.) Les dates de réception se lisent à la demande (son tap sur « Filtres ») : tant qu'elles
   // arrivent, le filtre de date attend — il n'écarte rien sur une lecture pas faite (« pas su » ≠ « pas reçu »).
   const dateEnAttente = receptionEtat === 'lecture' && !!(recuDu || recuAu);
-  const detail = useMemo(() => (Array.isArray(achats) ? tousAchatsLibresDetail({ achats, liens, curTx, q, compte, mois, compteDe, marqueDe: extractBrand,
+  // (29 déc., revue vinted-achats n° 36) la recherche passe par une valeur DIFFÉRÉE : la frappe reste fluide, la liste suit
+  const qDiffere = useDeferredValue(q);
+  const detail = useMemo(() => (Array.isArray(achats) ? tousAchatsLibresDetail({ achats, liens, curTx, q: qDiffere, compte, mois, compteDe, marqueDe: extractBrand,
     prixMin, prixMax, prixAchat: prixDe, recuDu: dateEnAttente ? '' : recuDu, recuAu: dateEnAttente ? '' : recuAu, receptionDe, marque, taille, tailleDe, vendeurDe, ...(typeof chezMoiDe === 'function' ? { chezMoiDe } : {}) })
-    : { liste: [], pris: [], sansReception: 0, exclus: { total: 0, parRaison: {} }, auPoint: [], pasChez: 0 }), [achats, liens, curTx, q, compte, mois, prixMin, prixMax, recuDu, recuAu, marque, taille, receptionDe, dateEnAttente, details, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+    : { liste: [], pris: [], sansReception: 0, exclus: { total: 0, parRaison: {} }, auPoint: [], pasChez: 0 }), [achats, liens, curTx, qDiffere, compte, mois, prixMin, prixMax, recuDu, recuAu, marque, taille, receptionDe, dateEnAttente, details, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const liste = detail.liste;
   const prisL = detail.pris || [];
   const filtres = useMemo(() => (Array.isArray(achats) ? filtresAchats(tousAchatsLibres({ achats, liens, curTx }), compteDe, extractBrand, tailleDe) : { mois: [], comptes: [], marques: [], tailles: [] }), [achats, liens, curTx, details]);   // eslint-disable-line react-hooks/exhaustive-deps

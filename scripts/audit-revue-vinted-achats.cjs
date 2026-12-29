@@ -157,6 +157,14 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     dit(/prixRecuARefaire\.current = true; return;/.test(b) && /numeros, saleOv, buyByNum, prixRecuTic\]/.test(b), 'D34 un lien posé ailleurs ou pendant une écriture relance la passe');
   });
 
+  await essaie('D29', async () => {
+    const brut = (() => { try { return fs.readFileSync(path.join(R, 'src/ecrans/Achats.jsx'), 'utf8').replace(/\{\/\*[\s\S]*?\*\/\}/g, ''); } catch (_) { return ''; } })();   // le JSX tel quel (la coupe des « // » mange une ligne)
+    const plus = tranche(brut, '<details data-achat-hors-plus=""', '</details>');
+    dit(plus && !/<details/.test(plus.slice(10)) && /data-achat-hors-relier/.test(plus), 'D29 « Relier à une annonce » à plat dans « Plus de détails » (aucun tiroir dans un tiroir)');
+    const corps = tranche(ACH, 'function RelierAchatCorps(', '\nexport {');
+    dit(/const qDiffere = useDeferredValue\(q\);/.test(corps) && /tousAchatsLibresDetail\(\{ achats, liens, curTx, q: qDiffere,/.test(corps), 'D36 la recherche de la feuille ne recalcule pas tout à chaque lettre (valeur différée)');
+  });
+
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })();
