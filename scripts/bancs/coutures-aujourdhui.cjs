@@ -9,7 +9,8 @@
 //   L  « En ligne » (tous les sites) : jamais une rangée unique qui ouvre Annonces · Vinted pour un total de deux sites ; chaque case
 //      de site porte le nombre de SON site (la publication d'Annonces) et ouvre Annonces de SON site ;
 //   E  « À envoyer » ouvre Ventes, colis à envoyer, TOUS les sites (le nombre de la rangée = le nombre de la section) ;
-//   R  « À retirer » ouvre Achats ;   P  le porte-monnaie ouvre Argent ;   A  les cases Achats ouvrent Achats ou leur détail ;
+//   R  « À retirer » ouvre Achats ;   P  le porte-monnaie ouvre Argent ;   A  « Dépenses · N sans prix › » ouvre la LISTE d’Achats
+//      (jamais le panneau « À retirer », que l’ancien chemin `cat_achats` ouvrait) ;
 //   I  « Bénéfice » des indicateurs ouvre Ma semaine ou Argent ;   C  « Créer une annonce » ouvre une feuille ;
 //   M  Menu (rond grille) : chaque entrée fait quelque chose (un écran qui change, une feuille, un panneau) — aucune entrée morte ;
 //      une entrée qui nomme un écran (`data-nav-entree`) n'ouvre jamais Aujourd'hui.
@@ -45,6 +46,9 @@ function base() {
   eo.data.orders.push({ orderId: TX_EBAY, creationDate: B.iso(ilYa(3)), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', paymentSummary: { totalDueSeller: money(120) }, totalMarketplaceFee: money(15.6),
     pricingSummary: { priceSubtotal: money(120), total: money(127.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire inventée eBay sans N°', sku: '', legacyItemId: '7799' }] });
   eo.data.total = eo.data.orders.length;
+  // un achat Vinted de cette semaine dont le prix n'est pas lu (« 1 sans prix › » dans Achats d'Aujourd'hui)
+  const ach = rows.find((r) => r.id === 'harvest_111_orders_purchased');
+  ach.data.payload.my_orders.push({ transaction_id: 91001, id: 91001, item_id: 591001, title: 'Achat inventé 91001', price: { amount: '', currency_code: 'EUR' }, status: 'Commande finalisée', date: B.iso(ilYa(5)) });
   return rows;
 }
 // La publication d'Annonces (src/vuesFavoris.js) : 2 annonces Vinted + 3 eBay en ligne, lues à l'instant (inventées).
@@ -173,9 +177,13 @@ const fait = (x) => !SEUL || SEUL.includes(x);
         if (!fait(k)) continue;
         if (!(await pg.locator(sel).count())) { console.log('     (' + k + ' absent ici : ' + sel + ')'); continue; }
         const d0 = (await etat(pg)).dialog;
+        await pg.evaluate(() => { window.__retirer = 0; window.addEventListener('vrm:retirer-ouvrir', () => { window.__retirer++; }); });
+        const sous = k === 'A' ? await pg.evaluate((x) => { const e = document.querySelector(x); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, sel) : '';
         await toucher(pg, sel);
         const e = await etat(pg);
         dit(attendus.includes(e.ecran) || (attendus.includes('*feuille') && e.dialog > d0), nom, JSON.stringify(e));
+        // « N sans prix › » (Dépenses) ouvre la LISTE d'Achats, jamais le panneau « À retirer » (l'ancien chemin `cat_achats`).
+        if (k === 'A') { const r = await pg.evaluate(() => window.__retirer || 0); dit(e.ecran !== 'achats' || r === 0, 'A …la liste d’Achats, jamais le panneau « À retirer »', JSON.stringify({ case: sous, retirerOuvert: r })); }
         await pg.keyboard.press('Escape').catch(() => {});
         await retour();
       }
