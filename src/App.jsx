@@ -68,6 +68,7 @@ import './natif/finitions.css'; // (8 nov.) style de ./BoutonExtension.jsx, gard
 import './natif/premium-ecrans.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix-jetons.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/styles-choix.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/fluidite-listes.css'; // (28 déc., fluide2) les longues listes ne se recalculent plus au changement d'onglet
 import './natif/v3.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/v4.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/ordi-sobre.css'; // (8 nov.) style de ./BoutonExtension.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -33326,9 +33327,13 @@ function AppCoeur() {
   // la porte le temps du changement d'onglet.
   const subVoulue=React.useRef(null);
   const sectionsPlateformes=React.useRef({});
-  const dernierePlateforme=React.useRef(tab);
   // (8 nov., écrans gardés) La section de l'écran visé est posée : il peut revenir.
   // Un écran gardé (src/ecransGardes.jsx) n'est jamais rendu avec la section de l'écran d'AVANT.
+  // (28 déc., fluide2) Essayé : la poser PENDANT le rendu (état dérivé). Refusé : une mise à jour pendant le rendu de la coque
+  // cassait le garde-fou d'un écran qui plante à son premier rendu (le rendu repris par React après l'erreur ne la refaisait pas :
+  // écran vide, plantage noté comme « page » — banc garde-ecrans P1/P3/P4). L'effet de mise en page reste : son second rendu
+  // ne montre que l'écran visé (le premier n'en montre aucun, `pret`), les effets de l'écran qui revient partent après l'image.
+  const dernierePlateforme=React.useRef(tab);
   const [subPose,setSubPose]=useState(tab);
   React.useLayoutEffect(()=>{
     const precedent=dernierePlateforme.current;
