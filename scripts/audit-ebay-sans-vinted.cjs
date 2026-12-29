@@ -116,8 +116,15 @@ async function largeur(nav, W, erreurs) {
       dit(n1, `P1 ${t} l'annonce eBay reliée par son SKU montre son N° ${NUM_RELIE}`);
     }
     if (onglet === 'commandes') {
-      if (SANS_VENTE) dit(/Aucune vente eBay/i.test(v.texte), `E3 ${t} Commandes sans vente eBay dit son vide`, v.texte);
-      else dit(v.ebay > 0, `${t} eBay · Commandes montre ses commandes eBay`, v.texte);
+      if (SANS_VENTE) {
+        dit(/Aucune vente eBay/i.test(v.texte), `E3 ${t} Commandes sans vente eBay dit son vide`, v.texte);
+        // « Quand j'appuie sur les ventes eBay ça me ramène sur Vinted » : le geste du vide mène à eBay · Annonces.
+        if (await clic(pg, '.vrm-main [data-vide-geste]')) {
+          await pg.waitForTimeout(5000);
+          const w = await juger(pg, t, 'eBay-commandes-vide-geste');
+          dit(w.tache === 'annonces' && w.site === 'ebay', `E3 ${t} le geste du vide ouvre eBay · Annonces (pas Vinted)`, { tache: w.tache, site: w.site, q: w.q });
+        } else dit(false, `E3 ${t} le vide de Commandes porte son geste`);
+      } else dit(v.ebay > 0, `${t} eBay · Commandes montre ses commandes eBay`, v.texte);
     }
   }
   // Les pages du « Plus » de l'espace eBay, par leur lien (Performances, Réglages eBay) et l'onglet eBay lui-même.
