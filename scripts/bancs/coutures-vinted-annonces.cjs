@@ -99,7 +99,9 @@ async function largeur(_nav, W, erreurs) {
     pg = o.pg;
   };
   // Chaque PHASE a son onglet neuf (la machine des bancs est partagée : un onglet tombé — mémoire — rejoue sa phase une fois).
+  const PHASES = process.env.PHASES ? process.env.PHASES.split(',') : null;   // `PHASES=annonces,plus` : seulement celles-là
   const phase = async (nom, fn) => {
+    if (PHASES && !PHASES.includes(nom)) return;
     for (let essai = 0; essai < 2; essai++) {
       const avant = { ok, ko };
       try { await rouvrir(); await fn(); return; }
