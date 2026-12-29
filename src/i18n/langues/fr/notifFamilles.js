@@ -50,4 +50,7 @@ export default {
   "notifFam.court.automatismes": "Offre acceptée par VRM, avec le prix.",
   "notifFam.titre.parrainage": "Parrainage",
   "notifFam.court.parrainage": "Ton filleul a payé : ta cagnotte grossit.",
+  "notifFam.titre.retires": "Colis retirés",
+  "notifFam.quoi.retires": "Un achat retiré, vu sur le site du transporteur, sur Vinted ou dans l’e-mail du transporteur : une fois par colis.",
+  "notifFam.court.retires": "Achat retiré, et où VRM l’a vu.",
 };

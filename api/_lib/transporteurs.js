@@ -1221,7 +1221,8 @@ export function changementANotifier(avant, apres, { maintenant = Date.now(), arr
   // (12 nov., Julien : rien à faire pour lui) Un libellé pas encore appris ne notifie plus : il ne dit rien de plus
   // que les autres preuves. Il reste écrit, neutre, sur la carte du colis.
   if (e === 'inconnu') return null;
-  if (e === 'retire' || e === 'livre') return { etat: e, etape: 'retire', jour, fait, categorie: 'suivi', cle: `retire-${k}`, prefixesSilence: [] };
+  // (29 déc., lot notif-retraits) Le retrait a sa catégorie (« Colis retirés », api/_lib/retrait-notif.js) : il sonne de nouveau.
+  if (e === 'retire' || e === 'livre') return { etat: e, etape: 'retire', jour, fait, categorie: 'retire', cle: `retire-${k}`, prefixesSilence: [] };
   if (e === 'en_route') { if (a) return null; return { etat: e, etape: 'track', jour, fait, categorie: 'suivi', cle: `track-${k}`, prefixesSilence: [] }; }
   return null;
 }

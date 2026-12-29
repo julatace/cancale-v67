@@ -50,4 +50,7 @@ export default {
   "notifFam.court.automatismes": "Offerta accettata da VRM, con il prezzo.",
   "notifFam.titre.parrainage": "Inviti",
   "notifFam.court.parrainage": "Il tuo invitato ha pagato: il salvadanaio cresce.",
+  "notifFam.titre.retires": "Pacchi ritirati",
+  "notifFam.quoi.retires": "Un acquisto ritirato, visto sul sito del corriere, su Vinted o nell’e-mail del corriere: una volta per pacco.",
+  "notifFam.court.retires": "Acquisto ritirato, e dove l’ha visto VRM.",
 };

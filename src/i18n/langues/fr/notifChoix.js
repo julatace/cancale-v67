@@ -64,4 +64,6 @@ export default {
   "notifChoix.ex.automatismes.c": "Veste en jean taille M",
   "notifChoix.ex.parrainage.t": "Ton filleul a payé",
   "notifChoix.ex.parrainage.c": "+4,00 € dans ta cagnotte (disponible le 5 janv.).",
+  "notifChoix.ex.retires.t": "Colis retiré · Veste en jean",
+  "notifChoix.ex.retires.c": "Vu sur le site de Mondial Relay · Tabac des Halles (Nantes) · mon_compte",
 };

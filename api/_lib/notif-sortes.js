@@ -11,6 +11,7 @@ import { redigerBilanMois, redigerSeuil, redigerBilanSemaine } from './argent-no
 import { redigerColisMatin, redigerResumeSoir } from './colis-rappel-textes.js';   // (7 déc., lot notifs-serveur)
 import { redigerFinFavoris, redigerFinLot, redigerFavoriEnvoye, redigerAchatsOutil } from './fin-lot-textes.js';   // (23 déc., ext. 5.791) la fin d'un lot
 import { redigerGestesAuto } from './gestes-auto-textes.js';   // (23 déc.) ce que VRM a fait seul
+import { redigerRetire } from './retrait-notif-textes.js';   // (29 déc., lot notif-retraits) « Colis retiré — vu sur … »
 
 // Un titre « fait · objet » : l'objet n'y entre que s'il tient en 40 caractères ;
 // sinon le fait seul (l'objet descend dans le corps). `brut` (le titre de l'annonce) :
@@ -491,7 +492,7 @@ const SORTES_SUIVI = new Set(['retrait']);
 // (24 déc., allègement du démarrage) Les sortes sont réunies ici en UN objet, jamais complétées après coup
 // (`SORTES.x = …`) : une affectation après coup est un effet que le bundler ne sait pas retirer — l'app,
 // qui n'appelle pas `rediger`, embarquait alors au démarrage toutes les sortes et leurs textes (~70 Ko).
-const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient };
+const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, favoriEnvoye: SORTE_favoriEnvoye, achatsOutil: SORTE_achatsOutil, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, retraitBilan: SORTE_retraitBilan, compteRestriction: SORTE_compteRestriction, venteAnnulee: SORTE_venteAnnulee, colisPerdu: SORTE_colisPerdu, retourARenvoyer: SORTE_retourARenvoyer, retourArrive: SORTE_retourArrive, enLigne: SORTE_enLigne, repubManque: SORTE_repubManque, test: SORTE_test, venteRevient: SORTE_venteRevient, retire: (d, T, ctx) => redigerRetire(d, ctx.langue) };
 
 export const SORTES_NOTIF = Object.keys(SORTES);
 

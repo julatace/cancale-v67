@@ -64,4 +64,6 @@ export default {
   "notifChoix.ex.automatismes.c": "Denim jacket size M",
   "notifChoix.ex.parrainage.t": "Your referral paid",
   "notifChoix.ex.parrainage.c": "+€4.00 in your kitty (available on 5 Jan).",
+  "notifChoix.ex.retires.t": "Parcel picked up · Denim jacket",
+  "notifChoix.ex.retires.c": "Seen on the Mondial Relay website · Tabac des Halles (Nantes) · my_account",
 };

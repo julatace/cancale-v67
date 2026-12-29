@@ -26,7 +26,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //   N10 (n° 21) la garde des 72 h juge la date de l'évènement qui fait l'état.
 // Tour 2 (revue du 29 oct.) :
 //   N11 (n° 15) l'e-mail « retiré » et le transporteur en même temps : un seul
-//       « retiré », et l'e-mail d'un AUTRE colis n'efface pas la clé posée ;
+//       « retiré » (29 déc. : il sonne de nouveau, UNE fois), et l'e-mail d'un AUTRE colis n'efface pas la clé posée ;
 //   N12 (n° 16) le suivi Vinted « disponible » et le transporteur en même
 //       temps : une seule notification ;
 //   N13 (n° 18) un ancien n° dont la 1re lecture rate est relu après son recul ;
@@ -347,10 +347,13 @@ const vieillir = (owner, id, h = 3) => { const k = `${owner}|${id}`; const d = b
         H.carrier = () => rep(vgJson(evs), 200, 'application/json');
         const vinted = async () => { const r = faireRes(); await push({ method: 'POST', query: {}, headers: AUTH_A, body: { action: 'suivi', tx: TX, uid: '111' } }, r); return r; };
         if (ordre === 'Vinted puis transporteur') { await vinted(); await C5(); } else { await C5(); await vinted(); }
-        // (3 nov.) « retiré » et « en route » ne sonnent plus (famille suivi retirée,
-        // api/_lib/notif-textes.js) : zéro ; « repart » : UNE, toutes voies confondues.
-        const attendu = nom === 'repart' ? 1 : 0;
-        dit(pushes.length === attendu, `${ordre} · ${nom} : ${attendu ? 'UNE notification pour un évènement' : 'aucune notification (pas un geste)'}`, pushes.map((p) => p.title).join(' | ') || 'aucune');
+        // (3 nov.) « en route » ne sonne plus (famille suivi retirée, api/_lib/notif-textes.js) : zéro ;
+        // « repart » : UNE, toutes voies confondues.
+        // (29 déc., décision de Julien : « c'est pareil pour les retraits ») « retiré » sonne de nouveau (famille « Colis
+        // retirés », api/_lib/retrait-notif.js) : UNE, toutes voies confondues, et elle dit la voie qui l'a vu la première.
+        const attendu = nom === 'en route' ? 0 : 1;
+        const source = nom !== 'retiré' ? true : ordre === 'Vinted puis transporteur' ? /Vu sur Vinted/.test((pushes[0] || {}).body || '') : /Vu sur le site de Vinted Go/.test((pushes[0] || {}).body || '');
+        dit(pushes.length === attendu && source, `${ordre} · ${nom} : ${attendu ? `UNE notification pour un évènement${nom === 'retiré' ? ', qui dit sa source' : ''}` : 'aucune notification (pas un geste)'}`, pushes.map((p) => `${p.title} — ${p.body}`).join(' | ') || 'aucune');
       }
     }
   });
@@ -537,8 +540,8 @@ const vieillir = (owner, id, h = 3) => { const k = `${owner}|${id}`; const d = b
     lacher(); await pas;
     g.ouvrir(); await em;
     const retires = pushes.filter((p) => /retir|récup|livr/i.test(p.title || ''));
-    // (3 nov.) Un « retiré » ne sonne plus (il l'a retiré lui-même) : zéro, par les deux voies.
-    dit(appele && retires.length === 0, 'l\'e-mail « retiré » lu pendant que le transporteur annonce « retiré » : aucun « retiré » ne sonne', `${retires.length} notification(s)`);
+    // (29 déc., décision de Julien) Un « retiré » sonne de nouveau : UN, par les deux voies en même temps.
+    dit(appele && retires.length === 1, 'l\'e-mail « retiré » lu pendant que le transporteur annonce « retiré » : UN seul « retiré » sonne', `${retires.length} notification(s)`);
     // Un e-mail sur un AUTRE colis, écrit depuis une lecture d'avant le passage, n'efface pas la clé du transporteur.
     const M = 'VGS1234567890503';
     reset(); await oublis(); prepDispoVg(N, 'C22222');
@@ -559,7 +562,8 @@ const vieillir = (owner, id, h = 3) => { const k = `${owner}|${id}`; const d = b
     // L'autre sens : un e-mail « retiré » seul sonne.
     reset(); await oublis(); prepDispoVg(N, 'C33333');
     await email(`Ton colis a été récupéré #${N}`, 'Bonjour,\nTon colis a été récupéré par le destinataire.', '<n11d@banc>');
-    dit(pushes.filter((p) => /retir|récup|livr/i.test(p.title || '')).length === 0, 'l\'autre sens : l\'e-mail « retiré » seul ne sonne pas non plus', pushes.map((p) => p.title).join(' | ') || 'aucune');
+    { const r = pushes.filter((p) => /retir|récup|livr/i.test(p.title || ''));
+      dit(r.length === 1 && /Vu dans l’e-mail/.test(r[0].body || ''), 'l\'autre sens : l\'e-mail « retiré » seul sonne UNE fois, « vu dans l’e-mail »', pushes.map((p) => `${p.title} — ${p.body}`).join(' | ') || 'aucune'); }
   });
 
   // ══ N12 — LE SUIVI VINTED ET LE TRANSPORTEUR, LA MÊME ARRIVÉE (n° 16) ═════

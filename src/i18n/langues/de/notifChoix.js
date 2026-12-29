@@ -64,4 +64,6 @@ export default {
   "notifChoix.ex.automatismes.c": "Jeansjacke Gr. M",
   "notifChoix.ex.parrainage.t": "Dein Geworbener hat bezahlt",
   "notifChoix.ex.parrainage.c": "+4,00 € in deinem Topf (verfügbar am 5. Jan.).",
+  "notifChoix.ex.retires.t": "Paket abgeholt · Jeansjacke",
+  "notifChoix.ex.retires.c": "Gesehen auf der Website von Mondial Relay · Tabac des Halles (Nantes) · mein_konto",
 };
