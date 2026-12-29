@@ -217,6 +217,13 @@ const txsDe = (b, k) => {
   for (const c of [null, ...codes]) { const s = txDuColis({ suivi: k, code: c || '' }, b.relais, b.liens); if (s) for (const t of s) txs.add(t); }
   return [...txs];
 };
+// (29 déc., lot notif-retraits) Ce que la notification d'un retrait peut dire de CE colis : le titre écrit sur une ligne
+// d'e-mail du MÊME n° (une identité). Rien ⇒ vide (jamais deviné) ; le compte vient de la commande de SA transaction.
+const infosDuColis = (b, k) => {
+  const ls = (b && Array.isArray(b.lignes) ? b.lignes : []).filter((l) => l && suiviDeLigne(l) === k && l.sens !== 'sortant');
+  const t = ls.find((l) => l.artTitle);
+  return { article: t ? String(t.artTitle).slice(0, 120) : '', compte: '' };
+};
 const arriveeDe = (b, k) => {
   let ms = null;
   for (const l of b.lignes) { if (suiviDeLigne(l) !== k) continue; const a = arriveeColisEmail(l); if (a && (ms == null || a.ms < ms)) ms = a.ms; }
@@ -374,7 +381,7 @@ async function sonnerEnAttente(b, id, t, maintenant = Date.now()) {
   const cle = t.notifEnAttente;
   let r;
   if (!notifEncoreValable(t, maintenant)) r = { envoye: false, raison: 'perimee' };
-  else r = await envoyerNotifTransp(t, t.notif, { txs: txsDe(b, k), codes: b.lignes.filter((l) => suiviDeLigne(l) === k).map((l) => l.code).filter(Boolean) });
+  else r = await envoyerNotifTransp(t, t.notif, { txs: txsDe(b, k), codes: b.lignes.filter((l) => suiviDeLigne(l) === k).map((l) => l.code).filter(Boolean), infos: infosDuColis(b, k) });
   if (r.raison === 'pas-su') return r;
   await modifierCas(id, (d) => {
     if (!d || d.notifEnAttente !== cle) return undefined;

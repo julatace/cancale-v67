@@ -64,4 +64,6 @@ export default {
   "notifChoix.ex.automatismes.c": "Chaqueta vaquera T. M",
   "notifChoix.ex.parrainage.t": "Tu ahijado ha pagado",
   "notifChoix.ex.parrainage.c": "+4,00 € en tu hucha (disponible el 5 ene).",
+  "notifChoix.ex.retires.t": "Paquete recogido · Chaqueta vaquera",
+  "notifChoix.ex.retires.c": "Visto en la web de Mondial Relay · Tabac des Halles (Nantes) · mi_cuenta",
 };

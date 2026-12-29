@@ -337,6 +337,7 @@ import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } fro
 import { destinationAchat, gesteDestination } from '../destinationAchat.js';
 import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
 import { preuveDuRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
+import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';   // (29 déc.) + le suivi Vinted, et les retraits par jour
 import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
@@ -25483,8 +25484,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 detailLu: !!(e && (e.relais || e.livraison || e.transporteur || e.suivi)),
                 // (26 déc.) LE RETRAIT PROUVÉ de CET achat (src/achats/achatsRetires.js) : SES n° de suivi chez le transporteur ou dans son
                 // e-mail, la règle des retraits (`txFinis`), SON toucher « Retiré » ; la date quand elle est lue. null = pas prouvé.
-                retrait: st.step === 0 || st.retour || st.nonRetire ? null : preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
-                  fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }),
+                // (29 déc., lot notif-retraits) + le SUIVI VINTED de CET achat (« Ton colis a été récupéré », daté) : src/achats/retraitsParJour.js.
+                retrait: st.step === 0 || st.retour || st.nonRetire ? null : avecPreuveVinted(preuveDuRetrait({ suivis: [su, ...suivisAchat(o, indexSuivisAchats)].map(normaliserSuivi).filter(Boolean), fins: finsSuivis, transp: transpMap, emails: retraitsEmail,
+                  fini: !!(pickupUnion.txFinis && pickupUnion.txFinis.has(tx)), clic: pickupDone[tx] || null, collecte: retraitsCoches, livraison: (e && e.livraison) || '' }), preuveRetraitVinted(e && e.nv, (e && e.livraison) || '')),
                 pretVinted: (() => { const x = pickupUnion.pretsVinted.prets.find((p) => p.tx === tx); return x ? { compte: x.compte, dejaVu: !!x.dejaVu, avec: x.avec || '', luMs: x.luMs || null, arriveeMs: x.arriveeMs || null, lieu: x.lieu || '' } : null; })(),   // « Prêts, d'après Vinted »
                 periode: (e && e.periode) || null,   // l'arrivée écrite par Vinted (« 28 déc. - 30 déc. »), dite telle quelle
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée

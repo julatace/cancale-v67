@@ -48,6 +48,8 @@ import { clesEtapeTx, jourParis } from './transporteurs.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { texteArrivee } from './notif-textes.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { annoncerRetrait } from './retrait-notif.js';   // (29 déc., lot notif-retraits) « Colis retiré — vu sur Vinted »
+import { finVintedDuTexte } from './retrait-notif-textes.js';
 import { conditionRev, revSuivant } from './cas.js';   // (11 nov.) une règle de version pour tout le serveur
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -164,11 +166,11 @@ export async function notifierSuiviVinted(tx, uid) {
   if (!/^\d{4,20}$/.test(tx)) return { status: 400, raison: 'transaction' };
   if (!/^\d{1,20}$/.test(uid)) return { status: 400, raison: 'compte' };
   // 1. Le compte Vinted est-il à CE vendeur ?
-  const comptes = await lire(`vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&select=vinted_user_id`);
+  const comptes = await lire(`vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&select=vinted_user_id,login`);
   if (comptes === null) return { status: 503, raison: 'pas-su' };
   if (!comptes.some((c) => String(c && c.vinted_user_id) === uid)) return { status: 403, raison: 'compte' };
   // 2. Sa ligne de suivi.
-  const lignes = await lire(`app_data?id=eq.harvest_${uid}_suivi_${tx}&select=d:data->dernier,tx:data->>tx,s:data->>suivi`);
+  const lignes = await lire(`app_data?id=eq.harvest_${uid}_suivi_${tx}&select=d:data->dernier,tx:data->>tx,s:data->>suivi,tr:data->>transporteur,rn:data->>relaisNom,rv:data->>relaisVille`);
   if (lignes === null) return { status: 503, raison: 'pas-su' };
   const l = lignes[0];
   if (!l) return { status: 404, raison: 'inconnu' };
@@ -192,6 +194,20 @@ export async function notifierSuiviVinted(tx, uid) {
   //    dernières étapes disaient « vient d'arriver au centre de tri », lu
   //    « arrivé » sur le téléphone.
   const relais = etatColisDepuisTexte(dernier.t) === 'available';
+  // 3 bis. (29 déc., lot notif-retraits) L'étape PROUVE le retrait (« Ton colis a été récupéré ») ou la livraison à
+  //    domicile (`finVintedDuTexte`, la règle partagée avec l'app) : « Colis retiré — vu sur Vinted », une fois par colis
+  //    toutes voies confondues (SA transaction, SON n° de suivi : api/_lib/retrait-notif.js). Un « livré » seul ne prouve
+  //    rien (la consigne Vinted Go le dit d'un colis à retirer) : il reste dans la catégorie `suivi`, muette.
+  const finV = relais ? null : finVintedDuTexte(dernier.t);
+  if (finV) {
+    const nS = normaliserSuivi(l.s || '');
+    const login = (comptes.find((c) => String(c && c.vinted_user_id) === uid) || {}).login || '';
+    const lieu = [propre(l.rn, 40), propre(l.rv, 30)].filter(Boolean);
+    const r = await annoncerRetrait({ source: 'vinted', suivis: /^[A-Z0-9]{6,40}$/.test(nS) ? [nS] : [], txs: [tx], at: dernier.at, fin: finV,
+      transporteur: propre(l.tr, 30), article: commande.title || '', compte: String(login || ''), lieu: finV === 'livre' ? '' : (lieu.length === 2 ? `${lieu[0]} (${lieu[1]})` : (lieu[0] || '')) });
+    if (r.raison === 'pas-su') return { status: 503, raison: 'pas-su' };
+    return { status: 200, envoye: !!r.envoye, raison: r.envoye ? 'retire' : r.raison };
+  }
   if (!(await pushCategorieActive(relais ? 'colis' : 'suivi'))) return { status: 200, envoye: false, raison: 'preference' };
   const n = relais ? { title: texteArrivee({ article: commande.title }).title, body: `Vinted : « ${propre(dernier.t, 100)} »`, tag: `vrm-suivi-${tx}`, url: DESTINATIONS.retrait({ tx }) } : notifSuivi(commande.title, dernier, tx);
   if (!n) return { status: 200, envoye: false, raison: 'sans-etape' };

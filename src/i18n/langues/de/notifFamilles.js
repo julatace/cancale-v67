@@ -50,4 +50,7 @@ export default {
   "notifFam.court.automatismes": "Angebot von VRM angenommen, mit Preis.",
   "notifFam.titre.parrainage": "Empfehlungen",
   "notifFam.court.parrainage": "Dein Geworbener hat bezahlt: dein Topf wächst.",
+  "notifFam.titre.retires": "Abgeholte Pakete",
+  "notifFam.quoi.retires": "Ein abgeholter Kauf, gesehen auf der Website des Versanddienstes, auf Vinted oder in dessen E-Mail: einmal pro Paket.",
+  "notifFam.court.retires": "Kauf abgeholt, und wo VRM es gesehen hat.",
 };

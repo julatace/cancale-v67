@@ -32,6 +32,7 @@ import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
 import { suiteProduction, signalerProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-textes.js';
+import { annoncerRetrait } from './_lib/retrait-notif.js';   // (29 déc., lot notif-retraits) « Colis retiré — vu dans l'e-mail de … »
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';
@@ -3798,6 +3799,19 @@ export async function traiterEmail(req, res) {
         ...(track.status === 'available' ? { evt: 'retirer' } : {}),   // (17 déc.) le site de l'achat n'est pas dit : coupé seulement si tous le sont
       }, 'colis', [],
       track.status === 'available' ? [cleCodeRetrait(track.code)] : []); } catch (_) {}
+      // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits ») L'E-MAIL DU TRANSPORTEUR DIT LE COLIS
+      // D'UN ACHAT RETIRÉ : « Colis retiré — vu dans l'e-mail de <transporteur> », une fois par colis toutes voies confondues
+      // (SON n°, SA transaction : api/_lib/retrait-notif.js). Jamais pour un colis qu'il a vendu, un retour qu'il renvoie, un
+      // rejeu en lot, une ligne déjà retirée (un rappel du même retrait), un e-mail de plus de 72 h ; « pas su » n'envoie rien.
+      if (track.status === 'delivered' && sensLigne !== 'sortant' && !retourLie && !ecritureRatee() && !(prevLigne && prevLigne.status === 'delivered')
+        && !((contexteVendeur.getStore() || {}).silence)) try {
+        const k = track.suivi ? normaliserSuivi(track.suivi) : '';
+        const texteFin = `${subject} ${track.label || ''}`;
+        await annoncerRetrait({ source: 'email', suivis: k ? [k] : [], txs: txLigne ? [txLigne] : [], at: emailAt || now,
+          fin: /domicile|bo[iî]te\s+aux\s+lettres|mailbox|letterbox/i.test(texteFin) ? 'livre' : 'retire',
+          transporteur: carrier && carrier !== 'autre' ? nomTransporteur(carrier) : '', article: track.artTitle || (await titreAchatDuColis(track)) || '',
+          compte: acc.login || '', lieu: lieuCourtNotif(track.lieu) });
+      } catch (_) {}
       // (3 nov.) « Action requise : le colis semble avoir été perdu — <article> »
       // (Vinted, mesuré les 11 oct. et 2 nov.) : rangé « livré / retiré », il sonnait
       // « ✅ Colis livré ». C'est une DEMANDE de Vinted : une notification « à

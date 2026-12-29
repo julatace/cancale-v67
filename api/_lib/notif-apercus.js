@@ -169,6 +169,15 @@ export const APERCUS_NOTIF = {
       { ...texteRappelRetrait({ etat: 'dernier', transporteur: 'mondialrelay', lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes', suivi: '87654321' }), mene: 'Colis · À retirer · la carte du colis' },
     ],
   },
+  // (29 déc., lot notif-retraits) Un achat retiré, prouvé — le vrai texte (sorte `retire`, api/_lib/retrait-notif-textes.js).
+  retires: {
+    quoi: 'Un achat retiré, vu sur le site du transporteur, sur Vinted ou dans l’e-mail du transporteur : une fois par colis.',
+    exemples: [
+      { ...deux(rediger({ sorte: 'retire', source: 'transporteur', transporteur: 'Mondial Relay', article: 'Adidas Samba OG', lieu: 'Tabac des Halles (Nantes)', compte: EX.compte })), mene: 'Achats · l’achat, ouvert' },
+      { ...deux(rediger({ sorte: 'retire', source: 'vinted', article: 'Adidas Samba OG', compte: EX.compte })), mene: 'Achats · l’achat, ouvert' },
+      { ...deux(rediger({ sorte: 'retire', source: 'email', transporteur: 'Chronopost', article: 'Adidas Samba OG', lieu: 'Tabac des Halles (Nantes)' })), mene: 'Achats · l’achat, ouvert' },
+    ],
+  },
   offres: {
     quoi: 'Une offre reçue, une offre au-dessus de ton prix mini.',
     exemples: [
