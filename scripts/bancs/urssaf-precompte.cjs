@@ -141,7 +141,8 @@ const capture = async (pg, nom) => {
         const c = await carte(pg);
         dit(c && c.deja === '4920', `P1 ${T} : « déjà payé par eBay » = les cotisations RECOPIÉES (49,20 €)`, JSON.stringify(c));
         dit(c && c.reste === '60000' && !c.partiel && !c.aVerifier, `P1 ${T} : reste à déclarer = 1 000 − 400 (compte pro) = 600 €, rien « à vérifier » (le compte particulier reste à déclarer)`, JSON.stringify(c));
-        dit(c && c.cumul === '4920' && c.moisCot === '4920', `P1 ${T} : statistiques : janvier et cumul de l'année = 49,20 €`, JSON.stringify(c));
+        // (29 déc., revue argent n° 9) un seul mois recopié : le cumul (= le « déjà payé ») ne s'écrit pas une seconde fois ; janvier garde SA valeur.
+        dit(c && c.cumul === null && c.deja === '4920' && c.moisCot === '4920', `P1 ${T} : statistiques : janvier = 49,20 €, le cumul égal au « déjà payé » n'est pas répété`, JSON.stringify(c));
         await sain(pg, `P1 ${T}`, errs);
         await capture(pg, `p1-pro-et-particulier-${vp.width}`);
         await ctx.close();
