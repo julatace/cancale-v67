@@ -212,7 +212,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
-import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif, lieuDeEntetes } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif, lieuDeEntetes, emisDe } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -2491,6 +2491,7 @@ async function refuseSansDoubleVerif(req, res) {
   return false;
 }
 
+const SESSION_EXT_JETON_MAX_MS = 15 * 60 * 1000;
 async function sessionExtension(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   // Sans clé de service, impossible de fabriquer quoi que ce soit : on le dit
@@ -2503,6 +2504,12 @@ async function sessionExtension(req, res) {
   if (!email) return repondre(res, 409, { erreur: 'sans-email', message: "Ton compte VRM n'a pas d'adresse email : connecte l'extension depuis sa fenêtre." });
   if (!u.emailConfirme) return repondre(res, 409, { erreur: 'email-non-confirme', message: "Ton adresse email n'est pas encore confirmée : clique le lien reçu par email, puis réessaie." });
   if (await refuseSansDoubleVerif(req, res)) return;
+  // ⚠️ (29 déc., revue sécurité v18) UN JETON RÉCENT SEULEMENT : cette route change un jeton d'accès en une session NEUVE
+  // et durable. Un jeton volé (journal, capture, extension curieuse) ne devait pas devenir un accès indéfini : il doit avoir
+  // été émis il y a moins de `SESSION_EXT_JETON_MAX_MS` (l'app renouvelle le sien juste avant de demander). Un jeton dont
+  // l'heure ne se lit pas a déjà été vérifié par Supabase (qui en émet toujours une) : il n'est pas refusé ici.
+  { const emis = emisDe(jetonDe(req));
+    if (emis !== null && Date.now() - emis > SESSION_EXT_JETON_MAX_MS) return repondre(res, 401, { ok: false, erreur: 'jeton-ancien', message: "Ta connexion doit être renouvelée : recharge la page, puis réessaie." }); }
   const attente = await freinFork({ uid: u.id, url: SUPABASE_URL, entetes: sbCle(SERVICE) });
   if (attente) {
     res.setHeader('Retry-After', String(attente));

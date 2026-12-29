@@ -33,6 +33,15 @@ const ok = (c, m, d) => { if (c) okn++; else ko++; console.log(`${c ? '✅' : '�
   // S3
   const eb = fs.readFileSync(path.join(R, 'api', 'ebay.js'), 'utf8');
   ok(!/\.json\(\{[^}]*detail: String\(\(e && e\.message\)/.test(eb), 'S3 la route eBay ne renvoie plus le message interne d’une exception au navigateur');
+  // S4 (relu) l'app ne remet plus de session par `window.postMessage` (entendu par tout script de contenu) et renouvelle son
+  //    jeton avant de demander une session pour l'extension (le serveur refuse un jeton de plus de 15 min).
+  const app = fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  const posteSession = /postMessage\(\{\s*__vmr:\s*'session',\s*session:\s*neuve/.test(app);
+  const garde = /const SESSION_PAR_LA_PAGE = false;\s*\nasync function sessionParLaPage\([^)]*\) \{\s*\n\s*if \(!SESSION_PAR_LA_PAGE\) return;/.test(app);
+  ok(!posteSession || garde, 'S4 la page ne poste plus de session neuve par window.postMessage (chemin d’avant la 5.171 éteint)');
+  const appels = app.split("fetch('/api/compte?mode=session-extension'").length - 1;
+  const avecJeton = (app.match(/const jeton = await jetonPourSessionExt\(s\);\s*\n\s*try \{ r = await fetch\('\/api\/compte\?mode=session-extension'[^\n]*Bearer \$\{jeton\}/g) || []).length;
+  ok(appels > 0 && appels === avecJeton, 'S4 chaque demande de session pour l’extension part avec un jeton renouvelé s’il a plus de 10 min', `${avecJeton}/${appels}`);
   console.log(ko ? `\n❌ audit-securite-29dec : ${ko} rouge(s), ${okn} vert(s)` : `\n✅ audit-securite-29dec : ${okn} verts`);
   process.exit(ko ? 1 : 0);
 })();

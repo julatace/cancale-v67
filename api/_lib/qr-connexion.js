@@ -110,6 +110,14 @@ export function aalDe(jeton) {
     return typeof j.aal === 'string' ? j.aal : null;
   } catch (_) { return null; }
 }
+// (29 déc., revue sécurité v18) L'heure d'émission d'un jeton déjà vérifié par Supabase (ms), ou null (pas lisible).
+export function emisDe(jeton) {
+  try {
+    const p = String(jeton || '').split('.')[1];
+    const j = JSON.parse(deB64u(p).toString('utf8'));
+    return Number.isFinite(j.iat) ? j.iat * 1000 : null;
+  } catch (_) { return null; }
+}
 export const aDoubleVerif = (u) => (Array.isArray(u && u.factors) ? u.factors : []).some((f) => f && f.factor_type === 'totp' && f.status === 'verified');
 
 // ── LA ROUTE ────────────────────────────────────────────────────────────────
