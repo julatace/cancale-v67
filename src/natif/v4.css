@@ -953,3 +953,11 @@ html[data-pastille-flotte] .vrm-main::after { content: '' !important; display: b
 html[data-pastille-flotte][data-etat-flotte] .vrm-main::after { height: calc(var(--vrm-etat-flotte-h, 44px) + var(--vrm-pastille-h, 52px) + 50px) !important; }
 :root:root[data-pastille-flotte], :root:root:root[data-pastille-flotte] body .vrm-app-shell .vrm-main { scroll-padding-bottom: calc(var(--vrm-pastille-h, 52px) + 116px + env(safe-area-inset-bottom, 0px)); }
 :root:root body .n-v4-pastille[data-pastille-saisie] { opacity: 0 !important; visibility: hidden !important; transition: opacity .16s ease, visibility 0s linear .16s; }
+
+/* (29 déc., capture de Julien) Un solde lu il y a plus de 24 h n'est pas celui d'aujourd'hui : le montant est ESTOMPÉ (gris, plus léger) et
+   sa ligne dit « À relire · 19 nov. » (src/natif/ecrans/Aujourdhui.jsx `pmAncien`). La case garde sa hauteur : rien ne bouge. */
+html:root:root body [data-pm-vieux="1"] .n-v4-case-v, html:root:root body [data-pm-vieux="1"] .n-v4-case-v * { color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+/* (29 déc.) « Montant des articles à envoyer » collait aux lettres des jours (4 px) : la ligne part 12 px sous elles, dans la même place
+   de 28 px (rien ne bouge en dessous). */
+:root:root body .n-v4-a-envoyer:not(:empty) { align-items: flex-start !important; padding-top: 12px !important; box-sizing: border-box !important; }
+:root:root body .n-v4-a-envoyer-l { margin: 0 !important; }
