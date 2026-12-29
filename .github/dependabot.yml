@@ -1,0 +1,42 @@
+# (29 déc., lot dépendances) Alerte de vulnérabilité des dépendances.
+# Dependabot ouvre, chaque semaine, UNE PR groupée de mises à jour npm (mineures
+# et correctifs seulement : une version majeure se décide à la main) et une PR
+# groupée pour les mises à jour de SÉCURITÉ dès qu'un avis paraît.
+# Chaque PR passe par « Vérifier avant fusion » comme les autres : rien ne se
+# fusionne seul. Les mises à jour de sécurité doivent aussi être allumées dans
+# Settings → Code security → Dependabot security updates (geste de Julien).
+# Garde : scripts/audit-dependances.cjs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:17"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "dépendances"
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      production:
+        applies-to: version-updates
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      developpement:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Une version majeure change l'API : jamais en PR automatique.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
