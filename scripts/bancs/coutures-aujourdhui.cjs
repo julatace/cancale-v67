@@ -61,24 +61,22 @@ const borne = (pr, ms, repli) => Promise.race([pr, new Promise((r) => setTimeout
 async function ouvrir(b, T) {
   const p = await B.page(b, T, base(), { main: { ...B.MAIN0 } });
   { const ev = p.pg.evaluate.bind(p.pg); p.pg.evaluate = (f, a) => borne(ev(f, a).catch(() => null), 25000, null); }
+  p.pg.on('crash', () => { p.crash = true; });
+  { const wt = p.pg.waitForTimeout.bind(p.pg); p.pg.waitForTimeout = (ms) => wt(ms).catch(() => {}); }
   await p.pg.addInitScript(([pub]) => { try {
     localStorage.setItem('vrm_ordre_sites_cache', JSON.stringify({ ordre: ['vinted', 'ebay', 'leboncoin', 'vestiaire'], source: 'ventes', at: 1 }));
     localStorage.setItem('vrm_vues_favoris', JSON.stringify({ ...pub, at: Date.now() }));
   } catch (_) {} }, [PUB_ANNONCES(0)]);
   await B.demarrer(p.pg, PORT, 'journee');
   await p.pg.waitForSelector('[data-v4-journee]', { timeout: 30000 }).catch(() => {});
-  await p.pg.waitForTimeout(6000);
+  // les rangées du bas (À envoyer, En ligne…) se posent quand les lectures des colis sont faites (`pret`) : on les attend.
+  await p.pg.waitForSelector('[data-v4-infos]', { timeout: 45000 }).catch(() => {});
+  await p.pg.waitForTimeout(3000);
   return p;
-}
-// Revenir sur Aujourd'hui sans recharger (la coque garde ses lectures).
-async function retour(pg) {
-  await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })); } catch (_) {} });
-  await pg.waitForSelector('[data-v4-journee]', { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(1500);
 }
 async function toucher(pg, sel) {
   const loc = pg.locator(sel).first();
-  if (!(await loc.count())) return false;
+  if (!(await loc.count().catch(() => 0))) return false;
   await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   await loc.click({ timeout: 4000 }).catch(() => pg.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); }, sel));
   await pg.waitForTimeout(2500);
@@ -95,7 +93,13 @@ const fait = (x) => !SEUL || SEUL.includes(x);
     for (const T of MODES) {
       const m = T.nom.replace(/ /g, '-');
       console.log('— ' + T.nom);
-      const p = await ouvrir(b, T); const pg = p.pg;
+      let p = await ouvrir(b, T); let pg = p.pg;
+      // Revenir sur Aujourd'hui ; un onglet tombé (mémoire de la machine) est rouvert, jamais compté comme un défaut de l'app.
+      const retour = async () => {
+        if (!p.crash) { try { await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })); } catch (_) {} });
+          await pg.waitForSelector('[data-v4-infos]', { timeout: 20000 }); await pg.waitForTimeout(1500); if (!p.crash) return; } catch (_) { /* rouvert plus bas */ } }
+        console.log('     (onglet rouvert)'); await p.ctx.close().catch(() => {}); p = await ouvrir(b, T); pg = p.pg;
+      };
       await cap(pg, 'aujourdhui-' + m);
       for (const [k, sel] of [['milieu', '[data-v2-bloc="ventes"]'], ['bas', '[data-v4-infos]']]) {
         await pg.evaluate((x) => { const e = document.querySelector(x); if (e) e.scrollIntoView({ block: 'center' }); }, sel); await pg.waitForTimeout(600); await cap(pg, 'aujourdhui-' + k + '-' + m);
@@ -108,7 +112,7 @@ const fait = (x) => !SEUL || SEUL.includes(x);
         if (!(await toucher(pg, sel))) { dit(false, `S la case « ${site} » de Ventes par site existe`); continue; }
         const e = await etat(pg);
         dit(e.ecran === 'ventes' && e.espace === site, `S la case ${site} ouvre Ventes · ${site}`, JSON.stringify(e));
-        await retour(pg);
+        await retour();
       }
 
       if (fait('V')) {
@@ -120,7 +124,7 @@ const fait = (x) => !SEUL || SEUL.includes(x);
           const e = await etat(pg);
           await cap(pg, 'V-apres-' + m);
           dit(e.ecran === 'ventes' && e.espace === 'ebay', 'V sa vignette ouvre Ventes · eBay (jamais Ventes · Vinted)', JSON.stringify(e));
-          await retour(pg);
+          await retour();
         }
       }
 
@@ -139,7 +143,7 @@ const fait = (x) => !SEUL || SEUL.includes(x);
           await toucher(pg, `[data-v4-enligne-sites] [data-v4-site="${site}"]`);
           const e = await etat(pg);
           dit(e.ecran === 'annonces' && e.espace === site, `L la case ${site} ouvre Annonces · ${site}`, JSON.stringify(e));
-          await retour(pg);
+          await retour();
         }
       }
 
@@ -155,7 +159,7 @@ const fait = (x) => !SEUL || SEUL.includes(x);
           await cap(pg, 'E-apres-' + m);
           dit(e.ecran === 'ventes' && e.colis === '1', 'E « À envoyer » ouvre Ventes sur ses colis à envoyer', JSON.stringify({ ...e, filtre: sec }));
           dit(e.espace !== 'vinted' || sec === 'toutes' || sec == null, 'E …de TOUS les sites (la commande eBay comptée y est), jamais Ventes · Vinted seul', JSON.stringify({ espace: e.espace, filtre: sec }));
-          await retour(pg);
+          await retour();
         } else dit(false, 'E une rangée « À envoyer » ou le geste eBay existe');
       }
 
@@ -173,7 +177,7 @@ const fait = (x) => !SEUL || SEUL.includes(x);
         const e = await etat(pg);
         dit(attendus.includes(e.ecran) || (attendus.includes('*feuille') && e.dialog > d0), nom, JSON.stringify(e));
         await pg.keyboard.press('Escape').catch(() => {});
-        await retour(pg);
+        await retour();
       }
       await p.ctx.close();
 

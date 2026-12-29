@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-chaque-site': {
+    en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
+    es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
+    it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
+    de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
