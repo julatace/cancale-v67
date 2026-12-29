@@ -111,7 +111,7 @@ const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto
 const premierVolet = () => { for (const g of GROUPES) { const a = automatismesMontres().find((x) => x.groupe === g && x.sorte !== 'lien'); if (a) return a.cle; } return null; };
 
 export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireBaisses = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, comptesEbay = undefined, Icon = null }) {
-  const [, relu] = React.useState(0);
+  const [rev, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
   const [guide, setGuide] = React.useState(null);        // { cle, allumer } : la feuille ouverte
@@ -170,8 +170,12 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
     if (a.sorte === 'serveur') { eteindreServeur(); return; }
     ecrire(a, false);                                                  // éteindre : tout de suite
   };
+  // (29 déc., revue automatisations n° 45) L'effet de chaque carte est calculé UNE fois par relecture (`rev` : nuage relu, une
+  //    sauvegarde) — plus à chaque rendu (ouvrir une feuille, un volet) : ~17 parcours de toutes les fiches en moins par rendu.
+  const effets = React.useMemo(() => new Map(), [rev, load]);
+  const effetDe = (a) => { if (!effets.has(a.cle)) effets.set(a.cle, effetAutomatisme(a, { load })); return effets.get(a.cle); };
   const effetTexte = (a, e) => {
-    const ef = effetAutomatisme(a, { load });
+    const ef = effetDe(a);
     if (a.sorte === 'fixe') return tr('ac.e.fixe');
     if (a.sorte === 'lien') return tr('ac.e.lien');
     if (a.sorte === 'suit') return tr('ac.e.suit');

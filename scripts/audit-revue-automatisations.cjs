@@ -93,6 +93,8 @@ async function controler(F) {
     && /automatismesMontres\(comptesEbay\)\.filter/.test(ea) && /<EcranAutomatismes load=\{load\} save=\{save\} comptesEbay=\{comptesEbay\}/.test(F['src/App.jsx']), 'R11 rangées eBay tues sans compte eBay lu');
   // R12 journal pas lu : aucun numéro de version figé, un geste (n° 42)
   dit(langues.every((l) => { const m = F['src/i18n/langues/' + l + '/automatismesClairs.js'].match(/"ac\.journal\.passuSous": "([^"]*)"/); return m && !/\d\.\d{3}/.test(m[1]); }), 'R12 « journal pas lu » sans numéro de version');
+  // R13 l'effet de chaque carte : une fois par relecture, pas à chaque rendu (n° 45)
+  dit(/const effets = React\.useMemo\(\(\) => new Map\(\), \[rev, load\]\);/.test(ea) && /const ef = effetDe\(a\);/.test(ea) && (ea.match(/effetAutomatisme\(/g) || []).length === 1, 'R13 effets calculés une fois par relecture');
   // R7 exécuté
   try {
     const esbuild = require(path.join(NM, 'esbuild'));
@@ -142,6 +144,7 @@ const MUTATIONS = {
   suivi_refuse: ['src/agir/suivi.js', "default: return { etat: 'passu', cle: 'agir.suivi.passu', vars: {} };", "default: return { etat: 'refuse', cle: 'agir.suivi.refuseSans', vars: {} };"],
   ebay_toujours: ['src/automatisations/regle.js', ' && !(estEbay(a) && Array.isArray(comptesEbay) && comptesEbay.length === 0)', ''],
   journal_version: ['src/i18n/langues/fr/automatismesClairs.js', '"ac.journal.passuSous": "', '"ac.journal.passuSous": "L’extension 5.670 ou plus le publie. '],
+  effet_chaque_rendu: ['src/automatisations/EcranAutomatismes.jsx', 'const ef = effetDe(a);', 'const ef = effetAutomatisme(a, { load });'],
   repli_abandon: ['src/iaNavigateur.js', 'if (!repliOk || estAbandon(e, o)) throw e;', 'if (!repliOk) throw e;'],
   repli_abandon2: ['src/iaNavigateur.js', "if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }", ''],
 };
