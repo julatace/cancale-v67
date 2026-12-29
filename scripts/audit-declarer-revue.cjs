@@ -9,6 +9,7 @@
 //   D · le détail par site, « à vérifier » et l'estimation se lisent sur les mois du montant (les mois notés retirés).
 //   E · le taux écrit (étape 3, « Pourquoi ? », Argent) est celui de la période (`P.taux`), pas celui d'aujourd'hui.
 //   F · l'historique « Mes déclarations » dit ce qui a été DÉCLARÉ (`montantAComparer`, le reste après précompte).
+//   H · `cascadeDe` : un reste au centime seulement sur les MÊMES ventes (B.n = base.n) sans prix d'achat manquant dans B.
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -80,7 +81,18 @@ function controlesGuide(mut) {
 const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
   D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
 
+async function controleCascade(mut) {
+  const { cascadeDe } = await charger('src/argent/reste.js', mut);
+  const B = (n, nCout) => ({ n, nCout, ca: 1000, caCouvert: 1000, cout: 400, net: 500, netConnu: 500, charges: 0, cotis: 124, sansCotis: false });
+  const k1 = cascadeDe(B(12, 10), { ca: 1000, n: 10, cotis: 124 });   // 10 ventes au reçu, 12 au bénéfice dont 10 au prix connu
+  const k2 = cascadeDe(B(10, 10), { ca: 1000, n: 10, cotis: 124 });   // les mêmes 10 ventes, toutes au prix connu
+  const k3 = cascadeDe(B(10, 10), { ca: 1000, n: 12, cotis: 124 });   // 12 ventes au reçu, 10 au bénéfice
+  const k4 = cascadeDe(B(12, 12), { ca: 1000, n: 10, cotis: 124 });   // 12 coûts retirés pour 10 ventes reçues : deux ventes absentes du reçu
+  return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
+}
 const MUTATIONS = [
+  { nom: 'H · deux populations : manque sur la base seule', fichier: /reste\.js$/, re: /const manque = Math\.max\(0, n - B\.nCout, \(Number\(B\.n\) \|\| 0\) - B\.nCout\);/, par: 'const manque = Math.max(0, n - B.nCout);', ctl: controleCascade },
+  { nom: 'H · complet sans exiger les mêmes ventes', fichier: /reste\.js$/, re: /manque === 0 && memes && /, par: 'manque === 0 && ', ctl: controleCascade },
   { nom: 'B · T4 ouvre un seul mois', fichier: /Compta\.jsx$/, re: /onClick: \(\) => demanderSerieDeclaration\(aNoter, onNav\) \}/, par: 'onClick: () => demanderDeclaration(aNoter[0], onNav) }', ctl: (m) => ({ ok: controlesGuide(m).B }) },
   { nom: 'C · un site inconnu retombe sur Ventes · Vinted', fichier: /Compta\.jsx$/, re: /const sitesOuvrir = \(p\) => onNav && CIBLE_SITE\[p\] && onNav\(CIBLE_SITE\[p\]\);/, par: "const sitesOuvrir = (p) => onNav && onNav(CIBLE_SITE[p] || 'cat_ventes');", ctl: (m) => ({ ok: controlesGuide(m).C }) },
   { nom: 'C · Leboncoin vers ses annonces', fichier: /Compta\.jsx$/, re: /Leboncoin: 'leboncoin_ventes'/, par: "Leboncoin: 'leboncoin'", ctl: (m) => ({ ok: controlesGuide(m).C }) },
@@ -98,6 +110,7 @@ const MUTATIONS = [
   } else {
     const A = await controleReste(null);
     dit(A.ok, 'A · « Ce qu’il te reste » : Reçu, Achats, Frais, Dépenses, Cotisations, Reste — les rangées s’additionnent au Reste (828 €)', A);
+    const H = await controleCascade(null); dit(H.ok, 'H · « Ce qu’il te reste » : au centime seulement sur les mêmes ventes, aucun prix d’achat manquant (12 au bénéfice dont 10 connus ⇒ pas calculable)', H);
     const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
   }
   console.log(`\n${ok} ✓ · ${ko} ✗`);
