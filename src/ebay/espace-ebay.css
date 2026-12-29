@@ -743,14 +743,15 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 
   /* ── La bande des quatre chiffres (dans une partie) : une carte fine, quatre colonnes séparées par un filet. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case] + [data-ebe-bande-case] { box-shadow: inset 1px 0 0 var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case] { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case] + [data-ebe-bande-case] { border-left: 1px solid var(--ebz-trait) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case][aria-pressed="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] [data-ebe-bande-case][aria-current] { box-shadow: inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
 
   /* ── La navigation des parties : UN segment, l'actif enfoncé avec un trait teal ; 44 px. ── */
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { display: flex !important; gap: 2px !important; padding: 3px !important; border-radius: 11px !important; background: var(--n-v3-puits, var(--n-carte-2)) !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglets { display: flex !important; gap: 2px !important; padding: 3px !important; border-radius: 11px !important; background: var(--n-carte-2) !important; overflow-x: auto !important; scrollbar-width: none !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { position: relative !important; flex: 1 0 auto !important; min-height: 44px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 14px/18px var(--n-police) !important; justify-content: center !important; transition: background-color .18s ease, color .18s ease !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: '' !important; position: absolute !important; left: 30% !important; right: 30% !important; bottom: 5px !important; height: 2px !important; border-radius: 1px !important; background: var(--vrm-vif, var(--n-teal)) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
 
   /* ── Les états des commandes (En cours · Terminées · Annulées · Retours) : même segment, le chiffre au-dessus. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etats] { border-radius: var(--ebz-r) !important; box-shadow: none !important; border: 1px solid var(--ebz-trait) !important; }
@@ -763,7 +764,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article { gap: 12px !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child { flex: none !important; width: 56px !important; height: 56px !important; min-width: 56px !important; border-radius: var(--n-r-vignette, 10px) !important; overflow: hidden !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-article > :first-child img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-titre { font: 600 15px/20px var(--n-police) !important; -webkit-line-clamp: 1 !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-titre { font: 600 15px/20px var(--n-police) !important; -webkit-line-clamp: 2 !important; }
+  @media (min-width: 900px) { html:root:root:root:root:root:root:root body .vrm-ebe .ebv-titre { -webkit-line-clamp: 1 !important; } }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-sous { font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font-variant-numeric: tabular-nums !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-montant { font: 700 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise { gap: 3px !important; margin-top: 2px !important; }
@@ -791,7 +793,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   /* ── Les sous-choix (En ligne · Brouillons · Terminées ; Le mois · Par commande ; les mois) : un segment fin, l'actif enfoncé avec le trait
      teal ; plus de diode posée SUR le premier mot. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules { display: flex !important; gap: 2px !important; width: max-content !important; max-width: 100% !important; padding: 3px !important; margin: 0 0 14px !important;
-    border-radius: 11px !important; background: var(--n-v3-puits, var(--n-carte-2)) !important; overflow-x: auto !important; scrollbar-width: none !important; }
+    border-radius: 11px !important; background: var(--n-carte-2) !important; overflow-x: auto !important; scrollbar-width: none !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { position: relative !important; min-height: 38px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 13px/18px var(--n-police) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule::before { display: none !important; }
