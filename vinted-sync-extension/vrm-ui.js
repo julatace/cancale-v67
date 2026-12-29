@@ -5061,6 +5061,9 @@
     sr_s_note: { fr: 'Note des acheteurs', en: 'Buyer rating', es: 'Valoración de compradores', it: 'Valutazione acquirenti', de: 'Käuferbewertung' },
     sr_s_autre: { fr: 'Réglage', en: 'Setting', es: 'Ajuste', it: 'Impostazione', de: 'Einstellung' },
     m3_suivi_fin: { fr: 'Modifications terminées', en: 'Changes finished', es: 'Cambios terminados', it: 'Modifiche terminate', de: 'Änderungen fertig' },
+    m3_serie_reste: { fr: 'Republication · {f} faites sur {n} · {r} à venir', en: 'Relisting · {f} of {n} done · {r} to come', es: 'Republicación · {f} de {n} hechas · {r} por venir', it: 'Ripubblicazione · {f} di {n} fatte · {r} in arrivo', de: 'Neu einstellen · {f} von {n} erledigt · {r} folgen' },
+    m3_serie_echec: { fr: '{k} arrêtée(s) : « Reprendre » sur chacune', en: '{k} stopped: “Resume” on each', es: '{k} detenida(s): «Retomar» en cada una', it: '{k} fermata/e: «Riprendi» su ognuna', de: '{k} angehalten: bei jeder „Fortsetzen“' },
+    m3_serie_prochaine: { fr: 'Prochaine : {t} · {e}', en: 'Next: {t} · {e}', es: 'Siguiente: {t} · {e}', it: 'Prossima: {t} · {e}', de: 'Nächste: {t} · {e}' },
     m3_suivi_fin_republier: { fr: 'Republication terminée', en: 'Relisting finished', es: 'Republicación terminada', it: 'Ripubblicazione terminata', de: 'Neu einstellen fertig' },   // 18 déc. : le titre d'une republication
     // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS.
     na_note: { fr: "★ {e} · {n} évaluations", en: "★ {e} · {n} reviews", es: "★ {e} · {n} valoraciones", it: "★ {e} · {n} recensioni", de: "★ {e} · {n} Bewertungen" },
@@ -6840,5 +6843,15 @@
   .iac-r{--iac-t:#5BC6CC;appearance:none;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--n-encre) 14%,transparent);border-radius:8px;background:transparent;color:var(--n-encre);cursor:pointer}.iac-r:hover{color:var(--iac-t)}.iac-r:disabled{cursor:default;color:var(--n-encre-2)}.iac-r[data-vol] svg{animation:iac-tour 900ms linear infinite}@keyframes iac-tour{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.iac-r[data-vol] svg{animation:none}}
   :is(.iac,.iac-v) button:focus-visible,.iac-r:focus-visible{outline:2px solid var(--iac-t);outline-offset:1px}`;
   const iaClair = Object.freeze({ LIEUX: LIEUX_IA, T: iaT, mode: modeIa, moteur: moteurIa, reste: resteIa, ranger: rangerDecisionsIa, raison: raisonIa, moteurDit: iaMoteurDit, bande: iaBande, pq: iaPqBasculer, refaire: iaRefaire, CSS: CSS_IA, ETOILE: I_ETOILE });
-  globalThis.VRM_UI = Object.freeze({ armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // 29 déc. (<serie-reste>, Julien : « c'est marqué republication terminée alors que j'en ai lancé 6, il n'y en a que 3 de
+  //    faites ») : ce qui reste de la SÉRIE de l'atelier (la file réelle, `vrmAtelierRepub`), une seule règle pour l'écran plein et
+  //    le panneau. « Terminée » seulement quand rien n'attend, ne passe, ni n'est programmé.
+  function resteSerie(at) {
+    if (!at || !Array.isArray(at.ids) || !at.ids.length) return null;
+    const ps = at.paires || {}; let faites = 0, reste = 0, echecs = 0;
+    for (const id of at.ids) { const p = ps[id]; const e = p ? p.etape : at.etat === 'cours' ? 'attente' : 'annule';
+      if (e === 'fait') faites++; else if (e === 'arret') echecs++; else if (e === 'cours' || e === 'planifiee' || e === 'attente') reste++; }
+    return { n: at.ids.length, faites, reste, echecs, cours: at.etat === 'cours' };
+  }
+  globalThis.VRM_UI = Object.freeze({ resteSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

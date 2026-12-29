@@ -440,6 +440,11 @@
   let filePause = '', pauseEnVol = false;
   const lireFilePause = () => { if (SUR_VC) { filePause = ''; return; } try { chrome.storage.local.get('vrmFile', (g) => { void chrome.runtime.lastError; const p = g && g.vrmFile && g.vrmFile.v === 1 ? String(g.vrmFile.pause || '') : ''; if (p !== filePause) { filePause = p; pauseEnVol = false; racine.removeAttribute('data-hb'); if (vue === 'plein') lotVu = ''; if (action) rendre(); } }); } catch (_) {} };
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmFile) lireFilePause(); }); } catch (_) {}
+  // 29 déc. (<serie-reste>) : la série de l'atelier, relue dans chrome.storage.local (le bilan ne dit « terminée » que si rien ne reste).
+  let atelier7 = null;
+  const lireAtelier7 = () => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; atelier7 = (g && g.vrmAtelierRepub) || null; }); } catch (_) {} };
+  lireAtelier7();
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) atelier7 = ch.vrmAtelierRepub.newValue || null; }); } catch (_) {}
   const pauseBoutonHtml = () => (filePause ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol ? ' disabled' : ''}>${esc(T('q7_pause_apres'))}</button>`);
   const pauseDitHtml = () => (filePause === 'apres' ? `<div class="dit" role="status" data-pause-dit="apres">${esc(T('q7_pause_attente'))}</div>` : filePause === 'oui' ? `<div class="dit" role="status" data-pause-dit="oui">${esc(T('q7_pause_oui'))}</div>` : '');
   // (une modification d'annonce dit la phrase dans SA frise : jamais deux fois)
@@ -837,9 +842,10 @@
     const encore = a.actif === true && (Number(a.total) || 0) > (Number(a.fait) || 0);
     const nom = T(NOMS[a.sorte] || 'a_republier');
     const b = a.bilan.filter((x) => x && x.sorte === a.sorte);
+    const rs = a.sorte === 'republier' && U.resteSerie ? U.resteSerie(atelier7) : null;   // 29 déc. (<serie-reste>) : la série réelle
     const h = `<div class="voile" data-action-bilan="${esc(lotDe(a))}" data-fin="${arret ? 'arret' : encore ? 'suite' : 'fini'}" role="dialog" aria-modal="true" aria-label="${esc(nom)}"><div class="boite vu-coque vu-sur-coque">
         <div class="h"><span class="vu-point"${arret ? ' data-k="arrete"' : ''}></span><span>VRM · ${esc(nom)} · ${esc(compte(a))}</span></div>
-        <div class="titre">${esc(arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin'))}</div>
+        <div class="titre" data-titre-bilan="${rs && (rs.reste > 0 || rs.echecs > 0) ? 'serie' : arret ? 'arret' : encore ? 'suite' : 'fini'}">${esc(rs && (rs.reste > 0 || rs.echecs > 0) ? T('m3_serie_reste', { f: rs.faites, n: rs.n, r: rs.reste }) + (rs.echecs ? ' · ' + T('m3_serie_echec', { k: rs.echecs }) : '') : arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin'))}</div>
         ${M.bilanHtml(b, { domaine: location.hostname })}
         ${repriseModif ? `<div class="dit" role="status" data-modif-reprise-ko>${esc(repriseModif)}</div>` : ''}
         ${encore ? pauseDitHtml() : ''}

@@ -118,6 +118,19 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
       { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic({ isTrusted: false })) === false, 'D7 · événement fabriqué : non'); }
     }
   }
+  console.log('« Republication terminée » seulement quand rien ne reste (série réelle)');
+  {
+    const ui = fs.readFileSync(uiSrc, 'utf8');
+    const m = /  function resteSerie\(at\) \{[\s\S]*?\n  \}\n/.exec(ui);
+    let r = null;
+    if (m) { const c = vm.createContext({}); vm.runInContext(m[0] + '\nthis.f = resteSerie;', c);
+      r = c.f({ ids: ['1', '2', '3', '4', '5', '6'], etat: 'cours', paires: { 1: { etape: 'fait' }, 2: { etape: 'fait' }, 3: { etape: 'fait' }, 4: { etape: 'planifiee' }, 5: { etape: 'arret' } } }); }
+    dit(!!(r && r.n === 6 && r.faites === 3 && r.reste === 2 && r.echecs === 1), 'S1 · 6 lancées, 3 faites, 1 programmée, 1 attend, 1 arrêtée : 3 faites, 2 à venir, 1 arrêtée', JSON.stringify(r));
+    const sans = (f) => fs.readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, '');
+    const b = sans(path.join(path.dirname(uiSrc), 'vrm-badge.js')), ac = sans(actionSrc);
+    dit(/U\.resteSerie\(listes && listes\.atelier\)/.test(b) && /rs && \(rs\.reste > 0 \|\| rs\.echecs > 0\) \? TU\('m3_serie_reste'/.test(b), 'S2 · le panneau ne dit « terminée » que si la série n’a plus rien');
+    dit(/U\.resteSerie\(atelier7\)/.test(ac) && /rs && \(rs\.reste > 0 \|\| rs\.echecs > 0\) \? T\('m3_serie_reste'/.test(ac), 'S3 · l’écran plein aussi');
+  }
   {
     const a = fs.readFileSync(actionSrc, 'utf8').replace(/\/\/[^\n]*/g, '');
     const focusArret = /querySelector\(\s*'\[data-arreter\]'\s*\)\s*;?\s*if\s*\(\s*b\b[^)]*\)\s*b\.focus/.test(a) || /\[data-pause-apres\], \[data-fav-reprendre\], \[data-arreter\]'/.test(a) || /const b = racine\.querySelector\('\[data-arreter\]'\);/.test(a);
