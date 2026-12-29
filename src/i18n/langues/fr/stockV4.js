@@ -9,7 +9,7 @@ export default {
   "v4st.surN": "{n} sur {t}",
   "v4st.toutRange": "Tout est rangé",
   "v4st.num": "N° {num}",
-  "v4st.posee": "Posée en {c}",
+  "v4st.posee": "Poser en {c}",
   "v4st.poser": "Poser",
   "v4st.autre": "Autre case",
   "v4st.crochetX": "{m} · crochet {n}",
@@ -39,4 +39,5 @@ export default {
   "v4st.double": "en double",
   "v4st.voisin.ligne": "« {a} » et « {b} » : deux articles",
   "v4st.voisin.voir": "Voir le N° {n}"
+  "v4st.pasARanger": "Pas à ranger : déjà rangé ou hors ligne",
 };

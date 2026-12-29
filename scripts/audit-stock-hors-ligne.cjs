@@ -124,7 +124,13 @@ const memoire = (plein = false) => { const m = new Map(); return { getItem: (k) 
     dit(M.ecrireLectureHl(AUTRE, f, st) === false, 'S2 jamais écrite sous la clé d’un autre');
     const gros = { vinted: [{ uid: 'A', nom: 'a', ok: true, enLigne: Array.from({ length: M.MAX_ANNONCES + 400 }, (_, i) => it(5000 + i, 'Paire ' + i)), aConfirmer: [], masquees: [] }], ebay: null, lbc: null, vc: null };
     const fg = M.figerLecture({ uid: UID, at: 1, lecture: gros });
-    dit(fg.lecture.vinted[0].enLigne.length === M.MAX_ANNONCES, `S2 au plus ${M.MAX_ANNONCES} annonces gardées`, String(fg.lecture.vinted[0].enLigne.length));
+    // (29 déc., revue Stock n° 31) Toujours borné (au plus MAX_ANNONCES gardées) ; et une liste COUPÉE n'est plus gardée comme
+    // complète : le compte coupé est « pas lu » (`ok: false`, aucune annonce), eBay et Leboncoin coupés deviennent `null` (pas su).
+    const nGardees = fg.lecture.vinted.reduce((n, c) => n + (c.enLigne || []).length, 0);
+    dit(nGardees <= M.MAX_ANNONCES && fg.lecture.vinted[0].ok === false && !fg.lecture.vinted[0].enLigne, `S2 au plus ${M.MAX_ANNONCES} annonces gardées, et un compte coupé est gardé « pas lu » (jamais partiel présenté complet)`, JSON.stringify(fg.lecture.vinted[0]).slice(0, 80));
+    const moyen = { vinted: [{ uid: 'A', nom: 'a', ok: true, enLigne: Array.from({ length: 10 }, (_, i) => it(5000 + i, 'Paire ' + i)), aConfirmer: [], masquees: [] }], ebay: { liste: Array.from({ length: M.MAX_ANNONCES }, (_, i) => ({ numero: String(i), title: 't' })) }, lbc: [{ numero: '1', title: 'x' }], vc: null };
+    const fm = M.figerLecture({ uid: UID, at: 1, lecture: moyen });
+    dit(fm.lecture.vinted[0].ok === true && fm.lecture.vinted[0].enLigne.length === 10 && fm.lecture.ebay === null && fm.lecture.lbc === null, 'S2 eBay coupé au plafond ⇒ null (pas su), Leboncoin sans place ⇒ null ; le compte Vinted entier reste lu');
     const plein = memoire(true); plein.m.set(M.cleStockHl(UID), JSON.stringify(f));
     const f2 = M.figerLecture({ uid: UID, at: Date.now(), lecture: { ...lecture, vc: null } });
     dit(!!M.lireLectureHl(UID, plein) && M.ecrireLectureHl(UID, f2, plein) === false && M.lireLectureHl(UID, plein) === null, 'S2 quota plein ⇒ rien d’écrit et l’ancienne retirée (jamais un état plus vieux que dit)');

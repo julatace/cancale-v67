@@ -9,7 +9,7 @@ export default {
   "v4st.surN": "{n} of {t}",
   "v4st.toutRange": "Everything is put away",
   "v4st.num": "No. {num}",
-  "v4st.posee": "Placed in {c}",
+  "v4st.posee": "Place in {c}",
   "v4st.poser": "Place",
   "v4st.autre": "Another slot",
   "v4st.crochetX": "{m} · hook {n}",
@@ -39,4 +39,5 @@ export default {
   "v4st.double": "duplicate",
   "v4st.voisin.ligne": "“{a}” and “{b}”: two different items",
   "v4st.voisin.voir": "See No. {n}"
+  "v4st.pasARanger": "Nothing to put away: stored or not listed",
 };

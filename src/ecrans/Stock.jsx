@@ -34,7 +34,8 @@ import { poseDansCase, choixPlaces, avecPlaces, placesCase } from '../caseCapaci
 import { useDesignV2 } from '../designV2/reglage.js';
 import StockV2 from '../stockV2/StockV2.jsx';
 import { idsVintedNus } from '../stockV2/serieStock.js';
-import { indexDeclarees, doublonsPublicationFraiche } from '../stockDeclarees.js';   // (29 déc., revue Stock n° 1) une fois, pas par fiche   // (29 déc., revue Stock n° 0) Annonces retrouve l'annonce par l'identifiant Vinted NU
+import { indexDeclarees, doublonsPublicationFraiche } from '../stockDeclarees.js';
+import { rechercheStock } from '../stockRecherche.js';   // (29 déc., revue Stock n° 28) la recherche jugée une fois par requête   // (29 déc., revue Stock n° 1) une fois, pas par fiche   // (29 déc., revue Stock n° 0) Annonces retrouve l'annonce par l'identifiant Vinted NU
 import { methodeDe, CLE_ETIQUETAGE, ecrituresMethode } from '../etiquetage/methode.js';
 import { appliquerPlan as appliquerPlanRangement } from '../rangement/plan.js';   // (28 nov., agent-rangement) l'assistant de rangement : le plan VALIDÉ, recalculé avant d'écrire   // (19 nov., lot stock-etiquetage) la méthode choisie, LUE (jamais écrite ici)
 import { imprimerEtiquettes } from '../etiquetage/impression.js';
@@ -244,7 +245,11 @@ export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePh
   const [q, setQ] = React.useState('');
   const [autres, setAutres] = React.useState(false);
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const qNum = /^[a-z]{0,3}\d+$/i.test(q.trim()) ? cleNum(q.trim()) : '';
+  // (29 déc., revue Stock n° 33) « n12 », « no 12 », « n°12 » : le préfixe tapé n'est pas une série quand AUCUN article ne porte ce N° tel quel
+  // (« N12 » reste un vrai N° s'il existe) ; puis le N° se cherche au début de la clé (la saisie au fil des touches).
+  const qBrut = q.trim().replace(/\s+/g, '');
+  const toutes = [...aRanger, ...rangesAilleurs];
+  const qNum = !/^[a-z]{0,3}°?#?\d+$/i.test(qBrut) ? '' : (/^[a-z]{0,3}\d+$/i.test(qBrut) && toutes.some((f) => cleNum(f.numero) === cleNum(qBrut))) ? cleNum(qBrut) : cleNum(qBrut.replace(/^(numero|num|no|n)?°?#?(?=\d)/i, ''));
   const garde = (f) => !mots.length || (qNum ? String(cleNum(f.numero)).startsWith(qNum) : mots.every((m) => String(f.title || '').toLowerCase().includes(m)));
   const a = aRanger.filter(garde), b = rangesAilleurs.filter(garde);
   const ligne = (f, k) => {
@@ -723,7 +728,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const doublonsVerifies = doublonsPublicationFraiche(dblSigStock);
   // « À ranger » : les annonces actuelles SANS case (et les paires remises à la main).
   // (13 nov., point 29) « Retour du 2 oct. — à vérifier et remettre en ligne » : la date LUE, sinon rien.
-  const libelleRetour = (a) => { const t = Date.parse((a && a.date) || ''); const d = isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; return `${d ? `Retour du ${d}` : 'Retour'} — à vérifier et remettre en ligne`; };
+  const libelleRetour = (a) => { const t = Date.parse((a && a.date) || ''); const d = isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; return d ? tr('stock.retourDu', { date: d }) : tr('stock.retourSansDate'); };   // (29 déc., revue Stock n° 24) traduit
   // (1er déc., etagere-a-poster) Une photo PRÉPARÉE (dataURL de la ligne studio) n'est jamais une identité de fichier : deux
   // fiches aux photos identiques restent DEUX articles (§5 : jamais réunis par ressemblance).
   const photoKeyStock = (p) => (/^data:/i.test(String(p || '')) ? null : photoKey(p));
@@ -818,19 +823,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const brutQ = sansAccent(filtre);
   const brutConnu = !!brutQ && !/\s/.test(brutQ) && /\d/.test(brutQ) && !!cleNum(brutQ) && fiches.some((f) => cleNum(f.numero) === cleNum(brutQ));
   const motsQ = (brutConnu ? brutQ : brutQ.replace(/^(numero|n°|#)\.?\s*(?=\w*\d)/, '').replace(/^(num|no|n)\.?\s*(?=\d)/, '')).split(/\s+/).filter(Boolean);
-  const qEstNum = motsQ.length === 1 && !!cleNum(motsQ[0]) && /\d/.test(motsQ[0]);
-  const correspond = (f) => {
-    if (!filtre) return true;
-    if (qEstNum) {
-      if (cleNum(f.numero) === cleNum(motsQ[0])) return true;
-      // un nombre seul peut être une taille (« 42 ») : un MOT entier du titre
-      return new RegExp('(^|[^0-9])' + motsQ[0].replace(/[^0-9a-z]/g, '') + '([^0-9]|$)').test(sansAccent(f.title));
-    }
-    const t = sansAccent(f.title) + ' n' + sansAccent(f.numero) + ' ' + sansAccent(f.numero);
-    return motsQ.every((w) => t.includes(w));
-  };
-  const exactNum = (f) => qEstNum && cleNum(f.numero) === cleNum(motsQ[0]);
-  const resultats = filtre ? fiches.filter(correspond).sort((a, b) => (exactNum(b) - exactNum(a)) || ((+cleNum(a.numero) || 0) - (+cleNum(b.numero) || 0))) : [];
+  // (29 déc., revue Stock n° 28, 32, 46) La règle de src/stockRecherche.js : un N° par IDENTITÉ (un mot ou plusieurs), une pointure
+  // « 42.5 » jamais prise pour la N°425 ; les expressions bâties une fois par requête, la clé de chaque N° calculée une fois pour le tri.
+  const { qEstNum, correspond: correspondQ, exactNum } = rechercheStock(motsQ, { cle: cleNum, sansAccent });
+  const correspond = (f) => (!filtre ? true : correspondQ(f));
+  const resultats = filtre ? (() => {
+    const L = fiches.filter(correspond); const kN = new Map(L.map((f) => [f, [exactNum(f) ? 1 : 0, +cleNum(f.numero) || 0]]));
+    return L.sort((a, b) => (kN.get(b)[0] - kN.get(a)[0]) || (kN.get(a)[1] - kN.get(b)[1]));
+  })() : [];
   const ouEst = (f) => ouDansMeubles(f.numero, meubles, slots);
   // ── (19 déc., stock-sans-vendus) VENDU ET EXPÉDIÉ ⇒ SORTI DU STOCK TOUT SEUL, ICI AUSSI ───────────────────────────────────────
   // La sortie automatique ne tournait que sur l'écran Ventes (`sortirPartisDuStock`) : sans lui, la case d'un article parti restait
@@ -846,6 +846,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const r = libererCasesPartis({ slots: slotsRef.current || {}, meubles: load('vrm_meubles', []) || [], candidats: cand, garder: load('vrm_stock_garder', {}) || {}, cle: cleNum });   // (29 déc.) la copie VIVANTE (une case posée il y a moins de 500 ms n'est pas encore sur l'appareil)
     if (!r.sortis.length) return;
     saveTout('vrm_slots', r.slots);
+    // (29 déc., revue Stock n° 30) La sortie PROUVÉE est appliquée à l'écran directement (copie vivante, base de la fusion, état) : la
+    // fusion de `relire` ne la prend plus pour « une case changée par l'écran » qui la garderait au plan.
+    slotsRef.current = r.slots; baseSlotsRef.current = r.slots; setSlots(r.slots);
     const lim = Date.now() - 60 * 86400000; const j = {}; const ancien = load('vrm_stock_sortis', {}) || {};
     for (const k in ancien) if (ancien[k] && ancien[k].at > lim) j[k] = ancien[k];
     for (const x of r.sortis) j[x.cle] = x;
@@ -960,7 +963,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     let u = { ...(slotsRef.current || slots) };
     const ancien = u[cle];
     const m = meubles.find((x) => x.id === mid); const f = ficheParCle[cle];
-    const ici = (mm, ii) => { if (!mm) return 'cette case'; const p = placeDansMeubles(ii, mm); return `${mm.name} · rangée ${p.rangee}, colonne ${p.colonne}`; };
+    const ici = (mm, ii) => { if (!mm) return tr('stock.cetteCase'); const p = placeDansMeubles(ii, mm); return tr('stock.rangeeColonne', { name: String(mm.name), rangee: String(p.rangee), colonne: String(p.colonne) }); };   // (29 déc., revue Stock n° 18) traduit
     let suite = null;
     // (1er déc., lot etagere-plusieurs — Julien : « 3 pulls sur le même niveau qu'une paire de chaussures […] ils sont
     // rangés à côté ») PLUSIEURS ARTICLES DANS UNE CASE (src/caseCapacite.js) : chacun garde SON N° (sa clé), c'est la
@@ -1101,8 +1104,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const nomARanger = (f, sold) => {
     const seul = (f.plateformes || []).length && !f.plateformes.includes('vinted');
     const vu = [`N°${f.numero}`, sold ? tr('ventes.vendue2') : '', seul ? f.plateformes.map((x) => NOM_PLAT_STOCK[x] || x).join(' · ') : '',
-      (f.aussi || []).length ? `+N°${f.aussi.join(', ')}` : '', f.retour ? 'Retour' : ''].filter(Boolean).join(' ');
-    return `Ranger l’article ${vu}${(f.aussi || []).length ? ' (aussi N°' + f.aussi.join(', N°') + ')' : ''}${f.title ? ' · ' + f.title : ''}${seul ? ' · seulement sur ' + f.plateformes.map((x) => NOM_PLAT_STOCK[x] || x).join(' et ') : ''}${sold ? ' (vendue)' : ''}`;
+      (f.aussi || []).length ? `+N°${f.aussi.join(', ')}` : '', f.retour ? tr('stock.retourBadge') : ''].filter(Boolean).join(' ');
+    // (29 déc., revue Stock n° 25) Le nom lu par le lecteur d'écran, traduit (le `title` l'était déjà).
+    return tr('stock.aria.rangerArticle', { vu }) + ((f.aussi || []).length ? tr('stock.aria.aussi', { liste: 'N°' + f.aussi.join(', N°') }) : '') + (f.title ? ' · ' + f.title : '') + (seul ? tr('stock.aria.seulementSur', { liste: f.plateformes.map((x) => NOM_PLAT_STOCK[x] || x).join(', ') }) : '') + (sold ? tr('stock.aria.vendu') : '');
   };
   const Vignette = ({ f, sold, hors = false, mini = false, dansCase = false }) => (
     <>
@@ -1254,7 +1258,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
             return (
               <React.Fragment key={i}>
               {pl.colonne === 1 && <span data-regle-rang={pl.rangee} className="vrm-s2d-regle">{pl.rangee}</span>}
-              <button type="button" onClick={() => cliquerCase(m.id, i)} aria-label={occ ? `N°${occ.numero}${dbl ? ' — ' + tr('etag.doublon') : ''}${sold ? ' (vendue, à sortir)' : (hors ? ' (plus en ligne)' : '')}${sitesEnMots(occ) ? ' — ' + sitesEnMots(occ) : ''} — rangée ${pl.rangee}, colonne ${pl.colonne}` : (notee ? tr('etag.caseNoteeAria', { num: String(notee), rangee: String(pl.rangee), colonne: String(pl.colonne) }) : tr('stock.caseVideRangee', { rangee: String(pl.rangee), colonne: String(pl.colonne) }))} title={tr('stock.rangeeColonne2', { rangee: String(pl.rangee), colonne: String(pl.colonne) })}
+              <button type="button" onClick={() => cliquerCase(m.id, i)} aria-label={occ ? `N°${occ.numero}${dbl ? ' — ' + tr('etag.doublon') : ''}${sold ? tr('stock.aria.venduASortir') : (hors ? tr('stock.aria.plusEnLigne') : '')}${sitesEnMots(occ) ? ' — ' + sitesEnMots(occ) : ''} — ${tr('stock.rangeeColonne2', { rangee: String(pl.rangee), colonne: String(pl.colonne) })}` : (notee ? tr('etag.caseNoteeAria', { num: String(notee), rangee: String(pl.rangee), colonne: String(pl.colonne) }) : tr('stock.caseVideRangee', { rangee: String(pl.rangee), colonne: String(pl.colonne) }))} title={tr('stock.rangeeColonne2', { rangee: String(pl.rangee), colonne: String(pl.colonne) })}
                 data-case-num={kOcc || undefined} data-case-notee={notee || undefined} data-case-double={dbl ? '' : undefined} data-couleur={cc.couleur || undefined} data-couleur-propre={cc.propre ? '' : undefined} data-case-vise={vise ? '' : undefined} data-case-choisie={estChoisie ? '' : undefined} aria-current={estChoisie ? 'location' : undefined} data-cible={attrCible(['case', m.id, i])} data-case-etat={etat} data-case-ici={m.id + ':' + i} data-tombe={kOcc && tombes[kOcc] ? tombes[kOcc] : undefined} className={classes}
                 {...(occ ? dragProps(kOcc) : {})} {...dropProps(m.id, i)}
                 style={kOcc && tombes[kOcc] ? { '--vrm-tombe': `calc(${-tombes[kOcc]} * (100% + ${gap}px))` } : undefined}>
@@ -1319,9 +1323,15 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           // Les paires gardent leur rangée et leur colonne quand le nombre de
           // colonnes change ; celles hors des nouvelles cases repartent « à ranger ».
           // (15 nov.) … et c'est DEMANDÉ d'abord, avec leurs N° : un meuble rétréci ne fait plus sortir une paire en silence.
-          const oc = Math.max(1, +ancien.cols || cols), us = { ...slots }; const dehors = [];
-          Object.keys(us).forEach((c) => { const v = us[c]; if (!v || v.m !== id) return; const r = Math.floor(v.i / oc), co = v.i % oc; if (r >= rows || co >= cols) { delete us[c]; dehors.push(c); } else us[c] = { ...v, m: id, i: r * cols + co }; });
+          // (29 déc., revue Stock n° 29) La carte des cases est REBÂTIE après la question, sur la copie VIVANTE (`slotsRef`) : une case
+          // posée ou sortie pendant la question n'est jamais écrasée par la copie du rendu.
+          const oc = Math.max(1, +ancien.cols || cols);
+          const rebatir = () => { const us = { ...(slotsRef.current || slots) }; const dehors = [];
+            Object.keys(us).forEach((c) => { const v = us[c]; if (!v || v.m !== id) return; const r = Math.floor(v.i / oc), co = v.i % oc; if (r >= rows || co >= cols) { delete us[c]; dehors.push(c); } else us[c] = { ...v, m: id, i: r * cols + co }; });
+            return { us, dehors }; };
+          const { dehors } = rebatir();
           if (dehors.length && !(await askConfirm({ title: tr('etag.retrecir', { n: dehors.length }), desc: tr('etag.retrecirDesc', { liste: listeNumeros(dehors.sort(triNum)) }), ok: tr('etag.retrecirOk') }))) return false;
+          const { us } = rebatir();
           ecrireMeubles(u); ecrireSlots(us, u, [id]);
         } else {
           const ordre = meubles.reduce((mx, x) => Math.max(mx, Number.isFinite(Number(x && x.ordre)) && x.ordre !== null ? Number(x.ordre) : -1), meubles.length - 1) + 1;
@@ -1337,8 +1347,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         if (!(await enregistrerMeuble(modal.id, nom, cols, rows, extra))) return;
         fermerModal();
       }} onDelete={modal.id ? async () => {
-        if (!(await askConfirm({ titre: tr('stock.supprimerMeuble'), desc: tr('stock.articlesContientRepartent'), danger: true, ok: 'Supprimer' }))) return;
-        const us = { ...slots }; Object.keys(us).forEach((c) => { if (us[c] && us[c].m === modal.id) delete us[c]; });
+        if (!(await askConfirm({ title: tr('stock.supprimerMeuble'), desc: tr('stock.articlesContientRepartent'), danger: true, ok: tr('stp.supprimerOk') }))) return;   // (29 déc., revue Stock n° 20) `title` (le seul que lit la feuille), le bouton traduit
+        const us = { ...(slotsRef.current || slots) }; Object.keys(us).forEach((c) => { if (us[c] && us[c].m === modal.id) delete us[c]; });   // (29 déc., revue Stock n° 29) la copie VIVANTE, lue APRÈS la question
         ecrireMeubles(meubles.filter((x) => x.id !== modal.id)); ecrireSlots(us); fermerModal();
       } : null} />;
     } else if (modal.type === 'placer') {
@@ -1490,26 +1500,26 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && !(sitesStock && !sitesStock.includes('vinted')) && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
           <Bouton variante="primaire" icone="link" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }}>{tr('commun.relierCompte')}</Bouton>
         </div>}
-        {lecture && !aa.su && <div className="vrm-s2d-resume-l" data-stock-passu="">{tr('stock.annoncesLues')}{manqueTxt ? ` (${manqueTxt})` : ''}{tr('stock.rienPerduOuvre')} {NAV.dans}.</div>}
+        {lecture && !aa.su && <div className="vrm-s2d-resume-l" data-stock-passu="">{tr('stock.annoncesLues')}{manqueTxt ? ` (${manqueTxt})` : ''}{tr('stock.rienPerduOuvreNav', { nav: NAV.connu ? NAV.nom : tr('stock.tonNavigateur') })}</div>}   {/* (29 déc., revue Stock n° 22) une phrase traduite, le nom du navigateur dedans */}
         {/* (9 nov., lot AI — Julien : « ça fait très moche ») UNE ligne courte (rangées · à ranger, et le
             signal de ce qui manque) ; la phrase d'avant, entière, dans sa pop-up. Ambre : un geste à faire. */}
         {aa && aa.su && <InfoPop nom="stock-resume" titre={tr('stock.annoncesActuelles')} className="vrm-s2d-resume-l"
           ton={nAConf > 0 || aa.manque.length > 0 || aa.vcVieille ? 'ambre' : 'neutre'}
           attrs={{ 'data-stock-resume-court': '' }}
           puces={nAffiche > 0
-            ? [pucePasLu, puceLu, nAConf > 0 ? { texte: tr('stock.confirmer', { nAConf: String(nAConf) }), ton: 'ambre' } : null,
+            ? [pucePasLu, puceLu, nAConf > 0 ? { texte: tr('stock.confirmer', { nAConf: String(nAConf), n: nAConf }), ton: 'ambre' } : null,
                nSansNum + sansNumAutres + vcSansNum.length > 0 ? { texte: tr('stock.sans', { x: String(nSansNum + sansNumAutres + vcSansNum.length) }) } : null,
                { texte: tr('natif.pourquoi') }].filter(Boolean).slice(0, 3)
             : [{ texte: tr('stock.aucuneAnnonceLue') }, pucePasLu, puceLu].filter(Boolean).slice(0, 3)}
-          phrase={aa.manque.length > 0 ? tr('stock.phraseLectureManque') : nAConf > 0 ? tr('stock.phraseAConfirmer') : nARanger > 0 ? tr('stock.phraseRange', { chaque: motsStock.chaque.toLowerCase() }) : tr('stock.phraseToutRange')}>
+          phrase={aa.manque.length > 0 ? tr('stock.phraseLectureManque') : nAConf > 0 ? tr('stock.phraseAConfirmer') : nARanger > 0 ? tr('stock.phraseRange') : tr('stock.phraseToutRange')}>
         <div data-stock-resume-detail="">
           {nAffiche > 0 ? <><b>{nRangees}</b> {tr('stock.rangeeN', { n: nRangees })} · <b data-stock-resume-a-ranger={nARanger == null ? 'passu' : String(nARanger)}>{nARangerTxt}</b> {tr('stock.encoreRangeeN', { n: nARanger == null ? 2 : nARanger })}</> : tr('stock.aucuneAnnonceLigne')}
-          {nAConf > 0 && <span data-stock-a-confirmer-noms=""> {tr('stock.part')} <b>{nAConf}</b> {tr('stock.confirmer2')}{aConfTxt} — {aConfGeste})</span>}
+          {nAConf > 0 && <span data-stock-a-confirmer-noms=""> {tr('stock.part')} <b>{nAConf}</b> {tr('stock.confirmer2', { n: nAConf })}{aConfTxt} — {aConfGeste})</span>}
           {aa.vcVieille && !aConfVoir.some((c) => c.plateforme === 'vestiaire') && <span data-stock-vc-vieille="">{trj('stock.vestiaireOuvreMes', { depuisQuand: depuisQuand(aa.vcVieille.lu) })}</span>}
           {nMasq > 0 && <> {tr('stock.part')} <b>{nMasq}</b> {tr('stock.masqueeN', { n: nMasq })} {tr('stock.vintedToujoursChez')}</>}
-          {nSansNum > 0 && <> · <b>{nSansNum}</b> {tr('stock.sansDonneLeur')}</>}
+          {nSansNum > 0 && <> · <b>{nSansNum}</b> {tr('stock.sansDonneLeur', { n: nSansNum })}</>}
           {aa.manque.length > 0 && <span data-stock-manque="">{trj('stock.lu', { manqueTxt: manqueTxt })}</span>}
-          {sansNumAutres > 0 && <> · {sansNumAutres} {tr('stock.annonceN', { n: sansNumAutres })} {aa.sansNumero.leboncoin && aa.sansNumero.ebay ? tr('ventes.leboncoinEbay') : (aa.sansNumero.leboncoin ? 'Leboncoin' : 'eBay')} {tr('stock.sansCompteeN', { n: sansNumAutres })} {tr('stock.rienDit')} {motsStock.quelle} {tr('stock.texte2')}</>}
+          {sansNumAutres > 0 && <> · {sansNumAutres} {tr('stock.annonceN', { n: sansNumAutres })} {aa.sansNumero.leboncoin && aa.sansNumero.ebay ? tr('ventes.leboncoinEbay') : (aa.sansNumero.leboncoin ? 'Leboncoin' : 'eBay')} {tr('stock.sansCompteeN', { n: sansNumAutres })} {tr('stock.rienDitLequel')}</>}
           {vcSansNum.length > 0 && <span data-stock-vc-sans-numero={vcSansNum.length}> · {vcSansNum.length} {tr('stock.annonceN', { n: vcSansNum.length })} {tr('stock.vestiaireSansCompteeN', { n: vcSansNum.length })} : {vcSansNum.slice(0, 4).map((x) => `« ${x.titre || tr('stock.sansTitreLu')} »`).join(', ')}{vcSansNum.length > 4 ? '…' : ''} {tr('stock.arriveQuandVrm')}</span>}
           {vcNonDites.length > 0 && <span data-stock-vc-non-dites={vcNonDites.length}>{trj('stock.annoncesVestiaireEtat', { n: vcNonDites.length })}</span>}
         </div></InfoPop>}
@@ -1542,10 +1552,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       } },
       { k: 'exporter', libelle: tr('reglages.donnees.exporter'), icone: 'doc', faire: (cles) => {
         const L = lignes(cles);
-        const csv = csvDe(['N°', 'Article', 'État', 'Meuble', 'Rangée', 'Colonne'], L.map((f) => { const ou = ouEst(f); return [f.numero, f.title || '', rangeeEtat(f) === 'vendue' ? 'vendue à sortir' : 'plus en ligne', ou ? ou.meuble.name : '', ou ? ou.rangee : '', ou ? ou.colonne : '']; }));
+        // (29 déc., revue Stock n° 43) en-têtes et états traduits
+        const csv = csvDe(['numero', 'article', 'etat', 'meuble', 'rangee', 'colonne'].map((k) => tr('stock.csv.' + k)), L.map((f) => { const ou = ouEst(f); return [f.numero, f.title || '', rangeeEtat(f) === 'vendue' ? tr('stock.csv.venduASortir') : tr('stock.csv.plusEnLigne'), ou ? ou.meuble.name : '', ou ? ou.rangee : '', ou ? ou.colonne : '']; }));
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a');
         a.href = url; a.download = `stock-${jourParis()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-        return resumeSerie({ faits: L, pasFaits: [] }, { un: `${motsVendeur().nom} exporté${motsVendeur().e}`, plusieurs: `${motsVendeur().noms} exporté${motsVendeur().es}` });
+        return resumeSerie({ faits: L, pasFaits: [] }, { un: tr('stock.exporteUn'), plusieurs: tr('stock.exportePlusieurs') });
       } },
     ];
   };
@@ -1579,7 +1590,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     <Card style={{ padding: '12px 13px' }}>
       <div data-stock-plus-en-ligne={plusEnLigne.length}>
         <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{trj('stock.plusLigne', { plusEnLigneN: plusEnLigne.length })}</div>
-        <InfoPop nom="stock-plus-en-ligne" titre={tr('stock.plusLigne2')} style={{ margin: '2px 0 4px' }} resume="Retire-les de leur case, ou garde-les">
+        <InfoPop nom="stock-plus-en-ligne" titre={tr('stock.plusLigne2')} style={{ margin: '2px 0 4px' }} resume={tr('stock.plusEnLigneResume')}>
           <p>{tr('stock.rangeesMaisPlus')}</p>
         </InfoPop>
         {plusEnLigne.map((f) => ligneRangee(f, <>
@@ -1590,13 +1601,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     </Card>) : null;
   const blocPasSu = rangeesPasSu.length && aa ? (
     // (9 nov., lot AI) Une ligne courte (« 3 rangées pas vérifiées · N°5, N°27… ») ; la phrase entière en pop-up.
-    <InfoPop nom="stock-pas-verifiees" titre={`${motsStock.Noms} rangé${motsStock.e}s pas vérifié${motsStock.e}s`} ton="neutre" style={{ margin: 0 }}
+    <InfoPop nom="stock-pas-verifiees" titre={tr('stock.rangesPasVerifies')} ton="neutre" style={{ margin: 0 }}
       attrs={{ 'data-stock-rangees-passu': rangeesPasSu.length }}
       puces={[{ texte: tr('stock.verifiees', { n: String(rangeesPasSu.length) }) }]}
       phrase={tr('ta17.d.stockPasSu')}>
       {/* (6 nov., onglets B) La lecture qui manque est déjà NOMMÉE en tête (« pas lu : … ») : elle ne se redit
           pas ici (§7, une phrase une fois — mesuré sur sa base : « Vestiaire (jamais lu : ouvre… ») deux fois). */}
-      <p data-stock-rangees-passu-detail="">{rangeesPasSu.length} {rangeesPasSu.length > 1 ? motsStock.noms : motsStock.nom} {tr('stock.range3')}{motsStock.e}{rangeesPasSu.length > 1 ? 's' : ''} {tr('stock.verifie')}{motsStock.e}{rangeesPasSu.length > 1 ? 's' : ''} ({rangeesPasSu.slice(0, 6).map((f) => 'N°' + f.numero).join(', ')}{rangeesPasSu.length > 6 ? '…' : ''}) : {aa.manque.length > 0 && manqueTxt ? tr('stock.lectureManqueTout') : (manqueTxt || tr('stock.lectureCompteManque'))}{tr('stock.lignePartieSu')}</p>
+      <p data-stock-rangees-passu-detail="">{tr('stock.rangesPasVerifiesN', { n: rangeesPasSu.length })} ({rangeesPasSu.slice(0, 6).map((f) => 'N°' + f.numero).join(', ')}{rangeesPasSu.length > 6 ? '…' : ''}) : {aa.manque.length > 0 && manqueTxt ? tr('stock.lectureManqueTout') : (manqueTxt || tr('stock.lectureCompteManque'))}{tr('stock.lignePartieSu')}</p>
     </InfoPop>) : null;
   // ── La liste de toutes les annonces actuelles, et où chacune est ────────────
   // (14 nov., refonte Messages · E-mails · Stock — AJOUT 2 et 3 de Julien) LA LISTE D'ABORD, DENSE :
@@ -2242,7 +2253,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
                     label-content-name-mismatch : le nom d'un bouton contient ce qu'on y lit). */}
                 {(f.plateformes || []).length && !f.plateformes.includes('vinted') ? <>{' '}<span className="vrm-s2d-plat">{f.plateformes.map((x) => NOM_PLAT_STOCK[x] || x).join(' · ')}</span></> : null}
                 {(f.aussi || []).length ? <>{' '}<span className="vrm-s2d-aussi">+N°{f.aussi.join(', ')}</span></> : null}
-                {f.retour ? <>{' '}<span className="vrm-s2d-plat" data-a-ranger-retour="">Retour</span></> : null}
+                {f.retour ? <>{' '}<span className="vrm-s2d-plat" data-a-ranger-retour="">{tr('stock.retourBadge')}</span></> : null}
               </button>
             );
           })}
@@ -2352,7 +2363,8 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
   );
   return (<div className="vrm-etag-editeur" data-editeur-meuble="">
     <h3 style={{ margin: '0 0 2px', fontSize: 17, color: C.text }}>{modal.id ? tr('stock.modifierMeuble') : tr('stock.nouveauMeuble')}</h3>
-    <div style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>{tr('etag.editeurAide')}</div>
+    {/* (29 déc., revue Stock n° 16) Une phrase courte par bloc : l'aide longue passe sous « Pourquoi ? ». */}
+    <div style={{ marginBottom: 12 }} data-editeur-aide=""><Pourquoi>{tr('etag.editeurAide')}</Pourquoi></div>
 
     <div className="vrm-etag-titre">{tr('etag.forme')}</div>
     <div className="vrm-etag-choix" role="group" aria-label={tr('etag.forme')}>
@@ -2377,8 +2389,9 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
 
     <label data-gravite-choix="" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, margin: '14px 0 4px', cursor: 'pointer', minHeight: 44 }}>
       <input type="checkbox" checked={toutEnPile} disabled={type === 'pile'} onChange={(e) => setGravite(e.target.checked)} style={{ width: 22, height: 22, marginTop: 1, accentColor: C.accent, flexShrink: 0 }} />
-      <span style={{ fontSize: 15, color: C.text, lineHeight: 1.4 }}><b>{tr('stock.articlesEmpiles')}</b><br /><span style={{ color: C.muted, fontSize: 13 }}>{tr('etag.pileAide')}</span></span>
+      <span style={{ fontSize: 15, color: C.text, lineHeight: 1.4 }}><b>{tr('stock.articlesEmpiles')}</b></span>
     </label>
+    <div data-editeur-pile-aide=""><Pourquoi>{tr('etag.pileAide')}</Pourquoi></div>
     {!toutEnPile && cols > 1 && <>
       <div className="vrm-etag-titre" style={{ marginTop: 8 }}>{tr('etag.colonnesEnPile')}</div>
       <div className="vrm-etag-choix vrm-etag-defile" role="group" aria-label={tr('etag.colonnesEnPile')}>
@@ -2408,11 +2421,13 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
       </div>
     </details>
 
-    <div style={{ background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 13, margin: '8px 0 4px', textAlign: 'center' }}>
+    {/* (29 déc., revue Stock n° 16) Plus de boîte dans la boîte : les planches posées sur la feuille. */}
+    <div data-editeur-planches="" style={{ margin: '8px 0 4px', textAlign: 'center' }}>
       <ChoixPlanches cols={cols} rows={rows} planches={planches} setPlanches={setPlanches} />
     </div>
     <button className="sb-btn-plein sb-btn-plein--barre" type="button" data-meuble-enregistrer="" onClick={() => onSave((name || '').trim() || tr('etag.type.' + type), cols, rows, { planches: pl, gravite: toutEnPile, type, couleur, couleurs: couleursDans(couleurs, cols, rows), piles: toutEnPile ? [] : piles.filter((c) => c <= cols) })} style={{ width: '100%', marginTop: 9 }}>{modal.id ? tr('lbcplus.remise.enregistrer') : tr('stock.creerMeuble')}</button>
-    {onDelete && <button className="sb-touche" type="button" data-meuble-supprimer="" onClick={onDelete} style={{ width: '100%', marginTop: 9, minHeight: 44 }}>{tr('stock.supprimerMeuble2')}</button>}
+    {/* (29 déc., revue Stock n° 16) Supprimer n'a plus la forme d'un bouton neutre à côté du principal : un lien à part, confirmé (`onDelete`). */}
+    {onDelete && <p style={{ textAlign: 'center', margin: '14px 0 0' }}><button className="sb-lien" type="button" data-meuble-supprimer="" onClick={onDelete} style={{ minHeight: 44 }}>{tr('stock.supprimerMeuble2')}</button></p>}
   </div>);
 }
 
@@ -2647,8 +2662,8 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
         right={<div className="vrm-ms-tete-outils">
           {/* (14 nov., refonte — AJOUT 3) Deux outils en ICÔNES nettes à côté du titre (plus deux capsules grises
               pleine largeur) ; leur nom complet est dit au lecteur d'écran et au survol. */}
-          <BoutonIcone label={tr('stock.trouverPhoto')} data-stock-recherche-photo="" onClick={ouvrirRecherchePhoto} title={`Photographie ${motsStock.le} : VRM montre les annonces qui lui ressemblent`}><Icon name="camera" size={22}/></BoutonIcone>
-          <BoutonIcone label={tr('stock.faireInventaire')} data-stock-inventaire-ouvrir="" title={`Compter ${motsStock.tes.replace(/^tes /, 'les ')} présent${motsStock.es}, case par case`} onClick={() => { try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} }}><Icon name="scan" size={22}/></BoutonIcone>
+          <BoutonIcone label={tr('stock.trouverPhoto')} data-stock-recherche-photo="" onClick={ouvrirRecherchePhoto} title={tr('stock.photoTitre')}><Icon name="camera" size={22}/></BoutonIcone>
+          <BoutonIcone label={tr('stock.faireInventaire')} data-stock-inventaire-ouvrir="" title={tr('stock.compterPresents')} onClick={() => { try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} }}><Icon name="scan" size={22}/></BoutonIcone>
         </div>}/>
       {/* (1er déc., debutant-2) « N° à écrire » n'est plus posé ici en grand : replié dans la ligne « À faire » du Stock. */}
       <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
@@ -2943,7 +2958,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
   const syncSalesFromVinted = async () => {
-    if (accounts.length === 0) { setSyncResult({ msg:'Aucun compte Vinted lié.' }); return; }
+    if (accounts.length === 0) { setSyncResult({ msg: tr('stock.aucunCompteVintedLier') }); return; }
     setSyncing(true); setSyncResult(null);
     // (11 nov., revue robustesse) PAR IDENTITÉ seulement (§5) : n° de transaction
     // posé sur la paire, ou transaction → identifiant d'annonce (Vinted). Un titre
@@ -3015,7 +3030,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
     <div style={{padding:'0 4px'}}>
       <input ref={bordereauInputRef} type="file" accept="application/pdf,.pdf" onChange={onBordereauFile} style={{display:'none'}}/>
       <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:14}}>
-        <StatBox label={motsStock.noms.charAt(0).toUpperCase() + motsStock.noms.slice(1)} value={counts.all}/>
+        <StatBox label={tr('stock.articlesTitre')} value={counts.all}/>
         <StatBox label={tr('stock.ligne')} value={counts.online} color={INV_STATUS.online.color}/>
         <StatBox label={tr('stock.venteCours')} value={counts.pending_sale} color={INV_STATUS.pending_sale.color}/>
         <StatBox label={tr('stock.vendues')} value={counts.sold} color={INV_STATUS.sold.color} sub="argent reçu"/>
@@ -3037,9 +3052,10 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
           {syncResult.msg
             ? syncResult.msg
             : ((syncResult.sold + syncResult.pending) > 0
-                ? `✅ ${syncResult.sold} vente(s) finalisée(s) comptée(s)${syncResult.pending?`, ${syncResult.pending} en cours (non comptée(s), en attente de validation)`:''} — sur ${syncResult.scanned} commandes analysées.`
-                : tr('stock.aucuneVenteReporter2', { scanned: String(syncResult.scanned) }))}
-          {syncResult.annulees ? ` ${syncResult.annulees} vente(s) annulée(s) : ${motsVendeur().le} revient en stock.` : ''}
+                // (29 déc., revue Stock n° 19) traduit, avec de vrais pluriels (plus de « (s) » ni d'emoji)
+                ? tr('stock.maj.finalisees', { n: syncResult.sold }) + (syncResult.pending ? tr('stock.maj.enCours', { n: syncResult.pending }) : '') + tr('stock.maj.sur', { n: syncResult.scanned })
+                : tr('stock.aucuneVenteReporter2', { scanned: String(syncResult.scanned), n: Number(syncResult.scanned) || 0 }))}
+          {syncResult.annulees ? tr('stock.maj.annulees', { n: syncResult.annulees }) : ''}
         </div>
       )}
       {propositions.length > 0 && (

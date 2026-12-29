@@ -17,4 +17,5 @@ export default {
   "ar.apart.sansNum": "{n} senza N°",
   "ar.apart.aConfirmer": "{n} da confermare",
   "ar.apart.masquees": "{n} nascosti"
+  "ar.titreN": "Da sistemare · {n}",
 };

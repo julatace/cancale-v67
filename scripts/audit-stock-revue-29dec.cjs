@@ -86,6 +86,72 @@ const fonctionApp = (texte, debut) => { const i = texte.indexOf(debut); if (i < 
     dit(/const clesDejaV2 = new Set\(articlesTries\.map\(\(a\) => a\.cle\)/.test(st) && /!f\.doublure && !clesDejaV2\.has\(cleDeFiche\(f\)\)/.test(st), 'les fiches « vendues » ajoutées aux rangées écartent les N° déjà montrés');
   }
 
+  // ── n° 8 à 17 : le Stock de l'ordinateur et du téléphone ──────────────────────────────────────────────────────────────
+  {
+    const v2 = lire('src/stockV2/StockV2.jsx'), v4 = lire('src/stockV2/StockV4.jsx'), ts = lire('src/stockV2/TableauStock.jsx');
+    const fr = (f) => lire('src/i18n/langues/fr/' + f + '.js');
+    dit(!/nonRangeesVives = garderStatut\(/.test(v2), 'n° 8 : le filtre de statut ne coupe plus « À ranger » (le nombre du bouton = la liste)');
+    dit(/setStatut=\{\(st\) => \{ setStatut\(st\); if \(st && st !== 'tout' && vueVue === 'meubles'\) \{ s\.setQ\(''\); setVue\('articles'\)/.test(v2), 'n° 9 : toucher un statut depuis Meubles ouvre la vue qui l\'applique');
+    dit(/const groupesTous = React\.useMemo\(\(\) => groupesPointures\(s\.lignes\)/.test(v2) && /tailles=\{groupesTous\} ouvrirTaille=\{\(t\) => \{ s\.setQ\(''\); setStatut\('tout'\)/.test(v2), 'n° 10 : les tailles du téléphone sur toutes les lignes, une taille ouverte remet le statut à « Tout »');
+    dit(/export const mesureMeuble = /.test(v4) && /\.\.\.mesureMeuble\(s, m\)/.test(v4) && /\.\.\.mesureMeuble\(s, m\)/.test(v2) && !/\.\.\.placesMeuble\(s, m\) \}\)\)\}/.test(v4), 'n° 11 : « Places libres » mesuré par la MÊME règle au téléphone et à l\'ordinateur (un portant par `comptePortant`)');
+    dit(/"v4st\.posee": "Poser en \{c\}"/.test(fr('stockV4')) && /"sr\.ici\.suite": "À la suite du précédent"/.test(fr('stockRangement')), 'n° 12 : le bouton dit le geste (« Poser en A3 »), au masculin');
+    dit(/width: pc\(Math\.max\(0, m\.t - m\.n\), m\.t\)/.test(ts) && !/<b>\{nombre\(m\.n\)\}<small>/.test(ts), 'n° 13 : « Places libres » : chaque barre dit aussi les places LIBRES');
+    dit(/data-ar-titre-tout=\{String\(lignes\.length\)\}>\{tr\('ar\.titreN'/.test(v4), 'n° 14 : « À ranger · N » en titre visible au téléphone (le nombre de la liste dessous)');
+    dit(/data-v4st-pourquoi-gris=\{s\.meubles\.length \? 'plein' : 'aucunMeuble'\}/.test(v4) && /data-v4st-pourquoi-gris="pasARanger"/.test(v4), 'n° 15 : un bouton gris dit sa raison au téléphone (plein, aucun meuble, pas à ranger)');
+    dit(/<Pourquoi>\{tr\('etag\.editeurAide'\)\}<\/Pourquoi>/.test(st) && /<Pourquoi>\{tr\('etag\.pileAide'\)\}<\/Pourquoi>/.test(st) && !/background: C\.card2, border: `1px solid \$\{C\.line\}`, borderRadius: 14, padding: 13, margin: '8px 0 4px'/.test(st) && /className="sb-lien" type="button" data-meuble-supprimer=""/.test(st), 'n° 16 : l\'éditeur de meuble : aides sous « Pourquoi ? », plus de boîte dans la boîte, « Supprimer » à part');
+    dit(!/<p className="sm-aide">\{tr\('sm\.seance\.aide'\)\}<\/p>/.test(v2) && !/sm-assistant-detail">\{tr\('rgt\.ouvrirDetail'\)\}/.test(v2), 'n° 17 : plus de phrase de 15 mots toujours visible (séance, assistant)');
+  }
+  // ── n° 20, 29, 30 : la suppression d'un meuble, le meuble rétréci, la sortie prouvée ─────────────────────────────────────
+  {
+    dit(!/askConfirm\(\{ titre:/.test(st) && /title: tr\('stock\.supprimerMeuble'\)[^\n]*ok: tr\('stp\.supprimerOk'\)/.test(st), 'n° 20 : « Supprimer ce meuble » : le titre est lu (`title`), le bouton traduit');
+    dit(/const \{ dehors \} = rebatir\(\);[\s\S]{0,400}await askConfirm[\s\S]{0,300}const \{ us \} = rebatir\(\);/.test(st) && /const us = \{ \.\.\.\(slotsRef\.current \|\| slots\) \}; Object\.keys\(us\)\.forEach\(\(c\) => \{ if \(us\[c\] && us\[c\]\.m === modal\.id\) delete us\[c\]; \}\);/.test(st), 'n° 29 : la carte des cases est rebâtie APRÈS la question, sur la copie vivante');
+    dit(/saveTout\('vrm_slots', r\.slots\);[\s\S]{0,400}slotsRef\.current = r\.slots; baseSlotsRef\.current = r\.slots; setSlots\(r\.slots\);/.test(st), 'n° 30 : la sortie prouvée est appliquée à l\'écran (la fusion ne la garde plus au plan)');
+  }
+
+  // ── n° 18, 19, 21 à 26, 43 : les textes de l'écran passent par tr() (5 langues) ─────────────────────────────────────────
+  {
+    const enDur = [
+      ["'cette case'", 18], ['`${mm.name} · rangée ${p.rangee}, colonne ${p.colonne}`', 18],
+      ['vente(s) finalisée(s)', 19], ['vente(s) annulée(s)', 19], ["'Aucun compte Vinted lié.'", 19],
+      ['motsStock.chaque', 21], ['motsStock.quelle', 21], ['{NAV.dans}', 22],
+      ["'Retour'", 24], ['Retour du ${d}', 24], ['>Retour</span>', 24],
+      ["' (vendue, à sortir)'", 25], ["' (plus en ligne)'", 25], ['Ranger l’article ${vu}', 25], ["' (vendue)'", 25],
+      ['pas vérifié${motsStock.e}s', 26], ['resume="Retire-les de leur case, ou garde-les"', 26],
+      ["['N°', 'Article', 'État', 'Meuble', 'Rangée', 'Colonne']", 43], ["'vendue à sortir'", 43], ['exporté${motsVendeur().e}', 43],
+      ['présent${motsStock.es}, case par case', 43], ['Photographie ${motsStock.le}', 43],
+    ];
+    const restes = enDur.filter(([t]) => st.includes(t));
+    dit(!restes.length, 'plus aucun texte visible ou lu écrit en dur en français (place, résultat des ventes, retour, noms des cases, export)', restes.map(([t, n]) => n + ':' + t));
+    const langues = ['fr', 'en', 'es', 'it', 'de'];
+    const cles = ['stock.cetteCase', 'stock.maj.finalisees', 'stock.maj.annulees', 'stock.rienPerduOuvreNav', 'stock.retourDu', 'stock.aria.rangerArticle', 'stock.rangesPasVerifies', 'stock.plusEnLigneResume', 'stock.csv.article', 'stock.rienDitLequel'];
+    const manquent = []; for (const l of langues) { const t = lire('src/i18n/langues/' + l + '/stock.js'); for (const k of cles) if (!t.includes('"' + k + '":')) manquent.push(l + ':' + k); }
+    dit(!manquent.length, 'les nouvelles clés existent dans les 5 langues', manquent);
+    // n° 23 : de vrais pluriels là où un nombre varie
+    const fr = lire('src/i18n/langues/fr/stock.js');
+    const pl = ['stock.confirmer', 'stock.confirmer2', 'stock.sansDonneLeur', 'stock.aucuneVenteReporter2'].filter((k) => !new RegExp('"' + k.replace(/\./g, '\\.') + '": \\{ one:').test(fr));
+    dit(!pl.length && /tr\('stock\.confirmer', \{ nAConf: String\(nAConf\), n: nAConf \}\)/.test(st) && /tr\('stock\.sansDonneLeur', \{ n: nSansNum \}\)/.test(st), 'n° 23 : « pas revus », « sans N° », « commandes analysées » au singulier et au pluriel', pl);
+  }
+  // ── n° 28, 32, 33, 46 : la recherche du Stock ─────────────────────────────────────────────────────────────────────────
+  {
+    const { rechercheStock } = await importer('src/stockRecherche.js');
+    const sa = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const F = [{ numero: '425', title: 'Nike 40' }, { numero: '7', title: 'Nike Air 42.5 noir' }, { numero: '8', title: 'Asics 44,5' }, { numero: '12', title: 'Puma 41' }, { numero: '128', title: 'Nike 42' }];
+    const q = (m) => { const r = rechercheStock(m, { cle: cleNum, sansAccent: sa }); return { n: r.qEstNum, l: F.filter(r.correspond).map((f) => f.numero) }; };
+    const a = q(['42.5']), b = q(['44,5']), c = q(['nike', '12']), d = q(['12']);
+    dit(!a.n && JSON.stringify(a.l) === '["7"]' && JSON.stringify(b.l) === '["8"]', 'n° 28 : « 42.5 » / « 44,5 » sont des pointures (jamais la N°425)', { a, b });
+    dit(JSON.stringify(c.l) === '[]' && d.n && JSON.stringify(d.l) === '["12"]', 'n° 32 : « nike 12 » ne montre pas la N°128 (le N° par identité, aussi avec deux mots)', { c, d });
+    dit(/const qNum = !\/\^\[a-z\]\{0,3\}°\?#\?\\d\+\$\/i\.test\(qBrut\)/.test(st) && /replace\(\/\^\(numero\|num\|no\|n\)\?°\?#\?\(\?=\\d\)\/i, ''\)/.test(st), 'n° 33 : « n12 » dans la feuille Placer trouve le N°12 (le préfixe ôté si aucun N° « N12 »)');
+    dit(/rechercheStock\(motsQ, \{ cle: cleNum, sansAccent \}\)/.test(st) && !/new RegExp\('\(\^\|\[\^0-9\]\)' \+ motsQ\[0\]/.test(st), 'n° 46 : la recherche bâtie une fois par requête (plus une expression par article)');
+  }
+  // ── n° 31 : la copie hors réseau coupée au plafond n'est jamais lue comme complète ───────────────────────────────────────
+  {
+    const H = await importer('src/stockHorsLigne.js');
+    const it = (i) => ({ id: i, title: 'T' + i, photo: null });
+    const gros = { vinted: [{ uid: 'A', nom: 'a', ok: true, enLigne: Array.from({ length: H.MAX_ANNONCES + 5 }, (_, i) => it(i)), aConfirmer: [], masquees: [] }], ebay: { liste: [{ numero: '1', title: 'x' }] }, lbc: [{ numero: '2', title: 'y' }], vc: null };
+    const f = H.figerLecture({ uid: '00000000-0000-4000-8000-000000000001', at: 1, lecture: gros });
+    dit(f && f.lecture.vinted[0].ok === false && f.lecture.ebay === null && f.lecture.lbc === null, 'n° 31 : compte coupé ⇒ « pas lu » ; eBay et Leboncoin sans place ⇒ pas su (null)', f && { v: f.lecture.vinted[0].ok, e: f.lecture.ebay, l: f.lecture.lbc });
+  }
+
   console.log(`\n${verts} verts, ${rouges} rouge(s).`);
   process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.log('❌ exception : ' + (e && e.stack || e)); process.exit(1); });

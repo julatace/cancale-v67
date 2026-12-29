@@ -56,9 +56,10 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
         <section className="ro-c ro-ts-meu" aria-label={tr('sm.seg.meubles')}>
           <h2 className="ro-c-nom">{tr('ro.stock.libres')}</h2>
           <p className="ro-val">{nombre(Math.max(0, places - pleines))}<small>/ {nombre(places)}</small></p>
+          {/* (29 déc., revue Stock n° 13) UNE notion par carte : le titre dit les places LIBRES, chaque barre aussi (libres / places). */}
           <div className="ro-barres">
             {meubles.map((m) => <button key={m.id} type="button" className="ro-barre" onClick={() => ouvrirMeuble(m.id)} data-ro-meuble={m.id} data-v4st-titre={m.id} data-v4st-libres={String(Math.max(0, m.t - m.n))} aria-label={tr('v4st.ouvrir', { nom: m.nom }) + ' · ' + nombre(m.n) + ' / ' + nombre(m.t)}>
-              <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(m.n, m.t) }}/></span><b>{nombre(m.n)}<small>/{nombre(m.t)}</small></b></button>)}
+              <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(Math.max(0, m.t - m.n), m.t) }}/></span><b data-ro-barre-libres={String(Math.max(0, m.t - m.n))}>{nombre(Math.max(0, m.t - m.n))}<small>/{nombre(m.t)}</small></b></button>)}
           </div>
         </section>) : null}
       {connues.length > 1 ? (

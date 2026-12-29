@@ -9,7 +9,7 @@ export default {
   "v4st.surN": "{n} von {t}",
   "v4st.toutRange": "Alles ist eingeräumt",
   "v4st.num": "Nr. {num}",
-  "v4st.posee": "Abgelegt in {c}",
+  "v4st.posee": "In {c} ablegen",
   "v4st.poser": "Ablegen",
   "v4st.autre": "Anderes Fach",
   "v4st.crochetX": "{m} · Haken {n}",
@@ -39,4 +39,5 @@ export default {
   "v4st.double": "doppelt",
   "v4st.voisin.ligne": "„{a}“ und „{b}“: zwei Artikel",
   "v4st.voisin.voir": "Nr. {n} ansehen"
+  "v4st.pasARanger": "Nicht einzuräumen: verstaut oder nicht online",
 };

@@ -30,7 +30,7 @@ import { vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions et
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
 import { Pourquoi } from '../natif/Actions.jsx';   // (19 déc., stock-a-ranger) la règle « À ranger » repliée
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce, useOrdinateur, ListeGroupee, LigneListe } from '../natif/index.js';
-import StockV4, { SitesARanger, ARangerApart, placesMeuble } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
+import StockV4, { SitesARanger, ARangerApart, mesureMeuble } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
 import { lettresMeubles, dimsMeuble, estPortant, numeroVoisin, libelleCase } from './casesV4.js';
 import { plancheSous, planchesVues, planchesParDefaut } from './meubleVue.js';   // (27 déc.) la planche sous chaque case
 import { ReglesMeuble } from './ReglesMeuble.jsx';
@@ -197,7 +197,8 @@ function Seance({ s, seance, ouverte, fermer }) {
                 onCase={enCours ? null : (i) => poser(String(mAffiche.id), i)}/>
             </div>
           ) : null}
-          {mAffiche ? <p className="sm-aide">{tr('sm.seance.aide')}</p> : null}
+          {/* (29 déc., revue Stock n° 17) L'aide (15 mots) sous « Pourquoi ? » : une phrase courte par bloc (§7). */}
+          {mAffiche ? <Pourquoi attrs={{ 'data-sm-seance-aide': '' }}>{tr('sm.seance.aide')}</Pourquoi> : null}
           <div className="sm-gestes-bas">
             {!seance.deplacer && total > 1 ? <Bouton variante="texte" attrs={{ 'data-sr-passer': '' }} onClick={() => { if (!finirSortie()) setPasses((x) => [...x, cle]); }}>{tr('sr.seance.passer')}</Bouton> : null}
             {!s.meubles.length ? <Bouton variante="teinte" attrs={{ 'data-sr-creer-meuble': '' }} onClick={() => { fermer(); s.creerMeuble(); }}>{tr('sr.places.ajouter')}</Bouton> : null}
@@ -689,7 +690,7 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
     <section className="sm-tous" data-sr-places={s.meubles.length} data-sm-tous={s.meubles.length} data-sm-pieces={parPiece ? pieces.length : undefined}>
       {s.meubles.length ? <button type="button" className="sm-assistant" data-rgt-ouvrir="" onClick={ouvrirAssistant}>
         <span className="sm-assistant-ic" aria-hidden="true">{Icon ? <Icon name="spark" size={20}/> : null}</span>
-        <span className="sm-assistant-mots"><span className="sm-assistant-titre">{tr('rgt.ouvrir')}</span><span className="sm-assistant-detail">{tr('rgt.ouvrirDetail')}</span></span>
+        <span className="sm-assistant-mots" title={tr('rgt.ouvrirDetail')}><span className="sm-assistant-titre">{tr('rgt.ouvrir')}</span></span>   {/* (29 déc., revue Stock n° 17) le titre seul ; le détail (15 mots) en info-bulle */}
       </button> : null}
       {/* (8 déc., moins-de-phrases) « Aucun meuble » seul (le détail « Chaque article a sa case. » retiré : les boutons disent le geste). */}
       {/* (21 nov., ux-reglages, audit design n° 29) Aucun meuble : le `Vide` natif (une icône, une phrase, « Créer mon
@@ -970,7 +971,9 @@ export default function StockV2({ s: sRecu }) {
   // (19 déc., stock-a-ranger) « À ranger » = la règle unique (`s.aRangerInfo.lignes`, src/stockARanger.js : en ligne,
   // fiches à poster) — la MÊME liste que le nombre du bouton « Ranger N » ; le filtre de statut (Tout · En ligne · À poster)
   // s'y applique. Avant : les lignes de l'étagère (ni masquées) d'un côté, un nombre qui comptait retours et remises de l'autre.
-  const nonRangeesVives = garderStatut((s.aRangerInfo && s.aRangerInfo.lignes) || [], statut), rangees = lignes.filter((l) => !l.cle || l.ou);
+  // (29 déc., revue Stock n° 8) « À ranger » est une FILE DE TRAVAIL (sa règle, son bouton « Ranger N », sa séance) : le filtre de
+  // statut n'y touche plus — le nombre du bouton et la liste dessous viennent de la même source.
+  const nonRangeesVives = (s.aRangerInfo && s.aRangerInfo.lignes) || [], rangees = lignes.filter((l) => !l.cle || l.ou);
   const venduesSansCase = lignes.filter((l) => l.cle && !l.ou && l.statut === 'vendue');
   // Pendant la séance, la liste « À ranger » de l'écran (sous la feuille) ne bouge pas : elle se met à jour à la fermeture
   // (rien ne saute derrière la feuille ; mesuré au banc stock-rangement, CLS 0,16 à 1512).
@@ -1008,6 +1011,9 @@ export default function StockV2({ s: sRecu }) {
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
     attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue' }}/>;
   const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
+  // (29 déc., revue Stock n° 10) Le cadre « Tailles » de l'écran principal du téléphone : TOUTES les lignes (le filtre de statut ne se
+  // voit que dans « Tout le stock ») ; toucher une taille y remet le statut à « Tout ».
+  const groupesTous = React.useMemo(() => groupesPointures(s.lignes), [s.lignes]);
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
   const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
   const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
@@ -1073,8 +1079,8 @@ export default function StockV2({ s: sRecu }) {
             options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
               { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || (!statutsVus && !s.barreSC)) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>);
-  const tableau = litStock ? <PlaceTableauStock/> : !s.lignes.length && !s.meubles.length ? null : <TableauStock statuts={statutsVus ? statutsMontres(nStatuts, statut) : []} n={nStatuts} statut={statut} setStatut={setStatut}
-    meubles={s.meubles.map((m) => { if (m.type === 'portant') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { id: String(m.id), nom: m.name, n: q.n, t: q.t }; } return { id: String(m.id), nom: m.name, ...placesMeuble(s, m) }; })}
+  const tableau = litStock ? <PlaceTableauStock/> : !s.lignes.length && !s.meubles.length ? null : <TableauStock statuts={statutsVus ? statutsMontres(nStatuts, statut) : []} n={nStatuts} statut={statut} setStatut={(st) => { setStatut(st); if (st && st !== 'tout' && vueVue === 'meubles') { s.setQ(''); setVue('articles'); setZoom(null); } }}
+    meubles={s.meubles.map((m) => ({ id: String(m.id), nom: m.name, ...mesureMeuble(s, m) }))}
     ouvrirMeuble={(id) => { s.setQ(''); setVue('meubles'); setZoom(id); setVise(null); }} tailles={groupesP} taille={vueVue === 'articles' ? pointureVue : ''} setTaille={(t) => { if (t) { s.setQ(''); setVue('articles'); } setPointure(t); }}/>;
   const file = (<>
         <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
@@ -1201,7 +1207,7 @@ export default function StockV2({ s: sRecu }) {
   </>);
   if (!ordinateur) return <StockTelephoneV4 s={s} aRangerCles={aRangerCles} lireLigneDe={lireLigneDe} dansFiche={dansFiche} corps={corps} feuilles={feuilles}
     setPlus={setPlus} liste={liste} setListe={setListe} mesMeubles={mesMeubles} setMesMeubles={setMesMeubles} ouvrirAssistant={() => setAssistant(true)}
-    tailles={groupesP} ouvrirTaille={(t) => { s.setQ(''); setVue('articles'); setPointure(t); setListe(true); }}/>;
+    tailles={groupesTous} ouvrirTaille={(t) => { s.setQ(''); setStatut('tout'); setVue('articles'); setPointure(t); setListe(true); }}/>;
   return (
     <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
       {s.blocs.inventaire}{s.blocs.annuel}

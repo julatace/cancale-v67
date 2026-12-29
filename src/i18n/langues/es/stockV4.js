@@ -9,7 +9,7 @@ export default {
   "v4st.surN": "{n} de {t}",
   "v4st.toutRange": "Todo está guardado",
   "v4st.num": "N.º {num}",
-  "v4st.posee": "Colocado en {c}",
+  "v4st.posee": "Colocar en {c}",
   "v4st.poser": "Colocar",
   "v4st.autre": "Otra casilla",
   "v4st.crochetX": "{m} · gancho {n}",
@@ -39,4 +39,5 @@ export default {
   "v4st.double": "duplicado",
   "v4st.voisin.ligne": "«{a}» y «{b}»: dos artículos",
   "v4st.voisin.voir": "Ver el N° {n}"
+  "v4st.pasARanger": "Nada que guardar: guardado o no publicado",
 };

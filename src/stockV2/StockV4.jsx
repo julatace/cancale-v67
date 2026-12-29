@@ -27,6 +27,7 @@ import { placesCase } from '../caseCapacite.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
 import { TableauStock } from './TableauStock.jsx';
+import { comptePortant } from './MeubleDessin.jsx';   // (29 déc., revue Stock n° 11) un portant se compte comme à l'ordinateur
 import { plancheSous } from './meubleVue.js';
 import { ReglesMeuble } from './ReglesMeuble.jsx';
 import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
@@ -83,6 +84,13 @@ const articlesDe = (s, mid, i) => { const o = s.caseInfo(mid, i); return o ? (o.
 // (29 déc., revue stock) Les places d'un meuble : `t` = cases utilisables (ni hors service ni absorbées), `n` = celles qui n'ont plus
 // de place. LE chiffre de « Places libres », le même au téléphone (StockV4) et à l'ordinateur (StockV2).
 export const placesMeuble = (s, m) => { const { cols, rows } = dimsMeuble(m); const libres = casesLibres(m, (i) => articlesDe(s, m.id, i).length); let t = 0; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(m, i)) t += 1; return { n: Math.max(0, t - libres), t }; };
+
+// (29 déc., revue Stock n° 11) LA mesure d'un meuble pour le cadre « Places libres », la MÊME au téléphone et à l'ordinateur : un portant
+// compte ses ARTICLES pendus sur ses places (`comptePortant`, la règle du dessin), un autre meuble ses cases prises (`placesMeuble`).
+export const mesureMeuble = (s, m) => {
+  if (m && m.type === 'portant' && s && typeof s.caseInfo === 'function') { const q = comptePortant(m, (i) => s.caseInfo(m.id, i)); return { n: q.n, t: q.t }; }
+  return placesMeuble(s, m);
+};
 
 // UN MEUBLE VU DE FACE. `taille` : 'compact' (vue d'ensemble), 'grand' (ouvert, Ranger). `choisie` : la case touchée ;
 // `vise` : la case proposée (Ranger) ; `onCase(i)` : le toucher d'une case (absent ⇒ le meuble entier se touche, chez l'appelant).
@@ -236,6 +244,9 @@ function ARangerGroupes({ s, ar, pasSu, onRanger, site = '', filtre = null }) {
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
       {filtre}
+      {/* (29 déc., revue Stock n° 14 et n° 37) Le titre VISIBLE : « À ranger · 12 » — le nombre de la liste dessous (le site choisi compris) ;
+          l'état (en ligne, à poster) n'est plus qu'une légende de chaque groupe (deux « En ligne » différents sur un écran, avant). */}
+      <h2 className="ro-titre" data-ar-titre-tout={String(lignes.length)}>{tr('ar.titreN', { n: nombre(lignes.length) })}</h2>
       {['enligne', 'aposter'].map((g, _, tous) => {
         const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
         // (29 déc., revue stock) Un seul groupe : son nombre est celui de « À ranger », déjà écrit plus haut — jamais deux fois.
@@ -243,7 +254,7 @@ function ARangerGroupes({ s, ar, pasSu, onRanger, site = '', filtre = null }) {
         const vus = ouverts[g] ? L : L.slice(0, AR_RAIL);
         return (
           <div key={g} className="v4st-ar-groupe" data-ar-groupe={g} data-ar-groupe-n={String(L.length)}>
-            <h2 className="ro-titre" data-ar-titre={g}>{seul ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(L.length) })}</h2>
+            <h3 className="ro-titre" data-ar-titre={g}><small>{seul ? tr('ar.g.' + g + '.seul') : tr('ar.g.' + g, { n: nombre(L.length) })}</small></h3>
             <div className="ro-rail">
               {vus.map((l) => { const f = s.ficheDe(l.cle); const brut = l.titre || (f && f.title) || ''; return (
                 <CarteRail key={l.key} photo={(f && f.photo) || l.photo || ''} titre={brut ? titreTaille(brut, l.taille || null) : '—'} gros={String(l.numero)} avant={tr('ro.numero')} doublon={!!l.double}
@@ -298,7 +309,11 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
       <BoutonBlanc icone={<IconeV3 nom="coche" taille={19}/>} onClick={prop && !enCours ? poser : null} attrs={{ 'data-v4st-poser': lib || '' }}>
         {lib ? tr('v4st.posee', { c: lib }) : tr('v4st.poser')}
       </BoutonBlanc>
-      <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={autre} disabled={!prop} data-v4st-autre="">{tr('v4st.autre')}</button></p>
+      {/* (29 déc., revue Stock n° 15) Indisponible AVEC sa raison (NATIF §3) : plus aucune case libre, ou aucun meuble — et le geste. */}
+      {!prop ? <p className="v4st-autre-l" data-v4st-pourquoi-gris={s.meubles.length ? 'plein' : 'aucunMeuble'}>{tr(s.meubles.length ? 'sr.ici.plein' : 'sr.ici.aucunMeuble')}</p> : null}
+      <p className="v4st-autre-l">{!prop && typeof s.creerMeuble === 'function'
+        ? <button type="button" className="v4st-autre" onClick={s.creerMeuble} data-v4st-creer-meuble="">{tr('v4st.vide.creer')}</button>
+        : <button type="button" className="v4st-autre" onClick={autre} disabled={!prop} data-v4st-autre="">{tr('v4st.autre')}</button>}</p>
     </div>
   );
 }
@@ -388,6 +403,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         </ListeGroupee>
         <div className="v4st-sec"/>
         {vendu ? null : <BoutonBlanc icone={<IconeV3 nom="colis" taille={19}/>} onClick={peut ? () => setVue({ ranger: [k, ...(aRangerCles || []).filter((x) => x !== k)] }) : null} attrs={{ 'data-v4st-ranger-paire': k }}>{tr('v4st.ranger')}</BoutonBlanc>}
+        {!vendu && !peut ? <p className="v4st-autre-l" data-v4st-pourquoi-gris="pasARanger">{tr('v4st.pasARanger')}</p> : null}
       </section>
     );
   }
@@ -457,7 +473,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} title={aRangerCles.length ? undefined : tr(lit || litVentes || arPasSu || (ar && ar.attente) ? 'v4st.aRangerPasSu' : 'v4st.aRangerRien')} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
         </section>}
-        meubles={lit ? [] : s.meubles.map((m) => ({ id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), ...placesMeuble(s, m) }))}
+        meubles={lit ? [] : s.meubles.map((m) => ({ id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), ...mesureMeuble(s, m) }))}
         ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
