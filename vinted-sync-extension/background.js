@@ -27018,6 +27018,11 @@ async function lireArticlePage(acc, itemId) {
 //   · (revue 2) plus aucune route « retenue » : l'ordre et le chemin sont TOUJOURS les mêmes (offre puis message) ; un rechargement
 //     de page qui a marché, une transaction prouvée par la conversation sont seulement notés au diagnostic.
 //  Cul-de-sac vrai seulement : refus de Vinted (sa phrase), vérification, 403/429, article vendu, plancher.
+// 29 déc. : le rechargement de l'onglet de travail par les favoris AUTOMATIQUES, une fois par 10 min au plus (horodatage rangé, MV3 §4.9).
+const RECHARGE_AUTO_MS = 10 * 60000;
+async function rechargeAutoPermise(maintenant = Date.now()) {
+  try { const t = Number((await chrome.storage.local.get('vrmFavRechargeAuto')).vrmFavRechargeAuto) || 0; if (maintenant - t < RECHARGE_AUTO_MS && t <= maintenant) return false; await chrome.storage.local.set({ vrmFavRechargeAuto: maintenant }); return true; } catch (_) { return false; }
+}
 async function rechargerPageFavori(acc) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
   // 5.459.1 (revue) : SEUL l'onglet de travail que VRM a ouvert lui-même (`vrmOngletTravail`) est ramené ou rechargé — jamais un
@@ -37103,7 +37108,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // ouvert sur ce compte, RIEN ne part.
   let pg=await pageVintedPour(acc);
   // 5.459.1 : la page pas prête ⇒ l'onglet de travail ramené une fois sur vinted.fr, puis l'étape refaite.
-  if(pg.refus==='onglet'&&await rechargerPageFavori(acc)){pg=await pageVintedPour(acc);if(!pg.refus)noterDiag('favori_page_rechargee');}
+  // 29 déc. (Julien : la page de travail « passe de conversation en conversation ») : en AUTOMATIQUE, l'onglet de travail n'est rechargé
+  //    ou ramené sur la boîte qu'une fois toutes les 10 min au plus (`rechargeAutoPermise`) ; sinon le favori attend (« onglet », rien parti).
+  if(pg.refus==='onglet'&&(body.auto!==true||await rechargeAutoPermise())&&await rechargerPageFavori(acc)){pg=await pageVintedPour(acc);if(!pg.refus)noterDiag('favori_page_rechargee');}
   if(pg.refus)return rep('refuse',0,'onglet_vinted');
   // (5.410, `messagesmalins`) Une version que Vinted accepte, AVANT tout geste : aucune ⇒ rien ne part.
   const refuseesIci=await versionsRefusees(uid);

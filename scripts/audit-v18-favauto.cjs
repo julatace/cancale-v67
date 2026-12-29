@@ -150,6 +150,14 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     const t2 = A.trierFavorisAuto({ lignes, d: d2, owner: OWNER, maintenant: NOW, resoudre: res });
     dit(!t2.prets.some((x) => x.l.id === 'w20'), 'W6 déjà contacté : jamais renvoyé', t2.prets.map((x) => x.l.id));
   });
+  await essai('N', async () => {
+    // N : en AUTOMATIQUE, 10 tours sans page prête ne rechargent l'onglet de travail qu'UNE fois en 10 min — jamais une navigation par tour.
+    const w = await monde(); const C = w.f.ctx, t = Date.now(); let oui = 0;
+    for (let i = 0; i < 10; i++) if (typeof C.rechargeAutoPermise === 'function' && await C.rechargeAutoPermise(t + i * 30000)) oui++;
+    const apres = typeof C.rechargeAutoPermise === 'function' ? await C.rechargeAutoPermise(t + 11 * MIN) : false;
+    dit(oui === 1 && apres === true, 'N1 10 tours en 5 min : 1 seul rechargement permis ; le suivant après 10 min', { oui, apres });
+    dit(/if\(pg\.refus==='onglet'&&\(body\.auto!==true\|\|await rechargeAutoPermise\(\)\)&&await rechargerPageFavori\(acc\)\)/.test(lire('vinted-sync-extension/background.js')), 'N2 le rechargement d’un favori AUTOMATIQUE passe par cette porte');
+  });
   console.log(`\n${ko ? '❌' : '✅'} audit-v18-favauto : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
