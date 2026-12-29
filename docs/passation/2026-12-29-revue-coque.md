@@ -28,3 +28,8 @@ dans le code avant chaque correction. Extension non touchée (reste 5.818.0).
 
 ## Rouges déjà là avant (pas de cette branche)
 `audit-ouverture` (React.lazy nu dans `src/RelierMaBoite.jsx`), `audit-coque-tablette` (copie de règle dans `src/argent/quatre.css`, ordre de `styles-tablette.css`), `audit-landing-seo`.
+
+## Bancs lancés (build de la branche ET de la base, même banc)
+- `hors-reseau` : 45 rouges, les MÊMES sur la base (l'écran « Colis » du banc n'existe plus) ; « hors réseau, l'app s'ouvre » vert.
+- `chargement-couleurs` : 5 rouges, les MÊMES sur la base (clair à l'ordinateur #F2F2F4 ≠ #FAFAFA de la refonte ; carte d'attente).
+- Page « Pas de réseau » regardée à 390 et 1512, sombre et clair.
