@@ -735,8 +735,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     background: var(--ebz-surface) !important; padding: 14px !important; display: grid !important; grid-template-rows: auto 1fr auto !important; align-content: start !important; gap: 6px !important;
     transition: transform .16s cubic-bezier(.2, .8, .2, 1), border-color .16s ease !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:active { transform: scale(.98) !important; }
-  @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:hover { border-color: var(--n-teal-bord) !important; } }
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-ic { width: 32px !important; height: 32px !important; border-radius: 9px !important; background: var(--n-teal-fond) !important; color: var(--n-teal) !important; display: grid !important; place-items: center !important; }
+  @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case:hover { border-color: var(--vrm-vif-trait, var(--n-teal-bord)) !important; } }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-ic { width: 32px !important; height: 32px !important; border-radius: 9px !important; background: var(--vrm-vif-fond, var(--n-teal-fond)) !important; color: var(--vrm-vif, var(--n-teal)) !important; display: grid !important; place-items: center !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-n { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-libelle { font: 600 14px/19px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
@@ -750,11 +750,11 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet { position: relative !important; flex: 1 0 auto !important; min-height: 44px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 14px/18px var(--n-police) !important; justify-content: center !important; transition: background-color .18s ease, color .18s ease !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: '' !important; position: absolute !important; left: 30% !important; right: 30% !important; bottom: 5px !important; height: 2px !important; border-radius: 1px !important; background: var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: '' !important; position: absolute !important; left: 30% !important; right: 30% !important; bottom: 5px !important; height: 2px !important; border-radius: 1px !important; background: var(--vrm-vif, var(--n-teal)) !important; }
 
   /* ── Les états des commandes (En cours · Terminées · Annulées · Retours) : même segment, le chiffre au-dessus. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etats] { border-radius: var(--ebz-r) !important; box-shadow: none !important; border: 1px solid var(--ebz-trait) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-pressed="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-checked="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-pressed="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-checked="true"], html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-ventes-etat][aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
 
   /* ── Les listes (Commandes, Annonces, Intéressés) : une carte, des rangées alignées, vignette 56. ── */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste { border-radius: var(--ebz-r) !important; box-shadow: var(--ebz-ombre) !important; border: 1px solid var(--ebz-trait) !important; background: var(--ebz-surface) !important; overflow: hidden !important; }
@@ -768,12 +768,12 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-c-montant { font: 700 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise { gap: 3px !important; margin-top: 2px !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise i { width: 20px !important; height: 4px !important; border-radius: 2px !important; background: var(--ebz-trait) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise i.is-fait { background: var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-frise i.is-fait { background: var(--vrm-vif, var(--n-teal)) !important; }
 
   /* Les étiquettes d'état : pastel franches, rayon 6, 12/600. */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette { padding: 3px 8px !important; border-radius: 6px !important; font: 600 12px/16px var(--n-police) !important; background: var(--n-gris-fond) !important; color: var(--n-gris) !important; box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette.is-geste { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-surface, var(--n-fond)) !important; box-shadow: none !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette[data-ton="teal"] { background: var(--n-teal-fond) !important; color: var(--n-teal) !important; box-shadow: inset 0 0 0 1px var(--n-teal-bord) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebv-etiquette[data-ton="teal"] { background: var(--vrm-vif-fond, var(--n-teal-fond)) !important; color: var(--vrm-vif, var(--n-teal)) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait, var(--n-teal-bord)) !important; }
 
   /* Annonces : le prix aligné sur le titre, « Relier » en touche au contour fin. */
   html:root:root:root:root:root:root:root body .vrm-ebe .ebe-a { align-items: center !important; }
@@ -795,7 +795,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { position: relative !important; min-height: 38px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 600 13px/18px var(--n-police) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule::before { display: none !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule[aria-pressed="true"] { background: var(--ebz-surface) !important; color: var(--n-v3-encre, var(--n-encre)) !important; box-shadow: var(--n-ombre-xs), inset 0 -2px 0 var(--vrm-vif, var(--n-teal)) !important; }
   @media (pointer: coarse) { html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie .n-v3-pilules .n-v3-pilule { min-height: 44px !important; } }
 
   /* ── Chiffres · Le mois : le relevé dans UNE carte ; le reçu du mois en chiffre d'affiche, ventes et frais dessous. ── */
@@ -803,7 +803,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 > .n-v3-pilules { margin: 0 !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-total { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-tete .n-v4-lab { font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
-  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-barres .is-plein { background: var(--n-teal) !important; }
+  html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4 .n-v4a-gr-barres .is-plein { background: var(--vrm-vif, var(--n-teal)) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-trois { padding-top: 14px !important; border-top: 1px solid var(--ebz-trait) !important; }
   html:root:root:root:root:root:root:root body .vrm-ebe .ebc-v4-ligne { margin: -8px 0 0 !important; }
 
@@ -826,7 +826,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(4), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(4) { animation-delay: 72ms !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(5), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(5) { animation-delay: 96ms !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .ebv-liste > :nth-child(n+6):nth-child(-n+13), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille > :nth-child(n+6) { animation-delay: 120ms !important; }
-    @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne:hover { background: color-mix(in srgb, var(--n-teal) 5%, transparent) !important; } }
+    @media (hover: hover) { html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne:hover { background: color-mix(in srgb, var(--vrm-vif, var(--n-teal)) 5%, transparent) !important; } }
   }
   @media (prefers-reduced-motion: reduce) {
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet, html:root:root:root:root:root:root:root body .vrm-ebe .ebv-ligne { transition: none !important; }

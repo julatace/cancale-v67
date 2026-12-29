@@ -539,17 +539,18 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
    route), le remboursement fini au teal plein (le vert reste aux hausses). Dessous, une ligne : le transporteur (logo), SON n° de suivi, le montant LU. */
 .apt-retour .ru-frise { list-style: none; margin: 0; padding: 12px 14px 2px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--apt-filet, var(--n-trait)); }
 .apt-retour .ru-pas { display: grid; gap: 6px; justify-items: start; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
-.apt-retour .ru-pas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apt-retour .ru-pas span { max-width: 100%; padding-right: 6px; overflow-wrap: anywhere; line-height: 15px; }
 .apt-retour .ru-pas i { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--n-trait); }
 .apt-retour .ru-pas + .ru-pas i { margin-left: 3px; width: calc(100% - 3px); }
-.apt-retour .ru-pas[data-fait] i { background: var(--n-teal); opacity: .55; }
+.apt-retour .ru-pas[data-fait] i { background: var(--vrm-vif, var(--n-teal)); }
 .apt-retour .ru-pas[data-actif] { color: var(--n-encre); font: var(--n-t-legende-fort); }
-.apt-retour .ru-pas[data-actif] i { background: linear-gradient(90deg, var(--n-teal) 0 50%, var(--n-teal-bord) 50% 100%); background-size: 200% 100%; background-position: 100% 0;
+.apt-retour .ru-pas i { overflow: hidden; }
+.apt-retour .ru-pas[data-actif] i::after { content: ''; display: block; height: 100%; width: 100%; border-radius: 2px; background: var(--vrm-vif, var(--n-teal)); transform-origin: 0 50%; transform: scaleX(.5);
   animation: ru-avance 2.4s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
-.apt-retour .ru-frise[data-ru-fini] .ru-pas i { background: var(--n-teal); opacity: 1; }
-.apt-retour .ru-frise[data-ru-fini] .ru-pas[aria-current] { color: var(--n-teal); font: var(--n-t-legende-fort); }
+.apt-retour .ru-frise[data-ru-fini] .ru-pas i { background: var(--vrm-vif, var(--n-teal)); opacity: 1; }
+.apt-retour .ru-frise[data-ru-fini] .ru-pas[aria-current] { color: var(--vrm-vif, var(--n-teal)); font: var(--n-t-legende-fort); }
 .apt-retour .ru-frise[data-ru-alerte] .ru-pas[data-actif] { color: var(--n-encre); }
-@keyframes ru-avance { from { background-position: 100% 0; } to { background-position: 40% 0; } }
+@keyframes ru-avance { from { transform: scaleX(.3); } to { transform: scaleX(.7); } }
 .apt-retour .ru-frise + .apt-retour-etape { border-top: 0; padding-top: 8px; padding-bottom: 4px; font: var(--n-t-second); }
 .apt-retour .ru-frise + .apt-retour-etape.est-presse { font: var(--n-t-second-fort); color: var(--n-encre); }
 .apt-retour .ru-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 4px 14px 12px; font: var(--n-t-legende); color: var(--n-encre-2); }
@@ -558,12 +559,12 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
 .apt-retour .ru-suivi { font-variant-numeric: var(--n-chiffres); }
 .apt-retour .ru-montant { margin-left: auto; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: var(--n-chiffres); }
 .apt-retour .ru-bas + .apt-retour-gestes { padding-top: 2px; }
-@media (prefers-reduced-motion: reduce) { .apt-retour .ru-pas[data-actif] i { animation: none; background-position: 70% 0; } }
+@media (prefers-reduced-motion: reduce) { .apt-retour .ru-pas[data-actif] i::after { animation: none; transform: scaleX(.5); } }
 /* La tête d'une carte de retour, comme une rangée « En chemin » : vignette 56, titre 15/600 sur une ligne, prix et compte dessous. */
 .apt-liste[data-av3-liste="retours"] .apt-retour > .apt-tete { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px 14px; align-items: center; }
 .apt-liste[data-av3-liste="retours"] .apt-retour .apt-photo { width: 56px; height: 56px; border-radius: var(--n-r-vignette, 10px); }
 .apt-liste[data-av3-liste="retours"] .apt-retour .apt-textes { min-height: 56px; gap: 2px; justify-content: center; }
-.apt-liste[data-av3-liste="retours"] .apt-retour .apt-titre { font: 600 15px/20px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apt-liste[data-av3-liste="retours"] .apt-retour .apt-titre { font: 600 15px/20px var(--n-police) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apt-liste[data-av3-liste="retours"] .apt-retour .apt-prix > b { font: 600 14px/19px var(--n-police) !important; }
 .apt-liste[data-av3-liste="retours"] .apt-retour .apt-meta { margin-top: 0; font: var(--n-t-legende); }
 .apt-liste[data-av3-liste="retours"] { display: grid; gap: 10px; }
