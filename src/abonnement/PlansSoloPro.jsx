@@ -155,7 +155,8 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
         <div className="vrm-plan-phrase">{tr('plans20.hors.phrase', { n: lignes.length, plateforme: nomP(plateforme) })}{aEnvoyer ? ' ' + tr('plans20.hors.colis', { n: aEnvoyer }) : ''}</div>
       </div>
       <ul className="vrm-plan-lignes">
-        {lignes.map((l, i) => (
+        {/* (29 déc., revue compte) Les lignes nettes et quelques floutées : le nombre caché est déjà dit (`data-hors-plan-n`, la phrase). */}
+        {lignes.slice(0, APERCU_LIGNES + 3).map((l, i) => (
           <li key={l.cle} className="vrm-plan-ligne" {...(i < APERCU_LIGNES ? {} : { 'data-apercu-floute': '', 'aria-hidden': 'true' })}>
             <span className="vrm-plan-ligne-titre">{l.titre || 'Article'}</span>
             <span className="vrm-plan-ligne-prix">{l.prix || ''}</span>
@@ -166,10 +167,12 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
     </section>
   );
 }
-function useInert(ref, n) {
+const signatureBlocs = (blocs) => blocs.map((b) => b.lignes.slice(0, APERCU_LIGNES + 3).map((l) => l.cle).join(',')).join('|');
+function useInert(ref, n, cle = '') {
   React.useEffect(() => { const r = ref.current; if (!r) return undefined; return bloquerGestes(r, null); }, [n]);
   // `inert` posé sur le DOM (React 18 ne connaît pas l'attribut) : ni focus, ni clic, ni lecture.
-  React.useEffect(() => { const r = ref.current; if (r) r.querySelectorAll('[data-apercu-floute]').forEach((e) => { try { e.inert = true; } catch (_) {} e.setAttribute('inert', ''); }); });
+  // (29 déc., revue compte) Reposé quand les lignes changent (`n`, `cle`), plus à chaque rendu de la coque.
+  React.useEffect(() => { const r = ref.current; if (r) r.querySelectorAll('[data-apercu-floute]').forEach((e) => { try { e.inert = true; } catch (_) {} e.setAttribute('inert', ''); }); }, [n, cle]);
 }
 
 // Les ventes Leboncoin / eBay / Vestiaire hors offre (« Tous » de Ventes). `lignes` :
@@ -188,7 +191,7 @@ export function VentesAutresHorsPlan({ lignes, onPro }) {
     return [...par.values()];
   }, [lignes]);
   const ref = React.useRef(null);
-  useInert(ref, blocs.length);
+  useInert(ref, blocs.length, signatureBlocs(blocs));
   if (!blocs.length) return null;
   return (
     <div ref={ref} className="vrm-plan-hors" data-ventes-autres-hors-plan={blocs.length}>
@@ -211,7 +214,7 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
     }).filter((b) => b.lignes.length);
   }, [regle, ventes, comptes, aEnvoyer, prix]);
   const ref = React.useRef(null);
-  useInert(ref, blocs.length);
+  useInert(ref, blocs.length, signatureBlocs(blocs));
   if (!blocs.length) return null;
   return (
     <div ref={ref} className="vrm-plan-hors" data-ventes-hors-plan={blocs.length}>

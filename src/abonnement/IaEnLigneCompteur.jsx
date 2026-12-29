@@ -24,11 +24,12 @@ export function IaEnLigneCompteur({ entetes }) {
     etatEnLigne({ entetes }).then((j) => { if (vivant) setEtat(j); });
     return () => { vivant = false; };
   }, [entetes]);
-  if (etat === undefined) return null;
   const adm = etat && etat.administration;
   // (23 déc., parcours 9,99 €) « L'IA de Chrome reste gratuite et sans limite » était dit à TOUS — faux à 9,99 € et au Gratuit
   // (aucune IA, ni celle de Chrome : `iaPermise`). Offre sans IA ⇒ « Ton offre n'a aucune IA, ni celle de Chrome ».
   const chromeOuverte = iaOuverte();
+  // (29 déc., revue compte) Pendant la lecture, la place est GARDÉE (le titre et « — ») : rien ne saute sous le doigt à l'arrivée.
+  if (etat === undefined) return <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr(chromeOuverte ? 'iaEnLigne.chrome' : 'iaEnLigne.sansIa')} data-ia-en-ligne="lecture"><RangeeIos titre={tr('iaEnLigne.annonces')} valeur="—"/></GroupeIos>;
   return (
     <>
       <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr(chromeOuverte ? 'iaEnLigne.chrome' : etat && etat.offertes ? 'iaEnLigne.offertesPied' : 'iaEnLigne.sansIa')} data-ia-chrome={chromeOuverte ? 'ouverte' : 'fermee'} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>

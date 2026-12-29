@@ -2810,6 +2810,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const basculerFete = () => { const n = !feteOn; save(CLE_FETE_REGLAGE, { actif: n }); setFeteOn(n); };
   const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
+  // (29 déc., revue compte) La liste filtrée suit la frappe en DIFFÉRÉ : le champ répond tout de suite, le gros rendu passe après.
+  const rechercheDifferee = React.useDeferredValue(rechercheReglage);
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
   // « ouvre mes adresses » (`DEMANDE_ADRESSES`) est servie par l'écran E-mails, onglet « Relier ma boîte ».
   const [sous, setSous] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') && MULTI_USER && AUTH.user ? 'abonnement' : null);       // l'id du sous-écran ouvert
@@ -2994,7 +2996,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (14 nov., refonte visible) LES OPTIONS AVANCÉES REPLIÉES : un groupe `avance` (Sécurité et sauvegarde)
     // se range derrière UNE rangée « Réglages avancés › » ; une recherche qui y trouve un réglage le montre
     // déplié. Les panneaux restent montés (plus bas, `panneaux`) : rien ne cesse de lire sa ligne.
-    if (g.avance && !rechercheReglage.trim()) return (
+    if (g.avance && !rechercheDifferee.trim()) return (
       <details key={g.id} className="vrm-pf-set-avances" data-reglages-avances={g.id}>
         <summary className="vrm-set-ligne vrm-pf-set-avances-ligne"><IconeReglage name="gear"/><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('plateformes.reglages.avances')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{g.titre}</small></span><svg className="vrm-set-chev" width="9" height="15" viewBox="0 0 9 15" fill="none" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 6 6-6 6"/></svg></summary>
         {section}
@@ -3260,7 +3262,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
       proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
-      { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
+      { id:'securite', type:'panneau', paresseux:true, ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
       { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
@@ -3432,7 +3434,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
       // (30 oct.) « Abonnement et factures » retiré : l'onglet « Abonnement » du haut fait la même chose.
       // (20 déc., equipe-bientot) Mode équipe mis de côté (src/modeEquipe.js) : la rangée reste, badge « Bientôt », inerte.
-      { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
+      { id:'equipe', type:'panneau', paresseux:true, ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
     ]},
     { id:'connexion', titre:tr('reglages.groupe.connexion'), items:[
       AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'),
@@ -3443,8 +3445,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && { id:'motdepasse', type:'nav', ic:'key', lib:tr('reglages.motdepasse.lib'), onClick:()=>{ setAcct({ mode:'pw', val:'', err:'', busy:false }); } },
       // Double vérification (TOTP) — facultative, sur SON clic (16 octobre).
       // (4 nov.) Les appareils où VRM est ouvert, et « Se déconnecter partout ».
-      AUTH.user && { id:'appareils', type:'panneau', ic:'ecrans', lib:tr('reglages.appareils.lib'), el:<AppareilsConnectes/> },
-      AUTH.user && { id:'double', type:'panneau', nu:true, ic:'lock', lib:tr('reglages.double.lib'), val: Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification/> },
+      AUTH.user && { id:'appareils', type:'panneau', paresseux:true, ic:'ecrans', lib:tr('reglages.appareils.lib'), el:<AppareilsConnectes/> },
+      AUTH.user && { id:'double', type:'panneau', nu:true, paresseux:true, ic:'lock', lib:tr('reglages.double.lib'), val: Array.isArray(AUTH.session && AUTH.session.totp) ? (AUTH.session.totp.length > 1 ? tr('reglages.double.activeN', { n: AUTH.session.totp.length }) : AUTH.session.totp.length ? tr('reglages.double.active') : tr('reglages.double.inactive')) : '', el:<DoubleVerification/> },
     ]},
     AUTH.user && { id:'sortir', titre:null, items:[
       { id:'deconnexion', type:'action', ic:'door', lib:tr('reglages.deconnexion.lib'), danger:true, onClick:()=>{ setAcct({ mode:'out', val:'', err:'', busy:false }); } },
@@ -3453,7 +3455,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (4 nov.) Tout ce que VRM a envoyé en son nom, lu de ce qui est noté en base.
       // (14 nov., Julien : « il y a 2 “ce que VRM a fait” ») Le JOURNAL quitte « Connexion » : il vit ici, à côté
       // de la confidentialité, avec un libellé qui ne se confond plus avec elle (« Journal : … » / « Confidentialité : … »).
-      AUTH.user && { id:'journal-vrm', type:'panneau', ic:'journal', lib:tr('reglages.journal-vrm.lib'), el:<JournalVrm/> },
+      AUTH.user && { id:'journal-vrm', type:'panneau', paresseux:true, ic:'journal', lib:tr('reglages.journal-vrm.lib'), el:<JournalVrm/> },
       // (8 nov., confiance) Ce que VRM lit, garde et fait — chaque phrase tenue par le code (src/tesDonnees.js).
       { id:'tes-donnees', type:'panneau', ic:'confidentiel', lib:tr('reglages.tes-donnees.lib'), desc:tr('reglages.tes-donnees.desc'), data:{ 'data-reglage-tes-donnees':'' },
         el:<><TesDonnees cloisonne={!!CLOISONNE} onExporter={exporterMesDonnees} onJournal={AUTH.user ? ()=>ouvrirSous('journal-vrm') : undefined} onFermer={AUTH.user ? ()=>ouvrirSous('fermer') : undefined}/>
@@ -3768,7 +3770,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     </section>
     );
   };
-  const q = rechercheReglage.trim();
+  const q = rechercheDifferee.trim();
   // La recherche : dans TOUTES les catégories (avant : l'onglet « Réglages » seul) ; le nom de la
   // catégorie et celui du groupe comptent (« argent » trouve le statut, l'URSSAF, les prix d'achat).
   const resultats = q ? filtrerReglages((designV2 ? catsV2 : [...categories, ...catsSite]).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
@@ -3845,6 +3847,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Le « ? » n'existe que là où il y a quelque chose à lire.
   const boutonAide = (items) => (items.some((it) => it && typeof it.desc === 'string' && it.desc)
     ? <BoutonAide ouvert={aideOn} nom={tr('pr.aide')} mot={tr('natif.pourquoi')} onClick={() => setAideOn((v) => !v)}/> : null);
+  // (29 déc., revue compte) Sécurité des données, Équipe, Appareils, Double vérification, Journal : `paresseux` (aucune ligne de
+  // réglage lue, seulement leurs appels au réseau) — montés à l'ouverture, plus à chaque visite de Paramètres.
   const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
