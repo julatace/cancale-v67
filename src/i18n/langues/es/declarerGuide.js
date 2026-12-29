@@ -117,5 +117,18 @@ export default {
   "dg.ventes.phrase": "VRM lo calcula, aparecerá aquí.",
   "dg.ventes.geste": "Abrir Ventas",
   "dg.aucune.titre": "Ningún plazo próximo",
-  "dg.aucune.phrase": "Nada que declarar por ahora."
+  "dg.aucune.phrase": "Nada que declarar por ahora.",
+  "dg.nj.rythme": "Declaración URSSAF: elige tu ritmo",
+  "dg.nj.rythmeSous": "¿Cada mes o cada trimestre? VRM no lo adivina.",
+  "dg.nj.aujourdhui": "hoy",
+  "dg.nj.demain": "mañana",
+  "dg.nj.dans": {"one": "en {n} día", "other": "en {n} días"},
+  "dg.nj.proche": "Declaración URSSAF {periode} antes del {date} ({quand})",
+  "dg.nj.nouveau": "Declaración URSSAF {periode} antes del {date}",
+  "dg.nj.sansMontant": "El importe se calcula en Ventas (ábrelo una vez).",
+  "dg.nj.montant": "{ca} recibidos · cotizaciones ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} por declarar sin la retención · cotizaciones ≈ {cotis}",
+  "dg.nj.partiel": "una parte aún no incluida",
+  "dg.nj.dac7": "{site}: pronto comunicado a Hacienda (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Falta {n} venta o {m} este año. {site} te pedirá tus datos fiscales: es una declaración, no un impuesto.", "other": "Faltan {n} ventas o {m} este año. {site} te pedirá tus datos fiscales: es una declaración, no un impuesto."}
 };

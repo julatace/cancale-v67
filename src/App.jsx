@@ -36838,15 +36838,32 @@ function AppCoeur() {
         // un particulier, une société ou un statut jamais choisi n'a rien à déclarer ici.
         // (22 déc.) + le précompte eBay : les types LUS des comptes eBay (`_comptesEbayLus`, pas encore lus ⇒ sans montant) et le relevé recopié.
         const ligneU = lireLigneUrssaf();
-        const r=urssafConcerne() ? rappelUrssaf({ freq: load('vinted_urssaf_freq','trimestriel'), declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
-        if(r) items.push({icon:'🧾', ic:'receipt', text:r.text, sub:r.sub, n:1, tab:'argent_declarer', jr:true, job:'urssaf', urssaf:r});
+        // (29 déc., revue argent-declarer) Le rythme n'est JAMAIS deviné (le guide Déclarer le demande) : pas choisi ⇒ aucune échéance ni
+        // montant, une ligne qui mène à la question. Les textes par tr() (5 langues), le vocabulaire du guide : le montant et, s'il en
+        // manque, le manque dit À CÔTÉ — jamais « au moins » (17 déc.). La règle (`rappelUrssaf`) reste celle du serveur.
+        const freqU = load('vinted_urssaf_freq', null);
+        const rythmeU = freqU === 'mensuel' || freqU === 'trimestriel' ? freqU : null;
+        const r=urssafConcerne() && rythmeU ? rappelUrssaf({ freq: rythmeU, declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
+        if(urssafConcerne() && !rythmeU) items.push({icon:'🧾', ic:'receipt', text:tr('dg.nj.rythme'), sub:tr('dg.nj.rythmeSous'), n:1, tab:'argent_declarer', jr:true, job:'urssaf'});
+        else if(r) {
+          const ymsU = Array.isArray(r.mois) ? r.mois : [];
+          const periodeU = ymsU.length > 1 ? `${tr('dg.trimestreCourt', { q: String(Math.floor((Number(ymsU[0].slice(5, 7)) - 1) / 3) + 1) })} ${ymsU[0].slice(0, 4)}`
+            : ymsU.length ? dateLangueCR(new Date(Number(ymsU[0].slice(0, 4)), Number(ymsU[0].slice(5, 7)) - 1, 1), { month: 'long', year: 'numeric' }) : r.label;
+          const dateU = r.dueIso ? dateLangueCR(new Date(`${r.dueIso}T12:00:00`), { day: 'numeric', month: 'long' }) : '';
+          const quandU = r.daysLeft <= 0 ? tr('dg.nj.aujourdhui') : r.daysLeft === 1 ? tr('dg.nj.demain') : tr('dg.nj.dans', { n: r.daysLeft });
+          const textU = r.proche ? tr('dg.nj.proche', { periode: periodeU, date: dateU, quand: quandU }) : tr('dg.nj.nouveau', { periode: periodeU, date: dateU });
+          const subU = r.apayer == null ? tr('dg.nj.sansMontant')
+            : [tr(r.precompte ? 'dg.nj.montantPrecompte' : 'dg.nj.montant', { ca: fmt(r.ca), cotis: fmt(r.apayer) }), r.partiel ? tr('dg.nj.partiel') : ''].filter(Boolean).join(' · ');
+          items.push({icon:'🧾', ic:'receipt', text:textU, sub:subU, n:1, tab:'argent_declarer', jr:true, job:'urssaf', urssaf:r});
+        }
       }
       {
         // (9 nov.) UN PARTICULIER : pas d'URSSAF, mais le rappel DAC7 (src/profilFiscal.js), rare —
         // seulement quand une plateforme APPROCHE le seuil sur des ventes LUES (la ligne publiée,
         // la règle de Comptabilité `dac7ParPlateforme`) ; atteint ou pas lu ⇒ rien ici.
         const d=rappelDac7Journee(profilFiscalLu(), dac7ParPlateforme({ ligne: lireLigneUrssaf(), annee: new Date().getFullYear() }));
-        if(d) items.push({icon:'🧾', ic:'info', text:`${d.plateforme} : bientôt transmis aux impôts (DAC7)`, sub:`Encore ${d.resteVentes} vente${d.resteVentes>1?'s':''} ou ${fmt(d.resteCentimes/100)} cette année. Vinted te demandera tes informations fiscales : c’est une déclaration, pas un impôt.`, n:1, tab:'argent_declarer', jr:true, job:'dac7', dac7:true});
+        // (29 déc., revue argent-declarer) La plateforme NOMMÉE (plus « Vinted » pour toutes), les textes par tr() avec un vrai pluriel.
+        if(d) items.push({icon:'🧾', ic:'info', text:tr('dg.nj.dac7', { site: d.plateforme }), sub:tr('dg.nj.dac7Sous', { n: d.resteVentes, m: fmt(d.resteCentimes/100), site: d.plateforme }), n:1, tab:'argent_declarer', jr:true, job:'dac7', dac7:true});
       }
       // Une liste identique ne se repose pas : un tableau neuf re-rendait toute
       // la coque et l'écran ouvert pour rien à chaque recalcul (22 oct.).

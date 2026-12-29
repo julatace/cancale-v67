@@ -117,5 +117,18 @@ export default {
   "dg.ventes.phrase": "VRM rechnet, es erscheint hier.",
   "dg.ventes.geste": "Verkäufe öffnen",
   "dg.aucune.titre": "Keine Frist in Sicht",
-  "dg.aucune.phrase": "Vorerst nichts zu melden."
+  "dg.aucune.phrase": "Vorerst nichts zu melden.",
+  "dg.nj.rythme": "URSSAF-Erklärung: wähle deinen Rhythmus",
+  "dg.nj.rythmeSous": "Monatlich oder vierteljährlich? VRM rät nie.",
+  "dg.nj.aujourdhui": "heute",
+  "dg.nj.demain": "morgen",
+  "dg.nj.dans": {"one": "in {n} Tag", "other": "in {n} Tagen"},
+  "dg.nj.proche": "URSSAF-Erklärung {periode} bis zum {date} ({quand})",
+  "dg.nj.nouveau": "URSSAF-Erklärung {periode} bis zum {date}",
+  "dg.nj.sansMontant": "Der Betrag wird in Verkäufe berechnet (einmal öffnen).",
+  "dg.nj.montant": "{ca} erhalten · Beiträge ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} zu erklären ohne Vorabmeldung · Beiträge ≈ {cotis}",
+  "dg.nj.partiel": "ein Teil noch nicht enthalten",
+  "dg.nj.dac7": "{site}: bald ans Finanzamt gemeldet (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Noch {n} Verkauf oder {m} dieses Jahr. {site} fragt nach deinen Steuerdaten: eine Meldung, keine Steuer.", "other": "Noch {n} Verkäufe oder {m} dieses Jahr. {site} fragt nach deinen Steuerdaten: eine Meldung, keine Steuer."}
 };

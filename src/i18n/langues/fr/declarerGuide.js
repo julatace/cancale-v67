@@ -117,5 +117,18 @@ export default {
   "dg.ventes.phrase": "VRM calcule, ça arrive ici.",
   "dg.ventes.geste": "Ouvrir Ventes",
   "dg.aucune.titre": "Aucune échéance à venir",
-  "dg.aucune.phrase": "Rien à déclarer pour l’instant."
+  "dg.aucune.phrase": "Rien à déclarer pour l’instant.",
+  "dg.nj.rythme": "Déclaration URSSAF : choisis ton rythme",
+  "dg.nj.rythmeSous": "Chaque mois ou chaque trimestre ? VRM ne le devine pas.",
+  "dg.nj.aujourdhui": "aujourd’hui",
+  "dg.nj.demain": "demain",
+  "dg.nj.dans": {"one": "dans {n} jour", "other": "dans {n} jours"},
+  "dg.nj.proche": "Déclaration URSSAF {periode} à faire avant le {date} ({quand})",
+  "dg.nj.nouveau": "Déclaration URSSAF {periode} à faire avant le {date}",
+  "dg.nj.sansMontant": "Le montant se calcule dans Ventes (ouvre-le une fois).",
+  "dg.nj.montant": "{ca} reçus · cotisations ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} à déclarer hors précompte · cotisations ≈ {cotis}",
+  "dg.nj.partiel": "une partie pas encore dedans",
+  "dg.nj.dac7": "{site} : bientôt transmis aux impôts (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Encore {n} vente ou {m} cette année. {site} te demandera tes informations fiscales : c’est une déclaration, pas un impôt.", "other": "Encore {n} ventes ou {m} cette année. {site} te demandera tes informations fiscales : c’est une déclaration, pas un impôt."}
 };

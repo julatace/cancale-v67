@@ -11,6 +11,9 @@
 //   F · l'historique « Mes déclarations » dit ce qui a été DÉCLARÉ (`montantAComparer`, le reste après précompte).
 //   H · `cascadeDe` : un reste au centime seulement sur les MÊMES ventes (B.n = base.n) sans prix d'achat manquant dans B.
 //   I · une étape sans bouton (5 « Déclarable à partir du … », 1 « Rien à recopier encore ») garde sa phrase VISIBLE dans le cadre.
+//   J · Factures : un seul segmenté (les rangs) ; « Abonnement » est une rangée à chevron, plus une option qui navigue.
+//   K · DAC7 : jamais « au moins » devant zéro (« — », le manque nommé dessous).
+//   L · Ma journée : le rythme URSSAF n'est jamais deviné ; rappels URSSAF et DAC7 par tr(), la plateforme nommée.
 //   G · la barre du plafond et sa fraction portent le même seuil (au prorata l'année de création).
 //  Chaque contrôle est prouvé rouge par mutation (MUTER=1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -79,6 +82,19 @@ function controlesGuide(mut) {
   r.G = /plafond: \{ pct: J\.plafond\.pct, max: J\.plafond\.seuil/.test(g);
   return r;
 }
+function controlesEcrans(mut) {
+  const lit = (f) => { let t = fs.readFileSync(path.join(RACINE, f), 'utf8'); if (mut && mut.fichier.test(f)) { if (!mut.re.test(t)) throw new Error('mutation sans prise : ' + mut.nom); t = t.replace(mut.re, mut.par); } return sansCommentaires(t); };
+  const av = lit('src/natif/ecrans/ArgentV4.jsx'), d7 = lit('src/Dac7Comptes.jsx'), app = lit('src/App.jsx');
+  const r = {};
+  r.J = !/cle: 'abonnement'/.test(av) && /<LigneListe icone=\{<IconeV3 nom="euro" taille=\{18\}\/>\} titre=\{tr\('v4a\.fac\.abonnement'\)\} fin="chevron" onClick=\{F\.abonnement\}/.test(av);
+  r.K = /const ventesTxt = !lu \? '—' : k\.partiel && !\(k\.n > 0\) \? '—'/.test(d7) && /const montantNul = lu && k\.partiel && !\(k\.centimes > 0\)/.test(d7)
+    && /\{ventesTxt\}/.test(d7) && /lu && !montantNul \?/.test(d7) && !/`\$\{am\}\$\{k\.n\} \/ \$\{DAC7\.ventes\}` : '—'/.test(d7.replace(/const ventesTxt[^\n]*/, ''));
+  const bloc = (app.match(/const ligneU = lireLigneUrssaf\(\);[\s\S]*?job:'dac7'[^\n]*/) || [''])[0];
+  r.L = !!bloc && !/vinted_urssaf_freq',\s*'trimestriel'/.test(bloc) && /load\('vinted_urssaf_freq', null\)/.test(bloc) && /tr\('dg\.nj\.rythme'\)/.test(bloc)
+    && !/text:r\.text/.test(bloc) && !/Vinted te demandera/.test(bloc) && /tr\('dg\.nj\.dac7Sous', \{ n: d\.resteVentes[^}]*site: d\.plateforme/.test(bloc) && !/[Aa]u moins/.test(bloc);
+  return r;
+}
+const QUOI2 = { J: 'J · Factures : une rangée de pilules (les rangs), « Abonnement » en rangée à chevron', K: 'K · DAC7 : « — » quand rien n’est compté, jamais « au moins 0 »', L: 'L · Ma journée : rythme jamais deviné, rappels URSSAF/DAC7 par tr(), plateforme nommée, sans « au moins »' };
 const QUOI = { B: 'B · « J’ai déclaré T4 » ouvre la série des trois mois ; un mois nommé ouvre ce mois', C: 'C · chaque « Ouvrir » mène aux ventes de SON site, jamais Ventes · Vinted par défaut ; Leboncoin à dater sans bouton mort',
   D: 'D · détail par site, « à vérifier », estimation : les mois du montant (notés retirés)', E: 'E · le taux écrit est celui de la période (P.taux), aux deux endroits', F: 'F · l’historique dit le montant DÉCLARÉ (montantAComparer)', G: 'G · plafond : la fraction porte le seuil du pourcentage (prorata)' };
 
@@ -102,6 +118,10 @@ async function controleCascade(mut) {
   return { ok: k4 && k4.reste === null && k4.raison === 'ventes' && k1 && k1.reste === null && !k1.complet && k1.manque === 2 && k2 && k2.complet && k2.reste === 376 && k3 && k3.reste === null && k3.manque === 2, k1, k2, k3 };
 }
 const MUTATIONS = [
+  { nom: 'J · Abonnement redevient une option du segmenté', fichier: /ArgentV4\.jsx$/, re: /\{F && F\.abonnement \? <LigneListe[^\n]*\n/, par: "<Segmente options={[{ cle: 'abonnement' }]}/>\n", ctl: (m) => ({ ok: controlesEcrans(m).J }) },
+  { nom: 'K · au moins 0 / 30', fichier: /Dac7Comptes\.jsx$/, re: /<b data-dac7-ventes="">\{ventesTxt\}<\/b>/, par: '<b data-dac7-ventes="">{lu ? `${am}${k.n} / ${DAC7.ventes}` : \'—\'}</b>', ctl: (m) => ({ ok: controlesEcrans(m).K }) },
+  { nom: 'L · le rythme deviné trimestriel', fichier: /App\.jsx$/, re: /const freqU = load\('vinted_urssaf_freq', null\);/, par: "const freqU = load('vinted_urssaf_freq','trimestriel');", ctl: (m) => ({ ok: controlesEcrans(m).L }) },
+  { nom: 'L · « Vinted te demandera » pour toutes', fichier: /App\.jsx$/, re: /sub:tr\('dg\.nj\.dac7Sous'[^}]*\}\)/, par: "sub:`Vinted te demandera tes informations fiscales`", ctl: (m) => ({ ok: controlesEcrans(m).L }) },
   { nom: 'I · la règle cache toutes les phrases du cadre', fichier: /graphes\.css$/, re: /\.n-dg-phrase:not\(\.is-garde\) \{ display: none/, par: '.n-dg-phrase { display: none', ctl: controlePhrases },
   { nom: 'I · l’étape 5 sans bouton ne garde pas sa phrase', fichier: /DeclarerGuide\.jsx$/, re: /garde=\{!D\.declarer && !\(D\.confirme && !confTete\)\}/, par: 'garde={false}', ctl: controlePhrases },
   { nom: 'H · deux populations : manque sur la base seule', fichier: /reste\.js$/, re: /const manque = Math\.max\(0, n - B\.nCout, \(Number\(B\.n\) \|\| 0\) - B\.nCout\);/, par: 'const manque = Math.max(0, n - B.nCout);', ctl: controleCascade },
@@ -126,6 +146,7 @@ const MUTATIONS = [
     const I = await controlePhrases(null); dit(I.ok, 'I · étape sans bouton (5 « Déclarable à partir du … », 1 en cours) : sa phrase reste visible dans le cadre', I);
     const H = await controleCascade(null); dit(H.ok, 'H · « Ce qu’il te reste » : au centime seulement sur les mêmes ventes, aucun prix d’achat manquant (12 au bénéfice dont 10 connus ⇒ pas calculable)', H);
     const R = controlesGuide(null); for (const k of Object.keys(QUOI)) dit(R[k], QUOI[k]);
+    const R2 = controlesEcrans(null); for (const k of Object.keys(QUOI2)) dit(R2[k], QUOI2[k]);
   }
   console.log(`\n${ok} ✓ · ${ko} ✗`);
   process.exit(ko ? 1 : 0);

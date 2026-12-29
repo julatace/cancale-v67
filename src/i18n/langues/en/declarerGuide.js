@@ -117,5 +117,18 @@ export default {
   "dg.ventes.phrase": "VRM is calculating, it will appear here.",
   "dg.ventes.geste": "Open Sales",
   "dg.aucune.titre": "No upcoming deadline",
-  "dg.aucune.phrase": "Nothing to declare for now."
+  "dg.aucune.phrase": "Nothing to declare for now.",
+  "dg.nj.rythme": "URSSAF return: choose your schedule",
+  "dg.nj.rythmeSous": "Monthly or quarterly? VRM never guesses.",
+  "dg.nj.aujourdhui": "today",
+  "dg.nj.demain": "tomorrow",
+  "dg.nj.dans": {"one": "in {n} day", "other": "in {n} days"},
+  "dg.nj.proche": "URSSAF return {periode} due by {date} ({quand})",
+  "dg.nj.nouveau": "URSSAF return {periode} due by {date}",
+  "dg.nj.sansMontant": "The amount is calculated in Sales (open it once).",
+  "dg.nj.montant": "{ca} received · contributions ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} to declare excluding withholding · contributions ≈ {cotis}",
+  "dg.nj.partiel": "some not in yet",
+  "dg.nj.dac7": "{site}: soon reported to the tax office (DAC7)",
+  "dg.nj.dac7Sous": {"one": "{n} more sale or {m} this year. {site} will ask for your tax details: it is a report, not a tax.", "other": "{n} more sales or {m} this year. {site} will ask for your tax details: it is a report, not a tax."}
 };

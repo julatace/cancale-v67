@@ -117,5 +117,18 @@ export default {
   "dg.ventes.phrase": "VRM sta calcolando, comparirà qui.",
   "dg.ventes.geste": "Apri Vendite",
   "dg.aucune.titre": "Nessuna scadenza in arrivo",
-  "dg.aucune.phrase": "Niente da dichiarare per ora."
+  "dg.aucune.phrase": "Niente da dichiarare per ora.",
+  "dg.nj.rythme": "Dichiarazione URSSAF: scegli il ritmo",
+  "dg.nj.rythmeSous": "Ogni mese o ogni trimestre? VRM non lo indovina.",
+  "dg.nj.aujourdhui": "oggi",
+  "dg.nj.demain": "domani",
+  "dg.nj.dans": {"one": "tra {n} giorno", "other": "tra {n} giorni"},
+  "dg.nj.proche": "Dichiarazione URSSAF {periode} entro il {date} ({quand})",
+  "dg.nj.nouveau": "Dichiarazione URSSAF {periode} entro il {date}",
+  "dg.nj.sansMontant": "L’importo si calcola in Vendite (aprilo una volta).",
+  "dg.nj.montant": "{ca} ricevuti · contributi ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} da dichiarare esclusa la ritenuta · contributi ≈ {cotis}",
+  "dg.nj.partiel": "una parte non ancora inclusa",
+  "dg.nj.dac7": "{site}: presto comunicato al fisco (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Ancora {n} vendita o {m} quest’anno. {site} ti chiederà i dati fiscali: è una dichiarazione, non un’imposta.", "other": "Ancora {n} vendite o {m} quest’anno. {site} ti chiederà i dati fiscali: è una dichiarazione, non un’imposta."}
 };
