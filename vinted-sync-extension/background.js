@@ -72355,6 +72355,13 @@ ${[...new Set(reste)].join("\n")}`;
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
+  // src/celluleCsv.js
+  var NOMBRE = /^(?:[-+]?\d[\d\s\u00a0\u202f.,]*\s?%?|[-+])$/;
+  var sansFormule = (v2) => {
+    const s3 = String(v2 == null ? "" : v2);
+    return /^[=+\-@\t\r]/.test(s3) && !NOMBRE.test(s3) ? "'" + s3 : s3;
+  };
+
   // src/photoEnDouble.js
   var arr3 = (a) => Array.isArray(a) ? a : [];
   var str11 = (v2) => v2 == null ? "" : String(v2).trim();
@@ -72559,7 +72566,7 @@ ${[...new Set(reste)].join("\n")}`;
     };
   }
   var cellule = (v2) => {
-    const s3 = v2 == null ? "" : String(v2);
+    const s3 = sansFormule(v2 == null ? "" : String(v2));
     return /[";\n\r]/.test(s3) || /^\s|\s$/.test(s3) ? '"' + s3.replace(/"/g, '""') + '"' : s3;
   };
   function csvExport(lignes) {
