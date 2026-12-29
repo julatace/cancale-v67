@@ -21974,7 +21974,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   const version = (e && e.version) || vmrExtVersion() || '';
   const monMail = String((AUTH.user && AUTH.user.email) || '').trim();
   const sonMail = String((v && v.email) || '').trim();
-  const loginVinted = st.vinted ? (st.vinted.login || ('compte ' + st.vinted.uid)) : '';
+  const loginVinted = st.vinted ? (st.vinted.login || tr('etatA.compteUid', { uid: st.vinted.uid })) : '';
   // Une couleur seulement s'il y a un geste à faire ICI (§7) : sur un téléphone
   // il n'y en a pas, la lecture seule y est normale.
   // Vinted qui demande de ralentir : rien à faire non plus, ça repart seul.
@@ -22002,50 +22002,50 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   const extKo = ['telephone', 'absente', 'muette', 'retard', 'plusieurs', 'perime'].includes(code);
   const ligneVrmVerif = code === 'vrm-encours';
   const majDispo = !extKo && extSait('_maj') === 'retard';
-  const ligneExt = st.relais ? { s: 'oui', t: `sur ton ordinateur${rl.ver ? ' · ' + rl.ver : ''} · signe de vie ${ilYaCourt(rl.at || Date.now())}` }
-    : code === 'telephone' && rl.niveau === 'perime' ? { s: 'non', t: `sur ton ordinateur — pas de signe de vie depuis ${dureeRelais(rl.age)}` }
-    : code === 'telephone' && rl.niveau === 'retard' ? { s: 'non', t: `sur ton ordinateur — version ${rl.ver || '?'}, trop ancienne pour agir pour ton téléphone` }
-    : code === 'telephone' && rl.niveau === 'passu' ? { s: '…', t: "sur ton ordinateur — pas su (la base n'a pas répondu)" }
-    : code === 'telephone' ? { s: '—', t: 'sur ton ordinateur' }
-    : code === 'absente' ? { s: 'non', t: st.glob && st.glob.ailleurs ? `pas dans ce navigateur — celle de ton compte a donné signe de vie ${ilYaCourt(st.glob.ailleurs.atMs)}${st.glob.ailleurs.ou || st.glob.ailleurs.ver ? ` (${[st.glob.ailleurs.ou, st.glob.ailleurs.ver].filter(Boolean).join(', ')})` : ''}` : 'pas détectée dans ce navigateur' }
-    : code === 'muette' ? { s: 'non', t: st.glob && st.glob.ici ? 'installée ici, mais ne répond pas sur cette page' : 'ne répond pas' }
-    : code === 'plusieurs' ? { s: 'non', t: `deux extensions VRM répondent${(__vmrPlusieurs || []).filter((x) => x && x !== '?').length >= 2 ? ' (' + __vmrPlusieurs.join(' et ') + ')' : ''}` }
+  const ligneExt = st.relais ? { s: 'oui', t: tr('etatA.ext.ordi', { v: rl.ver ? ' · ' + rl.ver : '', quand: ilYaCourt(rl.at || Date.now()) }) }
+    : code === 'telephone' && rl.niveau === 'perime' ? { s: 'non', t: tr('etatA.ext.ordiMuet', { duree: dureeRelais(rl.age) }) }
+    : code === 'telephone' && rl.niveau === 'retard' ? { s: 'non', t: tr('etatA.ext.ordiAncienne', { v: rl.ver || '?' }) }
+    : code === 'telephone' && rl.niveau === 'passu' ? { s: '…', t: tr('etatA.ext.ordiPasSu') }
+    : code === 'telephone' ? { s: '—', t: tr('etatA.ext.surOrdi') }
+    : code === 'absente' ? { s: 'non', t: st.glob && st.glob.ailleurs ? tr('etatA.ext.ailleurs', { quand: ilYaCourt(st.glob.ailleurs.atMs), ou: st.glob.ailleurs.ou || st.glob.ailleurs.ver ? ` (${[st.glob.ailleurs.ou, st.glob.ailleurs.ver].filter(Boolean).join(', ')})` : '' }) : tr('etatA.ext.absente') }
+    : code === 'muette' ? { s: 'non', t: st.glob && st.glob.ici ? tr('etatA.ext.muetteIci') : tr('etatA.ext.muette') }
+    : code === 'plusieurs' ? { s: 'non', t: tr('etatA.ext.plusieurs', { qui: (__vmrPlusieurs || []).filter((x) => x && x !== '?').length >= 2 ? ' (' + __vmrPlusieurs.join(' · ') + ')' : '' }) }
     // La version à installer est dite UNE fois, sur le bouton juste dessous
     // (revue du 9 octobre : « 5.163.0 » écrit trois fois dans le panneau).
-    : code === 'retard' ? { s: 'non', t: `version ${version || '?'} — trop ancienne pour recevoir des commandes de VRM` }
+    : code === 'retard' ? { s: 'non', t: tr('etatA.ext.retard', { v: version || '?' }) }
     // 11 octobre : la version annoncée est la bonne, le CODE ne l'est pas.
-    : code === 'perime' ? { s: 'non', t: `elle annonce la ${version || '?'} mais tourne encore sur son ancien code${(codePerime() || {}).code ? ' (' + codePerime().code + ')' : ''}` }
-    : st.niveau === 'verif' ? { s: '…', t: 'je lui demande…' }
-    : { s: 'oui', t: `allumée${version ? ' · ' + version : ''}${majDispo ? ` (la ${EXT_ATTENDUE} existe)` : ''}` };
-  const ligneVrm = st.relais ? { s: 'oui', t: 'ton compte (c’est sous lui qu’elle donne signe de vie)' }
-    : ligneVrmVerif ? { s: '…', t: 'renouvellement de sa connexion…' }
+    : code === 'perime' ? { s: 'non', t: tr('etatA.ext.perime', { v: version || '?', code: (codePerime() || {}).code ? ' (' + codePerime().code + ')' : '' }) }
+    : st.niveau === 'verif' ? { s: '…', t: tr('etatA.ext.verif') }
+    : { s: 'oui', t: tr('etatA.ext.ok', { v: version ? ' · ' + version : '' }) + (majDispo ? ' ' + tr('etatA.ext.majExiste', { v: EXT_ATTENDUE }) : '') };
+  const ligneVrm = st.relais ? { s: 'oui', t: tr('etatA.vrm.relais') }
+    : ligneVrmVerif ? { s: '…', t: tr('etatA.vrm.renouvelle') }
     : extKo || st.niveau === 'verif' ? { s: '—', t: '' }
-    : code === 'vrm' ? { s: 'non', t: __sessExtEnVol ? 'je lui transmets ta connexion…' : 'pas connectée' }
-    : code === 'autre-vrm' ? { s: 'non', t: `connectée à ${sonMail || 'un autre compte'}, pas à ${monMail}` }
-    : code === 'vrm-passu' ? { s: '…', t: 'pas su' }
+    : code === 'vrm' ? { s: 'non', t: __sessExtEnVol ? tr('etatA.vrm.transmet') : tr('etatA.vrm.pasConnectee') }
+    : code === 'autre-vrm' ? { s: 'non', t: tr('etatA.vrm.autre', { lui: sonMail || tr('etatA.vrm.unAutre'), moi: monMail }) }
+    : code === 'vrm-passu' ? { s: '…', t: tr('etatA.passu') }
     // Le ✓ n'est mis que sur ce que l'EXTENSION a dit (son adresse), jamais
     // sur la nôtre par défaut (revue du 5 octobre).
-    : sonMail ? { s: 'oui', t: sonMail } : { s: 'oui', t: 'connectée' };
-  const ligneVinted = st.relais ? (st.vinted ? { s: 'oui', t: `${loginVinted} (ouvert sur ton ordinateur)` } : { s: 'non', t: 'aucun compte ouvert sur ton ordinateur' })
+    : sonMail ? { s: 'oui', t: sonMail } : { s: 'oui', t: tr('etatA.vrm.connectee') };
+  const ligneVinted = st.relais ? (st.vinted ? { s: 'oui', t: tr('etatA.vinted.ordi', { login: loginVinted }) } : { s: 'non', t: tr('etatA.vinted.aucunOrdi') })
     : extKo || st.niveau === 'verif' || code === 'vrm' || code === 'autre-vrm' || code === 'vrm-passu' ? { s: '—', t: '' }
     : st.vinted ? { s: 'oui', t: loginVinted }
-    : { s: 'non', t: 'aucun compte ouvert' };
+    : { s: 'non', t: tr('etatA.vinted.aucun') };
 
   // ── LE geste qui débloque (un seul) ─────────────────────────────────────────
   let geste = null;
-  if (code === 'telephone' && rl.niveau === 'perime') geste = <span data-etat-geste="ordinateur">Ouvre le navigateur de ton ordinateur : les actions reviennent ici.</span>;
-  else if (code === 'telephone' && rl.niveau === 'retard') geste = <span data-etat-geste="maj-ordinateur">Sur ton ordinateur : installe la {EXT_ATTENDUE}, puis ⟳ dans les extensions.</span>;
+  if (code === 'telephone' && rl.niveau === 'perime') geste = <span data-etat-geste="ordinateur">{tr('etatA.g.ordinateur')}</span>;
+  else if (code === 'telephone' && rl.niveau === 'retard') geste = <span data-etat-geste="maj-ordinateur">{tr('etatA.g.majOrdi', { v: EXT_ATTENDUE })}</span>;
   // (29 oct.) Une ligne : le geste, sans la liste de ce qu'il débloque (le titre
   // « Lecture seule » et la ligne « Extension » le disent déjà, §7).
-  else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? 'Pour agir, ouvre VRM sur ton ordinateur ou dans Orion (l’extension y vit).' : 'Pour agir, ouvre VRM sur ton ordinateur.'}{rl.niveau === 'absent' ? <>{' '}<PourquoiFeuille label={tr('td.ici')}>Avec l’extension à jour sur ton ordinateur, tes demandes partiront aussi d’ici : elle les exécute pour toi.</PourquoiFeuille></> : null}</span>;
+  else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? tr('etatA.g.telOrion') : tr('etatA.g.tel')}{rl.niveau === 'absent' ? <>{' '}<PourquoiFeuille label={tr('td.ici')}>{tr('etatA.g.telPq')}</PourquoiFeuille></> : null}</span>;
   else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj"  onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
-  else if (code === 'muette') geste = <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>;
+  else if (code === 'muette') geste = <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('etatA.recharger')}</Bouton>;
   // Code périmé : le geste se fait DANS CHROME (une page web ne peut pas ouvrir
   // chrome://extensions) — on le dit tel quel, puis on recharge la page.
-  else if (code === 'perime') geste = <span data-etat-geste="recharger-extension">{NAV.Dans} : {NAV.pageExt ? <>tape <b>{NAV.pageExt}</b> dans la barre d'adresse</> : <>ouvre la page des extensions</>}, {NAV.rechargerExt}, puis <Bouton variante="discret" data-etat-geste-recharger="1"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton></span>;
+  else if (code === 'perime') geste = <span data-etat-geste="recharger-extension">{NAV.Dans} : {NAV.pageExt ? <>{tr('etatA.g.tape')} <b>{NAV.pageExt}</b> {tr('etatA.g.barre')}</> : <>{tr('etatA.g.pageExt')}</>}, {NAV.rechargerExt}, {tr('etatA.g.puis')} <Bouton variante="discret" data-etat-geste-recharger="1"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('etatA.recharger')}</Bouton></span>;
   // Deux extensions : le geste se fait dans Chrome (une page web ne peut pas
   // ouvrir chrome://extensions) — on le DIT, puis on recharge.
-  else if (code === 'plusieurs') geste = <span data-etat-geste="extensions">{NAV.pageExt ? <>Tape <b>{NAV.pageExt}</b> dans la barre d'adresse</> : <>Ouvre la page des extensions {NAV.de}</>}, supprime l'ancienne VRM, puis <Bouton variante="discret" data-etat-geste-recharger="1"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton></span>;
+  else if (code === 'plusieurs') geste = <span data-etat-geste="extensions">{NAV.pageExt ? <>{tr('etatA.g.Tape')} <b>{NAV.pageExt}</b> {tr('etatA.g.barre')}</> : <>{tr('etatA.g.PageExt', { de: NAV.de })}</>}, {tr('etatA.g.supprimeAncienne')} <Bouton variante="discret" data-etat-geste-recharger="1"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('etatA.recharger')}</Bouton></span>;
   // Non connectée : son icône ouvre SA fenêtre de connexion (une extension
   // connectée, elle, ouvre VRM) — c'est le repli si la reconnexion automatique
   // n'aboutit pas.
@@ -22059,35 +22059,35 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   //    passe. Une règle (`voieConnexionExt`), les mêmes gestes partout (§11).
   // ⚠️ Relecture croisée de la 5.174 : la voie 'page' (une 5.164/5.170 que l'app
   //    connecte par l'ancien message) — sa fenêtre n'a que email et mot de passe.
-  else if (code === 'vrm') { const voie = voieConnexionExt(); geste = <span data-etat-geste={voie === 'retard' ? 'maj-ou-mdp' : voie === 'compte' ? 'compte' : voie === 'serveur' ? 'mdp' : voie === 'page' ? 'page' : 'liaison'}>{__sessExtEnVol ? 'Un instant…'
+  else if (code === 'vrm') { const voie = voieConnexionExt(); geste = <span data-etat-geste={voie === 'retard' ? 'maj-ou-mdp' : voie === 'compte' ? 'compte' : voie === 'serveur' ? 'mdp' : voie === 'page' ? 'page' : 'liaison'}>{__sessExtEnVol ? tr('etatA.instant')
     : voie === 'compte'
       ? texteGesteSessExt()
     : voie === 'retard'
-      ? <>Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions) — ou clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
+      ? <>{tr('etatA.c.retard', { v: vmrExtVersion() || '?', cible: EXT_ATTENDUE, nav: NAV.hautDe, mail: monMail || tr('etatA.c.tonMail') })}</>
       : voie === 'serveur'
         ? (fenetreAncienne()
-          ? <>Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : fais un clic droit sur l'icône VRM {NAV.hautDe} (« Connexion à VRM ») et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
-          : <>Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : fais un clic droit sur l'icône VRM {NAV.hautDe} (« Connexion à VRM »), puis « avec mon mot de passe VRM » (<b>{monMail || 'ton e-mail VRM'}</b>).</>)
+          ? <>{tr('etatA.c.serveurAncienne', { err: __sessExtErreur.message ? ` (${__sessExtErreur.message})` : '', nav: NAV.hautDe, mail: monMail || tr('etatA.c.tonMail') })}</>
+          : <>{tr('etatA.c.serveur', { err: __sessExtErreur.message ? ` (${__sessExtErreur.message})` : '', nav: NAV.hautDe, mail: monMail || tr('etatA.c.tonMail') })}</>)
         : voie === 'page'
-          ? <>Je la connecte à <b>{monMail || 'ton compte VRM'}</b>. Si ça ne vient pas : recharge cette page, ou fais un clic droit sur l'icône VRM {NAV.hautDe} (« Connexion à VRM ») et connecte-toi avec ton mot de passe VRM.</>
-          : <>Je la connecte à <b>{monMail || 'ton compte VRM'}</b>. Si ça ne vient pas : fais un clic droit sur l'icône VRM {NAV.hautDe} (« Connexion à VRM »), puis {boutonLierExt()}.</>}</span>; }
+          ? <>{tr('etatA.c.page', { mail: monMail || tr('etatA.c.tonCompte'), nav: NAV.hautDe })}</>
+          : <>{tr('etatA.c.liaison', { mail: monMail || tr('etatA.c.tonCompte'), nav: NAV.hautDe })} {boutonLierExt()}.</>}</span>; }
   // Autre compte : une extension CONNECTÉE ouvre VRM quand on clique son icône
   // (sa fenêtre n'apparaît plus) — « clique l'icône, Se déconnecter » serait
   // impossible à suivre. Avant la 5.171 elle n'entend pas le canal adressé : le
   // seul geste d'ici est de la déconnecter (l'ancien message), puis le mot de
   // passe VRM dans sa fenêtre — ou la mettre à jour.
-  else if (code === 'autre-vrm') { const voie = voieConnexionExt(); geste = __sessExtEnVol ? <span>Un instant…</span>
+  else if (code === 'autre-vrm') { const voie = voieConnexionExt(); geste = __sessExtEnVol ? <span>{tr('etatA.instant')}</span>
     : voie === 'retard'
-      ? <span data-etat-geste="deconnecter">Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM. <Bouton variante="discret" data-etat-geste-deconnecter="1"  onClick={() => { deconnecterExtensionAncienne(); }}>Déconnecter l'extension {NAV.de}</Bouton>, puis clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>) — ou mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions).</span>
+      ? <span data-etat-geste="deconnecter">{tr('etatA.c.autreRetard', { v: vmrExtVersion() || '?' })} <Bouton variante="discret" data-etat-geste-deconnecter="1"  onClick={() => { deconnecterExtensionAncienne(); }}>{tr('etatA.c.deconnecter', { de: NAV.de })}</Bouton>, {tr('etatA.c.autreSuite', { nav: NAV.hautDe, mail: monMail || tr('etatA.c.tonMail'), cible: EXT_ATTENDUE })}</span>
       : voie === 'compte'
         ? <span data-etat-geste="compte">{texteGesteSessExt()}</span>
       : voie === 'serveur'
-        ? <span data-etat-geste="attendre-serveur">Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : je réessaie dans {minutesAvantReessai()} min, cette page ouverte.</span>
-        : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>; }
-  else if (code === 'vrm-passu') geste = __sessExtEnVol ? <span>Un instant…</span>
-    : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>;
-  else if (code === 'vinted' && st.relais) geste = <span data-etat-geste="vinted-ordinateur">Sur ton ordinateur, ouvre vinted.fr connecté sur le compte des colis.</span>;
-  else if (code === 'vinted') geste = <a data-etat-geste="vinted" href="https://www.vinted.fr" target="_blank" rel="noreferrer" className="vrm-b vrm-b-primaire">Ouvrir vinted.fr et me connecter</a>;
+        ? <span data-etat-geste="attendre-serveur">{tr('etatA.c.reessai', { err: __sessExtErreur.message ? ` (${__sessExtErreur.message})` : '', min: minutesAvantReessai() })}</span>
+        : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('etatA.recharger')}</Bouton>; }
+  else if (code === 'vrm-passu') geste = __sessExtEnVol ? <span>{tr('etatA.instant')}</span>
+    : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('etatA.recharger')}</Bouton>;
+  else if (code === 'vinted' && st.relais) geste = <span data-etat-geste="vinted-ordinateur">{tr('etatA.g.vintedOrdi')}</span>;
+  else if (code === 'vinted') geste = <a data-etat-geste="vinted" href="https://www.vinted.fr" target="_blank" rel="noreferrer" className="vrm-b vrm-b-primaire">{tr('etatA.g.vinted')}</a>;
   // 'pause' : aucun geste — la phrase du panneau dit que ça repart seul.
 
   // (29 oct., « Action c'est plutôt pas mal, tu peux faire mieux ») Les trois
@@ -22132,8 +22132,8 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   // (11 nov., lot accessibilité) Le NOM de la pastille contient ce qu'elle ÉCRIT (WCAG 2.5.3 :
   // le pseudo, « Extension », « · sauf publier »), puis l'état en entier s'il dit plus.
   // L'initiale de l'avatar est un dessin (CSS, `data-initiale`).
-  const texteCourt = court && st.niveau === 'lecture' ? (code === 'absente' ? 'Extension' : 'Lecture') : court && st.niveau === 'ok' && !loginVinted ? (st.relais ? 'Via ton ordi' : 'Actions') : visible;
-  const precisionPastille = !court && st.niveau === 'ok' && loginVinted && (st.relais || st.exception) ? `· ${st.relais ? 'via ton ordinateur' : 'sauf publier'}` : '';
+  const texteCourt = court && st.niveau === 'lecture' ? (code === 'absente' ? tr('etatA.p.extension') : tr('etatA.p.lecture')) : court && st.niveau === 'ok' && !loginVinted ? (st.relais ? tr('etatA.p.viaOrdi') : tr('etatA.p.actions')) : visible;
+  const precisionPastille = !court && st.niveau === 'ok' && loginVinted && (st.relais || st.exception) ? `· ${st.relais ? tr('etatA.p.viaOrdinateur') : tr('etatA.p.saufPublier')}` : '';
   const tetePastille = `${texteCourt}${precisionPastille ? ' ' + precisionPastille : ''}`;
   const nomPastille = String(libelle).toLowerCase().includes(String(tetePastille).toLowerCase()) ? libelle : `${tetePastille} — ${libelle}`;
   // (14 nov., refonte de la coque) Au téléphone, la pastille ne prend plus de place dans la barre du haut
@@ -22157,7 +22157,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
       if (ailleurs && lus && aRelire > 0) return { cle: 'arelire', texte: tr('ru.ext.aRelire', { n: aRelire }) };
       if (!ailleurs && code === 'absente') return { cle: 'installer', texte: tr('ru.ext.installer') };
     }
-    return { cle: 'lecture', texte: 'Lecture seule pour l’instant' };
+    return { cle: 'lecture', texte: tr('etatA.lectureSeule') };
   })();
   React.useEffect(() => { publierEtatActions({ ton, point, nom: nomPastille }); }, [ton, point, nomPastille]);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:etat-actions-ouvrir', f); return () => window.removeEventListener('vrm:etat-actions-ouvrir', f); }, []);
@@ -22165,7 +22165,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
     <div ref={boite} className="vrm-hdr-etat" style={{ position: 'relative', flexShrink: 0 }}>
       <button type="button" className="vrm-etat-pastille" aria-label={nomPastille} data-etat-relais={st.relais ? 'vivant' : (rl.niveau !== 'hors' ? rl.niveau : undefined)} data-etat-actions={st.niveau} data-etat-code={code} data-etat-ici={st.glob && st.glob.ici ? '1' : undefined} data-etat-ailleurs={st.glob && st.glob.ailleurs ? (st.glob.ailleurs.ver || '1') : undefined} data-etat-ton={ton} data-etat-exception={st.exception ? 'publication' : undefined} onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}
         aria-expanded={ouvert ? 'true' : 'false'}
-        title={st.relais ? `Actions via ton ordinateur · ${loginVinted}` : st.niveau === 'ok' ? `Actions Vinted possibles, au nom de ${loginVinted}${st.exception ? ` — sauf publier sur Leboncoin : ${st.exception.texte}` : ''}` : st.glob ? st.glob.texte : ''}
+        title={st.relais ? tr('etatA.t.relais', { login: loginVinted }) : st.niveau === 'ok' ? tr('etatA.t.ok', { login: loginVinted }) + (st.exception ? ' — ' + tr('etatA.t.sauf', { t: st.exception.texte }) : '') : st.glob ? st.glob.texte : ''}
         style={{ '--etat-ton': point, display: 'inline-flex', alignItems: 'center', gap: 7, background: 'transparent', border: `1px solid ${bd}`, borderRadius: 999,
           padding: court ? '6px 8px' : '6px 10px 6px 11px', color: ink, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
         {/* (9 nov., lot AI — Julien : le point « pas ouf ») L'AVATAR du compte (son initiale) dans une
@@ -22198,7 +22198,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
           <div className="vrm-etat-tete" data-etat-tete>
             <span className="vrm-etat-icone" aria-hidden="true"><Icon name={st.niveau === 'ok' || verdictExt.cle === 'ajour' ? 'check' : st.niveau === 'verif' ? 'sync' : 'eye'} size={17}/></span>
             <div className="vrm-etat-titre" data-etat-verdict={verdictExt.cle}>
-              {st.niveau === 'ok' ? (st.relais ? 'Tu peux agir sur Vinted d’ici, via ton ordinateur' : 'Tu peux agir sur Vinted depuis VRM') : st.niveau === 'verif' ? "Je vérifie l'extension…" : verdictExt.texte}
+              {st.niveau === 'ok' ? (st.relais ? tr('etatA.titre.relais') : tr('etatA.titre.ok')) : st.niveau === 'verif' ? tr('etatA.titre.verif') : verdictExt.texte}
             </div>
           </div>
           {/* (29 oct.) UNE ligne courte ; le détail derrière ⓘ (Julien : « arrête
@@ -22206,22 +22206,22 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
               compte qui agit, l'exception de publication) reste visible. */}
           {st.niveau === 'ok' && st.relais ? (
             <div data-etat-relais-texte="" className="vrm-etat-texte" style={{ color: C.muted }}>
-              Tes demandes partent à ton ordinateur, qui agit au nom de <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
-              <PourquoiFeuille label={tr('parrain.etapes.titre')}>L'extension de ton ordinateur l'exécute en ~30 s, mêmes garde-fous.</PourquoiFeuille>
+              {tr('etatA.relais.texte')} <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
+              <PourquoiFeuille label={tr('parrain.etapes.titre')}>{tr('etatA.relais.pq')}</PourquoiFeuille>
             </div>
           ) : st.niveau === 'ok' ? (
             <div className="vrm-etat-texte" style={{ color: C.muted }}>
               {/* On ne promet que ce que l'extension INSTALLÉE sait faire (revue
                   du 5 octobre) : chaque geste suit sa capacité. */}
-              {['Bordereaux', extSait('messagerie') === 'ok' ? 'réponses et offres' : null].filter(Boolean).join(', ')} : au nom de <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
-              <PourquoiFeuille label={tr('td.autreCompte')}>C'est le compte Vinted ouvert {NAV.dans}. Pour un autre de tes comptes : connecte-toi avec lui sur vinted.fr {NAV.dans}, ou ouvre VRM dans le navigateur (le profil) où il est connecté.{estPropose('leboncoin') && !st.exception && extSait('publication') === 'ok' ? ' Publier sur Leboncoin passe aussi par l’extension.' : ''}</PourquoiFeuille>
-              {st.exception ? <span data-etat-exception-texte="publication"><br/><b style={{ color: C.text }}>Sauf publier sur Leboncoin</b> : {st.exception.texte}</span> : null}
+              {extSait('messagerie') === 'ok' ? tr('etatA.ok.tout') : tr('etatA.ok.bordereaux')} <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
+              <PourquoiFeuille label={tr('td.autreCompte')}>{tr('etatA.ok.pq', { nav: NAV.dans })}{estPropose('leboncoin') && !st.exception && extSait('publication') === 'ok' ? ' ' + tr('etatA.ok.pqLbc') : ''}</PourquoiFeuille>
+              {st.exception ? <span data-etat-exception-texte="publication"><br/><b style={{ color: C.text }}>{tr('etatA.ok.saufLbc')}</b> : {st.exception.texte}</span> : null}
             </div>
           ) : (
             <div className="vrm-etat-texte" style={{ color: C.muted }}>
-              Tes ventes, colis à retirer, codes et bordereaux déjà reçus restent là.
+              {tr('etatA.lecture.texte')}
               {code === 'pause' || code === 'plusieurs' ? <> {st.glob.texte}</>
-                : <>{' '}<PourquoiFeuille label={tr('compta.manque')}>Générer un bordereau ou répondre demande l'extension allumée, connectée à ton compte VRM, avec un compte Vinted ouvert {NAV.dansNu}{estPropose('leboncoin') ? ` ; publier sur Leboncoin demande ${extSait('publication') === 'retard' ? 'une extension à jour' : "l'extension allumée"}` : ''}.</PourquoiFeuille></>}
+                : <>{' '}<PourquoiFeuille label={tr('compta.manque')}>{tr('etatA.lecture.pq', { nav: NAV.dansNu })}{estPropose('leboncoin') ? ' ; ' + tr(extSait('publication') === 'retard' ? 'etatA.lecture.pqLbcMaj' : 'etatA.lecture.pqLbc') : ''}.</PourquoiFeuille></>}
             </div>
           )}
           {/* (22 nov., style-clarte) LE geste qui débloque, juste sous la phrase d'état : la première chose à faire, pas la dernière lue. */}
@@ -22233,22 +22233,22 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
             <div className="vrm-etat-maj-texte">{code === 'retard' ? tr('ext.maj.retard') : tr('ext.maj.texte')}</div>
             {/* (23 déc., « pays en euros ») la 5.776 ouvre d'autres domaines Vinted : Chrome redemande une autorisation à la mise à jour — dit en UNE phrase. */}
             {extSait('payshorseuro') !== 'ok' ? <div className="vrm-etat-maj-texte" data-etat-maj-autorisation="">{tr('ext.maj.autorisation')}</div> : null}
-            <Bouton variante="primaire" {...(code === 'retard' ? { 'data-etat-geste': 'maj' } : { 'data-etat-maj-bouton': '' })} onClick={() => { setOuvert(false); if (ordi && extEstEnRetard({ on: vmrExtPresent(), v: vmrExtVersion() })) { try { window.dispatchEvent(new Event('vrm:maj-extension')); } catch (_) {} return; } onNav && onNav('settings'); }}>{tr('ext.maj.bouton', { de: version || '?', a: EXT_ATTENDUE })}</Bouton>
+            <Bouton variante="primaire" {...(code === 'retard' ? { 'data-etat-geste': 'maj' } : { 'data-etat-maj-bouton': '' })} onClick={() => { setOuvert(false); if (extEstEnRetard({ on: vmrExtPresent(), v: vmrExtVersion() })) { try { window.dispatchEvent(new Event('vrm:maj-extension')); } catch (_) {} return; } onNav && onNav('settings'); }}>{tr('ext.maj.bouton', { de: version || '?', a: EXT_ATTENDUE })}</Bouton>
           </div> : null}
           {geste && !(code === 'retard') && <div className="vrm-etat-geste" data-etat-geste-zone>{geste}</div>}
           <div className="vrm-etat-chaine" data-etat-chaine>
-            <Ligne nom="Extension" l={ligneExt}/>
+            <Ligne nom={tr('etatA.m.extension')} l={ligneExt}/>
             {/* Sans extension ici (téléphone, autre navigateur), ces deux lignes
                 n'ont rien à dire : vides, elles se liraient comme deux problèmes. */}
-            {(ligneVrm.t || ligneVrm.s !== '—') && <Ligne nom="Ton compte VRM" l={ligneVrm}/>}
-            {(ligneVinted.t || ligneVinted.s !== '—') && <Ligne nom={`Compte Vinted ${NAV.dansNu}`} l={ligneVinted}/>}
+            {(ligneVrm.t || ligneVrm.s !== '—') && <Ligne nom={tr('etatA.m.vrm')} l={ligneVrm}/>}
+            {(ligneVinted.t || ligneVinted.s !== '—') && <Ligne nom={tr('etatA.m.vinted', { nav: NAV.dansNu })} l={ligneVinted}/>}
           </div>
           {/* (22 nov., style-clarte — Julien : « c'est moche et pas visuel, dis-toi que tout le monde doit pouvoir comprendre »)
               Les comptes en LISTE GROUPÉE (À relire · À jour · Bannis et masqués), logo, pseudo, étiquette, âge aligné ; une rangée
               à relire ouvre le bon site (src/EtatComptes.jsx). Mêmes lignes, même règle (`lignesFraicheur`). */}
           <EtatComptes lignes={encoursComptes ? [] : lignesComptes} encours={encoursComptes} passu={passuComptes} masques={masques}
             horsTotaux={(c) => /hors des totaux/.test(String(c.bloque || ''))} couleurGeste={C.warn} ici={vmrExtPresent()}
-            onEbay={() => { setOuvert(false); onNav && onNav('settings'); }}/>
+            onEbay={() => { setOuvert(false); allerComptesEbay(); }}/>
           {/* 20 octobre (Orion iPhone, Safari…) : ce que l'extension dit de CE
               navigateur — les API qui lui manquent, remplacées ou non. Une
               phrase, une fois ; rien sur Chrome (tout y est). */}
