@@ -1654,6 +1654,7 @@ import { lireAvecCopie, lireFamilleAvecCopie, SEL_VERSION, stockageApp, effacerC
 import MentionCopie from "./MentionCopie.jsx";
 import { publierNotifsNonLues, suivreNotifsNonLues, notifsNonLues } from "./notifsCompte.js";   // (22 nov. soir) la cloche ronde de l'en-tête d'Aujourd'hui
 import ProgrammesFond from "./favorisPilote/ProgrammesFond.jsx";   // (28 déc., v18) un message aux favoris programmé part, VRM ouvert
+export { PIECES_ANIM } from './admin/animations/piecesApp.js';   // (28 déc., budget-vitesse) les pièces qu'une animation joue (Administration → Animations), demandées DEPUIS ce morceau : rien ne sort du morceau App
 import VeilleTempsReel from "./VeilleTempsReel.jsx";   // (11 nov., temps réel) ce que l'extension capte arrive sans recharger
 import { requeteVeille, noterMajParLaBase, veilleVivante } from "./tempsReel.js";
 import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
@@ -35877,7 +35878,10 @@ function AppCoeur() {
   // Achats CLS 0,10 à 0,68, Ventes, Annonces).
   useEffect(() => {
     if (!['achats', 'ventes', 'annonces', 'paires', 'cat_ventes', 'cat_annonces', 'retraits'].includes(tab)) return;
-    for (const c of [ARegler, RetraitsPoints, RienARetirer, RetoursVentes]) { try { c.precharger(); } catch (_) {} }
+    // (28 déc., budget-vitesse) Les cartes par point (RetraitsPoints, ≈ 30 Ko gz avec leur guichet) ne se montrent que dans Achats
+    // (« À retirer », section Retirer) : plus téléchargées à l'ouverture de Ventes ni d'Annonces, qui ne les dessinent pas.
+    const avecRetraits = ['achats', 'cat_achats', 'retraits'].includes(tab);
+    for (const c of [ARegler, ...(avecRetraits ? [RetraitsPoints, RienARetirer] : []), RetoursVentes]) { try { c.precharger(); } catch (_) {} }
   }, [tab]);
   // (22 nov., choix n° 23) La fiche ouverte ICI est publiée pour l'autre appareil (N° et écran seulement, src/reprise.js).
   useEffect(() => { publierRepriseOuvert({ ecran: tab, id: ficheNum ? cleNum(ficheNum) : '' }); }, [ficheNum]);   // eslint-disable-line react-hooks/exhaustive-deps

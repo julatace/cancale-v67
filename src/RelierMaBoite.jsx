@@ -22,7 +22,10 @@ import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, etatFiltre, parFiltre, messagerieDeDomaine } from './adresseReception.js';
 import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue, varianteDe } from './relierMaBoite.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
-import TutoBoite from './TutoBoite.jsx';
+// (28 déc., budget-vitesse) Le tuto (une feuille animée, ≈ 28 Ko gz) arrive à SA première ouverture, plus avec l'écran E-mails :
+// fermé, il ne montait déjà rien (`Feuille` démontée) ; monté ouvert, sa feuille fait son entrée comme avant, et reste montée ensuite
+// (la sortie se joue).
+const TutoBoite = React.lazy(() => import('./TutoBoite.jsx'));
 import { FILTRE_VENTE } from './relierBoite.js';   // (26 déc.) la chaîne du filtre Gmail : une liste d'expéditeurs, celle-là
 import { REGLES_A_POSER, CLE_REGLES, reglesLues, basculerRegle, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
@@ -229,6 +232,8 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const [voulu, setVoulu] = useState('messagerie');
   const [voirAutres, setVoirAutres] = useState(false);
   const [tuto, setTuto] = useState(null);   // null fermé · n° du chapitre de départ
+  const tutoVu = useRef(false); if (tuto != null) tutoVu.current = true;   // monté à sa 1re ouverture, gardé ensuite (la sortie se joue)
+  const tutoMonte = tutoVu.current;
   const [essai, setEssai] = useState(null);
   const [prepare, setPrepare] = useState(() => nouveauCodeEssai());
   useEffect(() => {
@@ -415,7 +420,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
           {plein}
           {precedent ? <Bouton variante="texte" onClick={() => aller(precedent.id)} attrs={{ 'data-precedent': precedent.id }}>{tr('relier.retour')}</Bouton> : null}
         </div> : null}
-        <TutoBoite ouverte={tuto != null} onFermer={() => setTuto(null)} messagerie={messagerie} adresse={adresse} depart={tuto || 0}/>
+        {tutoMonte ? <React.Suspense fallback={null}><TutoBoite ouverte={tuto != null} onFermer={() => setTuto(null)} messagerie={messagerie} adresse={adresse} depart={tuto || 0}/></React.Suspense> : null}
         <details className="n-relier-reglages" data-bloc="reglages-adresse">
           <summary>{tr('relier.reglages.titre')}</summary>
           <Groupe pied={d.actif === false ? tr('relier.reglages.offPied') : ''}>
