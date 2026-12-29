@@ -307,9 +307,9 @@ export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, rel
   return (
     <div className="ebc" data-ebc="" data-ebc-ordre={releveDabord ? 'releve' : 'ouvendre'}>
       {releveDabord ? <BlocSixMois cmdTous={cmdTous}/> : null}
-      {releveDabord ? releve : ov}
-      <BlocVite cmdTous={cmdTous} lectures={lectures}/>
-      {releveDabord ? ov : releve}
+      {/* ⚠️ (29 déc., Julien : « Arrête de faire du lien entre eBay et Vinted ») Les chiffres d'eBay ne comptent qu'eBay : « Ce qui part
+          vite » (eBay contre Vinted, `BlocVite`) et « Où cet article te rapporte le plus » (`ouVendre`) ne se montrent plus ici. */}
+      {releve}
     </div>
   );
 }
