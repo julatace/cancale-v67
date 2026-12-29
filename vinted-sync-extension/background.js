@@ -28747,6 +28747,15 @@ async function recreerVinted(msg) {
   if (appris && (appris.status === 404 || appris.status === 410)) { noterDiag('recreer_annonce_absente'); return { accepte: true, etape: 'echec', raison: "Vinted dit que cette annonce n'existe plus (elle a peut-être été supprimée ou vendue) — VRM ne recrée rien. Regarde ton dressing." }; }
   const vivant = appris && appris.codes ? appris.codes : null;
   if (vivant) details.codes = { ...(details.codes || {}), ...vivant }; else noterDiag('recreer_sans_lecture_vivante');
+  // <photo-repub-regle> 29 déc. (Julien : la série reprise après « Vinted vérifie… », puis « photo 12 refusée ») : les liens des
+  //    photos LUS à l'instant chez Vinted (la relecture GET ci-dessus) gagnent sur ceux rangés AVANT (coffre, fiche) — un lien
+  //    signé d'avant une pause peut ne plus servir. Même photo = même CLÉ (`clePhotoRepub`), jamais une autre ; l'ordre, SES
+  //    choix et SES retouches ne bougent pas ; l'ancien lien reste en secours.
+  { const frais = new Map();
+    for (const u of (Array.isArray(appris && appris.photos) ? appris.photos : [])) if (typeof u === 'string' && okUrl(u)) { const k = clePhotoRepub(u); if (!frais.has(k)) frais.set(k, u); }
+    let nf = 0;
+    for (let k = 0; k < urls.length; k++) { const f = frais.get(clePhotoRepub(urls[k])); if (f && f !== urls[k]) { second[k] = urls[k]; urls[k] = f; nf++; } }
+    if (nf) noterDiag('repub_photos_relues'); }
   // 5.410 (`repubfidele`) Le formulaire de l'annonce EN LIGNE, recopié tel quel (seules les photos sont renvoyées) ;
   // sa description vivante gagne sur une copie rangée plus ancienne (la lettre de l'atelier reste posée en bas).
   const recette = appris && appris.recette && appris.recette.recette ? appris.recette : null;
