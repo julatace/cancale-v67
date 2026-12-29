@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.818.1';
+const CODE_VERSION = '5.818.2';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11580,8 +11580,10 @@ function renouvelerSessionPage(qui) {
     const m = await lireLocal(SESSION_RENOUV);
     if (Number(m[uid]) > 0 && Date.now() - Number(m[uid]) < SESSION_RENOUV_MS && Date.now() >= Number(m[uid])) { noterDiag('session_renouv_trop_tot'); return false; }
     m[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV]: m }); } catch (_) { return false; }
-    let t = null; try { t = await chrome.tabs.create({ url: `https://${domaine}/inbox`, active: false, ...(la.windowId != null ? { windowId: la.windowId } : {}) }); } catch (_) { t = null; }
-    if (!t || t.id == null) return false;
+    // 29 déc. (Julien : « ça réouvre en boucle des pages Vinted ») : plus d'onglet de messagerie ouvert en arrière-plan pour renouveler la
+    //   session : SON onglet Vinted la renouvelle lui-même en se rechargeant.
+    let t = null;
+    if (!t || t.id == null) { noterDiag('session_renouv_sans_onglet'); return false; }
     let ok = false;
     try {
       const fin = Date.now() + SESSION_ATTENTE_MS;
@@ -53106,7 +53108,8 @@ async function ouvrirVintedPourDistance(uid) {
     try { if (chrome.tabs.reload) await chrome.tabs.reload(t.id); } catch (_) {}
     noterDiag('distance_onglet_recharge');
   } else if (!t) {
-    try { t = await chrome.tabs.create({ url: `https://${dom}/inbox`, pinned: true, active: false }); } catch (_) { t = null; }
+    // 29 déc. (Julien) : VRM n'ouvre JAMAIS un onglet Vinted seul — sans le sien, rien ne part et c'est dit (`onglet`).
+    t = null;
     if (!t || t.id == null) { noterDiag('distance_onglet_impossible'); return { refus: 'onglet' }; }
     await poserOngletTravail({ tabId: t.id, fenetre: null, uid: String(uid), depuis: Date.now(), maj: Date.now() });
     noterDiag('distance_onglet_ouvert');
@@ -53906,13 +53909,14 @@ async function serveurOnglet() {
   // 14 déc. : l'onglet de travail (épinglé lui aussi) n'est pris pour la veille que s'il n'y a pas d'autre onglet épinglé.
   let travail = null; try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; travail = m && m.tabId != null ? m.tabId : null; } catch (_) { travail = null; }
   const epingles = (tabs || []).filter((x) => x && x.pinned);
+  // 29 déc. : la veille LIT par un onglet ouvert ; elle n'épingle plus, ne recharge plus, n'ouvre plus rien (c'est SON onglet).
   let t = (tabs || []).find((x) => x && x.id === etat.onglet) || epingles.find((x) => x.id !== travail) || epingles[0] || (tabs || [])[0] || null;
   if (!t) {
-    try { t = await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false }); noterDiag('serveur_onglet_rouvert'); } catch (_) { return { ok: false, code: 'onglet' }; }
+    // 29 déc. (Julien : « ça réouvre en boucle des pages Vinted ») : VRM n'ouvre JAMAIS un onglet Vinted seul ; sans le sien, la veille attend.
+    noterDiag('serveur_sans_onglet'); return { ok: false, code: 'onglet' };
   } else {
-    try { if (t.discarded || t.status === 'unloaded') { await chrome.tabs.reload(t.id); noterDiag('serveur_onglet_recharge'); } } catch (_) {}
+    if (t.discarded || t.status === 'unloaded') { noterDiag('serveur_onglet_endormi'); return { ok: false, code: 'onglet' }; }
   }
-  try { await chrome.tabs.update(t.id, { pinned: true, autoDiscardable: false }); } catch (_) {}
   if (etat.onglet !== t.id) await serveurEcrire({ [SRV_ETAT]: Object.assign({}, etat, { onglet: t.id }) });
   return { ok: true, id: t.id };
 }
@@ -54041,7 +54045,8 @@ async function serveurTickUn(source) {
     const occupe = echecs >= 3 && etat.onglet ? await serveurTravailIci(etat.onglet).catch(() => 'pas-su') : '';
     await serveurNoterEtat({ code: st === 429 || st === 403 ? 'pause' : 'lecture', echecs: echecs >= 3 ? (occupe ? 3 : 0) : echecs });
     if (echecs >= 3 && occupe) noterDiag('serveur_recharge_retenue_' + occupe);
-    else if (echecs >= 3) { try { if (etat.onglet) await chrome.tabs.reload(etat.onglet); noterDiag('serveur_onglet_recharge'); } catch (_) {} }
+    // 29 déc. (Julien : « ça réouvre en boucle des pages Vinted ») : la veille ne RECHARGE plus jamais un onglet — c'est le sien.
+    else if (echecs >= 3) noterDiag('serveur_recharge_retiree');
     await publierPresence(moi, true).catch(() => {});
     return { lu: false, status: st };
   }
@@ -91506,8 +91511,10 @@ async function bienvenueInstalle(d) {
   try { await chrome.storage.local.set({ [BIENVENUE_CLE]: Date.now() }); } catch (_) { return null; }
   const s = await loadSession().catch(() => null);
   if (s && !s.mort && s.refresh_token) return { ok: false, code: 'connecte' };
+  // 29 déc. (Julien : « il faut pas que VRM, quand je l'installe, ça ouvre une page Vinted ») : rien n'est ouvert ; le panneau de
+  //   connexion attend qu'IL ouvre vinted.fr (ou touche l'icône).
   noterDiag('bienvenue_installation');
-  return ouvrirPanneauConnexion(null);
+  return { ok: false, code: 'sans-onglet' };
 }
 try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(bienvenueInstalle(d), 'bienvenue'); }); } catch (_) {}
 const PAGE_DESINSTALLEE = APP_URL_VRM + '/extension-desinstallee.html';

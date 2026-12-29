@@ -11,7 +11,7 @@
 //   V2  l'écran d'action vivant (`vrmActionEnCours`) ⇒ aucun rechargement ;
 //   V3  l'onglet de travail occupé sur CET onglet ⇒ aucun rechargement ;
 //   V4  un dépôt « en cours » ⇒ aucun rechargement ;
-//   V5  rien ne travaille ⇒ rechargé au 3ᵉ échec (la règle d'avant reste) ;
+//   V5  rien ne travaille ⇒ 3ᵉ échec : AUCUN rechargement (29 déc., Julien : « ça réouvre en boucle des pages Vinted ») ;
 //   V6  deux onglets épinglés, dont l'onglet de travail ⇒ la veille retient l'AUTRE.
 //  `AUDIT_BG=<chemin>` ou `--src <chemin>` : un autre background.js (rouge attendu sur origin/main) ; `--mutation nom` ; `--prouve`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -78,7 +78,7 @@ const fileCours = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [{ id: 'f1', so
     dit(Number(e.echecs) === 3, '`echecs` reste à 3 (le rechargement attend)', JSON.stringify(e.echecs));
     f.store.vrmFile = { v: 1, pause: '', pauseAt: 0, entrees: [], faites: [] };
     await f.tick();
-    dit(f.recharges.length === 1 && f.recharges[0] === 7 && Number((f.store.vrmServeurEtat || {}).echecs) === 0, 'la file finie : la lecture ratée suivante recharge, une fois', JSON.stringify({ recharges: f.recharges, e: f.store.vrmServeurEtat }));
+    dit(f.recharges.length === 0, 'la file finie : la lecture ratée suivante ne recharge JAMAIS son onglet (29 déc., décision de Julien)', JSON.stringify({ recharges: f.recharges, e: f.store.vrmServeurEtat }));
   }
   console.log('V2 — l’écran d’action vivant');
   {
@@ -105,7 +105,7 @@ const fileCours = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [{ id: 'f1', so
   {
     const f = veille();
     for (let i = 0; i < 3; i++) await f.tick();
-    dit(f.recharges.length === 1 && f.recharges[0] === 7, 'rechargé au 3ᵉ échec (la règle d’avant reste)', JSON.stringify({ recharges: f.recharges, e: f.store.vrmServeurEtat }));
+    dit(f.recharges.length === 0, 'rien ne travaille, 3ᵉ échec : toujours aucun rechargement (29 déc.)', JSON.stringify({ recharges: f.recharges, e: f.store.vrmServeurEtat }));
   }
   console.log('V6 — deux onglets épinglés, dont l’onglet de travail');
   {

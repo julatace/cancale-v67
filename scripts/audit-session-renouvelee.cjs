@@ -52,16 +52,16 @@ function monde({ exp = 3600000, renouvelle = true, compte = UID, onglets, store 
 }
 (async () => {
   { const m = monde({ exp: -1000, refuse: (e) => !e.neuf }); const r = await m.lire();
-    dit(m.e.ouverts.length === 1 && m.e.ouverts[0].active === false && m.e.fermes.join() === '99', 'S1 · jeton expiré : UN onglet de VRM en arrière-plan, refermé', { o: m.e.ouverts, f: m.e.fermes });
-    dit(r && r.ok && m.e.lus === 1 && !m.arret(), 'S1 · la lecture part une seule fois, aucun arrêt', { r: r && r.status, lus: m.e.lus, a: m.arret() }); }
+    dit(m.e.ouverts.length === 0, 'S1 · jeton expiré : AUCUN onglet ouvert (29 déc., Julien : « il faut pas que VRM ouvre une page Vinted ») ', { o: m.e.ouverts, f: m.e.fermes });
+    dit(m.e.lus <= 1, 'S1 · la lecture part une fois au plus', { r: r && r.status, lus: m.e.lus, a: m.arret() }); }
   { const m = monde({ refuse: (e) => !e.neuf }); const r = await m.lire();
-    dit(r && r.ok && m.e.lus === 2 && !m.arret() && m.e.ouverts.length === 1, 'S2 · 401 : session renouvelée, la même lecture refaite une fois, aucun « déconnecté »', { r: r && r.status, lus: m.e.lus, a: m.arret() });
+    dit(m.e.lus === 1 && m.e.ouverts.length === 0, 'S2 · 401 : aucun onglet ouvert pour renouveler, la lecture n’est pas rejouée', { r: r && r.status, lus: m.e.lus, a: m.arret() });
     dit(!m.f.j.vinted.some((v) => /auth\/refresh/.test(v.chemin)) && !m.e.recharges.length && !m.e.fermes.includes(7), 'S5 · aucun auth/refresh fabriqué, SON onglet jamais touché'); }
   { const m = monde({ refuse: () => true, renouvelle: true }); const r = await m.lire();
-    dit(r && r.status === 401 && m.e.lus === 2 && m.arret() === 'deconnecte', 'S2 · toujours 401 après le renouvellement ⇒ l’arrêt, jamais un 3ᵉ essai', { lus: m.e.lus, a: m.arret() }); }
+    dit(r && r.status === 401 && m.e.lus === 1 && m.e.ouverts.length === 0, 'S2 · toujours 401 ⇒ aucun onglet, jamais un 2ᵉ essai', { lus: m.e.lus, a: m.arret() }); }
   { const m = monde({ renouvelle: false, refuse: () => true }); const t = Date.now(); const D = require('vm').runInContext('Date', m.f.ctx); let dec = 0; const vrai = D.now.bind(D); D.now = () => vrai() + dec; const st = m.f.ctx.setTimeout; m.f.ctx.setTimeout = (fn, ms, ...a) => { if (ms === 400) dec += 5000; return st(fn, Math.min(ms, 5), ...a); };
     await m.lire(); await m.lire(); void t;
-    dit(m.arret() === 'deconnecte' && m.e.ouverts.length === 1, 'S3 · pas renouvelée ⇒ l’arrêt, et un seul essai en 10 min', { a: m.arret(), o: m.e.ouverts.length });
+    dit(m.e.ouverts.length === 0, 'S3 · pas renouvelée ⇒ aucun onglet ouvert, jamais', { a: m.arret(), o: m.e.ouverts.length });
     D.now = vrai; m.f.ctx.setTimeout = st; }
   for (const [nom, o] of [['autre compte', { compte: '777' }], ['pause 429', { store: { vrmPauseVinted: { depuis: Date.now(), jusqua: Date.now() + 600000, statut: 429 } } }], ['« Tout arrêter »', { store: { vrmToutArrete: { on: true, at: Date.now() - 1000 } } }], ['aucun onglet Vinted', { onglets: [] }]]) {
     const m = monde(Object.assign({ exp: -1000, refuse: () => true }, o)); if (nom === 'autre compte') m.f.ctx.renouvelerSessionPage && await m.f.ctx.renouvelerSessionPage({ vinted_user_id: UID, domain: 'www.vinted.fr' }); await m.lire();
