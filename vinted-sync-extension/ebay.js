@@ -292,7 +292,7 @@
     const FR_EB = { eb29_ph_1: '{n} photo attachée', eb29_ph_n: '{n} photos attachées', eb29_ill: '{n} illisible(s)', eb29_ph_aucune: 'aucune photo attachée',
       eb29_ph_etape: 'photos à l’étape photo', eb29_ph_raison: ' Photos : {r}.', eb29_r_inconnue: 'raison inconnue', eb29_r_aucune: 'aucune photo à attacher',
       eb29_r_lues: 'les photos n’ont pas pu être lues', eb29_r_lisible: 'aucune photo lisible', eb29_arrete: 'Arrêté · à chaque étape, touche « Re-remplir »',
-      eb29_relis: 'Relis tout, choisis la catégorie proposée par eBay, puis publie.', eb29_colle: 'Le texte complet est dans ton presse-papier, colle-le.',
+      eb29_relis: 'Relis tout, choisis la catégorie proposée par le site, puis publie.', eb29_colle: 'Le texte complet est dans ton presse-papier, colle-le.',
       eb29_fini: ' Je ne remplis plus tout seul (c’est fini après 1 min 30) : la mise en vente se fait en plusieurs étapes.',
       eb29_jamais: ' VRM ne met jamais en vente à ta place : relis et clique toi-même.', eb29_champ_1: '{n} champ rempli', eb29_champ_n: '{n} champs remplis',
       eb29_aucun: 'aucun champ reconnu · texte dans le presse-papier', eb29_refill: 'Re-remplir', eb29_cdesc: 'Copier la description', eb29_fermer: 'Fermer', eb29_pourquoi: 'Pourquoi ?' };
