@@ -43,7 +43,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
-  { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM te dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
+  { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'retiree-partout-ebay', date: '2026-12-28', titre: 'Vendu ailleurs : retiré d’eBay aussi', phrase: 'Vinted et eBay, avec l’état réel d’eBay.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-auto-carte="retirerEbay"]' },
