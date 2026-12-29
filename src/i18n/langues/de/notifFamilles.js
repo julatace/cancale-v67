@@ -35,7 +35,7 @@ export default {
   "notifFam.court.communaute": "Ein Gruß aus deiner Gruppe.",
   "notifFam.court.colisdanger": "Ein Vinted-Go-Paket nicht abgeholt.",
   "notifFam.court.envois": "Dein Paket angekommen, dann abgeholt.",
-  "notifFam.court.pannes": "Vinted blockiert, oder Erweiterung veraltet.",
+  "notifFam.court.pannes": "Diskretionspause oder Erweiterung aktualisieren.",
   "notifFam.court.capteVentes": "Sobald die Erweiterung den Verkauf sieht.",
   "notifFam.court.essouffle": "Höchstens einmal am Tag.",
   "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum.",
